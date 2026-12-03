@@ -1,0 +1,21 @@
+# مواصفات الوحدات
+
+كل وحدة من خريطة الوحدات (PRD 4.1) تأخذ مواصفة مستقلة هنا قبل بنائها، بمعرّفها الثابت. المواصفة تُشتق من PRD ولا تعيد ترجمته: مخطط بيانات تفصيلي، سلوك الحالات، الشاشات والنهايات، ومعايير قبول تنفيذية.
+
+| # | الوحدة | معرّف الوحدة | المواصفة | الحالة |
+|---|---|---|---|---|
+| 1 | الحسابات والمصادقة والأدوار | `identity-access` | [`identity-access.md`](identity-access.md) | ⏳ التالية — أساس M0 |
+| 2 | سجل تدقيق النظام | `system-audit-log` | — | تالية بعد 1 |
+| 3 | الإعدادات والترجمات | `settings-i18n` | — | تالية بعد 1 |
+| 4 | عالم التدقيق | `audit-universe` | — | مرحلة M1 |
+| 5 | الخطة السنوية | `annual-plan` | — | مرحلة M1 |
+| 6 | مهام التدقيق | `engagements` | — | مرحلة M1 |
+| 7 | المهام المسندة | `tasks` | — | مرحلة M1 |
+| 8 | أوراق العمل والأدلة | `workpapers-evidence` | — | مرحلة M2 |
+| 9 | الملاحظات والتوصيات | `findings-recommendations` | — | مرحلة M2 |
+| 10 | ردود عميل التدقيق | `auditee-response` | — | مرحلة M3 |
+| 11 | المتابعة | `followup` | — | مرحلة M3 |
+| 12 | التنبيهات | `notifications` | — | مرحلة M3 |
+| 13 | التقارير ولوحات المؤشرات | `reporting` | — | مرحلة M4 |
+
+ترتيب البناء كامل: `identity-access` ← `system-audit-log` + `settings-i18n` ← `audit-universe` ← `annual-plan` ← `engagements` ← `tasks` + `workpapers-evidence` ← `findings-recommendations` ← `auditee-response` + `followup` ← `notifications` ← `reporting`

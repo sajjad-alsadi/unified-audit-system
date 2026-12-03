@@ -1,0 +1,66 @@
+# نظام التدقيق الموحّد
+
+منصة ويب محلية (بلا إنترنت) لإدارة دورة التدقيق كاملة: التخطيط ← تقييم المخاطر ← برنامج العمل ← أوراق العمل ← الملاحظات ← التقرير ← متابعة المعالجة، لصالح قسم الرقابة والتدقيق الداخلي (11 مستخدماً).
+
+> **تصنيف المشروع:** محدود التداول — لا يُنشر أي محتوى منه خارج الشركة.
+
+## الحالة الحالية
+
+| البند | الحالة |
+|---|---|
+| وثيقة المتطلبات (PRD) | ✅ **v0.4 معتمدة** — انظر [`PRD-unified-audit-system-v0.4.md`](PRD-unified-audit-system-v0.4.md) |
+| مرحلة البناء | 🔜 **M0** (الأساس: بيئة التطوير، الدخول وMFA، الأدوار، سجل التدقيق، الترجمة المركزية) |
+| الكود | لم يبدأ بعد — يبدأ بعد مواصفة وحدة `identity-access` |
+
+## الحزمة التقنية (معتمدة في PRD القسم 7)
+
+- **الخلفية:** Django (Python) + PostgreSQL، بنية Monolith
+- **الواجهة:** قوالب Django + HTMX، عربية RTL افتراضية مع إنكليزية LTR
+- **النشر:** Docker Compose (`web` + `db` + `proxy` + `worker`) على Ubuntu LTS، بلا إنترنت (Air-gapped)
+- **توليد PDF:** WeasyPrint مع خط Noto Naskh Arabic
+- **الأمن:** TOTP إلزامي، RBAC، سجل تدقيق غير قابل للتعديل، HTTPS داخلي
+
+## خارطة الطريق (PRD القسم 15)
+
+| المرحلة | المحتوى | الهدف |
+|---|---|---|
+| M0 | الأساس: بيئة التطوير، الدخول وMFA، الأدوار، سجل التدقيق، الترجمة المركزية | أمان وأساس سليم |
+| M1 (MVP) | عالم التدقيق، الخطة السنوية، المهام، الإسناد | استبدال تتبع Excel |
+| M2 | أوراق العمل والأدلة، الملاحظات، توليد PDF | استبدال Word/Excel للتنفيذ |
+| M3 | المتابعة والتنبيهات وواجهة عميل التدقيق | إغلاق دورة الملاحظات |
+| M4 | التقارير ولوحات المؤشرات، ترحيل Excel من الإصدار الأول | اكتمال الدورة |
+| M5 | تحسينات، وسجل الأعمال الرقابية الدورية | بحسب الحاجة |
+
+**ترتيب بناء الوحدات** (PRD القسم 4.1):
+`identity-access` ← `system-audit-log` + `settings-i18n` ← `audit-universe` ← `annual-plan` ← `engagements` ← `tasks` + `workpapers-evidence` ← `findings-recommendations` ← `auditee-response` + `followup` ← `notifications` ← `reporting`
+
+## خريطة الوثائق
+
+| الوثيقة | الغرض | لمن |
+|---|---|---|
+| [`PRD-unified-audit-system-v0.4.md`](PRD-unified-audit-system-v0.4.md) | **المرجع الحاكم** لكل متطلبات المنتج | الجميع |
+| [`AGENTS.md`](AGENTS.md) | قواعد عمل وكلاء الذكاء الاصطناعي في هذا المستودع + المهارات | كل وكلاء AI |
+| [`CLAUDE.md`](CLAUDE.md) | نقطة دخول Claude Code (تحيل إلى AGENTS.md) | Claude |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | سير العمل: الفروع، الـcommits، الـPRs، قائمة مراجعة الدمج | المساهمون |
+| [`.vibe/skills/using-agent-skills/SKILL.md`](.vibe/skills/using-agent-skills/SKILL.md) | المهارة الميتا لاكتشاف وتطبيق مهارات سير العمل | وكلاء AI |
+
+## المستودع القادم (هيكل مقترح في PRD 7.3)
+
+```
+audit_system/
+├── config/            → الإعدادات
+├── apps/
+│   ├── accounts/      → identity-access
+│   ├── auditlog/      → system-audit-log
+│   ├── core/          → settings-i18n
+│   ├── universe/      → audit-universe
+│   ├── planning/      → annual-plan
+│   ├── engagements/   → engagements + tasks
+│   ├── workpapers/    → workpapers-evidence
+│   ├── findings/      → findings-recommendations + followup
+│   ├── reports/       → reporting
+│   └── notifications/ → notifications
+├── locale/            → ملفات الترجمة المركزية (ar / en)
+├── templates/  static/  media/
+└── tests/
+```
