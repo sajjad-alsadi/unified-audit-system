@@ -17,7 +17,7 @@
 |---|---|
 | [`specs/identity-access.md`](specs/identity-access.md) | v1.1 معتمدة (منفَّذة في المرحلة M0) |
 | [`specs/audit-universe.md`](specs/audit-universe.md) | v1.1 معتمدة (منفَّذة في المرحلة M1 — PR #17) |
-| [`specs/annual-plan.md`](specs/annual-plan.md) | v1.0 مسودة (بانتظار اعتماد المالك) |
+| [`specs/annual-plan.md`](specs/annual-plan.md) | v1.1 معتمدة (منفَّذة في المرحلة M1 — PR #18) |
 
 ## قواعد الإضافة
 
