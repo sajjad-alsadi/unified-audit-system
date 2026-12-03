@@ -39,8 +39,11 @@ def load_trusted_proxies() -> tuple:
     return tuple(networks)
 
 
-SECRET_KEY = os.environ.get("SECRET_KEY", "insecure-dev-only-secret-key-change-me")
+INSECURE_DEV_SECRET_KEY = "insecure-dev-only-secret-key-change-me"
+SECRET_KEY = os.environ.get("SECRET_KEY", INSECURE_DEV_SECRET_KEY)
 DEBUG = env_bool("DEBUG")
+if not DEBUG and (not SECRET_KEY or SECRET_KEY == INSECURE_DEV_SECRET_KEY):
+    raise RuntimeError("SECRET_KEY must be set to a strong unique value in production (PRD A6/B12)")
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
 TRUSTED_PROXIES = load_trusted_proxies()
 
@@ -185,6 +188,8 @@ PASSWORD_HISTORY_DEPTH = 4
 PASSWORD_EXPIRY_DAYS = 90
 PASSWORD_RESET_TOKEN_MINUTES = 15
 PASSWORD_RESET_MAX_PER_HOUR = 3
+LOGIN_IP_MAX_FAILURES = int(os.environ.get("LOGIN_IP_MAX_FAILURES", "20"))
+LOGIN_IP_WINDOW_MINUTES = int(os.environ.get("LOGIN_IP_WINDOW_MINUTES", "15"))
 POLICY_NOTICE_VERSION = "1.0"
 
 FIELD_ENCRYPTION_KEY_BYTES = load_field_encryption_key()

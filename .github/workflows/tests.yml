@@ -23,6 +23,11 @@ jobs:
       - name: تثبيت الاعتماديات
         run: pip install -r requirements.txt
 
+      - name: تدقيق الثغرات المعروفة
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt
+
       - name: فحص الإعدادات
         run: python manage.py check
 
