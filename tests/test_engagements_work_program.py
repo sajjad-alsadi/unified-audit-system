@@ -210,7 +210,7 @@ class WorkProgramViewTests(BaseUserTestCase):
             engagement=self.engagement,
             member=member,
             declaration_text="نص الإقرار",
-            is_conflict_confirmed_false=True,
+            no_conflict_confirmed=True,
             declared_by=self.auditor,
         )
         _login(self.client, "planner")

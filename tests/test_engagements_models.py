@@ -183,7 +183,7 @@ class EngagementModelTests(TestCase):
             engagement=engagement,
             member=member,
             declaration_text="أقر بعدم وجود تضارب مصالح",
-            is_conflict_confirmed_false=True,
+            no_conflict_confirmed=True,
             declared_by=self.auditor,
         )
         engagement.status = EngagementStatus.IN_PROGRESS
@@ -203,7 +203,7 @@ class EngagementModelTests(TestCase):
             engagement=engagement,
             member=member,
             declaration_text="أقر بعدم وجود تضارب مصالح",
-            is_conflict_confirmed_false=True,
+            no_conflict_confirmed=True,
             declared_by=self.auditor,
         )
         declaration.declaration_text = "تعديل"
@@ -224,7 +224,7 @@ class EngagementModelTests(TestCase):
                 engagement=engagement,
                 member=member,
                 declaration_text="نص",
-                is_conflict_confirmed_false=False,
+                no_conflict_confirmed=False,
                 declared_by=self.auditor,
             )
 

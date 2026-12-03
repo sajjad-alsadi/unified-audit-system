@@ -237,7 +237,7 @@ class IndependenceDeclaration(models.Model):
         related_name="independence_declarations",
     )
     declaration_text = models.TextField()
-    is_conflict_confirmed_false = models.BooleanField(default=False)
+    no_conflict_confirmed = models.BooleanField(default=False)
     declared_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
@@ -260,8 +260,8 @@ class IndependenceDeclaration(models.Model):
         errors = {}
         if not self.declaration_text.strip():
             errors["declaration_text"] = _("نص إقرار الاستقلالية إلزامي.")
-        if not self.is_conflict_confirmed_false:
-            errors["is_conflict_confirmed_false"] = _("يجب إقرار عدم وجود تضارب مصالح.")
+        if not self.no_conflict_confirmed:
+            errors["no_conflict_confirmed"] = _("يجب إقرار عدم وجود تضارب مصالح.")
         if self.member_id and self.engagement_id and self.member.engagement_id != self.engagement_id:
             errors["member"] = _("الإقرار يخص عضواً في المهمة نفسها.")
         if errors:

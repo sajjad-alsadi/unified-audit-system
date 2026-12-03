@@ -248,7 +248,7 @@ def declaration_sign(request, pk):
         engagement=engagement,
         member=member,
         declaration_text=DECLARATION_TEXT,
-        is_conflict_confirmed_false=True,
+        no_conflict_confirmed=True,
         declared_by=request.user,
     )
     record(

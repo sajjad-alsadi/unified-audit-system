@@ -75,7 +75,7 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
                 ('declaration_text', models.TextField()),
-                ('is_conflict_confirmed_false', models.BooleanField(default=False)),
+                ('no_conflict_confirmed', models.BooleanField(default=False)),
                 ('declared_at', models.DateTimeField(default=django.utils.timezone.now)),
                 ('declared_by', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='+', to=settings.AUTH_USER_MODEL)),
                 ('engagement', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='independence_declarations', to='engagements.engagement')),
