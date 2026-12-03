@@ -1,6 +1,7 @@
 from pathlib import Path
 import base64
 import binascii
+import ipaddress
 import os
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -24,9 +25,24 @@ def load_field_encryption_key() -> bytes:
     return b"\x00" * 32
 
 
+def load_trusted_proxies() -> tuple:
+    raw = os.environ.get("TRUSTED_PROXIES", "")
+    networks = []
+    for part in raw.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        try:
+            networks.append(ipaddress.ip_network(part, strict=False))
+        except ValueError as exc:
+            raise RuntimeError(f"TRUSTED_PROXIES contains invalid value: {part}") from exc
+    return tuple(networks)
+
+
 SECRET_KEY = os.environ.get("SECRET_KEY", "insecure-dev-only-secret-key-change-me")
 DEBUG = env_bool("DEBUG")
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
+TRUSTED_PROXIES = load_trusted_proxies()
 
 INSTALLED_APPS = [
     "django.contrib.admin",

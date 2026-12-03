@@ -6,7 +6,6 @@ from django.contrib import messages
 from django.contrib.auth import authenticate
 from django.contrib.auth import login
 from django.contrib.auth import logout
-from django.contrib.auth.hashers import make_password
 from django.contrib.auth.password_validation import validate_password
 from django.core.mail import send_mail
 from django.db import transaction
@@ -29,9 +28,13 @@ from apps.accounts.forms import TotpForm
 from apps.accounts.forms import UserCreateForm
 from apps.accounts.middleware import client_ip
 from apps.accounts.models import AccessRequest
+from apps.accounts.models import hash_reset_token
 from apps.accounts.models import PasswordHistory
 from apps.accounts.models import PasswordResetToken
+from apps.accounts.models import Permission
 from apps.accounts.models import RecoveryCode
+from apps.accounts.models import Role
+from apps.accounts.models import RolePermission
 from apps.accounts.models import User
 from apps.accounts.models import UserSession
 from apps.accounts.permissions import require_permission
@@ -296,7 +299,7 @@ def forgot_password(request):
             raw_token = secrets.token_urlsafe(32)
             PasswordResetToken.objects.create(
                 user=user,
-                token_hash=make_password(raw_token),
+                token_hash=hash_reset_token(raw_token),
                 requested_ip=ip,
                 expires_at=timezone.now() + timedelta(minutes=settings.PASSWORD_RESET_TOKEN_MINUTES),
             )
@@ -317,12 +320,11 @@ def forgot_password(request):
 
 
 def password_reset(request, token):
-    token_hash = make_password(token)
-    reset = None
-    for candidate in PasswordResetToken.objects.filter(used_at__isnull=True, expires_at__gt=timezone.now()):
-        if candidate.user.check_password_against(token, candidate.token_hash):
-            reset = candidate
-            break
+    reset = PasswordResetToken.objects.filter(
+        token_hash=hash_reset_token(token),
+        used_at__isnull=True,
+        expires_at__gt=timezone.now(),
+    ).first()
     if reset is None:
         return render(request, "accounts/reset_invalid.html", status=400)
     user = reset.user
@@ -440,9 +442,6 @@ def admin_user_deactivate(request, user_id):
 
 @require_permission("users.manage")
 def admin_roles(request):
-    from apps.accounts.models import Permission
-    from apps.accounts.models import RolePermission
-
     roles = Role.objects.all().order_by("code")
     permissions = Permission.objects.all().order_by("code")
     granted = set(RolePermission.objects.values_list("role__code", "permission__code"))
