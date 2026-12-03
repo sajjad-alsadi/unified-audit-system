@@ -1,0 +1,74 @@
+from django.core.management.base import BaseCommand
+
+from apps.accounts.models import Permission
+from apps.accounts.models import Role
+from apps.accounts.models import RolePermission
+
+ROLES = [
+    ("head", "مدير القسم ومعاونه", "Head of Department"),
+    ("supervisor", "مسؤول شعبة", "Division Supervisor"),
+    ("auditor", "مدقق", "Auditor"),
+    ("viewer", "مطّلع (قراءة فقط)", "Viewer"),
+    ("sysadmin", "مدير التطبيق", "System Administrator"),
+    ("auditee", "عميل التدقيق", "Auditee"),
+]
+
+PERMISSIONS = [
+    ("users.manage", "إدارة المستخدمين والأدوار", "Manage users and roles"),
+    ("mfa.reset", "إعادة ضبط المصادقة الثنائية", "Reset MFA"),
+    ("settings.edit", "الترجمات والإعدادات", "Edit settings"),
+    ("auditlog.view", "عرض سجل تدقيق النظام", "View audit log"),
+    ("universe.manage", "إدارة عالم التدقيق وتقييم المخاطر", "Manage audit universe"),
+    ("universe.view", "عرض عالم التدقيق", "View audit universe"),
+    ("plan.prepare", "إعداد الخطة السنوية ورفعها", "Prepare annual plan"),
+    ("plan.view", "عرض الخطة السنوية", "View annual plan"),
+    ("engagement.create", "إنشاء مهمة تدقيق وإسنادها", "Create engagements"),
+    ("engagement.view_all", "عرض كل مهام التدقيق", "View all engagements"),
+    ("workpaper.execute", "تنفيذ أوراق العمل ورفع الأدلة", "Execute workpapers"),
+    ("workpaper.review", "مراجعة أوراق العمل", "Review workpapers"),
+    ("workpaper.approve", "اعتماد برامج العمل وأوراق العمل", "Approve workpapers"),
+    ("finding.write", "كتابة الملاحظات والتوصيات", "Write findings"),
+    ("finding.approve", "اعتماد الملاحظات", "Approve findings"),
+    ("tolerance.approve", "اعتماد علامة تجاوز حد التحمل", "Approve risk tolerance flag"),
+    ("report.approve", "اعتماد التقرير النهائي", "Approve final report"),
+    ("reports.view_all", "الاطلاع على التقارير والملاحظات", "View reports and findings"),
+    ("followup.update", "تحديث حالة المتابعة", "Update follow-up"),
+    ("dashboard.view", "لوحات المؤشرات والتقارير", "View dashboards"),
+]
+
+MATRIX = {
+    "head": [p for p, _, _ in PERMISSIONS],
+    "supervisor": [
+        "auditlog.view", "universe.manage", "universe.view", "plan.prepare", "plan.view",
+        "engagement.create", "engagement.view_all", "workpaper.execute", "workpaper.review",
+        "workpaper.approve", "finding.write", "finding.approve", "reports.view_all",
+        "followup.update", "dashboard.view",
+    ],
+    "auditor": [
+        "universe.view", "plan.view", "engagement.view_all", "workpaper.execute",
+        "finding.write", "reports.view_all", "followup.update", "dashboard.view",
+    ],
+    "viewer": [
+        "universe.view", "plan.view", "engagement.view_all", "reports.view_all", "dashboard.view",
+    ],
+    "sysadmin": ["users.manage", "mfa.reset", "settings.edit", "auditlog.view"],
+    "auditee": [],
+}
+
+
+class Command(BaseCommand):
+    help = "زرع الأدوار الست والصلاحيات ومصفوفة PRD 9.2 حرفياً"
+
+    def handle(self, *args, **options):
+        for code, name_ar, name_en in ROLES:
+            Role.objects.update_or_create(code=code, defaults={"name_ar": name_ar, "name_en": name_en})
+        for code, name_ar, name_en in PERMISSIONS:
+            Permission.objects.update_or_create(code=code, defaults={"name_ar": name_ar, "name_en": name_en})
+        count = 0
+        for role_code, perm_codes in MATRIX.items():
+            role = Role.objects.get(code=role_code)
+            for perm_code in perm_codes:
+                permission = Permission.objects.get(code=perm_code)
+                _, created = RolePermission.objects.get_or_create(role=role, permission=permission)
+                count += 1 if created else 0
+        self.stdout.write(self.style.SUCCESS(f"تم زرع {len(ROLES)} أدولاً و{len(PERMISSIONS)} صلاحية ({count} منحة جديدة)."))

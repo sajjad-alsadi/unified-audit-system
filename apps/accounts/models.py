@@ -1,0 +1,268 @@
+import uuid
+
+from django.conf import settings
+from django.contrib.auth.base_user import AbstractBaseUser
+from django.contrib.auth.hashers import check_password
+from django.contrib.auth.hashers import make_password
+from django.contrib.auth.models import PermissionsMixin
+from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator
+from django.db import models
+from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+
+from apps.accounts.managers import UserManager
+
+
+class Division(models.TextChoices):
+    FINANCIAL_AUDIT = "financial_audit", _("شعبة التدقيق المالي")
+    CONTROL = "control", _("شعبة الرقابة")
+    SETTLEMENTS_RECONCILIATION = "settlements_reconciliation", _("شعبة تدقيق ومطابقة التسويات والمصارف")
+    IT_PAYMENT_SYSTEMS = "it_payment_systems", _("شعبة تدقيق تقنية المعلومات وأنظمة الدفع الإلكتروني")
+
+
+EMAIL_DOMAIN = "alsaqi.iq"
+email_domain_validator = RegexValidator(
+    rf"(^|@){EMAIL_DOMAIN}$",
+    message=_("يجب أن يكون البريد الإلكتروني على نطاق @%(domain)s.") % {"domain": EMAIL_DOMAIN},
+    code="email_domain",
+    inverse_match=True,
+)
+
+
+class Role(models.Model):
+    code = models.CharField(max_length=32, unique=True)
+    name_ar = models.CharField(max_length=120)
+    name_en = models.CharField(max_length=120)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["code"]
+
+    def __str__(self):
+        return self.name_ar
+
+
+class Permission(models.Model):
+    code = models.CharField(max_length=64, unique=True)
+    name_ar = models.CharField(max_length=200)
+    name_en = models.CharField(max_length=200)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["code"]
+
+    def __str__(self):
+        return self.code
+
+
+class RolePermission(models.Model):
+    role = models.ForeignKey(Role, on_delete=models.CASCADE, related_name="role_permissions")
+    permission = models.ForeignKey(Permission, on_delete=models.CASCADE, related_name="+")
+    granted_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["role", "permission"], name="uniq_role_permission"),
+        ]
+
+
+class User(AbstractBaseUser, PermissionsMixin):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    username = models.CharField(max_length=150, unique=True)
+    email = models.EmailField(
+        unique=True,
+        validators=[email_domain_validator],
+        error_messages={"unique": _("هذا البريد مستخدم مسبقاً.")},
+    )
+    full_name = models.CharField(max_length=200)
+    role = models.ForeignKey(Role, null=True, blank=True, on_delete=models.PROTECT, related_name="users")
+    division = models.CharField(max_length=32, choices=Division.choices, blank=True)
+    mfa_secret_encrypted = models.BinaryField(null=True, blank=True, editable=False)
+    mfa_enabled_at = models.DateTimeField(null=True, blank=True, editable=False)
+    totp_failed_count = models.PositiveSmallIntegerField(default=0, editable=False)
+    totp_blocked_until = models.DateTimeField(null=True, blank=True, editable=False)
+    failed_login_count = models.PositiveSmallIntegerField(default=0, editable=False)
+    locked_until = models.DateTimeField(null=True, blank=True, editable=False)
+    must_change_password = models.BooleanField(default=False, editable=False)
+    password_changed_at = models.DateTimeField(null=True, blank=True, editable=False)
+    policy_notice_version = models.CharField(max_length=16, blank=True, editable=False)
+    is_active = models.BooleanField(default=True)
+    is_staff = models.BooleanField(default=False)
+    is_deleted = models.BooleanField(default=False)
+    classification = models.CharField(max_length=32, default="secret", blank=False)
+    circulation_scope = models.CharField(max_length=32, default="limited_distribution", blank=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    objects = UserManager()
+
+    USERNAME_FIELD = "username"
+    REQUIRED_FIELDS = ["email", "full_name"]
+
+    class Meta:
+        pass
+
+    def __str__(self):
+        return f"{self.full_name} ({self.username})"
+
+    @property
+    def mfa_enabled(self) -> bool:
+        return self.mfa_enabled_at is not None
+
+    @property
+    def mfa_secret_plaintext(self) -> str:
+        from apps.accounts.crypto import decrypt_secret
+
+        return decrypt_secret(bytes(self.mfa_secret_encrypted)) if self.mfa_secret_encrypted else ""
+
+    def is_locked(self) -> bool:
+        return self.locked_until is not None and self.locked_until > timezone.now()
+
+    def is_totp_blocked(self) -> bool:
+        return self.totp_blocked_until is not None and self.totp_blocked_until > timezone.now()
+
+    def password_expired(self) -> bool:
+        if not self.password_changed_at:
+            return True
+        return (timezone.now() - self.password_changed_at).days >= settings.PASSWORD_EXPIRY_DAYS
+
+    def has_permission(self, code: str) -> bool:
+        if self.is_superuser:
+            return True
+        if self.role is None:
+            return False
+        return RolePermission.objects.filter(role=self.role, permission__code=code).exists()
+
+    def check_password_against(self, raw_password: str, hashed: str) -> bool:
+        return check_password(raw_password, hashed)
+
+    def set_password(self, raw_password):
+        super().set_password(raw_password)
+        self.password_changed_at = timezone.now()
+
+    def record_password_in_history(self):
+        PasswordHistory.objects.create(user=self, password_hash=self.password)
+
+    def clean(self):
+        super().clean()
+        if self.role and self.role.code == "auditee" and self.division:
+            raise ValidationError({"division": _("لا تُحدَّد الشعبة لعميل التدقيق.")})
+
+
+class PasswordHistory(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="password_history")
+    password_hash = models.CharField(max_length=256)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class RecoveryCode(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="recovery_codes")
+    code_hash = models.CharField(max_length=256)
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+
+    @classmethod
+    def rotate_for(cls, user, codes: list[str]) -> None:
+        user.recovery_codes.all().delete()
+        for code in codes:
+            cls.objects.create(user=user, code_hash=make_password(code))
+
+    def check_and_consume(self, raw_code: str) -> bool:
+        if self.used_at is not None:
+            return False
+        if check_password(raw_code.strip().upper(), self.code_hash):
+            self.used_at = timezone.now()
+            self.save(update_fields=["used_at"])
+            return True
+        return False
+
+
+class PasswordResetToken(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="password_reset_tokens")
+    token_hash = models.CharField(max_length=256, unique=True)
+    requested_ip = models.GenericIPAddressField(null=True, blank=True)
+    requested_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+
+    def is_valid(self) -> bool:
+        return self.used_at is None and self.expires_at > timezone.now()
+
+    def consume(self):
+        self.used_at = timezone.now()
+        self.save(update_fields=["used_at"])
+
+
+class UserSession(models.Model):
+    REASON_LOGOUT = "logout"
+    REASON_NEW_LOGIN = "new_login"
+    REASON_ADMIN = "admin"
+    REASON_PASSWORD_CHANGE = "password_change"
+    REASON_IDLE_TIMEOUT = "idle_timeout"
+    REASON_CHOICES = [
+        (REASON_LOGOUT, _("خروج")),
+        (REASON_NEW_LOGIN, _("دخول جديد")),
+        (REASON_ADMIN, _("إداري")),
+        (REASON_PASSWORD_CHANGE, _("تغيير كلمة المرور")),
+        (REASON_IDLE_TIMEOUT, _("خمول")),
+    ]
+
+    session_key = models.CharField(max_length=64, unique=True)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="user_sessions")
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_seen_at = models.DateTimeField(default=timezone.now)
+    invalidated_reason = models.CharField(max_length=32, choices=REASON_CHOICES, blank=True)
+
+    @classmethod
+    def invalidate_user_sessions(cls, user, reason: str, exclude_key: str = "") -> int:
+        active = cls.objects.filter(user=user, invalidated_reason="")
+        if exclude_key:
+            active = active.exclude(session_key=exclude_key)
+        return active.update(invalidated_reason=reason)
+
+
+class AccessRequest(models.Model):
+    TYPE_CREATE_ACCOUNT = "create_account"
+    TYPE_CHANGE_ROLE = "change_role"
+    TYPE_GRANT_PERMISSION = "grant_permission"
+    TYPE_CHOICES = [
+        (TYPE_CREATE_ACCOUNT, _("إنشاء حساب")),
+        (TYPE_CHANGE_ROLE, _("تغيير دور")),
+        (TYPE_GRANT_PERMISSION, _("منح صلاحية")),
+    ]
+    STATUS_PENDING = "pending"
+    STATUS_APPROVED = "approved"
+    STATUS_REJECTED = "rejected"
+    STATUS_EXECUTED = "executed"
+    STATUS_CHOICES = [
+        (STATUS_PENDING, _("بانتظار الموافقة")),
+        (STATUS_APPROVED, _("معتمد")),
+        (STATUS_REJECTED, _("مرفوض")),
+        (STATUS_EXECUTED, _("منفَّذ")),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    request_type = models.CharField(max_length=32, choices=TYPE_CHOICES)
+    target_username = models.CharField(max_length=150)
+    requested_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="access_requests_requested")
+    approved_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="access_requests_approved")
+    approved_at = models.DateTimeField(null=True, blank=True)
+    executed_at = models.DateTimeField(null=True, blank=True)
+    executed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="access_requests_executed")
+    reference = models.CharField(max_length=200, blank=True)
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_PENDING)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]

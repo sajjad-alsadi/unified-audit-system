@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "لوحة المؤشرات" %}{% endblock %}
+{% block content %}
+<h1>{% translate "لوحة المؤشرات" %}</h1>
+{% if policy_notice_pending %}
+<div class="alert alert-info">
+  <p>{% translate "تنبيه سياسة الاستخدام الآمن: يُحظر مشاركة حسابك، ويجب الإبلاغ عن أي اشتباه باختراق، وتُطبَّق سياسات أمن المعلومات المعتمدة." %}</p>
+  <form method="post" action="{% url 'accounts:policy_ack' %}">{% csrf_token %}
+    <button type="submit" class="btn">{% translate "أقر بالاطلاع" %}</button>
+  </form>
+</div>
+{% endif %}
+<div class="cards">
+  <div class="card"><h2>{% translate "الخطة السنوية" %}</h2><p>{% translate "قيد البناء في المرحلة M1." %}</p></div>
+  <div class="card"><h2>{% translate "مهام التدقيق" %}</h2><p>{% translate "قيد البناء في المرحلة M1." %}</p></div>
+  <div class="card"><h2>{% translate "الملاحظات والمتابعة" %}</h2><p>{% translate "قيد البناء في المرحلة M2 وM3." %}</p></div>
+</div>
+{% endblock %}

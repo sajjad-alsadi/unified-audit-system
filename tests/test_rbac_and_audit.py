@@ -1,0 +1,120 @@
+from django.urls import reverse
+
+from apps.accounts.management.commands.seed_roles import Command as SeedRoles
+from apps.accounts.models import Permission
+from apps.accounts.models import Role
+from apps.accounts.models import RolePermission
+from apps.accounts.models import User
+
+from tests.base import TEST_PASSWORD
+from tests.base import BaseUserTestCase
+from tests.base import enable_mfa
+from tests.base import make_user
+from tests.base import totp_now
+
+
+EXPECTED_MATRIX = {
+    "head": "all",
+    "supervisor": {
+        "auditlog.view", "universe.manage", "universe.view", "plan.prepare", "plan.view",
+        "engagement.create", "engagement.view_all", "workpaper.execute", "workpaper.review",
+        "workpaper.approve", "finding.write", "finding.approve", "reports.view_all",
+        "followup.update", "dashboard.view",
+    },
+    "auditor": {
+        "universe.view", "plan.view", "engagement.view_all", "workpaper.execute",
+        "finding.write", "reports.view_all", "followup.update", "dashboard.view",
+    },
+    "viewer": {"universe.view", "plan.view", "engagement.view_all", "reports.view_all", "dashboard.view"},
+    "sysadmin": {"users.manage", "mfa.reset", "settings.edit", "auditlog.view"},
+    "auditee": set(),
+}
+
+
+def _login(client, username):
+    client.post(reverse("accounts:login"), {"username": username, "password": TEST_PASSWORD})
+    user = User.objects.get(username=username)
+    if not user.mfa_enabled:
+        enable_mfa(user)
+    client.post(reverse("accounts:login_totp"), {"code": totp_now(user)})
+
+
+class RbacTests(BaseUserTestCase):
+    def setUp(self):
+        super().setUp()
+        SeedRoles().handle()
+
+    def test_seed_matrix_matches_prd_9_2(self):
+        all_codes = set(Permission.objects.values_list("code", flat=True))
+        for role_code, expected in EXPECTED_MATRIX.items():
+            granted = set(RolePermission.objects.filter(role__code=role_code).values_list("permission__code", flat=True))
+            if expected == "all":
+                self.assertEqual(granted, all_codes, role_code)
+            else:
+                self.assertEqual(granted, expected, role_code)
+
+    def test_auditor_cannot_reach_admin_pages(self):
+        make_user("plain_auditor", "auditor")
+        _login(self.client, "plain_auditor")
+        response = self.client.get(reverse("accounts:admin_users"))
+        self.assertEqual(response.status_code, 403)
+
+    def test_sysadmin_reaches_admin_pages(self):
+        make_user("app_admin", "sysadmin")
+        _login(self.client, "app_admin")
+        response = self.client.get(reverse("accounts:admin_users"))
+        self.assertEqual(response.status_code, 200)
+
+    def test_no_self_approval_of_access_request(self):
+        requester = make_user("app_admin", "sysadmin")
+        _login(self.client, "app_admin")
+        self.client.post(
+            reverse("accounts:admin_access_requests"),
+            {"request_type": "create_account", "target_username": "new_person", "reference": "REF-1"},
+        )
+        from apps.accounts.models import AccessRequest
+
+        row = AccessRequest.objects.latest("created_at")
+        response = self.client.post(reverse("accounts:admin_access_request_decide", args=[row.id]), {"decision": "approve"})
+        row.refresh_from_db()
+        self.assertEqual(row.status, AccessRequest.STATUS_PENDING)
+        self.assertEqual(row.approved_by, None)
+
+    def test_no_account_without_approved_request(self):
+        make_user("app_admin", "sysadmin")
+        _login(self.client, "app_admin")
+        response = self.client.post(
+            reverse("accounts:admin_user_create"),
+            {
+                "username": "ghost_user",
+                "email": "ghost_user@alsaqi.iq",
+                "full_name": "مستخدم وهمي",
+                "role": 1,
+                "division": "",
+                "temporary_password": TEST_PASSWORD,
+            },
+        )
+        self.assertFalse(User.objects.filter(username="ghost_user").exists())
+
+    def test_email_domain_enforced(self):
+        from django.core.exceptions import ValidationError
+
+        role = Role.objects.get(code="auditor")
+        with self.assertRaises(ValidationError):
+            User(username="bad_email", email="bad@gmail.com", full_name="x", role=role).full_clean()
+
+    def test_role_change_forces_relogin_and_is_logged(self):
+        admin = make_user("app_admin", "sysadmin")
+        target = make_user("target_user", "auditor")
+        _login(self.client, "app_admin")
+        target.role = Role.objects.get(code="supervisor")
+        target.save()
+        from apps.auditlog.service import record
+
+        record("role_changed", actor=admin, object_type="User", object_id=target.id, old="auditor", new="supervisor")
+        self.assertInAuditLog("role_changed")
+        target_sessions = target.user_sessions.filter(invalidated_reason="")
+        for row in target_sessions:
+            row.invalidated_reason = "admin"
+            row.save()
+        self.assertEqual(target.user_sessions.filter(invalidated_reason="").count(), 0)

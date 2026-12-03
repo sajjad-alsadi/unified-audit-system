@@ -1,0 +1,383 @@
+# gettext catalog for English. Arabic strings are msgids.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "أدخل رمز الأرقام الستة من تطبيق المصادقة."
+msgstr "Enter the six-digit code from your authenticator app."
+
+msgid "أقر بالاطلاع"
+msgstr "I acknowledge"
+
+msgid "أُعيد ضبط المصادقة الثنائية وسيُلزم المستخدم بتفعيلك جديدة عند دخوله."
+msgstr "MFA has been reset; the user will be required to set it up again on next sign-in."
+
+msgid "أُنشئ الحساب ويُلزم صاحبه بتغيير كلمة المرور عند أول دخول."
+msgstr "The account was created; its owner must change the password at first sign-in."
+
+msgid "إجراءات"
+msgstr "Actions"
+
+msgid "إدارة المستخدمين"
+msgstr "User Management"
+
+msgid "إداري"
+msgstr "Administrative"
+
+msgid "إرسال رابط إعادة الضبط"
+msgstr "Send reset link"
+
+msgid "إعادة ضبط MFA"
+msgstr "Reset MFA"
+
+msgid "إعادة ضبط كلمة المرور"
+msgstr "Password Reset"
+
+msgid "إعادة ضبط كلمة المرور — نظام التدقيق الموحّد"
+msgstr "Password reset — Unified Audit System"
+
+msgid "إن كان الحساب موجوداً فقد أُرسل رابط إعادة الضبط إلى البريد المسجل."
+msgstr "If the account exists, a reset link has been sent to the registered email."
+
+msgid "إنشاء"
+msgstr "Create"
+
+msgid "إنشاء حساب"
+msgstr "Create Account"
+
+msgid "إنشاء مستخدم"
+msgstr "Create User"
+
+msgid "استخدام رمز استرداد"
+msgstr "Use a recovery code"
+
+msgid "اسم المستخدم"
+msgstr "Username"
+
+msgid "اسم المستخدم المستهدف"
+msgstr "Target username"
+
+msgid "اعتماد"
+msgstr "Approve"
+
+msgid "اعتُمد الطلب؛ نفّذ الإجراء المرتبط به لإتمامه."
+msgstr "The request was approved; perform the linked action to complete it."
+
+msgid "الأدوار والصلاحيات"
+msgstr "Roles & Permissions"
+
+msgid "الأدوار والصلاحيات (مصفوفة PRD 9.2 — للعرض فقط)"
+msgstr "Roles & Permissions (PRD 9.2 matrix — view only)"
+
+msgid "الإدارة"
+msgstr "Administration"
+
+msgid "الاسم"
+msgstr "Name"
+
+msgid "الاسم الكامل"
+msgstr "Full name"
+
+msgid "البريد الإلكتروني"
+msgstr "Email"
+
+msgid "البريد الإلكتروني (@%(domain)s)"
+msgstr "Email (@%(domain)s)"
+
+msgid "الحالة"
+msgstr "Status"
+
+msgid "الحالة الحالية للطلب لا تسمح بالاعتماد."
+msgstr "The current status of the request does not allow approval."
+
+msgid "الخطة السنوية"
+msgstr "Annual Plan"
+
+msgid "الدور"
+msgstr "Role"
+
+msgid "الرابط غير صحيح أو منتهٍ أو استُخدم سابقاً."
+msgstr "The link is invalid, expired, or already used."
+
+msgid "الشعبة"
+msgstr "Division"
+
+msgid "الصلاحية"
+msgstr "Permission"
+
+msgid "الطلبات المنفَّذة المتاحة:"
+msgstr "Executed requests available:"
+
+msgid "المصادقة الثنائية"
+msgstr "Two-Factor Authentication"
+
+msgid "الملاحظات والمتابعة"
+msgstr "Findings & Follow-up"
+
+msgid "الملف الشخصي"
+msgstr "Profile"
+
+msgid "امسح رمز QR بتطبيق المصادقة ثم أدخل الرمز الظاهر للتحقق."
+msgstr "Scan the QR code with your authenticator app, then enter the displayed code to verify."
+
+msgid "بانتظار الموافقة"
+msgstr "Pending approval"
+
+msgid "تأكيد كلمة المرور الجديدة"
+msgstr "Confirm new password"
+
+msgid "تحقق"
+msgstr "Verify"
+
+msgid "تحقق وفعّل"
+msgstr "Verify & Enable"
+
+msgid "تسجيل الدخول"
+msgstr "Sign in"
+
+msgid "تعطيل"
+msgstr "Disable"
+
+msgid "تغيير"
+msgstr "Change"
+
+msgid "تغيير دور"
+msgstr "Change Role"
+
+msgid "تغيير كلمة المرور"
+msgstr "Change Password"
+
+msgid "تغيير كلمة المرور الإلزامي"
+msgstr "Mandatory Password Change"
+
+msgid "تفعيل المصادقة الثنائية"
+msgstr "Enable Two-Factor Authentication"
+
+msgid "تم تجاوز عدد الطلبات المسموح. أعد المحاولة لاحقاً."
+msgstr "Too many requests. Please try again later."
+
+msgid "تم تجاوز عدد المحاولات. أعد المحاولة بعد 15 دقيقة."
+msgstr "Too many attempts. Please try again in 15 minutes."
+
+msgid "تم تغيير كلمة المرور بنجاح."
+msgstr "The password was changed successfully."
+
+msgid "تم تغيير كلمة المرور. يمكنك الدخول الآن."
+msgstr "The password was changed. You can sign in now."
+
+msgid "تنبيه سياسة الاستخدام الآمن: يُحظر مشاركة حسابك، ويجب الإبلاغ عن أي اشتباه باختراق، وتُطبَّق سياسات أمن المعلومات المعتمدة."
+msgstr "Secure-use policy notice: sharing your account is prohibited, any suspected breach must be reported, and approved information-security policies apply."
+
+msgid "توليد رموز جديدة"
+msgstr "Generate new codes"
+
+msgid "تُسلَّم بيانات الدخول بقناتين مختلفتين، وتُلزم كلمة المرور المؤقتة بالتغيير عند أول دخول."
+msgstr "Credentials are delivered via two different channels; the temporary password must be changed at first sign-in."
+
+msgid "تُعرض هذه الرموز مرة واحدة فقط. احفظها في مكان آمن؛ كل رمز يعمل مرة واحدة."
+msgstr "These codes are shown only once. Store them safely; each code works once."
+
+msgid "خروج"
+msgstr "Sign out"
+
+msgid "خمول"
+msgstr "Idle"
+
+msgid "دخول"
+msgstr "Sign in"
+
+msgid "دخول جديد"
+msgstr "New sign-in"
+
+msgid "رابط غير صالح"
+msgstr "Invalid link"
+
+msgid "رجوع لتسجيل الدخول"
+msgstr "Back to sign-in"
+
+msgid "رجوع للوحة"
+msgstr "Back to dashboard"
+
+msgid "رفض"
+msgstr "Reject"
+
+msgid "رمز الاسترداد"
+msgstr "Recovery code"
+
+msgid "رمز المصادقة"
+msgstr "Authentication code"
+
+msgid "رمز المصادقة الثنائية"
+msgstr "Two-factor code"
+
+msgid "رموز الاسترداد"
+msgstr "Recovery codes"
+
+msgid "رُفض الطلب."
+msgstr "The request was rejected."
+
+msgid "سُجِّل الطلب وينتظر اعتماد جهة أخرى."
+msgstr "The request was logged and awaits approval by another user."
+
+msgid "شعبة التدقيق المالي"
+msgstr "Financial Audit Division"
+
+msgid "شعبة الرقابة"
+msgstr "Control Division"
+
+msgid "شعبة تدقيق تقنية المعلومات وأنظمة الدفع الإلكتروني"
+msgstr "IT & Electronic Payment Systems Audit Division"
+
+msgid "شعبة تدقيق ومطابقة التسويات والمصارف"
+msgstr "Settlements & Banks Reconciliation Audit Division"
+
+msgid "ضبط كلمة المرور"
+msgstr "Set Password"
+
+msgid "طلب رابط جديد"
+msgstr "Request a new link"
+
+msgid "طلبات الصلاحية"
+msgstr "Permission Requests"
+
+msgid "عُطِّل الحساب وأُبطلت جلساته."
+msgstr "The account was disabled and its sessions were revoked."
+
+msgid "عُلِّم الطلب كمنفَّذ؛ أكمل إنشاء الحساب من صفحة إنشاء مستخدم."
+msgstr "The request was marked as executed; complete the account creation from the Create User page."
+
+msgid "غير مفعّلة"
+msgstr "Not enabled"
+
+msgid "فتح القفل"
+msgstr "Unlock"
+
+msgid "فشل"
+msgstr "Failed"
+
+msgid "فُتح قفل الحساب."
+msgstr "The account was unlocked."
+
+msgid "قيد البناء في المرحلة M1."
+msgstr "Under construction in milestone M1."
+
+msgid "قيد البناء في المرحلة M2 وM3."
+msgstr "Under construction in milestones M2 and M3."
+
+msgid "كلمة المرور"
+msgstr "Password"
+
+msgid "كلمة المرور الجديدة"
+msgstr "New password"
+
+msgid "كلمة المرور الحالية"
+msgstr "Current password"
+
+msgid "كلمة المرور الحالية غير صحيحة."
+msgstr "The current password is incorrect."
+
+msgid "كلمة المرور المؤقتة"
+msgstr "Temporary password"
+
+msgid "كلمتا المرور غير متطابقتين."
+msgstr "The two passwords do not match."
+
+msgid "لإعادة ضبط كلمة المرور استخدم الرابط التالي مرة واحدة خلال %(minutes)s دقيقة:\\n%(link)s"
+msgstr "To reset your password, use the following link once within %(minutes)s minutes:\\n%(link)s"
+
+msgid "لا تُحدَّد الشعبة لعميل التدقيق."
+msgstr "No division is assigned to an auditee."
+
+msgid "لا يجوز إعادة استخدام إحدى كلمات المرور الأربع الأخيرة."
+msgstr "You may not reuse one of your last four passwords."
+
+msgid "لا يجوز اعتماد طلب أنشأته بنفسك (فصل المهام)."
+msgstr "You may not approve a request you created yourself (segregation of duties)."
+
+msgid "لا يمكن استخدام إحدى كلمات المرور الأربع الأخيرة."
+msgstr "One of your last four passwords cannot be used."
+
+msgid "لا يمكن تعطيل حسابك الخاص."
+msgstr "You cannot disable your own account."
+
+msgid "لا يوجد طلب إنشاء حساب معتمد ومنفَّذ بعد. سجّل الطلب من صفحة طلبات الصلاحية، فليعتمده مستخدم آخر، ثم نفّذه، ثم أنشئ الحساب هنا."
+msgstr "There is no approved and executed account-creation request yet. Log the request from the Permission Requests page, have another user approve it, execute it, then create the account here."
+
+msgid "لا يوجد طلب معتمد من جهة أخرى لهذا المستخدم (A15: لا حساب بلا طلب موافق عليه)."
+msgstr "There is no request approved by another user for this user (A15: no account without an approved request)."
+
+msgid "لا يُنفَّذ الطلب إلا بعد اعتماده."
+msgstr "The request can be executed only after approval."
+
+msgid "لتوليد رموز استرداد جديدة أدخل كلمة المرور الحالية؛ تُبطل الرموز السابقة."
+msgstr "Enter your current password to generate new recovery codes; previous codes are invalidated."
+
+msgid "لوحة المؤشرات"
+msgstr "Dashboard"
+
+msgid "محدود التداول"
+msgstr "Restricted Distribution"
+
+msgid "مرجع الموافقة الأصلية"
+msgstr "Original approval reference"
+
+msgid "مرفوض"
+msgstr "Rejected"
+
+msgid "معتمد"
+msgstr "Approved"
+
+msgid "معطّل"
+msgstr "Disabled"
+
+msgid "مفعّلة"
+msgstr "Enabled"
+
+msgid "مقفل مؤقتاً"
+msgstr "Temporarily locked"
+
+msgid "منح صلاحية"
+msgstr "Grant Permission"
+
+msgid "منفَّذ"
+msgstr "Executed"
+
+msgid "مهام التدقيق"
+msgstr "Audit Engagements"
+
+msgid "نجاح"
+msgstr "Success"
+
+msgid "نسيت كلمة المرور"
+msgstr "Forgot Password"
+
+msgid "نسيت كلمة المرور؟"
+msgstr "Forgot your password?"
+
+msgid "نشط"
+msgstr "Active"
+
+msgid "نظام التدقيق الموحّد"
+msgstr "Unified Audit System"
+
+msgid "نوع الطلب"
+msgstr "Request type"
+
+msgid "هذا البريد مستخدم مسبقاً."
+msgstr "This email is already in use."
+
+msgid "يجب أن تحتوي كلمة المرور على الحروف الكبيرة والصغيرة والأرقام والرموز الخاصة."
+msgstr "The password must contain uppercase and lowercase letters, digits, and special characters."
+
+msgid "يجب أن تحتوي كلمة المرور على حروف كبيرة وصغيرة وأرقام ورموزاً خاصة."
+msgstr "The password must contain uppercase and lowercase letters, digits, and special characters."
+
+msgid "يجب أن يكون البريد الإلكتروني على نطاق @%(domain)s."
+msgstr "The email must be on the @%(domain)s domain."
+
+msgid "يجب أن يكون البريد على نطاق @%(domain)s."
+msgstr "The email must be on the @%(domain)s domain."
+
+msgid "يجب تغيير كلمة المرور المؤقتة قبل المتابعة."
+msgstr "The temporary password must be changed before continuing."

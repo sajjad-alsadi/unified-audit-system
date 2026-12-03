@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "رمز المصادقة الثنائية" %}{% endblock %}
+{% block content %}
+<div class="auth-card">
+  <h1>{% translate "رمز المصادقة الثنائية" %}</h1>
+  <p>{% translate "أدخل رمز الأرقام الستة من تطبيق المصادقة." %}</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="field">{{ form.code.label_tag }} {{ form.code }} {{ form.code.errors }}</div>
+    <button type="submit" class="btn">{% translate "تحقق" %}</button>
+  </form>
+  <p><a href="{% url 'accounts:login_recovery' %}">{% translate "استخدام رمز استرداد" %}</a></p>
+</div>
+{% endblock %}

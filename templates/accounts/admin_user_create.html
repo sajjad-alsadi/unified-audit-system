@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "إنشاء مستخدم" %}{% endblock %}
+{% block content %}
+<div class="auth-card">
+<h1>{% translate "إنشاء مستخدم" %}</h1>
+{% if available_requests %}
+<p>{% translate "الطلبات المنفَّذة المتاحة:" %} {{ available_requests|join:", " }}</p>
+{% else %}
+<p class="warning">{% translate "لا يوجد طلب إنشاء حساب معتمد ومنفَّذ بعد. سجّل الطلب من صفحة طلبات الصلاحية، فليعتمده مستخدم آخر، ثم نفّذه، ثم أنشئ الحساب هنا." %}</p>
+{% endif %}
+<form method="post">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="field">{{ form.username.label_tag }} {{ form.username }} {{ form.username.errors }}</div>
+  <div class="field">{{ form.full_name.label_tag }} {{ form.full_name }} {{ form.full_name.errors }}</div>
+  <div class="field">{{ form.email.label_tag }} {{ form.email }} {{ form.email.errors }}</div>
+  <div class="field">{{ form.role.label_tag }} {{ form.role }} {{ form.role.errors }}</div>
+  <div class="field">{{ form.division.label_tag }} {{ form.division }} {{ form.division.errors }}</div>
+  <div class="field">{{ form.temporary_password.label_tag }} {{ form.temporary_password }} {{ form.temporary_password.errors }}</div>
+  <button type="submit" class="btn">{% translate "إنشاء" %}</button>
+</form>
+<p class="hint">{% translate "تُسلَّم بيانات الدخول بقناتين مختلفتين، وتُلزم كلمة المرور المؤقتة بالتغيير عند أول دخول." %}</p>
+</div>
+{% endblock %}

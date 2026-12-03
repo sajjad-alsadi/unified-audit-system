@@ -9,8 +9,8 @@
 | البند | الحالة |
 |---|---|
 | وثيقة المتطلبات (PRD) | ✅ **v0.4 معتمدة** — انظر [`PRD-unified-audit-system-v0.4.md`](PRD-unified-audit-system-v0.4.md) |
-| مرحلة البناء | 🔜 **M0** (الأساس: بيئة التطوير، الدخول وMFA، الأدوار، سجل التدقيق، الترجمة المركزية) |
-| الكود | لم يبدأ بعد — يبدأ بعد مواصفة وحدة `identity-access` |
+| مرحلة البناء | 🔨 **M0 قيد البناء** — الأساس: الدخول وMFA، الأدوار، سجل التدقيق، الترجمة المركزية |
+| الكود | ✅ **كود M0 مبني**: هيكل Django + تطبيقات `accounts`/`auditlog`/`core` + **44 اختباراً ناجحاً** (قيد المراجعة) |
 
 ## الحزمة التقنية (معتمدة في PRD القسم 7)
 
@@ -45,6 +45,26 @@
 | [`CHANGELOG.md`](CHANGELOG.md) | سجل التغييرات الجوهرية في المستودع | الجميع |
 | [`.vibe/skills/using-agent-skills/SKILL.md`](.vibe/skills/using-agent-skills/SKILL.md) | المهارة الميتا لاكتشاف وتطبيق مهارات سير العمل | وكلاء AI |
 
+## التشغيل والتطوير
+
+```bash
+# بيئة افتراضية وتثبيت الاعتماديات
+python -m venv /tmp/uas-venv
+/tmp/uas-venv/bin/pip install -r requirements.txt
+
+# تشغيل الاختبارات (44 اختباراً تغطي معايير قبول M0 في PRD 15.2)
+DEBUG=1 SECRET_KEY=test /tmp/uas-venv/bin/python manage.py test tests
+
+# فحص الإعدادات
+DEBUG=1 SECRET_KEY=test /tmp/uas-venv/bin/python manage.py check
+
+# إعادة تجميع كتالوج الترجمة بعد تعديل ملف .po
+python scripts/po_tools.py compile locale/en/LC_MESSAGES/django.po
+```
+
+> `DEBUG=1` للتطوير والاختبار فقط؛ الإنتاج يفرض `SECRET_KEY` كاملاً ومفاتيح التشفير عبر متغيرات البيئة.
+> سكربت `scripts/po_tools.py` (بايثون خالص) بديل أدوات GNU gettext غير المتوفرة على الخادم المحجوب.
+
 ## هيكل المشروع المقترح (PRD 7.3)
 
 ```
@@ -62,6 +82,7 @@ audit_system/
 │   ├── reports/       → reporting
 │   └── notifications/ → notifications
 ├── locale/            → ملفات الترجمة المركزية (ar / en)
+├── scripts/           → أدوات التطوير (po_tools.py لتجميع كتالوجات الترجمة)
 ├── templates/  static/  media/
 └── tests/
 ```

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "رمز الاسترداد" %}{% endblock %}
+{% block content %}
+<div class="auth-card">
+  <h1>{% translate "رمز الاسترداد" %}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="field">{{ form.code.label_tag }} {{ form.code }} {{ form.code.errors }}</div>
+    <button type="submit" class="btn">{% translate "تحقق" %}</button>
+  </form>
+</div>
+{% endblock %}

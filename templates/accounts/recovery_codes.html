@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "رموز الاسترداد" %}{% endblock %}
+{% block content %}
+<div class="auth-card">
+  <h1>{% translate "رموز الاسترداد" %}</h1>
+  {% if codes %}
+  <p class="warning">{% translate "تُعرض هذه الرموز مرة واحدة فقط. احفظها في مكان آمن؛ كل رمز يعمل مرة واحدة." %}</p>
+  <ul class="codes">{% for code in codes %}<li><code>{{ code }}</code></li>{% endfor %}</ul>
+  {% else %}
+  <p>{% translate "لتوليد رموز استرداد جديدة أدخل كلمة المرور الحالية؛ تُبطل الرموز السابقة." %}</p>
+  <form method="post">{% csrf_token %}
+    <div class="field"><label for="current_password">{% translate "كلمة المرور الحالية" %}</label><input type="password" name="current_password" id="current_password" required></div>
+    <button type="submit" class="btn">{% translate "توليد رموز جديدة" %}</button>
+  </form>
+  {% endif %}
+  <p><a href="{% url 'core:dashboard' %}">{% translate "رجوع للوحة" %}</a></p>
+</div>
+{% endblock %}
