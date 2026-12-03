@@ -10,7 +10,7 @@
 |---|---|
 | وثيقة المتطلبات (PRD) | ✅ **v0.4 معتمدة** — انظر [`PRD-unified-audit-system-v0.4.md`](docs/PRD-unified-audit-system-v0.4.md) |
 | مرحلة البناء | ✅ **M0 مكتملة ومدمجة** — الدخول وMFA، الأدوار، سجل التدقيق، الترجمة المركزية |
-| الكود | ✅ **M0 + وحدتا `audit-universe` و`annual-plan` (أول وحدات M1)**: هيكل Django + تطبيقات `accounts`/`auditlog`/`core`/`universe`/`planning` + **162 اختباراً ناجحاً** — انظر [`docs/specs/README.md`](docs/specs/README.md) |
+| الكود | ✅ **M0 + وحدات M1 الثلاث (`audit-universe` و`annual-plan` و`engagements`)**: هيكل Django + تطبيقات `accounts`/`auditlog`/`core`/`universe`/`planning`/`engagements` + **201 اختباراً ناجحاً** — انظر [`docs/specs/README.md`](docs/specs/README.md) |
 
 ## الحزمة التقنية (معتمدة في PRD القسم 7)
 

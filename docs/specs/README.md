@@ -9,7 +9,7 @@
 | 3 | الإعدادات والترجمات | `settings-i18n` | — | تالية بعد 1 |
 | 4 | عالم التدقيق | `audit-universe` | [`audit-universe.md`](audit-universe.md) | ✅ منفذة v1.1 — 110 اختباراً |
 | 5 | الخطة السنوية | `annual-plan` | [`annual-plan.md`](annual-plan.md) | ✅ منفذة v1.1 — 162 اختباراً |
-| 6 | مهام التدقيق | `engagements` | — | مرحلة M1 |
+| 6 | مهام التدقيق | `engagements` | [`engagements.md`](engagements.md) | ✅ منفذة v1.1 — 201 اختباراً |
 | 7 | المهام المسندة | `tasks` | — | مرحلة M1 |
 | 8 | أوراق العمل والأدلة | `workpapers-evidence` | — | مرحلة M2 |
 | 9 | الملاحظات والتوصيات | `findings-recommendations` | — | مرحلة M2 |
