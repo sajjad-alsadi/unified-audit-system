@@ -94,6 +94,14 @@ class SessionPolicyTests(BaseUserTestCase):
         self.assertTrue(user.must_change_password)
 
 
+    def test_unknown_session_row_forces_relogin(self):
+        make_user("orphan_session_user")
+        user = self._login("orphan_session_user")
+        UserSession.objects.filter(user=user).delete()
+        response = self.client.get(reverse("core:dashboard"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("accounts:login"), response.url)
+
 class ClientIpTests(BaseUserTestCase):
     def _request(self, remote, real_ip=None):
         from django.test import RequestFactory
@@ -134,3 +142,14 @@ class ClientIpTests(BaseUserTestCase):
         with patch("apps.accounts.middleware.settings") as mock_settings:
             mock_settings.TRUSTED_PROXIES = ()
             self.assertEqual(client_ip(request), "192.168.1.7")
+
+    def test_trusted_proxy_drops_invalid_real_ip(self):
+        import ipaddress
+        from unittest.mock import patch
+
+        from apps.accounts.middleware import client_ip
+
+        request = self._request("172.28.0.5", real_ip="not-an-ip; malicious")
+        with patch("apps.accounts.middleware.settings") as mock_settings:
+            mock_settings.TRUSTED_PROXIES = (ipaddress.ip_network("172.28.0.0/24"),)
+            self.assertEqual(client_ip(request), "172.28.0.5")

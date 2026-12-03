@@ -47,3 +47,60 @@ class LoginLockoutTests(BaseUserTestCase):
         response = self._post_login("locked_user", "Wrong!Password1")
         self.assertContains(response, "غير صحيح")
         self.assertNotContains(response, "مقفل")
+
+
+
+class LoginIpThrottleTests(BaseUserTestCase):
+    def _post_login_from(self, ip, username, password):
+        return self.client.post(
+            reverse("accounts:login"),
+            {"username": username, "password": password},
+            REMOTE_ADDR=ip,
+        )
+
+    def test_ip_throttle_blocks_password_spraying_after_threshold(self):
+        from django.test import override_settings
+
+        make_user("spray_target")
+        with override_settings(LOGIN_IP_MAX_FAILURES=3, LOGIN_IP_WINDOW_MINUTES=15):
+            for i in range(3):
+                self._post_login_from("10.50.0.9", f"sprayed_{i}", "Wrong!Password1")
+            response = self._post_login_from("10.50.0.9", "spray_target", TEST_PASSWORD)
+        user = User.objects.get(username="spray_target")
+        self.assertIsNone(user.locked_until)
+        self.assertNotIn("pending_user_id", self.client.session)
+        self.assertInAuditLog("login_throttled", username="spray_target", result="failed")
+
+    def test_ip_throttle_below_threshold_allows_login(self):
+        from django.test import override_settings
+
+        make_user("normal_user")
+        with override_settings(LOGIN_IP_MAX_FAILURES=3, LOGIN_IP_WINDOW_MINUTES=15):
+            self._post_login_from("10.50.1.9", "ghost_1", "Wrong!Password1")
+            self._post_login_from("10.50.1.9", "ghost_2", "Wrong!Password1")
+            response = self._post_login_from("10.50.1.9", "normal_user", TEST_PASSWORD)
+        self.assertEqual(response.status_code, 302)
+
+    def test_ip_throttle_counts_only_that_ip(self):
+        from django.test import override_settings
+
+        make_user("other_ip_user")
+        with override_settings(LOGIN_IP_MAX_FAILURES=3, LOGIN_IP_WINDOW_MINUTES=15):
+            for i in range(5):
+                self._post_login_from("10.50.2.9", f"ghost_{i}", "Wrong!Password1")
+            response = self._post_login_from("10.50.2.10", "other_ip_user", TEST_PASSWORD)
+        self.assertEqual(response.status_code, 302)
+
+    def test_successful_logins_do_not_trigger_ip_throttle(self):
+        from django.test import override_settings
+
+        from apps.auditlog.models import AuditEvent
+
+        make_user("clean_ip_user")
+        with override_settings(LOGIN_IP_MAX_FAILURES=3, LOGIN_IP_WINDOW_MINUTES=15):
+            for _ in range(5):
+                response = self._post_login_from("10.50.3.9", "clean_ip_user", TEST_PASSWORD)
+                self.assertEqual(response.status_code, 302)
+                self.client.logout()
+        failures = AuditEvent.objects.filter(event_code="login_failed", ip_address="10.50.3.9").count()
+        self.assertEqual(failures, 0)

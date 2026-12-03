@@ -38,6 +38,7 @@ from apps.accounts.models import RolePermission
 from apps.accounts.models import User
 from apps.accounts.models import UserSession
 from apps.accounts.permissions import require_permission
+from apps.auditlog.models import AuditEvent
 from apps.auditlog.service import record
 
 GENERIC_LOGIN_ERROR = _lazy("اسم المستخدم أو كلمة المرور أو الرمز غير صحيح.")
@@ -58,6 +59,20 @@ def _clear_pending(request):
     request.session.pop("pending_user_id", None)
 
 
+def _ip_throttled(ip) -> bool:
+    if not ip:
+        return False
+    since = timezone.now() - timedelta(minutes=settings.LOGIN_IP_WINDOW_MINUTES)
+    return (
+        AuditEvent.objects.filter(
+            event_code="login_failed",
+            ip_address=ip,
+            created_at__gte=since,
+        ).count()
+        >= settings.LOGIN_IP_MAX_FAILURES
+    )
+
+
 def login_view(request):
     if request.user.is_authenticated:
         return redirect("core:dashboard")
@@ -65,6 +80,11 @@ def login_view(request):
     if request.method == "POST" and form.is_valid():
         username = form.cleaned_data["username"].strip()
         password = form.cleaned_data["password"]
+        ip = client_ip(request)
+        if _ip_throttled(ip):
+            record("login_throttled", username=username, ip=ip, result="failed")
+            form.add_error(None, GENERIC_LOGIN_ERROR)
+            return render(request, "accounts/login.html", {"form": form})
         user = User.objects.filter(username=username, is_deleted=False).first()
         auth_user = authenticate(request, username=username, password=password)
         if auth_user is None or not auth_user.is_active:
@@ -76,16 +96,16 @@ def login_view(request):
                     record(
                         "account_locked",
                         username=username,
-                        ip=client_ip(request),
+                        ip=ip,
                         result="failed",
                         attempts=settings.LOCKOUT_ATTEMPTS,
                     )
                 user.save(update_fields=["failed_login_count", "locked_until"])
-            record("login_failed", username=username, ip=client_ip(request), result="failed")
+            record("login_failed", username=username, ip=ip, result="failed")
             form.add_error(None, GENERIC_LOGIN_ERROR)
         else:
             if user.is_locked():
-                record("login_failed", username=username, ip=client_ip(request), result="failed", reason="locked")
+                record("login_failed", username=username, ip=ip, result="failed", reason="locked")
                 form.add_error(None, GENERIC_LOGIN_ERROR)
             else:
                 if user.password_expired() and not user.must_change_password:

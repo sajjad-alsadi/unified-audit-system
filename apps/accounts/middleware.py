@@ -32,7 +32,11 @@ def client_ip(request):
     if any(addr in network for network in settings.TRUSTED_PROXIES):
         forwarded = request.META.get("HTTP_X_REAL_IP", "").strip()
         if forwarded:
-            return forwarded
+            try:
+                ipaddress.ip_address(forwarded)
+                return forwarded
+            except ValueError:
+                pass
     return remote
 
 
@@ -47,7 +51,7 @@ class SessionPolicyMiddleware:
             session_row = UserSession.objects.filter(session_key=key, invalidated_reason="").first()
             if session_row is None:
                 logout(request)
-                return self.get_response(request)
+                return redirect("accounts:login")
             idle_limit = settings.IDLE_SESSION_MINUTES * 60
             if (timezone.now() - session_row.last_seen_at).total_seconds() > idle_limit:
                 UserSession.invalidate_user_sessions(user, UserSession.REASON_IDLE_TIMEOUT)
