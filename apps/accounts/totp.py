@@ -1,0 +1,41 @@
+import base64
+import io
+import secrets
+
+import pyotp
+import qrcode
+import qrcode.image.svg
+
+from django.conf import settings
+
+
+def generate_secret() -> str:
+    return pyotp.random_base32()
+
+
+def provisioning_uri(user) -> str:
+    totp = pyotp.TOTP(user.mfa_secret_plaintext)
+    return totp.provisioning_uri(name=user.email, issuer_name="نظام التدقيق الموحّد")
+
+
+def verify_code(secret: str, code: str) -> bool:
+    if not secret or not code or not code.strip().isdigit():
+        return False
+    return pyotp.TOTP(secret).verify(code.strip(), valid_window=1)
+
+
+def qr_svg_data_uri(uri: str) -> str:
+    img = qrcode.make(uri, image_factory=qrcode.image.svg.SvgPathImage, box_size=12)
+    buffer = io.BytesIO()
+    img.save(buffer)
+    return "data:image/svg+xml;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+
+
+def new_recovery_codes(count: int | None = None) -> list[str]:
+    total = count or settings.RECOVERY_CODES_COUNT
+    codes = []
+    for _ in range(total):
+        left = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(4))
+        right = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(4))
+        codes.append(f"{left}-{right}")
+    return codes

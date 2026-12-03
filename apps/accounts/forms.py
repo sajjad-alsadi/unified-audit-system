@@ -1,0 +1,98 @@
+from django import forms
+from django.utils.translation import gettext_lazy as _
+
+from apps.accounts.models import Division
+from apps.accounts.models import EMAIL_DOMAIN
+from apps.accounts.models import AccessRequest
+from apps.accounts.models import Role
+from apps.accounts.models import User
+
+
+class LoginForm(forms.Form):
+    username = forms.CharField(label=_("اسم المستخدم"), max_length=150)
+    password = forms.CharField(label=_("كلمة المرور"), widget=forms.PasswordInput)
+
+
+class TotpForm(forms.Form):
+    code = forms.CharField(
+        label=_("رمز المصادقة"),
+        max_length=12,
+        widget=forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "one-time-code"}),
+    )
+
+
+class RecoveryCodeForm(forms.Form):
+    code = forms.CharField(label=_("رمز الاسترداد"), max_length=12)
+
+
+class SetNewPasswordForm(forms.Form):
+    new_password1 = forms.CharField(label=_("كلمة المرور الجديدة"), widget=forms.PasswordInput)
+    new_password2 = forms.CharField(label=_("تأكيد كلمة المرور الجديدة"), widget=forms.PasswordInput)
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+
+    def clean(self):
+        cleaned = super().clean()
+        password1 = cleaned.get("new_password1", "")
+        password2 = cleaned.get("new_password2", "")
+        if password1 and password2 and password1 != password2:
+            raise forms.ValidationError(_("كلمتا المرور غير متطابقتين."))
+        if self.user is not None and password1:
+            from django.contrib.auth.password_validation import validate_password
+
+            validate_password(password1, self.user)
+        return cleaned
+
+
+class PasswordChangeForm(SetNewPasswordForm):
+    old_password = forms.CharField(label=_("كلمة المرور الحالية"), widget=forms.PasswordInput)
+
+    def clean_old_password(self):
+        old = self.cleaned_data["old_password"]
+        if self.user is None or not self.user.check_password(old):
+            raise forms.ValidationError(_("كلمة المرور الحالية غير صحيحة."))
+        return old
+
+
+class ForgotPasswordForm(forms.Form):
+    username = forms.CharField(label=_("اسم المستخدم"), max_length=150)
+
+
+class UserCreateForm(forms.Form):
+    username = forms.CharField(label=_("اسم المستخدم"), max_length=150)
+    email = forms.EmailField(label=_("البريد الإلكتروني (@%(domain)s)") % {"domain": EMAIL_DOMAIN})
+    full_name = forms.CharField(label=_("الاسم الكامل"), max_length=200)
+    role = forms.ModelChoiceField(label=_("الدور"), queryset=Role.objects.all())
+    division = forms.ChoiceField(label=_("الشعبة"), choices=Division.choices, required=False)
+    temporary_password = forms.CharField(label=_("كلمة المرور المؤقتة"), widget=forms.PasswordInput)
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].lower()
+        if not email.endswith("@" + EMAIL_DOMAIN):
+            raise forms.ValidationError(_("يجب أن يكون البريد على نطاق @%(domain)s.") % {"domain": EMAIL_DOMAIN})
+        return email
+
+    def clean(self):
+        cleaned = super().clean()
+        role = cleaned.get("role")
+        division = cleaned.get("division")
+        if role and role.code == "auditee" and division:
+            raise forms.ValidationError(_("لا تُحدَّد الشعبة لعميل التدقيق."))
+        return cleaned
+
+
+class AccessRequestForm(forms.ModelForm):
+    class Meta:
+        model = AccessRequest
+        fields = ["request_type", "target_username", "reference"]
+        labels = {
+            "request_type": _("نوع الطلب"),
+            "target_username": _("اسم المستخدم المستهدف"),
+            "reference": _("مرجع الموافقة الأصلية"),
+        }
+
+
+class ApproveAccessRequestForm(forms.Form):
+    decision = forms.ChoiceField(choices=[("approve", _("اعتماد")), ("reject", _("رفض"))])

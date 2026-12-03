@@ -1,0 +1,508 @@
+import secrets
+from datetime import timedelta
+
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import authenticate
+from django.contrib.auth import login
+from django.contrib.auth import logout
+from django.contrib.auth.hashers import make_password
+from django.contrib.auth.password_validation import validate_password
+from django.core.mail import send_mail
+from django.db import transaction
+from django.shortcuts import get_object_or_404
+from django.shortcuts import redirect
+from django.shortcuts import render
+from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _lazy
+from django.views.decorators.http import require_POST
+
+from apps.accounts import totp as totp_service
+from apps.accounts.forms import AccessRequestForm
+from apps.accounts.forms import ForgotPasswordForm
+from apps.accounts.forms import LoginForm
+from apps.accounts.forms import PasswordChangeForm
+from apps.accounts.forms import RecoveryCodeForm
+from apps.accounts.forms import SetNewPasswordForm
+from apps.accounts.forms import TotpForm
+from apps.accounts.forms import UserCreateForm
+from apps.accounts.middleware import client_ip
+from apps.accounts.models import AccessRequest
+from apps.accounts.models import PasswordHistory
+from apps.accounts.models import PasswordResetToken
+from apps.accounts.models import RecoveryCode
+from apps.accounts.models import User
+from apps.accounts.models import UserSession
+from apps.accounts.permissions import require_permission
+from apps.auditlog.service import record
+
+GENERIC_LOGIN_ERROR = _lazy("اسم المستخدم أو كلمة المرور أو الرمز غير صحيح.")
+
+
+def _pending_user(request):
+    user_id = request.session.get("pending_user_id")
+    if not user_id:
+        return None
+    try:
+        user = User.objects.get(id=user_id, is_active=True, is_deleted=False)
+    except User.DoesNotExist:
+        return None
+    return user
+
+
+def _clear_pending(request):
+    request.session.pop("pending_user_id", None)
+
+
+def login_view(request):
+    if request.user.is_authenticated:
+        return redirect("core:dashboard")
+    form = LoginForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        username = form.cleaned_data["username"].strip()
+        password = form.cleaned_data["password"]
+        user = User.objects.filter(username=username, is_deleted=False).first()
+        auth_user = authenticate(request, username=username, password=password)
+        if auth_user is None or not auth_user.is_active:
+            if user is not None and not user.is_locked():
+                user.failed_login_count += 1
+                if user.failed_login_count >= settings.LOCKOUT_ATTEMPTS:
+                    user.locked_until = timezone.now() + timedelta(minutes=settings.LOCKOUT_MINUTES)
+                    user.failed_login_count = 0
+                    record(
+                        "account_locked",
+                        username=username,
+                        ip=client_ip(request),
+                        result="failed",
+                        attempts=settings.LOCKOUT_ATTEMPTS,
+                    )
+                user.save(update_fields=["failed_login_count", "locked_until"])
+            record("login_failed", username=username, ip=client_ip(request), result="failed")
+            form.add_error(None, GENERIC_LOGIN_ERROR)
+        else:
+            if user.is_locked():
+                record("login_failed", username=username, ip=client_ip(request), result="failed", reason="locked")
+                form.add_error(None, GENERIC_LOGIN_ERROR)
+            else:
+                if user.password_expired() and not user.must_change_password:
+                    user.must_change_password = True
+                    user.save(update_fields=["must_change_password"])
+                user.failed_login_count = 0
+                user.save(update_fields=["failed_login_count"])
+                request.session.cycle_key()
+                request.session["pending_user_id"] = str(user.id)
+                if not user.mfa_enabled:
+                    return redirect("accounts:mfa_setup")
+                return redirect("accounts:login_totp")
+    return render(request, "accounts/login.html", {"form": form})
+
+
+def login_totp(request):
+    user = _pending_user(request)
+    if user is None:
+        return redirect("accounts:login")
+    if not user.mfa_enabled:
+        return redirect("accounts:mfa_setup")
+    form = TotpForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        if user.is_totp_blocked():
+            record("totp_blocked", actor=user, ip=client_ip(request), result="failed")
+            form.add_error(None, _("تم تجاوز عدد المحاولات. أعد المحاولة بعد 15 دقيقة."))
+        elif totp_service.verify_code(user.mfa_secret_plaintext, form.cleaned_data["code"]):
+            user.totp_failed_count = 0
+            user.save(update_fields=["totp_failed_count"])
+            return _complete_login(request, user)
+        else:
+            user.totp_failed_count += 1
+            if user.totp_failed_count >= settings.TOTP_MAX_ATTEMPTS:
+                user.totp_blocked_until = timezone.now() + timedelta(minutes=settings.TOTP_BLOCK_MINUTES)
+                user.totp_failed_count = 0
+                record("totp_blocked", actor=user, ip=client_ip(request), result="failed")
+            user.save(update_fields=["totp_failed_count", "totp_blocked_until"])
+            record("login_failed", actor=user, ip=client_ip(request), result="failed", step="totp")
+            form.add_error(None, GENERIC_LOGIN_ERROR)
+    return render(request, "accounts/login_totp.html", {"form": form})
+
+
+def login_recovery(request):
+    user = _pending_user(request)
+    if user is None:
+        return redirect("accounts:login")
+    form = RecoveryCodeForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        raw = form.cleaned_data["code"].strip().upper()
+        consumed = False
+        for recovery in user.recovery_codes.filter(used_at__isnull=True):
+            if recovery.check_and_consume(raw):
+                consumed = True
+                break
+        if consumed:
+            record("recovery_codes_used", actor=user, ip=client_ip(request))
+            return _complete_login(request, user)
+        record("login_failed", actor=user, ip=client_ip(request), result="failed", step="recovery")
+        form.add_error(None, GENERIC_LOGIN_ERROR)
+    return render(request, "accounts/login_recovery.html", {"form": form})
+
+
+def _complete_login(request, user):
+    _clear_pending(request)
+    old_key = request.session.session_key
+    login(request, user)
+    request.session.cycle_key()
+    new_key = request.session.session_key
+    UserSession.objects.create(session_key=new_key, user=user, ip_address=client_ip(request))
+    UserSession.invalidate_user_sessions(user, UserSession.REASON_NEW_LOGIN, exclude_key=new_key)
+    if old_key:
+        UserSession.objects.filter(session_key=old_key, invalidated_reason="").update(
+            invalidated_reason=UserSession.REASON_NEW_LOGIN
+        )
+    record("login_success", actor=user, ip=client_ip(request))
+    if user.must_change_password:
+        return redirect("accounts:force_change_password")
+    return redirect("core:dashboard")
+
+
+def logout_view(request):
+    if request.user.is_authenticated:
+        UserSession.invalidate_user_sessions(request.user, UserSession.REASON_LOGOUT, exclude_key=request.session.session_key)
+        record("session_invalidated", actor=request.user, ip=client_ip(request), reason="logout")
+        record("logout", actor=request.user, ip=client_ip(request))
+    logout(request)
+    return redirect("accounts:login")
+
+
+def mfa_setup(request):
+    user = _pending_user(request)
+    if user is None and request.user.is_authenticated:
+        user = request.user
+    if user is None:
+        return redirect("accounts:login")
+    if user.mfa_enabled:
+        return redirect("core:dashboard")
+    if user.mfa_secret_encrypted is None:
+        from apps.accounts.crypto import encrypt_secret
+
+        user.mfa_secret_encrypted = encrypt_secret(totp_service.generate_secret())
+        user.save(update_fields=["mfa_secret_encrypted"])
+    uri = totp_service.provisioning_uri(user)
+    form = TotpForm(request.POST or None)
+    codes = None
+    if request.method == "POST" and form.is_valid():
+        if totp_service.verify_code(user.mfa_secret_plaintext, form.cleaned_data["code"]):
+            user.mfa_enabled_at = timezone.now()
+            user.totp_failed_count = 0
+            user.totp_blocked_until = None
+            user.save(update_fields=["mfa_enabled_at", "totp_failed_count", "totp_blocked_until"])
+            plain_codes = totp_service.new_recovery_codes()
+            RecoveryCode.rotate_for(user, plain_codes)
+            record("mfa_enrolled", actor=user, ip=client_ip(request))
+            record("recovery_codes_generated", actor=user, ip=client_ip(request))
+            _clear_pending(request)
+            if request.user.is_authenticated and request.user.id == user.id:
+                return redirect("accounts:mfa_recovery_codes")
+            _complete_login(request, user)
+            return render(request, "accounts/recovery_codes.html", {"codes": plain_codes, "new_codes": False})
+        user.totp_failed_count += 1
+        if user.totp_failed_count >= settings.TOTP_MAX_ATTEMPTS:
+            user.totp_blocked_until = timezone.now() + timedelta(minutes=settings.TOTP_BLOCK_MINUTES)
+            user.totp_failed_count = 0
+            record("totp_blocked", actor=user, ip=client_ip(request), result="failed")
+        user.save(update_fields=["totp_failed_count", "totp_blocked_until"])
+        form.add_error(None, GENERIC_LOGIN_ERROR)
+    return render(
+        request,
+        "accounts/mfa_setup.html",
+        {"form": form, "qr_data_uri": totp_service.qr_svg_data_uri(uri), "codes": codes},
+    )
+
+
+def mfa_recovery_codes(request):
+    if not request.user.is_authenticated:
+        return redirect("accounts:login")
+    codes = None
+    if request.method == "POST":
+        password = request.POST.get("current_password", "")
+        if request.user.check_password(password):
+            plain_codes = totp_service.new_recovery_codes()
+            RecoveryCode.rotate_for(request.user, plain_codes)
+            record("recovery_codes_generated", actor=request.user, ip=client_ip(request))
+            codes = plain_codes
+        else:
+            messages.error(request, _("كلمة المرور الحالية غير صحيحة."))
+    return render(request, "accounts/recovery_codes.html", {"codes": codes, "new_codes": True})
+
+
+@require_POST
+def policy_ack(request):
+    if request.user.is_authenticated:
+        request.user.policy_notice_version = settings.POLICY_NOTICE_VERSION
+        request.user.save(update_fields=["policy_notice_version"])
+        record("policy_notice_acknowledged", actor=request.user, ip=client_ip(request), version=settings.POLICY_NOTICE_VERSION)
+    return redirect("core:dashboard")
+
+
+def force_change_password(request):
+    if not request.user.is_authenticated or not request.user.must_change_password:
+        return redirect("core:dashboard")
+    form = SetNewPasswordForm(request.POST or None, user=request.user)
+    if request.method == "POST" and form.is_valid():
+        _apply_password_change(request, request.user, form.cleaned_data["new_password1"], forced=True)
+        return redirect("core:dashboard")
+    return render(request, "accounts/force_change.html", {"form": form})
+
+
+def password_change(request):
+    if not request.user.is_authenticated:
+        return redirect("accounts:login")
+    form = PasswordChangeForm(request.POST or None, user=request.user)
+    if request.method == "POST" and form.is_valid():
+        _apply_password_change(request, request.user, form.cleaned_data["new_password1"], forced=False)
+        return redirect("profile")
+    return render(request, "accounts/password_change.html", {"form": form})
+
+
+def _apply_password_change(request, user, new_password, forced: bool):
+    old_hash = user.password
+    validate_password(new_password, user)
+    with transaction.atomic():
+        PasswordHistory.objects.create(user=user, password_hash=old_hash)
+        user.set_password(new_password)
+        user.must_change_password = False
+        user.save(update_fields=["password", "password_changed_at", "must_change_password"])
+        UserSession.invalidate_user_sessions(user, UserSession.REASON_PASSWORD_CHANGE, exclude_key=request.session.session_key)
+    record(
+        "password_forced_change" if forced else "password_changed",
+        actor=user,
+        ip=client_ip(request),
+    )
+    messages.success(request, _("تم تغيير كلمة المرور بنجاح."))
+
+
+def forgot_password(request):
+    generic = _("إن كان الحساب موجوداً فقد أُرسل رابط إعادة الضبط إلى البريد المسجل.")
+    form = ForgotPasswordForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        username = form.cleaned_data["username"].strip()
+        ip = client_ip(request)
+        user = User.objects.filter(username=username, is_deleted=False, is_active=True).first()
+        if user is not None:
+            hour_ago = timezone.now() - timedelta(hours=1)
+            by_user = PasswordResetToken.objects.filter(user=user, requested_at__gte=hour_ago).count()
+            by_ip = PasswordResetToken.objects.filter(requested_ip=ip, requested_at__gte=hour_ago).count()
+            if by_user >= settings.PASSWORD_RESET_MAX_PER_HOUR or by_ip >= settings.PASSWORD_RESET_MAX_PER_HOUR:
+                form.add_error(None, _("تم تجاوز عدد الطلبات المسموح. أعد المحاولة لاحقاً."))
+                return render(request, "accounts/forgot.html", {"form": form})
+            raw_token = secrets.token_urlsafe(32)
+            PasswordResetToken.objects.create(
+                user=user,
+                token_hash=make_password(raw_token),
+                requested_ip=ip,
+                expires_at=timezone.now() + timedelta(minutes=settings.PASSWORD_RESET_TOKEN_MINUTES),
+            )
+            record("password_reset_requested", actor=None, username=username, ip=ip)
+            reset_path = request.build_absolute_uri(f"/password/reset/{raw_token}/")
+            try:
+                send_mail(
+                    subject=_("إعادة ضبط كلمة المرور — نظام التدقيق الموحّد"),
+                    message=_("لإعادة ضبط كلمة المرور استخدم الرابط التالي مرة واحدة خلال %(minutes)s دقيقة:\n%(link)s")
+                    % {"minutes": settings.PASSWORD_RESET_TOKEN_MINUTES, "link": reset_path},
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[user.email],
+                    fail_silently=True,
+                )
+            except Exception:
+                pass
+    return render(request, "accounts/forgot.html", {"form": form, "done": request.method == "POST" and not form.errors, "generic": generic})
+
+
+def password_reset(request, token):
+    token_hash = make_password(token)
+    reset = None
+    for candidate in PasswordResetToken.objects.filter(used_at__isnull=True, expires_at__gt=timezone.now()):
+        if candidate.user.check_password_against(token, candidate.token_hash):
+            reset = candidate
+            break
+    if reset is None:
+        return render(request, "accounts/reset_invalid.html", status=400)
+    user = reset.user
+    form = SetNewPasswordForm(request.POST or None, user=user)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            PasswordHistory.objects.create(user=user, password_hash=user.password)
+            user.set_password(form.cleaned_data["new_password1"])
+            user.must_change_password = False
+            user.save(update_fields=["password", "password_changed_at", "must_change_password"])
+            reset.consume()
+            UserSession.invalidate_user_sessions(user, UserSession.REASON_PASSWORD_CHANGE)
+        record("password_reset_completed", actor=user, ip=client_ip(request))
+        messages.success(request, _("تم تغيير كلمة المرور. يمكنك الدخول الآن."))
+        return redirect("accounts:login")
+    return render(request, "accounts/reset.html", {"form": form})
+
+
+def profile(request):
+    if not request.user.is_authenticated:
+        return redirect("accounts:login")
+    return render(request, "accounts/profile.html")
+
+
+@require_permission("users.manage")
+def admin_users(request):
+    users = User.objects.filter(is_deleted=False).select_related("role").order_by("username")
+    return render(request, "accounts/admin_users.html", {"users": users})
+
+
+@require_permission("users.manage")
+def admin_user_create(request):
+    executed = AccessRequest.objects.filter(status=AccessRequest.STATUS_EXECUTED).values_list("target_username", flat=True)
+    used = set(User.objects.values_list("username", flat=True))
+    available = [u for u in executed if u not in used]
+    form = UserCreateForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        target = data["username"].strip()
+        request_row = AccessRequest.objects.filter(
+            target_username=target,
+            request_type=AccessRequest.TYPE_CREATE_ACCOUNT,
+            status=AccessRequest.STATUS_EXECUTED,
+        ).exclude(executed_by=request.user).first()
+        if request_row is None or not request_row.approved_by or request_row.approved_by.id == request.user.id:
+            form.add_error(None, _("لا يوجد طلب معتمد من جهة أخرى لهذا المستخدم (A15: لا حساب بلا طلب موافق عليه)."))
+        else:
+            with transaction.atomic():
+                user = User(
+                    username=target,
+                    email=data["email"],
+                    full_name=data["full_name"],
+                    role=data["role"],
+                    division=data["division"] or "",
+                    must_change_password=True,
+                    classification="secret",
+                    circulation_scope="limited_distribution",
+                )
+                user.set_password(data["temporary_password"])
+                user.save()
+                request_row.executed_at = timezone.now()
+                request_row.executed_by = request.user
+                request_row.save(update_fields=["executed_at", "executed_by"])
+                record("user_created", actor=request.user, ip=client_ip(request), object_type="User", object_id=user.id, target=target, role=data["role"].code)
+                messages.success(request, _("أُنشئ الحساب ويُلزم صاحبه بتغيير كلمة المرور عند أول دخول."))
+                return redirect("accounts:admin_users")
+    return render(request, "accounts/admin_user_create.html", {"form": form, "available_requests": available})
+
+
+@require_POST
+@require_permission("users.manage")
+def admin_user_unlock(request, user_id):
+    target = get_object_or_404(User, id=user_id, is_deleted=False)
+    target.locked_until = None
+    target.failed_login_count = 0
+    target.save(update_fields=["locked_until", "failed_login_count"])
+    record("account_unlocked", actor=request.user, ip=client_ip(request), object_type="User", object_id=target.id, target=target.username)
+    messages.success(request, _("فُتح قفل الحساب."))
+    return redirect("accounts:admin_users")
+
+
+@require_POST
+@require_permission("users.manage")
+def admin_user_mfa_reset(request, user_id):
+    target = get_object_or_404(User, id=user_id, is_deleted=False)
+    with transaction.atomic():
+        target.mfa_secret_encrypted = None
+        target.mfa_enabled_at = None
+        target.totp_failed_count = 0
+        target.totp_blocked_until = None
+        target.save(update_fields=["mfa_secret_encrypted", "mfa_enabled_at", "totp_failed_count", "totp_blocked_until"])
+        target.recovery_codes.all().delete()
+        UserSession.invalidate_user_sessions(target, UserSession.REASON_ADMIN)
+    record("mfa_reset", actor=request.user, ip=client_ip(request), object_type="User", object_id=target.id, target=target.username)
+    messages.success(request, _("أُعيد ضبط المصادقة الثنائية وسيُلزم المستخدم بتفعيلك جديدة عند دخوله."))
+    return redirect("accounts:admin_users")
+
+
+@require_POST
+@require_permission("users.manage")
+def admin_user_deactivate(request, user_id):
+    target = get_object_or_404(User, id=user_id, is_deleted=False)
+    if target.id == request.user.id:
+        messages.error(request, _("لا يمكن تعطيل حسابك الخاص."))
+        return redirect("accounts:admin_users")
+    with transaction.atomic():
+        target.is_active = False
+        target.is_deleted = True
+        target.save(update_fields=["is_active", "is_deleted"])
+        UserSession.invalidate_user_sessions(target, UserSession.REASON_ADMIN)
+    record("user_deactivated", actor=request.user, ip=client_ip(request), object_type="User", object_id=target.id, target=target.username)
+    messages.success(request, _("عُطِّل الحساب وأُبطلت جلساته."))
+    return redirect("accounts:admin_users")
+
+
+@require_permission("users.manage")
+def admin_roles(request):
+    from apps.accounts.models import Permission
+    from apps.accounts.models import RolePermission
+
+    roles = Role.objects.all().order_by("code")
+    permissions = Permission.objects.all().order_by("code")
+    granted = set(RolePermission.objects.values_list("role__code", "permission__code"))
+    return render(request, "accounts/admin_roles.html", {"roles": roles, "permissions": permissions, "granted": granted})
+
+
+@require_permission("users.manage")
+def admin_access_requests(request):
+    form = AccessRequestForm()
+    if request.method == "POST":
+        form = AccessRequestForm(request.POST)
+        if form.is_valid():
+            row = form.save(commit=False)
+            row.requested_by = request.user
+            row.save()
+            record("access_request_created", actor=request.user, ip=client_ip(request), object_type="AccessRequest", object_id=row.id, target=row.target_username)
+            messages.success(request, _("سُجِّل الطلب وينتظر اعتماد جهة أخرى."))
+            return redirect("accounts:admin_access_requests")
+    requests_list = AccessRequest.objects.select_related("requested_by", "approved_by", "executed_by").order_by("-created_at")[:100]
+    return render(request, "accounts/admin_access_requests.html", {"form": form, "requests_list": requests_list})
+
+
+@require_POST
+@require_permission("users.manage")
+def admin_access_request_decide(request, request_id):
+    row = get_object_or_404(AccessRequest, id=request_id)
+    if row.requested_by and row.requested_by.id == request.user.id:
+        messages.error(request, _("لا يجوز اعتماد طلب أنشأته بنفسك (فصل المهام)."))
+        return redirect("accounts:admin_access_requests")
+    decision = request.POST.get("decision")
+    if row.status != AccessRequest.STATUS_PENDING:
+        messages.error(request, _("الحالة الحالية للطلب لا تسمح بالاعتماد."))
+        return redirect("accounts:admin_access_requests")
+    if decision == "approve":
+        row.status = AccessRequest.STATUS_APPROVED
+        row.approved_by = request.user
+        row.approved_at = timezone.now()
+        record("access_request_approved", actor=request.user, ip=client_ip(request), object_type="AccessRequest", object_id=row.id, target=row.target_username)
+        messages.success(request, _("اعتُمد الطلب؛ نفّذ الإجراء المرتبط به لإتمامه."))
+    else:
+        row.status = AccessRequest.STATUS_REJECTED
+        row.approved_by = request.user
+        row.approved_at = timezone.now()
+        record("access_request_rejected", actor=request.user, ip=client_ip(request), object_type="AccessRequest", object_id=row.id, target=row.target_username)
+        messages.success(request, _("رُفض الطلب."))
+    row.save()
+    return redirect("accounts:admin_access_requests")
+
+
+@require_POST
+@require_permission("users.manage")
+def admin_access_request_execute(request, request_id):
+    row = get_object_or_404(AccessRequest, id=request_id)
+    if row.status != AccessRequest.STATUS_APPROVED:
+        messages.error(request, _("لا يُنفَّذ الطلب إلا بعد اعتماده."))
+        return redirect("accounts:admin_access_requests")
+    row.status = AccessRequest.STATUS_EXECUTED
+    row.executed_by = request.user
+    row.executed_at = timezone.now()
+    row.save(update_fields=["status", "executed_by", "executed_at"])
+    record("access_request_executed", actor=request.user, ip=client_ip(request), object_type="AccessRequest", object_id=row.id, target=row.target_username)
+    messages.success(request, _("عُلِّم الطلب كمنفَّذ؛ أكمل إنشاء الحساب من صفحة إنشاء مستخدم."))
+    return redirect("accounts:admin_access_requests")

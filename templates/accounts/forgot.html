@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "نسيت كلمة المرور" %}{% endblock %}
+{% block content %}
+<div class="auth-card">
+  <h1>{% translate "نسيت كلمة المرور" %}</h1>
+  {% if done %}<p class="success">{{ generic }}</p>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="field">{{ form.username.label_tag }} {{ form.username }} {{ form.username.errors }}</div>
+    <button type="submit" class="btn">{% translate "إرسال رابط إعادة الضبط" %}</button>
+  </form>
+  <p><a href="{% url 'accounts:login' %}">{% translate "رجوع لتسجيل الدخول" %}</a></p>
+</div>
+{% endblock %}

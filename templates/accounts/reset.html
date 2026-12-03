@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "إعادة ضبط كلمة المرور" %}{% endblock %}
+{% block content %}
+<div class="auth-card">
+  <h1>{% translate "إعادة ضبط كلمة المرور" %}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="field">{{ form.new_password1.label_tag }} {{ form.new_password1 }} {{ form.new_password1.errors }}</div>
+    <div class="field">{{ form.new_password2.label_tag }} {{ form.new_password2 }} {{ form.new_password2.errors }}</div>
+    <button type="submit" class="btn">{% translate "ضبط كلمة المرور" %}</button>
+  </form>
+</div>
+{% endblock %}

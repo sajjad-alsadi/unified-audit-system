@@ -1,0 +1,14 @@
+.git
+.env
+.venv
+venv
+__pycache__
+*.pyc
+db.sqlite3
+staticfiles
+media
+certs
+docs
+*.md
+Dockerfile
+docker-compose.yml

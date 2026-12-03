@@ -1,0 +1,30 @@
+{% load i18n static account_tags %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'ar' }}" dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% translate "نظام التدقيق الموحّد" %}{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'css/base.css' %}">
+<script src="{% static 'vendor/htmx.min.js' %}" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/">{{ request.user.full_name|default:"" }}<span class="brand-name">{% translate "نظام التدقيق الموحّد" %}</span></a>
+  <nav class="nav">
+    {% if request.user.is_authenticated %}
+      <a href="{% url 'core:dashboard' %}">{% translate "لوحة المؤشرات" %}</a>
+      {% has_permission request.user 'users.manage' as can_manage %}{% if can_manage %}<a href="{% url 'accounts:admin_users' %}">{% translate "الإدارة" %}</a>{% endif %}
+      <a href="{% url 'accounts:profile' %}">{% translate "الملف الشخصي" %}</a>
+      <form method="post" action="{% url 'accounts:logout' %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "خروج" %}</button></form>
+    {% endif %}
+    {% get_current_language as LANG %}
+    {% if LANG == 'ar' %}<a href="{% switch_language 'en' %}" lang="en">English</a>{% else %}<a href="{% switch_language 'ar' %}">العربية</a>{% endif %}
+  </nav>
+</header>
+<main class="container">
+  {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags }}">{{ message }}</div>{% endfor %}{% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="footer">{% translate "محدود التداول" %}</footer>
+</body>
+</html>

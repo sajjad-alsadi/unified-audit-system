@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "الأدوار والصلاحيات" %}{% endblock %}
+{% block content %}
+<h1>{% translate "الأدوار والصلاحيات (مصفوفة PRD 9.2 — للعرض فقط)" %}</h1>
+<table class="table">
+<tr><th>{% translate "الصلاحية" %}</th>{% for role in roles %}<th>{{ role.name_ar }}</th>{% endfor %}</tr>
+{% for permission in permissions %}
+<tr>
+  <td>{{ permission.name_ar }} <code>{{ permission.code }}</code></td>
+  {% for role in roles %}<td>{% if role.code, permission.code in granted %}{% endif %}{% if "" != "" %}{% endif %}{% with key=role.code|stringformat:"s" %}{% endwith %}</td>{% endfor %}
+</tr>
+{% endfor %}
+</table>
+{% endblock %}

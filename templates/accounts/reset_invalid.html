@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "رابط غير صالح" %}{% endblock %}
+{% block content %}
+<div class="auth-card">
+  <h1>{% translate "رابط غير صالح" %}</h1>
+  <p>{% translate "الرابط غير صحيح أو منتهٍ أو استُخدم سابقاً." %}</p>
+  <p><a href="{% url 'accounts:forgot_password' %}">{% translate "طلب رابط جديد" %}</a></p>
+</div>
+{% endblock %}
