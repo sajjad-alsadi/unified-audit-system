@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "تقييم مخاطر" %}: {{ entity.name_ar }}{% endblock %}
+{% block content %}
+<h1>{% translate "تقييم مخاطر" %}: {{ entity.code }} — {{ entity.name_ar }}</h1>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit" class="btn">{% translate "حفظ التقييم" %}</button>
+  <a class="btn" href="{% url 'universe:entity_detail' entity.pk %}">{% translate "إلغاء" %}</a>
+</form>
+{% if preview %}
+<div class="alert alert-warning">
+  <strong>{% translate "تركيبة غير معرَّفة في مصفوفة خطة 2026 — اقتراح النظام:" %}</strong>
+  {% translate "المستوى" %}: {{ preview.level }} —
+  {% translate "الأولوية" %}: {{ preview.priority }} —
+  {% translate "الشهية" %}: {{ preview.appetite }}.
+  {% translate "يتطلب سبباً إلزامياً واعتماد مسؤول الشعبة أو مدير القسم لصيرته حالية." %}
+</div>
+{% endif %}
+{% endblock %}

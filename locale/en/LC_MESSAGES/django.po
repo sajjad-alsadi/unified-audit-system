@@ -4,17 +4,35 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "آخر تدقيق"
+msgstr "Last audit"
+
+msgid "أثر الخطر"
+msgstr "Risk impact"
+
 msgid "أدخل رمز الأرقام الستة من تطبيق المصادقة."
 msgstr "Enter the six-digit code from your authenticator app."
 
 msgid "أقر بالاطلاع"
 msgstr "I acknowledge"
 
+msgid "أُزيل الكيان إزالة منطقية."
+msgstr "The entity was soft-deleted."
+
+msgid "أُعتمد التقييم وصار التقييم الحالي للكيان."
+msgstr "The assessment was approved and is now the entity's current assessment."
+
+msgid "أُعيد تفعيل الكيان."
+msgstr "The entity was re-activated."
+
 msgid "أُعيد ضبط المصادقة الثنائية وسيُلزم المستخدم بتفعيلك جديدة عند دخوله."
 msgstr "MFA has been reset; the user will be required to set it up again on next sign-in."
 
 msgid "أُنشئ الحساب ويُلزم صاحبه بتغيير كلمة المرور عند أول دخول."
 msgstr "The account was created; its owner must change the password at first sign-in."
+
+msgid "أُنشئ الكيان برمز %(code)s."
+msgstr "The entity was created with code %(code)s."
 
 msgid "إجراءات"
 msgstr "Actions"
@@ -28,6 +46,9 @@ msgstr "Administrative"
 msgid "إرسال رابط إعادة الضبط"
 msgstr "Send reset link"
 
+msgid "إعادة تفعيل"
+msgstr "Re-activate"
+
 msgid "إعادة ضبط MFA"
 msgstr "Reset MFA"
 
@@ -36,6 +57,9 @@ msgstr "Password Reset"
 
 msgid "إعادة ضبط كلمة المرور — نظام التدقيق الموحّد"
 msgstr "Password reset — Unified Audit System"
+
+msgid "إلغاء"
+msgstr "Cancel"
 
 msgid "إن كان الحساب موجوداً فقد أُرسل رابط إعادة الضبط إلى البريد المسجل."
 msgstr "If the account exists, a reset link has been sent to the registered email."
@@ -48,6 +72,9 @@ msgstr "Create Account"
 
 msgid "إنشاء مستخدم"
 msgstr "Create User"
+
+msgid "احتمال الحدوث"
+msgstr "Likelihood of occurrence"
 
 msgid "استخدام رمز استرداد"
 msgstr "Use a recovery code"
@@ -64,14 +91,26 @@ msgstr "Approve"
 msgid "اعتُمد الطلب؛ نفّذ الإجراء المرتبط به لإتمامه."
 msgstr "The request was approved; perform the linked action to complete it."
 
+msgid "اقتراح بانتظار الاعتماد"
+msgstr "Proposal pending approval"
+
+msgid "الأثر"
+msgstr "Impact"
+
 msgid "الأدوار والصلاحيات"
 msgstr "Roles & Permissions"
 
 msgid "الأدوار والصلاحيات (مصفوفة PRD 9.2 — للعرض فقط)"
 msgstr "Roles & Permissions (PRD 9.2 matrix — view only)"
 
+msgid "الأولوية"
+msgstr "Priority"
+
 msgid "الإدارة"
 msgstr "Administration"
+
+msgid "الاحتمال"
+msgstr "Likelihood"
 
 msgid "الاسم"
 msgstr "Name"
@@ -79,11 +118,35 @@ msgstr "Name"
 msgid "الاسم الكامل"
 msgstr "Full name"
 
+msgid "الاسم بالإنكليزية"
+msgstr "English name"
+
+msgid "الاسم بالإنكليزية (اختياري)"
+msgstr "English name (optional)"
+
+msgid "الاسم بالعربية"
+msgstr "Arabic name"
+
 msgid "البريد الإلكتروني"
 msgstr "Email"
 
 msgid "البريد الإلكتروني (@%(domain)s)"
 msgstr "Email (@%(domain)s)"
+
+msgid "التدقيق المستحق التالي"
+msgstr "Next audit due"
+
+msgid "التقييم المحفوظ لا يقبل التعديل؛ أنشئ تقييماً جديداً."
+msgstr "A saved assessment cannot be modified; create a new assessment."
+
+msgid "التقييم معتمد مسبقاً."
+msgstr "The assessment is already approved."
+
+msgid "التقييمات المعرَّفة في المصفوفة تصير حالية فور الحفظ دون اعتماد."
+msgstr "Assessments defined in the matrix become current immediately upon saving, without approval."
+
+msgid "التكرار"
+msgstr "Frequency"
 
 msgid "الحالة"
 msgstr "Status"
@@ -100,8 +163,20 @@ msgstr "Role"
 msgid "الرابط غير صحيح أو منتهٍ أو استُخدم سابقاً."
 msgstr "The link is invalid, expired, or already used."
 
+msgid "الرمز"
+msgstr "Code"
+
+msgid "السبب"
+msgstr "Reason"
+
+msgid "السبب والمعايير"
+msgstr "Reason and factors"
+
 msgid "الشعبة"
 msgstr "Division"
+
+msgid "الشهية"
+msgstr "Appetite"
 
 msgid "الصلاحية"
 msgstr "Permission"
@@ -109,8 +184,23 @@ msgstr "Permission"
 msgid "الطلبات المنفَّذة المتاحة:"
 msgstr "Executed requests available:"
 
+msgid "الكل"
+msgstr "All"
+
+msgid "الكيان الأب"
+msgstr "Parent entity"
+
+msgid "الكيان الأب (اختياري)"
+msgstr "Parent entity (optional)"
+
+msgid "المستوى"
+msgstr "Level"
+
 msgid "المصادقة الثنائية"
 msgstr "Two-Factor Authentication"
+
+msgid "المعايير"
+msgstr "Factors"
 
 msgid "الملاحظات والمتابعة"
 msgstr "Findings & Follow-up"
@@ -118,14 +208,35 @@ msgstr "Findings & Follow-up"
 msgid "الملف الشخصي"
 msgstr "Profile"
 
+msgid "النوع"
+msgstr "Type"
+
+msgid "الوصف"
+msgstr "Description"
+
+msgid "الوصف (اختياري)"
+msgstr "Description (optional)"
+
 msgid "امسح رمز QR بتطبيق المصادقة ثم أدخل الرمز الظاهر للتحقق."
 msgstr "Scan the QR code with your authenticator app, then enter the displayed code to verify."
 
 msgid "بانتظار الموافقة"
 msgstr "Pending approval"
 
+msgid "بحث"
+msgstr "Search"
+
 msgid "تأكيد كلمة المرور الجديدة"
 msgstr "Confirm new password"
+
+msgid "تاريخ آخر تدقيق (اختياري)"
+msgstr "Last audit date (optional)"
+
+msgid "تاريخ التقييم"
+msgstr "Assessment date"
+
+msgid "تاريخية تقييم المخاطر"
+msgstr "Risk assessment history"
 
 msgid "تحقق"
 msgstr "Verify"
@@ -133,8 +244,23 @@ msgstr "Verify"
 msgid "تحقق وفعّل"
 msgstr "Verify & Enable"
 
+msgid "تركيبة غير معرَّفة في مصفوفة خطة 2026 — اقتراح النظام:"
+msgstr "Combination not defined in the 2026 plan matrix — system proposal:"
+
 msgid "تسجيل الدخول"
 msgstr "Sign in"
+
+msgid "تصفير"
+msgstr "Clear"
+
+msgid "تطبيق"
+msgstr "Apply"
+
+msgid "تعديل"
+msgstr "Edit"
+
+msgid "تعديل كيان"
+msgstr "Edit entity"
 
 msgid "تعطيل"
 msgstr "Disable"
@@ -153,6 +279,12 @@ msgstr "Mandatory Password Change"
 
 msgid "تفعيل المصادقة الثنائية"
 msgstr "Enable Two-Factor Authentication"
+
+msgid "تقييم مخاطر"
+msgstr "Risk assessment"
+
+msgid "تقييم مخاطر جديد"
+msgstr "New risk assessment"
 
 msgid "تم تجاوز عدد الطلبات المسموح. أعد المحاولة لاحقاً."
 msgstr "Too many requests. Please try again later."
@@ -177,6 +309,27 @@ msgstr "Credentials are delivered via two different channels; the temporary pass
 
 msgid "تُعرض هذه الرموز مرة واحدة فقط. احفظها في مكان آمن؛ كل رمز يعمل مرة واحدة."
 msgstr "These codes are shown only once. Store them safely; each code works once."
+
+msgid "حالية (تجاوز معتمد)"
+msgstr "Current (approved override)"
+
+msgid "حالية (حساب آلي)"
+msgstr "Current (automatic)"
+
+msgid "حذف"
+msgstr "Delete"
+
+msgid "حفظ"
+msgstr "Save"
+
+msgid "حفظ التقييم"
+msgstr "Save assessment"
+
+msgid "حُدِّث الكيان."
+msgstr "The entity was updated."
+
+msgid "حُفظ تقييم المخاطر كنسخة تاريخية جديدة."
+msgstr "The risk assessment was saved as a new historical version."
 
 msgid "خروج"
 msgstr "Sign out"
@@ -217,6 +370,18 @@ msgstr "Recovery codes"
 msgid "رُفض الطلب."
 msgstr "The request was rejected."
 
+msgid "سبب الاقتراح (إلزامي عند تركيبة غير معرفة)"
+msgstr "Proposal reason (required for an undefined combination)"
+
+msgid "سبب الاقتراح إلزامي عند تركيبة غير معرفة في المصفوفة."
+msgstr "The proposal reason is required when the combination is not defined in the matrix."
+
+msgid "سنوي"
+msgstr "Annual"
+
+msgid "سنوي إلزامي"
+msgstr "Mandatory annual"
+
 msgid "سُجِّل الطلب وينتظر اعتماد جهة أخرى."
 msgstr "The request was logged and awaits approval by another user."
 
@@ -241,8 +406,26 @@ msgstr "Request a new link"
 msgid "طلبات الصلاحية"
 msgstr "Permission Requests"
 
+msgid "عالم التدقيق"
+msgstr "Audit universe"
+
+msgid "عالية"
+msgstr "High"
+
+msgid "عالٍ"
+msgstr "High"
+
+msgid "عند الحاجة"
+msgstr "As needed"
+
+msgid "عودة إلى القائمة"
+msgstr "Back to list"
+
 msgid "عُطِّل الحساب وأُبطلت جلساته."
 msgstr "The account was disabled and its sessions were revoked."
+
+msgid "عُطِّل الكيان ولن يظهر في اختيارات الخطّة."
+msgstr "The entity was deactivated and will not appear in plan selections."
 
 msgid "عُلِّم الطلب كمنفَّذ؛ أكمل إنشاء الحساب من صفحة إنشاء مستخدم."
 msgstr "The request was marked as executed; complete the account creation from the Create User page."
@@ -253,17 +436,29 @@ msgstr "Not enabled"
 msgid "فتح القفل"
 msgstr "Unlock"
 
+msgid "فرع"
+msgstr "Branch"
+
 msgid "فشل"
 msgstr "Failed"
 
 msgid "فُتح قفل الحساب."
 msgstr "The account was unlocked."
 
+msgid "قسم"
+msgstr "Department"
+
+msgid "قصوى"
+msgstr "Critical"
+
 msgid "قيد البناء في المرحلة M1."
 msgstr "Under construction in milestone M1."
 
 msgid "قيد البناء في المرحلة M2 وM3."
 msgstr "Under construction in milestones M2 and M3."
+
+msgid "كل 18 شهراً"
+msgstr "Every 18 months"
 
 msgid "كلمة المرور"
 msgstr "Password"
@@ -283,8 +478,23 @@ msgstr "Temporary password"
 msgid "كلمتا المرور غير متطابقتين."
 msgstr "The two passwords do not match."
 
+msgid "كيان التدقيق"
+msgstr "Auditable entity"
+
+msgid "كيان جديد"
+msgstr "New entity"
+
+msgid "كيان جديد في عالم التدقيق"
+msgstr "New entity in the audit universe"
+
 msgid "لإعادة ضبط كلمة المرور استخدم الرابط التالي مرة واحدة خلال %(minutes)s دقيقة:\\n%(link)s"
 msgstr "To reset your password, use the following link once within %(minutes)s minutes:\\n%(link)s"
+
+msgid "لا توجد تقييمات مخاطر بعد."
+msgstr "No risk assessments yet."
+
+msgid "لا توجد كيانات مطابقة."
+msgstr "No matching entities."
 
 msgid "لا تُحدَّد الشعبة لعميل التدقيق."
 msgstr "No division is assigned to an auditee."
@@ -295,11 +505,20 @@ msgstr "You may not reuse one of your last four passwords."
 msgid "لا يجوز اعتماد طلب أنشأته بنفسك (فصل المهام)."
 msgstr "You may not approve a request you created yourself (segregation of duties)."
 
+msgid "لا يمكن أن يكون الكيان سلفه نفسه."
+msgstr "An entity cannot be its own ancestor."
+
 msgid "لا يمكن استخدام إحدى كلمات المرور الأربع الأخيرة."
 msgstr "One of your last four passwords cannot be used."
 
+msgid "لا يمكن اعتماد تقييم أعددته بنفسك (فصل المهام)."
+msgstr "You cannot approve an assessment you prepared yourself (separation of duties)."
+
 msgid "لا يمكن تعطيل حسابك الخاص."
 msgstr "You cannot disable your own account."
+
+msgid "لا يمكن حذف كيان مرتبط بتقييم مخاطر؛ عطّله بدلاً من ذلك."
+msgstr "An entity linked to a risk assessment cannot be deleted; deactivate it instead."
 
 msgid "لا يوجد طلب إنشاء حساب معتمد ومنفَّذ بعد. سجّل الطلب من صفحة طلبات الصلاحية، فليعتمده مستخدم آخر، ثم نفّذه، ثم أنشئ الحساب هنا."
 msgstr "There is no approved and executed account-creation request yet. Log the request from the Permission Requests page, have another user approve it, execute it, then create the account here."
@@ -316,8 +535,17 @@ msgstr "Enter your current password to generate new recovery codes; previous cod
 msgid "لوحة المؤشرات"
 msgstr "Dashboard"
 
+msgid "متوسط"
+msgstr "Medium"
+
+msgid "متوسطة"
+msgstr "Medium"
+
 msgid "محدود التداول"
 msgstr "Restricted Distribution"
+
+msgid "مرتفعة"
+msgstr "High"
 
 msgid "مرجع الموافقة الأصلية"
 msgstr "Original approval reference"
@@ -325,8 +553,20 @@ msgstr "Original approval reference"
 msgid "مرفوض"
 msgstr "Rejected"
 
+msgid "مركز إصدار"
+msgstr "Issuance center"
+
+msgid "مستوى الخطر"
+msgstr "Risk level"
+
+msgid "معايير تحديد الأولويات"
+msgstr "Prioritization factors"
+
 msgid "معتمد"
 msgstr "Approved"
+
+msgid "معطَل"
+msgstr "Inactive"
 
 msgid "معطّل"
 msgstr "Disabled"
@@ -334,11 +574,26 @@ msgstr "Disabled"
 msgid "مفعّلة"
 msgstr "Enabled"
 
+msgid "مقدم خدمة"
+msgstr "Service provider"
+
 msgid "مقفل مؤقتاً"
 msgstr "Temporarily locked"
 
+msgid "مكتب"
+msgstr "Office"
+
+msgid "ملاحظات المعايير (اختياري)"
+msgstr "Factors notes (optional)"
+
 msgid "منح صلاحية"
 msgstr "Grant Permission"
+
+msgid "منخفض"
+msgstr "Low"
+
+msgid "منخفضة"
+msgstr "Low"
 
 msgid "منفَّذ"
 msgstr "Executed"
@@ -358,14 +613,26 @@ msgstr "Forgot your password?"
 msgid "نشط"
 msgstr "Active"
 
+msgid "نظام أو تطبيق"
+msgstr "System or application"
+
 msgid "نظام التدقيق الموحّد"
 msgstr "Unified Audit System"
 
 msgid "نوع الطلب"
 msgstr "Request type"
 
+msgid "نوع الكيان"
+msgstr "Entity type"
+
 msgid "هذا البريد مستخدم مسبقاً."
 msgstr "This email is already in use."
+
+msgid "وكيل"
+msgstr "Agent"
+
+msgid "يتطلب سبباً إلزامياً واعتماد مسؤول الشعبة أو مدير القسم لصيرته حالية."
+msgstr "Requires a mandatory reason and approval by the division head or department head to become current."
 
 msgid "يجب أن تحتوي كلمة المرور على الحروف الكبيرة والصغيرة والأرقام والرموز الخاصة."
 msgstr "The password must contain uppercase and lowercase letters, digits, and special characters."
