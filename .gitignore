@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# البيئة الافتراضية
+venv/
+.venv/
+env/
+
+# المتغيرات والأسرار — لا تُرفع أبداً (PRD 7.2 B9)
+.env
+.env.*
+*.pem
+*.key
+
+# Django
+*.log
+db.sqlite3
+media/
+staticfiles/
+
+# Docker
+docker-compose.override.yml
+
+# أدوات الاختبار والتغطية
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+.tox/
+
+# الأدوات والأنظمة
+.mypy_cache/
+.ruff_cache/
+.DS_Store
+Thumbs.db
+
+# المحررات
+.idea/
+.vscode/
+*.swp
