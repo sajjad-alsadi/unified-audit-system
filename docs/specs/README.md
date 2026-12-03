@@ -8,7 +8,7 @@
 | 2 | سجل تدقيق النظام | `system-audit-log` | — | تالية بعد 1 |
 | 3 | الإعدادات والترجمات | `settings-i18n` | — | تالية بعد 1 |
 | 4 | عالم التدقيق | `audit-universe` | [`audit-universe.md`](audit-universe.md) | ✅ منفذة v1.1 — 110 اختباراً |
-| 5 | الخطة السنوية | `annual-plan` | — | مرحلة M1 |
+| 5 | الخطة السنوية | `annual-plan` | [`annual-plan.md`](annual-plan.md) | مسودة v1.0 — بانتظار اعتماد المالك |
 | 6 | مهام التدقيق | `engagements` | — | مرحلة M1 |
 | 7 | المهام المسندة | `tasks` | — | مرحلة M1 |
 | 8 | أوراق العمل والأدلة | `workpapers-evidence` | — | مرحلة M2 |
