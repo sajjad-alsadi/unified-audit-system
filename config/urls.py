@@ -11,6 +11,7 @@ if settings.DEBUG:
 urlpatterns += i18n_patterns(
     path("", include("apps.core.urls")),
     path("", include("apps.accounts.urls")),
+    path("universe/", include("apps.universe.urls")),
     prefix_default_language=False,
 )
 

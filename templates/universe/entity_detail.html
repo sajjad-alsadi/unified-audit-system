@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "كيان التدقيق" %}: {{ entity.name_ar }}{% endblock %}
+{% block content %}
+<h1>{{ entity.code }} — {{ entity.name_ar }}</h1>
+<p>
+{% if can_manage %}
+<a class="btn" href="{% url 'universe:entity_edit' entity.pk %}">{% translate "تعديل" %}</a>
+<form method="post" action="{% url 'universe:entity_toggle_active' entity.pk %}" class="inline">{% csrf_token %}<button class="btn">{% if entity.is_active %}{% translate "تعطيل" %}{% else %}{% translate "إعادة تفعيل" %}{% endif %}</button></form>
+<form method="post" action="{% url 'universe:entity_delete' entity.pk %}" class="inline">{% csrf_token %}<button class="btn btn-danger">{% translate "حذف" %}</button></form>
+{% endif %}
+<a class="btn" href="{% url 'universe:entity_list' %}">{% translate "عودة إلى القائمة" %}</a>
+</p>
+<table class="table">
+<tr><th>{% translate "النوع" %}</th><td>{{ entity.get_entity_type_display }}</td></tr>
+<tr><th>{% translate "الكيان الأب" %}</th><td>{% if entity.parent %}<a href="{% url 'universe:entity_detail' entity.parent.pk %}">{{ entity.parent.code }} — {{ entity.parent.name_ar }}</a>{% else %}—{% endif %}</td></tr>
+<tr><th>{% translate "الاسم بالإنكليزية" %}</th><td>{{ entity.name_en|default:"—" }}</td></tr>
+<tr><th>{% translate "الوصف" %}</th><td>{{ entity.description|default:"—" }}</td></tr>
+<tr><th>{% translate "آخر تدقيق" %}</th><td>{{ entity.last_audit_date|date:"Y/m/d"|default:"—" }}</td></tr>
+<tr><th>{% translate "التدقيق المستحق التالي" %}</th><td>{{ entity.next_due_date|date:"Y/m/d"|default:"—" }}</td></tr>
+<tr><th>{% translate "الحالة" %}</th><td>{% if entity.is_active %}{% translate "نشط" %}{% else %}{% translate "معطَّل" %}{% endif %}</td></tr>
+</table>
+<h2>{% translate "تاريخية تقييم المخاطر" %}</h2>
+{% if assessments %}
+<table class="table">
+<tr><th>{% translate "تاريخ التقييم" %}</th><th>{% translate "الأثر" %}</th><th>{% translate "الاحتمال" %}</th><th>{% translate "مستوى الخطر" %}</th><th>{% translate "الأولوية" %}</th><th>{% translate "التكرار" %}</th><th>{% translate "المصفوفة" %}</th></tr>
+{% for assessment in assessments %}
+<tr>
+  <td>{{ assessment.assessment_date|date:"Y/m/d" }}</td>
+  <td>{{ assessment.get_impact_display }}</td>
+  <td>{{ assessment.get_likelihood_display }}</td>
+  <td>{{ assessment.get_inherent_risk_level_display|default:"—" }}</td>
+  <td>{{ assessment.get_audit_priority_display|default:"—" }}</td>
+  <td>{{ assessment.get_frequency_display|default:"—" }}</td>
+  <td>{% if assessment.matrix_defined %}{% translate "معرَّفة" %}{% else %}{% translate "اقتراح" %}{% endif %}</td>
+</tr>
+{% endfor %}
+</table>
+{% else %}
+<p>{% translate "لا توجد تقييمات مخاطر بعد." %}</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load i18n account_tags %}
+{% block title %}{% translate "عالم التدقيق" %}{% endblock %}
+{% block content %}
+{% has_permission request.user 'universe.manage' as can_manage %}
+<h1>{% translate "عالم التدقيق" %}</h1>
+<p>
+{% if can_manage %}
+<a class="btn" href="{% url 'universe:entity_create' %}">{% translate "كيان جديد" %}</a>
+{% endif %}
+</p>
+<form method="get" class="filters">
+  <label>{% translate "النوع" %}
+    <select name="type">
+      <option value="">{% translate "الكل" %}</option>
+      {% for value, label in entity_type_choices %}
+      <option value="{{ value }}" {% if value == selected_type %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>{% translate "بحث" %} <input type="text" name="q" value="{{ query }}"></label>
+  <button type="submit" class="btn">{% translate "تطبيق" %}</button>
+  <a class="btn" href="{% url 'universe:entity_list' %}">{% translate "تصفير" %}</a>
+</form>
+{% if rows %}
+<table class="table">
+<tr><th>{% translate "الرمز" %}</th><th>{% translate "الاسم" %}</th><th>{% translate "النوع" %}</th><th>{% translate "الحالة" %}</th><th>{% translate "آخر تدقيق" %}</th><th>{% translate "التدقيق المستحق التالي" %}</th></tr>
+{% for entity, depth in rows %}
+<tr>
+  <td>{{ entity.code }}</td>
+  <td style="padding-inline-start: {% widthratio depth 1 20 %}px"><a href="{% url 'universe:entity_detail' entity.pk %}">{{ entity.name_ar }}</a></td>
+  <td>{{ entity.get_entity_type_display }}</td>
+  <td>{% if entity.is_active %}{% translate "نشط" %}{% else %}{% translate "معطَّل" %}{% endif %}</td>
+  <td>{{ entity.last_audit_date|date:"Y/m/d"|default:"—" }}</td>
+  <td>{{ entity.next_due_date|date:"Y/m/d"|default:"—" }}</td>
+</tr>
+{% endfor %}
+</table>
+{% else %}
+<p>{% translate "لا توجد كيانات مطابقة." %}</p>
+{% endif %}
+{% endblock %}
