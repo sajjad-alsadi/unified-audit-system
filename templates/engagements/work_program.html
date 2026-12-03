@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ engagement.engagement_number }} — {% translate "برنامج العمل" %}{% endblock %}
+{% block content %}
+<h1>{% translate "برنامج العمل" %} — {{ engagement.engagement_number }}</h1>
+<p><a href="{% url 'engagements:engagement_detail' engagement.pk %}">← {% translate "عودة إلى المهمة" %}</a></p>
+<p>{% translate "الحالة" %}:
+{% if program %}
+<strong>{{ program.get_status_display }}</strong>
+{% if program.approved_by %} — {% translate "اعتمده" %}: {{ program.approved_by.full_name }} ({{ program.approved_at|date:"Y/m/d H:i" }}){% endif %}
+{% else %}
+<strong>{% translate "لم يُنشأ بعد" %}</strong>
+{% endif %}
+</p>
+
+{% if not program and can_manage %}
+<form method="post" action="{% url 'engagements:work_program_create' engagement.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "إنشاء برنامج عمل (مسودة)" %}</button></form>
+{% endif %}
+
+{% if can_approve %}
+<form method="post" action="{% url 'engagements:work_program_approve' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn">{% translate "اعتماد برنامج العمل" %}</button></form>
+{% if is_creator %}<p class="alert alert-warning">{% translate "من أنشأ المهمة لا يعتمد برنامج عملها (فصل المهام)." %}</p>{% endif %}
+{% endif %}
+
+<h2>{% translate "الإجراءات" %}</h2>
+{% if procedures %}
+<table class="table">
+<tr><th>#</th><th>{% translate "الوصف" %}</th><th></th></tr>
+{% for procedure in procedures %}
+<tr>
+  <td>{{ procedure.sequence }}</td>
+  <td>{{ procedure.description }}</td>
+  <td>
+    {% if can_manage and is_draft %}
+    <details class="inline">
+      <summary class="linklike">{% translate "تعديل" %}</summary>
+      <form method="post" action="{% url 'engagements:procedure_edit' engagement.pk procedure.pk %}">
+        {% csrf_token %}
+        <input type="number" name="sequence" value="{{ procedure.sequence }}" min="1" required>
+        <textarea name="description" rows="2" required>{{ procedure.description }}</textarea>
+        <button type="submit" class="btn">{% translate "حفظ" %}</button>
+      </form>
+    </details>
+    <form method="post" action="{% url 'engagements:procedure_remove' engagement.pk procedure.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "حذف" %}</button></form>
+    {% elif can_manage and not is_draft %}
+    <details class="inline">
+      <summary class="linklike">{% translate "تعديل موثَّق" %}</summary>
+      <form method="post" action="{% url 'engagements:procedure_edit' engagement.pk procedure.pk %}">
+        {% csrf_token %}
+        <input type="number" name="sequence" value="{{ procedure.sequence }}" min="1" required>
+        <textarea name="description" rows="2" required>{{ procedure.description }}</textarea>
+        <textarea name="change_reason" rows="2" placeholder="{% translate "سبب التعديل (إلزامي بعد الاعتماد)" %}" required></textarea>
+        <button type="submit" class="btn">{% translate "حفظ التعديل الموثَّق" %}</button>
+      </form>
+    </details>
+    {% endif %}
+  </td>
+</tr>
+{% endfor %}
+</table>
+{% else %}
+<p>{% if program %}{% translate "لا إجراءات بعد." %}{% else %}{% translate "أنشئ برنامج العمل أولاً." %}{% endif %}</p>
+{% endif %}
+
+{% if program and can_manage and is_draft %}
+<h3>{% translate "إضافة إجراء" %}</h3>
+<form method="post" action="{% url 'engagements:procedure_add' engagement.pk %}">
+  {% csrf_token %}
+  {{ procedure_form.as_p }}
+  <button type="submit" class="btn">{% translate "إضافة" %}</button>
+</form>
+{% endif %}
+{% endblock %}

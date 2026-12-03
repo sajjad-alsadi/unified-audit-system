@@ -18,4 +18,10 @@ urlpatterns = [
     path("<uuid:pk>/to-reporting/", views.engagement_to_reporting, name="engagement_to_reporting"),
     path("<uuid:pk>/complete/", views.engagement_complete, name="engagement_complete"),
     path("<uuid:pk>/cancel/", views.engagement_cancel, name="engagement_cancel"),
+    path("<uuid:pk>/program/", views.work_program_manage, name="work_program"),
+    path("<uuid:pk>/program/create/", views.work_program_create, name="work_program_create"),
+    path("<uuid:pk>/program/procedures/add/", views.procedure_add, name="procedure_add"),
+    path("<uuid:pk>/program/procedures/<uuid:procedure_pk>/edit/", views.procedure_edit, name="procedure_edit"),
+    path("<uuid:pk>/program/procedures/<uuid:procedure_pk>/remove/", views.procedure_remove, name="procedure_remove"),
+    path("<uuid:pk>/program/approve/", views.work_program_approve, name="work_program_approve"),
 ]

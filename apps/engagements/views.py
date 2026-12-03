@@ -18,11 +18,14 @@ from apps.engagements.forms import EngagementScheduledForm
 from apps.engagements.forms import EngagementUnscheduledForm
 from apps.engagements.forms import MemberAssignForm
 from apps.engagements.forms import ReopenEngagementForm
+from apps.engagements.forms import WorkProgramProcedureForm
 from apps.engagements.models import Engagement
 from apps.engagements.models import EngagementMember
 from apps.engagements.models import EngagementStatus
 from apps.engagements.models import IndependenceDeclaration
+from apps.engagements.models import ProgramStatus
 from apps.engagements.models import WorkProgram
+from apps.engagements.models import WorkProgramProcedure
 from apps.engagements.models import next_sequence
 
 DECLARATION_TEXT = _(
@@ -368,3 +371,201 @@ def engagement_cancel(request, pk):
     _status_changed(engagement, old_status, actor=request.user, ip=client_ip(request), reason=engagement.cancelled_reason)
     messages.success(request, _("أُلغيت المهمة بتسجيل السبب."))
     return redirect("engagements:engagement_detail", engagement.pk)
+
+
+@require_permission("engagement.view_all")
+def work_program_manage(request, pk):
+    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    program = WorkProgram.objects.filter(engagement=engagement).first()
+    procedures = program.procedures.filter(is_deleted=False).order_by("sequence") if program else WorkProgramProcedure.objects.none()
+    can_approve = bool(
+        request.user.role.code == "head"
+        and engagement.created_by_id != request.user.id
+        and program
+        and program.status == ProgramStatus.DRAFT
+    )
+    context = {
+        "engagement": engagement,
+        "program": program,
+        "procedures": procedures,
+        "procedure_form": WorkProgramProcedureForm(),
+        "can_manage": request.user.has_permission("engagement.create"),
+        "is_head": request.user.role.code == "head",
+        "is_creator": engagement.created_by_id == request.user.id,
+        "can_approve": can_approve,
+        "is_draft": bool(program and program.status == ProgramStatus.DRAFT),
+    }
+    return render(request, "engagements/work_program.html", context)
+
+
+@require_POST
+@require_permission("engagement.create")
+def work_program_create(request, pk):
+    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    if _reject_terminal(request, engagement):
+        return redirect("engagements:work_program", engagement.pk)
+    if WorkProgram.objects.filter(engagement=engagement).exists():
+        messages.error(request, _("برنامج العمل منشأ مسبقاً لهذه المهمة."))
+        return redirect("engagements:work_program", engagement.pk)
+    program = WorkProgram.objects.create(engagement=engagement, created_by=request.user)
+    record(
+        "work_program_updated",
+        actor=request.user,
+        ip=client_ip(request),
+        object_type="WorkProgram",
+        object_id=program.id,
+        engagement_number=engagement.engagement_number,
+        action="created",
+    )
+    messages.success(request, _("أُنشئ برنامج العمل كمسودة."))
+    return redirect("engagements:work_program", engagement.pk)
+
+
+def _procedure_context(engagement_pk):
+    return redirect("engagements:work_program", engagement_pk)
+
+
+@require_POST
+@require_permission("engagement.create")
+def procedure_add(request, pk):
+    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    program = get_object_or_404(WorkProgram, engagement=engagement)
+    if _reject_terminal(request, engagement):
+        return _procedure_context(engagement.pk)
+    form = WorkProgramProcedureForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, _("يرجى تعبئة التسلسل ووصف الإجراء."))
+        return _procedure_context(engagement.pk)
+    try:
+        procedure = form.save(commit=False)
+        procedure.work_program = program
+        procedure.full_clean()
+        procedure.save()
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return _procedure_context(engagement.pk)
+    record(
+        "work_program_updated",
+        actor=request.user,
+        ip=client_ip(request),
+        object_type="WorkProgramProcedure",
+        object_id=procedure.id,
+        engagement_number=engagement.engagement_number,
+        action="procedure_added",
+        sequence=procedure.sequence,
+    )
+    messages.success(request, _("أُضيف الإجراء إلى برنامج العمل."))
+    return _procedure_context(engagement.pk)
+
+
+@require_POST
+@require_permission("engagement.create")
+def procedure_edit(request, pk, procedure_pk):
+    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    procedure = get_object_or_404(WorkProgramProcedure, pk=procedure_pk, work_program__engagement=engagement, is_deleted=False)
+    if _reject_terminal(request, engagement):
+        return _procedure_context(engagement.pk)
+    form = WorkProgramProcedureForm(request.POST, instance=procedure)
+    if not form.is_valid():
+        messages.error(request, _("يرجى تعبئة التسلسل ووصف الإجراء."))
+        return _procedure_context(engagement.pk)
+    reason = (request.POST.get("change_reason") or "").strip()
+    is_approved = procedure.work_program.status == ProgramStatus.APPROVED
+    if is_approved and not reason:
+        messages.error(request, _("تعديل إجراء بعد الاعتماد يتطلب سبباً موثَّقاً (س9.6)."))
+        return _procedure_context(engagement.pk)
+    try:
+        updated = form.save(commit=False)
+        updated.full_clean()
+        updated.save()
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return _procedure_context(engagement.pk)
+    if is_approved:
+        record(
+            "work_program_procedure_changed",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="WorkProgramProcedure",
+            object_id=updated.id,
+            engagement_number=engagement.engagement_number,
+            sequence=updated.sequence,
+            reason=reason,
+        )
+        messages.success(request, _("عُدِّل الإجراء بعد الاعتماد بتوثيق السبب والمُجرِّي."))
+    else:
+        record(
+            "work_program_updated",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="WorkProgramProcedure",
+            object_id=updated.id,
+            engagement_number=engagement.engagement_number,
+            action="procedure_edited",
+            sequence=updated.sequence,
+        )
+        messages.success(request, _("عُدِّل الإجراء."))
+    return _procedure_context(engagement.pk)
+
+
+@require_POST
+@require_permission("engagement.create")
+def procedure_remove(request, pk, procedure_pk):
+    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    procedure = get_object_or_404(WorkProgramProcedure, pk=procedure_pk, work_program__engagement=engagement, is_deleted=False)
+    if _reject_terminal(request, engagement):
+        return _procedure_context(engagement.pk)
+    if procedure.work_program.status == ProgramStatus.APPROVED:
+        messages.error(request, _("لا يُحذف إجراء بعد الاعتماد؛ يُعدَّل توثيقاً بالسبب (س9.6)."))
+        return _procedure_context(engagement.pk)
+    sequence = procedure.sequence
+    procedure.delete()
+    record(
+        "work_program_updated",
+        actor=request.user,
+        ip=client_ip(request),
+        object_type="WorkProgramProcedure",
+        object_id=procedure.id,
+        engagement_number=engagement.engagement_number,
+        action="procedure_removed",
+        sequence=sequence,
+    )
+    messages.success(request, _("حُذف الإجراء حذفاً منطقياً."))
+    return _procedure_context(engagement.pk)
+
+
+@require_POST
+@require_permission("engagement.create")
+def work_program_approve(request, pk):
+    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    program = get_object_or_404(WorkProgram, engagement=engagement)
+    if _reject_terminal(request, engagement):
+        return _procedure_context(engagement.pk)
+    if request.user.role.code != "head":
+        messages.error(request, _("اعتماد برنامج العمل من صلاحية مدير القسم وحده."))
+        return _procedure_context(engagement.pk)
+    if engagement.created_by_id == request.user.id:
+        messages.error(request, _("من أنشأ المهمة لا يعتمد برنامج عملها (فصل المهام)."))
+        return _procedure_context(engagement.pk)
+    if program.status == ProgramStatus.APPROVED:
+        messages.error(request, _("البرنامج معتمد مسبقاً."))
+        return _procedure_context(engagement.pk)
+    program.status = ProgramStatus.APPROVED
+    program.approved_by = request.user
+    program.approved_at = timezone.now()
+    try:
+        program.save()
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return _procedure_context(engagement.pk)
+    record(
+        "work_program_approved",
+        actor=request.user,
+        ip=client_ip(request),
+        object_type="WorkProgram",
+        object_id=program.id,
+        engagement_number=engagement.engagement_number,
+        approved_at=program.approved_at.isoformat(),
+    )
+    messages.success(request, _("اعتُمد برنامج العمل بالتاريخ والوقت ومعرّف المعتمد (س4.12)."))
+    return _procedure_context(engagement.pk)

@@ -96,7 +96,7 @@
 <p>{% translate "لا إقرارات موقَّعة بعد." %}</p>
 {% endif %}
 
-<h2>{% translate "برنامج العمل" %}</h2>
+<h2>{% translate "برنامج العمل" %} — <a href="{% url 'engagements:work_program' engagement.pk %}">{% translate "فتح برنامج العمل" %}</a></h2>
 {% if work_program %}
 <p>{% translate "الحالة" %}: {{ work_program.get_status_display }}{% if work_program.approved_by %} — {% translate "اعتمده" %}: {{ work_program.approved_by.full_name }} ({{ work_program.approved_at|date:"Y/m/d" }}){% endif %}</p>
 {% else %}
