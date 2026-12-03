@@ -13,7 +13,7 @@
 - **القيم الثابتة عبر `TextChoices`:** أنواع الكيانات السبعة وقيم المصفوفة (الأثر/الاحتمال/المستوى/الأولوية/التكرار/الشهية) ثابتة نصياً في PRD وخطة 2026 — تُعرَّف `TextChoices` في `apps/universe/models.py` أسوة بـ `Division` في accounts. لا جدول قوائم مرجعية عام جديد.
 - **معايير الأولويات السبعة نموذج مبذور:** `PriorityFactor(name_ar, name_en)` مع M2M من `RiskAssessment`، أسوة ببذرة `Role/Permission` — يحقق D2 ويتيح التوسعة دون هجرة كود.
 - **منطق المصفوفة دالة خالصة:** `resolve_priority(impact, likelihood)` في `apps/universe/priority.py` بلا I/O — تُختبر شمولياً على التسع تركيبات قبل أي واجهة (فشل مبكر لأعلى مخاطرة).
-- **الصلاحيات عبر البذرة الموجودة:** ثلاث صلاحيات جديدة (`universe.manage`، `universe.assess`، `universe.view`) تُزرع في هجرة بيانات وتُفرض بـ `require_permission` من `apps/accounts/permissions.py`.
+- **الصلاحيات عبر البذرة الموجودة:** صلاحيتا `universe.manage` و`universe.view` موجودتان أصلاً في بذرة M0 (`seed_roles.py`) بمصفوفة مطابقة PRD 9.2 حرفياً — **أُلغيت صلاحية `universe.assess`** لأن حائزيها مطابقون لحائزي `universe.manage`، وتُفرض بـ `require_permission` من `apps/accounts/permissions.py`.
 - **التنقل تحت `i18n_patterns`:** مسار `universe/` يُضمَّن في `config/urls.py` بعد `accounts`، وكل النصوص عبر كتالوج `locale/`.
 - **أحداث سجل التدقيق عبر `apps.auditlog.service`:** بلا كتابة مباشرة على الجدول (D4).
 
@@ -39,13 +39,12 @@
 
 ### المرحلة 1: الأساس
 
-- [ ] **المهمة 1 (M):** هيكل تطبيق `universe` + النماذج + منطق المصفوفة
+- [x] **المهمة 1 (M):** هيكل تطبيق `universe` + النماذج + منطق المصفوفة — **منجزة**: 82/82 اختباراً؛ الانحراف الوحيد عن ما يأتي ملفات الاختبارات مسطحة في `tests/` (لا حزمة فرعية) و`code` تُولَّد في `save()` لا أمر إدارة.
   - `AuditableEntity` (كل أعمدة المواصفة 2.1 مع `code` المولَّد تلقائياً و`next_due_date` محسوباً)، و`RiskAssessment` (2.2)، و`PriorityFactor` مبذوراً بالمعايير السبعة، و`TextChoices` للقيم، و`resolve_priority` الدالة الخالصة بالمصفوفة الأربعة صفوف المعرفة وقاعدة الاقتراح (قرار 7).
   - **المعيار:** التسع تركيبات تُختبر شمولياً (4 معرفة بالقيم الحرفية من الخطة + 5 غير معرفة بمقترحات صحيحة)؛ منع حلقات الهرمية؛ توليد `code` فريد؛ `next_due_date` (+12/+18/لا شيء).
   - **التحقق:** `DEBUG=1 SECRET_KEY=test /tmp/uas-venv/bin/python manage.py test tests.universe -v 1`
   - **الملفات:** `apps/universe/{__init__,apps,models,priority}.py`، `apps/universe/migrations/`، `apps/core/management/` (البذرة)، `config/settings.py`، `tests/universe/`
-- [ ] **المهمة 2 (S):** بذرة الصلاحيات
-  - صلاحيات `universe.manage` و`universe.assess` و`universe.view`، وربطها دورياً حرفياً وفق PRD 9.2: head=الثلاث، supervisor=الثلاث، auditor=view، viewer=view، sysadmin/auditee=لا شيء.
+- [x] **المهمة 2 (S):** بذرة الصلاحيات — **منجزة بوصفها تحققاً فقط**: البذرة موجودة في M0 ولا حاجة لهجرة؛ صلاحية `universe.assess` ملغاة (تندمج في `universe.manage`)، والربط الدوري المُتحقق منه: head/supervisor=manage+view، auditor/viewer=view، sysadmin/auditee=لا شيء.
   - **المعيار:** اختبار يقارن البذرة بالجدول المعتمد حرفياً (أسوة باختبار مصفوفة 9.2 في M0).
   - **التحقق:** اختبار البذرة + الحزمة الكاملة
   - **الملفات:** هجرة بيانات في `apps/accounts/migrations/` أو `apps/universe/migrations/`، `tests/universe/test_permissions_seed.py`

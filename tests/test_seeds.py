@@ -3,7 +3,9 @@ from io import StringIO
 from django.core.management import call_command
 from django.core.management.base import CommandError
 
+from apps.accounts.models import Permission
 from apps.accounts.models import Role
+from apps.accounts.models import RolePermission
 from apps.accounts.models import User
 
 from tests.base import TEST_PASSWORD
@@ -35,3 +37,25 @@ class SeedTests(BaseUserTestCase):
             for key in list(os.environ):
                 if key.startswith("FIRST_ADMIN_"):
                     os.environ.pop(key)
+
+    def test_universe_permissions_match_prd_9_2_matrix(self):
+        call_command("seed_roles", stdout=StringIO())
+        granted = {
+            (rp.role.code, rp.permission.code)
+            for rp in RolePermission.objects.filter(permission__code__startswith="universe.")
+        }
+        expected = {
+            ("head", "universe.manage"),
+            ("head", "universe.view"),
+            ("supervisor", "universe.manage"),
+            ("supervisor", "universe.view"),
+            ("auditor", "universe.view"),
+            ("viewer", "universe.view"),
+        }
+        self.assertEqual(granted, expected)
+        for code in ("sysadmin", "auditee"):
+            role = Role.objects.get(code=code)
+            self.assertFalse(
+                RolePermission.objects.filter(role=role, permission__code__startswith="universe.").exists()
+            )
+        self.assertFalse(Permission.objects.filter(code="universe.assess").exists())
