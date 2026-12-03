@@ -16,13 +16,13 @@ from tests.base import totp_now
 EXPECTED_MATRIX = {
     "head": "all",
     "supervisor": {
-        "auditlog.view", "universe.manage", "universe.view", "plan.prepare", "plan.view",
+        "auditlog.view", "universe.manage", "universe.view", "plan.manage", "plan.view",
         "engagement.create", "engagement.view_all", "workpaper.execute", "workpaper.review",
         "workpaper.approve", "finding.write", "finding.approve", "reports.view_all",
         "followup.update", "dashboard.view",
     },
     "auditor": {
-        "universe.view", "plan.view", "engagement.view_all", "workpaper.execute",
+        "universe.view", "engagement.view_all", "workpaper.execute",
         "finding.write", "reports.view_all", "followup.update", "dashboard.view",
     },
     "viewer": {"universe.view", "plan.view", "engagement.view_all", "reports.view_all", "dashboard.view"},

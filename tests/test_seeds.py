@@ -59,3 +59,24 @@ class SeedTests(BaseUserTestCase):
                 RolePermission.objects.filter(role=role, permission__code__startswith="universe.").exists()
             )
         self.assertFalse(Permission.objects.filter(code="universe.assess").exists())
+
+    def test_plan_permissions_match_approved_spec_matrix(self):
+        call_command("seed_roles", stdout=StringIO())
+        granted = {
+            (rp.role.code, rp.permission.code)
+            for rp in RolePermission.objects.filter(permission__code__startswith="plan.")
+        }
+        expected = {
+            ("head", "plan.manage"),
+            ("head", "plan.view"),
+            ("supervisor", "plan.manage"),
+            ("supervisor", "plan.view"),
+            ("viewer", "plan.view"),
+        }
+        self.assertEqual(granted, expected)
+        for code in ("auditor", "sysadmin", "auditee"):
+            role = Role.objects.get(code=code)
+            self.assertFalse(
+                RolePermission.objects.filter(role=role, permission__code__startswith="plan.").exists()
+            )
+        self.assertFalse(Permission.objects.filter(code="plan.prepare").exists())

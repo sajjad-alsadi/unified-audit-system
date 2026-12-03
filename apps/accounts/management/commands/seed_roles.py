@@ -20,7 +20,7 @@ PERMISSIONS = [
     ("auditlog.view", "عرض سجل تدقيق النظام", "View audit log"),
     ("universe.manage", "إدارة عالم التدقيق وتقييم المخاطر", "Manage audit universe"),
     ("universe.view", "عرض عالم التدقيق", "View audit universe"),
-    ("plan.prepare", "إعداد الخطة السنوية ورفعها", "Prepare annual plan"),
+    ("plan.manage", "إدارة الخطة السنوية وتعديل الملحق التشغيلي", "Manage annual plan"),
     ("plan.view", "عرض الخطة السنوية", "View annual plan"),
     ("engagement.create", "إنشاء مهمة تدقيق وإسنادها", "Create engagements"),
     ("engagement.view_all", "عرض كل مهام التدقيق", "View all engagements"),
@@ -39,13 +39,13 @@ PERMISSIONS = [
 MATRIX = {
     "head": [p for p, _, _ in PERMISSIONS],
     "supervisor": [
-        "auditlog.view", "universe.manage", "universe.view", "plan.prepare", "plan.view",
+        "auditlog.view", "universe.manage", "universe.view", "plan.manage", "plan.view",
         "engagement.create", "engagement.view_all", "workpaper.execute", "workpaper.review",
         "workpaper.approve", "finding.write", "finding.approve", "reports.view_all",
         "followup.update", "dashboard.view",
     ],
     "auditor": [
-        "universe.view", "plan.view", "engagement.view_all", "workpaper.execute",
+        "universe.view", "engagement.view_all", "workpaper.execute",
         "finding.write", "reports.view_all", "followup.update", "dashboard.view",
     ],
     "viewer": [
@@ -64,6 +64,7 @@ class Command(BaseCommand):
             Role.objects.update_or_create(code=code, defaults={"name_ar": name_ar, "name_en": name_en})
         for code, name_ar, name_en in PERMISSIONS:
             Permission.objects.update_or_create(code=code, defaults={"name_ar": name_ar, "name_en": name_en})
+        Permission.objects.exclude(code__in=[item[0] for item in PERMISSIONS]).delete()
         count = 0
         for role_code, perm_codes in MATRIX.items():
             role = Role.objects.get(code=role_code)
