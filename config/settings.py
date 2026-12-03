@@ -58,6 +58,7 @@ INSTALLED_APPS = [
     "apps.auditlog",
     "apps.accounts",
     "apps.universe",
+    "apps.planning",
 ]
 
 MIDDLEWARE = [

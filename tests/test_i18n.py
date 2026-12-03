@@ -40,3 +40,28 @@ class I18nTests(BaseUserTestCase):
         response = self.client.get("/en/")
         self.assertContains(response, "Dashboard")
         self.assertContains(response, "Secure-use policy notice")
+
+    def test_planning_module_translates_in_english(self):
+        from django.utils.translation import gettext
+
+        from apps.planning.forms import AnnualPlanForm, PlanItemForm
+        from apps.planning.models import AuditMethod, AuditType, ChangeType, PlanStatus, Quarter
+
+        with translation.override("en"):
+            self.assertEqual(str(PlanStatus.DRAFT.label), "Draft")
+            self.assertEqual(str(PlanStatus.INTERNALLY_APPROVED.label), "Internally approved")
+            self.assertEqual(str(PlanStatus.EFFECTIVE.label), "Effective")
+            self.assertEqual(str(PlanStatus.ARCHIVED.label), "Archived")
+            self.assertEqual(str(Quarter.Q1.label), "First quarter")
+            self.assertEqual(str(AuditType.FINANCIAL.label), "Financial")
+            self.assertEqual(str(AuditMethod.FIELD_VISIT.label), "Field visit")
+            self.assertEqual(str(ChangeType.PRIORITY_REORDER.label), "Priority reorder")
+            plan_form = AnnualPlanForm()
+            self.assertEqual(str(plan_form.fields["title_ar"].label), "Plan title in Arabic")
+            reset = gettext("لإعادة ضبط كلمة المرور استخدم الرابط التالي مرة واحدة خلال %(minutes)s دقيقة:\n%(link)s")
+            self.assertEqual(
+                reset,
+                "To reset your password use the following link once within %(minutes)s minutes:\n%(link)s",
+            )
+        with translation.override("ar"):
+            self.assertEqual(str(PlanStatus.DRAFT.label), "مسودة")

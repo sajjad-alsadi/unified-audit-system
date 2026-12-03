@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load i18n account_tags %}
+{% block title %}{% translate "الخطط السنوية للتدقيق" %}{% endblock %}
+{% block content %}
+{% has_permission request.user 'plan.manage' as can_manage %}
+<h1>{% translate "الخطة السنوية للتدقيق" %}</h1>
+<p>
+{% if can_manage %}
+<a class="btn" href="{% url 'planning:plan_create' %}">{% translate "خطة سنوية جديدة" %}</a>
+{% endif %}
+</p>
+{% if plans %}
+<table class="table">
+<tr><th>{% translate "السنة" %}</th><th>{% translate "العنوان" %}</th><th>{% translate "الحالة" %}</th><th>{% translate "اعتماد داخلي" %}</th><th>{% translate "قرار الإدارة العليا" %}</th></tr>
+{% for plan in plans %}
+<tr>
+  <td><a href="{% url 'planning:plan_detail' plan.pk %}">{{ plan.year }}</a></td>
+  <td>{{ plan.title_ar }}</td>
+  <td>{{ plan.get_status_display }}</td>
+  <td>{{ plan.internal_approved_at|date:"Y/m/d"|default:"—" }}</td>
+  <td>{{ plan.external_decision_date|date:"Y/m/d"|default:"—" }}</td>
+</tr>
+{% endfor %}
+</table>
+{% else %}
+<p>{% translate "لا توجد خطط سنوية بعد." %}</p>
+{% endif %}
+{% endblock %}
