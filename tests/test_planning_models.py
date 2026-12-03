@@ -282,3 +282,16 @@ class PlanItemChangeModelTests(TestCase):
         with self.assertRaises(ValidationError):
             change.delete()
         self.assertTrue(PlanItemChange.objects.filter(pk=change.pk).exists())
+
+    def test_queryset_update_rejected_append_only(self):
+        change = self._change()
+        change.save()
+        with self.assertRaises(ValidationError):
+            PlanItemChange.objects.filter(pk=change.pk).update(reason="سبب مغاير")
+
+    def test_queryset_delete_rejected_append_only(self):
+        change = self._change()
+        change.save()
+        with self.assertRaises(ValidationError):
+            PlanItemChange.objects.filter(pk=change.pk).delete()
+        self.assertTrue(PlanItemChange.objects.filter(pk=change.pk).exists())

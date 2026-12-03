@@ -218,6 +218,14 @@ class PlanItem(models.Model):
         type(self).objects.filter(pk=self.pk).update(is_deleted=True, updated_at=timezone.now())
 
 
+class AppendOnlyQuerySet(models.QuerySet):
+    def update(self, *args, **kwargs):
+        raise ValidationError(_("سجل تعديلات الملحق التشغيلي إلحاقي ولا يقبل التعديل."))
+
+    def delete(self):
+        raise ValidationError(_("سجل تعديلات الملحق التشغيلي إلحاقي ولا يقبل الحذف."))
+
+
 class PlanItemChange(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     annual_plan = models.ForeignKey(
@@ -245,6 +253,8 @@ class PlanItemChange(models.Model):
         related_name="+",
     )
     changed_at = models.DateTimeField(default=timezone.now)
+
+    objects = AppendOnlyQuerySet.as_manager()
 
     class Meta:
         ordering = ["-changed_at"]

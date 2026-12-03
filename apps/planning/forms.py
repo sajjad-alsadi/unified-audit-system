@@ -75,6 +75,8 @@ class PlanItemForm(forms.ModelForm):
             is_deleted=False, is_active=True
         )
         self.fields["mandatory_reference"].queryset = MandatoryReference.objects.filter(is_active=True)
+
+
 class PlanItemChangeForm(forms.Form):
     change_reason = forms.CharField(
         label=_("سبب تعديل الملحق التشغيلي (إلزامي)"),

@@ -247,21 +247,22 @@ def plan_record_decision(request, pk):
     plan.status = "effective"
     plan.updated_by = request.user
     try:
-        plan.save()
+        with transaction.atomic():
+            plan.save()
+            for old_plan in AnnualPlan.objects.filter(status="effective").exclude(pk=plan.pk):
+                old_plan.status = "archived"
+                old_plan.save()
+                record(
+                    "annual_plan_archived",
+                    actor=request.user,
+                    ip=client_ip(request),
+                    object_type="AnnualPlan",
+                    object_id=old_plan.id,
+                    year=old_plan.year,
+                )
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return redirect("planning:plan_detail", plan.pk)
-    for old_plan in AnnualPlan.objects.filter(status="effective").exclude(pk=plan.pk):
-        old_plan.status = "archived"
-        old_plan.save()
-        record(
-            "annual_plan_archived",
-            actor=request.user,
-            ip=client_ip(request),
-            object_type="AnnualPlan",
-            object_id=old_plan.id,
-            year=old_plan.year,
-        )
     record(
         "annual_plan_decision_recorded",
         actor=request.user,
