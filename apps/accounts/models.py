@@ -1,3 +1,5 @@
+import hashlib
+import re
 import uuid
 
 from django.conf import settings
@@ -23,10 +25,9 @@ class Division(models.TextChoices):
 
 EMAIL_DOMAIN = "alsaqi.iq"
 email_domain_validator = RegexValidator(
-    rf"(^|@){EMAIL_DOMAIN}$",
+    rf"^[^@]+@{re.escape(EMAIL_DOMAIN)}$",
     message=_("يجب أن يكون البريد الإلكتروني على نطاق @%(domain)s.") % {"domain": EMAIL_DOMAIN},
     code="email_domain",
-    inverse_match=True,
 )
 
 
@@ -136,9 +137,6 @@ class User(AbstractBaseUser, PermissionsMixin):
             return False
         return RolePermission.objects.filter(role=self.role, permission__code=code).exists()
 
-    def check_password_against(self, raw_password: str, hashed: str) -> bool:
-        return check_password(raw_password, hashed)
-
     def set_password(self, raw_password):
         super().set_password(raw_password)
         self.password_changed_at = timezone.now()
@@ -184,6 +182,10 @@ class RecoveryCode(models.Model):
             self.save(update_fields=["used_at"])
             return True
         return False
+
+
+def hash_reset_token(raw_token: str) -> str:
+    return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
 
 
 class PasswordResetToken(models.Model):

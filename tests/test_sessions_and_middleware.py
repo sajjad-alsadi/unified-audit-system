@@ -92,3 +92,45 @@ class SessionPolicyTests(BaseUserTestCase):
         self.client.post(reverse("accounts:login"), {"username": "old_pass_user", "password": TEST_PASSWORD})
         user.refresh_from_db()
         self.assertTrue(user.must_change_password)
+
+
+class ClientIpTests(BaseUserTestCase):
+    def _request(self, remote, real_ip=None):
+        from django.test import RequestFactory
+
+        factory = RequestFactory()
+        meta = {"REMOTE_ADDR": remote}
+        if real_ip is not None:
+            meta["HTTP_X_REAL_IP"] = real_ip
+        return factory.get("/login", **meta)
+
+    def test_untrusted_proxy_ignores_header(self):
+        from unittest.mock import patch
+
+        from apps.accounts.middleware import client_ip
+
+        request = self._request("203.0.113.10", real_ip="9.9.9.9")
+        with patch("apps.accounts.middleware.settings") as mock_settings:
+            mock_settings.TRUSTED_PROXIES = ()
+            self.assertEqual(client_ip(request), "203.0.113.10")
+
+    def test_trusted_proxy_reads_real_ip(self):
+        import ipaddress
+        from unittest.mock import patch
+
+        from apps.accounts.middleware import client_ip
+
+        request = self._request("172.28.0.5", real_ip="10.1.2.3")
+        with patch("apps.accounts.middleware.settings") as mock_settings:
+            mock_settings.TRUSTED_PROXIES = (ipaddress.ip_network("172.28.0.0/24"),)
+            self.assertEqual(client_ip(request), "10.1.2.3")
+
+    def test_no_trusted_proxies_keeps_remote_addr(self):
+        from unittest.mock import patch
+
+        from apps.accounts.middleware import client_ip
+
+        request = self._request("192.168.1.7")
+        with patch("apps.accounts.middleware.settings") as mock_settings:
+            mock_settings.TRUSTED_PROXIES = ()
+            self.assertEqual(client_ip(request), "192.168.1.7")

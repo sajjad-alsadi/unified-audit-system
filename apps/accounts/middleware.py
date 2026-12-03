@@ -1,3 +1,5 @@
+import ipaddress
+
 from django.contrib.auth import logout
 from django.shortcuts import redirect
 from django.utils import timezone
@@ -20,7 +22,18 @@ ALLOWED_PREFIXES_WHEN_MUST_CHANGE = (
 
 
 def client_ip(request):
-    return request.META.get("REMOTE_ADDR")
+    remote = request.META.get("REMOTE_ADDR")
+    if not remote:
+        return remote
+    try:
+        addr = ipaddress.ip_address(remote)
+    except ValueError:
+        return remote
+    if any(addr in network for network in settings.TRUSTED_PROXIES):
+        forwarded = request.META.get("HTTP_X_REAL_IP", "").strip()
+        if forwarded:
+            return forwarded
+    return remote
 
 
 class SessionPolicyMiddleware:
