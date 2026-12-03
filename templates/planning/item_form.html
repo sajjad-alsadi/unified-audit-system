@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% if item %}{% translate "تعديل بند نشاط" %}{% else %}{% translate "بند نشاط جديد" %}{% endif %}{% endblock %}
+{% block content %}
+<h1>{% if item %}{% translate "تعديل بند النشاط" %}{% else %}{% translate "بند نشاط جديد في خطة" %} {{ plan.year }}{% endif %}</h1>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit" class="btn">{% translate "حفظ" %}</button>
+  <a class="btn" href="{% url 'planning:plan_detail' plan.pk %}">{% translate "إلغاء" %}</a>
+</form>
+{% endblock %}

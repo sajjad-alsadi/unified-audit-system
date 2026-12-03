@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load i18n account_tags %}
+{% block title %}{{ plan.year }} — {% translate "الخطة السنوية" %}{% endblock %}
+{% block content %}
+<h1>{% translate "الخطة السنوية للتدقيق" %} {{ plan.year }}</h1>
+<p>{{ plan.title_ar }} — {{ plan.get_status_display }}</p>
+<p>
+{% if can_manage and plan.status == 'draft' %}
+<a class="btn" href="{% url 'planning:plan_edit' plan.pk %}">{% translate "تعديل بيانات الخطة" %}</a>
+{% endif %}
+{% if is_head and plan.status == 'draft' %}
+<form method="post" action="{% url 'planning:plan_internal_approve' plan.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn">{% translate "اعتماد داخلي (مدير القسم)" %}</button></form>
+{% endif %}
+</p>
+
+<dl>
+  <dt>{% translate "الاعتماد الداخلي" %}</dt>
+  <dd>{{ plan.internal_approved_at|date:"Y/m/d"|default:"—" }}{% if plan.internal_approved_by %} — {{ plan.internal_approved_by.full_name }}{% endif %}</dd>
+  <dt>{% translate "قرار الإدارة العليا" %}</dt>
+  <dd>{{ plan.external_decision_date|date:"Y/m/d"|default:"—" }}{% if plan.external_decision_ref %} — {{ plan.external_decision_ref }}{% endif %}</dd>
+  <dt>{% translate "إجمالي الساعات المخططة" %}</dt>
+  <dd>{{ total_hours }}</dd>
+</dl>
+
+{% if is_head and plan.status == 'internally_approved' %}
+<h2>{% translate "تسجيل قرار الإدارة العليا" %}</h2>
+<form method="post" action="{% url 'planning:plan_record_decision' plan.pk %}">
+  {% csrf_token %}
+  {{ decision_form.as_p }}
+  <button type="submit" class="btn">{% translate "تسجيل القرار وتفعيل الخطة" %}</button>
+</form>
+{% endif %}
+
+<p>
+{% if can_manage and plan.status == 'draft' %}
+<a class="btn" href="{% url 'planning:item_create' plan.pk %}">{% translate "بند نشاط جديد" %}</a>
+{% endif %}
+</p>
+
+<h2>{% translate "بنود الخطة حسب الربع" %}</h2>
+{% for group in quarter_groups %}
+<h3>{{ group.label }} ({{ group.hours }})</h3>
+{% if group.items %}
+<table class="table">
+<tr><th>#</th><th>{% translate "النشاط" %}</th><th>{% translate "الجهة" %}</th><th>{% translate "النوع" %}</th><th>{% translate "الأسلوب" %}</th><th>{% translate "المرجعية" %}</th><th>{% translate "الساعات" %}</th><th></th></tr>
+{% for item in group.items %}
+<tr>
+  <td>{{ item.sequence }}</td>
+  <td>{{ item.activity_name }}</td>
+  <td>{{ item.linked_entity.name_ar }}</td>
+  <td>{{ item.get_audit_type_display }}</td>
+  <td>{{ item.get_audit_method_display }}</td>
+  <td>{{ item.mandatory_reference.name_ar }}</td>
+  <td>{{ item.planned_hours|default:"—" }}</td>
+  <td>
+    {% if can_manage and plan.status == 'draft' %}
+    <a href="{% url 'planning:item_edit' plan.pk item.pk %}">{% translate "تعديل" %}</a>
+    <form method="post" action="{% url 'planning:item_delete' plan.pk item.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "حذف" %}</button></form>
+    {% endif %}
+  </td>
+</tr>
+{% endfor %}
+</table>
+{% else %}
+<p>{% translate "لا بنود في هذا الربع." %}</p>
+{% endif %}
+{% endfor %}
+{% endblock %}
