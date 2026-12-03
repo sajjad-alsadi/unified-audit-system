@@ -1,5 +1,6 @@
 import re
 
+from django.contrib.auth.hashers import check_password
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext as _
 
@@ -30,7 +31,7 @@ class PasswordHistoryValidator:
             return
         depth = settings.PASSWORD_HISTORY_DEPTH
         for history in PasswordHistory.objects.filter(user=user).order_by("-created_at")[:depth]:
-            if user.check_password_against(password, history.password_hash):
+            if check_password(password, history.password_hash):
                 raise ValidationError(
                     _("لا يمكن استخدام إحدى كلمات المرور الأربع الأخيرة."),
                     code="password_reused",

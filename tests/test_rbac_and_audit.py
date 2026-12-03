@@ -100,8 +100,22 @@ class RbacTests(BaseUserTestCase):
         from django.core.exceptions import ValidationError
 
         role = Role.objects.get(code="auditor")
-        with self.assertRaises(ValidationError):
+        with self.assertRaises(ValidationError) as ctx:
             User(username="bad_email", email="bad@gmail.com", full_name="x", role=role).full_clean()
+        self.assertIn("email", ctx.exception.message_dict)
+
+    def test_email_domain_rejects_subdomain_suffix(self):
+        from django.core.exceptions import ValidationError
+
+        role = Role.objects.get(code="auditor")
+        with self.assertRaises(ValidationError) as ctx:
+            User(username="sneaky", email="user@alsaqi.iq.evil.com", full_name="x", role=role).full_clean()
+        self.assertIn("email", ctx.exception.message_dict)
+
+    def test_email_domain_accepts_valid_domain(self):
+        role = Role.objects.get(code="auditor")
+        user = User(username="good_email", email="good@alsaqi.iq", full_name="x", role=role)
+        user.full_clean(exclude=["password"])
 
     def test_role_change_forces_relogin_and_is_logged(self):
         admin = make_user("app_admin", "sysadmin")
