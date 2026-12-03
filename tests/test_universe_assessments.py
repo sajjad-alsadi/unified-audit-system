@@ -82,6 +82,13 @@ class AssessmentCreateTests(BaseUserTestCase):
         self.assertContains(response, "سبب الاقتراح إلزامي")
         self.assertEqual(RiskAssessment.objects.count(), 0)
 
+    def test_undefined_combination_preview_shows_translated_labels(self):
+        _login(self.client, "dept_head")
+        data = _assessment_data(impact="medium", likelihood="high")
+        response = self.client.post(reverse("universe:assessment_create", args=[self.entity.pk]), data)
+        self.assertContains(response, "متوسط")
+        self.assertContains(response, "متوسطة")
+
     def test_undefined_combination_with_reason_saved_as_pending_proposal(self):
         _login(self.client, "dept_head")
         data = _assessment_data(

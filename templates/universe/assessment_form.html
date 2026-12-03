@@ -9,12 +9,12 @@
   <button type="submit" class="btn">{% translate "حفظ التقييم" %}</button>
   <a class="btn" href="{% url 'universe:entity_detail' entity.pk %}">{% translate "إلغاء" %}</a>
 </form>
-{% if preview and not preview.defined %}
+{% if preview %}
 <div class="alert alert-warning">
   <strong>{% translate "تركيبة غير معرَّفة في مصفوفة خطة 2026 — اقتراح النظام:" %}</strong>
-  {% translate "المستوى" %}: {{ preview.proposed_level }} —
-  {% translate "الأولوية" %}: {{ preview.proposed_priority }} —
-  {% translate "الشهية" %}: {{ preview.proposed_appetite }}.
+  {% translate "المستوى" %}: {{ preview.level }} —
+  {% translate "الأولوية" %}: {{ preview.priority }} —
+  {% translate "الشهية" %}: {{ preview.appetite }}.
   {% translate "يتطلب سبباً إلزامياً واعتماد مسؤول الشعبة أو مدير القسم لصيرته حالية." %}
 </div>
 {% endif %}

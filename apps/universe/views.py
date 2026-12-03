@@ -12,9 +12,12 @@ from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
 from apps.universe.forms import AuditableEntityForm
 from apps.universe.forms import RiskAssessmentForm
+from apps.universe.models import AuditPriority
 from apps.universe.models import AuditableEntity
 from apps.universe.models import EntityType
 from apps.universe.models import RiskAssessment
+from apps.universe.models import RiskAppetite
+from apps.universe.models import RiskLevel
 from apps.universe.priority import resolve_priority
 
 TRACKED_FIELDS = ("name_ar", "name_en", "entity_type", "parent_id", "description", "last_audit_date")
@@ -97,9 +100,15 @@ def assessment_create(request, entity_pk):
         likelihood = request.POST.get("likelihood")
         if impact and likelihood:
             try:
-                preview = resolve_priority(impact, likelihood)
+                result = resolve_priority(impact, likelihood)
             except ValueError:
-                preview = None
+                result = None
+            if result is not None and not result.defined:
+                preview = {
+                    "level": RiskLevel(result.proposed_level).label,
+                    "priority": AuditPriority(result.proposed_priority).label,
+                    "appetite": RiskAppetite(result.proposed_appetite).label,
+                }
         if form.is_valid():
             assessment = form.save(commit=False)
             assessment.entity = entity
