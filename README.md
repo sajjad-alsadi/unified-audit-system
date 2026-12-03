@@ -8,7 +8,7 @@
 
 | البند | الحالة |
 |---|---|
-| وثيقة المتطلبات (PRD) | ✅ **v0.4 معتمدة** — انظر [`PRD-unified-audit-system-v0.4.md`](PRD-unified-audit-system-v0.4.md) |
+| وثيقة المتطلبات (PRD) | ✅ **v0.4 معتمدة** — انظر [`PRD-unified-audit-system-v0.4.md`](docs/PRD-unified-audit-system-v0.4.md) |
 | مرحلة البناء | 🔨 **M0 قيد البناء** — الأساس: الدخول وMFA، الأدوار، سجل التدقيق، الترجمة المركزية |
 | الكود | ✅ **كود M0 مبني**: هيكل Django + تطبيقات `accounts`/`auditlog`/`core` + **44 اختباراً ناجحاً** (قيد المراجعة) |
 
@@ -38,7 +38,7 @@
 
 | الوثيقة | الغرض | لمن |
 |---|---|---|
-| [`PRD-unified-audit-system-v0.4.md`](PRD-unified-audit-system-v0.4.md) | **المرجع الحاكم** لكل متطلبات المنتج | الجميع |
+| [`PRD-unified-audit-system-v0.4.md`](docs/PRD-unified-audit-system-v0.4.md) | **المرجع الحاكم** لكل متطلبات المنتج | الجميع |
 | [`AGENTS.md`](AGENTS.md) | قواعد عمل وكلاء الذكاء الاصطناعي في هذا المستودع + المهارات | كل وكلاء AI |
 | [`CLAUDE.md`](CLAUDE.md) | نقطة دخول Claude Code (تحيل إلى AGENTS.md) | Claude |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | سير العمل: الفروع، الـcommits، الـPRs، قائمة مراجعة الدمج | المساهمون |

@@ -3,10 +3,19 @@
 تُوثَّق في هذا الملف كل التغييرات الجوهرية في المستودع، بأحدث التغييرات أولاً.
 
 - الصيغة مبنية على [Keep a Changelog](https://keepachangelog.com/ar/1.1.0/).
-- إصدارات الوثائق (v0.x) هي إصدارات وثيقة PRD؛ وسجل تعديلاتها المفصّل في القسم 0 من [`PRD-unified-audit-system-v0.4.md`](PRD-unified-audit-system-v0.4.md).
+- إصدارات الوثائق (v0.x) هي إصدارات وثيقة PRD؛ وسجل تعديلاتها المفصّل في القسم 0 من [`PRD-unified-audit-system-v0.4.md`](docs/PRD-unified-audit-system-v0.4.md).
 - تصنيف المشروع «محدود التداول» (PRD 12.5 و12.6).
 
 ## [غير منشور]
+
+### تنظيم المستودع
+
+#### أُغيِّر
+- **نقل ملف PRD إلى `docs/`:** أصبح [`docs/PRD-unified-audit-system-v0.4.md`](docs/PRD-unified-audit-system-v0.4.md) موضع الوثيقة الحاكمة بدلاً من جذر المستودع، وحُدِّثت كل الإشارات إليها (README وAGENTS وCLAUDE وCHANGELOG ومواصفة identity-access).
+- **نقل `nginx.conf` إلى `deploy/nginx.conf`:** لجعل الجذر رموز إطلاق المشروع فقط، وحُدِّث مسار الربط في `docker-compose.yml`.
+
+#### أُضيف
+- **فهرس الوثائق `docs/README.md`:** يعرّف ببنية `docs/` وقواعد إضافة المواصفات وADR لاحقاً.
 
 ### تحصينات أمنية (مراجعة `security-and-hardening`)
 
