@@ -43,7 +43,7 @@
 | [`CLAUDE.md`](CLAUDE.md) | نقطة دخول Claude Code (تحيل إلى AGENTS.md) | Claude |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | سير العمل: الفروع، الـcommits، الـPRs، قائمة مراجعة الدمج | المساهمون |
 | [`CHANGELOG.md`](CHANGELOG.md) | سجل التغييرات الجوهرية في المستودع | الجميع |
-| [`.vibe/skills/using-agent-skills/SKILL.md`](.vibe/skills/using-agent-skills/SKILL.md) | المهارة الميتا لاكتشاف وتطبيق مهارات سير العمل | وكلاء AI |
+| [`.vibe/skills/`](.vibe/skills/) | مهارات سير العمل الملزمة: الميتتا (using-agent-skills)، والتخطيط (planning-and-task-breakdown)، والأمن (security-and-hardening)، والمراجعة (code-review-and-quality) — جدول الإلزام في AGENTS.md §3 | وكلاء AI |
 
 ## التشغيل والتطوير
 
