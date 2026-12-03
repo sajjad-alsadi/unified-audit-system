@@ -47,10 +47,18 @@
 
 ## التشغيل والتطوير
 
+> **الدليل الكامل:** آلية النشر والتشغيل موثّقة تفصيلياً في [`docs/deployment.md`](docs/deployment.md) — التشغيل المحلي، والنشر في الإنتاج بـDocker Compose، وتحديث الإصدارات، والنسخ الاحتياطي، وقائمة التحقق بعد النشر، واستكشاف الأخطاء.
+
 ```bash
 # بيئة افتراضية وتثبيت الاعتماديات
 python -m venv /tmp/uas-venv
 /tmp/uas-venv/bin/pip install -r requirements.txt
+
+# تهيئة قاعدة البيانات وزرع الأدوار ثم تشغيل الخادم محلياً
+export DEBUG=1 SECRET_KEY=local-dev-only
+/tmp/uas-venv/bin/python manage.py migrate
+/tmp/uas-venv/bin/python manage.py seed_roles
+/tmp/uas-venv/bin/python manage.py runserver 127.0.0.1:8000
 
 # تشغيل الاختبارات (44 اختباراً تغطي معايير قبول M0 في PRD 15.2)
 DEBUG=1 SECRET_KEY=test /tmp/uas-venv/bin/python manage.py test tests
@@ -63,6 +71,7 @@ python scripts/po_tools.py compile locale/en/LC_MESSAGES/django.po
 ```
 
 > `DEBUG=1` للتطوير والاختبار فقط؛ الإنتاج يفرض `SECRET_KEY` كاملاً ومفاتيح التشفير عبر متغيرات البيئة.
+> المدير الأول يُنشأ بأمر `seed_first_admin` (متغيرات `FIRST_ADMIN_*` في `.env.example`) — انظر [`docs/deployment.md`](docs/deployment.md).
 > سكربت `scripts/po_tools.py` (بايثون خالص) بديل أدوات GNU gettext غير المتوفرة على الخادم المحجوب.
 
 ## هيكل المشروع المقترح (PRD 7.3)
