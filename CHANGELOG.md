@@ -19,6 +19,7 @@
 - سكربت `scripts/po_tools.py` (بايثون خالص) لتجميع كتالوجات gettext — بديل أدوات GNU gettext غير المتوفرة على الخادم المحجوب (PRD 13.1).
 - حزمة اختبارات `tests/` (44 اختباراً) تغطي معايير قبول M0 في PRD 15.2: TOTP، القفل، سياسات كلمات المرور، إعادة الضبط لمرة واحدة، الجلسات، RBAC وسجل التدقيق، i18n/RTL، وفصل المهام.
 - النشر: `Dockerfile` و`docker-compose.yml` (`web`/`db`/`proxy`/`worker`) و`nginx.conf` وفق PRD 13.1.
+- سير عمل GitHub Actions (`.github/workflows/tests.yml`) يُشغّل `manage.py check` وحزمة الاختبارات على كل طلب دمج ودفع إلى `main`.
 
 #### أُصلح
 - اتجاه الصفحة (`dir`) في القالب الأساسي كان ثابتاً، فأصبح مشتقاً من سياق i18n.

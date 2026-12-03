@@ -1,0 +1,29 @@
+name: الاختبارات
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    env:
+      DEBUG: "1"
+      SECRET_KEY: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: تثبيت الاعتماديات
+        run: pip install -r requirements.txt
+
+      - name: فحص الإعدادات
+        run: python manage.py check
+
+      - name: تشغيل الاختبارات
+        run: python manage.py test tests --verbosity 2
