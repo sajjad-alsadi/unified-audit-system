@@ -44,7 +44,7 @@
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | سير العمل: الفروع، الـcommits، الـPRs، قائمة مراجعة الدمج | المساهمون |
 | [`.vibe/skills/using-agent-skills/SKILL.md`](.vibe/skills/using-agent-skills/SKILL.md) | المهارة الميتا لاكتشاف وتطبيق مهارات سير العمل | وكلاء AI |
 
-## المستودع القادم (هيكل مقترح في PRD 7.3)
+## هيكل المشروع المقترح (PRD 7.3)
 
 ```
 audit_system/
