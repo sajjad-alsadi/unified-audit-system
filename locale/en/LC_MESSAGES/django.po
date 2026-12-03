@@ -957,3 +957,411 @@ msgstr "The temporary password must be changed before continuing."
 
 msgid "يُسجَّل القرار لخطة معتمدة داخلياً فقط."
 msgstr "The decision is recorded for an internally approved plan only."
+
+msgid "أعضاء الفريق من منتسبي القسم فقط (مدقق أو مسؤول شعبة أو مدير)."
+msgstr "Team members must be department staff only (auditor, supervisor, or manager)."
+
+msgid "أقر بأنني لا أملك أي مصلحة مباشرة أو غير مباشرة تتعارض مع أداء واجباتي في هذه المهمة، وسأبلغ فوراً عن أي تضارب محتمل وفق الميثاق."
+msgstr "I declare that I hold no direct or indirect interest conflicting with my duties in this engagement, and I will immediately report any potential conflict in accordance with the charter."
+
+msgid "أقر بأنه لا يوجد تضارب مصالح بيني وبين هذه المهمة"
+msgstr "I confirm there is no conflict of interest between me and this engagement"
+
+msgid "أنت موقع إقرارك مسبقاً."
+msgstr "You have already signed your declaration."
+
+msgid "أنشئ برنامج العمل أولاً."
+msgstr "Create the work program first."
+
+msgid "أُسندت المهمة إلى العضو."
+msgstr "The member was assigned to the engagement."
+
+msgid "أُضيف الإجراء إلى برنامج العمل."
+msgstr "The procedure was added to the work program."
+
+msgid "أُعيدت المهمة إلى التنفيذ."
+msgstr "The engagement was reopened for execution."
+
+msgid "أُلغيت المهمة بتسجيل السبب."
+msgstr "The engagement was cancelled with the reason recorded."
+
+msgid "أُنشئ برنامج العمل كمسودة."
+msgstr "The work program was created as a draft."
+
+msgid "أُنشئت المهمة {number}."
+msgstr "Engagement {number} was created."
+
+msgid "إرسال إلى المراجعة"
+msgstr "Send for review"
+
+msgid "إسناد"
+msgstr "Assign"
+
+msgid "إسناد عضو"
+msgstr "Assign member"
+
+msgid "إضافة إجراء"
+msgstr "Add procedure"
+
+msgid "إعادة الفتح"
+msgstr "Reopen"
+
+msgid "إعادة الفتح متاحة من حالة المراجعة فقط."
+msgstr "Reopening is available only from the under-review status."
+
+msgid "إقرار الاستقلالية إلحاقي ولا يقبل التعديل."
+msgstr "The independence declaration is append-only and cannot be modified."
+
+msgid "إقرار الاستقلالية إلحاقي ولا يقبل الحذف."
+msgstr "The independence declaration is append-only and cannot be deleted."
+
+msgid "إقرارات الاستقلالية"
+msgstr "Independence declarations"
+
+msgid "إقرارات الاستقلالية إلحاقية ولا تقبل التحديث المجمَّع."
+msgstr "Independence declarations are append-only and do not accept bulk updates."
+
+msgid "إقرارات الاستقلالية إلحاقية ولا تقبل الحذف المجمَّع."
+msgstr "Independence declarations are append-only and do not accept bulk deletion."
+
+msgid "إكمال المهمة"
+msgstr "Complete engagement"
+
+msgid "إلغاء المهمة"
+msgstr "Cancel engagement"
+
+msgid "إلغاء المهمة من صلاحية مدير القسم وحده."
+msgstr "Cancelling an engagement is restricted to the department manager."
+
+msgid "إنشاء المهمة"
+msgstr "Create engagement"
+
+msgid "إنشاء برنامج عمل (مسودة)"
+msgstr "Create work program (draft)"
+
+msgid "اختر عضواً من منتسبي القسم ودوره في الفريق."
+msgstr "Choose a member from department staff and their team role."
+
+msgid "اعتماد برنامج العمل"
+msgstr "Approve work program"
+
+msgid "اعتماد برنامج العمل من صلاحية مدير القسم وحده."
+msgstr "Approving the work program is restricted to the department manager."
+
+msgid "اعتمده"
+msgstr "Approved by"
+
+msgid "اعتُمد برنامج العمل بالتاريخ والوقت ومعرّف المعتمد (س4.12)."
+msgstr "The work program was approved with date, time, and approver ID (§4.12)."
+
+msgid "اكتمل في"
+msgstr "Completed on"
+
+msgid "اكتملت المهمة."
+msgstr "The engagement was completed."
+
+msgid "الإجراءات"
+msgstr "Procedures"
+
+msgid "الإقرار يخص عضواً في المهمة نفسها."
+msgstr "The declaration must belong to a member of the same engagement."
+
+msgid "الإقرار يوقّعه كل عضو بحسابه؛ أنت لست عضواً في فريق هذه المهمة."
+msgstr "Each member signs the declaration with their own account; you are not a member of this engagement's team."
+
+msgid "الانتقال إلى التقرير"
+msgstr "Move to reporting"
+
+msgid "البرنامج معتمد مسبقاً."
+msgstr "The program is already approved."
+
+msgid "التقرير"
+msgstr "Reporting"
+
+msgid "الجهة الخاضعة للتدقيق"
+msgstr "Audited entity"
+
+msgid "الجهة المرتبطة"
+msgstr "Linked entity"
+
+msgid "الدور في الفريق"
+msgstr "Team role"
+
+msgid "الدور في القسم"
+msgstr "Department role"
+
+msgid "الربع المستهدف"
+msgstr "Target quarter"
+
+msgid "الرقم"
+msgstr "Number"
+
+msgid "الساعات المخططة"
+msgstr "Planned hours"
+
+msgid "الشعبة المنفِذة"
+msgstr "Executing division"
+
+msgid "الشعبة المنفِّذة"
+msgstr "Executing division"
+
+msgid "العضو"
+msgstr "Member"
+
+msgid "المهمة غير المجدولة تُنشأ بتكليف من الإدارة العليا أو البنك المركزي أو لظرف طارئ، مع تسجيل مرجع التكليف."
+msgstr "An unscheduled engagement is created by directive of senior management or the central bank, or for an urgent matter, with the directive reference recorded."
+
+msgid "المهمة غير المجدولة ينشئها مدير القسم وحده بمرجع تكليف."
+msgstr "An unscheduled engagement is created by the department manager only, with a directive reference."
+
+msgid "المهمة مغلقة ولا تقبل أي تعديل."
+msgstr "The engagement is closed and accepts no changes."
+
+msgid "النطاق"
+msgstr "Scope"
+
+msgid "انتقال حالة غير مصرّح به في دورة حياة المهمة."
+msgstr "A status transition not permitted in the engagement lifecycle."
+
+msgid "انتقلت المهمة إلى المراجعة."
+msgstr "The engagement moved to review."
+
+msgid "بدء التنفيذ"
+msgstr "Start execution"
+
+msgid "بدأ إعداد التقرير."
+msgstr "Report preparation started."
+
+msgid "بدأ تنفيذ المهمة بعد اكتمال الاعتماد والإقرارات."
+msgstr "Engagement execution started after approval and declarations were completed."
+
+msgid "بدأ في"
+msgstr "Started on"
+
+msgid "برنامج العمل"
+msgstr "Work program"
+
+msgid "برنامج العمل المعتمد لا يرتد إلى مسودة."
+msgstr "An approved work program does not revert to draft."
+
+msgid "برنامج العمل المعتمد لا يقبل إضافة إجراءات إلا بإجراء موثَّق."
+msgstr "An approved work program accepts procedure additions only through a documented action."
+
+msgid "برنامج العمل منشأ مسبقاً لهذه المهمة."
+msgstr "A work program already exists for this engagement."
+
+msgid "بند الخطة (خطة فعّالة فقط)"
+msgstr "Plan item (effective plan only)"
+
+msgid "بند الخطة إلزامي للمهمة المجدولة."
+msgstr "A plan item is required for a scheduled engagement."
+
+msgid "تأكيد إعادة الفتح"
+msgstr "Confirm reopen"
+
+msgid "تأكيد الإلغاء"
+msgstr "Confirm cancellation"
+
+msgid "تاريخ الإسناد"
+msgstr "Assigned on"
+
+msgid "تاريخ الإقرار"
+msgstr "Declaration date"
+
+msgid "تعديل إجراء بعد الاعتماد يتطلب سبباً موثَّقاً (س9.6)."
+msgstr "Editing a procedure after approval requires a documented reason (§9.6)."
+
+msgid "تعديل بيانات المهمة"
+msgstr "Edit engagement details"
+
+msgid "تعديل موثَّق"
+msgstr "Documented edit"
+
+msgid "توقيع الإقرار"
+msgstr "Sign declaration"
+
+msgid "تُحرَّر بيانات المهمة وهي مخططة فقط."
+msgstr "Engagement details are editable only while planned."
+
+msgid "تُنشأ المهمة مخططة فقط؛ الانتقالات عبر مسار دورة الحياة."
+msgstr "An engagement is created as planned only; transitions follow the lifecycle path."
+
+msgid "حفظ التعديل الموثَّق"
+msgstr "Save documented edit"
+
+msgid "حفظ التعديلات"
+msgstr "Save changes"
+
+msgid "حُدِّثت بيانات المهمة."
+msgstr "Engagement details were updated."
+
+msgid "حُذف الإجراء حذفاً منطقياً."
+msgstr "The procedure was soft-deleted."
+
+msgid "سبب إعادة الفتح"
+msgstr "Reopen reason"
+
+msgid "سبب إعادة الفتح إلزامي."
+msgstr "A reopen reason is required."
+
+msgid "سبب الإلغاء"
+msgstr "Cancellation reason"
+
+msgid "سبب الإلغاء (إلزامي)"
+msgstr "Cancellation reason (required)"
+
+msgid "سبب الإلغاء إلزامي."
+msgstr "A cancellation reason is required."
+
+msgid "سبب التعديل (إلزامي بعد الاعتماد)"
+msgstr "Change reason (required after approval)"
+
+msgid "سحب"
+msgstr "Remove"
+
+msgid "سنة المهمة"
+msgstr "Engagement year"
+
+msgid "سُجِّل إقرار الاستقلالية."
+msgstr "The independence declaration was recorded."
+
+msgid "سُحبت المهمة من العضو."
+msgstr "The engagement was unassigned from the member."
+
+msgid "عضو فريق"
+msgstr "Team member"
+
+msgid "عنوان المهمة بالإنكليزية (اختياري)"
+msgstr "Engagement title in English (optional)"
+
+msgid "عنوان المهمة بالعربية"
+msgstr "Engagement title in Arabic"
+
+msgid "عودة إلى المهمة"
+msgstr "Back to engagement"
+
+msgid "عُدِّل الإجراء بعد الاعتماد بتوثيق السبب والمُجرِّي."
+msgstr "The procedure was edited after approval with the reason and actor documented."
+
+msgid "عُدِّل الإجراء."
+msgstr "The procedure was updated."
+
+msgid "غير مجدولة"
+msgstr "Unscheduled"
+
+msgid "فتح برنامج العمل"
+msgstr "Open work program"
+
+msgid "فريق المهمة"
+msgstr "Engagement team"
+
+msgid "قيد التنفيذ"
+msgstr "In progress"
+
+msgid "قيد المراجعة"
+msgstr "Under review"
+
+msgid "لا أعضاء بعد."
+msgstr "No members yet."
+
+msgid "لا إجراءات بعد."
+msgstr "No procedures yet."
+
+msgid "لا إقرارات موقَّعة بعد."
+msgstr "No signed declarations yet."
+
+msgid "لا تُنشأ مهمة من بند خطة قبل تسجيل قرار الإدارة العليا وفعالية الخطة."
+msgstr "No engagement is created from a plan item before the senior-management decision is recorded and the plan is effective."
+
+msgid "لا مهام تدقيق بعد."
+msgstr "No audit engagements yet."
+
+msgid "لا يبدأ تنفيذ المهمة قبل إسناد فريق المهمة."
+msgstr "Engagement execution cannot start before the engagement team is assigned."
+
+msgid "لا يبدأ تنفيذ المهمة قبل إقرار استقلالية كل أعضاء الفريق."
+msgstr "Engagement execution cannot start before every team member signs the independence declaration."
+
+msgid "لا يبدأ تنفيذ المهمة قبل اعتماد برنامج العمل."
+msgstr "Engagement execution cannot start before the work program is approved."
+
+msgid "لا يُحذف إجراء بعد الاعتماد؛ يُعدَّل توثيقاً بالسبب (س9.6)."
+msgstr "A procedure is not deleted after approval; it is edited with a documented reason (§9.6)."
+
+msgid "لا يُربط بند خطة بالمهمة غير المجدولة."
+msgstr "A plan item cannot be linked to an unscheduled engagement."
+
+msgid "لا يُسحب العضو قبل إزالة إقرار استقلاليته (سجل إلحاقي)."
+msgstr "The member cannot be unassigned before their independence declaration is removed (append-only record)."
+
+msgid "لا يُعتمد برنامج العمل دون تسجيل المعتمِد والتاريخ والوقت (س4.12)."
+msgstr "The work program cannot be approved without recording the approver, date, and time (§4.12)."
+
+msgid "لم يُنشأ برنامج عمل بعد."
+msgstr "No work program has been created yet."
+
+msgid "لم يُنشأ بعد"
+msgstr "Not created yet"
+
+msgid "مخططة"
+msgstr "Planned"
+
+msgid "مرجع التكليف"
+msgstr "Directive reference"
+
+msgid "مرجع التكليف (إلزامي)"
+msgstr "Directive reference (required)"
+
+msgid "مرجع التكليف إلزامي للمهمة غير المجدولة."
+msgstr "A directive reference is required for an unscheduled engagement."
+
+msgid "مسؤول الشعبة (قائد الفريق)"
+msgstr "Division lead (team leader)"
+
+msgid "مسؤول الشعبة المشرف"
+msgstr "Supervising division lead"
+
+msgid "مكتملة"
+msgstr "Completed"
+
+msgid "ملغاة"
+msgstr "Cancelled"
+
+msgid "من أنشأ المهمة لا يعتمد برنامج عملها (فصل المهام)."
+msgstr "The engagement creator does not approve its work program (segregation of duties)."
+
+msgid "مهمة تدقيق"
+msgstr "Audit engagement"
+
+msgid "مهمة غير مجدولة (تكليف)"
+msgstr "Unscheduled engagement (directive)"
+
+msgid "مهمة من الخطة"
+msgstr "Scheduled engagement"
+
+msgid "موّضّعَت إقرار استقلاليتك لهذه المهمة."
+msgstr "Your independence declaration for this engagement is recorded."
+
+msgid "نص إقرار الاستقلالية إلزامي."
+msgstr "The independence declaration text is required."
+
+msgid "هذا الانتقال من صلاحية مدير القسم وحده."
+msgstr "This transition is restricted to the department manager."
+
+msgid "وصف الإجراء"
+msgstr "Procedure description"
+
+msgid "يجب إقرار عدم وجود تضارب مصالح."
+msgstr "No conflict of interest must be declared."
+
+msgid "يرجى تصحيح الأخطاء أدناه."
+msgstr "Please correct the errors below."
+
+msgid "يرجى تعبئة التسلسل ووصف الإجراء."
+msgstr "Please provide the sequence and procedure description."
+
+msgid "يلزم تأكيد الإقرار بعدم وجود تضارب المصالح."
+msgstr "The declaration of no conflict of interest must be confirmed."
+
+msgid "يُنشأ برنامج العمل مسودة ويُعتمد عبر مسار الاعتماد."
+msgstr "The work program is created as a draft and approved through the approval path."

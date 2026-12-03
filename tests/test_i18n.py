@@ -41,6 +41,22 @@ class I18nTests(BaseUserTestCase):
         self.assertContains(response, "Dashboard")
         self.assertContains(response, "Secure-use policy notice")
 
+    def test_engagements_module_translates_in_english(self):
+        from apps.engagements.models import EngagementMember, EngagementStatus, ProgramStatus
+
+        with translation.override("en"):
+            self.assertEqual(str(EngagementStatus.PLANNED.label), "Planned")
+            self.assertEqual(str(EngagementStatus.IN_PROGRESS.label), "In progress")
+            self.assertEqual(str(EngagementStatus.UNDER_REVIEW.label), "Under review")
+            self.assertEqual(str(EngagementStatus.REPORTING.label), "Reporting")
+            self.assertEqual(str(EngagementStatus.COMPLETED.label), "Completed")
+            self.assertEqual(str(EngagementStatus.CANCELLED.label), "Cancelled")
+            self.assertEqual(str(ProgramStatus.DRAFT.label), "Draft")
+            self.assertEqual(str(ProgramStatus.APPROVED.label), "Approved")
+            self.assertEqual(str(EngagementMember.TeamRole.MEMBER.label), "Team member")
+            with translation.override("ar"):
+                self.assertEqual(str(EngagementStatus.PLANNED.label), "مخططة")
+
     def test_planning_module_translates_in_english(self):
         from django.utils.translation import gettext
 

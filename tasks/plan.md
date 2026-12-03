@@ -51,7 +51,7 @@
 
 ## المرحلة 4: الإغلاق
 
-- [ ] **المهمة 6 (S):** i18n — استخراج النصوص الناقصة برمجياً وتوليدها في `locale/en/LC_MESSAGES/django.po` وتجميعها بـ`scripts/po_tools.py` مع اختبار تحقق ترجمة الوحدة في `tests/test_i18n.py`.
+- [x] **المهمة 6 (S):** i18n — استخراج النصوص الناقصة برمجياً وتوليدها في `locale/en/LC_MESSAGES/django.po` وتجميعها بـ`scripts/po_tools.py` مع اختبار تحقق ترجمة الوحدة في `tests/test_i18n.py`.
   - **المعيار:** معيار القبول 10 (الترجمة الكاملة) من §8.
   - **التحقق:** اختبار i18n + الحزمة الكاملة.
   - **الملفات:** `locale/en/LC_MESSAGES/django.po` و`django.mo`، `tests/test_i18n.py`
