@@ -32,7 +32,7 @@
 {% endif %}
 
 <p>
-{% if can_manage and plan.status == 'draft' %}
+{% if can_manage and plan.status != 'archived' %}
 <a class="btn" href="{% url 'planning:item_create' plan.pk %}">{% translate "بند نشاط جديد" %}</a>
 {% endif %}
 </p>
@@ -53,9 +53,17 @@
   <td>{{ item.mandatory_reference.name_ar }}</td>
   <td>{{ item.planned_hours|default:"—" }}</td>
   <td>
-    {% if can_manage and plan.status == 'draft' %}
+    {% if can_manage and plan.status != 'archived' %}
     <a href="{% url 'planning:item_edit' plan.pk item.pk %}">{% translate "تعديل" %}</a>
-    <form method="post" action="{% url 'planning:item_delete' plan.pk item.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "حذف" %}</button></form>
+    <details class="inline">
+      <summary class="linklike">{% translate "حذف" %}</summary>
+      <form method="post" action="{% url 'planning:item_delete' plan.pk item.pk %}">
+        {% csrf_token %}
+        <textarea name="change-change_reason" rows="2" placeholder="{% translate "سبب التعديل (إلزامي)" %}"></textarea>
+        <input type="text" name="change-discussion_ref" placeholder="{% translate "مرجع المناقشة (عند إعادة الترتيب)" %}">
+        <button type="submit" class="linklike">{% translate "تأكيد الحذف" %}</button>
+      </form>
+    </details>
     {% endif %}
   </td>
 </tr>
@@ -65,4 +73,23 @@
 <p>{% translate "لا بنود في هذا الربع." %}</p>
 {% endif %}
 {% endfor %}
+
+<h2>{% translate "سجل تعديلات الملحق التشغيلي" %}</h2>
+{% if changes %}
+<table class="table">
+<tr><th>{% translate "النوع" %}</th><th>{% translate "البند" %}</th><th>{% translate "السبب" %}</th><th>{% translate "مرجع المناقشة" %}</th><th>{% translate "بواسطة" %}</th><th>{% translate "التاريخ" %}</th></tr>
+{% for change in changes %}
+<tr>
+  <td>{{ change.get_change_type_display }}</td>
+  <td>{% if change.plan_item %}{{ change.plan_item.sequence }} — {{ change.plan_item.activity_name }}{% else %}—{% endif %}</td>
+  <td>{{ change.reason }}</td>
+  <td>{{ change.discussion_ref|default:"—" }}</td>
+  <td>{{ change.changed_by.username|default:"—" }}</td>
+  <td>{{ change.changed_at|date:"Y/m/d" }}</td>
+</tr>
+{% endfor %}
+</table>
+{% else %}
+<p>{% translate "لا تعديلات مسجلة بعد." %}</p>
+{% endif %}
 {% endblock %}

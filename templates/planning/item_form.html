@@ -6,6 +6,11 @@
 <form method="post">
   {% csrf_token %}
   {{ form.as_p }}
+  {% if change_form %}
+  <h2>{% translate "تسجيل تعديل الملحق التشغيلي" %}</h2>
+  <p>{% translate "الخطة معتمدة؛ يُسجَّل كل تعديل في سجل تعديلات الملحق التشغيلي بالسبب إلزاماً." %}</p>
+  {{ change_form.as_p }}
+  {% endif %}
   <button type="submit" class="btn">{% translate "حفظ" %}</button>
   <a class="btn" href="{% url 'planning:plan_detail' plan.pk %}">{% translate "إلغاء" %}</a>
 </form>

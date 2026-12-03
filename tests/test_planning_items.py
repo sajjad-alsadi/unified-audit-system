@@ -7,6 +7,7 @@ from apps.auditlog.models import AuditEvent
 from apps.planning.models import AnnualPlan
 from apps.planning.models import MandatoryReference
 from apps.planning.models import PlanItem
+from apps.planning.models import PlanItemChange
 from apps.universe.models import AuditableEntity
 
 from tests.base import TEST_PASSWORD
@@ -156,9 +157,11 @@ class PlanItemViewTests(BaseUserTestCase):
         data = self._item_post_data()
         data["activity_name"] = "تعديل خارج سجل التعديلات"
         response = self.client.post(reverse("planning:item_edit", args=[self.plan.pk, item.pk]), data)
-        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["change_form"].errors)
         item.refresh_from_db()
         self.assertEqual(item.activity_name, "نشاط معتمد")
+        self.assertFalse(PlanItemChange.objects.exists())
         self.assertFalse(AuditEvent.objects.filter(event_code="plan_item_updated").exists())
 
     def test_viewer_cannot_create_or_edit_items(self):

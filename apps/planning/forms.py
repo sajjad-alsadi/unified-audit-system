@@ -2,6 +2,7 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from apps.planning.models import AnnualPlan
+from apps.planning.models import ChangeType
 from apps.planning.models import MandatoryReference
 from apps.planning.models import PlanItem
 from apps.universe.models import AuditableEntity
@@ -74,3 +75,29 @@ class PlanItemForm(forms.ModelForm):
             is_deleted=False, is_active=True
         )
         self.fields["mandatory_reference"].queryset = MandatoryReference.objects.filter(is_active=True)
+class PlanItemChangeForm(forms.Form):
+    change_reason = forms.CharField(
+        label=_("سبب تعديل الملحق التشغيلي (إلزامي)"),
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
+    discussion_ref = forms.CharField(
+        label=_("مرجع مناقشة الإدارة العليا (عند إعادة الترتيب)"),
+        max_length=200,
+        required=False,
+    )
+
+    def __init__(self, *args, prospective_type=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.prospective_type = prospective_type
+
+    def clean(self):
+        cleaned = super().clean()
+        if (
+            self.prospective_type == ChangeType.PRIORITY_REORDER
+            and not (cleaned.get("discussion_ref") or "").strip()
+        ):
+            self.add_error(
+                "discussion_ref",
+                _("مرجع مناقشة الإدارة العليا إلزامي عند إعادة ترتيب أولويات الخطة المعتمدة."),
+            )
+        return cleaned
