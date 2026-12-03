@@ -1,11 +1,13 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n account_tags %}
 {% block title %}{% translate "كيان التدقيق" %}: {{ entity.name_ar }}{% endblock %}
 {% block content %}
 <h1>{{ entity.code }} — {{ entity.name_ar }}</h1>
+{% has_permission request.user 'universe.manage' as can_manage %}
 <p>
 {% if can_manage %}
 <a class="btn" href="{% url 'universe:entity_edit' entity.pk %}">{% translate "تعديل" %}</a>
+<a class="btn" href="{% url 'universe:assessment_create' entity.pk %}">{% translate "تقييم مخاطر جديد" %}</a>
 <form method="post" action="{% url 'universe:entity_toggle_active' entity.pk %}" class="inline">{% csrf_token %}<button class="btn">{% if entity.is_active %}{% translate "تعطيل" %}{% else %}{% translate "إعادة تفعيل" %}{% endif %}</button></form>
 <form method="post" action="{% url 'universe:entity_delete' entity.pk %}" class="inline">{% csrf_token %}<button class="btn btn-danger">{% translate "حذف" %}</button></form>
 {% endif %}
@@ -23,16 +25,28 @@
 <h2>{% translate "تاريخية تقييم المخاطر" %}</h2>
 {% if assessments %}
 <table class="table">
-<tr><th>{% translate "تاريخ التقييم" %}</th><th>{% translate "الأثر" %}</th><th>{% translate "الاحتمال" %}</th><th>{% translate "مستوى الخطر" %}</th><th>{% translate "الأولوية" %}</th><th>{% translate "التكرار" %}</th><th>{% translate "المصفوفة" %}</th></tr>
+<tr><th>{% translate "تاريخ التقييم" %}</th><th>{% translate "الأثر" %}</th><th>{% translate "الاحتمال" %}</th><th>{% translate "مستوى الخطر" %}</th><th>{% translate "الأولوية" %}</th><th>{% translate "التكرار" %}</th><th>{% translate "الحالة" %}</th><th>{% translate "السبب والمعايير" %}</th></tr>
 {% for assessment in assessments %}
 <tr>
   <td>{{ assessment.assessment_date|date:"Y/m/d" }}</td>
   <td>{{ assessment.get_impact_display }}</td>
   <td>{{ assessment.get_likelihood_display }}</td>
-  <td>{{ assessment.get_inherent_risk_level_display|default:"—" }}</td>
-  <td>{{ assessment.get_audit_priority_display|default:"—" }}</td>
+  <td>{{ assessment.get_inherent_risk_level_display|default:assessment.get_proposed_level_display|default:"—" }}</td>
+  <td>{{ assessment.get_audit_priority_display|default:assessment.get_proposed_priority_display|default:"—" }}</td>
   <td>{{ assessment.get_frequency_display|default:"—" }}</td>
-  <td>{% if assessment.matrix_defined %}{% translate "معرَّفة" %}{% else %}{% translate "اقتراح" %}{% endif %}</td>
+  <td>
+    {% if assessment.matrix_defined %}{% translate "حالية (حساب آلي)" %}
+    {% elif assessment.approved_at %}{% translate "حالية (تجاوز معتمد)" %}
+    {% else %}{% translate "اقتراح بانتظار الاعتماد" %}{% endif %}
+    {% if can_manage and not assessment.matrix_defined and not assessment.approved_at %}
+    <form method="post" action="{% url 'universe:assessment_approve' entity.pk assessment.pk %}" class="inline">{% csrf_token %}<button class="btn">{% translate "اعتماد" %}</button></form>
+    {% endif %}
+  </td>
+  <td>
+    {% if assessment.override_reason %}{% translate "السبب" %}: {{ assessment.override_reason }}{% endif %}
+    {% if assessment.factors.all %}<br>{% translate "المعايير" %}: {% for factor in assessment.factors.all %}{{ factor.name_ar }}{% if not forloop.last %}، {% endif %}{% endfor %}{% endif %}
+    {% if assessment.factors_note %}<br>{{ assessment.factors_note }}{% endif %}
+  </td>
 </tr>
 {% endfor %}
 </table>

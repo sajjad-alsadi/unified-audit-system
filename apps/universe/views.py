@@ -11,8 +11,11 @@ from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
 from apps.universe.forms import AuditableEntityForm
+from apps.universe.forms import RiskAssessmentForm
 from apps.universe.models import AuditableEntity
 from apps.universe.models import EntityType
+from apps.universe.models import RiskAssessment
+from apps.universe.priority import resolve_priority
 
 TRACKED_FIELDS = ("name_ar", "name_en", "entity_type", "parent_id", "description", "last_audit_date")
 
@@ -76,12 +79,81 @@ def entity_list(request):
 @require_permission("universe.view")
 def entity_detail(request, pk):
     entity = get_object_or_404(AuditableEntity, pk=pk, is_deleted=False)
-    assessments = entity.risk_assessments.all()
+    assessments = entity.risk_assessments.prefetch_related("factors")
     return render(
         request,
         "universe/entity_detail.html",
         {"entity": entity, "assessments": assessments},
     )
+
+
+@require_permission("universe.manage")
+def assessment_create(request, entity_pk):
+    entity = get_object_or_404(AuditableEntity, pk=entity_pk, is_deleted=False)
+    form = RiskAssessmentForm(request.POST or None)
+    preview = None
+    if request.method == "POST":
+        impact = request.POST.get("impact")
+        likelihood = request.POST.get("likelihood")
+        if impact and likelihood:
+            try:
+                preview = resolve_priority(impact, likelihood)
+            except ValueError:
+                preview = None
+        if form.is_valid():
+            assessment = form.save(commit=False)
+            assessment.entity = entity
+            assessment.created_by = request.user
+            assessment.save()
+            form.save_m2m()
+            record(
+                "risk_assessment_created",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="RiskAssessment",
+                object_id=assessment.id,
+                entity_code=entity.code,
+                impact=assessment.impact,
+                likelihood=assessment.likelihood,
+                matrix_defined=assessment.matrix_defined,
+                level=assessment.inherent_risk_level or assessment.proposed_level,
+            )
+            messages.success(request, _("حُفظ تقييم المخاطر كنسخة تاريخية جديدة."))
+            return redirect("universe:entity_detail", entity.pk)
+    return render(
+        request,
+        "universe/assessment_form.html",
+        {"form": form, "entity": entity, "preview": preview},
+    )
+
+
+@require_POST
+@require_permission("universe.manage")
+def assessment_approve(request, entity_pk, assessment_pk):
+    entity = get_object_or_404(AuditableEntity, pk=entity_pk, is_deleted=False)
+    assessment = get_object_or_404(RiskAssessment, pk=assessment_pk, entity=entity)
+    if assessment.matrix_defined:
+        messages.error(request, _("التقييمات المعرَّفة في المصفوفة تصير حالية فور الحفظ دون اعتماد."))
+        return redirect("universe:entity_detail", entity.pk)
+    if assessment.approved_at is not None:
+        messages.error(request, _("التقييم معتمد مسبقاً."))
+        return redirect("universe:entity_detail", entity.pk)
+    if assessment.created_by_id == request.user.id:
+        messages.error(request, _("لا يمكن اعتماد تقييم أعددته بنفسك (فصل المهام)."))
+        return redirect("universe:entity_detail", entity.pk)
+    assessment.approve(request.user)
+    record(
+        "risk_assessment_override_approved",
+        actor=request.user,
+        ip=client_ip(request),
+        object_type="RiskAssessment",
+        object_id=assessment.id,
+        entity_code=entity.code,
+        level=assessment.proposed_level,
+        override_reason=assessment.override_reason,
+    )
+    messages.success(request, _("أُعتمد التقييم وصار التقييم الحالي للكيان."))
+    return redirect("universe:entity_detail", entity.pk)
 
 
 @require_permission("universe.manage")

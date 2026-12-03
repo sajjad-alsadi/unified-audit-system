@@ -11,4 +11,10 @@ urlpatterns = [
     path("<uuid:pk>/edit/", views.entity_edit, name="entity_edit"),
     path("<uuid:pk>/toggle-active/", views.entity_toggle_active, name="entity_toggle_active"),
     path("<uuid:pk>/delete/", views.entity_delete, name="entity_delete"),
+    path("<uuid:entity_pk>/assessments/new/", views.assessment_create, name="assessment_create"),
+    path(
+        "<uuid:entity_pk>/assessments/<uuid:assessment_pk>/approve/",
+        views.assessment_approve,
+        name="assessment_approve",
+    ),
 ]

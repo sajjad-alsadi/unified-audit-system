@@ -159,7 +159,13 @@ class AuditableEntity(models.Model):
 
     @property
     def current_assessment(self):
-        return self.risk_assessments.order_by("-assessment_date", "-created_at").first()
+        return (
+            self.risk_assessments.filter(
+                models.Q(matrix_defined=True) | models.Q(approved_at__isnull=False)
+            )
+            .order_by("-assessment_date", "-created_at")
+            .first()
+        )
 
     @property
     def next_due_date(self):

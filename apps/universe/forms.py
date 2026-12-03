@@ -2,6 +2,8 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from apps.universe.models import AuditableEntity
+from apps.universe.models import PriorityFactor
+from apps.universe.models import RiskAssessment
 
 
 def _descendant_ids(entity):
@@ -39,3 +41,27 @@ class AuditableEntityForm(forms.ModelForm):
         if self.instance.pk:
             queryset = queryset.exclude(id__in=_descendant_ids(self.instance) | {self.instance.id})
         self.fields["parent"].queryset = queryset
+
+
+class RiskAssessmentForm(forms.ModelForm):
+    class Meta:
+        model = RiskAssessment
+        fields = ["assessment_date", "impact", "likelihood", "override_reason", "factors", "factors_note"]
+        labels = {
+            "assessment_date": _("تاريخ التقييم"),
+            "impact": _("أثر الخطر"),
+            "likelihood": _("احتمال الحدوث"),
+            "override_reason": _("سبب الاقتراح (إلزامي عند تركيبة غير معرفة)"),
+            "factors": _("معايير تحديد الأولويات"),
+            "factors_note": _("ملاحظات المعايير (اختياري)"),
+        }
+        widgets = {
+            "assessment_date": forms.DateInput(attrs={"type": "date"}),
+            "override_reason": forms.Textarea(attrs={"rows": 3}),
+            "factors_note": forms.Textarea(attrs={"rows": 3}),
+            "factors": forms.CheckboxSelectMultiple,
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["factors"].queryset = PriorityFactor.objects.filter(is_active=True)
