@@ -7,7 +7,7 @@
 | 1 | الحسابات والمصادقة والأدوار | `identity-access` | [`identity-access.md`](identity-access.md) | ✅ معتمدة v1.1 — القرارات مغلقة |
 | 2 | سجل تدقيق النظام | `system-audit-log` | — | تالية بعد 1 |
 | 3 | الإعدادات والترجمات | `settings-i18n` | — | تالية بعد 1 |
-| 4 | عالم التدقيق | `audit-universe` | — | مرحلة M1 |
+| 4 | عالم التدقيق | `audit-universe` | [`audit-universe.md`](audit-universe.md) | مسودة v1.0 — بانتظار الاعتماد |
 | 5 | الخطة السنوية | `annual-plan` | — | مرحلة M1 |
 | 6 | مهام التدقيق | `engagements` | — | مرحلة M1 |
 | 7 | المهام المسندة | `tasks` | — | مرحلة M1 |
