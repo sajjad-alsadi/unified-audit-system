@@ -215,6 +215,10 @@ class PlanItem(models.Model):
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
+        from apps.engagements.models import Engagement
+
+        if Engagement.objects.filter(plan_item=self).exclude(status="cancelled").exists():
+            raise ValidationError(_("لا يمكن حذف بند خطة مرتبطاً بمهمة تدقيق غير ملغاة."))
         type(self).objects.filter(pk=self.pk).update(is_deleted=True, updated_at=timezone.now())
 
 

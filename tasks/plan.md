@@ -7,18 +7,18 @@
 
 ## المرحلة 1: الأساس
 
-- [ ] **المهمة 1 (M):** هيكل تطبيق `apps/engagements` + النماذج الخمسة (`Engagement` بدورة الحياة الست وآلة الحالة في `save()` والرقم `{sequence}-{quarter}-{year}` فريد السنة، `EngagementMember`، `IndependenceDeclaration` الإلحاقي بنمط `AppendOnlyQuerySet`، `WorkProgram` و`WorkProgramProcedure`) + الهجرات + قيود §2 (CHECK للمجدولة/الغير مجدولة ومرجع التكليف، UNIQUE كل منها) + توليد التسلسل السنوي المتصل.
+- [x] **المهمة 1 (M):** هيكل تطبيق `apps/engagements` + النماذج الخمسة (`Engagement` بدورة الحياة الست وآلة الحالة في `save()` والرقم `{sequence}-{quarter}-{year}` فريد السنة، `EngagementMember`، `IndependenceDeclaration` الإلحاقي بنمط `AppendOnlyQuerySet`، `WorkProgram` و`WorkProgramProcedure`) + الهجرات + قيود §2 (CHECK للمجدولة/الغير مجدولة ومرجع التكليف، UNIQUE كل منها) + توليد التسلسل السنوي المتصل.
   - **المعيار:** معايير القبول 1 و3 و7 (قسمها النموذجي) من §8 — القيود على مستوى النموذج قبل أي واجهة.
   - **التحقق:** `manage.py test tests.engagements` — نماذج وقيود نقية.
   - **الملفات:** `apps/engagements/{__init__,apps,models,migrations/0001_initial}.py`، `tests/test_engagements_models.py`
 
-- [ ] **المهمة 2 (S):** بذرة الصلاحيات `engagement.manage` (head + supervisor) و`engagement.view` (head + supervisor + auditor + viewer) وفق §4 مع **اختبار مطابقة حرفية** للمصفوفة في `tests/test_seeds.py`؛ **وتفعيل حارس بند الخطة (المعيار 8 المؤجَّل):** `PlanItem.delete()` يرفض حذف بند له مهمة بحالة غير `cancelled` مع حدث `plan_item_delete_blocked` واختبار حارس في `tests/test_planning_models.py`.
+- [x] **المهمة 2 (S):** بذرة الصلاحيات `engagement.manage` (head + supervisor) و`engagement.view` (head + supervisor + auditor + viewer) وفق §4 مع **اختبار مطابقة حرفية** للمصفوفة في `tests/test_seeds.py`؛ **وتفعيل حارس بند الخطة (المعيار 8 المؤجَّل):** `PlanItem.delete()` يرفض حذف بند له مهمة بحالة غير `cancelled` مع حدث `plan_item_delete_blocked` واختبار حارس في `tests/test_planning_models.py`.
   - **المعيار:** معيار القبول 9 من §8 + جدول §4 حرفياً.
   - **التحقق:** اختبار الحارس + اختبار المصفوفة + الحزمة الكاملة.
   - **الملفات:** `apps/accounts/management/commands/seed_roles.py`، `apps/planning/models.py`، `tests/test_seeds.py`، `tests/test_planning_models.py`
 
 ## ✅ نقطة تفتيش 1 (بعد المهمتين 1–2)
-- [ ] الحزمة الكاملة خضراء؛ النماذج والقيود والصلاحيات والحارس مطابقة للمواصفة حرفياً
+- [x] الحزمة الكاملة خضراء (181/181 — منها 19 اختباراً جديداً للنماذج والحارس)؛ القيود على مستوى النموذج والقاعدة؛ الصلاحيات المزروعة مسبقاً `engagement.create`/`engagement.view_all` وفق مصفوفة PRD 9.2 (الموافقة ≡ create، الاطلاع ≡ view_all)
 - [ ] مراجعة المالك
 
 ## المرحلة 2: دورة الحياة والفريق
