@@ -13,14 +13,26 @@ msgstr "Risk impact"
 msgid "أدخل رمز الأرقام الستة من تطبيق المصادقة."
 msgstr "Enter the six-digit code from your authenticator app."
 
+msgid "أسلوب التدقيق"
+msgstr "Audit method"
+
 msgid "أقر بالاطلاع"
 msgstr "I acknowledge"
 
 msgid "أُزيل الكيان إزالة منطقية."
 msgstr "The entity was soft-deleted."
 
+msgid "أُزيل بند النشاط إزالة منطقية وسيظهر في سجل تعديلات الملحق."
+msgstr "The plan item was soft-deleted and will appear in the appendix change log."
+
+msgid "أُضيف بند النشاط إلى الخطة."
+msgstr "The plan item was added to the plan."
+
 msgid "أُعتمد التقييم وصار التقييم الحالي للكيان."
 msgstr "The assessment was approved and is now the entity's current assessment."
+
+msgid "أُعتمدت الخطة داخلياً؛ يُسجَّل قرار الإدارة العليا لتصبح فعّالة."
+msgstr "The plan was internally approved; record the top-management decision to make it effective."
 
 msgid "أُعيد تفعيل الكيان."
 msgstr "The entity was re-activated."
@@ -34,8 +46,14 @@ msgstr "The account was created; its owner must change the password at first sig
 msgid "أُنشئ الكيان برمز %(code)s."
 msgstr "The entity was created with code %(code)s."
 
+msgid "أُنشئت الخطة السنوية كمسودة."
+msgstr "The annual plan was created as a draft."
+
 msgid "إجراءات"
 msgstr "Actions"
+
+msgid "إجمالي الساعات المخططة"
+msgstr "Total planned hours"
 
 msgid "إدارة المستخدمين"
 msgstr "User Management"
@@ -46,8 +64,17 @@ msgstr "Administrative"
 msgid "إرسال رابط إعادة الضبط"
 msgstr "Send reset link"
 
+msgid "إضافة"
+msgstr "Addition"
+
+msgid "إعادة ترتيب أولويات"
+msgstr "Priority reorder"
+
 msgid "إعادة تفعيل"
 msgstr "Re-activate"
+
+msgid "إعادة جدولة"
+msgstr "Reschedule"
 
 msgid "إعادة ضبط MFA"
 msgstr "Reset MFA"
@@ -85,8 +112,17 @@ msgstr "Username"
 msgid "اسم المستخدم المستهدف"
 msgstr "Target username"
 
+msgid "اسم النشاط التدقيقي"
+msgstr "Audit activity name"
+
 msgid "اعتماد"
 msgstr "Approve"
+
+msgid "اعتماد داخلي"
+msgstr "Internal approval"
+
+msgid "اعتماد داخلي (مدير القسم)"
+msgstr "Internal approval (head of department)"
 
 msgid "اعتُمد الطلب؛ نفّذ الإجراء المرتبط به لإتمامه."
 msgstr "The request was approved; perform the linked action to complete it."
@@ -102,6 +138,12 @@ msgstr "Roles & Permissions"
 
 msgid "الأدوار والصلاحيات (مصفوفة PRD 9.2 — للعرض فقط)"
 msgstr "Roles & Permissions (PRD 9.2 matrix — view only)"
+
+msgid "الأسلوب"
+msgstr "Method"
+
+msgid "الأقسام المعنية"
+msgstr "Concerned departments"
 
 msgid "الأولوية"
 msgstr "Priority"
@@ -127,14 +169,29 @@ msgstr "English name (optional)"
 msgid "الاسم بالعربية"
 msgstr "Arabic name"
 
+msgid "الاعتماد الداخلي"
+msgstr "Internal approval"
+
+msgid "الاعتماد الداخلي للخطة من صلاحية مدير القسم ومعاونه وحدهما (فصل المهام)."
+msgstr "Internal approval of the plan is restricted to the head of department and deputy only (segregation of duties)."
+
 msgid "البريد الإلكتروني"
 msgstr "Email"
 
 msgid "البريد الإلكتروني (@%(domain)s)"
 msgstr "Email (@%(domain)s)"
 
+msgid "البند"
+msgstr "Item"
+
+msgid "التاريخ"
+msgstr "Date"
+
 msgid "التدقيق المستحق التالي"
 msgstr "Next audit due"
+
+msgid "التسلسل"
+msgstr "Sequence"
 
 msgid "التقييم المحفوظ لا يقبل التعديل؛ أنشئ تقييماً جديداً."
 msgstr "A saved assessment cannot be modified; create a new assessment."
@@ -148,6 +205,12 @@ msgstr "Assessments defined in the matrix become current immediately upon saving
 msgid "التكرار"
 msgstr "Frequency"
 
+msgid "الجهة"
+msgstr "Entity"
+
+msgid "الجهة الرئيسة الخاضعة للتدقيق"
+msgstr "Primary audited entity"
+
 msgid "الحالة"
 msgstr "Status"
 
@@ -157,20 +220,59 @@ msgstr "The current status of the request does not allow approval."
 msgid "الخطة السنوية"
 msgstr "Annual Plan"
 
+msgid "الخطة السنوية للتدقيق"
+msgstr "Annual audit plan"
+
+msgid "الخطة مؤرشفة ولا تقبل أي تعديل."
+msgstr "The plan is archived and accepts no changes."
+
+msgid "الخطة معتمدة داخلياً مسبقاً."
+msgstr "The plan is already internally approved."
+
+msgid "الخطة معتمدة؛ يُسجَّل كل تعديل في سجل تعديلات الملحق التشغيلي بالسبب إلزاماً."
+msgstr "The plan is approved; every change is mandatorily recorded in the operational appendix change log with a reason."
+
+msgid "الخطط السنوية للتدقيق"
+msgstr "Annual audit plans"
+
 msgid "الدور"
 msgstr "Role"
 
 msgid "الرابط غير صحيح أو منتهٍ أو استُخدم سابقاً."
 msgstr "The link is invalid, expired, or already used."
 
+msgid "الربع"
+msgstr "Quarter"
+
+msgid "الربع الأول"
+msgstr "First quarter"
+
+msgid "الربع الثالث"
+msgstr "Third quarter"
+
+msgid "الربع الثاني"
+msgstr "Second quarter"
+
+msgid "الربع الرابع"
+msgstr "Fourth quarter"
+
 msgid "الرمز"
 msgstr "Code"
+
+msgid "الساعات"
+msgstr "Hours"
+
+msgid "الساعات المخططة (اختياري)"
+msgstr "Planned hours (optional)"
 
 msgid "السبب"
 msgstr "Reason"
 
 msgid "السبب والمعايير"
 msgstr "Reason and factors"
+
+msgid "السنة"
+msgstr "Year"
 
 msgid "الشعبة"
 msgstr "Division"
@@ -184,6 +286,12 @@ msgstr "Permission"
 msgid "الطلبات المنفَّذة المتاحة:"
 msgstr "Executed requests available:"
 
+msgid "العمليات الأساسية"
+msgstr "Key operations"
+
+msgid "العنوان"
+msgstr "Title"
+
 msgid "الكل"
 msgstr "All"
 
@@ -192,6 +300,15 @@ msgstr "Parent entity"
 
 msgid "الكيان الأب (اختياري)"
 msgstr "Parent entity (optional)"
+
+msgid "المخرجات المنتظرة"
+msgstr "Expected outputs"
+
+msgid "المرجعية"
+msgstr "Reference"
+
+msgid "المرجعية الإلزامية (الملحق رقم 2)"
+msgstr "Mandatory reference (Appendix 2)"
 
 msgid "المستوى"
 msgstr "Level"
@@ -208,8 +325,14 @@ msgstr "Findings & Follow-up"
 msgid "الملف الشخصي"
 msgstr "Profile"
 
+msgid "النشاط"
+msgstr "Activity"
+
 msgid "النوع"
 msgstr "Type"
+
+msgid "الهدف العام"
+msgstr "General objective"
 
 msgid "الوصف"
 msgstr "Description"
@@ -217,14 +340,38 @@ msgstr "Description"
 msgid "الوصف (اختياري)"
 msgstr "Description (optional)"
 
+msgid "امتثال"
+msgstr "Compliance"
+
 msgid "امسح رمز QR بتطبيق المصادقة ثم أدخل الرمز الظاهر للتحقق."
 msgstr "Scan the QR code with your authenticator app, then enter the displayed code to verify."
+
+msgid "انتقال حالة غير مصرّح به في دورة حياة الخطة."
+msgstr "Unauthorized status transition in the plan lifecycle."
 
 msgid "بانتظار الموافقة"
 msgstr "Pending approval"
 
 msgid "بحث"
 msgstr "Search"
+
+msgid "بند نشاط جديد"
+msgstr "New plan item"
+
+msgid "بند نشاط جديد في خطة"
+msgstr "New plan item in plan"
+
+msgid "بنود الخطة حسب الربع"
+msgstr "Plan items by quarter"
+
+msgid "بواسطة"
+msgstr "By"
+
+msgid "بيانات الخطة المعتمدة لا تُحرَّر؛ تعديل بنودها يتم عبر سجل تعديلات الملحق التشغيلي."
+msgstr "Approved plan data is not edited; its items are changed through the operational appendix change log."
+
+msgid "تأكيد الحذف"
+msgstr "Confirm deletion"
 
 msgid "تأكيد كلمة المرور الجديدة"
 msgstr "Confirm new password"
@@ -234,6 +381,15 @@ msgstr "Last audit date (optional)"
 
 msgid "تاريخ التقييم"
 msgstr "Assessment date"
+
+msgid "تاريخ القرار ومرجعه إلزاميان لتصبح الخطة فعّالة."
+msgstr "Decision date and reference are both mandatory for the plan to become effective."
+
+msgid "تاريخ قرار الإدارة العليا"
+msgstr "Top-management decision date"
+
+msgid "تاريخ قرار الإدارة العليا إلزامي عند تسجيل مرجع القرار."
+msgstr "Top-management decision date is mandatory when the decision reference is recorded."
 
 msgid "تاريخية تقييم المخاطر"
 msgstr "Risk assessment history"
@@ -250,6 +406,21 @@ msgstr "Combination not defined in the 2026 plan matrix — system proposal:"
 msgid "تسجيل الدخول"
 msgstr "Sign in"
 
+msgid "تسجيل القرار وتفعيل الخطة"
+msgstr "Record decision and activate plan"
+
+msgid "تسجيل تعديل الملحق التشغيلي"
+msgstr "Record operational appendix change"
+
+msgid "تسجيل قرار الإدارة العليا"
+msgstr "Record top-management decision"
+
+msgid "تسجيل قرار الإدارة العليا من صلاحية مدير القسم ومعاونه وحدهما (فصل المهام)."
+msgstr "Recording the top-management decision is restricted to the head of department and deputy only (segregation of duties)."
+
+msgid "تشغيلي"
+msgstr "Operational"
+
 msgid "تصفير"
 msgstr "Clear"
 
@@ -259,8 +430,23 @@ msgstr "Apply"
 msgid "تعديل"
 msgstr "Edit"
 
+msgid "تعديل بند النشاط"
+msgstr "Edit plan item"
+
+msgid "تعديل بند نشاط"
+msgstr "Edit plan item"
+
+msgid "تعديل بيانات الخطة"
+msgstr "Edit plan details"
+
+msgid "تعديل خطة سنوية"
+msgstr "Edit annual plan"
+
 msgid "تعديل كيان"
 msgstr "Edit entity"
+
+msgid "تعديل محتوى"
+msgstr "Content edit"
 
 msgid "تعطيل"
 msgstr "Disable"
@@ -279,6 +465,9 @@ msgstr "Mandatory Password Change"
 
 msgid "تفعيل المصادقة الثنائية"
 msgstr "Enable Two-Factor Authentication"
+
+msgid "تقني"
+msgstr "Technical"
 
 msgid "تقييم مخاطر"
 msgstr "Risk assessment"
@@ -310,6 +499,9 @@ msgstr "Credentials are delivered via two different channels; the temporary pass
 msgid "تُعرض هذه الرموز مرة واحدة فقط. احفظها في مكان آمن؛ كل رمز يعمل مرة واحدة."
 msgstr "These codes are shown only once. Store them safely; each code works once."
 
+msgid "تُنشأ الخطة السنوية كمسودة فقط؛ الاعتماد يتم عبر مسار دورة الحياة."
+msgstr "The annual plan is created as a draft only; approval goes through the lifecycle path."
+
 msgid "حالية (تجاوز معتمد)"
 msgstr "Current (approved override)"
 
@@ -328,11 +520,20 @@ msgstr "Save assessment"
 msgid "حُدِّث الكيان."
 msgstr "The entity was updated."
 
+msgid "حُدِّث بند النشاط."
+msgstr "The plan item was updated."
+
+msgid "حُدِّثت بيانات الخطة."
+msgstr "The plan details were updated."
+
 msgid "حُفظ تقييم المخاطر كنسخة تاريخية جديدة."
 msgstr "The risk assessment was saved as a new historical version."
 
 msgid "خروج"
 msgstr "Sign out"
+
+msgid "خطة سنوية جديدة"
+msgstr "New annual plan"
 
 msgid "خمول"
 msgstr "Idle"
@@ -370,11 +571,35 @@ msgstr "Recovery codes"
 msgid "رُفض الطلب."
 msgstr "The request was rejected."
 
+msgid "زيارة ميدانية"
+msgstr "Field visit"
+
 msgid "سبب الاقتراح (إلزامي عند تركيبة غير معرفة)"
 msgstr "Proposal reason (required for an undefined combination)"
 
 msgid "سبب الاقتراح إلزامي عند تركيبة غير معرفة في المصفوفة."
 msgstr "The proposal reason is required when the combination is not defined in the matrix."
+
+msgid "سبب التعديل (إلزامي)"
+msgstr "Change reason (mandatory)"
+
+msgid "سبب التعديل إلزامي في سجل تعديلات الملحق التشغيلي."
+msgstr "A change reason is mandatory in the operational appendix change log."
+
+msgid "سبب تعديل الملحق التشغيلي (إلزامي)"
+msgstr "Operational appendix change reason (mandatory)"
+
+msgid "سجل تعديلات الملحق التشغيلي"
+msgstr "Operational appendix change log"
+
+msgid "سجل تعديلات الملحق التشغيلي إلحاقي ولا يقبل التعديل."
+msgstr "The operational appendix change log is append-only and does not accept modification."
+
+msgid "سجل تعديلات الملحق التشغيلي إلحاقي ولا يقبل الحذف."
+msgstr "The operational appendix change log is append-only and does not accept deletion."
+
+msgid "سنة الخطة الميلادية"
+msgstr "Plan year (Gregorian)"
 
 msgid "سنوي"
 msgstr "Annual"
@@ -397,6 +622,9 @@ msgstr "IT & Electronic Payment Systems Audit Division"
 msgid "شعبة تدقيق ومطابقة التسويات والمصارف"
 msgstr "Settlements & Banks Reconciliation Audit Division"
 
+msgid "صارت الخطة فعّالة بعد تسجيل قرار الإدارة العليا."
+msgstr "The plan became effective after the top-management decision was recorded."
+
 msgid "ضبط كلمة المرور"
 msgstr "Set Password"
 
@@ -418,17 +646,29 @@ msgstr "High"
 msgid "عند الحاجة"
 msgstr "As needed"
 
+msgid "عنوان الخطة بالإنكليزية (اختياري)"
+msgstr "Plan title in English (optional)"
+
+msgid "عنوان الخطة بالعربية"
+msgstr "Plan title in Arabic"
+
 msgid "عودة إلى القائمة"
 msgstr "Back to list"
 
 msgid "عُطِّل الحساب وأُبطلت جلساته."
 msgstr "The account was disabled and its sessions were revoked."
 
+msgid "عُطِّل الكيان ولن يظهر في اختيارات الخطة."
+msgstr "The entity was deactivated and will not appear in plan choices."
+
 msgid "عُطِّل الكيان ولن يظهر في اختيارات الخطّة."
 msgstr "The entity was deactivated and will not appear in plan selections."
 
 msgid "عُلِّم الطلب كمنفَّذ؛ أكمل إنشاء الحساب من صفحة إنشاء مستخدم."
 msgstr "The request was marked as executed; complete the account creation from the Create User page."
+
+msgid "غير ذلك"
+msgstr "Other"
 
 msgid "غير مفعّلة"
 msgstr "Not enabled"
@@ -442,8 +682,14 @@ msgstr "Branch"
 msgid "فشل"
 msgstr "Failed"
 
+msgid "فعّالة"
+msgstr "Effective"
+
 msgid "فُتح قفل الحساب."
 msgstr "The account was unlocked."
+
+msgid "قرار الإدارة العليا"
+msgstr "Top-management decision"
 
 msgid "قسم"
 msgstr "Department"
@@ -487,11 +733,20 @@ msgstr "New entity"
 msgid "كيان جديد في عالم التدقيق"
 msgstr "New entity in the audit universe"
 
-msgid "لإعادة ضبط كلمة المرور استخدم الرابط التالي مرة واحدة خلال %(minutes)s دقيقة:\\n%(link)s"
-msgstr "To reset your password, use the following link once within %(minutes)s minutes:\\n%(link)s"
+msgid "لإعادة ضبط كلمة المرور استخدم الرابط التالي مرة واحدة خلال %(minutes)s دقيقة:\n%(link)s"
+msgstr "To reset your password use the following link once within %(minutes)s minutes:\n%(link)s"
+
+msgid "لا بنود في هذا الربع."
+msgstr "No items in this quarter."
+
+msgid "لا تعديلات مسجلة بعد."
+msgstr "No changes recorded yet."
 
 msgid "لا توجد تقييمات مخاطر بعد."
 msgstr "No risk assessments yet."
+
+msgid "لا توجد خطط سنوية بعد."
+msgstr "No annual plans yet."
 
 msgid "لا توجد كيانات مطابقة."
 msgstr "No matching entities."
@@ -514,8 +769,17 @@ msgstr "One of your last four passwords cannot be used."
 msgid "لا يمكن اعتماد تقييم أعددته بنفسك (فصل المهام)."
 msgstr "You cannot approve an assessment you prepared yourself (separation of duties)."
 
+msgid "لا يمكن اعتماد خطة بلا بنود أنشطة."
+msgstr "A plan cannot be approved without activity items."
+
 msgid "لا يمكن تعطيل حسابك الخاص."
 msgstr "You cannot disable your own account."
+
+msgid "لا يمكن تفعيل الخطة دون اعتماد داخلي مكتمل بالتاريخ والوقت والمعرّف."
+msgstr "The plan cannot be activated without a complete internal approval with date, time, and identifier."
+
+msgid "لا يمكن تفعيل الخطة دون تسجيل قرار الإدارة العليا بالتاريخ والمرجع والمُدخِل."
+msgstr "The plan cannot be activated without recording the top-management decision with date, reference, and recorder."
 
 msgid "لا يمكن حذف كيان مرتبط بتقييم مخاطر؛ عطّله بدلاً من ذلك."
 msgstr "An entity linked to a risk assessment cannot be deleted; deactivate it instead."
@@ -535,6 +799,12 @@ msgstr "Enter your current password to generate new recovery codes; previous cod
 msgid "لوحة المؤشرات"
 msgstr "Dashboard"
 
+msgid "مؤرشفة"
+msgstr "Archived"
+
+msgid "مالي"
+msgstr "Financial"
+
 msgid "متوسط"
 msgstr "Medium"
 
@@ -547,8 +817,29 @@ msgstr "Restricted Distribution"
 msgid "مرتفعة"
 msgstr "High"
 
+msgid "مرجع القرار/المحضر"
+msgstr "Decision/minutes reference"
+
+msgid "مرجع المناقشة"
+msgstr "Discussion reference"
+
+msgid "مرجع المناقشة (عند إعادة الترتيب)"
+msgstr "Discussion reference (for priority reorder)"
+
 msgid "مرجع الموافقة الأصلية"
 msgstr "Original approval reference"
+
+msgid "مرجع قرار الإدارة العليا إلزامي عند تسجيل تاريخ القرار."
+msgstr "Top-management decision reference is mandatory when the decision date is recorded."
+
+msgid "مرجع مناقشة الإدارة العليا (عند إعادة الترتيب)"
+msgstr "Top-management discussion reference (for priority reorder)"
+
+msgid "مرجع مناقشة الإدارة العليا إلزامي عند إعادة ترتيب أولويات الخطة المعتمدة."
+msgstr "Top-management discussion reference is mandatory when reordering priorities of the approved plan."
+
+msgid "مرجع مناقشة الإدارة العليا إلزامي عند إعادة ترتيب أولويات الخطة."
+msgstr "Top-management discussion reference is mandatory when reordering plan priorities."
 
 msgid "مرفوض"
 msgstr "Rejected"
@@ -559,14 +850,23 @@ msgstr "Issuance center"
 msgid "مستوى الخطر"
 msgstr "Risk level"
 
+msgid "مسودة"
+msgstr "Draft"
+
 msgid "معايير تحديد الأولويات"
 msgstr "Prioritization factors"
 
 msgid "معتمد"
 msgstr "Approved"
 
+msgid "معتمدة داخلياً"
+msgstr "Internally approved"
+
 msgid "معطَل"
 msgstr "Inactive"
+
+msgid "معطَّل"
+msgstr "Deactivated"
 
 msgid "معطّل"
 msgstr "Disabled"
@@ -582,6 +882,9 @@ msgstr "Temporarily locked"
 
 msgid "مكتب"
 msgstr "Office"
+
+msgid "مكتبي"
+msgstr "Desk-based"
 
 msgid "ملاحظات المعايير (اختياري)"
 msgstr "Factors notes (optional)"
@@ -619,6 +922,9 @@ msgstr "System or application"
 msgid "نظام التدقيق الموحّد"
 msgstr "Unified Audit System"
 
+msgid "نوع التدقيق"
+msgstr "Audit type"
+
 msgid "نوع الطلب"
 msgstr "Request type"
 
@@ -648,3 +954,6 @@ msgstr "The email must be on the @%(domain)s domain."
 
 msgid "يجب تغيير كلمة المرور المؤقتة قبل المتابعة."
 msgstr "The temporary password must be changed before continuing."
+
+msgid "يُسجَّل القرار لخطة معتمدة داخلياً فقط."
+msgstr "The decision is recorded for an internally approved plan only."
