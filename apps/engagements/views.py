@@ -1,0 +1,370 @@
+from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
+from django.shortcuts import get_object_or_404
+from django.shortcuts import redirect
+from django.shortcuts import render
+from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
+
+from apps.accounts.middleware import client_ip
+from apps.accounts.permissions import require_permission
+from apps.auditlog.service import record
+from apps.engagements.forms import CancelEngagementForm
+from apps.engagements.forms import DeclarationSignForm
+from apps.engagements.forms import EngagementEditForm
+from apps.engagements.forms import EngagementScheduledForm
+from apps.engagements.forms import EngagementUnscheduledForm
+from apps.engagements.forms import MemberAssignForm
+from apps.engagements.forms import ReopenEngagementForm
+from apps.engagements.models import Engagement
+from apps.engagements.models import EngagementMember
+from apps.engagements.models import EngagementStatus
+from apps.engagements.models import IndependenceDeclaration
+from apps.engagements.models import WorkProgram
+from apps.engagements.models import next_sequence
+
+DECLARATION_TEXT = _(
+    "أقر بأنني لا أملك أي مصلحة مباشرة أو غير مباشرة تتعارض مع أداء واجباتي في هذه المهمة، "
+    "وسأبلغ فوراً عن أي تضارب محتمل وفق الميثاق."
+)
+
+
+def _status_changed(engagement, old_status, *, actor, ip, reason=""):
+    record(
+        "engagement_status_changed",
+        actor=actor,
+        ip=ip,
+        object_type="Engagement",
+        object_id=engagement.id,
+        engagement_number=engagement.engagement_number,
+        from_status=old_status,
+        to_status=engagement.status,
+        reason=reason,
+    )
+
+
+@require_permission("engagement.view_all")
+def engagement_list(request):
+    engagements = Engagement.objects.filter(is_deleted=False).select_related("lead_supervisor", "linked_entity", "plan_item__annual_plan")
+    return render(request, "engagements/engagement_list.html", {"engagements": engagements})
+
+
+@require_permission("engagement.view_all")
+def engagement_detail(request, pk):
+    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    user = request.user
+    is_head = user.role.code == "head"
+    can_manage = user.has_permission("engagement.create")
+    is_member = engagement.members.filter(user=user).exists()
+    member = engagement.members.filter(user=user).first()
+    signed = bool(member and engagement.independence_declarations.filter(member=member).exists())
+    context = {
+        "engagement": engagement,
+        "members": engagement.members.select_related("user", "user__role"),
+        "declarations": engagement.independence_declarations.select_related("member", "member__user", "declared_by"),
+        "member_form": MemberAssignForm(),
+        "cancel_form": CancelEngagementForm(),
+        "declaration_form": DeclarationSignForm(),
+        "reopen_form": ReopenEngagementForm(),
+        "declaration_text": DECLARATION_TEXT,
+        "is_head": is_head,
+        "can_manage": can_manage,
+        "is_member": is_member,
+        "already_signed": signed,
+        "work_program": WorkProgram.objects.filter(engagement=engagement).first(),
+        "can_sign": is_member and not signed and engagement.status in {EngagementStatus.PLANNED, EngagementStatus.IN_PROGRESS},
+    }
+    return render(request, "engagements/engagement_detail.html", context)
+
+
+def _reject_terminal(request, engagement):
+    if engagement.status in {EngagementStatus.COMPLETED, EngagementStatus.CANCELLED}:
+        messages.error(request, _("المهمة مغلقة ولا تقبل أي تعديل."))
+        return True
+    return False
+
+
+@require_permission("engagement.create")
+def engagement_create(request):
+    kind = request.POST.get("kind") or request.GET.get("kind") or "scheduled"
+    is_unscheduled = kind == "unscheduled"
+    if is_unscheduled and request.user.role.code != "head":
+        messages.error(request, _("المهمة غير المجدولة ينشئها مدير القسم وحده بمرجع تكليف."))
+        return redirect("engagements:engagement_list")
+    form_class = EngagementUnscheduledForm if is_unscheduled else EngagementScheduledForm
+    form = form_class(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        engagement = form.save(commit=False)
+        engagement.is_unscheduled = is_unscheduled
+        if is_unscheduled:
+            engagement.engagement_year = form.cleaned_data["engagement_year"]
+        else:
+            item = form.cleaned_data["plan_item"]
+            engagement.engagement_year = item.annual_plan.year
+            engagement.quarter = item.quarter
+            engagement.linked_entity = item.linked_entity
+            engagement.engagement_type = item.audit_type
+            engagement.audit_method = item.audit_method
+            engagement.planned_hours = item.planned_hours
+        engagement.sequence = next_sequence(engagement.engagement_year)
+        engagement.lead_supervisor = request.user
+        engagement.created_by = request.user
+        engagement.updated_by = request.user
+        try:
+            engagement.save()
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            record(
+                "engagement_created",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="Engagement",
+                object_id=engagement.id,
+                engagement_number=engagement.engagement_number,
+                year=engagement.engagement_year,
+                quarter=engagement.quarter,
+                is_unscheduled=engagement.is_unscheduled,
+                commission_ref=engagement.commission_ref,
+                plan_item_id=str(engagement.plan_item_id or ""),
+                division=engagement.division,
+            )
+            messages.success(request, _("أُنشئت المهمة {number}.").format(number=engagement.engagement_number))
+            return redirect("engagements:engagement_detail", engagement.pk)
+    return render(
+        request,
+        "engagements/engagement_form.html",
+        {"form": form, "is_unscheduled": is_unscheduled, "kind": kind},
+    )
+
+
+@require_permission("engagement.create")
+def engagement_edit(request, pk):
+    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    if engagement.status != EngagementStatus.PLANNED:
+        messages.error(request, _("تُحرَّر بيانات المهمة وهي مخططة فقط."))
+        return redirect("engagements:engagement_detail", engagement.pk)
+    form = EngagementEditForm(request.POST or None, instance=engagement)
+    if request.method == "POST" and form.is_valid():
+        tracked = ("division", "title_ar", "title_en", "objective", "scope")
+        before = Engagement.objects.filter(pk=engagement.pk).values(*tracked).first() or {}
+        updated = form.save(commit=False)
+        updated.updated_by = request.user
+        updated.save()
+        changed = [field for field in tracked if getattr(updated, field) != before[field]]
+        record(
+            "engagement_updated",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="Engagement",
+            object_id=updated.id,
+            engagement_number=updated.engagement_number,
+            changed_fields=changed,
+        )
+        messages.success(request, _("حُدِّثت بيانات المهمة."))
+        return redirect("engagements:engagement_detail", updated.pk)
+    return render(request, "engagements/engagement_form.html", {"form": form, "engagement": engagement, "is_unscheduled": False, "kind": "edit"})
+
+
+@require_POST
+@require_permission("engagement.create")
+def member_assign(request, pk):
+    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    if _reject_terminal(request, engagement):
+        return redirect("engagements:engagement_detail", engagement.pk)
+    form = MemberAssignForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, _("اختر عضواً من منتسبي القسم ودوره في الفريق."))
+        return redirect("engagements:engagement_detail", engagement.pk)
+    try:
+        member = form.save(commit=False)
+        member.engagement = engagement
+        member.assigned_by = request.user
+        member.full_clean()
+        member.save()
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return redirect("engagements:engagement_detail", engagement.pk)
+    record(
+        "engagement_member_assigned",
+        actor=request.user,
+        ip=client_ip(request),
+        object_type="EngagementMember",
+        object_id=member.id,
+        engagement_number=engagement.engagement_number,
+        member=str(member.user.username),
+        role_in_team=member.role_in_team,
+    )
+    messages.success(request, _("أُسندت المهمة إلى العضو."))
+    return redirect("engagements:engagement_detail", engagement.pk)
+
+
+@require_POST
+@require_permission("engagement.create")
+def member_remove(request, pk, member_pk):
+    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    member = get_object_or_404(EngagementMember, pk=member_pk, engagement=engagement)
+    if _reject_terminal(request, engagement):
+        return redirect("engagements:engagement_detail", engagement.pk)
+    try:
+        member.delete()
+    except ValidationError:
+        messages.error(request, _("لا يُسحب العضو قبل إزالة إقرار استقلاليته (سجل إلحاقي)."))
+        return redirect("engagements:engagement_detail", engagement.pk)
+    record(
+        "engagement_member_unassigned",
+        actor=request.user,
+        ip=client_ip(request),
+        object_type="EngagementMember",
+        object_id=member.id,
+        engagement_number=engagement.engagement_number,
+        member=str(member.user.username),
+    )
+    messages.success(request, _("سُحبت المهمة من العضو."))
+    return redirect("engagements:engagement_detail", engagement.pk)
+
+
+@require_POST
+@require_permission("engagement.view_all")
+def declaration_sign(request, pk):
+    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    member = engagement.members.filter(user=request.user).first()
+    if member is None:
+        messages.error(request, _("الإقرار يوقّعه كل عضو بحسابه؛ أنت لست عضواً في فريق هذه المهمة."))
+        return redirect("engagements:engagement_detail", engagement.pk)
+    if engagement.independence_declarations.filter(member=member).exists():
+        messages.error(request, _("أنت موقع إقرارك مسبقاً."))
+        return redirect("engagements:engagement_detail", engagement.pk)
+    form = DeclarationSignForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, _("يلزم تأكيد الإقرار بعدم وجود تضارب المصالح."))
+        return redirect("engagements:engagement_detail", engagement.pk)
+    declaration = IndependenceDeclaration.objects.create(
+        engagement=engagement,
+        member=member,
+        declaration_text=DECLARATION_TEXT,
+        is_conflict_confirmed_false=True,
+        declared_by=request.user,
+    )
+    record(
+        "independence_declared",
+        actor=request.user,
+        ip=client_ip(request),
+        object_type="IndependenceDeclaration",
+        object_id=declaration.id,
+        engagement_number=engagement.engagement_number,
+        member=str(request.user.username),
+    )
+    messages.success(request, _("سُجِّل إقرار الاستقلالية."))
+    return redirect("engagements:engagement_detail", engagement.pk)
+
+
+@require_POST
+@require_permission("engagement.create")
+def engagement_start(request, pk):
+    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    old_status = engagement.status
+    engagement.status = EngagementStatus.IN_PROGRESS
+    try:
+        engagement.save()
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return redirect("engagements:engagement_detail", engagement.pk)
+    _status_changed(engagement, old_status, actor=request.user, ip=client_ip(request))
+    messages.success(request, _("بدأ تنفيذ المهمة بعد اكتمال الاعتماد والإقرارات."))
+    return redirect("engagements:engagement_detail", engagement.pk)
+
+
+@require_POST
+@require_permission("engagement.create")
+def engagement_under_review(request, pk):
+    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    old_status = engagement.status
+    engagement.status = EngagementStatus.UNDER_REVIEW
+    try:
+        engagement.save()
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return redirect("engagements:engagement_detail", engagement.pk)
+    _status_changed(engagement, old_status, actor=request.user, ip=client_ip(request))
+    messages.success(request, _("انتقلت المهمة إلى المراجعة."))
+    return redirect("engagements:engagement_detail", engagement.pk)
+
+
+@require_POST
+@require_permission("engagement.create")
+def engagement_reopen(request, pk):
+    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    if engagement.status != EngagementStatus.UNDER_REVIEW:
+        messages.error(request, _("إعادة الفتح متاحة من حالة المراجعة فقط."))
+        return redirect("engagements:engagement_detail", engagement.pk)
+    form = ReopenEngagementForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, _("سبب إعادة الفتح إلزامي."))
+        return redirect("engagements:engagement_detail", engagement.pk)
+    old_status = engagement.status
+    engagement.status = EngagementStatus.IN_PROGRESS
+    try:
+        engagement.save()
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return redirect("engagements:engagement_detail", engagement.pk)
+    _status_changed(engagement, old_status, actor=request.user, ip=client_ip(request), reason=form.cleaned_data["reason"])
+    messages.success(request, _("أُعيدت المهمة إلى التنفيذ."))
+    return redirect("engagements:engagement_detail", engagement.pk)
+
+
+def _head_transition(request, engagement, target_status, success_message):
+    if request.user.role.code != "head":
+        messages.error(request, _("هذا الانتقال من صلاحية مدير القسم وحده."))
+        return redirect("engagements:engagement_detail", engagement.pk)
+    old_status = engagement.status
+    engagement.status = target_status
+    try:
+        engagement.save()
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return redirect("engagements:engagement_detail", engagement.pk)
+    _status_changed(engagement, old_status, actor=request.user, ip=client_ip(request))
+    messages.success(request, success_message)
+    return redirect("engagements:engagement_detail", engagement.pk)
+
+
+@require_POST
+@require_permission("engagement.create")
+def engagement_to_reporting(request, pk):
+    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    return _head_transition(request, engagement, EngagementStatus.REPORTING, _("بدأ إعداد التقرير."))
+
+
+@require_POST
+@require_permission("engagement.create")
+def engagement_complete(request, pk):
+    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    return _head_transition(request, engagement, EngagementStatus.COMPLETED, _("اكتملت المهمة."))
+
+
+@require_POST
+@require_permission("engagement.create")
+def engagement_cancel(request, pk):
+    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    if request.user.role.code != "head":
+        messages.error(request, _("إلغاء المهمة من صلاحية مدير القسم وحده."))
+        return redirect("engagements:engagement_detail", engagement.pk)
+    form = CancelEngagementForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, _("سبب الإلغاء إلزامي."))
+        return redirect("engagements:engagement_detail", engagement.pk)
+    old_status = engagement.status
+    engagement.status = EngagementStatus.CANCELLED
+    engagement.cancelled_reason = form.cleaned_data["cancelled_reason"]
+    try:
+        engagement.save()
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return redirect("engagements:engagement_detail", engagement.pk)
+    _status_changed(engagement, old_status, actor=request.user, ip=client_ip(request), reason=engagement.cancelled_reason)
+    messages.success(request, _("أُلغيت المهمة بتسجيل السبب."))
+    return redirect("engagements:engagement_detail", engagement.pk)

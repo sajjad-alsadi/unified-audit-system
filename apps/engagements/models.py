@@ -213,7 +213,9 @@ class EngagementMember(models.Model):
         return f"{self.engagement.engagement_number} — {self.user.username}"
 
     def clean(self):
-        role_code = self.user.role.code if self.user and self.user.role else None
+        if self.user_id is None:
+            return
+        role_code = self.user.role.code if self.user.role else None
         if role_code not in TEAM_ROLES:
             raise ValidationError({"user": _("أعضاء الفريق من منتسبي القسم فقط (مدقق أو مسؤول شعبة أو مدير).")})
 

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% load i18n account_tags %}
+{% block title %}{{ engagement.engagement_number }} — {% translate "مهمة تدقيق" %}{% endblock %}
+{% block content %}
+<h1>{{ engagement.engagement_number }} — {{ engagement.title_ar }}</h1>
+{% if engagement.is_unscheduled %}<p><span class="badge">{% translate "غير مجدولة" %}</span>{% if engagement.commission_ref %} — {% translate "مرجع التكليف" %}: {{ engagement.commission_ref }}{% endif %}</p>{% endif %}
+<p>{% translate "الحالة" %}: <strong>{{ engagement.get_status_display }}</strong></p>
+
+<p>
+{% if can_manage and engagement.status == 'planned' %}
+<a class="btn" href="{% url 'engagements:engagement_edit' engagement.pk %}">{% translate "تعديل بيانات المهمة" %}</a>
+{% endif %}
+{% if can_manage and engagement.status == 'planned' %}
+<form method="post" action="{% url 'engagements:engagement_start' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn">{% translate "بدء التنفيذ" %}</button></form>
+{% endif %}
+{% if can_manage and engagement.status == 'in_progress' %}
+<form method="post" action="{% url 'engagements:engagement_under_review' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn">{% translate "إرسال إلى المراجعة" %}</button></form>
+{% endif %}
+{% if can_manage and engagement.status == 'under_review' %}
+<details class="inline">
+  <summary class="linklike">{% translate "إعادة الفتح" %}</summary>
+  <form method="post" action="{% url 'engagements:engagement_reopen' engagement.pk %}">{% csrf_token %}{{ reopen_form.as_p }}<button type="submit" class="btn">{% translate "تأكيد إعادة الفتح" %}</button></form>
+</details>
+{% endif %}
+{% if is_head and engagement.status == 'under_review' %}
+<form method="post" action="{% url 'engagements:engagement_to_reporting' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn">{% translate "الانتقال إلى التقرير" %}</button></form>
+{% endif %}
+{% if is_head and engagement.status == 'reporting' %}
+<form method="post" action="{% url 'engagements:engagement_complete' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn">{% translate "إكمال المهمة" %}</button></form>
+{% endif %}
+{% if is_head and engagement.status == 'planned' or is_head and engagement.status == 'in_progress' %}
+<details class="inline">
+  <summary class="linklike">{% translate "إلغاء المهمة" %}</summary>
+  <form method="post" action="{% url 'engagements:engagement_cancel' engagement.pk %}">{% csrf_token %}{{ cancel_form.as_p }}<button type="submit" class="btn">{% translate "تأكيد الإلغاء" %}</button></form>
+</details>
+{% endif %}
+</p>
+
+<dl>
+  <dt>{% translate "الشعبة المنفِذة" %}</dt><dd>{{ engagement.get_division_display }}</dd>
+  <dt>{% translate "السنة" %}</dt><dd>{{ engagement.engagement_year }}</dd>
+  <dt>{% translate "الربع" %}</dt><dd>{{ engagement.quarter }}</dd>
+  <dt>{% translate "نوع التدقيق" %}</dt><dd>{{ engagement.get_engagement_type_display }}</dd>
+  <dt>{% translate "أسلوب التدقيق" %}</dt><dd>{{ engagement.get_audit_method_display }}</dd>
+  <dt>{% translate "الساعات المخططة" %}</dt><dd>{{ engagement.planned_hours|default:"—" }}</dd>
+  <dt>{% translate "مسؤول الشعبة (قائد الفريق)" %}</dt><dd>{{ engagement.lead_supervisor.full_name }}</dd>
+  {% if engagement.linked_entity %}<dt>{% translate "الجهة المرتبطة" %}</dt><dd>{{ engagement.linked_entity.name_ar }}</dd>{% endif %}
+  <dt>{% translate "الهدف العام" %}</dt><dd>{{ engagement.objective|default:"—" }}</dd>
+  <dt>{% translate "النطاق" %}</dt><dd>{{ engagement.scope|default:"—" }}</dd>
+  <dt>{% translate "بدأ في" %}</dt><dd>{{ engagement.started_at|date:"Y/m/d"|default:"—" }}</dd>
+  <dt>{% translate "اكتمل في" %}</dt><dd>{{ engagement.completed_at|date:"Y/m/d"|default:"—" }}</dd>
+  {% if engagement.cancelled_reason %}<dt>{% translate "سبب الإلغاء" %}</dt><dd>{{ engagement.cancelled_reason }}</dd>{% endif %}
+</dl>
+
+<h2>{% translate "فريق المهمة" %}</h2>
+{% if members %}
+<table class="table">
+<tr><th>{% translate "العضو" %}</th><th>{% translate "الدور في القسم" %}</th><th>{% translate "الدور في الفريق" %}</th><th>{% translate "تاريخ الإسناد" %}</th><th></th></tr>
+{% for member in members %}
+<tr>
+  <td>{{ member.user.full_name }}</td>
+  <td>{{ member.user.role.name_ar }}</td>
+  <td>{{ member.get_role_in_team_display }}</td>
+  <td>{{ member.assigned_at|date:"Y/m/d" }}</td>
+  <td>
+    {% if can_manage and engagement.status == 'planned' or can_manage and engagement.status == 'in_progress' %}
+    <form method="post" action="{% url 'engagements:member_remove' engagement.pk member.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "سحب" %}</button></form>
+    {% endif %}
+  </td>
+</tr>
+{% endfor %}
+</table>
+{% else %}
+<p>{% translate "لا أعضاء بعد." %}</p>
+{% endif %}
+{% if can_manage and engagement.status == 'planned' or can_manage and engagement.status == 'in_progress' %}
+<h3>{% translate "إسناد عضو" %}</h3>
+<form method="post" action="{% url 'engagements:member_assign' engagement.pk %}">{% csrf_token %}{{ member_form.as_p }}<button type="submit" class="btn">{% translate "إسناد" %}</button></form>
+{% endif %}
+
+<h2>{% translate "إقرارات الاستقلالية" %}</h2>
+{% if declaration_text and can_sign %}
+<blockquote>{{ declaration_text }}</blockquote>
+<form method="post" action="{% url 'engagements:declaration_sign' engagement.pk %}">{% csrf_token %}{{ declaration_form.as_p }}<button type="submit" class="btn">{% translate "توقيع الإقرار" %}</button></form>
+{% elif is_member and already_signed %}
+<p>{% translate "موّضّعَت إقرار استقلاليتك لهذه المهمة." %}</p>
+{% endif %}
+{% if declarations %}
+<table class="table">
+<tr><th>{% translate "العضو" %}</th><th>{% translate "تاريخ الإقرار" %}</th></tr>
+{% for declaration in declarations %}
+<tr><td>{{ declaration.member.user.full_name }}</td><td>{{ declaration.declared_at|date:"Y/m/d" }}</td></tr>
+{% endfor %}
+</table>
+{% else %}
+<p>{% translate "لا إقرارات موقَّعة بعد." %}</p>
+{% endif %}
+
+<h2>{% translate "برنامج العمل" %}</h2>
+{% if work_program %}
+<p>{% translate "الحالة" %}: {{ work_program.get_status_display }}{% if work_program.approved_by %} — {% translate "اعتمده" %}: {{ work_program.approved_by.full_name }} ({{ work_program.approved_at|date:"Y/m/d" }}){% endif %}</p>
+{% else %}
+<p>{% translate "لم يُنشأ برنامج عمل بعد." %}</p>
+{% endif %}
+{% endblock %}

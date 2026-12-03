@@ -15,6 +15,7 @@
       <a href="{% url 'core:dashboard' %}">{% translate "لوحة المؤشرات" %}</a>
       {% has_permission request.user 'universe.view' as can_universe %}{% if can_universe %}<a href="{% url 'universe:entity_list' %}">{% translate "عالم التدقيق" %}</a>{% endif %}
       {% has_permission request.user 'plan.view' as can_plan %}{% if can_plan %}<a href="{% url 'planning:plan_list' %}">{% translate "الخطة السنوية" %}</a>{% endif %}
+      {% has_permission request.user 'engagement.view_all' as can_engage %}{% if can_engage %}<a href="{% url 'engagements:engagement_list' %}">{% translate "مهام التدقيق" %}</a>{% endif %}
       {% has_permission request.user 'users.manage' as can_manage %}{% if can_manage %}<a href="{% url 'accounts:admin_users' %}">{% translate "الإدارة" %}</a>{% endif %}
       <a href="{% url 'accounts:profile' %}">{% translate "الملف الشخصي" %}</a>
       <form method="post" action="{% url 'accounts:logout' %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "خروج" %}</button></form>
