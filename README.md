@@ -42,6 +42,7 @@
 | [`AGENTS.md`](AGENTS.md) | قواعد عمل وكلاء الذكاء الاصطناعي في هذا المستودع + المهارات | كل وكلاء AI |
 | [`CLAUDE.md`](CLAUDE.md) | نقطة دخول Claude Code (تحيل إلى AGENTS.md) | Claude |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | سير العمل: الفروع، الـcommits، الـPRs، قائمة مراجعة الدمج | المساهمون |
+| [`CHANGELOG.md`](CHANGELOG.md) | سجل التغييرات الجوهرية في المستودع | الجميع |
 | [`.vibe/skills/using-agent-skills/SKILL.md`](.vibe/skills/using-agent-skills/SKILL.md) | المهارة الميتا لاكتشاف وتطبيق مهارات سير العمل | وكلاء AI |
 
 ## هيكل المشروع المقترح (PRD 7.3)
