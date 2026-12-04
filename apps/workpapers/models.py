@@ -8,6 +8,7 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.engagements.models import EngagementStatus
 from apps.engagements.models import WorkProgramProcedure
+from apps.workpapers.storage import evidence_upload_to
 
 
 class Status(models.TextChoices):
@@ -139,3 +140,81 @@ class Workpaper(models.Model):
         self.is_deleted = True
         self.updated_by = user
         self.save(update_fields=["is_deleted", "updated_by", "updated_at"])
+
+
+class EvidenceFile(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    workpaper = models.ForeignKey(
+        Workpaper,
+        on_delete=models.PROTECT,
+        related_name="evidence_files",
+    )
+    file = models.FileField(upload_to=evidence_upload_to, max_length=500)
+    original_filename = models.CharField(max_length=255)
+    content_type = models.CharField(max_length=100, blank=True)
+    size_bytes = models.BigIntegerField()
+    sha256 = models.CharField(max_length=64)
+    pan_attestation = models.BooleanField(default=False)
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="evidence_files_uploaded",
+    )
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+    is_deleted = models.BooleanField(default=False)
+    deleted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["workpaper", "uploaded_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(size_bytes__gt=0),
+                name="chk_evidence_size_positive",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(pan_attestation=True),
+                name="chk_evidence_pan_attestation",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.workpaper.title_ar} — {self.original_filename}"
+
+    @property
+    def engagement(self):
+        return self.workpaper.engagement
+
+    def clean(self):
+        errors = {}
+        if self.size_bytes is None or self.size_bytes <= 0:
+            errors["size_bytes"] = _("حجم الدليل يجب أن يكون رقماً موجباً.")
+        if not self.pan_attestation:
+            errors["pan_attestation"] = _("إقرار الرافع بخلو الملف من أرقام البطاقات الكاملة إلزامي (B11).")
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError(_("لا حذف نهائي للأدلة؛ السحب منطقي فقط (PRD 4.3)."))
+
+    def withdraw(self, user):
+        if self.is_deleted:
+            raise ValidationError(_("الدليل مسحوب منطقياً مسبقاً."))
+        if self.uploaded_by_id != user.id:
+            raise ValidationError(_("لا يسحب الدليل إلا الرافع نفسه."))
+        if self.workpaper.status == Status.REVIEWED:
+            raise ValidationError(_("لا يُسحب الدليل بعد مراجعة ورقة العمل."))
+        self.is_deleted = True
+        self.deleted_by = user
+        self.deleted_at = timezone.now()
+        self.save(update_fields=["is_deleted", "deleted_by", "deleted_at"])

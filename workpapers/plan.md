@@ -7,18 +7,18 @@
 
 ## المرحلة 1: الأساس
 
-- [ ] **المهمة 1 (M):** هيكل تطبيق `apps/workpapers` + النموذج `Workpaper` كاملاً (الربط الإلزامي بـ`WorkProgramProcedure` بـPROTECT وق1، الحالات الأربع و`STATUS_TRANSITIONS`، قيدا CHECK للسبب الإلزامي واكتمال بيانات الاعتماد، `prepared_by/reviewed_by` و`submitted_at/reviewed_at`، `is_deleted` و`delete()` يرفع `ValidationError` بنمط `tasks`، فرض الانتقالات بمقارنة الحالة القديمة في `save()` بنمط `engagements`) + الهجرة + اختبارات النماذج (13+ اختباراً: انتقالات صالحة وملغاة، أسباب إلزامية، لا حذف نهائي، فصل المهام على مستوى النموذج).
+- [x] **المهمة 1 (M):** هيكل تطبيق `apps/workpapers` + النموذج `Workpaper` كاملاً (الربط الإلزامي بـ`WorkProgramProcedure` بـPROTECT وق1، الحالات الأربع و`STATUS_TRANSITIONS`، قيدا CHECK للسبب الإلزامي واكتمال بيانات الاعتماد، `prepared_by/reviewed_by` و`submitted_at/reviewed_at`، `is_deleted` و`delete()` يرفع `ValidationError` بنمط `tasks`، فرض الانتقالات بمقارنة الحالة القديمة في `save()` بنمط `engagements`) + الهجرة + اختبارات النماذج (13+ اختباراً: انتقالات صالحة وملغاة، أسباب إلزامية، لا حذف نهائي، فصل المهام على مستوى النموذج).
   - **المعيار:** معايير القبول 2 و3 و9 من §6.
   - **التحقق:** `manage.py test tests.workpapers` — نماذج وقيود نقية + `makemigrations --check`.
   - **الملفات:** `apps/workpapers/{__init__,apps,models,migrations/0001_initial}.py`، `tests/test_workpapers_models.py`
 
-- [ ] **المهمة 2 (M):** النموذج `EvidenceFile` كاملاً — `FileField` بمسار تخزين `evidence/<uuid ورقة العمل>/<uuid>.<امتداد>` غير قابل للتخمين (B5 وق4)، `original_filename/content_type/size_bytes/sha256` المحسوبة عند الرفع (8.2)، `pan_attestation` إلزامي (B11)، `uploaded_by/at`، السحب المنطقي قبل «مُراجَعة» من الرافع نفسه (ق3)، وحدة فحص الأدلة: الامتداد والنوع المعلن وتوقيع المحتوى (magic bytes) للأنواع الثمانية المعتمدة (ق4) + فحص PAN النصي (نمط + Luhn) لمحتوى `txt/csv` ولاسم الملف (ق5)، حد 50MB (س11.1) + الهجرة + اختبارات الفحص (رفض الحجم والنوع والتوقيع ورقم PAN صالح Luhn واسم ملف).
+- [x] **المهمة 2 (M):** النموذج `EvidenceFile` كاملاً — `FileField` بمسار تخزين `evidence/<uuid ورقة العمل>/<uuid>.<امتداد>` غير قابل للتخمين (B5 وق4)، `original_filename/content_type/size_bytes/sha256` المحسوبة عند الرفع (8.2)، `pan_attestation` إلزامي (B11)، `uploaded_by/at`، السحب المنطقي قبل «مُراجَعة» من الرافع نفسه (ق3)، وحدة فحص الأدلة: الامتداد والنوع المعلن وتوقيع المحتوى (magic bytes) للأنواع الثمانية المعتمدة (ق4) + فحص PAN النصي (نمط + Luhn) لمحتوى `txt/csv` ولاسم الملف (ق5)، حد 50MB (س11.1) + الهجرة + اختبارات الفحص (رفض الحجم والنوع والتوقيع ورقم PAN صالح Luhn واسم ملف).
   - **المعيار:** معايير القبول 4 و5 و7 من §6.
   - **التحقق:** اختبارات نماذج وفحص + الحزمة.
   - **الملفات:** `apps/workpapers/{models,evidence,storage}.py`، `apps/workpapers/migrations/0002_*.py`، `tests/test_workpapers_evidence.py`
 
 ## ✅ نقطة تفتيش 1 (بعد المهمتين 1–2)
-- [ ] الحزمة الكاملة خضراء (المعيار: صفر انحدار عن 236)؛ القيود والحالات على مستوى النموذج والقاعدة
+- [x] الحزمة الكاملة خضراء — 269/269 (33 اختباراً جديداً؛ صفر انحدار عن 236)؛ القيود والحالات على مستوى النموذج والقاعدة
 - [ ] مراجعة المالك
 
 ## المرحلة 2: دورة الحياة والرؤية
