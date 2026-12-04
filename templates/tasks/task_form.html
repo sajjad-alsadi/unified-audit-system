@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% if task %}{% translate "تعديل مهمة فرعية" %}{% else %}{% translate "إسناد مهمة فرعية" %}{% endif %}{% endblock %}
+{% block content %}
+<h1>{% if task %}{% translate "تعديل مهمة فرعية" %}{% else %}{% translate "إسناد مهمة فرعية" %}{% endif %}</h1>
+<p>{{ engagement.engagement_number }} — {{ engagement.title_ar }}</p>
+{% if form.errors %}
+<div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
+{% endif %}
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit" class="btn">{% if task %}{% translate "حفظ التعديلات" %}{% else %}{% translate "إسناد المهمة" %}{% endif %}</button>
+</form>
+{% endblock %}

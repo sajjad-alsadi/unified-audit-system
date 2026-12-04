@@ -91,6 +91,10 @@ class Task(models.Model):
     def __str__(self):
         return f"{self.engagement.engagement_number} — {self.title_ar}"
 
+    @property
+    def is_overdue(self):
+        return self.status not in {Status.DONE, Status.CANCELLED} and self.due_date < timezone.localdate()
+
     def clean(self):
         errors = {}
         if not self.title_ar.strip():

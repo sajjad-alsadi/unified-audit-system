@@ -1,0 +1,285 @@
+from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.shortcuts import get_object_or_404
+from django.shortcuts import redirect
+from django.shortcuts import render
+from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
+
+from apps.accounts.middleware import client_ip
+from apps.accounts.permissions import require_permission
+from apps.auditlog.service import record
+from apps.engagements.models import Engagement
+from apps.engagements.models import EngagementStatus
+from apps.tasks.forms import TaskBlockedForm
+from apps.tasks.forms import TaskCancelForm
+from apps.tasks.forms import TaskDoneForm
+from apps.tasks.forms import TaskEditForm
+from apps.tasks.forms import TaskForm
+from apps.tasks.forms import TaskReopenForm
+from apps.tasks.models import Status
+from apps.tasks.models import Task
+
+
+def _detail_url(engagement):
+    return redirect("engagements:engagement_detail", engagement.pk)
+
+
+def _can_manage(engagement, user):
+    return user.role.code == "head" or engagement.lead_supervisor_id == user.id
+
+
+def _reject_manage(request, engagement):
+    if not _can_manage(engagement, request.user):
+        messages.error(request, _("إدارة المهام الفرعية لمسؤول الشعبة المشرف على المهمة ومدير القسم حصراً."))
+        return True
+    return False
+
+
+def _reject_terminal(request, engagement):
+    if engagement.status in {EngagementStatus.COMPLETED, EngagementStatus.CANCELLED}:
+        messages.error(request, _("مهمة التدقيق مغلقة ولا تقبل مهاماً فرعية."))
+        return True
+    return False
+
+
+def _reject_non_assignee(request, task):
+    if task.assignee_id != request.user.id:
+        messages.error(request, _("انتقال حالة المهمة الفرعية يفعله صاحبها وحده."))
+        return True
+    return False
+
+
+def _save_transition(request, task, *, old_status):
+    task.updated_by = request.user
+    task.save()
+    record(
+        "task_status_changed",
+        actor=request.user,
+        ip=client_ip(request),
+        object_type="Task",
+        object_id=task.id,
+        engagement_number=task.engagement.engagement_number,
+        from_status=old_status,
+        to_status=task.status,
+    )
+
+
+@require_permission("task.assign")
+def task_create(request, engagement_pk):
+    engagement = get_object_or_404(Engagement, pk=engagement_pk, is_deleted=False)
+    if _reject_terminal(request, engagement) or _reject_manage(request, engagement):
+        return _detail_url(engagement)
+    form = TaskForm(request.POST or None, engagement=engagement)
+    if request.method == "POST" and form.is_valid():
+        task = form.save(commit=False)
+        task.engagement = engagement
+        task.assigned_by = request.user
+        try:
+            task.full_clean()
+            task.save()
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            record(
+                "task_created",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="Task",
+                object_id=task.id,
+                engagement_number=engagement.engagement_number,
+                assignee=task.assignee.username,
+                due_date=str(task.due_date),
+            )
+            messages.success(request, _("أُسندت المهمة الفرعية إلى المسؤول بالتاريخ المحدد."))
+            return _detail_url(engagement)
+    return render(request, "tasks/task_form.html", {"form": form, "engagement": engagement})
+
+
+@require_permission("task.assign")
+def task_edit(request, pk):
+    task = get_object_or_404(Task.objects.select_related("engagement"), pk=pk)
+    engagement = task.engagement
+    if _reject_manage(request, engagement):
+        return _detail_url(engagement)
+    form = TaskEditForm(request.POST or None, instance=task)
+    if request.method == "POST" and form.is_valid():
+        tracked = ("title_ar", "title_en", "description", "due_date", "planned_hours")
+        before = Task.objects.filter(pk=task.pk).values(*tracked).first() or {}
+        updated = form.save(commit=False)
+        updated.updated_by = request.user
+        try:
+            updated.save()
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            changed = [field for field in tracked if getattr(updated, field) != before[field]]
+            record(
+                "task_updated",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="Task",
+                object_id=updated.id,
+                engagement_number=engagement.engagement_number,
+                changed_fields=changed,
+            )
+            messages.success(request, _("حُدِّثت المهمة الفرعية."))
+            return _detail_url(engagement)
+    return render(request, "tasks/task_form.html", {"form": form, "engagement": engagement, "task": task})
+
+
+@require_POST
+@require_permission("task.assign")
+def task_cancel(request, pk):
+    task = get_object_or_404(Task.objects.select_related("engagement"), pk=pk)
+    engagement = task.engagement
+    if _reject_manage(request, engagement):
+        return _detail_url(engagement)
+    form = TaskCancelForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, _("سبب الإلغاء إلزامي."))
+        return _detail_url(engagement)
+    old_status = task.status
+    task.status = Status.CANCELLED
+    task.cancelled_reason = form.cleaned_data["cancelled_reason"]
+    try:
+        _save_transition(request, task, old_status=old_status)
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return _detail_url(engagement)
+    record(
+        "task_cancelled",
+        actor=request.user,
+        ip=client_ip(request),
+        object_type="Task",
+        object_id=task.id,
+        engagement_number=engagement.engagement_number,
+        from_status=old_status,
+        reason=task.cancelled_reason,
+    )
+    messages.success(request, _("أُلغيت المهمة الفرعية بسبب مسجَّل."))
+    return _detail_url(engagement)
+
+
+@require_POST
+@require_permission("task.assign")
+def task_reopen(request, pk):
+    task = get_object_or_404(Task.objects.select_related("engagement"), pk=pk)
+    engagement = task.engagement
+    if _reject_manage(request, engagement):
+        return _detail_url(engagement)
+    form = TaskReopenForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, _("سبب إعادة الفتح إلزامي."))
+        return _detail_url(engagement)
+    old_status = task.status
+    task.status = Status.IN_PROGRESS
+    task.reopen_reason = form.cleaned_data["reopen_reason"]
+    try:
+        _save_transition(request, task, old_status=old_status)
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return _detail_url(engagement)
+    record(
+        "task_reopened",
+        actor=request.user,
+        ip=client_ip(request),
+        object_type="Task",
+        object_id=task.id,
+        engagement_number=engagement.engagement_number,
+        from_status=old_status,
+        reason=task.reopen_reason,
+    )
+    messages.success(request, _("أُعيد فتح المهمة الفرعية بسبب مسجَّل."))
+    return _detail_url(engagement)
+
+
+@require_POST
+@require_permission("task.execute")
+def task_start(request, pk):
+    task = get_object_or_404(Task.objects.select_related("engagement"), pk=pk)
+    engagement = task.engagement
+    if _reject_non_assignee(request, task):
+        return _detail_url(engagement)
+    old_status = task.status
+    task.status = Status.IN_PROGRESS
+    try:
+        _save_transition(request, task, old_status=old_status)
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return _detail_url(engagement)
+    messages.success(request, _("بدأ تنفيذ المهمة الفرعية."))
+    return _detail_url(engagement)
+
+
+@require_POST
+@require_permission("task.execute")
+def task_resume(request, pk):
+    task = get_object_or_404(Task.objects.select_related("engagement"), pk=pk)
+    engagement = task.engagement
+    if _reject_non_assignee(request, task):
+        return _detail_url(engagement)
+    old_status = task.status
+    task.status = Status.IN_PROGRESS
+    try:
+        _save_transition(request, task, old_status=old_status)
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return _detail_url(engagement)
+    messages.success(request, _("استؤنف تنفيذ المهمة الفرعية."))
+    return _detail_url(engagement)
+
+
+@require_POST
+@require_permission("task.execute")
+def task_block(request, pk):
+    task = get_object_or_404(Task.objects.select_related("engagement"), pk=pk)
+    engagement = task.engagement
+    if _reject_non_assignee(request, task):
+        return _detail_url(engagement)
+    form = TaskBlockedForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, _("سبب الحجب إلزامي."))
+        return _detail_url(engagement)
+    old_status = task.status
+    task.status = Status.BLOCKED
+    task.blocked_reason = form.cleaned_data["blocked_reason"]
+    try:
+        _save_transition(request, task, old_status=old_status)
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return _detail_url(engagement)
+    messages.success(request, _("حُجبت المهمة الفرعية بسبب مسجَّل."))
+    return _detail_url(engagement)
+
+
+@require_POST
+@require_permission("task.execute")
+def task_done(request, pk):
+    task = get_object_or_404(Task.objects.select_related("engagement"), pk=pk)
+    engagement = task.engagement
+    if _reject_non_assignee(request, task):
+        return _detail_url(engagement)
+    form = TaskDoneForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, _("الساعات الفعلية إلزامية عند الإنجاز."))
+        return _detail_url(engagement)
+    old_status = task.status
+    task.status = Status.DONE
+    task.actual_hours = form.cleaned_data["actual_hours"]
+    try:
+        _save_transition(request, task, old_status=old_status)
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return _detail_url(engagement)
+    record(
+        "task_hours_recorded",
+        actor=request.user,
+        ip=client_ip(request),
+        object_type="Task",
+        object_id=task.id,
+        engagement_number=engagement.engagement_number,
+        actual_hours=task.actual_hours,
+    )
+    messages.success(request, _("أُنجزت المهمة الفرعية وسُجِّلت ساعاتها الفعلية."))
+    return _detail_url(engagement)

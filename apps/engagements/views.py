@@ -27,6 +27,10 @@ from apps.engagements.models import ProgramStatus
 from apps.engagements.models import WorkProgram
 from apps.engagements.models import WorkProgramProcedure
 from apps.engagements.models import next_sequence
+from apps.tasks.forms import TaskBlockedForm
+from apps.tasks.forms import TaskCancelForm
+from apps.tasks.forms import TaskDoneForm
+from apps.tasks.forms import TaskReopenForm
 
 DECLARATION_TEXT = _(
     "أقر بأنني لا أملك أي مصلحة مباشرة أو غير مباشرة تتعارض مع أداء واجباتي في هذه المهمة، "
@@ -63,6 +67,9 @@ def engagement_detail(request, pk):
     is_member = engagement.members.filter(user=user).exists()
     member = engagement.members.filter(user=user).first()
     signed = bool(member and engagement.independence_declarations.filter(member=member).exists())
+    user_role = user.role.code
+    can_view_tasks = user_role in {"head", "supervisor", "auditor"}
+    can_manage_tasks = user_role == "head" or engagement.lead_supervisor_id == user.id
     context = {
         "engagement": engagement,
         "members": engagement.members.select_related("user", "user__role"),
@@ -78,6 +85,13 @@ def engagement_detail(request, pk):
         "already_signed": signed,
         "work_program": WorkProgram.objects.filter(engagement=engagement).first(),
         "can_sign": is_member and not signed and engagement.status in {EngagementStatus.PLANNED, EngagementStatus.IN_PROGRESS},
+        "tasks": engagement.tasks.select_related("assignee") if can_view_tasks else [],
+        "can_view_tasks": can_view_tasks,
+        "can_manage_tasks": can_manage_tasks,
+        "task_done_form": TaskDoneForm(),
+        "task_block_form": TaskBlockedForm(),
+        "task_cancel_form": TaskCancelForm(),
+        "task_reopen_form": TaskReopenForm(),
     }
     return render(request, "engagements/engagement_detail.html", context)
 
