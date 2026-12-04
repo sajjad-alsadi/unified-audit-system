@@ -61,6 +61,7 @@ INSTALLED_APPS = [
     "apps.planning",
     "apps.engagements",
     "apps.tasks",
+    "apps.workpapers",
 ]
 
 MIDDLEWARE = [
