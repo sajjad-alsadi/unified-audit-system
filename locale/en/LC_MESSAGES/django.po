@@ -16,38 +16,99 @@ msgstr "Enter the six-digit code from your authenticator app."
 msgid "أسلوب التدقيق"
 msgstr "Audit method"
 
+msgid "أعضاء الفريق من منتسبي القسم فقط (مدقق أو مسؤول شعبة أو مدير)."
+msgstr ""
+"Team members must be department staff only (auditor, supervisor, or "
+"manager)."
+
+msgid ""
+"أقر بأنني لا أملك أي مصلحة مباشرة أو غير مباشرة تتعارض مع أداء واجباتي في "
+"هذه المهمة، وسأبلغ فوراً عن أي تضارب محتمل وفق الميثاق."
+msgstr ""
+"I declare that I hold no direct or indirect interest conflicting with my "
+"duties in this engagement, and I will immediately report any potential "
+"conflict in accordance with the charter."
+
+msgid "أقر بأنه لا يوجد تضارب مصالح بيني وبين هذه المهمة"
+msgstr ""
+"I confirm there is no conflict of interest between me and this engagement"
+
 msgid "أقر بالاطلاع"
 msgstr "I acknowledge"
+
+msgid "أنت موقع إقرارك مسبقاً."
+msgstr "You have already signed your declaration."
+
+msgid "أنشئ برنامج العمل أولاً."
+msgstr "Create the work program first."
 
 msgid "أُزيل الكيان إزالة منطقية."
 msgstr "The entity was soft-deleted."
 
 msgid "أُزيل بند النشاط إزالة منطقية وسيظهر في سجل تعديلات الملحق."
-msgstr "The plan item was soft-deleted and will appear in the appendix change log."
+msgstr ""
+"The plan item was soft-deleted and will appear in the appendix change log."
+
+msgid "أُسندت المهمة إلى العضو."
+msgstr "The member was assigned to the engagement."
+
+msgid "أُسندت المهمة الفرعية إلى المسؤول بالتاريخ المحدد."
+msgstr "The sub-task was assigned with the specified due date."
+
+msgid "أُضيف الإجراء إلى برنامج العمل."
+msgstr "The procedure was added to the work program."
 
 msgid "أُضيف بند النشاط إلى الخطة."
 msgstr "The plan item was added to the plan."
 
 msgid "أُعتمد التقييم وصار التقييم الحالي للكيان."
-msgstr "The assessment was approved and is now the entity's current assessment."
+msgstr ""
+"The assessment was approved and is now the entity's current assessment."
 
 msgid "أُعتمدت الخطة داخلياً؛ يُسجَّل قرار الإدارة العليا لتصبح فعّالة."
-msgstr "The plan was internally approved; record the top-management decision to make it effective."
+msgstr ""
+"The plan was internally approved; record the top-management decision to make"
+" it effective."
 
 msgid "أُعيد تفعيل الكيان."
 msgstr "The entity was re-activated."
 
 msgid "أُعيد ضبط المصادقة الثنائية وسيُلزم المستخدم بتفعيلك جديدة عند دخوله."
-msgstr "MFA has been reset; the user will be required to set it up again on next sign-in."
+msgstr ""
+"MFA has been reset; the user will be required to set it up again on next "
+"sign-in."
+
+msgid "أُعيد فتح المهمة الفرعية بسبب مسجَّل."
+msgstr "The sub-task was reopened with a recorded reason."
+
+msgid "أُعيدت المهمة إلى التنفيذ."
+msgstr "The engagement was reopened for execution."
+
+msgid "أُلغيت المهمة الفرعية بسبب مسجَّل."
+msgstr "The sub-task was cancelled with a recorded reason."
+
+msgid "أُلغيت المهمة بتسجيل السبب."
+msgstr "The engagement was cancelled with the reason recorded."
+
+msgid "أُنجزت المهمة الفرعية وسُجِّلت ساعاتها الفعلية."
+msgstr "The sub-task was completed and its actual hours were recorded."
 
 msgid "أُنشئ الحساب ويُلزم صاحبه بتغيير كلمة المرور عند أول دخول."
-msgstr "The account was created; its owner must change the password at first sign-in."
+msgstr ""
+"The account was created; its owner must change the password at first sign-"
+"in."
 
 msgid "أُنشئ الكيان برمز %(code)s."
 msgstr "The entity was created with code %(code)s."
 
+msgid "أُنشئ برنامج العمل كمسودة."
+msgstr "The work program was created as a draft."
+
 msgid "أُنشئت الخطة السنوية كمسودة."
 msgstr "The annual plan was created as a draft."
+
+msgid "أُنشئت المهمة {number}."
+msgstr "Engagement {number} was created."
 
 msgid "إجراءات"
 msgstr "Actions"
@@ -58,14 +119,44 @@ msgstr "Total planned hours"
 msgid "إدارة المستخدمين"
 msgstr "User Management"
 
+msgid ""
+"إدارة المهام الفرعية لمسؤول الشعبة المشرف على المهمة ومدير القسم حصراً."
+msgstr ""
+"Managing sub-tasks is restricted to the engagement's lead supervisor and the"
+" department head."
+
 msgid "إداري"
 msgstr "Administrative"
+
+msgid "إرسال إلى المراجعة"
+msgstr "Send for review"
 
 msgid "إرسال رابط إعادة الضبط"
 msgstr "Send reset link"
 
+msgid "إسناد"
+msgstr "Assign"
+
+msgid "إسناد المهمة"
+msgstr "Assign task"
+
+msgid "إسناد عضو"
+msgstr "Assign member"
+
+msgid "إسناد مهمة فرعية"
+msgstr "Assign a sub-task"
+
 msgid "إضافة"
 msgstr "Addition"
+
+msgid "إضافة إجراء"
+msgstr "Add procedure"
+
+msgid "إعادة الفتح"
+msgstr "Reopen"
+
+msgid "إعادة الفتح متاحة من حالة المراجعة فقط."
+msgstr "Reopening is available only from the under-review status."
 
 msgid "إعادة ترتيب أولويات"
 msgstr "Priority reorder"
@@ -85,14 +176,53 @@ msgstr "Password Reset"
 msgid "إعادة ضبط كلمة المرور — نظام التدقيق الموحّد"
 msgstr "Password reset — Unified Audit System"
 
+msgid "إعادة فتح"
+msgstr "Reopen"
+
+msgid "إقرار الاستقلالية إلحاقي ولا يقبل التعديل."
+msgstr "The independence declaration is append-only and cannot be modified."
+
+msgid "إقرار الاستقلالية إلحاقي ولا يقبل الحذف."
+msgstr "The independence declaration is append-only and cannot be deleted."
+
+msgid "إقرارات الاستقلالية"
+msgstr "Independence declarations"
+
+msgid "إقرارات الاستقلالية إلحاقية ولا تقبل التحديث المجمَّع."
+msgstr ""
+"Independence declarations are append-only and do not accept bulk updates."
+
+msgid "إقرارات الاستقلالية إلحاقية ولا تقبل الحذف المجمَّع."
+msgstr ""
+"Independence declarations are append-only and do not accept bulk deletion."
+
+msgid "إكمال المهمة"
+msgstr "Complete engagement"
+
 msgid "إلغاء"
 msgstr "Cancel"
 
+msgid "إلغاء المهمة"
+msgstr "Cancel engagement"
+
+msgid "إلغاء المهمة من صلاحية مدير القسم وحده."
+msgstr "Cancelling an engagement is restricted to the department manager."
+
 msgid "إن كان الحساب موجوداً فقد أُرسل رابط إعادة الضبط إلى البريد المسجل."
-msgstr "If the account exists, a reset link has been sent to the registered email."
+msgstr ""
+"If the account exists, a reset link has been sent to the registered email."
+
+msgid "إنجاز"
+msgstr "Complete"
 
 msgid "إنشاء"
 msgstr "Create"
+
+msgid "إنشاء المهمة"
+msgstr "Create engagement"
+
+msgid "إنشاء برنامج عمل (مسودة)"
+msgstr "Create work program (draft)"
 
 msgid "إنشاء حساب"
 msgstr "Create Account"
@@ -102,6 +232,15 @@ msgstr "Create User"
 
 msgid "احتمال الحدوث"
 msgstr "Likelihood of occurrence"
+
+msgid "اختر عضواً من منتسبي القسم ودوره في الفريق."
+msgstr "Choose a member from department staff and their team role."
+
+msgid "استأنف تنفيذ المهمة الفرعية."
+msgstr "The sub-task execution was resumed."
+
+msgid "استئناف"
+msgstr "Resume"
 
 msgid "استخدام رمز استرداد"
 msgstr "Use a recovery code"
@@ -118,17 +257,36 @@ msgstr "Audit activity name"
 msgid "اعتماد"
 msgstr "Approve"
 
+msgid "اعتماد برنامج العمل"
+msgstr "Approve work program"
+
+msgid "اعتماد برنامج العمل من صلاحية مدير القسم وحده."
+msgstr "Approving the work program is restricted to the department manager."
+
 msgid "اعتماد داخلي"
 msgstr "Internal approval"
 
 msgid "اعتماد داخلي (مدير القسم)"
 msgstr "Internal approval (head of department)"
 
+msgid "اعتمده"
+msgstr "Approved by"
+
 msgid "اعتُمد الطلب؛ نفّذ الإجراء المرتبط به لإتمامه."
 msgstr "The request was approved; perform the linked action to complete it."
 
+msgid "اعتُمد برنامج العمل بالتاريخ والوقت ومعرّف المعتمد (س4.12)."
+msgstr ""
+"The work program was approved with date, time, and approver ID (§4.12)."
+
 msgid "اقتراح بانتظار الاعتماد"
 msgstr "Proposal pending approval"
+
+msgid "اكتمل في"
+msgstr "Completed on"
+
+msgid "اكتملت المهمة."
+msgstr "The engagement was completed."
 
 msgid "الأثر"
 msgstr "Impact"
@@ -148,11 +306,25 @@ msgstr "Concerned departments"
 msgid "الأولوية"
 msgstr "Priority"
 
+msgid "الإجراءات"
+msgstr "Procedures"
+
 msgid "الإدارة"
 msgstr "Administration"
 
+msgid "الإقرار يخص عضواً في المهمة نفسها."
+msgstr "The declaration must belong to a member of the same engagement."
+
+msgid "الإقرار يوقّعه كل عضو بحسابه؛ أنت لست عضواً في فريق هذه المهمة."
+msgstr ""
+"Each member signs the declaration with their own account; you are not a "
+"member of this engagement's team."
+
 msgid "الاحتمال"
 msgstr "Likelihood"
+
+msgid "الاستحقاق"
+msgstr "Due date"
 
 msgid "الاسم"
 msgstr "Name"
@@ -172,8 +344,17 @@ msgstr "Arabic name"
 msgid "الاعتماد الداخلي"
 msgstr "Internal approval"
 
-msgid "الاعتماد الداخلي للخطة من صلاحية مدير القسم ومعاونه وحدهما (فصل المهام)."
-msgstr "Internal approval of the plan is restricted to the head of department and deputy only (segregation of duties)."
+msgid ""
+"الاعتماد الداخلي للخطة من صلاحية مدير القسم ومعاونه وحدهما (فصل المهام)."
+msgstr ""
+"Internal approval of the plan is restricted to the head of department and "
+"deputy only (segregation of duties)."
+
+msgid "الانتقال إلى التقرير"
+msgstr "Move to reporting"
+
+msgid "البرنامج معتمد مسبقاً."
+msgstr "The program is already approved."
 
 msgid "البريد الإلكتروني"
 msgstr "Email"
@@ -193,6 +374,9 @@ msgstr "Next audit due"
 msgid "التسلسل"
 msgstr "Sequence"
 
+msgid "التقرير"
+msgstr "Reporting"
+
 msgid "التقييم المحفوظ لا يقبل التعديل؛ أنشئ تقييماً جديداً."
 msgstr "A saved assessment cannot be modified; create a new assessment."
 
@@ -200,7 +384,9 @@ msgid "التقييم معتمد مسبقاً."
 msgstr "The assessment is already approved."
 
 msgid "التقييمات المعرَّفة في المصفوفة تصير حالية فور الحفظ دون اعتماد."
-msgstr "Assessments defined in the matrix become current immediately upon saving, without approval."
+msgstr ""
+"Assessments defined in the matrix become current immediately upon saving, "
+"without approval."
 
 msgid "التكرار"
 msgstr "Frequency"
@@ -208,8 +394,14 @@ msgstr "Frequency"
 msgid "الجهة"
 msgstr "Entity"
 
+msgid "الجهة الخاضعة للتدقيق"
+msgstr "Audited entity"
+
 msgid "الجهة الرئيسة الخاضعة للتدقيق"
 msgstr "Primary audited entity"
+
+msgid "الجهة المرتبطة"
+msgstr "Linked entity"
 
 msgid "الحالة"
 msgstr "Status"
@@ -229,14 +421,24 @@ msgstr "The plan is archived and accepts no changes."
 msgid "الخطة معتمدة داخلياً مسبقاً."
 msgstr "The plan is already internally approved."
 
-msgid "الخطة معتمدة؛ يُسجَّل كل تعديل في سجل تعديلات الملحق التشغيلي بالسبب إلزاماً."
-msgstr "The plan is approved; every change is mandatorily recorded in the operational appendix change log with a reason."
+msgid ""
+"الخطة معتمدة؛ يُسجَّل كل تعديل في سجل تعديلات الملحق التشغيلي بالسبب "
+"إلزاماً."
+msgstr ""
+"The plan is approved; every change is mandatorily recorded in the "
+"operational appendix change log with a reason."
 
 msgid "الخطط السنوية للتدقيق"
 msgstr "Annual audit plans"
 
 msgid "الدور"
 msgstr "Role"
+
+msgid "الدور في الفريق"
+msgstr "Team role"
+
+msgid "الدور في القسم"
+msgstr "Department role"
 
 msgid "الرابط غير صحيح أو منتهٍ أو استُخدم سابقاً."
 msgstr "The link is invalid, expired, or already used."
@@ -256,11 +458,29 @@ msgstr "Second quarter"
 msgid "الربع الرابع"
 msgstr "Fourth quarter"
 
+msgid "الربع المستهدف"
+msgstr "Target quarter"
+
+msgid "الرقم"
+msgstr "Number"
+
 msgid "الرمز"
 msgstr "Code"
 
 msgid "الساعات"
 msgstr "Hours"
+
+msgid "الساعات (مخططة/فعلية)"
+msgstr "Hours (planned/actual)"
+
+msgid "الساعات الفعلية (إلزامية عند الإنجاز)"
+msgstr "Actual hours (required on completion)"
+
+msgid "الساعات الفعلية إلزامية عند الإنجاز."
+msgstr "Actual hours are required on completion."
+
+msgid "الساعات المخططة"
+msgstr "Planned hours"
 
 msgid "الساعات المخططة (اختياري)"
 msgstr "Planned hours (optional)"
@@ -277,6 +497,12 @@ msgstr "Year"
 msgid "الشعبة"
 msgstr "Division"
 
+msgid "الشعبة المنفِذة"
+msgstr "Executing division"
+
+msgid "الشعبة المنفِّذة"
+msgstr "Executing division"
+
 msgid "الشهية"
 msgstr "Appetite"
 
@@ -286,11 +512,20 @@ msgstr "Permission"
 msgid "الطلبات المنفَّذة المتاحة:"
 msgstr "Executed requests available:"
 
+msgid "العضو"
+msgstr "Member"
+
 msgid "العمليات الأساسية"
 msgstr "Key operations"
 
 msgid "العنوان"
 msgstr "Title"
+
+msgid "العنوان العربي إلزامي."
+msgstr "The Arabic title is required."
+
+msgid "العنوان بالإنكليزية (اختياري)"
+msgstr "English title (optional)"
 
 msgid "الكل"
 msgstr "All"
@@ -301,6 +536,9 @@ msgstr "Parent entity"
 msgid "الكيان الأب (اختياري)"
 msgstr "Parent entity (optional)"
 
+msgid "المتأخرة فقط"
+msgstr "Overdue only"
+
 msgid "المخرجات المنتظرة"
 msgstr "Expected outputs"
 
@@ -309,6 +547,12 @@ msgstr "Reference"
 
 msgid "المرجعية الإلزامية (الملحق رقم 2)"
 msgstr "Mandatory reference (Appendix 2)"
+
+msgid "المسؤول"
+msgstr "Assignee"
+
+msgid "المسؤول (من فريق مهمة التدقيق)"
+msgstr "Assignee (from the engagement team)"
 
 msgid "المستوى"
 msgstr "Level"
@@ -325,8 +569,36 @@ msgstr "Findings & Follow-up"
 msgid "الملف الشخصي"
 msgstr "Profile"
 
+msgid "المهام الفرعية"
+msgstr "Sub-tasks"
+
+msgid "المهمة"
+msgstr "Task"
+
+msgid ""
+"المهمة غير المجدولة تُنشأ بتكليف من الإدارة العليا أو البنك المركزي أو لظرف "
+"طارئ، مع تسجيل مرجع التكليف."
+msgstr ""
+"An unscheduled engagement is created by directive of senior management or "
+"the central bank, or for an urgent matter, with the directive reference "
+"recorded."
+
+msgid "المهمة غير المجدولة ينشئها مدير القسم وحده بمرجع تكليف."
+msgstr ""
+"An unscheduled engagement is created by the department manager only, with a "
+"directive reference."
+
+msgid "المهمة مغلقة ولا تقبل أي تعديل."
+msgstr "The engagement is closed and accepts no changes."
+
+msgid "المُسنَد إليه عضو من فريق مهمة التدقيق حصراً."
+msgstr "The assignee must be a member of the engagement team."
+
 msgid "النشاط"
 msgstr "Activity"
+
+msgid "النطاق"
+msgstr "Scope"
 
 msgid "النوع"
 msgstr "Type"
@@ -344,16 +616,66 @@ msgid "امتثال"
 msgstr "Compliance"
 
 msgid "امسح رمز QR بتطبيق المصادقة ثم أدخل الرمز الظاهر للتحقق."
-msgstr "Scan the QR code with your authenticator app, then enter the displayed code to verify."
+msgstr ""
+"Scan the QR code with your authenticator app, then enter the displayed code "
+"to verify."
+
+msgid "انتقال حالة المهمة الفرعية يفعله صاحبها وحده."
+msgstr "A sub-task status transition is performed by its assignee only."
+
+msgid "انتقال حالة غير مصرَّح به في دورة حياة المهمة الفرعية."
+msgstr "This status transition is not allowed in the sub-task lifecycle."
 
 msgid "انتقال حالة غير مصرّح به في دورة حياة الخطة."
 msgstr "Unauthorized status transition in the plan lifecycle."
+
+msgid "انتقال حالة غير مصرّح به في دورة حياة المهمة."
+msgstr "A status transition not permitted in the engagement lifecycle."
+
+msgid "انتقلت المهمة إلى المراجعة."
+msgstr "The engagement moved to review."
 
 msgid "بانتظار الموافقة"
 msgstr "Pending approval"
 
 msgid "بحث"
 msgstr "Search"
+
+msgid "بدء التنفيذ"
+msgstr "Start execution"
+
+msgid "بدأ إعداد التقرير."
+msgstr "Report preparation started."
+
+msgid "بدأ تنفيذ المهمة الفرعية."
+msgstr "The sub-task execution has started."
+
+msgid "بدأ تنفيذ المهمة بعد اكتمال الاعتماد والإقرارات."
+msgstr ""
+"Engagement execution started after approval and declarations were completed."
+
+msgid "بدأ في"
+msgstr "Started on"
+
+msgid "برنامج العمل"
+msgstr "Work program"
+
+msgid "برنامج العمل المعتمد لا يرتد إلى مسودة."
+msgstr "An approved work program does not revert to draft."
+
+msgid "برنامج العمل المعتمد لا يقبل إضافة إجراءات إلا بإجراء موثَّق."
+msgstr ""
+"An approved work program accepts procedure additions only through a "
+"documented action."
+
+msgid "برنامج العمل منشأ مسبقاً لهذه المهمة."
+msgstr "A work program already exists for this engagement."
+
+msgid "بند الخطة (خطة فعّالة فقط)"
+msgstr "Plan item (effective plan only)"
+
+msgid "بند الخطة إلزامي للمهمة المجدولة."
+msgstr "A plan item is required for a scheduled engagement."
 
 msgid "بند نشاط جديد"
 msgstr "New plan item"
@@ -367,8 +689,21 @@ msgstr "Plan items by quarter"
 msgid "بواسطة"
 msgstr "By"
 
-msgid "بيانات الخطة المعتمدة لا تُحرَّر؛ تعديل بنودها يتم عبر سجل تعديلات الملحق التشغيلي."
-msgstr "Approved plan data is not edited; its items are changed through the operational appendix change log."
+msgid ""
+"بيانات الخطة المعتمدة لا تُحرَّر؛ تعديل بنودها يتم عبر سجل تعديلات الملحق "
+"التشغيلي."
+msgstr ""
+"Approved plan data is not edited; its items are changed through the "
+"operational appendix change log."
+
+msgid "تأكيد إعادة الفتح"
+msgstr "Confirm reopen"
+
+msgid "تأكيد الإلغاء"
+msgstr "Confirm cancellation"
+
+msgid "تأكيد الحجب"
+msgstr "Confirm block"
 
 msgid "تأكيد الحذف"
 msgstr "Confirm deletion"
@@ -379,17 +714,33 @@ msgstr "Confirm new password"
 msgid "تاريخ آخر تدقيق (اختياري)"
 msgstr "Last audit date (optional)"
 
+msgid "تاريخ الإسناد"
+msgstr "Assigned on"
+
+msgid "تاريخ الإقرار"
+msgstr "Declaration date"
+
+msgid "تاريخ الاستحقاق (إلزامي)"
+msgstr "Due date (required)"
+
+msgid "تاريخ الاستحقاق إلزامي (G2)."
+msgstr "Due date is required (G2)."
+
 msgid "تاريخ التقييم"
 msgstr "Assessment date"
 
 msgid "تاريخ القرار ومرجعه إلزاميان لتصبح الخطة فعّالة."
-msgstr "Decision date and reference are both mandatory for the plan to become effective."
+msgstr ""
+"Decision date and reference are both mandatory for the plan to become "
+"effective."
 
 msgid "تاريخ قرار الإدارة العليا"
 msgstr "Top-management decision date"
 
 msgid "تاريخ قرار الإدارة العليا إلزامي عند تسجيل مرجع القرار."
-msgstr "Top-management decision date is mandatory when the decision reference is recorded."
+msgstr ""
+"Top-management decision date is mandatory when the decision reference is "
+"recorded."
 
 msgid "تاريخية تقييم المخاطر"
 msgstr "Risk assessment history"
@@ -415,11 +766,17 @@ msgstr "Record operational appendix change"
 msgid "تسجيل قرار الإدارة العليا"
 msgstr "Record top-management decision"
 
-msgid "تسجيل قرار الإدارة العليا من صلاحية مدير القسم ومعاونه وحدهما (فصل المهام)."
-msgstr "Recording the top-management decision is restricted to the head of department and deputy only (segregation of duties)."
+msgid ""
+"تسجيل قرار الإدارة العليا من صلاحية مدير القسم ومعاونه وحدهما (فصل المهام)."
+msgstr ""
+"Recording the top-management decision is restricted to the head of "
+"department and deputy only (segregation of duties)."
 
 msgid "تشغيلي"
 msgstr "Operational"
+
+msgid "تصفية"
+msgstr "Filter"
 
 msgid "تصفير"
 msgstr "Clear"
@@ -430,6 +787,10 @@ msgstr "Apply"
 msgid "تعديل"
 msgstr "Edit"
 
+msgid "تعديل إجراء بعد الاعتماد يتطلب سبباً موثَّقاً (س9.6)."
+msgstr ""
+"Editing a procedure after approval requires a documented reason (§9.6)."
+
 msgid "تعديل بند النشاط"
 msgstr "Edit plan item"
 
@@ -439,6 +800,9 @@ msgstr "Edit plan item"
 msgid "تعديل بيانات الخطة"
 msgstr "Edit plan details"
 
+msgid "تعديل بيانات المهمة"
+msgstr "Edit engagement details"
+
 msgid "تعديل خطة سنوية"
 msgstr "Edit annual plan"
 
@@ -447,6 +811,12 @@ msgstr "Edit entity"
 
 msgid "تعديل محتوى"
 msgstr "Content edit"
+
+msgid "تعديل مهمة فرعية"
+msgstr "Edit sub-task"
+
+msgid "تعديل موثَّق"
+msgstr "Documented edit"
 
 msgid "تعطيل"
 msgstr "Disable"
@@ -462,6 +832,9 @@ msgstr "Change Password"
 
 msgid "تغيير كلمة المرور الإلزامي"
 msgstr "Mandatory Password Change"
+
+msgid "تفاصيل التنفيذ"
+msgstr "Execution details"
 
 msgid "تفعيل المصادقة الثنائية"
 msgstr "Enable Two-Factor Authentication"
@@ -487,20 +860,48 @@ msgstr "The password was changed successfully."
 msgid "تم تغيير كلمة المرور. يمكنك الدخول الآن."
 msgstr "The password was changed. You can sign in now."
 
-msgid "تنبيه سياسة الاستخدام الآمن: يُحظر مشاركة حسابك، ويجب الإبلاغ عن أي اشتباه باختراق، وتُطبَّق سياسات أمن المعلومات المعتمدة."
-msgstr "Secure-use policy notice: sharing your account is prohibited, any suspected breach must be reported, and approved information-security policies apply."
+msgid ""
+"تنبيه سياسة الاستخدام الآمن: يُحظر مشاركة حسابك، ويجب الإبلاغ عن أي اشتباه "
+"باختراق، وتُطبَّق سياسات أمن المعلومات المعتمدة."
+msgstr ""
+"Secure-use policy notice: sharing your account is prohibited, any suspected "
+"breach must be reported, and approved information-security policies apply."
+
+msgid "توقيع الإقرار"
+msgstr "Sign declaration"
 
 msgid "توليد رموز جديدة"
 msgstr "Generate new codes"
 
-msgid "تُسلَّم بيانات الدخول بقناتين مختلفتين، وتُلزم كلمة المرور المؤقتة بالتغيير عند أول دخول."
-msgstr "Credentials are delivered via two different channels; the temporary password must be changed at first sign-in."
+msgid "تُحرَّر بيانات المهمة وهي مخططة فقط."
+msgstr "Engagement details are editable only while planned."
 
-msgid "تُعرض هذه الرموز مرة واحدة فقط. احفظها في مكان آمن؛ كل رمز يعمل مرة واحدة."
-msgstr "These codes are shown only once. Store them safely; each code works once."
+msgid ""
+"تُسلَّم بيانات الدخول بقناتين مختلفتين، وتُلزم كلمة المرور المؤقتة بالتغيير "
+"عند أول دخول."
+msgstr ""
+"Credentials are delivered via two different channels; the temporary password"
+" must be changed at first sign-in."
+
+msgid ""
+"تُعرض هذه الرموز مرة واحدة فقط. احفظها في مكان آمن؛ كل رمز يعمل مرة واحدة."
+msgstr ""
+"These codes are shown only once. Store them safely; each code works once."
 
 msgid "تُنشأ الخطة السنوية كمسودة فقط؛ الاعتماد يتم عبر مسار دورة الحياة."
-msgstr "The annual plan is created as a draft only; approval goes through the lifecycle path."
+msgstr ""
+"The annual plan is created as a draft only; approval goes through the "
+"lifecycle path."
+
+msgid "تُنشأ المهمة الفرعية مُسندةً فقط؛ الانتقالات عبر مسار دورة الحياة."
+msgstr ""
+"A sub-task is created in the assigned status only; transitions go through "
+"the lifecycle."
+
+msgid "تُنشأ المهمة مخططة فقط؛ الانتقالات عبر مسار دورة الحياة."
+msgstr ""
+"An engagement is created as planned only; transitions follow the lifecycle "
+"path."
 
 msgid "حالية (تجاوز معتمد)"
 msgstr "Current (approved override)"
@@ -508,14 +909,29 @@ msgstr "Current (approved override)"
 msgid "حالية (حساب آلي)"
 msgstr "Current (automatic)"
 
+msgid "حجب"
+msgstr "Block"
+
 msgid "حذف"
 msgstr "Delete"
 
 msgid "حفظ"
 msgstr "Save"
 
+msgid "حفظ التعديل الموثَّق"
+msgstr "Save documented edit"
+
+msgid "حفظ التعديلات"
+msgstr "Save changes"
+
 msgid "حفظ التقييم"
 msgstr "Save assessment"
+
+msgid "حُجبت المهمة الفرعية بسبب مسجَّل."
+msgstr "The sub-task was blocked with a recorded reason."
+
+msgid "حُدِِّثت المهمة الفرعية."
+msgstr "The sub-task was updated."
 
 msgid "حُدِّث الكيان."
 msgstr "The entity was updated."
@@ -525,6 +941,12 @@ msgstr "The plan item was updated."
 
 msgid "حُدِّثت بيانات الخطة."
 msgstr "The plan details were updated."
+
+msgid "حُدِّثت بيانات المهمة."
+msgstr "Engagement details were updated."
+
+msgid "حُذف الإجراء حذفاً منطقياً."
+msgstr "The procedure was soft-deleted."
 
 msgid "حُفظ تقييم المخاطر كنسخة تاريخية جديدة."
 msgstr "The risk assessment was saved as a new historical version."
@@ -574,17 +996,49 @@ msgstr "The request was rejected."
 msgid "زيارة ميدانية"
 msgstr "Field visit"
 
+msgid "سبب إعادة الفتح"
+msgstr "Reopen reason"
+
+msgid "سبب إعادة الفتح (إلزامي)"
+msgstr "Reopen reason (required)"
+
+msgid "سبب إعادة الفتح إلزامي."
+msgstr "A reopen reason is required."
+
+msgid "سبب الإلغاء"
+msgstr "Cancellation reason"
+
+msgid "سبب الإلغاء (إلزامي)"
+msgstr "Cancellation reason (required)"
+
+msgid "سبب الإلغاء إلزامي."
+msgstr "A cancellation reason is required."
+
 msgid "سبب الاقتراح (إلزامي عند تركيبة غير معرفة)"
 msgstr "Proposal reason (required for an undefined combination)"
 
 msgid "سبب الاقتراح إلزامي عند تركيبة غير معرفة في المصفوفة."
-msgstr "The proposal reason is required when the combination is not defined in the matrix."
+msgstr ""
+"The proposal reason is required when the combination is not defined in the "
+"matrix."
+
+msgid "سبب التعديل (إلزامي بعد الاعتماد)"
+msgstr "Change reason (required after approval)"
 
 msgid "سبب التعديل (إلزامي)"
 msgstr "Change reason (mandatory)"
 
 msgid "سبب التعديل إلزامي في سجل تعديلات الملحق التشغيلي."
 msgstr "A change reason is mandatory in the operational appendix change log."
+
+msgid "سبب الحجب"
+msgstr "Block reason"
+
+msgid "سبب الحجب (إلزامي)"
+msgstr "Block reason (required)"
+
+msgid "سبب الحجب إلزامي."
+msgstr "Block reason is required."
 
 msgid "سبب تعديل الملحق التشغيلي (إلزامي)"
 msgstr "Operational appendix change reason (mandatory)"
@@ -593,13 +1047,23 @@ msgid "سجل تعديلات الملحق التشغيلي"
 msgstr "Operational appendix change log"
 
 msgid "سجل تعديلات الملحق التشغيلي إلحاقي ولا يقبل التعديل."
-msgstr "The operational appendix change log is append-only and does not accept modification."
+msgstr ""
+"The operational appendix change log is append-only and does not accept "
+"modification."
 
 msgid "سجل تعديلات الملحق التشغيلي إلحاقي ولا يقبل الحذف."
-msgstr "The operational appendix change log is append-only and does not accept deletion."
+msgstr ""
+"The operational appendix change log is append-only and does not accept "
+"deletion."
+
+msgid "سحب"
+msgstr "Remove"
 
 msgid "سنة الخطة الميلادية"
 msgstr "Plan year (Gregorian)"
+
+msgid "سنة المهمة"
+msgstr "Engagement year"
 
 msgid "سنوي"
 msgstr "Annual"
@@ -607,8 +1071,14 @@ msgstr "Annual"
 msgid "سنوي إلزامي"
 msgstr "Mandatory annual"
 
+msgid "سُجِّل إقرار الاستقلالية."
+msgstr "The independence declaration was recorded."
+
 msgid "سُجِّل الطلب وينتظر اعتماد جهة أخرى."
 msgstr "The request was logged and awaits approval by another user."
+
+msgid "سُحبت المهمة من العضو."
+msgstr "The engagement was unassigned from the member."
 
 msgid "شعبة التدقيق المالي"
 msgstr "Financial Audit Division"
@@ -623,7 +1093,8 @@ msgid "شعبة تدقيق ومطابقة التسويات والمصارف"
 msgstr "Settlements & Banks Reconciliation Audit Division"
 
 msgid "صارت الخطة فعّالة بعد تسجيل قرار الإدارة العليا."
-msgstr "The plan became effective after the top-management decision was recorded."
+msgstr ""
+"The plan became effective after the top-management decision was recorded."
 
 msgid "ضبط كلمة المرور"
 msgstr "Set Password"
@@ -643,6 +1114,15 @@ msgstr "High"
 msgid "عالٍ"
 msgstr "High"
 
+msgid "عرض القائمة"
+msgstr "List view"
+
+msgid "عرض اللوحة (Kanban)"
+msgstr "Board view (Kanban)"
+
+msgid "عضو فريق"
+msgstr "Team member"
+
 msgid "عند الحاجة"
 msgstr "As needed"
 
@@ -652,8 +1132,28 @@ msgstr "Plan title in English (optional)"
 msgid "عنوان الخطة بالعربية"
 msgstr "Plan title in Arabic"
 
+msgid "عنوان المهمة الفرعية"
+msgstr "Sub-task title"
+
+msgid "عنوان المهمة بالإنكليزية (اختياري)"
+msgstr "Engagement title in English (optional)"
+
+msgid "عنوان المهمة بالعربية"
+msgstr "Engagement title in Arabic"
+
 msgid "عودة إلى القائمة"
 msgstr "Back to list"
+
+msgid "عودة إلى المهمة"
+msgstr "Back to engagement"
+
+msgid "عُدِّل الإجراء بعد الاعتماد بتوثيق السبب والمُجرِّي."
+msgstr ""
+"The procedure was edited after approval with the reason and actor "
+"documented."
+
+msgid "عُدِّل الإجراء."
+msgstr "The procedure was updated."
 
 msgid "عُطِّل الحساب وأُبطلت جلساته."
 msgstr "The account was disabled and its sessions were revoked."
@@ -665,10 +1165,15 @@ msgid "عُطِّل الكيان ولن يظهر في اختيارات الخط�
 msgstr "The entity was deactivated and will not appear in plan selections."
 
 msgid "عُلِّم الطلب كمنفَّذ؛ أكمل إنشاء الحساب من صفحة إنشاء مستخدم."
-msgstr "The request was marked as executed; complete the account creation from the Create User page."
+msgstr ""
+"The request was marked as executed; complete the account creation from the "
+"Create User page."
 
 msgid "غير ذلك"
 msgstr "Other"
+
+msgid "غير مجدولة"
+msgstr "Unscheduled"
 
 msgid "غير مفعّلة"
 msgstr "Not enabled"
@@ -676,8 +1181,14 @@ msgstr "Not enabled"
 msgid "فتح القفل"
 msgstr "Unlock"
 
+msgid "فتح برنامج العمل"
+msgstr "Open work program"
+
 msgid "فرع"
 msgstr "Branch"
+
+msgid "فريق المهمة"
+msgstr "Engagement team"
 
 msgid "فشل"
 msgstr "Failed"
@@ -703,8 +1214,20 @@ msgstr "Under construction in milestone M1."
 msgid "قيد البناء في المرحلة M2 وM3."
 msgstr "Under construction in milestones M2 and M3."
 
+msgid "قيد التنفيذ"
+msgstr "In progress"
+
+msgid "قيد المراجعة"
+msgstr "Under review"
+
 msgid "كل 18 شهراً"
 msgstr "Every 18 months"
+
+msgid "كل الحالات"
+msgstr "All statuses"
+
+msgid "كل مهام التدقيق"
+msgstr "All engagements"
 
 msgid "كلمة المرور"
 msgstr "Password"
@@ -733,8 +1256,21 @@ msgstr "New entity"
 msgid "كيان جديد في عالم التدقيق"
 msgstr "New entity in the audit universe"
 
-msgid "لإعادة ضبط كلمة المرور استخدم الرابط التالي مرة واحدة خلال %(minutes)s دقيقة:\n%(link)s"
-msgstr "To reset your password use the following link once within %(minutes)s minutes:\n%(link)s"
+msgid ""
+"لإعادة ضبط كلمة المرور استخدم الرابط التالي مرة واحدة خلال %(minutes)s دقيقة:\n"
+"%(link)s"
+msgstr ""
+"To reset your password use the following link once within %(minutes)s minutes:\n"
+"%(link)s"
+
+msgid "لا أعضاء بعد."
+msgstr "No members yet."
+
+msgid "لا إجراءات بعد."
+msgstr "No procedures yet."
+
+msgid "لا إقرارات موقَّعة بعد."
+msgstr "No signed declarations yet."
 
 msgid "لا بنود في هذا الربع."
 msgstr "No items in this quarter."
@@ -754,11 +1290,43 @@ msgstr "No matching entities."
 msgid "لا تُحدَّد الشعبة لعميل التدقيق."
 msgstr "No division is assigned to an auditee."
 
+msgid "لا تُنشأ مهمة من بند خطة قبل تسجيل قرار الإدارة العليا وفعالية الخطة."
+msgstr ""
+"No engagement is created from a plan item before the senior-management "
+"decision is recorded and the plan is effective."
+
+msgid "لا حذف نهائي للمهام الفرعية؛ الإلغاء حالة (ق8)."
+msgstr ""
+"Sub-tasks cannot be permanently deleted; cancellation is a status (D8)."
+
+msgid "لا مهام تدقيق بعد."
+msgstr "No audit engagements yet."
+
+msgid "لا مهام فرعية بعد."
+msgstr "No sub-tasks yet."
+
+msgid "لا مهام مسندة إليك."
+msgstr "No tasks assigned to you."
+
+msgid "لا يبدأ تنفيذ المهمة قبل إسناد فريق المهمة."
+msgstr ""
+"Engagement execution cannot start before the engagement team is assigned."
+
+msgid "لا يبدأ تنفيذ المهمة قبل إقرار استقلالية كل أعضاء الفريق."
+msgstr ""
+"Engagement execution cannot start before every team member signs the "
+"independence declaration."
+
+msgid "لا يبدأ تنفيذ المهمة قبل اعتماد برنامج العمل."
+msgstr ""
+"Engagement execution cannot start before the work program is approved."
+
 msgid "لا يجوز إعادة استخدام إحدى كلمات المرور الأربع الأخيرة."
 msgstr "You may not reuse one of your last four passwords."
 
 msgid "لا يجوز اعتماد طلب أنشأته بنفسك (فصل المهام)."
-msgstr "You may not approve a request you created yourself (segregation of duties)."
+msgstr ""
+"You may not approve a request you created yourself (segregation of duties)."
 
 msgid "لا يمكن أن يكون الكيان سلفه نفسه."
 msgstr "An entity cannot be its own ancestor."
@@ -767,7 +1335,9 @@ msgid "لا يمكن استخدام إحدى كلمات المرور الأرب�
 msgstr "One of your last four passwords cannot be used."
 
 msgid "لا يمكن اعتماد تقييم أعددته بنفسك (فصل المهام)."
-msgstr "You cannot approve an assessment you prepared yourself (separation of duties)."
+msgstr ""
+"You cannot approve an assessment you prepared yourself (separation of "
+"duties)."
 
 msgid "لا يمكن اعتماد خطة بلا بنود أنشطة."
 msgstr "A plan cannot be approved without activity items."
@@ -776,25 +1346,69 @@ msgid "لا يمكن تعطيل حسابك الخاص."
 msgstr "You cannot disable your own account."
 
 msgid "لا يمكن تفعيل الخطة دون اعتماد داخلي مكتمل بالتاريخ والوقت والمعرّف."
-msgstr "The plan cannot be activated without a complete internal approval with date, time, and identifier."
+msgstr ""
+"The plan cannot be activated without a complete internal approval with date,"
+" time, and identifier."
 
-msgid "لا يمكن تفعيل الخطة دون تسجيل قرار الإدارة العليا بالتاريخ والمرجع والمُدخِل."
-msgstr "The plan cannot be activated without recording the top-management decision with date, reference, and recorder."
+msgid ""
+"لا يمكن تفعيل الخطة دون تسجيل قرار الإدارة العليا بالتاريخ والمرجع "
+"والمُدخِل."
+msgstr ""
+"The plan cannot be activated without recording the top-management decision "
+"with date, reference, and recorder."
 
 msgid "لا يمكن حذف كيان مرتبط بتقييم مخاطر؛ عطّله بدلاً من ذلك."
-msgstr "An entity linked to a risk assessment cannot be deleted; deactivate it instead."
+msgstr ""
+"An entity linked to a risk assessment cannot be deleted; deactivate it "
+"instead."
 
-msgid "لا يوجد طلب إنشاء حساب معتمد ومنفَّذ بعد. سجّل الطلب من صفحة طلبات الصلاحية، فليعتمده مستخدم آخر، ثم نفّذه، ثم أنشئ الحساب هنا."
-msgstr "There is no approved and executed account-creation request yet. Log the request from the Permission Requests page, have another user approve it, execute it, then create the account here."
+msgid ""
+"لا يوجد طلب إنشاء حساب معتمد ومنفَّذ بعد. سجّل الطلب من صفحة طلبات الصلاحية،"
+" فليعتمده مستخدم آخر، ثم نفّذه، ثم أنشئ الحساب هنا."
+msgstr ""
+"There is no approved and executed account-creation request yet. Log the "
+"request from the Permission Requests page, have another user approve it, "
+"execute it, then create the account here."
 
-msgid "لا يوجد طلب معتمد من جهة أخرى لهذا المستخدم (A15: لا حساب بلا طلب موافق عليه)."
-msgstr "There is no request approved by another user for this user (A15: no account without an approved request)."
+msgid ""
+"لا يوجد طلب معتمد من جهة أخرى لهذا المستخدم (A15: لا حساب بلا طلب موافق "
+"عليه)."
+msgstr ""
+"There is no request approved by another user for this user (A15: no account "
+"without an approved request)."
+
+msgid "لا يُحذف إجراء بعد الاعتماد؛ يُعدَّل توثيقاً بالسبب (س9.6)."
+msgstr ""
+"A procedure is not deleted after approval; it is edited with a documented "
+"reason (§9.6)."
+
+msgid "لا يُربط بند خطة بالمهمة غير المجدولة."
+msgstr "A plan item cannot be linked to an unscheduled engagement."
+
+msgid "لا يُسحب العضو قبل إزالة إقرار استقلاليته (سجل إلحاقي)."
+msgstr ""
+"The member cannot be unassigned before their independence declaration is "
+"removed (append-only record)."
+
+msgid "لا يُعتمد برنامج العمل دون تسجيل المعتمِد والتاريخ والوقت (س4.12)."
+msgstr ""
+"The work program cannot be approved without recording the approver, date, "
+"and time (§4.12)."
 
 msgid "لا يُنفَّذ الطلب إلا بعد اعتماده."
 msgstr "The request can be executed only after approval."
 
-msgid "لتوليد رموز استرداد جديدة أدخل كلمة المرور الحالية؛ تُبطل الرموز السابقة."
-msgstr "Enter your current password to generate new recovery codes; previous codes are invalidated."
+msgid ""
+"لتوليد رموز استرداد جديدة أدخل كلمة المرور الحالية؛ تُبطل الرموز السابقة."
+msgstr ""
+"Enter your current password to generate new recovery codes; previous codes "
+"are invalidated."
+
+msgid "لم يُنشأ برنامج عمل بعد."
+msgstr "No work program has been created yet."
+
+msgid "لم يُنشأ بعد"
+msgstr "Not created yet"
 
 msgid "لوحة المؤشرات"
 msgstr "Dashboard"
@@ -805,17 +1419,35 @@ msgstr "Archived"
 msgid "مالي"
 msgstr "Financial"
 
+msgid "متأخرة"
+msgstr "Overdue"
+
 msgid "متوسط"
 msgstr "Medium"
 
 msgid "متوسطة"
 msgstr "Medium"
 
+msgid "محجوبة"
+msgstr "Blocked"
+
 msgid "محدود التداول"
 msgstr "Restricted Distribution"
 
+msgid "مخططة"
+msgstr "Planned"
+
 msgid "مرتفعة"
 msgstr "High"
+
+msgid "مرجع التكليف"
+msgstr "Directive reference"
+
+msgid "مرجع التكليف (إلزامي)"
+msgstr "Directive reference (required)"
+
+msgid "مرجع التكليف إلزامي للمهمة غير المجدولة."
+msgstr "A directive reference is required for an unscheduled engagement."
 
 msgid "مرجع القرار/المحضر"
 msgstr "Decision/minutes reference"
@@ -830,22 +1462,35 @@ msgid "مرجع الموافقة الأصلية"
 msgstr "Original approval reference"
 
 msgid "مرجع قرار الإدارة العليا إلزامي عند تسجيل تاريخ القرار."
-msgstr "Top-management decision reference is mandatory when the decision date is recorded."
+msgstr ""
+"Top-management decision reference is mandatory when the decision date is "
+"recorded."
 
 msgid "مرجع مناقشة الإدارة العليا (عند إعادة الترتيب)"
 msgstr "Top-management discussion reference (for priority reorder)"
 
-msgid "مرجع مناقشة الإدارة العليا إلزامي عند إعادة ترتيب أولويات الخطة المعتمدة."
-msgstr "Top-management discussion reference is mandatory when reordering priorities of the approved plan."
+msgid ""
+"مرجع مناقشة الإدارة العليا إلزامي عند إعادة ترتيب أولويات الخطة المعتمدة."
+msgstr ""
+"Top-management discussion reference is mandatory when reordering priorities "
+"of the approved plan."
 
 msgid "مرجع مناقشة الإدارة العليا إلزامي عند إعادة ترتيب أولويات الخطة."
-msgstr "Top-management discussion reference is mandatory when reordering plan priorities."
+msgstr ""
+"Top-management discussion reference is mandatory when reordering plan "
+"priorities."
 
 msgid "مرفوض"
 msgstr "Rejected"
 
 msgid "مركز إصدار"
 msgstr "Issuance center"
+
+msgid "مسؤول الشعبة (قائد الفريق)"
+msgstr "Division lead (team leader)"
+
+msgid "مسؤول الشعبة المشرف"
+msgstr "Supervising division lead"
 
 msgid "مستوى الخطر"
 msgstr "Risk level"
@@ -886,8 +1531,22 @@ msgstr "Office"
 msgid "مكتبي"
 msgstr "Desk-based"
 
+msgid "مكتملة"
+msgstr "Completed"
+
 msgid "ملاحظات المعايير (اختياري)"
 msgstr "Factors notes (optional)"
+
+msgid "ملغاة"
+msgstr "Cancelled"
+
+msgid "من أنشأ المهمة لا يعتمد برنامج عملها (فصل المهام)."
+msgstr ""
+"The engagement creator does not approve its work program (segregation of "
+"duties)."
+
+msgid "منجزة"
+msgstr "Done"
 
 msgid "منح صلاحية"
 msgstr "Grant Permission"
@@ -904,6 +1563,30 @@ msgstr "Executed"
 msgid "مهام التدقيق"
 msgstr "Audit Engagements"
 
+msgid "مهامي"
+msgstr "My tasks"
+
+msgid "مهمة التدقيق"
+msgstr "Engagement"
+
+msgid "مهمة التدقيق مغلقة ولا تقبل مهاماً فرعية."
+msgstr "The engagement is closed and accepts no sub-tasks."
+
+msgid "مهمة تدقيق"
+msgstr "Audit engagement"
+
+msgid "مهمة غير مجدولة (تكليف)"
+msgstr "Unscheduled engagement (directive)"
+
+msgid "مهمة من الخطة"
+msgstr "Scheduled engagement"
+
+msgid "موّضّعَت إقرار استقلاليتك لهذه المهمة."
+msgstr "Your independence declaration for this engagement is recorded."
+
+msgid "مُسندة"
+msgstr "Assigned"
+
 msgid "نجاح"
 msgstr "Success"
 
@@ -915,6 +1598,9 @@ msgstr "Forgot your password?"
 
 msgid "نشط"
 msgstr "Active"
+
+msgid "نص إقرار الاستقلالية إلزامي."
+msgstr "The independence declaration text is required."
 
 msgid "نظام أو تطبيق"
 msgstr "System or application"
@@ -931,20 +1617,34 @@ msgstr "Request type"
 msgid "نوع الكيان"
 msgstr "Entity type"
 
+msgid "هذا الانتقال من صلاحية مدير القسم وحده."
+msgstr "This transition is restricted to the department manager."
+
 msgid "هذا البريد مستخدم مسبقاً."
 msgstr "This email is already in use."
+
+msgid "وصف الإجراء"
+msgstr "Procedure description"
 
 msgid "وكيل"
 msgstr "Agent"
 
 msgid "يتطلب سبباً إلزامياً واعتماد مسؤول الشعبة أو مدير القسم لصيرته حالية."
-msgstr "Requires a mandatory reason and approval by the division head or department head to become current."
+msgstr ""
+"Requires a mandatory reason and approval by the division head or department "
+"head to become current."
 
-msgid "يجب أن تحتوي كلمة المرور على الحروف الكبيرة والصغيرة والأرقام والرموز الخاصة."
-msgstr "The password must contain uppercase and lowercase letters, digits, and special characters."
+msgid ""
+"يجب أن تحتوي كلمة المرور على الحروف الكبيرة والصغيرة والأرقام والرموز "
+"الخاصة."
+msgstr ""
+"The password must contain uppercase and lowercase letters, digits, and "
+"special characters."
 
 msgid "يجب أن تحتوي كلمة المرور على حروف كبيرة وصغيرة وأرقام ورموزاً خاصة."
-msgstr "The password must contain uppercase and lowercase letters, digits, and special characters."
+msgstr ""
+"The password must contain uppercase and lowercase letters, digits, and "
+"special characters."
 
 msgid "يجب أن يكون البريد الإلكتروني على نطاق @%(domain)s."
 msgstr "The email must be on the @%(domain)s domain."
@@ -952,407 +1652,11 @@ msgstr "The email must be on the @%(domain)s domain."
 msgid "يجب أن يكون البريد على نطاق @%(domain)s."
 msgstr "The email must be on the @%(domain)s domain."
 
-msgid "يجب تغيير كلمة المرور المؤقتة قبل المتابعة."
-msgstr "The temporary password must be changed before continuing."
-
-msgid "يُسجَّل القرار لخطة معتمدة داخلياً فقط."
-msgstr "The decision is recorded for an internally approved plan only."
-
-msgid "أعضاء الفريق من منتسبي القسم فقط (مدقق أو مسؤول شعبة أو مدير)."
-msgstr "Team members must be department staff only (auditor, supervisor, or manager)."
-
-msgid "أقر بأنني لا أملك أي مصلحة مباشرة أو غير مباشرة تتعارض مع أداء واجباتي في هذه المهمة، وسأبلغ فوراً عن أي تضارب محتمل وفق الميثاق."
-msgstr "I declare that I hold no direct or indirect interest conflicting with my duties in this engagement, and I will immediately report any potential conflict in accordance with the charter."
-
-msgid "أقر بأنه لا يوجد تضارب مصالح بيني وبين هذه المهمة"
-msgstr "I confirm there is no conflict of interest between me and this engagement"
-
-msgid "أنت موقع إقرارك مسبقاً."
-msgstr "You have already signed your declaration."
-
-msgid "أنشئ برنامج العمل أولاً."
-msgstr "Create the work program first."
-
-msgid "أُسندت المهمة إلى العضو."
-msgstr "The member was assigned to the engagement."
-
-msgid "أُضيف الإجراء إلى برنامج العمل."
-msgstr "The procedure was added to the work program."
-
-msgid "أُعيدت المهمة إلى التنفيذ."
-msgstr "The engagement was reopened for execution."
-
-msgid "أُلغيت المهمة بتسجيل السبب."
-msgstr "The engagement was cancelled with the reason recorded."
-
-msgid "أُنشئ برنامج العمل كمسودة."
-msgstr "The work program was created as a draft."
-
-msgid "أُنشئت المهمة {number}."
-msgstr "Engagement {number} was created."
-
-msgid "إرسال إلى المراجعة"
-msgstr "Send for review"
-
-msgid "إسناد"
-msgstr "Assign"
-
-msgid "إسناد عضو"
-msgstr "Assign member"
-
-msgid "إضافة إجراء"
-msgstr "Add procedure"
-
-msgid "إعادة الفتح"
-msgstr "Reopen"
-
-msgid "إعادة الفتح متاحة من حالة المراجعة فقط."
-msgstr "Reopening is available only from the under-review status."
-
-msgid "إقرار الاستقلالية إلحاقي ولا يقبل التعديل."
-msgstr "The independence declaration is append-only and cannot be modified."
-
-msgid "إقرار الاستقلالية إلحاقي ولا يقبل الحذف."
-msgstr "The independence declaration is append-only and cannot be deleted."
-
-msgid "إقرارات الاستقلالية"
-msgstr "Independence declarations"
-
-msgid "إقرارات الاستقلالية إلحاقية ولا تقبل التحديث المجمَّع."
-msgstr "Independence declarations are append-only and do not accept bulk updates."
-
-msgid "إقرارات الاستقلالية إلحاقية ولا تقبل الحذف المجمَّع."
-msgstr "Independence declarations are append-only and do not accept bulk deletion."
-
-msgid "إكمال المهمة"
-msgstr "Complete engagement"
-
-msgid "إلغاء المهمة"
-msgstr "Cancel engagement"
-
-msgid "إلغاء المهمة من صلاحية مدير القسم وحده."
-msgstr "Cancelling an engagement is restricted to the department manager."
-
-msgid "إنشاء المهمة"
-msgstr "Create engagement"
-
-msgid "إنشاء برنامج عمل (مسودة)"
-msgstr "Create work program (draft)"
-
-msgid "اختر عضواً من منتسبي القسم ودوره في الفريق."
-msgstr "Choose a member from department staff and their team role."
-
-msgid "اعتماد برنامج العمل"
-msgstr "Approve work program"
-
-msgid "اعتماد برنامج العمل من صلاحية مدير القسم وحده."
-msgstr "Approving the work program is restricted to the department manager."
-
-msgid "اعتمده"
-msgstr "Approved by"
-
-msgid "اعتُمد برنامج العمل بالتاريخ والوقت ومعرّف المعتمد (س4.12)."
-msgstr "The work program was approved with date, time, and approver ID (§4.12)."
-
-msgid "اكتمل في"
-msgstr "Completed on"
-
-msgid "اكتملت المهمة."
-msgstr "The engagement was completed."
-
-msgid "الإجراءات"
-msgstr "Procedures"
-
-msgid "الإقرار يخص عضواً في المهمة نفسها."
-msgstr "The declaration must belong to a member of the same engagement."
-
-msgid "الإقرار يوقّعه كل عضو بحسابه؛ أنت لست عضواً في فريق هذه المهمة."
-msgstr "Each member signs the declaration with their own account; you are not a member of this engagement's team."
-
-msgid "الانتقال إلى التقرير"
-msgstr "Move to reporting"
-
-msgid "البرنامج معتمد مسبقاً."
-msgstr "The program is already approved."
-
-msgid "التقرير"
-msgstr "Reporting"
-
-msgid "الجهة الخاضعة للتدقيق"
-msgstr "Audited entity"
-
-msgid "الجهة المرتبطة"
-msgstr "Linked entity"
-
-msgid "الدور في الفريق"
-msgstr "Team role"
-
-msgid "الدور في القسم"
-msgstr "Department role"
-
-msgid "الربع المستهدف"
-msgstr "Target quarter"
-
-msgid "الرقم"
-msgstr "Number"
-
-msgid "الساعات المخططة"
-msgstr "Planned hours"
-
-msgid "الشعبة المنفِذة"
-msgstr "Executing division"
-
-msgid "الشعبة المنفِّذة"
-msgstr "Executing division"
-
-msgid "العضو"
-msgstr "Member"
-
-msgid "المهمة غير المجدولة تُنشأ بتكليف من الإدارة العليا أو البنك المركزي أو لظرف طارئ، مع تسجيل مرجع التكليف."
-msgstr "An unscheduled engagement is created by directive of senior management or the central bank, or for an urgent matter, with the directive reference recorded."
-
-msgid "المهمة غير المجدولة ينشئها مدير القسم وحده بمرجع تكليف."
-msgstr "An unscheduled engagement is created by the department manager only, with a directive reference."
-
-msgid "المهمة مغلقة ولا تقبل أي تعديل."
-msgstr "The engagement is closed and accepts no changes."
-
-msgid "النطاق"
-msgstr "Scope"
-
-msgid "انتقال حالة غير مصرّح به في دورة حياة المهمة."
-msgstr "A status transition not permitted in the engagement lifecycle."
-
-msgid "انتقلت المهمة إلى المراجعة."
-msgstr "The engagement moved to review."
-
-msgid "بدء التنفيذ"
-msgstr "Start execution"
-
-msgid "بدأ إعداد التقرير."
-msgstr "Report preparation started."
-
-msgid "بدأ تنفيذ المهمة بعد اكتمال الاعتماد والإقرارات."
-msgstr "Engagement execution started after approval and declarations were completed."
-
-msgid "بدأ في"
-msgstr "Started on"
-
-msgid "برنامج العمل"
-msgstr "Work program"
-
-msgid "برنامج العمل المعتمد لا يرتد إلى مسودة."
-msgstr "An approved work program does not revert to draft."
-
-msgid "برنامج العمل المعتمد لا يقبل إضافة إجراءات إلا بإجراء موثَّق."
-msgstr "An approved work program accepts procedure additions only through a documented action."
-
-msgid "برنامج العمل منشأ مسبقاً لهذه المهمة."
-msgstr "A work program already exists for this engagement."
-
-msgid "بند الخطة (خطة فعّالة فقط)"
-msgstr "Plan item (effective plan only)"
-
-msgid "بند الخطة إلزامي للمهمة المجدولة."
-msgstr "A plan item is required for a scheduled engagement."
-
-msgid "تأكيد إعادة الفتح"
-msgstr "Confirm reopen"
-
-msgid "تأكيد الإلغاء"
-msgstr "Confirm cancellation"
-
-msgid "تاريخ الإسناد"
-msgstr "Assigned on"
-
-msgid "تاريخ الإقرار"
-msgstr "Declaration date"
-
-msgid "تعديل إجراء بعد الاعتماد يتطلب سبباً موثَّقاً (س9.6)."
-msgstr "Editing a procedure after approval requires a documented reason (§9.6)."
-
-msgid "تعديل بيانات المهمة"
-msgstr "Edit engagement details"
-
-msgid "تعديل موثَّق"
-msgstr "Documented edit"
-
-msgid "توقيع الإقرار"
-msgstr "Sign declaration"
-
-msgid "تُحرَّر بيانات المهمة وهي مخططة فقط."
-msgstr "Engagement details are editable only while planned."
-
-msgid "تُنشأ المهمة مخططة فقط؛ الانتقالات عبر مسار دورة الحياة."
-msgstr "An engagement is created as planned only; transitions follow the lifecycle path."
-
-msgid "حفظ التعديل الموثَّق"
-msgstr "Save documented edit"
-
-msgid "حفظ التعديلات"
-msgstr "Save changes"
-
-msgid "حُدِّثت بيانات المهمة."
-msgstr "Engagement details were updated."
-
-msgid "حُذف الإجراء حذفاً منطقياً."
-msgstr "The procedure was soft-deleted."
-
-msgid "سبب إعادة الفتح"
-msgstr "Reopen reason"
-
-msgid "سبب إعادة الفتح إلزامي."
-msgstr "A reopen reason is required."
-
-msgid "سبب الإلغاء"
-msgstr "Cancellation reason"
-
-msgid "سبب الإلغاء (إلزامي)"
-msgstr "Cancellation reason (required)"
-
-msgid "سبب الإلغاء إلزامي."
-msgstr "A cancellation reason is required."
-
-msgid "سبب التعديل (إلزامي بعد الاعتماد)"
-msgstr "Change reason (required after approval)"
-
-msgid "سحب"
-msgstr "Remove"
-
-msgid "سنة المهمة"
-msgstr "Engagement year"
-
-msgid "سُجِّل إقرار الاستقلالية."
-msgstr "The independence declaration was recorded."
-
-msgid "سُحبت المهمة من العضو."
-msgstr "The engagement was unassigned from the member."
-
-msgid "عضو فريق"
-msgstr "Team member"
-
-msgid "عنوان المهمة بالإنكليزية (اختياري)"
-msgstr "Engagement title in English (optional)"
-
-msgid "عنوان المهمة بالعربية"
-msgstr "Engagement title in Arabic"
-
-msgid "عودة إلى المهمة"
-msgstr "Back to engagement"
-
-msgid "عُدِّل الإجراء بعد الاعتماد بتوثيق السبب والمُجرِّي."
-msgstr "The procedure was edited after approval with the reason and actor documented."
-
-msgid "عُدِّل الإجراء."
-msgstr "The procedure was updated."
-
-msgid "غير مجدولة"
-msgstr "Unscheduled"
-
-msgid "فتح برنامج العمل"
-msgstr "Open work program"
-
-msgid "فريق المهمة"
-msgstr "Engagement team"
-
-msgid "قيد التنفيذ"
-msgstr "In progress"
-
-msgid "قيد المراجعة"
-msgstr "Under review"
-
-msgid "لا أعضاء بعد."
-msgstr "No members yet."
-
-msgid "لا إجراءات بعد."
-msgstr "No procedures yet."
-
-msgid "لا إقرارات موقَّعة بعد."
-msgstr "No signed declarations yet."
-
-msgid "لا تُنشأ مهمة من بند خطة قبل تسجيل قرار الإدارة العليا وفعالية الخطة."
-msgstr "No engagement is created from a plan item before the senior-management decision is recorded and the plan is effective."
-
-msgid "لا مهام تدقيق بعد."
-msgstr "No audit engagements yet."
-
-msgid "لا يبدأ تنفيذ المهمة قبل إسناد فريق المهمة."
-msgstr "Engagement execution cannot start before the engagement team is assigned."
-
-msgid "لا يبدأ تنفيذ المهمة قبل إقرار استقلالية كل أعضاء الفريق."
-msgstr "Engagement execution cannot start before every team member signs the independence declaration."
-
-msgid "لا يبدأ تنفيذ المهمة قبل اعتماد برنامج العمل."
-msgstr "Engagement execution cannot start before the work program is approved."
-
-msgid "لا يُحذف إجراء بعد الاعتماد؛ يُعدَّل توثيقاً بالسبب (س9.6)."
-msgstr "A procedure is not deleted after approval; it is edited with a documented reason (§9.6)."
-
-msgid "لا يُربط بند خطة بالمهمة غير المجدولة."
-msgstr "A plan item cannot be linked to an unscheduled engagement."
-
-msgid "لا يُسحب العضو قبل إزالة إقرار استقلاليته (سجل إلحاقي)."
-msgstr "The member cannot be unassigned before their independence declaration is removed (append-only record)."
-
-msgid "لا يُعتمد برنامج العمل دون تسجيل المعتمِد والتاريخ والوقت (س4.12)."
-msgstr "The work program cannot be approved without recording the approver, date, and time (§4.12)."
-
-msgid "لم يُنشأ برنامج عمل بعد."
-msgstr "No work program has been created yet."
-
-msgid "لم يُنشأ بعد"
-msgstr "Not created yet"
-
-msgid "مخططة"
-msgstr "Planned"
-
-msgid "مرجع التكليف"
-msgstr "Directive reference"
-
-msgid "مرجع التكليف (إلزامي)"
-msgstr "Directive reference (required)"
-
-msgid "مرجع التكليف إلزامي للمهمة غير المجدولة."
-msgstr "A directive reference is required for an unscheduled engagement."
-
-msgid "مسؤول الشعبة (قائد الفريق)"
-msgstr "Division lead (team leader)"
-
-msgid "مسؤول الشعبة المشرف"
-msgstr "Supervising division lead"
-
-msgid "مكتملة"
-msgstr "Completed"
-
-msgid "ملغاة"
-msgstr "Cancelled"
-
-msgid "من أنشأ المهمة لا يعتمد برنامج عملها (فصل المهام)."
-msgstr "The engagement creator does not approve its work program (segregation of duties)."
-
-msgid "مهمة تدقيق"
-msgstr "Audit engagement"
-
-msgid "مهمة غير مجدولة (تكليف)"
-msgstr "Unscheduled engagement (directive)"
-
-msgid "مهمة من الخطة"
-msgstr "Scheduled engagement"
-
-msgid "موّضّعَت إقرار استقلاليتك لهذه المهمة."
-msgstr "Your independence declaration for this engagement is recorded."
-
-msgid "نص إقرار الاستقلالية إلزامي."
-msgstr "The independence declaration text is required."
-
-msgid "هذا الانتقال من صلاحية مدير القسم وحده."
-msgstr "This transition is restricted to the department manager."
-
-msgid "وصف الإجراء"
-msgstr "Procedure description"
-
 msgid "يجب إقرار عدم وجود تضارب مصالح."
 msgstr "No conflict of interest must be declared."
+
+msgid "يجب تغيير كلمة المرور المؤقتة قبل المتابعة."
+msgstr "The temporary password must be changed before continuing."
 
 msgid "يرجى تصحيح الأخطاء أدناه."
 msgstr "Please correct the errors below."
@@ -1363,5 +1667,10 @@ msgstr "Please provide the sequence and procedure description."
 msgid "يلزم تأكيد الإقرار بعدم وجود تضارب المصالح."
 msgstr "The declaration of no conflict of interest must be confirmed."
 
+msgid "يُسجَّل القرار لخطة معتمدة داخلياً فقط."
+msgstr "The decision is recorded for an internally approved plan only."
+
 msgid "يُنشأ برنامج العمل مسودة ويُعتمد عبر مسار الاعتماد."
-msgstr "The work program is created as a draft and approved through the approval path."
+msgstr ""
+"The work program is created as a draft and approved through the approval "
+"path."

@@ -14,6 +14,7 @@ urlpatterns += i18n_patterns(
     path("universe/", include("apps.universe.urls")),
     path("planning/", include("apps.planning.urls")),
     path("engagements/", include("apps.engagements.urls")),
+    path("tasks/", include("apps.tasks.urls")),
     prefix_default_language=False,
 )
 

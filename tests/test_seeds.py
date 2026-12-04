@@ -60,6 +60,27 @@ class SeedTests(BaseUserTestCase):
             )
         self.assertFalse(Permission.objects.filter(code="universe.assess").exists())
 
+    def test_task_permissions_match_approved_spec_matrix(self):
+        call_command("seed_roles", stdout=StringIO())
+        granted = {
+            (rp.role.code, rp.permission.code)
+            for rp in RolePermission.objects.filter(permission__code__startswith="task.")
+        }
+        expected = {
+            ("head", "task.assign"),
+            ("head", "task.execute"),
+            ("supervisor", "task.assign"),
+            ("supervisor", "task.execute"),
+            ("auditor", "task.execute"),
+        }
+        self.assertEqual(granted, expected)
+        for code in ("viewer", "sysadmin", "auditee"):
+            role = Role.objects.get(code=code)
+            self.assertFalse(
+                RolePermission.objects.filter(role=role, permission__code__startswith="task.").exists()
+            )
+        self.assertFalse(Permission.objects.filter(code="task.delete").exists())
+
     def test_plan_permissions_match_approved_spec_matrix(self):
         call_command("seed_roles", stdout=StringIO())
         granted = {

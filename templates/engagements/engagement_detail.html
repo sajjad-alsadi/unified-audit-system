@@ -96,6 +96,55 @@
 <p>{% translate "لا إقرارات موقَّعة بعد." %}</p>
 {% endif %}
 
+<h2>{% translate "المهام الفرعية" %}</h2>
+{% if tasks %}
+<table class="table">
+<tr><th>{% translate "المهمة" %}</th><th>{% translate "المسؤول" %}</th><th>{% translate "الاستحقاق" %}</th><th>{% translate "الحالة" %}</th><th>{% translate "الساعات (مخططة/فعلية)" %}</th><th></th></tr>
+{% for task in tasks %}
+<tr>
+  <td>{{ task.title_ar }}{% if task.blocked_reason %}<br><small>{% translate "سبب الحجب" %}: {{ task.blocked_reason }}</small>{% endif %}{% if task.reopen_reason %}<br><small>{% translate "سبب إعادة الفتح" %}: {{ task.reopen_reason }}</small>{% endif %}</td>
+  <td>{{ task.assignee.full_name }}</td>
+  <td>{{ task.due_date|date:"Y/m/d" }}</td>
+  <td>{{ task.get_status_display }}{% if task.is_overdue %} <span class="badge">{% translate "متأخرة" %}</span>{% endif %}</td>
+  <td>{{ task.planned_hours|default:"—" }} / {{ task.actual_hours|default:"—" }}</td>
+  <td>
+    {% if user.id == task.assignee_id and task.status == 'assigned' %}
+    <form method="post" action="{% url 'tasks:task_start' task.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "بدء التنفيذ" %}</button></form>
+    {% endif %}
+    {% if user.id == task.assignee_id and task.status == 'in_progress' %}
+    <form method="post" action="{% url 'tasks:task_done' task.pk %}" class="inline">{% csrf_token %}{{ task_done_form.as_p }}<button type="submit" class="linklike">{% translate "إنجاز" %}</button></form>
+    <details class="inline">
+      <summary class="linklike">{% translate "حجب" %}</summary>
+      <form method="post" action="{% url 'tasks:task_block' task.pk %}">{% csrf_token %}{{ task_block_form.as_p }}<button type="submit" class="btn">{% translate "تأكيد الحجب" %}</button></form>
+    </details>
+    {% endif %}
+    {% if user.id == task.assignee_id and task.status == 'blocked' %}
+    <form method="post" action="{% url 'tasks:task_resume' task.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "استئناف" %}</button></form>
+    {% endif %}
+    {% if can_manage_tasks and task.status == 'done' %}
+    <details class="inline">
+      <summary class="linklike">{% translate "إعادة فتح" %}</summary>
+      <form method="post" action="{% url 'tasks:task_reopen' task.pk %}">{% csrf_token %}{{ task_reopen_form.as_p }}<button type="submit" class="btn">{% translate "تأكيد إعادة الفتح" %}</button></form>
+    </details>
+    {% endif %}
+    {% if can_manage_tasks and task.status != 'done' and task.status != 'cancelled' %}
+    <a class="linklike" href="{% url 'tasks:task_edit' task.pk %}">{% translate "تعديل" %}</a>
+    <details class="inline">
+      <summary class="linklike">{% translate "إلغاء" %}</summary>
+      <form method="post" action="{% url 'tasks:task_cancel' task.pk %}">{% csrf_token %}{{ task_cancel_form.as_p }}<button type="submit" class="btn">{% translate "تأكيد الإلغاء" %}</button></form>
+    </details>
+    {% endif %}
+  </td>
+</tr>
+{% endfor %}
+</table>
+{% else %}
+<p>{% translate "لا مهام فرعية بعد." %}</p>
+{% endif %}
+{% if can_manage_tasks and engagement.status != 'completed' and engagement.status != 'cancelled' %}
+<a class="btn" href="{% url 'tasks:task_create' engagement.pk %}">{% translate "إسناد مهمة فرعية" %}</a>
+{% endif %}
+
 <h2>{% translate "برنامج العمل" %} — <a href="{% url 'engagements:work_program' engagement.pk %}">{% translate "فتح برنامج العمل" %}</a></h2>
 {% if work_program %}
 <p>{% translate "الحالة" %}: {{ work_program.get_status_display }}{% if work_program.approved_by %} — {% translate "اعتمده" %}: {{ work_program.approved_by.full_name }} ({{ work_program.approved_at|date:"Y/m/d" }}){% endif %}</p>

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "مهامي" %}{% endblock %}
+{% block content %}
+<h1>{% translate "مهامي" %}</h1>
+<p>
+  {% if base_qs %}{% if view == 'board' %}<a href="?{{ base_qs }}&amp;view=list">{% translate "عرض القائمة" %}</a>{% else %}<a href="?{{ base_qs }}&amp;view=board">{% translate "عرض اللوحة (Kanban)" %}</a>{% endif %}{% else %}{% if view == 'board' %}<a href="?view=list">{% translate "عرض القائمة" %}</a>{% else %}<a href="?view=board">{% translate "عرض اللوحة (Kanban)" %}</a>{% endif %}{% endif %}
+</p>
+<form method="get" class="filters">
+  <input type="hidden" name="view" value="{{ view }}">
+  <p>
+    <label for="id_status">{% translate "الحالة" %}</label>
+    <select name="status" id="id_status">
+      <option value="">{% translate "كل الحالات" %}</option>
+      {% for s in statuses %}<option value="{{ s.value }}" {% if status_filter == s.value %}selected{% endif %}>{{ s.label }}</option>{% endfor %}
+    </select>
+  </p>
+  <p>
+    <label for="id_engagement">{% translate "مهمة التدقيق" %}</label>
+    <select name="engagement" id="id_engagement">
+      <option value="">{% translate "كل مهام التدقيق" %}</option>
+      {% for e in engagements %}<option value="{{ e.pk }}" {% if engagement_filter == e.pk|stringformat:"s" %}selected{% endif %}>{{ e.engagement_number }} — {{ e.title_ar }}</option>{% endfor %}
+    </select>
+  </p>
+  <p>
+    <label><input type="checkbox" name="overdue" value="1" {% if overdue_filter == '1' %}checked{% endif %}> {% translate "المتأخرة فقط" %}</label>
+  </p>
+  <p><button type="submit" class="btn">{% translate "تصفية" %}</button></p>
+</form>
+
+{% if view == 'board' %}
+<div class="kanban">
+  {% for s in statuses %}
+  <div class="kanban-col">
+    <h3>{{ s.label }}</h3>
+    {% for task in tasks %}{% if task.status == s.value %}
+    <div class="kanban-card">
+      <strong>{{ task.title_ar }}</strong>
+      <p><a href="{% url 'engagements:engagement_detail' task.engagement.pk %}">{{ task.engagement.engagement_number }}</a> — {{ task.engagement.title_ar }}</p>
+      <p>{% translate "الاستحقاق" %}: {{ task.due_date|date:"Y/m/d" }}{% if task.is_overdue %} <span class="badge">{% translate "متأخرة" %}</span>{% endif %}</p>
+      {% if task.status == 'assigned' %}
+      <form method="post" action="{% url 'tasks:task_start' task.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "بدء التنفيذ" %}</button></form>
+      {% endif %}
+      {% if task.status == 'in_progress' %}
+      <form method="post" action="{% url 'tasks:task_done' task.pk %}" class="inline">{% csrf_token %}{{ task_done_form.as_p }}<button type="submit" class="linklike">{% translate "إنجاز" %}</button></form>
+      <details>
+        <summary class="linklike">{% translate "حجب" %}</summary>
+        <form method="post" action="{% url 'tasks:task_block' task.pk %}">{% csrf_token %}{{ task_block_form.as_p }}<button type="submit" class="btn">{% translate "تأكيد الحجب" %}</button></form>
+      </details>
+      {% endif %}
+      {% if task.status == 'blocked' %}
+      <form method="post" action="{% url 'tasks:task_resume' task.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "استئناف" %}</button></form>
+      {% endif %}
+    </div>
+    {% endif %}{% endfor %}
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+{% if tasks %}
+<table class="table">
+<tr><th>{% translate "المهمة" %}</th><th>{% translate "مهمة التدقيق" %}</th><th>{% translate "الحالة" %}</th><th>{% translate "الاستحقاق" %}</th><th>{% translate "الساعات (مخططة/فعلية)" %}</th><th></th></tr>
+{% for task in tasks %}
+<tr>
+  <td>{{ task.title_ar }}</td>
+  <td><a href="{% url 'engagements:engagement_detail' task.engagement.pk %}">{{ task.engagement.engagement_number }}</a> — {{ task.engagement.title_ar }}</td>
+  <td>{{ task.get_status_display }}{% if task.is_overdue %} <span class="badge">{% translate "متأخرة" %}</span>{% endif %}</td>
+  <td>{{ task.due_date|date:"Y/m/d" }}</td>
+  <td>{{ task.planned_hours|default:"—" }} / {{ task.actual_hours|default:"—" }}</td>
+  <td>
+    {% if task.status == 'assigned' %}
+    <form method="post" action="{% url 'tasks:task_start' task.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "بدء التنفيذ" %}</button></form>
+    {% endif %}
+    {% if task.status == 'in_progress' %}
+    <form method="post" action="{% url 'tasks:task_done' task.pk %}" class="inline">{% csrf_token %}{{ task_done_form.as_p }}<button type="submit" class="linklike">{% translate "إنجاز" %}</button></form>
+    <details class="inline">
+      <summary class="linklike">{% translate "حجب" %}</summary>
+      <form method="post" action="{% url 'tasks:task_block' task.pk %}">{% csrf_token %}{{ task_block_form.as_p }}<button type="submit" class="btn">{% translate "تأكيد الحجب" %}</button></form>
+    </details>
+    {% endif %}
+    {% if task.status == 'blocked' %}
+    <form method="post" action="{% url 'tasks:task_resume' task.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "استئناف" %}</button></form>
+    {% endif %}
+  </td>
+</tr>
+{% endfor %}
+</table>
+{% else %}
+<p>{% translate "لا مهام مسندة إليك." %}</p>
+{% endif %}
+{% endif %}
+{% endblock %}
