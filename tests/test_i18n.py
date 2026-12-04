@@ -57,6 +57,24 @@ class I18nTests(BaseUserTestCase):
             with translation.override("ar"):
                 self.assertEqual(str(EngagementStatus.PLANNED.label), "مخططة")
 
+    def test_tasks_module_translates_in_english(self):
+        from django.utils.translation import gettext
+
+        from apps.tasks.models import Status
+
+        with translation.override("en"):
+            self.assertEqual(str(Status.ASSIGNED.label), "Assigned")
+            self.assertEqual(str(Status.IN_PROGRESS.label), "In progress")
+            self.assertEqual(str(Status.BLOCKED.label), "Blocked")
+            self.assertEqual(str(Status.DONE.label), "Done")
+            self.assertEqual(str(Status.CANCELLED.label), "Cancelled")
+            self.assertEqual(gettext("مهامي"), "My tasks")
+            self.assertEqual(gettext("متأخرة"), "Overdue")
+            self.assertEqual(gettext("عرض اللوحة (Kanban)"), "Board view (Kanban)")
+            self.assertEqual(gettext("المتأخرة فقط"), "Overdue only")
+        with translation.override("ar"):
+            self.assertEqual(str(Status.ASSIGNED.label), "مُسندة")
+
     def test_planning_module_translates_in_english(self):
         from django.utils.translation import gettext
 

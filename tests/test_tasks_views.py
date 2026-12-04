@@ -228,6 +228,16 @@ class TaskViewTests(BaseUserTestCase):
         response = self.client.get(reverse("tasks:my_tasks"), {"overdue": "1"})
         self.assertNotContains(response, "مراجعة مصفوفة الصلاحيات")
 
+    def test_my_tasks_page_renders_in_english(self):
+        _login(self.client, "auditor1")
+        response = self.client.get("/en/tasks/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "My tasks")
+        self.assertContains(response, "All statuses")
+        self.assertContains(response, "مراجعة مصفوفة الصلاحيات")
+        self.assertContains(response, 'dir="ltr"')
+        self.assertNotContains(response, "مهامي")
+
     def test_my_tasks_board_view_renders_columns(self):
         _login(self.client, "auditor1")
         response = self.client.get(reverse("tasks:my_tasks"), {"view": "board"})
