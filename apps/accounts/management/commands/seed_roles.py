@@ -23,6 +23,8 @@ PERMISSIONS = [
     ("plan.manage", "إدارة الخطة السنوية وتعديل الملحق التشغيلي", "Manage annual plan"),
     ("plan.view", "عرض الخطة السنوية", "View annual plan"),
     ("engagement.create", "إنشاء مهمة تدقيق وإسنادها", "Create engagements"),
+    ("task.assign", "إسناد المهام الفرعية وإدارتها", "Assign sub-tasks"),
+    ("task.execute", "تنفيذ المهام الفرعية", "Execute sub-tasks"),
     ("engagement.view_all", "عرض كل مهام التدقيق", "View all engagements"),
     ("workpaper.execute", "تنفيذ أوراق العمل ورفع الأدلة", "Execute workpapers"),
     ("workpaper.review", "مراجعة أوراق العمل", "Review workpapers"),
@@ -42,11 +44,12 @@ MATRIX = {
         "auditlog.view", "universe.manage", "universe.view", "plan.manage", "plan.view",
         "engagement.create", "engagement.view_all", "workpaper.execute", "workpaper.review",
         "workpaper.approve", "finding.write", "finding.approve", "reports.view_all",
-        "followup.update", "dashboard.view",
+        "followup.update", "dashboard.view", "task.assign", "task.execute",
     ],
     "auditor": [
         "universe.view", "engagement.view_all", "workpaper.execute",
         "finding.write", "reports.view_all", "followup.update", "dashboard.view",
+        "task.execute",
     ],
     "viewer": [
         "universe.view", "plan.view", "engagement.view_all", "reports.view_all", "dashboard.view",
