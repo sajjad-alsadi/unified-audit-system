@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% if kind == 'edit' %}{% translate "تعديل بيانات المهمة" %}{% elif is_unscheduled %}{% translate "مهمة غير مجدولة (تكليف)" %}{% else %}{% translate "مهمة من الخطة" %}{% endif %}{% endblock %}
+{% block content %}
+<h1>{% if kind == 'edit' %}{% translate "تعديل بيانات المهمة" %}{% elif is_unscheduled %}{% translate "مهمة غير مجدولة (تكليف)" %}{% else %}{% translate "مهمة من الخطة" %}{% endif %}</h1>
+{% if is_unscheduled and kind != 'edit' %}
+<p>{% translate "المهمة غير المجدولة تُنشأ بتكليف من الإدارة العليا أو البنك المركزي أو لظرف طارئ، مع تسجيل مرجع التكليف." %}</p>
+{% endif %}
+{% if form.errors %}
+<div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
+{% endif %}
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit" class="btn">{% if kind == 'edit' %}{% translate "حفظ التعديلات" %}{% else %}{% translate "إنشاء المهمة" %}{% endif %}</button>
+</form>
+{% endblock %}

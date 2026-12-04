@@ -404,6 +404,20 @@ def item_delete(request, plan_pk, pk):
             messages.error(request, errors)
             return redirect("planning:plan_detail", plan.pk)
     before_snapshot = _item_snapshot(item)
+    try:
+        item.delete()
+    except ValidationError:
+        record(
+            "plan_item_delete_blocked",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="PlanItem",
+            object_id=item.id,
+            year=plan.year,
+            sequence=item.sequence,
+        )
+        messages.error(request, _("لا يمكن حذف بند الخطة لأنه مرتبط بمهمة تدقيق غير ملغاة."))
+        return redirect("planning:plan_detail", plan.pk)
     with transaction.atomic():
         item.delete()
         if change_form:
