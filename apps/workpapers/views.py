@@ -1,0 +1,314 @@
+from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.db.models import Q
+from django.shortcuts import get_object_or_404
+from django.shortcuts import redirect
+from django.shortcuts import render
+from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
+
+from apps.accounts.middleware import client_ip
+from apps.accounts.permissions import require_permission
+from apps.auditlog.service import record
+from apps.engagements.models import EngagementStatus
+from apps.engagements.models import WorkProgramProcedure
+from apps.workpapers.forms import WorkpaperForm
+from apps.workpapers.forms import WorkpaperReturnForm
+from apps.workpapers.forms import WorkpaperReviewForm
+from apps.workpapers.models import Status
+from apps.workpapers.models import Workpaper
+
+
+def _engagement(workpaper):
+    return workpaper.procedure.work_program.engagement
+
+
+def _detail_url(workpaper):
+    return redirect("workpapers:workpaper_detail", workpaper.pk)
+
+
+def _visible_workpapers(user):
+    role = user.role.code if user.role else ""
+    filters = Q(is_deleted=False) & Q(procedure__is_deleted=False) & Q(
+        procedure__work_program__engagement__is_deleted=False
+    )
+    if role == "head":
+        return Workpaper.objects.filter(filters)
+    if role == "supervisor":
+        return Workpaper.objects.filter(
+            filters
+            & (
+                Q(procedure__work_program__engagement__division=user.division)
+                | Q(procedure__work_program__engagement__members__user=user)
+            )
+        ).distinct()
+    if role == "auditor":
+        return Workpaper.objects.filter(filters & Q(procedure__work_program__engagement__members__user=user)).distinct()
+    return Workpaper.objects.none()
+
+
+def _get_visible_workpaper(request, pk):
+    return get_object_or_404(
+        _visible_workpapers(request.user).select_related(
+            "procedure__work_program__engagement", "prepared_by", "reviewed_by"
+        ),
+        pk=pk,
+    )
+
+
+def _reject_preparer(request, workpaper):
+    if workpaper.prepared_by_id != request.user.id:
+        messages.error(request, _("إدارة ورقة العمل يفعلها المُعِد وحده."))
+        return True
+    return False
+
+
+def _reject_not_member(request, engagement):
+    if not engagement.members.filter(user=request.user).exists():
+        messages.error(request, _("إنشاء أوراق العمل وأدلتها لفريق المهمة المُسند حصراً (س9.3)."))
+        return True
+    return False
+
+
+def _reject_terminal(request, engagement):
+    if engagement.status not in {
+        EngagementStatus.PLANNED,
+        EngagementStatus.IN_PROGRESS,
+        EngagementStatus.UNDER_REVIEW,
+        EngagementStatus.REPORTING,
+    }:
+        messages.error(request, _("مهمة التدقيق مغلقة ولا تقبل أوراق عمل."))
+        return True
+    return False
+
+
+def _reject_reviewer(request, workpaper):
+    if workpaper.prepared_by_id == request.user.id:
+        messages.error(request, _("لا يستطيع أحد اعتماد عمل أنجزه بنفسه (فصل المهام)."))
+        return True
+    return False
+
+
+def _save_transition(request, workpaper, *, event_code, **detail):
+    workpaper.updated_by = request.user
+    workpaper.save()
+    record(
+        event_code,
+        actor=request.user,
+        ip=client_ip(request),
+        object_type="Workpaper",
+        object_id=workpaper.id,
+        engagement_number=_engagement(workpaper).engagement_number,
+        from_status=detail.pop("from_status", None),
+        to_status=workpaper.status,
+        **detail,
+    )
+
+
+@require_permission("workpaper.execute")
+def workpaper_create(request, procedure_pk):
+    procedure = get_object_or_404(
+        WorkProgramProcedure.objects.select_related("work_program__engagement"),
+        pk=procedure_pk,
+        is_deleted=False,
+    )
+    engagement = procedure.work_program.engagement
+    if _reject_terminal(request, engagement) or _reject_not_member(request, engagement):
+        return redirect("engagements:engagement_detail", engagement.pk)
+    form = WorkpaperForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        workpaper = form.save(commit=False)
+        workpaper.procedure = procedure
+        workpaper.prepared_by = request.user
+        workpaper.created_by = request.user
+        workpaper.updated_by = request.user
+        try:
+            workpaper.save()
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            record(
+                "workpaper_created",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="Workpaper",
+                object_id=workpaper.id,
+                engagement_number=engagement.engagement_number,
+                procedure_sequence=procedure.sequence,
+                title=workpaper.title_ar,
+            )
+            messages.success(request, _("أُنشئت ورقة العمل كمسودة."))
+            return _detail_url(workpaper)
+    return render(
+        request,
+        "workpapers/workpaper_form.html",
+        {"form": form, "procedure": procedure, "engagement": engagement},
+    )
+
+
+@require_permission("engagement.view_all")
+def workpaper_detail(request, pk):
+    workpaper = _get_visible_workpaper(request, pk)
+    context = {
+        "workpaper": workpaper,
+        "engagement": _engagement(workpaper),
+        "evidence_files": workpaper.evidence_files.select_related("uploaded_by"),
+        "review_form": WorkpaperReviewForm(),
+        "return_form": WorkpaperReturnForm(),
+    }
+    return render(request, "workpapers/workpaper_detail.html", context)
+
+
+@require_permission("workpaper.execute")
+def workpaper_edit(request, pk):
+    workpaper = _get_visible_workpaper(request, pk)
+    engagement = _engagement(workpaper)
+    if _reject_terminal(request, engagement) or _reject_preparer(request, workpaper):
+        return _detail_url(workpaper)
+    if workpaper.status != Status.DRAFT:
+        messages.error(request, _("لا يُعدَّل إلا مسودة ورقة عمل."))
+        return _detail_url(workpaper)
+    form = WorkpaperForm(request.POST or None, instance=workpaper)
+    if request.method == "POST" and form.is_valid():
+        workpaper = form.save(commit=False)
+        workpaper.updated_by = request.user
+        try:
+            workpaper.save()
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            record(
+                "workpaper_updated",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="Workpaper",
+                object_id=workpaper.id,
+                engagement_number=engagement.engagement_number,
+            )
+            messages.success(request, _("حُدِّثت ورقة العمل."))
+            return _detail_url(workpaper)
+    return render(
+        request,
+        "workpapers/workpaper_form.html",
+        {"form": form, "procedure": workpaper.procedure, "engagement": engagement, "workpaper": workpaper},
+    )
+
+
+@require_POST
+@require_permission("workpaper.execute")
+def workpaper_submit(request, pk):
+    workpaper = _get_visible_workpaper(request, pk)
+    if _reject_preparer(request, workpaper):
+        return _detail_url(workpaper)
+    if workpaper.status != Status.DRAFT:
+        messages.error(request, _("التقديم للمراجعة من المسودة وحدها."))
+        return _detail_url(workpaper)
+    old_status = workpaper.status
+    workpaper.status = Status.SUBMITTED_FOR_REVIEW
+    try:
+        _save_transition(request, workpaper, event_code="workpaper_submitted", from_status=old_status)
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return _detail_url(workpaper)
+    messages.success(request, _("قُدِّمت ورقة العمل للمراجعة."))
+    return _detail_url(workpaper)
+
+
+@require_POST
+@require_permission("workpaper.review")
+def workpaper_review(request, pk):
+    workpaper = _get_visible_workpaper(request, pk)
+    if _reject_reviewer(request, workpaper):
+        return _detail_url(workpaper)
+    if workpaper.status != Status.SUBMITTED_FOR_REVIEW:
+        messages.error(request, _("لا تُراجَع إلا ورقة عمل مُقدَّمة للمراجعة."))
+        return _detail_url(workpaper)
+    form = WorkpaperReviewForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, _("تعذَّرت قراءة ملاحظات المراجعة."))
+        return _detail_url(workpaper)
+    old_status = workpaper.status
+    workpaper.status = Status.REVIEWED
+    workpaper.reviewed_by = request.user
+    workpaper.review_notes = form.cleaned_data["review_notes"]
+    try:
+        _save_transition(request, workpaper, event_code="workpaper_reviewed", from_status=old_status)
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return _detail_url(workpaper)
+    messages.success(request, _("اعتُمدت ورقة العمل وسُجِّلت المراجعة (الميثاق عاشراً-7)."))
+    return _detail_url(workpaper)
+
+
+@require_POST
+@require_permission("workpaper.review")
+def workpaper_return(request, pk):
+    workpaper = _get_visible_workpaper(request, pk)
+    if _reject_reviewer(request, workpaper):
+        return _detail_url(workpaper)
+    if workpaper.status not in {Status.SUBMITTED_FOR_REVIEW, Status.REVIEWED}:
+        messages.error(request, _("تُعاد للتعديل الورقة المُقدَّمة أو المُراجَعة حصراً."))
+        return _detail_url(workpaper)
+    form = WorkpaperReturnForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, _("سبب إعادة الورقة للتعديل إلزامي (نمط س9.6)."))
+        return _detail_url(workpaper)
+    old_status = workpaper.status
+    workpaper.status = Status.RETURNED_FOR_REVISION
+    workpaper.return_reason = form.cleaned_data["return_reason"]
+    try:
+        _save_transition(
+            request,
+            workpaper,
+            event_code="workpaper_returned",
+            from_status=old_status,
+            reason=workpaper.return_reason,
+        )
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return _detail_url(workpaper)
+    messages.success(request, _("أُعيدت ورقة العمل للتعديل بسبب مُسجَّل."))
+    return _detail_url(workpaper)
+
+
+@require_POST
+@require_permission("workpaper.execute")
+def workpaper_resume(request, pk):
+    workpaper = _get_visible_workpaper(request, pk)
+    if _reject_preparer(request, workpaper):
+        return _detail_url(workpaper)
+    if workpaper.status != Status.RETURNED_FOR_REVISION:
+        messages.error(request, _("يُستأنف التعديل من الورقة المعادة للتعديل حصراً."))
+        return _detail_url(workpaper)
+    old_status = workpaper.status
+    workpaper.status = Status.DRAFT
+    try:
+        _save_transition(request, workpaper, event_code="workpaper_updated", from_status=old_status)
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return _detail_url(workpaper)
+    messages.success(request, _("استُؤنف تعديل ورقة العمل."))
+    return _detail_url(workpaper)
+
+
+@require_POST
+@require_permission("workpaper.execute")
+def workpaper_archive(request, pk):
+    workpaper = _get_visible_workpaper(request, pk)
+    if _reject_preparer(request, workpaper):
+        return _detail_url(workpaper)
+    try:
+        workpaper.archive(request.user)
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return _detail_url(workpaper)
+    record(
+        "workpaper_archived",
+        actor=request.user,
+        ip=client_ip(request),
+        object_type="Workpaper",
+        object_id=workpaper.id,
+        engagement_number=_engagement(workpaper).engagement_number,
+    )
+    messages.success(request, _("أُلغيت ورقة العمل إلغاءً منطقياً."))
+    return _detail_url(workpaper)

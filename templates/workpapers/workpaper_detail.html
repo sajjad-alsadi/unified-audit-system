@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ workpaper.title_ar }}{% endblock %}
+{% block content %}
+<h1>{{ workpaper.title_ar }}</h1>
+<p>{{ engagement.engagement_number }} — {{ engagement.title_ar }} — {% translate "الإجراء" %} {{ workpaper.procedure.sequence }}</p>
+<table>
+  <tbody>
+    <tr><th>{% translate "الحالة" %}</th><td>{{ workpaper.get_status_display }}</td></tr>
+    <tr><th>{% translate "التصنيف" %}</th><td>{{ workpaper.classification }}</td></tr>
+    <tr><th>{% translate "نطاق التداول" %}</th><td>{{ workpaper.circulation_scope }}</td></tr>
+    <tr><th>{% translate "المُعِد" %}</th><td>{{ workpaper.prepared_by.full_name }}</td></tr>
+    {% if workpaper.submitted_at %}<tr><th>{% translate "تاريخ التقديم" %}</th><td>{{ workpaper.submitted_at }}</td></tr>{% endif %}
+    {% if workpaper.reviewed_by %}<tr><th>{% translate "المراجِع" %}</th><td>{{ workpaper.reviewed_by.full_name }}</td></tr>{% endif %}
+    {% if workpaper.reviewed_at %}<tr><th>{% translate "تاريخ المراجعة" %}</th><td>{{ workpaper.reviewed_at }}</td></tr>{% endif %}
+    {% if workpaper.return_reason %}<tr><th>{% translate "سبب الإعادة للتعديل" %}</th><td>{{ workpaper.return_reason }}</td></tr>{% endif %}
+    {% if workpaper.review_notes %}<tr><th>{% translate "ملاحظات المراجعة" %}</th><td>{{ workpaper.review_notes }}</td></tr>{% endif %}
+  </tbody>
+</table>
+{% if workpaper.description %}<p>{{ workpaper.description }}</p>{% endif %}
+
+{% if user.id == workpaper.prepared_by_id %}
+  {% if workpaper.status == "draft" %}
+  <form method="post" action="{% url 'workpapers:workpaper_submit' workpaper.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "تقديم للمراجعة" %}</button></form>
+  <a class="btn" href="{% url 'workpapers:workpaper_edit' workpaper.pk %}">{% translate "تعديل" %}</a>
+  <form method="post" action="{% url 'workpapers:workpaper_archive' workpaper.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "إلغاء الورقة" %}</button></form>
+  {% endif %}
+  {% if workpaper.status == "returned_for_revision" %}
+  <form method="post" action="{% url 'workpapers:workpaper_resume' workpaper.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "استئناف التعديل" %}</button></form>
+  {% endif %}
+{% endif %}
+
+{% if workpaper.status == "submitted_for_review" and user.id != workpaper.prepared_by_id %}
+<form method="post" action="{% url 'workpapers:workpaper_review' workpaper.pk %}">
+  {% csrf_token %}
+  {{ review_form.as_p }}
+  <button type="submit" class="btn">{% translate "اعتماد ورقة العمل" %}</button>
+</form>
+{% endif %}
+
+{% if workpaper.status == "submitted_for_review" or workpaper.status == "reviewed" %}
+{% if user.id != workpaper.prepared_by_id %}
+<form method="post" action="{% url 'workpapers:workpaper_return' workpaper.pk %}">
+  {% csrf_token %}
+  {{ return_form.as_p }}
+  <button type="submit" class="btn">{% translate "إعادة للتعديل" %}</button>
+</form>
+{% endif %}
+{% endif %}
+
+<h2>{% translate "الأدلة المرفقة" %}</h2>
+{% if evidence_files %}
+<table>
+  <thead>
+    <tr><th>{% translate "الاسم الأصلي" %}</th><th>{% translate "الحجم" %}</th><th>{% translate "الرافع" %}</th><th>{% translate "التاريخ" %}</th></tr>
+  </thead>
+  <tbody>
+    {% for evidence in evidence_files %}
+    <tr><td>{{ evidence.original_filename }}</td><td>{{ evidence.size_bytes }}</td><td>{{ evidence.uploaded_by.full_name }}</td><td>{{ evidence.uploaded_at }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>{% translate "لا أدلة مرفقة بعد." %}</p>
+{% endif %}
+{% endblock %}
