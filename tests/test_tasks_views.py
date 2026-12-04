@@ -195,6 +195,59 @@ class TaskViewTests(BaseUserTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, "مراجعة مصفوفة الصلاحيات")
 
+    def test_my_tasks_lists_only_assignee_tasks(self):
+        _login(self.client, "auditor1")
+        response = self.client.get(reverse("tasks:my_tasks"))
+        self.assertContains(response, "مراجعة مصفوفة الصلاحيات")
+        _login(self.client, "auditor2")
+        response = self.client.get(reverse("tasks:my_tasks"))
+        self.assertNotContains(response, "مراجعة مصفوفة الصلاحيات")
+
+    def test_my_tasks_status_filter(self):
+        _login(self.client, "auditor1")
+        response = self.client.get(reverse("tasks:my_tasks"), {"status": "done"})
+        self.assertNotContains(response, "مراجعة مصفوفة الصلاحيات")
+        response = self.client.get(reverse("tasks:my_tasks"), {"status": "assigned"})
+        self.assertContains(response, "مراجعة مصفوفة الصلاحيات")
+
+    def test_my_tasks_engagement_filter(self):
+        _login(self.client, "auditor1")
+        response = self.client.get(reverse("tasks:my_tasks"), {"engagement": str(self.engagement.pk)})
+        self.assertContains(response, "مراجعة مصفوفة الصلاحيات")
+        response = self.client.get(reverse("tasks:my_tasks"), {"engagement": "not-a-uuid"})
+        self.assertNotContains(response, "مراجعة مصفوفة الصلاحيات")
+
+    def test_my_tasks_overdue_badge_and_filter(self):
+        Task.objects.filter(pk=self.task.pk).update(due_date=date(2025, 1, 1))
+        _login(self.client, "auditor1")
+        response = self.client.get(reverse("tasks:my_tasks"))
+        self.assertContains(response, "متأخرة")
+        response = self.client.get(reverse("tasks:my_tasks"), {"overdue": "1"})
+        self.assertContains(response, "مراجعة مصفوفة الصلاحيات")
+        Task.objects.filter(pk=self.task.pk).update(due_date=date(2027, 6, 1))
+        response = self.client.get(reverse("tasks:my_tasks"), {"overdue": "1"})
+        self.assertNotContains(response, "مراجعة مصفوفة الصلاحيات")
+
+    def test_my_tasks_board_view_renders_columns(self):
+        _login(self.client, "auditor1")
+        response = self.client.get(reverse("tasks:my_tasks"), {"view": "board"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "kanban")
+        self.assertContains(response, "مراجعة مصفوفة الصلاحيات")
+
+    def test_my_tasks_forbidden_for_viewer(self):
+        _login(self.client, "watcher")
+        response = self.client.get(reverse("tasks:my_tasks"))
+        self.assertEqual(response.status_code, 403)
+
+    def test_nav_link_visibility(self):
+        _login(self.client, "auditor1")
+        response = self.client.get(reverse("core:dashboard"))
+        self.assertContains(response, reverse("tasks:my_tasks"))
+        _login(self.client, "watcher")
+        response = self.client.get(reverse("core:dashboard"))
+        self.assertNotContains(response, reverse("tasks:my_tasks"))
+
     def test_team_member_sees_tasks_in_detail(self):
         _login(self.client, "auditor1")
         response = self.client.get(reverse("engagements:engagement_detail", args=[self.engagement.pk]))

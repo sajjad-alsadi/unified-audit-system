@@ -183,6 +183,15 @@ class TaskModelTests(BaseUserTestCase):
             task.delete()
         self.assertTrue(Task.objects.filter(pk=task.pk).exists())
 
+    def test_is_overdue_flag(self):
+        task = self._task(due_date=date(2020, 1, 1))
+        task.save()
+        self.assertTrue(task.is_overdue)
+        task.status = Status.CANCELLED
+        task.cancelled_reason = "خرج عن النطاق"
+        task.save()
+        self.assertFalse(task.is_overdue)
+
     def test_transition_matrix_reference(self):
         self.assertEqual(STATUS_TRANSITIONS[Status.ASSIGNED], {Status.IN_PROGRESS, Status.BLOCKED, Status.CANCELLED})
         self.assertEqual(STATUS_TRANSITIONS[Status.IN_PROGRESS], {Status.DONE, Status.BLOCKED, Status.CANCELLED})

@@ -1,8 +1,10 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.http import QueryDict
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
 from django.shortcuts import render
+from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
@@ -283,3 +285,37 @@ def task_done(request, pk):
     )
     messages.success(request, _("أُنجزت المهمة الفرعية وسُجِّلت ساعاتها الفعلية."))
     return _detail_url(engagement)
+
+
+@require_permission("task.execute")
+def my_tasks(request):
+    tasks = Task.objects.filter(assignee=request.user).select_related("engagement")
+    status_filter = request.GET.get("status", "")
+    engagement_filter = request.GET.get("engagement", "")
+    overdue_filter = request.GET.get("overdue", "")
+    view = request.GET.get("view", "list")
+    if status_filter in Status.values:
+        tasks = tasks.filter(status=status_filter)
+    if overdue_filter == "1":
+        tasks = tasks.exclude(status__in=[Status.DONE, Status.CANCELLED]).filter(due_date__lt=timezone.localdate())
+    engagements = Engagement.objects.filter(members__user=request.user, is_deleted=False).distinct()
+    if engagement_filter:
+        try:
+            tasks = tasks.filter(engagement_id=engagement_filter)
+        except (ValidationError, ValueError, TypeError):
+            tasks = Task.objects.none()
+    params = request.GET.copy()
+    params.pop("view", None)
+    context = {
+        "tasks": tasks,
+        "statuses": Status,
+        "engagements": engagements,
+        "status_filter": status_filter,
+        "engagement_filter": engagement_filter,
+        "overdue_filter": overdue_filter,
+        "view": view if view in {"list", "board"} else "list",
+        "base_qs": params.urlencode(),
+        "task_done_form": TaskDoneForm(),
+        "task_block_form": TaskBlockedForm(),
+    }
+    return render(request, "tasks/my_list.html", context)
