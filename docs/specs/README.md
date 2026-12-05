@@ -14,7 +14,7 @@
 | 8 | أوراق العمل والأدلة | `workpapers-evidence` | [`workpapers-evidence.md`](workpapers-evidence.md) | ✅ منفذة v1.0 — 335 اختباراً (الإجمالي) |
 | 9 | الملاحظات والتوصيات | `findings-recommendations` | [`findings-recommendations.md`](findings-recommendations.md) | ✅ منفذة v1.0 — 449 اختباراً (الإجمالي) — PR #24 |
 | 10 | ردود عميل التدقيق | `auditee-response` | [`auditee-response.md`](auditee-response.md) | ✅ منفذة v1.0 — 547 اختباراً (الإجمالي) — PR #25 |
-| 11 | المتابعة | `followup` | — | مرحلة M3 |
+| 11 | المتابعة | `followup` | [`followup.md`](followup.md) | ✅ منفذة v1.0 — 610 اختبارات ناجحة (الإجمالي) |
 | 12 | التنبيهات | `notifications` | — | مرحلة M3 |
 | 13 | التقارير ولوحات المؤشرات | `reporting` | — | مرحلة M4 |
 

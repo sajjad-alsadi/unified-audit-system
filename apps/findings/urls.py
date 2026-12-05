@@ -20,4 +20,9 @@ urlpatterns = [
     path("<uuid:pk>/hold/lift/", views.finding_hold_lift, name="finding_hold_lift"),
     path("<uuid:pk>/send-to-auditee/", views.finding_send_to_auditee, name="finding_send_to_auditee"),
     path("<uuid:pk>/extend-deadline/", views.finding_extend_deadline, name="finding_extend_deadline"),
+    path("followup/", views.followup_list, name="followup_list"),
+    path("recommendations/<uuid:recommendation_pk>/followup-rounds/new/", views.followup_round_create, name="followup_round_create"),
+    path("followup-rounds/<uuid:pk>/cancel/", views.followup_round_cancel, name="followup_round_cancel"),
+    path("<uuid:pk>/repeat/set/", views.finding_repeat_set, name="finding_repeat_set"),
+    path("<uuid:pk>/repeat/clear/", views.finding_repeat_clear, name="finding_repeat_clear"),
 ]

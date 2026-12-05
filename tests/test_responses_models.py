@@ -7,6 +7,8 @@ from apps.accounts.management.commands.seed_roles import Command as SeedRoles
 from apps.engagements.models import Engagement
 from apps.engagements.models import EngagementMember
 from apps.findings.models import Finding
+from apps.findings.models import FollowupRound
+from apps.findings.models import FollowupRoundStatus
 from apps.findings.models import Impact
 from apps.findings.models import Likelihood
 from apps.findings.models import Recommendation
@@ -277,6 +279,16 @@ class FindingStateTransitionTests(ResponseLifecycleSetup):
         finding.status = Status.IN_TREATMENT
         finding.save()
         self.assertIsNone(finding.closed_at)
+        with self.assertRaises(ValidationError):
+            finding.status = Status.CLOSED
+            finding.save()
+        finding.status = Status.IN_TREATMENT
+        recommendation = finding.recommendations.filter(is_deleted=False).first()
+        FollowupRound.objects.create(
+            recommendation=recommendation,
+            status=FollowupRoundStatus.IN_PROGRESS,
+            created_by=self.auditor,
+        )
         finding.status = Status.CLOSED
         finding.save()
         self.assertIsNotNone(finding.closed_at)

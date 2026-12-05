@@ -2,6 +2,7 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from apps.findings.models import Finding
+from apps.findings.models import FollowupRound
 from apps.findings.models import Recommendation
 
 
@@ -117,3 +118,27 @@ class ToleranceBreachForm(forms.Form):
         max_length=300,
         widget=forms.Textarea(attrs={"rows": 2}),
     )
+
+
+class FollowupRoundForm(forms.ModelForm):
+    class Meta:
+        model = FollowupRound
+        fields = ["status", "progress_notes", "target_date"]
+        labels = {
+            "status": _("حالة جولة المتابعة"),
+            "progress_notes": _("ملاحظات التقدم"),
+            "target_date": _("التاريخ المستهدف للإغلاق (اختياري)"),
+        }
+
+
+class FindingRepeatForm(forms.Form):
+    previous_finding = forms.ModelChoiceField(
+        label=_("الملاحظة السابقة التي يتكرر عنها"),
+        queryset=Finding.objects.none(),
+        required=True,
+    )
+
+    def __init__(self, *args, previous_finding_queryset=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if previous_finding_queryset is not None:
+            self.fields["previous_finding"].queryset = previous_finding_queryset

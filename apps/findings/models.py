@@ -1,4 +1,5 @@
 import uuid
+from datetime import timedelta
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -209,6 +210,15 @@ class Finding(models.Model):
     response_deadline_reason = models.CharField(max_length=300, blank=True)
     closed_at = models.DateTimeField(null=True, blank=True)
     standard_closure_days = models.PositiveSmallIntegerField(null=True, blank=True, editable=False)
+    is_repeat = models.BooleanField(default=False)
+    previous_finding = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="repeat_findings",
+    )
+    closure_due_date = models.DateField(null=True, blank=True, editable=False)
     prepared_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
@@ -300,6 +310,28 @@ class Finding(models.Model):
             errors["materiality_override_reason"] = _(
                 "وسم الجوهرية على درجة أدنى من «عالي» يتطلب سبباً مسجلاً والمعتمِد."
             )
+        if self.is_repeat != bool(self.previous_finding_id):
+            errors["is_repeat"] = _(
+                "علامة التكرار والمرجع السابق يجب أن يتفقا: لا علامة بلا مرجع ولا مرجع بلا علامة."
+            )
+        if self.previous_finding_id and self.previous_finding_id == self.id:
+            errors["previous_finding"] = _(
+                "لا يُشار إلى الملاحظة نفسها كملاحظة سابقة."
+            )
+        if self.previous_finding_id:
+            previous = Finding.objects.filter(pk=self.previous_finding_id).first()
+            if previous is None or previous.is_deleted:
+                errors["previous_finding"] = _(
+                    "الملاحظة السابقة غير موجودة أو ملغاة منطقياً."
+                )
+            elif previous.status == Status.DRAFT:
+                errors["previous_finding"] = _(
+                    "لا يُشار إلى ملاحظة مسودة كملاحظة سابقة."
+                )
+            elif previous.is_repeat:
+                errors["previous_finding"] = _(
+                    "لا يُشار إلى ملاحظة متكررة أصلًا كملاحظة سابقة (لا سلاسل تكرار)."
+                )
         if errors:
             raise ValidationError(errors)
 
@@ -309,6 +341,21 @@ class Finding(models.Model):
         self.standard_closure_days = STANDARD_CLOSURE_DAYS[self.severity]
         if self.severity in MATERIAL_SEVERITIES:
             self.is_material = True
+        self._refresh_closure_due_date()
+
+    def _refresh_closure_due_date(self):
+        if self.approved_at is not None and self.standard_closure_days is not None:
+            self.closure_due_date = self.approved_at.date() + timedelta(
+                days=self.standard_closure_days
+            )
+        else:
+            self.closure_due_date = None
+
+    @property
+    def is_overdue(self):
+        if self.status == Status.CLOSED or self.closure_due_date is None:
+            return False
+        return self.closure_due_date < timezone.localdate()
 
     def _next_finding_number(self):
         sequences = []
@@ -363,8 +410,30 @@ class Finding(models.Model):
                 self.source == Source.REGULATORY_REPORT or self.tolerance_breach
             ) and self.regulatory_hold_lifted_at is None:
                 self.regulatory_hold = True
+            self._refresh_closure_due_date()
+            if (
+                old_status == Status.IN_TREATMENT
+                and self.status == Status.CLOSED
+                and any(
+                    not recommendation.followup_rounds.filter(is_deleted=False).exists()
+                    for recommendation in self.recommendations.filter(is_deleted=False)
+                )
+            ):
+                raise ValidationError(
+                    _(
+                        "لا إغلاق لملاحظة قيد المعالجة قبل جولة متابعة موثقة لكل توصية غير ملغاة (D17)."
+                    )
+                )
+            if self.status == Status.CLOSED and (
+                old.is_repeat != self.is_repeat
+                or old.previous_finding_id != self.previous_finding_id
+            ):
+                raise ValidationError(
+                    _("لا تعديل على علامة التكرار في ملاحظة مغلقة.")
+                )
             if self.status == Status.APPROVED and self.approved_at is None:
                 self.approved_at = timezone.now()
+                self._refresh_closure_due_date()
             if self.status == Status.CLOSED and self.closed_at is None:
                 self.closed_at = timezone.now()
         self.clean()
@@ -454,3 +523,115 @@ class Recommendation(models.Model):
         self.deleted_by = user
         self.deleted_at = timezone.now()
         self.save(update_fields=["is_deleted", "deleted_by", "deleted_at", "updated_at"])
+
+
+class FollowupRoundStatus(models.TextChoices):
+    IN_PROGRESS = "in_progress", _("قيد التنفيذ")
+    PARTIALLY_DONE = "partially_done", _("منجز جزئياً")
+    COMPLETED = "completed", _("منجز")
+    NOT_DONE = "not_done", _("غير منجز")
+
+
+ROUND_ALLOWED_FINDING_STATUSES = frozenset(
+    {
+        Status.SENT_TO_AUDITEE,
+        Status.AWAITING_RESPONSE,
+        Status.RESPONDED,
+        Status.IN_TREATMENT,
+    }
+)
+
+
+class FollowupRound(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    recommendation = models.ForeignKey(
+        "findings.Recommendation",
+        on_delete=models.PROTECT,
+        related_name="followup_rounds",
+    )
+    round_number = models.PositiveSmallIntegerField(editable=False)
+    status = models.CharField(max_length=32, choices=FollowupRoundStatus.choices)
+    progress_notes = models.TextField(blank=True)
+    target_date = models.DateField(null=True, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="followup_rounds_created",
+    )
+    is_deleted = models.BooleanField(default=False)
+    deleted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="followup_rounds_deleted",
+    )
+    deleted_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["recommendation", "round_number"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["recommendation", "round_number"],
+                condition=models.Q(is_deleted=False),
+                name="uniq_followup_round_number_active",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.recommendation.finding.finding_number} — جولة {self.round_number}"
+
+    def clean(self):
+        errors = {}
+        if self.status in (
+            FollowupRoundStatus.COMPLETED,
+            FollowupRoundStatus.NOT_DONE,
+        ) and not self.progress_notes.strip():
+            errors["progress_notes"] = _(
+                "ملاحظات التقدم إلزامية عند الإنجاز أو عدم الإنجاز."
+            )
+        if self.recommendation_id:
+            finding = self.recommendation.finding
+            if finding.status not in ROUND_ALLOWED_FINDING_STATUSES:
+                errors["recommendation"] = _(
+                    "لا جولات متابعة إلا على ملاحظة أرسلت لعميل التدقيق ولم تُغلق."
+                )
+            if finding.is_deleted:
+                errors["recommendation"] = _("لا جولات متابعة على ملاحظة ملغاة منطقياً.")
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError(
+                _("جولات المتابعة غير قابلة للتعديل؛ ألغِ الجولة وسجل جولة جديدة.")
+            )
+        self.round_number = (
+            FollowupRound.objects.filter(
+                recommendation=self.recommendation, is_deleted=False
+            ).count()
+            + 1
+        )
+        self.clean()
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError(
+            _("لا حذف نهائي لجولات المتابعة؛ الإلغاء منطقي فقط (PRD 4.3).")
+        )
+
+    def cancel(self, user):
+        if (
+            self.is_deleted
+            or type(self)
+            .objects.filter(pk=self.pk, is_deleted=True)
+            .exists()
+        ):
+            raise ValidationError(_("جولة المتابعة ملغاة منطقياً مسبقاً."))
+        type(self).objects.filter(pk=self.pk).update(
+            is_deleted=True,
+            deleted_by=user,
+            deleted_at=timezone.now(),
+        )
