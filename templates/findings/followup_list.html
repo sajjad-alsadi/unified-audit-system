@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "متابعة الملاحظات" %}{% endblock %}
+{% block content %}
+<h1>{% translate "متابعة الملاحظات" %}</h1>
+<p>
+  <a class="btn" href="{% url 'findings:followup_list' %}?tab=under_followup{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}">{% translate "قيد المتابعة" %} ({{ counters.under_followup }})</a>
+  <a class="btn" href="{% url 'findings:followup_list' %}?tab=overdue{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}">{% translate "متأخرة عن موعد الإغلاق" %} ({{ counters.overdue }})</a>
+  <a class="btn" href="{% url 'findings:followup_list' %}?tab=closed{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}">{% translate "مغلقة" %} ({{ counters.closed }})</a>
+  <a class="btn" href="{% url 'findings:followup_list' %}?tab=repeat{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}">{% translate "ملاحظات متكررة" %} ({{ counters.repeat }})</a>
+</p>
+{% if entities %}
+<p>
+  <span>{% translate "الجهة:" %}</span>
+  <a class="btn" href="{% url 'findings:followup_list' %}?tab={{ tab }}">{% translate "الكل" %}</a>
+  {% for entity in entities %}
+  <a class="btn" href="{% url 'findings:followup_list' %}?tab={{ tab }}&amp;entity={{ entity.pk }}">{{ entity.name_ar }}</a>
+  {% endfor %}
+</p>
+{% endif %}
+{% if rows %}
+<table class="table">
+  <thead>
+    <tr>
+      <th>{% translate "رقم الملاحظة" %}</th>
+      <th>{% translate "المهمة" %}</th>
+      <th>{% translate "الجهة" %}</th>
+      <th>{% translate "درجة الخطورة" %}</th>
+      <th>{% translate "التكرار" %}</th>
+      <th>{% translate "تاريخ استحقاق الإغلاق" %}</th>
+      <th>{% translate "متأخرة" %}</th>
+      <th>{% translate "الحالة" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for finding in rows %}
+    <tr>
+      <td><a href="{% url 'findings:finding_detail' finding.pk %}">{{ finding.finding_number }}</a></td>
+      <td>{{ finding.engagement.title_ar }}</td>
+      <td>{{ finding.engagement.linked_entity.name_ar }}</td>
+      <td>{% risk_badge finding.severity %}</td>
+      <td>
+        {% if finding.is_repeat %}{% translate "نعم — عن" %} <a href="{% url 'findings:finding_detail' finding.previous_finding.pk %}">{{ finding.previous_finding.finding_number }}</a>{% else %}{% translate "لا" %}{% endif %}
+      </td>
+      <td>{{ finding.closure_due_date|date:"Y-m-d"|default:"—" }}</td>
+      <td>{% if finding.is_overdue %}{% translate "نعم" %}{% else %}{% translate "لا" %}{% endif %}</td>
+      <td>{% status_badge finding.status finding.get_status_display %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>{% translate "لا ملاحظات ضمن هذا التصنيف." %}</p>
+{% endif %}
+{% endblock %}

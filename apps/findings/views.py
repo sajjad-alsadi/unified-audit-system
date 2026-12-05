@@ -18,13 +18,17 @@ from apps.engagements.models import Engagement
 from apps.findings.forms import DeadlineExtendForm
 from apps.findings.forms import FindingForm
 from apps.findings.forms import FindingMaterialityForm
+from apps.findings.forms import FindingRepeatForm
 from apps.findings.forms import FindingSendForm
 from apps.findings.forms import FindingReturnForm
+from apps.findings.forms import FollowupRoundForm
 from apps.findings.forms import RecommendationForm
 from apps.findings.forms import ToleranceBreachForm
 from apps.findings.models import MATERIAL_SEVERITIES
 from apps.findings.models import NON_TERMINAL_ENGAGEMENT_STATUSES
+from apps.findings.models import ROUND_ALLOWED_FINDING_STATUSES
 from apps.findings.models import Finding
+from apps.findings.models import FollowupRound
 from apps.findings.models import Recommendation
 from apps.findings.models import Status
 from apps.responses.forms import ResponseReviewForm
@@ -206,8 +210,52 @@ def finding_detail(request, pk):
         ),
         "send_form": FindingSendForm(),
         "extend_form": DeadlineExtendForm(),
+        "recommendation_rounds": _recommendation_rounds(finding),
+        "round_form": FollowupRoundForm(),
+        "repeat_form": _repeat_form(request, finding),
+        "can_add_rounds": (
+            not finding.is_deleted
+            and finding.status in ROUND_ALLOWED_FINDING_STATUSES
+        ),
+        "can_update_followup": (
+            request.user.has_permission("followup.update")
+            and _can_write(request.user, finding.engagement)
+        ),
     }
     return render(request, "findings/finding_detail.html", context)
+
+
+def _recommendation_rounds(finding):
+    rounds = FollowupRound.objects.filter(
+        recommendation__finding=finding,
+        is_deleted=False,
+    ).order_by("recommendation_id", "round_number")
+    rounds_by_recommendation = {}
+    for followup_round in rounds:
+        rounds_by_recommendation.setdefault(followup_round.recommendation_id, []).append(
+            followup_round
+        )
+    return [
+        (recommendation, rounds_by_recommendation.get(recommendation.pk, []))
+        for recommendation in finding.recommendations.filter(is_deleted=False)
+    ]
+
+
+def _repeat_candidates(request, finding):
+    return (
+        Finding.objects.filter(
+            engagement__linked_entity_id=finding.engagement.linked_entity_id,
+            is_deleted=False,
+            is_repeat=False,
+        )
+        .exclude(status=Status.DRAFT)
+        .exclude(pk=finding.pk)
+    )
+
+
+def _repeat_form(request, finding):
+    form = FindingRepeatForm(previous_finding_queryset=_repeat_candidates(request, finding))
+    return form
 
 
 @require_permission("finding.write")
@@ -575,4 +623,202 @@ def finding_extend_deadline(request, pk):
         reason=finding.response_deadline_reason,
     )
     messages.success(request, _("مُدِّدت مهلة الرد بقرار مسؤول الشعبة المسجَّل (§2.8)."))
+    return _detail_url(finding)
+
+
+@require_permission("reports.view_all")
+def followup_list(request):
+    findings = list(
+        visible_findings(request.user).select_related(
+            "engagement", "engagement__linked_entity", "previous_finding"
+        )
+    )
+    entity_param = request.GET.get("entity") or ""
+    if entity_param:
+        findings = [
+            finding
+            for finding in findings
+            if str(finding.engagement.linked_entity_id) == entity_param
+        ]
+    under_followup = [
+        finding for finding in findings if finding.status in ROUND_ALLOWED_FINDING_STATUSES
+    ]
+    overdue = [finding for finding in under_followup if finding.is_overdue]
+    closed = [finding for finding in findings if finding.status == Status.CLOSED]
+    repeat = [finding for finding in findings if finding.is_repeat]
+    tabs = {
+        "under_followup": under_followup,
+        "overdue": overdue,
+        "closed": closed,
+        "repeat": repeat,
+    }
+    tab = request.GET.get("tab", "under_followup")
+    if tab not in tabs:
+        tab = "under_followup"
+    rows = sorted(
+        tabs[tab],
+        key=lambda finding: (
+            finding.closure_due_date is None,
+            finding.closure_due_date,
+            finding.finding_number,
+        ),
+    )
+    entities = {}
+    for finding in findings:
+        entities[str(finding.engagement.linked_entity_id)] = finding.engagement.linked_entity
+    return render(
+        request,
+        "findings/followup_list.html",
+        {
+            "rows": rows,
+            "tab": tab,
+            "counters": {
+                "under_followup": len(under_followup),
+                "overdue": len(overdue),
+                "closed": len(closed),
+                "repeat": len(repeat),
+            },
+            "entities": sorted(entities.values(), key=lambda entity: str(entity)),
+            "selected_entity": entity_param,
+        },
+    )
+
+
+def _reject_no_followup_write(request, finding):
+    if not _can_write(request.user, finding.engagement):
+        messages.error(
+            request,
+            _("متابعة الملاحظات من صلاحيات فريق المهمة المُسند ضِمن نطاقه حصراً (§9.3)."),
+        )
+        return True
+    return False
+
+
+@require_POST
+@require_permission("followup.update")
+def followup_round_create(request, recommendation_pk):
+    recommendation = get_object_or_404(
+        Recommendation.objects.select_related("finding", "finding__engagement"),
+        pk=recommendation_pk,
+        is_deleted=False,
+    )
+    finding = recommendation.finding
+    get_object_or_404(visible_findings(request.user), pk=finding.pk)
+    if _reject_no_followup_write(request, finding):
+        return _detail_url(finding)
+    if finding.is_deleted or finding.status not in ROUND_ALLOWED_FINDING_STATUSES:
+        messages.error(
+            request,
+            _("لا جولات متابعة إلا على ملاحظة أُرسلت لعميل التدقيق ولم تُغلق."),
+        )
+        return _detail_url(finding)
+    form = FollowupRoundForm(request.POST)
+    if form.is_valid():
+        followup_round = form.save(commit=False)
+        followup_round.recommendation = recommendation
+        followup_round.created_by = request.user
+        try:
+            followup_round.save()
+        except ValidationError as error:
+            messages.error(request, "; ".join(str(message) for message in error.messages))
+        else:
+            _record(
+                request,
+                "followup_round_created",
+                finding,
+                recommendation_id=str(recommendation.id),
+                round_number=followup_round.round_number,
+                round_status=followup_round.status,
+            )
+            messages.success(request, _("سُجّلت جولة المتابعة."))
+    else:
+        messages.error(request, "; ".join("; ".join(errors) for errors in form.errors.values()))
+    return _detail_url(finding)
+
+
+@require_POST
+@require_permission("followup.update")
+def followup_round_cancel(request, pk):
+    followup_round = get_object_or_404(
+        FollowupRound.objects.select_related("recommendation__finding__engagement"),
+        pk=pk,
+        is_deleted=False,
+    )
+    finding = followup_round.recommendation.finding
+    get_object_or_404(visible_findings(request.user), pk=finding.pk)
+    if _reject_no_followup_write(request, finding):
+        return _detail_url(finding)
+    try:
+        followup_round.cancel(request.user)
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return _detail_url(finding)
+    _record(
+        request,
+        "followup_round_cancelled",
+        finding,
+        recommendation_id=str(followup_round.recommendation_id),
+        round_number=followup_round.round_number,
+    )
+    messages.success(request, _("أُلغيت جولة المتابعة إلغاءً منطقياً."))
+    return _detail_url(finding)
+
+
+@require_POST
+@require_permission("followup.update")
+def finding_repeat_set(request, pk):
+    finding = _get_visible_finding(request, pk)
+    if _reject_no_followup_write(request, finding):
+        return _detail_url(finding)
+    if finding.is_deleted or finding.status == Status.CLOSED:
+        messages.error(request, _("لا تعديل على علامة التكرار في ملاحظة مغلقة."))
+        return _detail_url(finding)
+    if finding.is_repeat:
+        messages.error(request, _("الملاحظة مَعلَّمة كمكررة مسبقاً."))
+        return _detail_url(finding)
+    form = FindingRepeatForm(
+        request.POST,
+        previous_finding_queryset=_repeat_candidates(request, finding),
+    )
+    if form.is_valid():
+        finding.previous_finding = form.cleaned_data["previous_finding"]
+        finding.is_repeat = True
+        try:
+            finding.save()
+        except ValidationError as error:
+            messages.error(request, "; ".join(str(message) for message in error.messages))
+        else:
+            _record(
+                request,
+                "finding_repeat_marked",
+                finding,
+                previous_finding=finding.previous_finding.finding_number,
+            )
+            messages.success(request, _("عُلّمت الملاحظة كمكررة عن ملاحظة سابقة."))
+    else:
+        messages.error(request, "; ".join("; ".join(errors) for errors in form.errors.values()))
+    return _detail_url(finding)
+
+
+@require_POST
+@require_permission("followup.update")
+def finding_repeat_clear(request, pk):
+    finding = _get_visible_finding(request, pk)
+    if _reject_no_followup_write(request, finding):
+        return _detail_url(finding)
+    if finding.status == Status.CLOSED:
+        messages.error(request, _("لا تعديل على علامة التكرار في ملاحظة مغلقة."))
+        return _detail_url(finding)
+    if not finding.is_repeat:
+        messages.error(request, _("الملاحظة ليست مَعلَّمة كمكررة."))
+        return _detail_url(finding)
+    finding.is_repeat = False
+    finding.previous_finding = None
+    try:
+        finding.save()
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+    else:
+        _record(request, "finding_repeat_unmarked", finding)
+        messages.success(request, _("رُفعت علامة التكرار عن الملاحظة."))
     return _detail_url(finding)

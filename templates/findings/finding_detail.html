@@ -130,6 +130,58 @@
 <p>{% translate "لا توجد توصيات بعد." %}</p>
 {% endif %}
 
+<h2>{% translate "المتابعة" %}</h2>
+<div>
+  {% if finding.is_repeat %}
+  <p>{% translate "ملاحظة متكررة عن:" %} <a href="{% url 'findings:finding_detail' finding.previous_finding.pk %}">{{ finding.previous_finding.finding_number }}</a> — {{ finding.previous_finding.title_ar }}</p>
+  {% if can_update_followup and finding.status != "closed" %}
+  <form method="post" action="{% url 'findings:finding_repeat_clear' finding.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "رفع علامة التكرار" %}</button></form>
+  {% endif %}
+  {% elif can_update_followup and finding.status != "closed" %}
+  <form method="post" action="{% url 'findings:finding_repeat_set' finding.pk %}">
+    {% csrf_token %}
+    {{ repeat_form.as_p }}
+    <button type="submit" class="btn">{% translate "تعليم كملاحظة متكررة (D17)" %}</button>
+  </form>
+  {% endif %}
+</div>
+{% for recommendation, rounds in recommendation_rounds %}
+<div>
+  <h3>{{ recommendation.title_ar }}</h3>
+  {% if rounds %}
+  <table class="table">
+    <thead>
+      <tr><th>{% translate "الجولة" %}</th><th>{% translate "الموقف" %}</th><th>{% translate "ملاحظات التقدم" %}</th><th>{% translate "التاريخ المستهدف" %}</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for round_item in rounds %}
+      <tr>
+        <td>{{ round_item.round_number }}</td>
+        <td>{{ round_item.get_status_display }}</td>
+        <td>{{ round_item.progress_notes }}</td>
+        <td>{{ round_item.target_date|date:"Y-m-d"|default:"—" }}</td>
+        <td>
+          {% if can_update_followup and can_add_rounds %}
+          <form method="post" action="{% url 'findings:followup_round_cancel' round_item.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "إلغاء الجولة" %}</button></form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>{% translate "لا جولات متابعة بعد." %}</p>
+  {% endif %}
+  {% if can_update_followup and can_add_rounds %}
+  <form method="post" action="{% url 'findings:followup_round_create' recommendation.pk %}">
+    {% csrf_token %}
+    {{ round_form.as_p }}
+    <button type="submit" class="btn">{% translate "تسجيل جولة متابعة" %}</button>
+  </form>
+  {% endif %}
+</div>
+{% endfor %}
+
 {% if can_override_finding %}
 <h2>{% translate "قرارات مدير القسم" %}</h2>
 {% if finding.severity != "critical" and finding.severity != "high" %}
