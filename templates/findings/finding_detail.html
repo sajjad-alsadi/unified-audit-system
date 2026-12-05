@@ -65,6 +65,38 @@
 </form>
 {% endif %}
 
+<h2>{% translate "ردود إدارة الكيان" %}</h2>
+{% if can_respond %}
+<a class="btn" href="{% url 'responses:response_create' finding.pk %}">{% translate "تقديم رد الإدارة" %}</a>
+{% endif %}
+{% if responses_list %}
+<table class="table">
+  <thead>
+    <tr><th>{% translate "النسخة" %}</th><th>{% translate "الموقف" %}</th><th>{% translate "تاريخ التقديم" %}</th><th>{% translate "قرار المراجعة" %}</th><th>{% translate "تعليق المدقق" %}</th></tr>
+  </thead>
+  <tbody>
+    {% for response in responses_list %}
+    <tr>
+      <td>v{{ response.version }}</td>
+      <td>{{ response.get_stance_display }}</td>
+      <td>{{ response.submitted_at }}</td>
+      <td>{% if response.review_decision %}{{ response.get_review_decision_display }}{% else %}—{% endif %}</td>
+      <td>{{ response.auditor_comment }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>{% translate "لا توجد ردود بعد." %}</p>
+{% endif %}
+{% if can_review_response and finding.status == "responded" and pending_response %}
+<form method="post" action="{% url 'responses:response_review' pending_response.pk %}">
+  {% csrf_token %}
+  {{ review_form.as_p }}
+  <button type="submit" class="btn">{% translate "تسجيل قرار مراجعة الرد" %}</button>
+</form>
+{% endif %}
+
 <h2>{% translate "التوصيات" %}</h2>
 {% if can_write_finding and user.id == finding.prepared_by_id and finding.status == "draft" %}
 <form method="post" action="{% url 'findings:recommendation_create' finding.pk %}">
