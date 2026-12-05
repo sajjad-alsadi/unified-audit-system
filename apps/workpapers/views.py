@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.db.models import Count
 from django.db.models import Q
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
@@ -28,11 +29,20 @@ def _engagement(workpaper):
     return workpaper.procedure.work_program.engagement
 
 
+def engagement_workpapers(user, engagement):
+    return (
+        visible_workpapers(user)
+        .filter(procedure__work_program__engagement=engagement)
+        .select_related("procedure", "prepared_by")
+        .annotate(evidence_count=Count("evidence_files", filter=Q(evidence_files__is_deleted=False)))
+    )
+
+
 def _detail_url(workpaper):
     return redirect("workpapers:workpaper_detail", workpaper.pk)
 
 
-def _visible_workpapers(user):
+def visible_workpapers(user):
     role = user.role.code if user.role else ""
     filters = Q(is_deleted=False) & Q(procedure__is_deleted=False) & Q(
         procedure__work_program__engagement__is_deleted=False
@@ -54,7 +64,7 @@ def _visible_workpapers(user):
 
 def _get_visible_workpaper(request, pk):
     return get_object_or_404(
-        _visible_workpapers(request.user).select_related(
+        visible_workpapers(request.user).select_related(
             "procedure__work_program__engagement", "prepared_by", "reviewed_by"
         ),
         pk=pk,

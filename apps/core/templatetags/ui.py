@@ -24,6 +24,9 @@ STATUS_VARIANTS = {
     "approved": "primary",
     "rejected": "destructive",
     "executed": "secondary",
+    "submitted_for_review": "outline",
+    "reviewed": "primary",
+    "returned_for_revision": "destructive",
 }
 
 

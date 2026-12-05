@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block title %}{{ workpaper.title_ar }}{% endblock %}
 {% block content %}
 <h1>{{ workpaper.title_ar }}</h1>
 <p>{{ engagement.engagement_number }} — {{ engagement.title_ar }} — {% translate "الإجراء" %} {{ workpaper.procedure.sequence }}</p>
-<table>
+<table class="table">
   <tbody>
-    <tr><th>{% translate "الحالة" %}</th><td>{{ workpaper.get_status_display }}</td></tr>
+    <tr><th>{% translate "الحالة" %}</th><td>{% status_badge workpaper.status workpaper.get_status_display %}</td></tr>
     <tr><th>{% translate "التصنيف" %}</th><td>{{ workpaper.classification }}</td></tr>
     <tr><th>{% translate "نطاق التداول" %}</th><td>{{ workpaper.circulation_scope }}</td></tr>
     <tr><th>{% translate "المُعِد" %}</th><td>{{ workpaper.prepared_by.full_name }}</td></tr>
@@ -58,7 +58,7 @@
 </form>
 {% endif %}
 {% if evidence_files %}
-<table>
+<table class="table">
   <thead>
     <tr><th>{% translate "الاسم الأصلي" %}</th><th>{% translate "الحجم" %}</th><th>{% translate "البصمة (SHA-256)" %}</th><th>{% translate "الرافع" %}</th><th>{% translate "التاريخ" %}</th><th></th></tr>
   </thead>
@@ -66,7 +66,7 @@
     {% for evidence in evidence_files %}
     <tr>
       <td>{{ evidence.original_filename }}</td>
-      <td>{{ evidence.size_bytes }}</td>
+      <td>{{ evidence.size_bytes|filesizeformat }}</td>
       <td><code>{{ evidence.sha256|slice:":12" }}</code></td>
       <td>{{ evidence.uploaded_by.full_name }}</td>
       <td>{{ evidence.uploaded_at }}</td>
