@@ -203,4 +203,35 @@
 <p>{% translate "لا إجراءات في برنامج العمل بعد." %}</p>
 {% endif %}
 {% endif %}
+
+{% if can_view_findings %}
+<h2 id="findings">{% translate "الملاحظات" %}</h2>
+<p>
+{% for entry in finding_status_counts %}<span class="badge" data-variant="{{ entry.variant }}">{{ entry.label }}: {{ entry.count }}</span> {% endfor %}
+{% for entry in finding_severity_counts %}{% risk_badge entry.level %}: {{ entry.count }} {% endfor %}
+</p>
+{% if findings_rows %}
+<table class="table">
+<tr><th>#</th><th>{% translate "العنوان" %}</th><th>{% translate "النوع" %}</th><th>{% translate "درجة الخطورة" %}</th><th>{% translate "جوهري" %}</th><th>{% translate "الحجز الرقابي" %}</th><th>{% translate "الحالة" %}</th><th>{% translate "عدد التوصيات" %}</th><th>{% translate "الكاتب" %}</th></tr>
+{% for finding in findings_rows %}
+<tr>
+  <td><a class="linklike" href="{% url 'findings:finding_detail' finding.pk %}">{{ finding.finding_number }}</a></td>
+  <td>{{ finding.title_ar }}</td>
+  <td>{{ finding.get_finding_type_display }}</td>
+  <td>{% risk_badge finding.severity %}</td>
+  <td>{% if finding.is_material %}{% translate "نعم" %}{% else %}—{% endif %}</td>
+  <td>{% if finding.regulatory_hold %}{% translate "محجوز رقابياً" %}{% else %}—{% endif %}</td>
+  <td>{% status_badge finding.status finding.get_status_display %}</td>
+  <td>{{ finding.recommendation_count }}</td>
+  <td>{{ finding.prepared_by.full_name }}</td>
+</tr>
+{% endfor %}
+</table>
+{% else %}
+<p>{% translate "لا ملاحظات بعد." %}</p>
+{% endif %}
+{% if can_create_finding %}
+<a class="btn" href="{% url 'findings:finding_create' engagement.pk %}">{% translate "ملاحظة جديدة" %}</a>
+{% endif %}
+{% endif %}
 {% endblock %}

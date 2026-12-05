@@ -493,3 +493,49 @@ class RecommendationAndDecisionViewTests(FindingViewTests):
         _login(self.client, "chief")
         self.client.post(reverse("findings:finding_hold_lift", args=[finding.pk]))
         self.assertFalse(AuditEvent.objects.filter(event_code="finding_regulatory_hold_lifted").exists())
+
+
+class EngagementFindingsTabTests(FindingViewTests):
+    def _detail(self):
+        return self.client.get(reverse("engagements:engagement_detail", args=[self.engagement.pk]))
+
+    def test_tab_lists_findings_with_counts_and_writer(self):
+        self._create_finding()
+        self._create_finding(username="auditor2", title_ar="ضعف في الترخيص")
+        Recommendation.objects.create(finding=Finding.objects.get(title_ar="ضعف في الترخيص"), title_ar="ت", text_ar="ن")
+        _login(self.client, "chief")
+        response = self._detail()
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "الملاحظات")
+        self.assertContains(response, "مسودة: 2")
+        self.assertContains(response, "ضعف في الترخيص")
+        self.assertContains(response, "auditor1")
+        self.assertContains(response, "auditor2")
+
+    def test_new_finding_button_for_member_and_head(self):
+        self._create_finding()
+        _login(self.client, "auditor1")
+        self.assertContains(self._detail(), "ملاحظة جديدة")
+        _login(self.client, "chief")
+        self.assertContains(self._detail(), "ملاحظة جديدة")
+
+    def test_no_button_outside_write_scope(self):
+        self._create_finding()
+        _login(self.client, "auditor3")
+        response = self._detail()
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "مسودة: 1")
+        self.assertNotContains(response, "ملاحظة جديدة")
+        _login(self.client, "watcher")
+        response = self._detail()
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "مسودة: 1")
+        self.assertNotContains(response, "ملاحظة جديدة")
+
+    def test_empty_state_without_findings(self):
+        _login(self.client, "chief")
+        self.assertContains(self._detail(), "لا ملاحظات بعد.")
+
+    def test_no_access_for_sysadmin(self):
+        _login(self.client, "sysadmin1")
+        self.assertEqual(self._detail().status_code, 403)

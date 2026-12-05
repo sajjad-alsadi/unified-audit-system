@@ -3,6 +3,8 @@ from collections import Counter
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import Count
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
 from django.shortcuts import render
@@ -30,6 +32,10 @@ from apps.engagements.models import ProgramStatus
 from apps.engagements.models import WorkProgram
 from apps.engagements.models import WorkProgramProcedure
 from apps.engagements.models import next_sequence
+from apps.findings.models import Severity as FindingSeverity
+from apps.findings.models import Status as FindingStatus
+from apps.findings.views import _can_write
+from apps.findings.views import visible_findings
 from apps.tasks.forms import TaskBlockedForm
 from apps.tasks.forms import TaskCancelForm
 from apps.tasks.forms import TaskDoneForm
@@ -105,6 +111,43 @@ def engagement_detail(request, pk):
                 workpaper_rows.extend({"procedure": procedure, "paper": paper} for paper in papers)
             else:
                 workpaper_rows.append({"procedure": procedure, "paper": None})
+    can_view_findings = user_role in {"head", "supervisor", "auditor", "viewer"}
+    findings_rows = []
+    finding_status_counts = []
+    finding_severity_counts = []
+    if can_view_findings:
+        findings = (
+            visible_findings(user)
+            .filter(engagement=engagement)
+            .select_related("prepared_by")
+            .annotate(
+                recommendation_count=Count(
+                    "recommendations", filter=Q(recommendations__is_deleted=False)
+                )
+            )
+            .order_by("finding_number")
+        )
+        findings_rows = list(findings)
+        status_counter = Counter(finding.status for finding in findings_rows)
+        severity_counter = Counter(finding.severity for finding in findings_rows)
+        finding_status_counts = [
+            {
+                "label": label,
+                "variant": STATUS_VARIANTS.get(status, "secondary"),
+                "count": status_counter.get(status, 0),
+            }
+            for status, label in FindingStatus.choices
+        ]
+        finding_severity_counts = [
+            {"level": severity, "count": severity_counter.get(severity, 0)}
+            for severity, label in FindingSeverity.choices
+            if severity_counter.get(severity, 0)
+        ]
+    can_create_finding = (
+        user.has_permission("finding.write")
+        and _can_write(user, engagement)
+        and engagement.status in NON_TERMINAL_ENGAGEMENT_STATUSES
+    )
     context = {
         "engagement": engagement,
         "members": engagement.members.select_related("user", "user__role"),
@@ -124,6 +167,11 @@ def engagement_detail(request, pk):
         "can_create_workpaper": can_create_workpaper,
         "workpaper_counts": workpaper_counts,
         "workpaper_rows": workpaper_rows,
+        "can_view_findings": can_view_findings,
+        "findings_rows": findings_rows,
+        "finding_status_counts": finding_status_counts,
+        "finding_severity_counts": finding_severity_counts,
+        "can_create_finding": can_create_finding,
         "wp_review_form": WorkpaperReviewForm(),
         "wp_return_form": WorkpaperReturnForm(),
         "can_sign": is_member and not signed and engagement.status in {EngagementStatus.PLANNED, EngagementStatus.IN_PROGRESS},
