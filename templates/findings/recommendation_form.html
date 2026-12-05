@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "تعديل التوصية" %}{% endblock %}
+{% block content %}
+<h1>{% translate "تعديل التوصية" %}</h1>
+<p>{{ finding.finding_number }} — {{ finding.title_ar }}</p>
+{% if form.errors %}
+<div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
+{% endif %}
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit" class="btn">{% translate "حفظ التعديلات" %}</button>
+  <a class="btn" href="{% url 'findings:finding_detail' finding.pk %}">{% translate "إلغاء" %}</a>
+</form>
+{% endblock %}

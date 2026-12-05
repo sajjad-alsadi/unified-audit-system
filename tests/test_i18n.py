@@ -195,3 +195,111 @@ class I18nTests(BaseUserTestCase):
         self.assertContains(response, "Workpapers")
         self.assertContains(response, "New workpaper")
         self.assertNotContains(response, "أوراق العمل")
+
+    def test_findings_module_translates_in_english(self):
+        from django.utils.translation import gettext
+
+        from apps.findings.models import FindingType
+        from apps.findings.models import Impact
+        from apps.findings.models import Likelihood
+        from apps.findings.models import RiskCategory
+        from apps.findings.models import Severity
+        from apps.findings.models import Source
+        from apps.findings.models import Status
+
+        with translation.override("en"):
+            self.assertEqual(str(Status.DRAFT.label), "Draft")
+            self.assertEqual(str(Status.APPROVED.label), "Approved")
+            self.assertEqual(str(FindingType.DESIGN_DEFICIENCY.label), "Control design deficiency")
+            self.assertEqual(str(FindingType.OPERATING_DEFICIENCY.label), "Control operation deficiency")
+            self.assertEqual(str(Likelihood.LIKELY.label), "Likely")
+            self.assertEqual(str(Impact.SEVERE.label), "Severe")
+            self.assertEqual(str(Severity.CRITICAL.label), "Critical")
+            self.assertEqual(str(Severity.VERY_LOW.label), "Very low")
+            self.assertEqual(str(Source.INTERNAL_AUDIT.label), "Internal audit")
+            self.assertEqual(str(Source.REGULATORY_REPORT.label), "Regulatory body report")
+            self.assertEqual(str(RiskCategory.AML_CTF.label), "Anti-money laundering and counter-terrorist financing")
+            self.assertEqual(gettext("الملاحظات"), "Findings")
+            self.assertEqual(gettext("لا ملاحظات بعد."), "No findings yet.")
+            self.assertEqual(gettext("ملاحظة جديدة"), "New finding")
+            self.assertEqual(gettext("درجة الخطورة"), "Risk severity")
+            self.assertEqual(gettext("عدد التوصيات"), "Recommendations count")
+            self.assertEqual(gettext("تجاوز حد التحمّل"), "Tolerance breach")
+            self.assertEqual(gettext("الحجز الرقابي"), "Regulatory hold")
+            self.assertEqual(gettext("إنشاء الملاحظة"), "Create finding")
+        with translation.override("ar"):
+            self.assertEqual(str(Status.DRAFT.label), "مسودة")
+            self.assertEqual(gettext("الملاحظات"), "الملاحظات")
+
+    def test_engagement_findings_tab_renders_in_english(self):
+        from apps.accounts.management.commands.seed_roles import Command as SeedRoles
+        from apps.engagements.models import Engagement, EngagementMember, next_sequence
+        from apps.findings.models import Finding, Impact, Likelihood, Recommendation, RiskCategory, Source
+        from apps.planning.models import AnnualPlan, MandatoryReference, PlanItem
+        from apps.universe.models import AuditableEntity
+
+        SeedRoles().handle()
+        head = make_user("i18n_findings_head", "head")
+        auditor = make_user("i18n_findings_auditor", "auditor")
+        supervisor = make_user("i18n_findings_super", "supervisor")
+        entity = AuditableEntity.objects.create(name_ar="قسم تقنية المعلومات", entity_type="department")
+        reference = MandatoryReference.objects.get(code="iso_27001")
+        plan = AnnualPlan.objects.create(year=2026, title_ar="الخطة السنوية", created_by=head)
+        item = PlanItem.objects.create(
+            annual_plan=plan,
+            sequence=1,
+            activity_name="تدقيق حوكمة تقنية المعلومات",
+            quarter="q2",
+            linked_entity=entity,
+            audit_type="technical",
+            audit_method="desk",
+            mandatory_reference=reference,
+            planned_hours=120,
+            created_by=head,
+            updated_by=head,
+        )
+        engagement = Engagement.objects.create(
+            engagement_year=2026,
+            sequence=next_sequence(2026),
+            quarter="q2",
+            plan_item=item,
+            division="financial_audit",
+            title_ar="مهمة تدقيق حوكمة تقنية المعلومات",
+            linked_entity=entity,
+            engagement_type="technical",
+            audit_method="desk",
+            planned_hours=120,
+            lead_supervisor=supervisor,
+            created_by=head,
+            updated_by=head,
+        )
+        EngagementMember.objects.create(engagement=engagement, user=auditor)
+        finding = Finding.objects.create(
+            engagement=engagement,
+            title_ar="غياب مصفوفة صلاحيات مُحدَّثة",
+            finding_type="design_deficiency",
+            likelihood=Likelihood.LIKELY,
+            impact=Impact.HIGH,
+            source=Source.INTERNAL_AUDIT,
+            risk_category=RiskCategory.INFOSEC,
+            cause="لم تُحدَّث المصفوفة منذ عامين.",
+            effect="وصول غير مصرَّح به إلى الأنظمة الحساسة.",
+            statement="لا توجد مصفوفة صلاحيات معتمدة ومُحدَّثة.",
+            recommendation_summary="تحديث المصفوفة واعتمادها سنوياً.",
+            prepared_by=auditor,
+        )
+        Recommendation.objects.create(finding=finding, title_ar="تحديث المصفوفة", text_ar="يوصى بتحديث المصفوفة سنوياً.")
+        enable_mfa(head)
+        self.client.post("/en/login/", {"username": "i18n_findings_head", "password": TEST_PASSWORD})
+        self.client.post("/en/login/totp/", {"code": totp_now(head)})
+        response = self.client.get(f"/en/engagements/{engagement.pk}/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'dir="ltr"')
+        self.assertContains(response, 'lang="en"')
+        self.assertContains(response, "Findings")
+        self.assertContains(response, "New finding")
+        self.assertContains(response, "Risk severity")
+        self.assertContains(response, "Recommendations count")
+        self.assertContains(response, "Prepared by")
+        self.assertNotContains(response, "الملاحظات")
+        self.assertNotContains(response, "درجة الخطورة")
