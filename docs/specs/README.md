@@ -13,7 +13,7 @@
 | 7 | المهام المسندة | `tasks` | [`tasks.md`](tasks.md) | ✅ منفذة v1.1 — 234 اختباراً (الإجمالي) |
 | 8 | أوراق العمل والأدلة | `workpapers-evidence` | [`workpapers-evidence.md`](workpapers-evidence.md) | ✅ منفذة v1.0 — 335 اختباراً (الإجمالي) |
 | 9 | الملاحظات والتوصيات | `findings-recommendations` | [`findings-recommendations.md`](findings-recommendations.md) | ✅ منفذة v1.0 — 449 اختباراً (الإجمالي) — PR #24 |
-| 10 | ردود عميل التدقيق | `auditee-response` | [`auditee-response.md`](auditee-response.md) | 📝 مسودة v0.1 بانتظار اعتماد المالك |
+| 10 | ردود عميل التدقيق | `auditee-response` | [`auditee-response.md`](auditee-response.md) | ✅ معتمدة v1.0 (القرارات مغلقة — التنفيذ في PR #25) |
 | 11 | المتابعة | `followup` | — | مرحلة M3 |
 | 12 | التنبيهات | `notifications` | — | مرحلة M3 |
 | 13 | التقارير ولوحات المؤشرات | `reporting` | — | مرحلة M4 |
