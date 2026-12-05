@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{{ finding.finding_number }} — {{ finding.title_ar }}{% endblock %}
+{% block content %}
+<h1>{{ finding.finding_number }} — {{ finding.title_ar }}</h1>
+<p>{{ engagement.engagement_number }} — {{ engagement.title_ar }}</p>
+<table class="table">
+  <tbody>
+    <tr><th>{% translate "الحالة" %}</th><td>{% status_badge finding.status finding.get_status_display %}</td></tr>
+    <tr><th>{% translate "درجة الخطورة" %}</th><td>{% risk_badge finding.severity %}</td></tr>
+    <tr><th>{% translate "النوع" %}</th><td>{{ finding.get_finding_type_display }}</td></tr>
+    <tr><th>{% translate "الاحتمالية" %}</th><td>{{ finding.get_likelihood_display }}</td></tr>
+    <tr><th>{% translate "الأثر" %}</th><td>{{ finding.get_impact_display }}</td></tr>
+    <tr><th>{% translate "الجوهري" %}</th><td>{% if finding.is_material %}{% translate "نعم" %}{% else %}{% translate "لا" %}{% endif %}</td></tr>
+    {% if finding.materiality_override_reason %}<tr><th>{% translate "سبب وسم الجوهرية اليدوي" %}</th><td>{{ finding.materiality_override_reason }}</td></tr>{% endif %}
+    <tr><th>{% translate "المصدر" %}</th><td>{{ finding.get_source_display }}</td></tr>
+    <tr><th>{% translate "فئة الخطورة" %}</th><td>{{ finding.get_risk_category_display }}</td></tr>
+    <tr><th>{% translate "مستوى الشهية" %}</th><td>{{ finding.get_appetite_level_display }}</td></tr>
+    <tr><th>{% translate "تجاوز حد التحمّل" %}</th><td>{% if finding.tolerance_breach %}{% translate "نعم" %}{% else %}{% translate "لا" %}{% endif %}</td></tr>
+    <tr><th>{% translate "الحجز الرقابي" %}</th><td>{% if finding.regulatory_hold %}{% translate "نعم" %}{% else %}{% translate "لا" %}{% endif %}</td></tr>
+    <tr><th>{% translate "السبب الجذري" %}</th><td>{{ finding.cause }}</td></tr>
+    <tr><th>{% translate "الأثر الوصفي" %}</th><td>{{ finding.effect }}</td></tr>
+    <tr><th>{% translate "نص الملاحظة" %}</th><td>{{ finding.statement }}</td></tr>
+    <tr><th>{% translate "التوصية المختصرة" %}</th><td>{{ finding.recommendation_summary }}</td></tr>
+    <tr><th>{% translate "الكاتب" %}</th><td>{{ finding.prepared_by.full_name }}</td></tr>
+    {% if finding.approved_by %}<tr><th>{% translate "المُعتمِد" %}</th><td>{{ finding.approved_by.full_name }}</td></tr>{% endif %}
+    {% if finding.return_reason %}<tr><th>{% translate "سبب الإعادة للتعديل" %}</th><td>{{ finding.return_reason }}</td></tr>{% endif %}
+    {% if finding.workpaper %}<tr><th>{% translate "ورقة العمل" %}</th><td>{{ finding.workpaper.title_ar }}</td></tr>{% endif %}
+  </tbody>
+</table>
+
+{% if can_write_finding and finding.status == "draft" and user.id == finding.prepared_by_id %}
+<a class="btn" href="{% url 'findings:finding_edit' finding.pk %}">{% translate "تعديل" %}</a>
+<form method="post" action="{% url 'findings:finding_submit' finding.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "تقديم للاعتماد" %}</button></form>
+<form method="post" action="{% url 'findings:finding_archive' finding.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "إلغاء الملاحظة" %}</button></form>
+{% endif %}
+
+{% if can_approve_finding and user.id != finding.prepared_by_id %}
+  {% if finding.status == "draft" %}
+  <form method="post" action="{% url 'findings:finding_approve' finding.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "اعتماد الملاحظة" %}</button></form>
+  {% endif %}
+  {% if finding.status == "approved" %}
+  <form method="post" action="{% url 'findings:finding_return' finding.pk %}">
+    {% csrf_token %}
+    {{ return_form.as_p }}
+    <button type="submit" class="btn">{% translate "إعادة للتعديل" %}</button>
+  </form>
+  {% endif %}
+{% endif %}
+
+<h2>{% translate "التوصيات" %}</h2>
+{% if recommendations %}
+<table class="table">
+  <thead>
+    <tr><th>{% translate "العنوان" %}</th><th>{% translate "النص" %}</th><th>{% translate "الحالة" %}</th></tr>
+  </thead>
+  <tbody>
+    {% for recommendation in recommendations %}
+    <tr>
+      <td>{{ recommendation.title_ar }}</td>
+      <td>{{ recommendation.text_ar }}</td>
+      <td>{% status_badge recommendation.status recommendation.get_status_display %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>{% translate "لا توجد توصيات بعد." %}</p>
+{% endif %}
+{% endblock %}
