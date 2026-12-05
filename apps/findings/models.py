@@ -14,11 +14,21 @@ from apps.workpapers.models import NON_TERMINAL_ENGAGEMENT_STATUSES
 class Status(models.TextChoices):
     DRAFT = "draft", _("مسودة")
     APPROVED = "approved", _("معتمدة")
+    SENT_TO_AUDITEE = "sent_to_auditee", _("مرسلة لعميل التدقيق")
+    AWAITING_RESPONSE = "awaiting_response", _("بانتظار الرد")
+    RESPONDED = "responded", _("تم الرد (قيد مراجعة المدقق)")
+    IN_TREATMENT = "in_treatment", _("قيد المعالجة")
+    CLOSED = "closed", _("مغلقة")
 
 
 STATUS_TRANSITIONS = {
     Status.DRAFT: {Status.APPROVED},
-    Status.APPROVED: {Status.DRAFT},
+    Status.APPROVED: {Status.DRAFT, Status.SENT_TO_AUDITEE},
+    Status.SENT_TO_AUDITEE: {Status.AWAITING_RESPONSE},
+    Status.AWAITING_RESPONSE: {Status.RESPONDED},
+    Status.RESPONDED: {Status.AWAITING_RESPONSE, Status.IN_TREATMENT, Status.CLOSED},
+    Status.IN_TREATMENT: {Status.CLOSED},
+    Status.CLOSED: set(),
 }
 
 
@@ -192,9 +202,11 @@ class Finding(models.Model):
     effect = models.TextField()
     statement = models.TextField()
     recommendation_summary = models.TextField()
-    status = models.CharField(max_length=16, choices=Status.choices, default=Status.DRAFT)
+    status = models.CharField(max_length=32, choices=Status.choices, default=Status.DRAFT)
     opened_at = models.DateTimeField(auto_now_add=True)
     sent_to_auditee_at = models.DateTimeField(null=True, blank=True)
+    response_deadline = models.DateTimeField(null=True, blank=True)
+    response_deadline_reason = models.CharField(max_length=300, blank=True)
     closed_at = models.DateTimeField(null=True, blank=True)
     standard_closure_days = models.PositiveSmallIntegerField(null=True, blank=True, editable=False)
     prepared_by = models.ForeignKey(
@@ -353,6 +365,8 @@ class Finding(models.Model):
                 self.regulatory_hold = True
             if self.status == Status.APPROVED and self.approved_at is None:
                 self.approved_at = timezone.now()
+            if self.status == Status.CLOSED and self.closed_at is None:
+                self.closed_at = timezone.now()
         self.clean()
         super().save(*args, **kwargs)
         if old_status is not None and old_status != self.status:
@@ -387,7 +401,7 @@ class Recommendation(models.Model):
     title_en = models.CharField(max_length=300, blank=True)
     text_ar = models.TextField()
     text_en = models.TextField(blank=True)
-    status = models.CharField(max_length=16, choices=Status.choices, editable=False)
+    status = models.CharField(max_length=32, choices=Status.choices, editable=False)
     classification = models.CharField(max_length=32, editable=False)
     circulation_scope = models.CharField(max_length=32, editable=False)
     is_deleted = models.BooleanField(default=False)

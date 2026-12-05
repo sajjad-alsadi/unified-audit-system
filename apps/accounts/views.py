@@ -399,6 +399,7 @@ def admin_user_create(request):
                     full_name=data["full_name"],
                     role=data["role"],
                     division=data["division"] or "",
+                    entity=data["entity"],
                     must_change_password=True,
                     classification="secret",
                     circulation_scope="limited_distribution",

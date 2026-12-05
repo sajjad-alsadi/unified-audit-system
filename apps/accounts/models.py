@@ -81,6 +81,13 @@ class User(AbstractBaseUser, PermissionsMixin):
     full_name = models.CharField(max_length=200)
     role = models.ForeignKey(Role, null=True, blank=True, on_delete=models.PROTECT, related_name="users")
     division = models.CharField(max_length=32, choices=Division.choices, blank=True)
+    entity = models.ForeignKey(
+        "universe.AuditableEntity",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="auditee_users",
+    )
     mfa_secret_encrypted = models.BinaryField(null=True, blank=True, editable=False)
     mfa_enabled_at = models.DateTimeField(null=True, blank=True, editable=False)
     totp_failed_count = models.PositiveSmallIntegerField(default=0, editable=False)
@@ -148,6 +155,8 @@ class User(AbstractBaseUser, PermissionsMixin):
         super().clean()
         if self.role and self.role.code == "auditee" and self.division:
             raise ValidationError({"division": _("لا تُحدَّد الشعبة لعميل التدقيق.")})
+        if self.entity_id and (not self.role or self.role.code != "auditee"):
+            raise ValidationError({"entity": _("لا يُربط الكيان إلا بحساب عميل التدقيق.")})
 
 
 class PasswordHistory(models.Model):

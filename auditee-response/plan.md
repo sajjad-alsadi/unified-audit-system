@@ -7,13 +7,13 @@
 
 ## المرحلة 1: الأساس
 
-- [ ] **المهمة 1 (M):** هيكلة تطبيق `apps/responses` + النموذجان `ManagementResponse` (نسخ غير قابلة للتعديل برقم إصدار متسلسل — ف4، FK إلى الملاحظة مباشرة — ف1، قيود CHECK للموافق/الاعتراض/التاريخ المستهدف، إلغاء منطقي، `delete()` يرفع `ValidationError`، لقطة المهلة والسبب عند التقديم §2.1) و`ResponseAttachment` (جدول مستقل — ف5، مسار UUID غير قابل للتخمين، sha256، size/content_type، حد 10MB على مستوى التحقق) — وتمديد حالات `Finding` §4.16 بخمس حالات جديدة مع `STATUS_TRANSITIONS` (إغلاق IN_TREATMENT/CLOSED يُختَم `closed_at`، وعودة RESPONDED→AWAITING_RESPONSE عند الاستيضاح) وتمديد قائمة قيم `Recommendation.Status` لموازنة مزامنة الحالة، وحقلَي `response_deadline`/`response_deadline_reason` على `Finding`، وحقل `User.entity` FK خفيف (ف3) مع قاعدة clean (كيان لعميل التدقيق فقط، وشعبية ممنوعة عنه) وحقل `entity` في `UserCreateForm`، وصلاحية جديدة `finding.send_to_auditee` لمسؤول الشعبة ومدير القسم في `seed_roles.py` (ف2)، وتهيئة `apps.responses` في `INSTALLED_APPS` — + الهجرات + اختبارات النماذج.
+- [x] **المهمة 1 (M):** هيكلة تطبيق `apps/responses` + النموذجان `ManagementResponse` (نسخ غير قابلة للتعديل برقم إصدار متسلسل — ف4، FK إلى الملاحظة مباشرة — ف1، قيود CHECK للموافق/الاعتراض/التاريخ المستهدف، إلغاء منطقي، `delete()` يرفع `ValidationError`، لقطة المهلة والسبب عند التقديم §2.1) و`ResponseAttachment` (جدول مستقل — ف5، مسار UUID غير قابل للتخمين، sha256، size/content_type، حد 10MB على مستوى التحقق) — وتمديد حالات `Finding` §4.16 بخمس حالات جديدة مع `STATUS_TRANSITIONS` (إغلاق IN_TREATMENT/CLOSED يُختَم `closed_at`، وعودة RESPONDED→AWAITING_RESPONSE عند الاستيضاح) وتمديد قائمة قيم `Recommendation.Status` لموازنة مزامنة الحالة، وحقلَي `response_deadline`/`response_deadline_reason` على `Finding`، وحقل `User.entity` FK خفيف (ف3) مع قاعدة clean (كيان لعميل التدقيق فقط، وشعبية ممنوعة عنه) وحقل `entity` في `UserCreateForm`، وصلاحية جديدة `finding.send_to_auditee` لمسؤول الشعبة ومدير القسم في `seed_roles.py` (ف2)، وتهيئة `apps.responses` في `INSTALLED_APPS` — + الهجرات + اختبارات النماذج.
   - **المعيار:** معايير القبول 3 و4 و5 و8 من §6.
   - **التحقق:** `manage.py test tests` (الحزمة كاملة) + `makemigrations --check --dry-run`.
   - **الملفات:** `apps/responses/{__init__,apps,models,migrations/0001_initial}.py`، `apps/findings/models.py` + هجرة، `apps/accounts/{models,forms}.py` + هجرة `0003_user_entity`، `apps/accounts/management/commands/seed_roles.py`، `config/settings.py`، `tests/test_responses_models.py`
 
 ## ✅ نقطة تفتيش 1 (بعد المهمة 1)
-- [ ] الحزمة الكاملة خضراء (صفر انحدار عن 449)
+- [x] الحزمة الكاملة خضراء — 474/474 (25 اختباراً جديداً؛ صفر انحدار عن 449) + `makemigrations --check` نظيف
 - [ ] مراجعة المالك
 
 ## المرحلة 2: الإرسال الرسمي ودورة الرد
