@@ -2736,3 +2736,138 @@ msgstr "This page is read-only; the auditee cannot modify finding details."
 
 msgid "يرجى اختيار ملف دليل صالح للرفع (§11.1)."
 msgstr "Please choose a valid evidence file to upload (§11.1)."
+
+msgid "التاريخ المستهدف للإغلاق (اختياري)"
+msgstr "Target closure date (optional)"
+
+msgid "الجهة:"
+msgstr "Entity:"
+
+msgid "الجولة"
+msgstr "Round"
+
+msgid "إلغاء الجولة"
+msgstr "Cancel round"
+
+msgid "أُلغيت جولة المتابعة إلغاءً منطقياً."
+msgstr "The follow-up round was already logically cancelled."
+
+msgid "المتابعة"
+msgstr "Follow-up"
+
+msgid "الملاحظة السابقة التي يتكرر عنها"
+msgstr "Previous finding this repeats"
+
+msgid "الملاحظة السابقة غير موجودة أو ملغاة منطقياً."
+msgstr "The previous finding does not exist or is logically deleted."
+
+msgid "الملاحظة ليست مَعلَّمة كمكررة."
+msgstr "The finding is not marked as a repeat."
+
+msgid "الملاحظة مَعلَّمة كمكررة مسبقاً."
+msgstr "The finding is already marked as a repeat."
+
+msgid "تاريخ استحقاق الإغلاق"
+msgstr "Closure due date"
+
+msgid "تسجيل جولة متابعة"
+msgstr "Record follow-up round"
+
+msgid "تعليم كملاحظة متكررة (D17)"
+msgstr "Mark as repeat (D17)"
+
+msgid "جولات المتابعة غير قابلة للتعديل؛ ألغِ الجولة وسجل جولة جديدة."
+msgstr "Follow-up rounds are immutable; cancel the round and record a new one."
+
+msgid "جولة المتابعة ملغاة منطقياً مسبقاً."
+msgstr "The follow-up round is already logically cancelled."
+
+msgid "حالة جولة المتابعة"
+msgstr "Follow-up round status"
+
+msgid "رفع علامة التكرار"
+msgstr "Remove repeat flag"
+
+msgid "رُفعت علامة التكرار عن الملاحظة."
+msgstr "The repeat flag was removed from the finding."
+
+msgid "رقم الملاحظة"
+msgstr "Finding number"
+
+msgid "سُجّلت جولة المتابعة."
+msgstr "The follow-up round was recorded."
+
+msgid "علامة التكرار والمرجع السابق يجب أن يتفقا: لا علامة بلا مرجع ولا مرجع بلا علامة."
+msgstr "The repeat flag and previous reference must agree: no flag without a reference and no reference without a flag."
+
+msgid "عُلّمت الملاحظة كمكررة عن ملاحظة سابقة."
+msgstr "The finding was marked as a repeat of a previous finding."
+
+msgid "غير منجز"
+msgstr "Not done"
+
+msgid "قيد المتابعة"
+msgstr "Under follow-up"
+
+msgid "لا إغلاق لملاحظة قيد المعالجة قبل جولة متابعة موثقة لكل توصية غير ملغاة (D17)."
+msgstr "A finding under treatment cannot be closed before a documented follow-up round exists for every active recommendation (D17)."
+
+msgid "لا تعديل على علامة التكرار في ملاحظة مغلقة."
+msgstr "The repeat flag cannot be changed on a closed finding."
+
+msgid "لا جولات متابعة إلا على ملاحظة أرسلت لعميل التدقيق ولم تُغلق."
+msgstr "Follow-up rounds are allowed only on findings sent to the auditee and not yet closed."
+
+msgid "لا جولات متابعة إلا على ملاحظة أُرسلت لعميل التدقيق ولم تُغلق."
+msgstr "Follow-up rounds are allowed only on findings sent to the auditee and not yet closed."
+
+msgid "لا جولات متابعة بعد."
+msgstr "No follow-up rounds yet."
+
+msgid "لا جولات متابعة على ملاحظة ملغاة منطقياً."
+msgstr "No follow-up rounds on a logically deleted finding."
+
+msgid "لا حذف نهائي لجولات المتابعة؛ الإلغاء منطقي فقط (PRD 4.3)."
+msgstr "Follow-up rounds cannot be hard-deleted; logical cancellation only (PRD 4.3)."
+
+msgid "لا ملاحظات ضمن هذا التصنيف."
+msgstr "No findings in this category."
+
+msgid "لا يُشار إلى الملاحظة نفسها كملاحظة سابقة."
+msgstr "The finding cannot reference itself as the previous finding."
+
+msgid "لا يُشار إلى ملاحظة متكررة أصلًا كملاحظة سابقة (لا سلاسل تكرار)."
+msgstr "A repeat finding cannot itself be referenced as previous (no repeat chains)."
+
+msgid "لا يُشار إلى ملاحظة مسودة كملاحظة سابقة."
+msgstr "A draft finding cannot be referenced as the previous finding."
+
+msgid "متابعة الملاحظات"
+msgstr "Follow-up of findings"
+
+msgid "متابعة الملاحظات من صلاحيات فريق المهمة المُسند ضِمن نطاقه حصراً (§9.3)."
+msgstr "Follow-up is restricted to members of the assigned engagement team within their scope only (§9.3)."
+
+msgid "متأخرة عن موعد الإغلاق"
+msgstr "Past closure due date"
+
+msgid "ملاحظات التقدم"
+msgstr "Progress notes"
+
+msgid "ملاحظات التقدم إلزامية عند الإنجاز أو عدم الإنجاز."
+msgstr "Progress notes are required when completed or not completed."
+
+msgid "ملاحظات متكررة"
+msgstr "Repeat findings"
+
+msgid "ملاحظة متكررة عن:"
+msgstr "Repeat of:"
+
+msgid "منجز"
+msgstr "Done"
+
+msgid "منجز جزئياً"
+msgstr "Partially done"
+
+msgid "نعم — عن"
+msgstr "Yes — of"
