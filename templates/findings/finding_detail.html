@@ -49,10 +49,17 @@
 {% endif %}
 
 <h2>{% translate "التوصيات" %}</h2>
+{% if can_write_finding and user.id == finding.prepared_by_id and finding.status == "draft" %}
+<form method="post" action="{% url 'findings:recommendation_create' finding.pk %}">
+  {% csrf_token %}
+  {{ recommendation_form.as_p }}
+  <button type="submit" class="btn">{% translate "إضافة توصية" %}</button>
+</form>
+{% endif %}
 {% if recommendations %}
 <table class="table">
   <thead>
-    <tr><th>{% translate "العنوان" %}</th><th>{% translate "النص" %}</th><th>{% translate "الحالة" %}</th></tr>
+    <tr><th>{% translate "العنوان" %}</th><th>{% translate "النص" %}</th><th>{% translate "الحالة" %}</th><th></th></tr>
   </thead>
   <tbody>
     {% for recommendation in recommendations %}
@@ -60,11 +67,36 @@
       <td>{{ recommendation.title_ar }}</td>
       <td>{{ recommendation.text_ar }}</td>
       <td>{% status_badge recommendation.status recommendation.get_status_display %}</td>
+      <td>
+        {% if can_write_finding and user.id == finding.prepared_by_id and finding.status == "draft" %}
+        <a class="btn" href="{% url 'findings:recommendation_edit' finding.pk recommendation.pk %}">{% translate "تعديل" %}</a>
+        <form method="post" action="{% url 'findings:recommendation_archive' finding.pk recommendation.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "إلغاء" %}</button></form>
+        {% endif %}
+      </td>
     </tr>
     {% endfor %}
   </tbody>
 </table>
 {% else %}
 <p>{% translate "لا توجد توصيات بعد." %}</p>
+{% endif %}
+
+{% if can_override_finding %}
+<h2>{% translate "قرارات مدير القسم" %}</h2>
+{% if finding.severity != "critical" and finding.severity != "high" %}
+<form method="post" action="{% url 'findings:finding_materiality' finding.pk %}">
+  {% csrf_token %}
+  {{ materiality_form.as_p }}
+  <button type="submit" class="btn">{% translate "سجل قرار الجوهرية" %}</button>
+</form>
+{% endif %}
+<form method="post" action="{% url 'findings:finding_tolerance' finding.pk %}">
+  {% csrf_token %}
+  {{ tolerance_form.as_p }}
+  <button type="submit" class="btn">{% translate "سجِّل قرار تجاوز حد التحمّل" %}</button>
+</form>
+{% if finding.regulatory_hold %}
+<form method="post" action="{% url 'findings:finding_hold_lift' finding.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "رفع الحجز الرقابي" %}</button></form>
+{% endif %}
 {% endif %}
 {% endblock %}

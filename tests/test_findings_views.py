@@ -296,3 +296,200 @@ class FindingViewTests(BaseUserTestCase):
             _login(self.client, username)
             response = self.client.get(reverse("findings:finding_detail", args=[finding.pk]))
             self.assertIn(response.status_code, {403, 404})
+
+
+class RecommendationAndDecisionViewTests(FindingViewTests):
+    def _recommendation(self, finding):
+        return Recommendation.objects.create(
+            finding=finding, title_ar="تحديث المصفوفة", text_ar="يوصى بتحديث المصفوفة سنوياً."
+        )
+
+    def test_recommendation_add_by_writer_with_audit_log(self):
+        finding = self._create_finding()
+        _login(self.client, "auditor1")
+        response = self.client.post(
+            reverse("findings:recommendation_create", args=[finding.pk]),
+            {"title_ar": "تحديث المصفوفة", "text_ar": "يوصى بتحديث المصفوفة سنوياً."},
+        )
+        self.assertEqual(response.status_code, 302)
+        recommendation = finding.recommendations.get(title_ar="تحديث المصفوفة")
+        self.assertEqual(recommendation.status, Status.DRAFT)
+        self.assertEqual(recommendation.classification, finding.classification)
+        self.assertInAuditLog("recommendation_created", username="auditor1")
+
+    def test_recommendation_add_rejected_for_non_member(self):
+        finding = self._create_finding()
+        _login(self.client, "auditor3")
+        self.client.post(
+            reverse("findings:recommendation_create", args=[finding.pk]),
+            {"title_ar": "تحديث المصفوفة", "text_ar": "يوصى بتحديث المصفوفة سنوياً."},
+        )
+        self.assertFalse(Recommendation.objects.exists())
+
+    def test_recommendation_add_requires_title_and_text(self):
+        finding = self._create_finding()
+        _login(self.client, "auditor1")
+        self.client.post(
+            reverse("findings:recommendation_create", args=[finding.pk]),
+            {"title_ar": " ", "text_ar": ""},
+        )
+        self.assertFalse(Recommendation.objects.exists())
+
+    def test_recommendation_edit_by_writer_only(self):
+        finding = self._create_finding()
+        recommendation = self._recommendation(finding)
+        _login(self.client, "auditor2")
+        self.client.post(
+            reverse("findings:recommendation_edit", args=[finding.pk, recommendation.pk]),
+            {"title_ar": "عنوان معدَّل", "text_ar": "نص معدَّل."},
+        )
+        self.assertEqual(Recommendation.objects.get(pk=recommendation.pk).title_ar, "تحديث المصفوفة")
+        _login(self.client, "auditor1")
+        self.client.post(
+            reverse("findings:recommendation_edit", args=[finding.pk, recommendation.pk]),
+            {"title_ar": "عنوان معدَّل", "text_ar": "نص معدَّل."},
+        )
+        recommendation.refresh_from_db()
+        self.assertEqual(recommendation.title_ar, "عنوان معدَّل")
+        self.assertInAuditLog("recommendation_updated", username="auditor1")
+
+    def test_recommendation_archive_by_writer_in_draft(self):
+        finding = self._create_finding()
+        recommendation = self._recommendation(finding)
+        _login(self.client, "auditor2")
+        self.client.post(reverse("findings:recommendation_archive", args=[finding.pk, recommendation.pk]))
+        self.assertFalse(Recommendation.objects.get(pk=recommendation.pk).is_deleted)
+        _login(self.client, "auditor1")
+        self.client.post(reverse("findings:recommendation_archive", args=[finding.pk, recommendation.pk]))
+        self.assertTrue(Recommendation.objects.get(pk=recommendation.pk).is_deleted)
+        self.assertInAuditLog("recommendation_archived", username="auditor1")
+
+    def test_recommendation_rejected_after_approval(self):
+        finding = self._approved_finding()
+        _login(self.client, "auditor1")
+        self.client.post(
+            reverse("findings:recommendation_create", args=[finding.pk]),
+            {"title_ar": "توصية لاحقة", "text_ar": "نص التوصية اللاحقة."},
+        )
+        self.assertFalse(finding.recommendations.filter(title_ar="توصية لاحقة").exists())
+
+    def test_materiality_override_by_head_with_reason(self):
+        finding = self._create_finding(likelihood=Likelihood.RARE, impact=Impact.MINOR)
+        _login(self.client, "chief")
+        self.client.post(
+            reverse("findings:finding_materiality", args=[finding.pk]),
+            {"is_material": "on", "materiality_override_reason": "أثر تراكمي مع ملاحظات سابقة."},
+        )
+        finding.refresh_from_db()
+        self.assertTrue(finding.is_material)
+        self.assertEqual(finding.materiality_overridden_by, self.head)
+        self.assertEqual(finding.materiality_override_reason, "أثر تراكمي مع ملاحظات سابقة.")
+        self.assertInAuditLog("finding_materiality_overridden", username="chief")
+
+    def test_materiality_override_requires_reason(self):
+        finding = self._create_finding(likelihood=Likelihood.RARE, impact=Impact.MINOR)
+        _login(self.client, "chief")
+        self.client.post(
+            reverse("findings:finding_materiality", args=[finding.pk]),
+            {"is_material": "on", "materiality_override_reason": ""},
+        )
+        finding.refresh_from_db()
+        self.assertFalse(finding.is_material)
+
+    def test_materiality_override_rejected_for_non_head(self):
+        finding = self._create_finding(likelihood=Likelihood.RARE, impact=Impact.MINOR)
+        _login(self.client, "planner")
+        response = self.client.post(
+            reverse("findings:finding_materiality", args=[finding.pk]),
+            {"is_material": "on", "materiality_override_reason": "سبب."},
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(Finding.objects.get(pk=finding.pk).is_material)
+
+    def test_materiality_override_rejected_for_auto_material_severity(self):
+        finding = self._create_finding()
+        self.assertIn(finding.severity, {Status.APPROVED, "high", "critical"})
+        _login(self.client, "chief")
+        response = self.client.post(
+            reverse("findings:finding_materiality", args=[finding.pk]),
+            {"is_material": "on", "materiality_override_reason": "سبب."},
+        )
+        self.assertEqual(response.status_code, 302)
+        finding.refresh_from_db()
+        self.assertFalse(finding.materiality_override_reason)
+
+    def test_materiality_unmark_clears_override(self):
+        finding = self._create_finding(likelihood=Likelihood.RARE, impact=Impact.MINOR)
+        _login(self.client, "chief")
+        self.client.post(
+            reverse("findings:finding_materiality", args=[finding.pk]),
+            {"is_material": "on", "materiality_override_reason": "أثر تراكمي."},
+        )
+        self.client.post(
+            reverse("findings:finding_materiality", args=[finding.pk]),
+            {"materiality_override_reason": "أثر تراكمي."},
+        )
+        finding.refresh_from_db()
+        self.assertFalse(finding.is_material)
+        self.assertEqual(finding.materiality_override_reason, "")
+        self.assertIsNone(finding.materiality_overridden_by)
+
+    def test_tolerance_breach_set_by_head_only(self):
+        finding = self._create_finding()
+        _login(self.client, "planner")
+        response = self.client.post(
+            reverse("findings:finding_tolerance", args=[finding.pk]),
+            {"tolerance_breach": "on", "reason": "تجاوز الـ 50 ألف دولار."},
+        )
+        self.assertEqual(response.status_code, 403)
+        _login(self.client, "chief")
+        self.client.post(
+            reverse("findings:finding_tolerance", args=[finding.pk]),
+            {"tolerance_breach": "on", "reason": "تجاوز الـ 50 ألف دولار."},
+        )
+        finding.refresh_from_db()
+        self.assertTrue(finding.tolerance_breach)
+        self.assertTrue(finding.regulatory_hold)
+        self.assertInAuditLog("finding_tolerance_breach_changed", username="chief")
+
+    def test_tolerance_breach_lift_by_head(self):
+        finding = self._create_finding()
+        Finding.objects.filter(pk=finding.pk).update(
+            tolerance_breach=True, regulatory_hold=True
+        )
+        finding.refresh_from_db()
+        self.assertTrue(finding.tolerance_breach)
+        _login(self.client, "chief")
+        self.client.post(
+            reverse("findings:finding_tolerance", args=[finding.pk]),
+            {"reason": "بعد مراجعة الأثر الفعلي."},
+        )
+        finding.refresh_from_db()
+        self.assertFalse(finding.tolerance_breach)
+        self.assertInAuditLog("finding_tolerance_breach_changed", username="chief")
+
+    def test_tolerance_no_change_rejected(self):
+        finding = self._create_finding()
+        _login(self.client, "chief")
+        self.client.post(
+            reverse("findings:finding_tolerance", args=[finding.pk]),
+            {"reason": "بلا تغيير."},
+        )
+        self.assertFalse(AuditEvent.objects.filter(event_code="finding_tolerance_breach_changed").exists())
+
+    def test_hold_lift_by_head_persists_for_regulatory_source(self):
+        finding = self._create_finding(source=Source.REGULATORY_REPORT)
+        self.assertTrue(finding.regulatory_hold)
+        _login(self.client, "chief")
+        self.client.post(reverse("findings:finding_hold_lift", args=[finding.pk]))
+        finding.refresh_from_db()
+        self.assertFalse(finding.regulatory_hold)
+        self.assertEqual(finding.regulatory_hold_lifted_by, self.head)
+        self.assertInAuditLog("finding_regulatory_hold_lifted", username="chief")
+
+    def test_hold_lift_requires_existing_hold(self):
+        finding = self._create_finding()
+        self.assertFalse(finding.regulatory_hold)
+        _login(self.client, "chief")
+        self.client.post(reverse("findings:finding_hold_lift", args=[finding.pk]))
+        self.assertFalse(AuditEvent.objects.filter(event_code="finding_regulatory_hold_lifted").exists())

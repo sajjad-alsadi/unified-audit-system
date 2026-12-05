@@ -348,3 +348,24 @@ class FindingModelTests(BaseUserTestCase):
         with self.assertRaises(ValidationError):
             recommendation.delete()
         self.assertTrue(Recommendation.objects.filter(pk=recommendation.pk).exists())
+    def test_regulatory_hold_lift_persists_for_regulatory_source(self):
+        finding = self.create_finding(source=Source.REGULATORY_REPORT)
+        self.assertTrue(finding.regulatory_hold)
+        finding.regulatory_hold = False
+        finding.regulatory_hold_lifted_by = self.head
+        finding.regulatory_hold_lifted_at = timezone.now()
+        finding.save()
+        finding.refresh_from_db()
+        self.assertFalse(finding.regulatory_hold)
+
+    def test_tolerance_breach_re_set_reholds_after_lift(self):
+        finding = self.create_finding(tolerance_breach=True)
+        finding.regulatory_hold = False
+        finding.regulatory_hold_lifted_by = self.head
+        finding.regulatory_hold_lifted_at = timezone.now()
+        finding.save()
+        finding.regulatory_hold_lifted_at = None
+        finding.regulatory_hold_lifted_by = None
+        finding.save()
+        finding.refresh_from_db()
+        self.assertTrue(finding.regulatory_hold)

@@ -180,6 +180,14 @@ class Finding(models.Model):
     )
     tolerance_breach = models.BooleanField(default=False)
     regulatory_hold = models.BooleanField(default=False)
+    regulatory_hold_lifted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="findings_regulatory_hold_lifted",
+    )
+    regulatory_hold_lifted_at = models.DateTimeField(null=True, blank=True)
     cause = models.TextField()
     effect = models.TextField()
     statement = models.TextField()
@@ -312,7 +320,9 @@ class Finding(models.Model):
             self._refresh_derived()
             if not self.finding_number:
                 self.finding_number = self._next_finding_number()
-            if self.source == Source.REGULATORY_REPORT or self.tolerance_breach:
+            if (
+                self.source == Source.REGULATORY_REPORT or self.tolerance_breach
+            ) and self.regulatory_hold_lifted_at is None:
                 self.regulatory_hold = True
         else:
             old = Finding.objects.get(pk=self.pk)
@@ -337,7 +347,9 @@ class Finding(models.Model):
                 or self.risk_category != old.risk_category
             ):
                 self._refresh_derived()
-            if self.source == Source.REGULATORY_REPORT or self.tolerance_breach:
+            if (
+                self.source == Source.REGULATORY_REPORT or self.tolerance_breach
+            ) and self.regulatory_hold_lifted_at is None:
                 self.regulatory_hold = True
             if self.status == Status.APPROVED and self.approved_at is None:
                 self.approved_at = timezone.now()
