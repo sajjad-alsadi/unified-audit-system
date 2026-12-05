@@ -14,6 +14,7 @@ env/
 # المتغيرات والأسرار — لا تُرفع أبداً (PRD 7.2 B9)
 .env
 .env.*
+!.env.example
 *.pem
 *.key
 

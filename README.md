@@ -16,7 +16,7 @@
 
 - **الخلفية:** Django (Python) + PostgreSQL، بنية Monolith
 - **الواجهة:** قوالب Django + HTMX، عربية RTL افتراضية مع إنكليزية LTR
-- **النشر:** Docker Compose (`web` + `db` + `proxy` + `worker`) على Ubuntu LTS، بلا إنترنت (Air-gapped)
+- **النشر:** Docker Compose (`web` + `db` + `proxy`) على Ubuntu LTS، بلا إنترنت (Air-gapped)
 - **توليد PDF:** WeasyPrint مع خط Noto Naskh Arabic
 - **الأمن:** TOTP إلزامي، RBAC، سجل تدقيق غير قابل للتعديل، HTTPS داخلي
 
@@ -97,3 +97,7 @@ audit_system/
 ├── templates/  static/  media/
 └── tests/
 ```
+
+## الترخيص والاستخدام
+
+جميع الحقوق محفوظة. هذا نظام داخلي لقسم الرقابة والتدقيق مصنَّف «محدود التداول» (PRD 7.2)، ولا يجوز نسخه أو تعديله أو توزيعه أو استخدامه — كليًا أو جزئيًا — دون إذن كتابي مسبق من مالك النظام. لا تُرفق رخصة مفتوحة للمستودع عن قصد.
