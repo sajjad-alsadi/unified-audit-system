@@ -460,12 +460,25 @@ def admin_user_deactivate(request, user_id):
     return redirect("accounts:admin_users")
 
 
+ROLE_DISPLAY_ORDER = {"head": 0, "supervisor": 1, "auditor": 2, "viewer": 3, "sysadmin": 4, "auditee": 5}
+
+
 @require_permission("users.manage")
 def admin_roles(request):
-    roles = Role.objects.all().order_by("code")
-    permissions = Permission.objects.all().order_by("code")
+    roles = sorted(Role.objects.all(), key=lambda role: (ROLE_DISPLAY_ORDER.get(role.code, 99), role.code))
+    permissions = list(Permission.objects.all().order_by("code"))
     granted = set(RolePermission.objects.values_list("role__code", "permission__code"))
-    return render(request, "accounts/admin_roles.html", {"roles": roles, "permissions": permissions, "granted": granted})
+    rows = [
+        {
+            "permission": permission,
+            "cells": [
+                {"role": role, "granted": (role.code, permission.code) in granted}
+                for role in roles
+            ],
+        }
+        for permission in permissions
+    ]
+    return render(request, "accounts/admin_roles.html", {"roles": roles, "rows": rows})
 
 
 @require_permission("users.manage")

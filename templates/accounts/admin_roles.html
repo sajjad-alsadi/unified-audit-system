@@ -2,14 +2,26 @@
 {% load i18n %}
 {% block title %}{% translate "الأدوار والصلاحيات" %}{% endblock %}
 {% block content %}
-<h1>{% translate "الأدوار والصلاحيات (مصفوفة PRD 9.2 — للعرض فقط)" %}</h1>
+{% translate "الأدوار والصلاحيات" as page_title %}
+{% include "components/page_header.html" with title=page_title %}
+<div class="card"><section class="uas-tablewrap">
 <table class="table">
-<tr><th>{% translate "الصلاحية" %}</th>{% for role in roles %}<th>{{ role.name_ar }}</th>{% endfor %}</tr>
-{% for permission in permissions %}
+<thead>
 <tr>
-  <td>{{ permission.name_ar }} <code>{{ permission.code }}</code></td>
-  {% for role in roles %}<td>{% if role.code, permission.code in granted %}{% endif %}{% if "" != "" %}{% endif %}{% with key=role.code|stringformat:"s" %}{% endwith %}</td>{% endfor %}
+  <th scope="col">{% translate "الصلاحية" %}</th>
+  {% for role in roles %}<th scope="col">{% if LANGUAGE_CODE == "en" %}{{ role.name_en|default:role.name_ar }}{% else %}{{ role.name_ar }}{% endif %}</th>{% endfor %}
+</tr>
+</thead>
+<tbody>
+{% for row in rows %}
+<tr>
+  <td>{% if LANGUAGE_CODE == "en" %}{{ row.permission.name_en|default:row.permission.name_ar }}{% else %}{{ row.permission.name_ar }}{% endif %} <code>{{ row.permission.code }}</code></td>
+  {% for cell in row.cells %}
+  <td>{% if cell.granted %}<span role="img" aria-label="{% translate 'ممنوحة' %}">✓</span>{% else %}<span role="img" aria-label="{% translate 'غير ممنوحة' %}">—</span>{% endif %}</td>
+  {% endfor %}
 </tr>
 {% endfor %}
+</tbody>
 </table>
+</section></div>
 {% endblock %}

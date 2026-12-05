@@ -44,7 +44,7 @@ def template_files():
 
 
 def rel(p):
-    return str(p.relative_to(ROOT))
+    return p.relative_to(ROOT).as_posix()
 
 
 def defined_classes():
@@ -74,7 +74,7 @@ def collect():
 
     for p in template_files():
         t = p.read_text(encoding="utf-8")
-        name = str(p.relative_to(ROOT / "templates")) if (ROOT / "templates") in p.parents else p.name
+        name = p.relative_to(ROOT / "templates").as_posix() if (ROOT / "templates") in p.parents else p.name
         add("inline_style", p, len(re.findall(r"\sstyle\s*=", t)))
         add("hex_color", p, len(re.findall(r"(?<![\w&])#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b(?![\w-])", re.sub(r"\{#.*?#\}", "", t))))
         add("undefined_class", p, len(used_classes(t) - defined))

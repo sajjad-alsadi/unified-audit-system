@@ -1701,3 +1701,46 @@ msgstr "High"
 
 msgid "منخفض جداً"
 msgstr "Very low"
+
+# نصوص صفحتي الأدوار وطلبات الصلاحية (2026-12-05)
+msgid "ممنوحة"
+msgstr "Granted"
+
+msgid "غير ممنوحة"
+msgstr "Not granted"
+
+msgid "سجّل الطلب، فيعتمده مستخدم آخر، ثم يُنفَّذ وفق فصل المهام."
+msgstr "Record the request; another user approves it, and it is executed under segregation of duties."
+
+msgid "طلب صلاحية جديد"
+msgstr "New permission request"
+
+msgid "تسجيل الطلب"
+msgstr "Record request"
+
+msgid "الطلبات المسجلة"
+msgstr "Recorded requests"
+
+msgid "لا توجد طلبات صلاحية مسجلة."
+msgstr "No permission requests recorded."
+
+msgid "المرجع"
+msgstr "Reference"
+
+msgid "المُنشئ"
+msgstr "Requested by"
+
+msgid "المعتمد"
+msgstr "Approved by"
+
+msgid "المنفِّذ"
+msgstr "Executed by"
+
+msgid "تاريخ الإنشاء"
+msgstr "Created on"
+
+msgid "بانتظار اعتماد جهة أخرى."
+msgstr "Awaiting approval by another party."
+
+msgid "تنفيذ"
+msgstr "Execute"

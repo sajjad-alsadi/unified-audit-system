@@ -1,0 +1,97 @@
+"""اختبارات صفحتي «الأدوار والصلاحيات» و«طلبات الصلاحية» — إصلاح 2026-12-05."""
+from django.urls import reverse
+
+from apps.accounts.management.commands.seed_roles import Command as SeedRoles
+from apps.accounts.models import AccessRequest
+from apps.accounts.models import Permission
+from apps.accounts.models import Role
+from apps.accounts.models import RolePermission
+from apps.accounts.models import User
+
+from tests.base import TEST_PASSWORD
+from tests.base import BaseUserTestCase
+from tests.base import enable_mfa
+from tests.base import make_user
+from tests.base import totp_now
+
+
+def _login(client, username):
+    client.post(reverse("accounts:login"), {"username": username, "password": TEST_PASSWORD})
+    user = User.objects.get(username=username)
+    if not user.mfa_enabled:
+        enable_mfa(user)
+    client.post(reverse("accounts:login_totp"), {"code": totp_now(user)})
+
+
+class AdminTemplatesTests(BaseUserTestCase):
+    def setUp(self):
+        super().setUp()
+        SeedRoles().handle()
+        self.head = make_user("head_user", "head")
+        _login(self.client, "head_user")
+
+    def test_access_requests_page_renders(self):
+        response = self.client.get(reverse("accounts:admin_access_requests"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "طلبات الصلاحية")
+        self.assertContains(response, 'name="request_type"')
+        self.assertContains(response, 'name="target_username"')
+        self.assertContains(response, 'name="reference"')
+
+    def test_pending_request_shows_decide_actions_for_others(self):
+        requester = make_user("requester_user", "sysadmin")
+        row = AccessRequest.objects.create(
+            request_type=AccessRequest.TYPE_CREATE_ACCOUNT,
+            target_username="new_person",
+            reference="REF-1",
+            requested_by=requester,
+        )
+        response = self.client.get(reverse("accounts:admin_access_requests"))
+        decide_url = reverse("accounts:admin_access_request_decide", args=[row.id])
+        execute_url = reverse("accounts:admin_access_request_execute", args=[row.id])
+        self.assertContains(response, decide_url)
+        self.assertContains(response, "بانتظار الموافقة")
+        self.assertNotContains(response, execute_url)
+
+    def test_own_pending_request_hides_decide_actions(self):
+        row = AccessRequest.objects.create(
+            request_type=AccessRequest.TYPE_CREATE_ACCOUNT,
+            target_username="self_person",
+            requested_by=self.head,
+        )
+        response = self.client.get(reverse("accounts:admin_access_requests"))
+        self.assertNotContains(response, reverse("accounts:admin_access_request_decide", args=[row.id]))
+
+    def test_approved_request_shows_execute_action(self):
+        requester = make_user("requester_user", "sysadmin")
+        row = AccessRequest.objects.create(
+            request_type=AccessRequest.TYPE_CREATE_ACCOUNT,
+            target_username="approved_person",
+            requested_by=requester,
+            status=AccessRequest.STATUS_APPROVED,
+            approved_by=self.head,
+        )
+        response = self.client.get(reverse("accounts:admin_access_requests"))
+        self.assertContains(response, reverse("accounts:admin_access_request_execute", args=[row.id]))
+        self.assertNotContains(response, reverse("accounts:admin_access_request_decide", args=[row.id]))
+
+    def test_roles_page_renders_matrix_matching_grants(self):
+        response = self.client.get(reverse("accounts:admin_roles"))
+        self.assertEqual(response.status_code, 200)
+        total_cells = Permission.objects.count() * Role.objects.count()
+        granted = RolePermission.objects.count()
+        content = response.content.decode()
+        self.assertEqual(content.count("✓"), granted)
+        self.assertEqual(content.count("—"), total_cells - granted)
+        self.assertContains(response, "users.manage")
+        self.assertContains(response, "مدير القسم ومعاونه")
+
+    def test_admin_pages_render_in_english(self):
+        roles = self.client.get("/en/admin/roles/")
+        self.assertEqual(roles.status_code, 200)
+        self.assertContains(roles, "Roles & Permissions")
+        self.assertContains(roles, "Head of Department")
+        self.assertContains(roles, "Manage users and roles")
+        requests_page = self.client.get("/en/admin/access-requests/")
+        self.assertEqual(requests_page.status_code, 200)
+        self.assertContains(requests_page, "Permission Requests")
