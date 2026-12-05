@@ -30,7 +30,10 @@ from apps.findings.models import ROUND_ALLOWED_FINDING_STATUSES
 from apps.findings.models import Finding
 from apps.findings.models import FollowupRound
 from apps.findings.models import Recommendation
+from apps.findings.models import Severity
 from apps.findings.models import Status
+from apps.notifications.models import Event
+from apps.notifications.service import notify
 from apps.responses.forms import ResponseReviewForm
 from apps.workpapers.models import Workpaper
 
@@ -139,6 +142,19 @@ def _record(request, event_code, finding, **detail):
         engagement_number=finding.engagement.engagement_number,
         finding_number=finding.finding_number,
         **detail,
+    )
+
+
+def _notify_critical_alert(finding):
+    if finding.severity != Severity.CRITICAL and not finding.tolerance_breach:
+        return
+    recipients = User.objects.filter(role__code="head", is_active=True, is_deleted=False)
+    notify(
+        Event.CRITICAL_FINDING_ALERT,
+        recipients=recipients,
+        target_type="finding",
+        target_id=finding.id,
+        reference=finding.finding_number,
     )
 
 
@@ -316,6 +332,7 @@ def finding_approve(request, pk):
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return _detail_url(finding)
+    _notify_critical_alert(finding)
     messages.success(request, _("اعتُمدت الملاحظة من ذي finding.approve غير الكاتب (فصل المهام §9.3)."))
     return _detail_url(finding)
 
@@ -523,6 +540,8 @@ def finding_tolerance(request, pk):
         to_value=finding.tolerance_breach,
         reason=form.cleaned_data["reason"],
     )
+    if breach:
+        _notify_critical_alert(finding)
     messages.success(request, _("سُجِّل قرار تجاوز حد التحمّل (§4.6)."))
     return _detail_url(finding)
 
@@ -588,6 +607,18 @@ def finding_send_to_auditee(request, pk):
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return _detail_url(finding)
+    notify(
+        Event.RESPONSE_STARTED,
+        recipients=User.objects.filter(
+            entity=finding.engagement.linked_entity,
+            role__code="auditee",
+            is_active=True,
+            is_deleted=False,
+        ),
+        target_type="finding",
+        target_id=finding.id,
+        reference=finding.finding_number,
+    )
     messages.success(request, _("أُرسلت الملاحظة رسمياً لعميل التدقيق بمهلة رد مسجَّلة (§2.3)."))
     return _detail_url(finding)
 

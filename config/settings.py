@@ -64,6 +64,7 @@ INSTALLED_APPS = [
     "apps.workpapers",
     "apps.findings",
     "apps.responses",
+    "apps.notifications",
 ]
 
 MIDDLEWARE = [
@@ -93,6 +94,7 @@ TEMPLATES = [
                 "django.template.context_processors.i18n",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "apps.notifications.context_processors.unread_notifications",
             ],
         },
     },
@@ -204,6 +206,7 @@ POLICY_NOTICE_VERSION = "1.0"
 FIELD_ENCRYPTION_KEY_BYTES = load_field_encryption_key()
 
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "audit-system@alsaqi.iq")
+NOTIFICATIONS_BASE_URL = os.environ.get("NOTIFICATIONS_BASE_URL", "")
 if os.environ.get("SMTP_HOST"):
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
     EMAIL_HOST = os.environ["SMTP_HOST"]
