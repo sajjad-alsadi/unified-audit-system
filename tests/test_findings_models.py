@@ -15,6 +15,7 @@ from apps.findings.models import STANDARD_CLOSURE_DAYS
 from apps.findings.models import Finding
 from apps.findings.models import Impact
 from apps.findings.models import Likelihood
+from apps.findings.models import Recommendation
 from apps.findings.models import RiskCategory
 from apps.findings.models import Severity
 from apps.findings.models import Source
@@ -110,6 +111,15 @@ class FindingModelTests(BaseUserTestCase):
         params.update(overrides)
         return Finding.objects.create(**params)
 
+    def create_recommendation(self, finding, **overrides):
+        params = dict(
+            finding=finding,
+            title_ar="تحديث مصفوفة الصلاحيات",
+            text_ar="يوصى بتحديث مصفوفة الصلاحيات واعتمادها سنوياً.",
+        )
+        params.update(overrides)
+        return Recommendation.objects.create(**params)
+
     def test_severity_matrix_all_25_cells(self):
         for likelihood, impact, severity in matrix_cells():
             with self.subTest(likelihood=likelihood, impact=impact):
@@ -190,12 +200,14 @@ class FindingModelTests(BaseUserTestCase):
 
     def test_approval_requires_approver_and_time(self):
         finding = self.create_finding()
+        self.create_recommendation(finding=finding)
         finding.status = Status.APPROVED
         with self.assertRaises(ValidationError):
             finding.save()
 
     def test_approval_then_return_without_reason_rejected(self):
         finding = self.create_finding()
+        self.create_recommendation(finding=finding)
         finding.status = Status.APPROVED
         finding.approved_by = self.head
         finding.approved_at = timezone.now()
@@ -206,6 +218,7 @@ class FindingModelTests(BaseUserTestCase):
 
     def test_return_with_reason_then_reapprove(self):
         finding = self.create_finding()
+        self.create_recommendation(finding=finding)
         finding.status = Status.APPROVED
         finding.approved_by = self.head
         finding.approved_at = timezone.now()
@@ -247,9 +260,91 @@ class FindingModelTests(BaseUserTestCase):
 
     def test_archive_rejected_after_approval(self):
         finding = self.create_finding()
+        self.create_recommendation(finding=finding)
         finding.status = Status.APPROVED
         finding.approved_by = self.head
         finding.approved_at = timezone.now()
         finding.save()
         with self.assertRaises(ValidationError):
             finding.archive(self.auditor)
+
+    def test_recommendation_requires_title_and_text(self):
+        finding = self.create_finding()
+        recommendation = Recommendation(finding=finding, title_ar=" ", text_ar="")
+        with self.assertRaises(ValidationError):
+            recommendation.clean()
+
+    def test_approval_requires_active_recommendation(self):
+        finding = self.create_finding()
+        finding.status = Status.APPROVED
+        finding.approved_by = self.head
+        finding.approved_at = timezone.now()
+        with self.assertRaises(ValidationError):
+            finding.save()
+
+    def test_approval_with_only_deleted_recommendation_rejected(self):
+        finding = self.create_finding()
+        recommendation = self.create_recommendation(finding=finding)
+        recommendation.archive(self.auditor)
+        finding.status = Status.APPROVED
+        finding.approved_by = self.head
+        finding.approved_at = timezone.now()
+        with self.assertRaises(ValidationError):
+            finding.save()
+
+    def test_approval_with_active_recommendation_succeeds(self):
+        finding = self.create_finding()
+        recommendation = self.create_recommendation(finding=finding)
+        finding.status = Status.APPROVED
+        finding.approved_by = self.head
+        finding.approved_at = timezone.now()
+        finding.save()
+        finding.refresh_from_db()
+        self.assertEqual(finding.status, Status.APPROVED)
+        recommendation.refresh_from_db()
+        self.assertEqual(recommendation.status, Status.APPROVED)
+
+    def test_recommendation_status_syncs_on_return(self):
+        finding = self.create_finding()
+        recommendation = self.create_recommendation(finding=finding)
+        finding.status = Status.APPROVED
+        finding.approved_by = self.head
+        finding.approved_at = timezone.now()
+        finding.save()
+        finding.status = Status.DRAFT
+        finding.return_reason = "النص يحتاج توسيعاً."
+        finding.save()
+        recommendation.refresh_from_db()
+        self.assertEqual(recommendation.status, Status.DRAFT)
+
+    def test_recommendation_inherits_classification_and_circulation(self):
+        finding = self.create_finding()
+        recommendation = self.create_recommendation(finding=finding)
+        self.assertEqual(recommendation.classification, finding.classification)
+        self.assertEqual(recommendation.circulation_scope, finding.circulation_scope)
+
+    def test_recommendation_archive_only_by_finding_author_in_draft(self):
+        finding = self.create_finding()
+        recommendation = self.create_recommendation(finding=finding)
+        with self.assertRaises(ValidationError):
+            recommendation.archive(self.head)
+        self.assertFalse(Recommendation.objects.get(pk=recommendation.pk).is_deleted)
+        recommendation.archive(self.auditor)
+        self.assertTrue(Recommendation.objects.get(pk=recommendation.pk).is_deleted)
+
+    def test_recommendation_archive_rejected_after_approval(self):
+        finding = self.create_finding()
+        recommendation = self.create_recommendation(finding=finding)
+        finding.status = Status.APPROVED
+        finding.approved_by = self.head
+        finding.approved_at = timezone.now()
+        finding.save()
+        with self.assertRaises(ValidationError):
+            recommendation.archive(self.auditor)
+
+    def test_recommendation_no_hard_delete(self):
+        finding = self.create_finding()
+        recommendation = self.create_recommendation(finding=finding)
+        with self.assertRaises(ValidationError):
+            recommendation.delete()
+        self.assertTrue(Recommendation.objects.filter(pk=recommendation.pk).exists())

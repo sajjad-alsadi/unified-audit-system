@@ -301,6 +301,7 @@ class Finding(models.Model):
         return f"{self.engagement.engagement_number}.{max(sequences, default=0) + 1}"
 
     def save(self, *args, **kwargs):
+        old_status = None
         if self._state.adding:
             if self.status != Status.DRAFT:
                 raise ValidationError(
@@ -315,11 +316,20 @@ class Finding(models.Model):
                 self.regulatory_hold = True
         else:
             old = Finding.objects.get(pk=self.pk)
-            if old.status != self.status and self.status not in STATUS_TRANSITIONS.get(
-                old.status, set()
+            old_status = old.status
+            if old_status != self.status and self.status not in STATUS_TRANSITIONS.get(
+                old_status, set()
             ):
                 raise ValidationError(
                     _("انتقال حالة غير مصرَّح به في دورة حياة الملاحظة.")
+                )
+            if (
+                self.status == Status.APPROVED
+                and old_status != Status.APPROVED
+                and not self.recommendations.filter(is_deleted=False).exists()
+            ):
+                raise ValidationError(
+                    _("لا تُعتمد ملاحظة دون توصية واحدة على الأقل غير ملغاة.")
                 )
             if (
                 self.likelihood != old.likelihood
@@ -333,6 +343,8 @@ class Finding(models.Model):
                 self.approved_at = timezone.now()
         self.clean()
         super().save(*args, **kwargs)
+        if old_status is not None and old_status != self.status:
+            self.recommendations.all().update(status=self.status)
 
     def delete(self, *args, **kwargs):
         raise ValidationError(
@@ -346,6 +358,72 @@ class Finding(models.Model):
             raise ValidationError(_("لا يُلغى إلا ملاحظة في حالة المسودة."))
         if self.prepared_by_id != user.id:
             raise ValidationError(_("لا تُلغى الملاحظة إلا من كاتبها."))
+        self.is_deleted = True
+        self.deleted_by = user
+        self.deleted_at = timezone.now()
+        self.save(update_fields=["is_deleted", "deleted_by", "deleted_at", "updated_at"])
+
+
+class Recommendation(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    finding = models.ForeignKey(
+        "findings.Finding",
+        on_delete=models.PROTECT,
+        related_name="recommendations",
+    )
+    title_ar = models.CharField(max_length=300)
+    title_en = models.CharField(max_length=300, blank=True)
+    text_ar = models.TextField()
+    text_en = models.TextField(blank=True)
+    status = models.CharField(max_length=16, choices=Status.choices, editable=False)
+    classification = models.CharField(max_length=32, editable=False)
+    circulation_scope = models.CharField(max_length=32, editable=False)
+    is_deleted = models.BooleanField(default=False)
+    deleted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="recommendations_deleted",
+    )
+    deleted_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["finding", "created_at"]
+
+    def __str__(self):
+        return f"{self.finding.finding_number} \u2014 {self.title_ar}"
+
+    def clean(self):
+        errors = {}
+        if not self.title_ar.strip():
+            errors["title_ar"] = _("العنوان العربي إلزامي.")
+        if not self.text_ar.strip():
+            errors["text_ar"] = _("نص التوصية إلزامي.")
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        self.status = self.finding.status
+        self.classification = self.finding.classification
+        self.circulation_scope = self.finding.circulation_scope
+        self.clean()
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError(
+            _("لا حذف نهائي للتوصيات؛ الإلغاء منطقي فقط (PRD 4.3).")
+        )
+
+    def archive(self, user):
+        if self.is_deleted:
+            raise ValidationError(_("التوصية ملغاة منطقياً مسبقاً."))
+        if self.finding.status != Status.DRAFT:
+            raise ValidationError(_("لا يُلغى إلا توصية في ملاحظة مسودة."))
+        if self.finding.prepared_by_id != user.id:
+            raise ValidationError(_("لا تُلغى التوصية إلا من كاتب الملاحظة."))
         self.is_deleted = True
         self.deleted_by = user
         self.deleted_at = timezone.now()
