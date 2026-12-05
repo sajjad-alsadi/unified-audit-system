@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n account_tags %}
+{% load i18n account_tags ui %}
 {% block title %}{{ engagement.engagement_number }} — {% translate "مهمة تدقيق" %}{% endblock %}
 {% block content %}
 <h1>{{ engagement.engagement_number }} — {{ engagement.title_ar }}</h1>
@@ -150,5 +150,57 @@
 <p>{% translate "الحالة" %}: {{ work_program.get_status_display }}{% if work_program.approved_by %} — {% translate "اعتمده" %}: {{ work_program.approved_by.full_name }} ({{ work_program.approved_at|date:"Y/m/d" }}){% endif %}</p>
 {% else %}
 <p>{% translate "لم يُنشأ برنامج عمل بعد." %}</p>
+{% endif %}
+
+{% if can_view_workpapers %}
+<h2 id="workpapers">{% translate "أوراق العمل" %}</h2>
+<p>
+{% for entry in workpaper_counts %}<span class="badge" data-variant="{{ entry.variant }}">{{ entry.label }}: {{ entry.count }}</span> {% endfor %}
+</p>
+{% if workpaper_rows %}
+<table class="table">
+<tr><th>#</th><th>{% translate "الإجراء" %}</th><th>{% translate "ورقة العمل" %}</th><th>{% translate "الحالة" %}</th><th>{% translate "المُعِد" %}</th><th>{% translate "عدد الأدلة" %}</th><th></th></tr>
+{% for row in workpaper_rows %}
+<tr>
+  <td>{{ row.procedure.sequence }}</td>
+  <td>{{ row.procedure.description }}</td>
+  {% if row.paper %}
+  <td><a class="linklike" href="{% url 'workpapers:workpaper_detail' row.paper.pk %}">{{ row.paper.title_ar }}</a></td>
+  <td>{% status_badge row.paper.status row.paper.get_status_display %}</td>
+  <td>{{ row.paper.prepared_by.full_name }}</td>
+  <td>{{ row.paper.evidence_count }}</td>
+  <td>
+    {% if user.id == row.paper.prepared_by_id and row.paper.status == 'draft' %}
+    <form method="post" action="{% url 'workpapers:workpaper_submit' row.paper.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "تقديم للمراجعة" %}</button></form>
+    <a class="linklike" href="{% url 'workpapers:workpaper_edit' row.paper.pk %}">{% translate "تعديل" %}</a>
+    <form method="post" action="{% url 'workpapers:workpaper_archive' row.paper.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "إلغاء الورقة" %}</button></form>
+    {% endif %}
+    {% if user.id == row.paper.prepared_by_id and row.paper.status == 'returned_for_revision' %}
+    <form method="post" action="{% url 'workpapers:workpaper_resume' row.paper.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "استئناف التعديل" %}</button></form>
+    {% endif %}
+    {% if can_review_workpaper and user.id != row.paper.prepared_by_id and row.paper.status == 'submitted_for_review' %}
+    <details class="inline">
+      <summary class="linklike">{% translate "اعتماد" %}</summary>
+      <form method="post" action="{% url 'workpapers:workpaper_review' row.paper.pk %}">{% csrf_token %}{{ wp_review_form.as_p }}<button type="submit" class="btn">{% translate "تأكيد الاعتماد" %}</button></form>
+    </details>
+    <details class="inline">
+      <summary class="linklike">{% translate "إعادة للتعديل" %}</summary>
+      <form method="post" action="{% url 'workpapers:workpaper_return' row.paper.pk %}">{% csrf_token %}{{ wp_return_form.as_p }}<button type="submit" class="btn">{% translate "تأكيد الإعادة" %}</button></form>
+    </details>
+    {% endif %}
+  </td>
+  {% else %}
+  <td>—</td>
+  <td>—</td>
+  <td>—</td>
+  <td>0</td>
+  <td>{% if can_create_workpaper %}<a class="btn" href="{% url 'workpapers:workpaper_create' row.procedure.pk %}">{% translate "ورقة عمل جديدة" %}</a>{% endif %}</td>
+  {% endif %}
+</tr>
+{% endfor %}
+</table>
+{% else %}
+<p>{% translate "لا إجراءات في برنامج العمل بعد." %}</p>
+{% endif %}
 {% endif %}
 {% endblock %}

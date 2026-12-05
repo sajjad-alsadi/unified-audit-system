@@ -1,0 +1,93 @@
+import hashlib
+import re
+
+from django.core.exceptions import ValidationError
+from django.utils.translation import gettext_lazy as _
+
+MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024
+
+ALLOWED_EXTENSIONS = {
+    ".pdf",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".docx",
+    ".xlsx",
+    ".txt",
+    ".csv",
+}
+
+MAGIC_SIGNATURES = {
+    ".pdf": b"%PDF",
+    ".png": b"\x89PNG\r\n\x1a\n",
+    ".jpg": b"\xff\xd8\xff",
+    ".jpeg": b"\xff\xd8\xff",
+    ".docx": b"PK\x03\x04",
+    ".xlsx": b"PK\x03\x04",
+}
+
+TEXT_EXTENSIONS = {".txt", ".csv"}
+
+PAN_CANDIDATE_RE = re.compile(r"\d(?:[ -]?\d){12,18}")
+SEPARATORS_RE = re.compile(r"[ -]")
+
+
+def luhn_valid(digits):
+    total = 0
+    parity = len(digits) % 2
+    for index, character in enumerate(digits):
+        value = ord(character) - 48
+        if index % 2 == parity:
+            value *= 2
+            if value > 9:
+                value -= 9
+        total += value
+    return total % 10 == 0
+
+
+def contains_pan(text):
+    for match in PAN_CANDIDATE_RE.finditer(text):
+        digits = SEPARATORS_RE.sub("", match.group())
+        if 13 <= len(digits) <= 19 and luhn_valid(digits):
+            return True
+    return False
+
+
+def compute_sha256(file_object):
+    digest = hashlib.sha256()
+    for chunk in file_object.chunks():
+        digest.update(chunk)
+    file_object.seek(0)
+    return digest.hexdigest()
+
+
+def validate_upload(workpaper, uploaded_file, pan_attestation):
+    original_filename = uploaded_file.name or ""
+    extension = original_filename[original_filename.rfind("."):].lower() if "." in original_filename else ""
+    if not pan_attestation:
+        raise ValidationError(_("يجب الإقرار بخلو الملف من أرقام البطاقات الكاملة قبل الرفع (B11)."))
+    if uploaded_file.size > MAX_FILE_SIZE_BYTES:
+        raise ValidationError(_("حجم الملف يتجاوز الحد الأقصى المسموح."))
+    if extension not in ALLOWED_EXTENSIONS:
+        raise ValidationError(_("نوع الملف غير مسموح."))
+    head = uploaded_file.read(8)
+    uploaded_file.seek(0)
+    signature = MAGIC_SIGNATURES.get(extension)
+    if signature is not None and not head.startswith(signature):
+        raise ValidationError(_("محتوى الملف لا يطابق نوعه المعلن."))
+    if extension in TEXT_EXTENSIONS:
+        try:
+            text = uploaded_file.read().decode("utf-8", errors="ignore")
+        except Exception:
+            text = ""
+        uploaded_file.seek(0)
+        if contains_pan(text):
+            raise ValidationError(_("لا يُرفع ملف يحتوي أرقام بطاقات كاملة؛ يُقنَّع الرقم قبل الرفع (س12.4)."))
+    if contains_pan(original_filename):
+        raise ValidationError(_("اسم الملف يحتوي رقماً كاملاً لبطاقة؛ يُعاد التسمية قبل الرفع (س12.4)."))
+    return {
+        "original_filename": original_filename,
+        "content_type": uploaded_file.content_type or "",
+        "size_bytes": uploaded_file.size,
+        "sha256": compute_sha256(uploaded_file),
+    }

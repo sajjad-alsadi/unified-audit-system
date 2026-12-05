@@ -1,3 +1,5 @@
+from collections import Counter
+
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
@@ -11,6 +13,7 @@ from django.views.decorators.http import require_POST
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
+from apps.core.templatetags.ui import STATUS_VARIANTS
 from apps.engagements.forms import CancelEngagementForm
 from apps.engagements.forms import DeclarationSignForm
 from apps.engagements.forms import EngagementEditForm
@@ -31,6 +34,11 @@ from apps.tasks.forms import TaskBlockedForm
 from apps.tasks.forms import TaskCancelForm
 from apps.tasks.forms import TaskDoneForm
 from apps.tasks.forms import TaskReopenForm
+from apps.workpapers.forms import WorkpaperReturnForm
+from apps.workpapers.forms import WorkpaperReviewForm
+from apps.workpapers.models import NON_TERMINAL_ENGAGEMENT_STATUSES
+from apps.workpapers.models import Status as WorkpaperStatus
+from apps.workpapers.views import engagement_workpapers
 
 DECLARATION_TEXT = _(
     "أقر بأنني لا أملك أي مصلحة مباشرة أو غير مباشرة تتعارض مع أداء واجباتي في هذه المهمة، "
@@ -70,6 +78,33 @@ def engagement_detail(request, pk):
     user_role = user.role.code
     can_view_tasks = user_role in {"head", "supervisor", "auditor"}
     can_manage_tasks = user_role == "head" or engagement.lead_supervisor_id == user.id
+    can_view_workpapers = user_role in {"head", "supervisor", "auditor"}
+    can_review_workpaper = user.has_permission("workpaper.review")
+    can_create_workpaper = (
+        user.has_permission("workpaper.execute")
+        and is_member
+        and engagement.status in NON_TERMINAL_ENGAGEMENT_STATUSES
+    )
+    work_program = WorkProgram.objects.filter(engagement=engagement).first()
+    workpapers = engagement_workpapers(user, engagement)
+    status_counts = Counter(workpapers.values_list("status", flat=True))
+    workpaper_counts = [
+        {
+            "status": status,
+            "label": label,
+            "variant": STATUS_VARIANTS.get(status, "secondary"),
+            "count": status_counts.get(status, 0),
+        }
+        for status, label in WorkpaperStatus.choices
+    ]
+    workpaper_rows = []
+    if work_program is not None:
+        for procedure in work_program.procedures.filter(is_deleted=False).order_by("sequence"):
+            papers = [wp for wp in workpapers if wp.procedure_id == procedure.id]
+            if papers:
+                workpaper_rows.extend({"procedure": procedure, "paper": paper} for paper in papers)
+            else:
+                workpaper_rows.append({"procedure": procedure, "paper": None})
     context = {
         "engagement": engagement,
         "members": engagement.members.select_related("user", "user__role"),
@@ -83,7 +118,14 @@ def engagement_detail(request, pk):
         "can_manage": can_manage,
         "is_member": is_member,
         "already_signed": signed,
-        "work_program": WorkProgram.objects.filter(engagement=engagement).first(),
+        "work_program": work_program,
+        "can_view_workpapers": can_view_workpapers,
+        "can_review_workpaper": can_review_workpaper,
+        "can_create_workpaper": can_create_workpaper,
+        "workpaper_counts": workpaper_counts,
+        "workpaper_rows": workpaper_rows,
+        "wp_review_form": WorkpaperReviewForm(),
+        "wp_return_form": WorkpaperReturnForm(),
         "can_sign": is_member and not signed and engagement.status in {EngagementStatus.PLANNED, EngagementStatus.IN_PROGRESS},
         "tasks": engagement.tasks.select_related("assignee") if can_view_tasks else [],
         "can_view_tasks": can_view_tasks,

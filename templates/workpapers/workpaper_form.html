@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% if workpaper %}{% translate "تعديل ورقة العمل" %}{% else %}{% translate "ورقة عمل جديدة" %}{% endif %}{% endblock %}
+{% block content %}
+<h1>{% if workpaper %}{% translate "تعديل ورقة العمل" %}{% else %}{% translate "ورقة عمل جديدة" %}{% endif %}</h1>
+<p>{{ engagement.engagement_number }} — {{ engagement.title_ar }} — {% translate "الإجراء" %} {{ procedure.sequence }}</p>
+{% if form.errors %}
+<div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
+{% endif %}
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit" class="btn">{% if workpaper %}{% translate "حفظ التعديلات" %}{% else %}{% translate "إنشاء ورقة العمل" %}{% endif %}</button>
+</form>
+{% endblock %}
