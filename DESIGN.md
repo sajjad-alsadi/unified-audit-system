@@ -1,0 +1,97 @@
+# DESIGN.md — نظام التدقيق الموحّد
+
+> وصف للنظام البصري **كما هو في الكود اليوم**، مستخلص من `static/css/tokens.css` و`app.css` و`templates/base.html` و`templates/components/` و`apps/core/templatetags/ui.py`.
+> المرجع المعتمد للقرارات: `PRODUCT.md` ثم `docs/design-system.md` ثم PRD القسم 10. هذا الملف لا يغيّر قراراً؛ إن اختلف عن الكود فالكود هو الحقيقة ويُصحَّح هذا الملف.
+
+## 1. الطبقات (ترتيب التحميل)
+
+| الطبقة | الملف | الدور |
+|---|---|---|
+| 1 | `static/vendor/basecoat/basecoat.css` | مكونات Basecoat 1.3.0 (نمط shadcn): `.btn` `.card` `.badge` `.input` `.select` `.table` `.alert` |
+| 2 | `static/css/tokens.css` | **المصدر الوحيد** للألوان والخط والأبعاد، ويربط متغيرات Basecoat بالهوية |
+| 3 | `static/css/app.css` | الهيكل والمكونات الخاصة بالتطبيق (`uas-*`) + طبقة توافق قديمة في آخره |
+
+`static/css/base.css` لا يُشار إليه من أي قالب (لا ورود له في `templates/`)، ويبدو بقايا قديمة. يُراجع حذفه ضمن PR مستقل.
+
+## 2. الألوان
+
+**الهوية** (PRD 10.3)
+
+| المتغير | القيمة | الاستخدام الفعلي في الكود |
+|---|---|---|
+| `--color-primary` | `#127d8e` | زر رئيسي، عنصر القائمة النشط، حلقة التركيز، تعبئة شريط التقدم |
+| `--color-primary-strong` | `#0e6573` | عناوين `h1`، قيم المؤشرات، الروابط (تباين 6.71) |
+| `--color-accent` | `#5bc2d1` | `--ring`، حدود بطاقات Kanban، حد التنبيه المعلوماتي. لا نص عليه |
+| `--color-on-accent` | `#0b3b44` | النص فوق اللون الثانوي |
+| `--color-tint` | `#e8f6f8` | تمرير الصفوف والقائمة، خلفية لوحة الدخول، أعمدة Kanban، مرشحات |
+| `--color-text` | `#1f2933` | النص الأساسي |
+| `--color-surface` | `#ffffff` | الخلفية العامة والبطاقات |
+
+**الحالات**: `--color-danger #b3261e` / `-bg #fdecea` · `--color-success #2e7d32` / `-bg #edf7ed` · `--color-warning #8a5a00` / `-bg #fff6e0`. المعلومات تستعمل `accent` + `tint`.
+
+**درجات الخطر** (PRD 4.2.2، تُستعمل عبر `{% risk_badge %}` فقط): حرج `#EE0000` (نص أبيض) · عالي `#FFC000` · متوسط `#FFFF00` · منخفض `#92D050` · منخفض جداً `#00B050` (نص `#1f2933` على الأربع الأخيرة). اسم الدرجة نص داخل الشارة دائماً.
+
+**ربط Basecoat**: `--primary`، `--primary-foreground #ffffff`، `--accent` ← tint، `--accent-foreground` ← primary-strong، `--ring` ← accent، `--destructive` ← danger، `--background/--card/--foreground`.
+
+## 3. الخط والنص
+
+- العائلة: `Tajawal` (400/500/700، WOFF2 محلي، مقسّم بـ `unicode-range` إلى عربي ولاتيني) ثم Tahoma ثم Arial.
+- الأساس: `16px` / `line-height 1.6`. العناوين `700` و`line-height 1.3`.
+- عنوان الصفحة `.uas-head h1`: `1.6rem`، لون `primary-strong`. قيمة المؤشر: `2rem/700`. النص الثانوي: `.9rem` بلون `--muted-foreground`. الشارات: `.8rem/700`.
+- الروابط: `primary-strong`؛ `.linklike` للأزرار بشكل رابط.
+
+## 4. الهيكل والتخطيط
+
+- **الصدفة** `.uas-shell`: شبكة عمودين، شريط جانبي `15.5rem` + محتوى. يُطوى إلى `4.5rem` (`.is-mini`) وتُحفظ الحالة في `localStorage` (`uas-nav`) عبر `app.js`. الشريط في اليمين في RTL بحكم `border-inline-end`.
+- **الشريط الجانبي** `.uas-nav`: `sticky` بطول الشاشة، شعار كامل (`9.5rem`) يتحول إلى الأيقونة (`2.25rem`) عند الطي، روابط بأيقونات SVG من sprite (`_icons.html`)، `aria-current="page"` للصفحة النشطة. الروابط تُعرض بحسب الصلاحية (`has_permission`)، والعرض ليس ضابطاً أمنياً.
+- **المحتوى** `.uas-main`: `padding 1.5rem`، `max-width 78rem`، شبكة بفجوة `1.25rem`.
+- **نقطة التحول الوحيدة** `max-width: 900px`: الشريط يصبح صفاً أفقياً قابلاً للتمرير، وتختفي لوحة الدخول الجانبية.
+- **صفحات ما قبل الدخول**: `.uas-auth` عمودان (نموذج + لوحة `tint` بشعار وعنوان)؛ `--single` للصفحات الفردية (صندوق `26rem`).
+- **الحركة**: ظهور المحتوى فقط (`opacity .5→1` خلال `.2s`) وبشرط `prefers-reduced-motion: no-preference`.
+
+## 5. المكونات
+
+| المكوّن | الملف / الصنف | ملاحظات |
+|---|---|---|
+| رأس الصفحة | `components/page_header.html` | `h1` + عنوان فرعي + زر رئيسي اختياري (`data-variant="primary"`) |
+| بطاقة مؤشر | `components/kpi_card.html` · `.uas-kpi` | تسمية، قيمة `2rem`، شريط تقدم `<progress>` بسُمك `.4rem`، `tone="danger"` يلوّن القيمة |
+| تنبيه | `components/alert.html` · `.alert-{info,success,warning,error}` | حد + خلفية + نص من نفس عائلة الحالة |
+| حالة فارغة | `components/empty_state.html` · `.uas-empty` | أيقونة الشعار + نص مترجم، توسيط، `padding 2.5rem` |
+| درجة الخطر | `{% risk_badge %}` · `.uas-risk--*` | حبة `border-radius:999px`، `.8rem/700` |
+| شارة حالة | `{% status_badge %}` · `.badge[data-variant]` | `primary` للنشط/المعتمد، `outline` للمنتظر/المرسل، `secondary` للمسودة/المغلق، `destructive` للمرفوض/المعاد |
+| جدول | `.card > .uas-tablewrap > table.table` | تمرير أفقي، تمييز الصف عند المرور بـ `tint`، `th` بمحاذاة `start` |
+| مرشحات | `.uas-filters` | صف مرن، حقل `12–18rem` |
+| أزرار | `.btn[data-variant][data-size]` | `primary` · `secondary` · `outline` · `destructive` · `ghost` · `sm` |
+| حقول | `.field` + `.label` + `.input`/`.select` | |
+| رابط التخطي | `.uas-skip` | يظهر عند التركيز فقط |
+
+**التركيز**: `:focus-visible { outline: 2px solid primary; outline-offset: 2px }` عام.
+**الاستدارة**: `--radius .5rem`، والبطاقات القديمة `radius + .25rem`.
+
+## 6. الأيقونات والشعار
+
+- أيقونات خطية (stroke) بسُمك `1.8` وأطراف مستديرة، `1.1rem`، تأخذ `currentColor`، من sprite داخل الصفحة (لا ملفات خارجية).
+- الشعار: `logo-full.png` و`logo-icon.png` و`favicon.png`. الأفقي الحالي بخلفية بيضاء مصغّرة وينتظر الأصل الشفاف (انظر `docs/design-system.md` §7).
+
+## 7. التفاعل (HTMX)
+
+الاستجابات الجزئية تُرسم بالمكونات نفسها. رمز CSRF في `hx-headers` على `<body>`. كل طلب يمر بفحص الصلاحيات ويُسجَّل في سجل التدقيق.
+
+## 8. فجوات ملحوظة (للتقرير لا للإصلاح التلقائي)
+
+1. **`--muted-foreground` و`--border` و`--input` غير معرّفة في `tokens.css`**: تُستعمل في `app.css` (النص الثانوي، حدود الشريط والبطاقات) وتأتي من قيم Basecoat الافتراضية المحايدة (`oklch` رمادي). هذا يخالف قاعدة «الألوان من tokens.css فقط» ويترك رمادياً غير مشتق من الهوية. الحل المقترح: تعريفهما في `tokens.css` بدرجات مشتقة من `--color-text` مع فحص التباين.
+2. **تباين النص الثانوي غير موثّق**: لا قيمة معتمدة لـ `--muted-foreground` ولا حساب AA له.
+3. **`--color-warning #8a5a00`** نص بني كهرماني على `#fff6e0`؛ يلزم قياس تباينه (PRD 10.3 يطلب فحص ألوان الحالات).
+4. **درجة «متوسط» `#FFFF00` وشارة «عالي» `#FFC000`**: ألوان مفروضة من نموذج التقرير وتبدو صارخة بجانب هوية هادئة؛ القرار معتمد، لكن ينبغي حصرها في الشارة دون استعمال آخر (لا نقاط ولا أيقونات ولا خلفيات).
+5. **نقطة تحول واحدة (900px)**: لا تصميم خاص لللوح (F3 يطلب سطح المكتب أولاً ثم اللوح)؛ الجداول العريضة تعتمد على التمرير الأفقي فقط.
+6. **طبقة التوافق القديمة** (آخر `app.css`): تعرّف `.auth-card` و`.cards` و`.kanban` و`.filters` و`.alert-*` و`.btn-danger` و`dl` العام وغيرها؛ تُحذف مع ترحيل كل قالب، ومخالفاتها محدّدة بـ `tests/design_baseline.json`.
+7. **Kanban** (`.kanban`) لا يتكيف: خمسة أعمدة ثابتة `minmax(11rem,1fr)` بلا سلوك في العرض الضيق.
+8. **لا وضع داكن** (قرار PRD س10.3)، فلا تعريفات `dark` في الرموز.
+
+## 9. قواعد الإضافة
+
+1. أضف القيمة إلى `tokens.css` أولاً (و`EXPECTED_TOKENS` في الاختبار إن كانت من PRD) ثم `docs/design-system.md`.
+2. أضف المكوّن في `templates/components/` أو وسماً في `ui.py`، واعرضه في `templates/core/design_gallery.html` (`/design/`).
+3. لا `style=` ولا hex ولا صنف غير معرّف ولا مورد خارجي ولا نص عربي خارج `{% translate %}`.
+4. اختبر `ar` و`en` معاً، والتخطيط RTL/LTR بالخصائص المنطقية.
+5. شغّل `python manage.py test tests.test_design_system`، ولا ترفع الحد في `design_baseline.json` لتبرير مخالفة جديدة.
