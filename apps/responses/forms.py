@@ -55,3 +55,7 @@ class ResponseReviewForm(forms.Form):
         if decision == ReviewDecision.CLARIFICATION_REQUESTED and not comment:
             self.add_error("comment", _("سبب طلب الاستيضاح إلزامي مسجَّل (§2.4)."))
         return cleaned
+
+
+class ResponseAttachmentForm(forms.Form):
+    file = forms.FileField(label="ملف الدليل (بحد أقصى 10MB)")

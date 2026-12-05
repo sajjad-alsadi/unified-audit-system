@@ -14,9 +14,12 @@ from apps.auditlog.service import record
 from apps.findings.models import Finding
 from apps.findings.models import Status
 from apps.findings.views import visible_findings
+from apps.responses.evidence import validate_response_attachment
 from apps.responses.forms import ManagementResponseForm
+from apps.responses.forms import ResponseAttachmentForm
 from apps.responses.forms import ResponseReviewForm
 from apps.responses.models import ManagementResponse
+from apps.responses.models import ResponseAttachment
 from apps.responses.models import ReviewDecision
 from apps.workpapers.models import NON_TERMINAL_ENGAGEMENT_STATUSES
 
@@ -155,3 +158,136 @@ def response_review(request, pk):
     )
     messages.success(request, message)
     return redirect("findings:finding_detail", finding.pk)
+
+
+def _can_manage_response(user, response):
+    return (
+        user.role
+        and user.role.code == "auditee"
+        and user.entity_id == response.finding.engagement.linked_entity_id
+    )
+
+
+def _get_reviewable_response(request, pk):
+    response = get_object_or_404(
+        ManagementResponse.objects.select_related(
+            "finding", "finding__engagement"
+        ),
+        pk=pk,
+        is_deleted=False,
+    )
+    if not _can_manage_response(request.user, response):
+        raise PermissionDenied
+    return response
+
+
+def response_detail(request, pk):
+    response = get_object_or_404(
+        ManagementResponse.objects.select_related(
+            "finding", "finding__engagement", "submitted_by", "reviewed_by"
+        ),
+        pk=pk,
+        is_deleted=False,
+    )
+    finding = response.finding
+    can_manage = _can_manage_response(request.user, response)
+    if not can_manage:
+        get_object_or_404(visible_findings(request.user), pk=finding.pk)
+    return render(
+        request,
+        "responses/response_detail.html",
+        {
+            "response": response,
+            "finding": finding,
+            "engagement": finding.engagement,
+            "attachments": response.attachments.filter(is_deleted=False).select_related("uploaded_by"),
+            "attachment_form": ResponseAttachmentForm(),
+            "can_manage": can_manage and response.review_decision is None,
+        },
+    )
+
+
+@require_POST
+def attachment_upload(request, response_pk):
+    response = _get_reviewable_response(request, response_pk)
+    finding = response.finding
+    if _reject_terminal_engagement(request, finding.engagement):
+        return redirect("responses:response_detail", response.pk)
+    if finding.status not in {Status.AWAITING_RESPONSE, Status.RESPONDED}:
+        messages.error(request, _("تُرفق الأدلة على الرد قبل تسجيل قرار المراجعة وحده (§2.5)."))
+        return redirect("responses:response_detail", response.pk)
+    form = ResponseAttachmentForm(request.POST, request.FILES)
+    if not form.is_valid():
+        messages.error(request, _("يرجى اختيار ملف دليل صالح للرفع (§11.1)."))
+        return redirect("responses:response_detail", response.pk)
+    uploaded_file = form.cleaned_data["file"]
+    try:
+        metadata = validate_response_attachment(uploaded_file)
+    except ValidationError as error:
+        messages.error(request, "; ".join(error.messages))
+        return redirect("responses:response_detail", response.pk)
+    attachment = ResponseAttachment(
+        response=response,
+        file=uploaded_file,
+        uploaded_by=request.user,
+        **metadata,
+    )
+    try:
+        attachment.save()
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return redirect("responses:response_detail", response.pk)
+    record(
+        "response_attachment_uploaded",
+        actor=request.user,
+        ip=client_ip(request),
+        object_type="ResponseAttachment",
+        object_id=attachment.id,
+        engagement_number=finding.engagement.engagement_number,
+        finding_number=finding.finding_number,
+        response_id=str(response.id),
+        version=response.version,
+        original_name=attachment.original_name,
+        size_bytes=attachment.size_bytes,
+        sha256=attachment.sha256,
+    )
+    messages.success(request, _("رُفع دليل المعالجة ببصمة SHA-256 ومسار غير قابل للتخمين (B5 و§11.1)."))
+    return redirect("responses:response_detail", response.pk)
+
+
+@require_POST
+def attachment_delete(request, pk):
+    attachment = get_object_or_404(
+        ResponseAttachment.objects.select_related(
+            "response", "response__finding", "response__finding__engagement"
+        ),
+        pk=pk,
+        is_deleted=False,
+    )
+    response = attachment.response
+    if not _can_manage_response(request.user, response):
+        raise PermissionDenied
+    finding = response.finding
+    if _reject_terminal_engagement(request, finding.engagement):
+        return redirect("responses:response_detail", response.pk)
+    if response.review_decision is not None:
+        messages.error(request, _("لا يُلغى مرفق بعد تسجيل قرار مراجعة الرد (§2.5)."))
+        return redirect("responses:response_detail", response.pk)
+    try:
+        attachment.archive(request.user)
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return redirect("responses:response_detail", response.pk)
+    record(
+        "response_attachment_deleted",
+        actor=request.user,
+        ip=client_ip(request),
+        object_type="ResponseAttachment",
+        object_id=attachment.id,
+        engagement_number=finding.engagement.engagement_number,
+        finding_number=finding.finding_number,
+        response_id=str(response.id),
+        original_name=attachment.original_name,
+    )
+    messages.success(request, _("أُلغي المرفق إلغاءً منطقياً مسجَّلاً في السجل (PRD 4.3)."))
+    return redirect("responses:response_detail", response.pk)

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "رد الإدارة" %} v{{ response.version }} — {{ finding.finding_number }}{% endblock %}
+{% block content %}
+<h1>{% translate "رد الإدارة" %} v{{ response.version }} — {{ finding.finding_number }}</h1>
+<p>{{ finding.title_ar }}</p>
+<p>{{ engagement.engagement_number }} — {{ engagement.title_ar }}</p>
+<table class="table">
+  <tbody>
+    <tr><th>{% translate "الموقف" %}</th><td>{{ response.get_stance_display }}</td></tr>
+    {% if response.stance == "agree" %}
+    <tr><th>{% translate "خطة المعالجة" %}</th><td>{{ response.processing_plan }}</td></tr>
+    <tr><th>{% translate "التاريخ المستهدف" %}</th><td>{{ response.target_date }}</td></tr>
+    {% else %}
+    <tr><th>{% translate "مبررات الاعتراض" %}</th><td>{{ response.objection_justification }}</td></tr>
+    {% endif %}
+    <tr><th>{% translate "لقطة مهلة الرد عند التقديم" %}</th><td>{{ response.response_deadline }}{% if response.deadline_reason %} — {{ response.deadline_reason }}{% endif %}</td></tr>
+    <tr><th>{% translate "المُقدِّم" %}</th><td>{{ response.submitted_by.full_name }} — {{ response.submitted_at }}</td></tr>
+    {% if response.review_decision %}
+    <tr><th>{% translate "قرار المراجعة" %}</th><td>{{ response.get_review_decision_display }}</td></tr>
+    {% if response.auditor_comment %}<tr><th>{% translate "تعليق المدقق" %}</th><td>{{ response.auditor_comment }}</td></tr>{% endif %}
+    {% endif %}
+  </tbody>
+</table>
+
+<h2>{% translate "مرفقات أدلة المعالجة" %}</h2>
+{% if can_manage %}
+<form method="post" enctype="multipart/form-data" action="{% url 'responses:attachment_upload' response.pk %}">
+  {% csrf_token %}
+  {{ attachment_form.as_p }}
+  <button type="submit" class="btn">{% translate "رفع دليل" %}</button>
+</form>
+{% endif %}
+{% if attachments %}
+<table class="table">
+  <thead>
+    <tr><th>{% translate "الملف" %}</th><th>{% translate "الحجم" %}</th><th>{% translate "بصمة SHA-256" %}</th><th>{% translate "الرافع" %}</th><th></th></tr>
+  </thead>
+  <tbody>
+    {% for attachment in attachments %}
+    <tr>
+      <td>{{ attachment.original_name }}</td>
+      <td>{{ attachment.size_bytes }}</td>
+      <td><code>{{ attachment.sha256|truncatechars:16 }}</code></td>
+      <td>{{ attachment.uploaded_by.full_name }}</td>
+      <td>
+        {% if can_manage %}
+        <form method="post" action="{% url 'responses:attachment_delete' attachment.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "إلغاء" %}</button></form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>{% translate "لا توجد مرفقات بعد." %}</p>
+{% endif %}
+{% endblock %}

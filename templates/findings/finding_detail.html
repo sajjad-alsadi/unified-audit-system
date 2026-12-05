@@ -77,7 +77,7 @@
   <tbody>
     {% for response in responses_list %}
     <tr>
-      <td>v{{ response.version }}</td>
+      <td><a href="{% url 'responses:response_detail' response.pk %}">v{{ response.version }}</a></td>
       <td>{{ response.get_stance_display }}</td>
       <td>{{ response.submitted_at }}</td>
       <td>{% if response.review_decision %}{{ response.get_review_decision_display }}{% else %}—{% endif %}</td>
