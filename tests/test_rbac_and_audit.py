@@ -18,8 +18,8 @@ EXPECTED_MATRIX = {
     "supervisor": {
         "auditlog.view", "universe.manage", "universe.view", "plan.manage", "plan.view",
         "engagement.create", "engagement.view_all", "workpaper.execute", "workpaper.review",
-        "workpaper.approve", "finding.write", "finding.approve", "reports.view_all",
-        "followup.update", "dashboard.view", "task.assign", "task.execute",
+        "workpaper.approve", "finding.write", "finding.approve", "finding.send_to_auditee",
+        "reports.view_all", "followup.update", "dashboard.view", "task.assign", "task.execute",
     },
     "auditor": {
         "universe.view", "engagement.view_all", "workpaper.execute",

@@ -63,6 +63,7 @@ INSTALLED_APPS = [
     "apps.tasks",
     "apps.workpapers",
     "apps.findings",
+    "apps.responses",
 ]
 
 MIDDLEWARE = [

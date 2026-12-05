@@ -6,6 +6,7 @@ from apps.accounts.models import EMAIL_DOMAIN
 from apps.accounts.models import AccessRequest
 from apps.accounts.models import Role
 from apps.accounts.models import User
+from apps.universe.models import AuditableEntity
 
 
 class LoginForm(forms.Form):
@@ -66,6 +67,11 @@ class UserCreateForm(forms.Form):
     full_name = forms.CharField(label=_("الاسم الكامل"), max_length=200)
     role = forms.ModelChoiceField(label=_("الدور"), queryset=Role.objects.all())
     division = forms.ChoiceField(label=_("الشعبة"), choices=Division.choices, required=False)
+    entity = forms.ModelChoiceField(
+        label=_("الكيان"),
+        queryset=AuditableEntity.objects.filter(is_deleted=False),
+        required=False,
+    )
     temporary_password = forms.CharField(label=_("كلمة المرور المؤقتة"), widget=forms.PasswordInput)
 
     def clean_email(self):
@@ -78,8 +84,11 @@ class UserCreateForm(forms.Form):
         cleaned = super().clean()
         role = cleaned.get("role")
         division = cleaned.get("division")
+        entity = cleaned.get("entity")
         if role and role.code == "auditee" and division:
             raise forms.ValidationError(_("لا تُحدَّد الشعبة لعميل التدقيق."))
+        if entity and (not role or role.code != "auditee"):
+            raise forms.ValidationError(_("لا يُربط الكيان إلا بحساب عميل التدقيق."))
         return cleaned
 
 

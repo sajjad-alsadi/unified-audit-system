@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "تقديم رد الإدارة" %} — {{ finding.finding_number }}{% endblock %}
+{% block content %}
+<h1>{% translate "تقديم رد الإدارة" %}</h1>
+<p>{{ finding.finding_number }} — {{ finding.title_ar }}</p>
+<p>{{ engagement.engagement_number }} — {{ engagement.title_ar }}</p>
+<table class="table">
+  <tbody>
+    <tr><th>{% translate "المهلة المحددة للرد" %}</th><td>{{ finding.response_deadline }}{% if finding.response_deadline_reason %} — {{ finding.response_deadline_reason }}{% endif %}</td></tr>
+    <tr><th>{% translate "الموقف الحالي" %}</th><td>{{ finding.get_status_display }}</td></tr>
+  </tbody>
+</table>
+{% if form.errors %}
+<div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
+{% endif %}
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit" class="btn">{% translate "تقديم الرد بنسخة مرقمة" %}</button>
+</form>
+{% endblock %}

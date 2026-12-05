@@ -2431,3 +2431,308 @@ msgstr "Manually tag the finding as material"
 
 msgid "وضع علامة «تجاوز حد التحمّل»"
 msgstr "Set the «tolerance breach» flag"
+
+# auditee-response (M3) — استخراج وحدة ردود عميل التدقيق
+
+msgid "أُبقيت الملاحظة مع تسجيل اعتراض الكيان وأُغلقت (§2.4)."
+msgstr "The finding was kept with the entity's objection recorded and was closed (§2.4)."
+
+msgid "أُرسلت الملاحظة رسمياً لعميل التدقيق بمهلة رد مسجَّلة (§2.3)."
+msgstr "The finding was officially sent to the auditee with a recorded response deadline (§2.3)."
+
+msgid "أُلغي المرفق إلغاءً منطقياً مسجَّلاً في السجل (PRD 4.3)."
+msgstr "The attachment was logically cancelled and recorded in the audit log (PRD 4.3)."
+
+msgid "أُلغي رد الإدارة إلغاءً منطقياً مسجَّلاً في السجل دون حذف النسخة (PRD 4.3 و§3.1-6)."
+msgstr "The management response was logically cancelled and recorded in the audit log without deleting the version (PRD 4.3 and §3.1-6)."
+
+msgid "إبقاء الملاحظة مع تسجيل الاعتراض"
+msgstr "Keep finding with recorded objection"
+
+msgid "إجراء"
+msgstr "Action"
+
+msgid "إرسال رسمي لعميل التدقيق"
+msgstr "Send officially to auditee"
+
+msgid "إلغاء الرد"
+msgstr "Cancel response"
+
+msgid "اسم الملف يحتوي رقماً كاملاً لبطاقة؛ يُعاد التسمية قبل الرفع (§12.4)."
+msgstr "File name contains a full card number; rename it before uploading (§12.4)."
+
+msgid "اعتراض"
+msgstr "Object"
+
+msgid "الإرسال الرسمي لعميل التدقيق من الملاحظة المعتمدة وحدها."
+msgstr "Official sending to the auditee is for approved findings only."
+
+msgid "التاريخ المستهدف"
+msgstr "Target date"
+
+msgid "التاريخ المستهدف للإنجاز (إلزامي عند الموافقة)"
+msgstr "Target completion date (required when agreeing)"
+
+msgid "التاريخ المستهدف للإنجاز إلزامي عند الموافقة."
+msgstr "Target completion date is required when agreeing."
+
+msgid "التاريخ المستهدف للإنجاز لا يسبق تاريخ تقديم الرد."
+msgstr "Target completion date cannot precede the response submission date."
+
+msgid "التعليق المرافق"
+msgstr "Attached comment"
+
+msgid "الدرجة"
+msgstr "Severity"
+
+msgid "الرد ملغى منطقياً مسبقاً."
+msgstr "The response is already logically cancelled."
+
+msgid "الكيان"
+msgstr "Entity"
+
+msgid "المدة الجديدة لمهلة الرد بالأيام"
+msgstr "New response deadline in days"
+
+msgid "المرفق ملغى منطقياً مسبقاً."
+msgstr "The attachment is already logically cancelled."
+
+msgid "الملف"
+msgstr "File"
+
+msgid "المهلة المحددة للرد"
+msgstr "Given response time"
+
+msgid "الموقف"
+msgstr "Stance"
+
+msgid "الموقف الحالي"
+msgstr "Current stance"
+
+msgid "الموقف من الملاحظة"
+msgstr "Stance on the finding"
+
+msgid "المُقدِّم"
+msgstr "Submitted by"
+
+msgid "النسخة"
+msgstr "Version"
+
+msgid "انقضت مهلة الرد ولا يُلغى الرد بعدها (§3.1-6)."
+msgstr "The response deadline has passed; the response cannot be cancelled afterwards (§3.1-6)."
+
+msgid "بانتظار الرد"
+msgstr "Awaiting response"
+
+msgid "بانتظار مراجعة المدقق"
+msgstr "Awaiting auditor review"
+
+msgid "بصمة SHA-256"
+msgstr "SHA-256 checksum"
+
+msgid "تاريخ الإرسال الرسمي لعميل التدقيق"
+msgstr "Officially sent to auditee at"
+
+msgid "تسجيل قرار مراجعة الرد"
+msgstr "Record response review decision"
+
+msgid "تعليق المدقق"
+msgstr "Auditor comment"
+
+msgid "تقديم الرد بنسخة مرقمة"
+msgstr "Submit response as a numbered version"
+
+msgid "تقديم رد الإدارة"
+msgstr "Submit management response"
+
+msgid "تم الرد (قيد مراجعة المدقق)"
+msgstr "Responded (under auditor review)"
+
+msgid "تمديد مهلة الرد"
+msgstr "Extend response deadline"
+
+msgid "تمديد مهلة الرد للملاحظة المرسلة لعميل التدقيق وحدها (§2.8)."
+msgstr "The response deadline can only be extended for findings sent to the auditee (§2.8)."
+
+msgid "تُراجَع الردود على الملاحظة في حالة «تم الرد» وحدها (§2.4)."
+msgstr "Responses are reviewed only while the finding is in «responded» (§2.4)."
+
+msgid "تُرفق الأدلة على الرد قبل تسجيل قرار المراجعة وحده (§2.5)."
+msgstr "Evidence is attached to the response only before the review decision is recorded (§2.5)."
+
+msgid "حالة الرد"
+msgstr "Response status"
+
+msgid "حجم المرفق يتجاوز الحد المسموح (10MB) أو غير صالح."
+msgstr "Attachment size exceeds the allowed limit (10MB) or is invalid."
+
+msgid "حجم مرفق الرد يتجاوز الحد الأقصى 10MB (§11.1)."
+msgstr "Response attachment exceeds the maximum limit of 10MB (§11.1)."
+
+msgid "خطة المعالجة"
+msgstr "Processing plan"
+
+msgid "خطة المعالجة (إلزامية عند الموافقة)"
+msgstr "Processing plan (required when agreeing)"
+
+msgid "خطة المعالجة إلزامية عند الموافقة."
+msgstr "Processing plan is required when agreeing."
+
+msgid "رد الإدارة"
+msgstr "Management response"
+
+msgid "ردود إدارة الكيان"
+msgstr "Entity management responses"
+
+msgid "ردود الإدارة"
+msgstr "Management responses"
+
+msgid "رفع دليل"
+msgstr "Upload evidence"
+
+msgid "رُفع دليل المعالجة ببصمة SHA-256 ومسار غير قابل للتخمين (B5 و§11.1)."
+msgstr "Treatment evidence was uploaded with a SHA-256 checksum and an unguessable path (B5 and §11.1)."
+
+msgid "سبب تخصيص مهلة أطول من الافتراضية (إلزامي عند التخصيص — §2.3)"
+msgstr "Reason for a longer-than-default deadline (required when customizing — §2.3)"
+
+msgid "سبب تخصيص مهلة أطول من الافتراضية إلزامي مسجَّل (§2.3)."
+msgstr "A reason for a longer-than-default deadline is required and recorded (§2.3)."
+
+msgid "سبب تمديد مهلة الرد (إلزامي — §2.8)"
+msgstr "Response deadline extension reason (required — §2.8)"
+
+msgid "سبب تمديد مهلة الرد إلزامي مسجَّل (§2.8)."
+msgstr "A response deadline extension reason is required and recorded (§2.8)."
+
+msgid "سبب طلب الاستيضاح إلزامي مسجَّل (§2.4)."
+msgstr "A clarification request reason is required and recorded (§2.4)."
+
+msgid "سجل المراجعة يُكتب مرة واحدة ولا يُعدَّل."
+msgstr "The review record is written once and cannot be modified."
+
+msgid "سجل المراجعة يُكتب مرة واحدة ولا يُعَدَّل (4.2.1-5)."
+msgstr "The review record is written once and cannot be modified (4.2.1-5)."
+
+msgid "طلب استيضاح"
+msgstr "Request clarification"
+
+msgid "طُلب استيضاح الرد وعادت الملاحظة إلى «بانتظار الرد» مع فتح نسخة جديدة (§2.4)."
+msgstr "Clarification of the response was requested and the finding returned to «awaiting response» with a new version opened (§2.4)."
+
+msgid "قبول الرد"
+msgstr "Accept response"
+
+msgid "قرار المراجعة"
+msgstr "Review decision"
+
+msgid "قرار مراجعة الرد"
+msgstr "Response review decision"
+
+msgid "قيد المعالجة"
+msgstr "In treatment"
+
+msgid "قُبل رد الإدارة وانتقلت الملاحظة إلى «قيد المعالجة» (§2.4)."
+msgstr "The management response was accepted and the finding moved to «in treatment» (§2.4)."
+
+msgid "قُدِّم رد الإدارة بنسخة مرقمة غير قابلة للتعديل مع لقطة المهلة الفعلية (§2.1 و§2.4)."
+msgstr "The management response was submitted as a numbered immutable version with a snapshot of the actual deadline (§2.1 and §2.4)."
+
+msgid "لا توجد ردود بعد."
+msgstr "No responses yet."
+
+msgid "لا توجد مرفقات بعد."
+msgstr "No attachments yet."
+
+msgid "لا توجد ملاحظات مُرسَلة إلى جهتك."
+msgstr "No findings have been sent to your entity."
+
+msgid "لا حذف نهائي لمرفقات الأدلة؛ الإلغاء منطقي فقط (PRD 4.3)."
+msgstr "Evidence attachments cannot be permanently deleted; logical cancellation only (PRD 4.3)."
+
+msgid "لا حذف نهائي لنسخ الردود؛ الإلغاء منطقي فقط (PRD 4.3)."
+msgstr "Response versions cannot be permanently deleted; logical cancellation only (PRD 4.3)."
+
+msgid "لا يُربط الكيان إلا بحساب عميل التدقيق."
+msgstr "The entity can only be linked to an auditee account."
+
+msgid "لا يُرفع مرفق يحتوي أرقام بطاقات كاملة؛ يُقنَّع الرقم قبل الرفع (B11 و§12.4)."
+msgstr "Attachments containing full card numbers are rejected; the number is masked before uploading (B11 and §12.4)."
+
+msgid "لا يُقدَّم الرد قبل الانتقال إلى حالة «بانتظار الرد» (§2.4)."
+msgstr "The response cannot be submitted before moving to the «awaiting response» status (§2.4)."
+
+msgid "لا يُقدَّم رد إلا على ملاحظة في حالة «بانتظار الرد»."
+msgstr "A response can only be submitted for a finding in the «awaiting response» status."
+
+msgid "لا يُلغى الرد إلا في نافذة الرد قبل مراجعة المدقق (§3.1-6)."
+msgstr "The response can only be cancelled within the response window before auditor review (§3.1-6)."
+
+msgid "لا يُلغى الرد بعد تسجيل قرار مراجعته (4.2.1-5)."
+msgstr "The response cannot be cancelled after its review decision is recorded (4.2.1-5)."
+
+msgid "لا يُلغى مرفق بعد تسجيل قرار مراجعة الرد (§2.5)."
+msgstr "An attachment cannot be deleted after the response review decision is recorded (§2.5)."
+
+msgid "لقطة مهلة الرد عند التقديم"
+msgstr "Response deadline snapshot at submission"
+
+msgid "لم تُقدَّم ردود بعد."
+msgstr "No responses have been submitted yet."
+
+msgid "مبررات الاعتراض"
+msgstr "Objection justification"
+
+msgid "مبررات الاعتراض (إلزامية عند الاعتراض — §2.4)"
+msgstr "Objection justification (required when objecting — §2.4)"
+
+msgid "مبررات الاعتراض إلزامية عند الاعتراض."
+msgstr "Objection justification is required when objecting."
+
+msgid "مبررات الاعتراض تُترك فارغة عند الموافقة."
+msgstr "Objection justification must be left empty when agreeing."
+
+msgid "محتوى مرفق الرد لا يطابق نوعه المعلن (B5)."
+msgstr "Response attachment content does not match its declared type (B5)."
+
+msgid "مدة مهلة الرد بالأيام (الافتراضية 3 أيام — §2.3)"
+msgstr "Response deadline in days (default 3 days — §2.3)"
+
+msgid "مرسلة لعميل التدقيق"
+msgstr "Sent to auditee"
+
+msgid "مرفقات أدلة المعالجة"
+msgstr "Treatment evidence attachments"
+
+msgid "مرفقات الأدلة غير قابلة للتعديل بعد الحفظ (B5)."
+msgstr "Evidence attachments are immutable after saving (B5)."
+
+msgid "مغلقة"
+msgstr "Closed"
+
+msgid "ملاحظات جهتي"
+msgstr "My findings"
+
+msgid "مهلة الرد"
+msgstr "Response deadline"
+
+msgid "مهمة التدقيق مغلقة ولا تُقبل ملاحظات أو ردود."
+msgstr "The audit engagement is closed and no findings or responses are accepted."
+
+msgid "موافقة"
+msgstr "Agree"
+
+msgid "مُدِّدت مهلة الرد بقرار مسؤول الشعبة المسجَّل (§2.8)."
+msgstr "The response deadline was extended by the recorded decision of the division supervisor (§2.8)."
+
+msgid "نسخ الردود غير قابلة للتعديل بعد الحفظ (4.2.1-5)."
+msgstr "Response versions are immutable after saving (4.2.1-5)."
+
+msgid "نوع مرفق الرد غير مسموح (§11.1)."
+msgstr "Response attachment type is not allowed (§11.1)."
+
+msgid "هذه الصفحة للعرض فقط؛ لا يمكن لعميل التدقيق تعديل بيانات الملاحظة."
+msgstr "This page is read-only; the auditee cannot modify finding details."
+
+msgid "يرجى اختيار ملف دليل صالح للرفع (§11.1)."
+msgstr "Please choose a valid evidence file to upload (§11.1)."

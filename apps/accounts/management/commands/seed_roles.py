@@ -31,6 +31,7 @@ PERMISSIONS = [
     ("workpaper.approve", "اعتماد برامج العمل وأوراق العمل", "Approve workpapers"),
     ("finding.write", "كتابة الملاحظات والتوصيات", "Write findings"),
     ("finding.approve", "اعتماد الملاحظات", "Approve findings"),
+    ("finding.send_to_auditee", "الإرسال الرسمي لعميل التدقيق", "Send finding to auditee"),
     ("tolerance.approve", "اعتماد علامة تجاوز حد التحمل", "Approve risk tolerance flag"),
     ("report.approve", "اعتماد التقرير النهائي", "Approve final report"),
     ("reports.view_all", "الاطلاع على التقارير والملاحظات", "View reports and findings"),
@@ -43,8 +44,8 @@ MATRIX = {
     "supervisor": [
         "auditlog.view", "universe.manage", "universe.view", "plan.manage", "plan.view",
         "engagement.create", "engagement.view_all", "workpaper.execute", "workpaper.review",
-        "workpaper.approve", "finding.write", "finding.approve", "reports.view_all",
-        "followup.update", "dashboard.view", "task.assign", "task.execute",
+        "workpaper.approve", "finding.write", "finding.approve", "finding.send_to_auditee",
+        "reports.view_all", "followup.update", "dashboard.view", "task.assign", "task.execute",
     ],
     "auditor": [
         "universe.view", "engagement.view_all", "workpaper.execute",
