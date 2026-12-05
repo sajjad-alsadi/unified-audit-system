@@ -21,7 +21,7 @@ python scripts/po_tools.py compile locale/en/LC_MESSAGES/django.po   # بعد ت
 - **الوثيقة الحاكمة:** [`docs/PRD-unified-audit-system-v0.4.md`](docs/PRD-unified-audit-system-v0.4.md) — اقرأ القسم المتعلق بمهمتك واذكر رقم البند (مثل س4.2، B11، D5).
 - **التقنية** معتمدة نهائياً: Django + PostgreSQL + HTMX. لا اقتراح بدائل.
 - **اللغة:** الرد والوثائق والـcommits بالعربية؛ معرّفات الكود بالإنكليزية.
-- **الفرع:** `feat/<slug>` ثم Draft PR؛ لا دفع مباشر إلى `main`.
+- **الفرع:** `vibe/<slug-قصير>-<suffix>` (كما في CONTRIBUTING) ثم Draft PR؛ لا دفع مباشر إلى `main`.
 - **المهارات:** `.vibe/skills/` — تُفعَّل بحسب مرحلة المهمة (AGENTS.md §3)، ولا تُفعَّل للمهام الصغيرة (تصحيح نص أو ترجمة).
 - **التناقض:** إن تعارض الكود مع AGENTS.md أو PRD فتوقف وأبلغ باسم البند؛ لا تعدّل أحدهما صامتاً.
 - **قبل اعتبار المهمة منجزة:** قائمة تعريف الإنجاز (AGENTS.md §4) بنداً بنداً، مع دليل تحقق.
