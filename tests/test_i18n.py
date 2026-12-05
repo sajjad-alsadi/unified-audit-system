@@ -99,3 +99,99 @@ class I18nTests(BaseUserTestCase):
             )
         with translation.override("ar"):
             self.assertEqual(str(PlanStatus.DRAFT.label), "مسودة")
+
+    def test_workpapers_module_translates_in_english(self):
+        from django.utils.translation import gettext
+
+        from apps.workpapers.models import Status
+
+        with translation.override("en"):
+            self.assertEqual(str(Status.DRAFT.label), "Draft")
+            self.assertEqual(str(Status.SUBMITTED_FOR_REVIEW.label), "Submitted for review")
+            self.assertEqual(str(Status.REVIEWED.label), "Reviewed")
+            self.assertEqual(str(Status.RETURNED_FOR_REVISION.label), "Returned for revision")
+            self.assertEqual(gettext("أوراق العمل"), "Workpapers")
+            self.assertEqual(gettext("ورقة العمل"), "Workpaper")
+            self.assertEqual(gettext("ورقة عمل جديدة"), "New workpaper")
+            self.assertEqual(gettext("تقديم للمراجعة"), "Submit for review")
+            self.assertEqual(gettext("اعتماد ورقة العمل"), "Approve workpaper")
+            self.assertEqual(gettext("إعادة للتعديل"), "Return for revision")
+            self.assertEqual(gettext("استئناف التعديل"), "Resume editing")
+            self.assertEqual(gettext("رفع الدليل"), "Upload evidence")
+            self.assertEqual(gettext("تنزيل"), "Download")
+            self.assertEqual(gettext("عدد الأدلة"), "Evidence count")
+        with translation.override("ar"):
+            self.assertEqual(str(Status.DRAFT.label), "مسودة")
+
+    def test_engagement_workpapers_tab_renders_in_english(self):
+        from apps.accounts.management.commands.seed_roles import Command as SeedRoles
+        from apps.engagements.models import Engagement, EngagementMember, WorkProgram, WorkProgramProcedure, next_sequence
+        from apps.planning.models import AnnualPlan, MandatoryReference, PlanItem
+        from apps.universe.models import AuditableEntity
+        from apps.workpapers.models import Workpaper
+
+        SeedRoles().handle()
+        head = make_user("i18n_head", "head")
+        auditor = make_user("i18n_auditor", "auditor")
+        supervisor = make_user("i18n_super", "supervisor")
+        entity = AuditableEntity.objects.create(name_ar="قسم تقنية المعلومات", entity_type="department")
+        reference = MandatoryReference.objects.get(code="iso_27001")
+        plan = AnnualPlan.objects.create(year=2026, title_ar="الخطة السنوية", created_by=head)
+        item = PlanItem.objects.create(
+            annual_plan=plan,
+            sequence=1,
+            activity_name="تدقيق حوكمة تقنية المعلومات",
+            quarter="q2",
+            linked_entity=entity,
+            audit_type="technical",
+            audit_method="desk",
+            mandatory_reference=reference,
+            planned_hours=120,
+            created_by=head,
+            updated_by=head,
+        )
+        engagement = Engagement.objects.create(
+            engagement_year=2026,
+            sequence=next_sequence(2026),
+            quarter="q2",
+            plan_item=item,
+            division="financial_audit",
+            title_ar="مهمة تدقيق حوكمة تقنية المعلومات",
+            linked_entity=entity,
+            engagement_type="technical",
+            audit_method="desk",
+            planned_hours=120,
+            lead_supervisor=supervisor,
+            created_by=head,
+            updated_by=head,
+        )
+        EngagementMember.objects.create(engagement=engagement, user=auditor)
+        EngagementMember.objects.create(engagement=engagement, user=head)
+        program = WorkProgram.objects.create(engagement=engagement, created_by=supervisor)
+        procedure = WorkProgramProcedure.objects.create(
+            work_program=program,
+            sequence=1,
+            description="مراجعة مصفوفة الصلاحيات",
+        )
+        WorkProgramProcedure.objects.create(
+            work_program=program,
+            sequence=2,
+            description="فحص سجلات الدخول",
+        )
+        Workpaper.objects.create(
+            procedure=procedure,
+            title_ar="اختبار عناصر التحكم في الوصول",
+            title_en="Access control testing",
+            prepared_by=auditor,
+            created_by=auditor,
+        )
+        enable_mfa(head)
+        self.client.post("/en/login/", {"username": "i18n_head", "password": TEST_PASSWORD})
+        self.client.post("/en/login/totp/", {"code": totp_now(head)})
+        response = self.client.get(f"/en/engagements/{engagement.pk}/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'dir="ltr"')
+        self.assertContains(response, 'lang="en"')
+        self.assertContains(response, "Workpapers")
+        self.assertContains(response, "New workpaper")
+        self.assertNotContains(response, "أوراق العمل")

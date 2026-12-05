@@ -42,6 +42,9 @@ msgstr "You have already signed your declaration."
 msgid "أنشئ برنامج العمل أولاً."
 msgstr "Create the work program first."
 
+msgid "أوراق العمل"
+msgstr "Workpapers"
+
 msgid "أُزيل الكيان إزالة منطقية."
 msgstr "The entity was soft-deleted."
 
@@ -84,11 +87,24 @@ msgstr "The sub-task was reopened with a recorded reason."
 msgid "أُعيدت المهمة إلى التنفيذ."
 msgstr "The engagement was reopened for execution."
 
+msgid "أُعيدت ورقة العمل للتعديل بسبب مُسجَّل."
+msgstr "The workpaper was returned for revision with a recorded reason."
+
+msgid ""
+"أُقرّ بأن الملف واسمه خاليان من أرقام البطاقات الكاملة وقد قُنِّعت أي "
+"أرقام (أول 6 وآخر 4 أرقام فقط) (B11)."
+msgstr ""
+"I confirm the file and its name contain no full card numbers and any "
+"numbers were masked (first 6 and last 4 digits only) (B11)."
+
 msgid "أُلغيت المهمة الفرعية بسبب مسجَّل."
 msgstr "The sub-task was cancelled with a recorded reason."
 
 msgid "أُلغيت المهمة بتسجيل السبب."
 msgstr "The engagement was cancelled with the reason recorded."
+
+msgid "أُلغيت ورقة العمل إلغاءً منطقياً."
+msgstr "The workpaper was logically cancelled."
 
 msgid "أُنجزت المهمة الفرعية وسُجِّلت ساعاتها الفعلية."
 msgstr "The sub-task was completed and its actual hours were recorded."
@@ -110,6 +126,9 @@ msgstr "The annual plan was created as a draft."
 msgid "أُنشئت المهمة {number}."
 msgstr "Engagement {number} was created."
 
+msgid "أُنشئت ورقة العمل كمسودة."
+msgstr "Workpaper created as a draft."
+
 msgid "إجراءات"
 msgstr "Actions"
 
@@ -124,6 +143,9 @@ msgid ""
 msgstr ""
 "Managing sub-tasks is restricted to the engagement's lead supervisor and the"
 " department head."
+
+msgid "إدارة ورقة العمل يفعلها المُعِد وحده."
+msgstr "Workpaper management is done by the preparer alone."
 
 msgid "إداري"
 msgstr "Administrative"
@@ -179,11 +201,19 @@ msgstr "Password reset — Unified Audit System"
 msgid "إعادة فتح"
 msgstr "Reopen"
 
+msgid "إعادة للتعديل"
+msgstr "Return for revision"
+
 msgid "إقرار الاستقلالية إلحاقي ولا يقبل التعديل."
 msgstr "The independence declaration is append-only and cannot be modified."
 
 msgid "إقرار الاستقلالية إلحاقي ولا يقبل الحذف."
 msgstr "The independence declaration is append-only and cannot be deleted."
+
+msgid "إقرار الرافع بخلو الملف من أرقام البطاقات الكاملة إلزامي (B11)."
+msgstr ""
+"Uploader confirmation that the file contains no full card numbers is "
+"mandatory (B11)."
 
 msgid "إقرارات الاستقلالية"
 msgstr "Independence declarations"
@@ -208,6 +238,9 @@ msgstr "Cancel engagement"
 msgid "إلغاء المهمة من صلاحية مدير القسم وحده."
 msgstr "Cancelling an engagement is restricted to the department manager."
 
+msgid "إلغاء الورقة"
+msgstr "Cancel workpaper"
+
 msgid "إن كان الحساب موجوداً فقد أُرسل رابط إعادة الضبط إلى البريد المسجل."
 msgstr ""
 "If the account exists, a reset link has been sent to the registered email."
@@ -217,6 +250,11 @@ msgstr "Complete"
 
 msgid "إنشاء"
 msgstr "Create"
+
+msgid "إنشاء أوراق العمل وأدلتها لفريق المهمة المُسند حصراً (س9.3)."
+msgstr ""
+"Creating workpapers and their evidence is restricted to the assigned "
+"engagement team (§9.3)."
 
 msgid "إنشاء المهمة"
 msgstr "Create engagement"
@@ -230,6 +268,9 @@ msgstr "Create Account"
 msgid "إنشاء مستخدم"
 msgstr "Create User"
 
+msgid "إنشاء ورقة العمل"
+msgstr "Create workpaper"
+
 msgid "احتمال الحدوث"
 msgstr "Likelihood of occurrence"
 
@@ -242,14 +283,25 @@ msgstr "The sub-task execution was resumed."
 msgid "استئناف"
 msgstr "Resume"
 
+msgid "استئناف التعديل"
+msgstr "Resume editing"
+
 msgid "استخدام رمز استرداد"
 msgstr "Use a recovery code"
+
+msgid "استُؤنف تعديل ورقة العمل."
+msgstr "Workpaper editing resumed."
 
 msgid "اسم المستخدم"
 msgstr "Username"
 
 msgid "اسم المستخدم المستهدف"
 msgstr "Target username"
+
+msgid "اسم الملف يحتوي رقماً كاملاً لبطاقة؛ يُعاد التسمية قبل الرفع (س12.4)."
+msgstr ""
+"The file name contains a full card number; rename it before uploading "
+"(§12.4)."
 
 msgid "اسم النشاط التدقيقي"
 msgstr "Audit activity name"
@@ -269,6 +321,9 @@ msgstr "Internal approval"
 msgid "اعتماد داخلي (مدير القسم)"
 msgstr "Internal approval (head of department)"
 
+msgid "اعتماد ورقة العمل"
+msgstr "Approve workpaper"
+
 msgid "اعتمده"
 msgstr "Approved by"
 
@@ -278,6 +333,9 @@ msgstr "The request was approved; perform the linked action to complete it."
 msgid "اعتُمد برنامج العمل بالتاريخ والوقت ومعرّف المعتمد (س4.12)."
 msgstr ""
 "The work program was approved with date, time, and approver ID (§4.12)."
+
+msgid "اعتُمدت ورقة العمل وسُجِّلت المراجعة (الميثاق عاشراً-7)."
+msgstr "The workpaper was approved and the review was recorded (Charter 10-7)."
 
 msgid "اقتراح بانتظار الاعتماد"
 msgstr "Proposal pending approval"
@@ -290,6 +348,9 @@ msgstr "The engagement was completed."
 
 msgid "الأثر"
 msgstr "Impact"
+
+msgid "الأدلة المرفقة"
+msgstr "Attached evidence"
 
 msgid "الأدوار والصلاحيات"
 msgstr "Roles & Permissions"
@@ -305,6 +366,9 @@ msgstr "Concerned departments"
 
 msgid "الأولوية"
 msgstr "Priority"
+
+msgid "الإجراء"
+msgstr "Procedure"
 
 msgid "الإجراءات"
 msgstr "Procedures"
@@ -328,6 +392,9 @@ msgstr "Due date"
 
 msgid "الاسم"
 msgstr "Name"
+
+msgid "الاسم الأصلي"
+msgstr "Original name"
 
 msgid "الاسم الكامل"
 msgstr "Full name"
@@ -362,6 +429,9 @@ msgstr "Email"
 msgid "البريد الإلكتروني (@%(domain)s)"
 msgstr "Email (@%(domain)s)"
 
+msgid "البصمة (SHA-256)"
+msgstr "Hash (SHA-256)"
+
 msgid "البند"
 msgstr "Item"
 
@@ -373,6 +443,14 @@ msgstr "Next audit due"
 
 msgid "التسلسل"
 msgstr "Sequence"
+
+msgid "التصنيف"
+msgstr "Classification"
+
+msgid "التقديم للمراجعة من المسودة وحدها."
+msgstr ""
+"Warning: never upload full card numbers; mask any number before uploading "
+"(first 6 and last 4 digits only) (§12.4)."
 
 msgid "التقرير"
 msgstr "Reporting"
@@ -409,6 +487,9 @@ msgstr "Status"
 msgid "الحالة الحالية للطلب لا تسمح بالاعتماد."
 msgstr "The current status of the request does not allow approval."
 
+msgid "الحجم"
+msgstr "Download"
+
 msgid "الخطة السنوية"
 msgstr "Annual Plan"
 
@@ -431,6 +512,9 @@ msgstr ""
 msgid "الخطط السنوية للتدقيق"
 msgstr "Annual audit plans"
 
+msgid "الدليل مسحوب منطقياً مسبقاً."
+msgstr "The evidence was already logically withdrawn."
+
 msgid "الدور"
 msgstr "Role"
 
@@ -442,6 +526,9 @@ msgstr "Department role"
 
 msgid "الرابط غير صحيح أو منتهٍ أو استُخدم سابقاً."
 msgstr "The link is invalid, expired, or already used."
+
+msgid "الرافع"
+msgstr "Uploader"
 
 msgid "الربع"
 msgstr "Quarter"
@@ -626,6 +713,9 @@ msgstr "A sub-task status transition is performed by its assignee only."
 msgid "انتقال حالة غير مصرَّح به في دورة حياة المهمة الفرعية."
 msgstr "This status transition is not allowed in the sub-task lifecycle."
 
+msgid "انتقال حالة غير مصرَّح به في دورة حياة ورقة العمل."
+msgstr "Unauthorized status transition in the workpaper lifecycle."
+
 msgid "انتقال حالة غير مصرّح به في دورة حياة الخطة."
 msgstr "Unauthorized status transition in the plan lifecycle."
 
@@ -699,8 +789,14 @@ msgstr ""
 msgid "تأكيد إعادة الفتح"
 msgstr "Confirm reopen"
 
+msgid "تأكيد الإعادة"
+msgstr "Confirm return"
+
 msgid "تأكيد الإلغاء"
 msgstr "Confirm cancellation"
+
+msgid "تأكيد الاعتماد"
+msgstr "Confirm approval"
 
 msgid "تأكيد الحجب"
 msgstr "Confirm block"
@@ -726,6 +822,9 @@ msgstr "Due date (required)"
 msgid "تاريخ الاستحقاق إلزامي (G2)."
 msgstr "Due date is required (G2)."
 
+msgid "تاريخ التقديم"
+msgstr "Submitted at"
+
 msgid "تاريخ التقييم"
 msgstr "Assessment date"
 
@@ -733,6 +832,9 @@ msgid "تاريخ القرار ومرجعه إلزاميان لتصبح الخط
 msgstr ""
 "Decision date and reference are both mandatory for the plan to become "
 "effective."
+
+msgid "تاريخ المراجعة"
+msgstr "Reviewed at"
 
 msgid "تاريخ قرار الإدارة العليا"
 msgstr "Top-management decision date"
@@ -818,6 +920,15 @@ msgstr "Edit sub-task"
 msgid "تعديل موثَّق"
 msgstr "Documented edit"
 
+msgid "تعديل ورقة العمل"
+msgstr "Edit workpaper"
+
+msgid "تعذَّرت قراءة ملاحظات المراجعة."
+msgstr "Could not read the review notes."
+
+msgid "تعذّرت قراءة ملف الدليل أو الإقرار الإلزامي (B11)."
+msgstr "Could not read the evidence file or the mandatory confirmation (B11)."
+
 msgid "تعطيل"
 msgstr "Disable"
 
@@ -838,6 +949,9 @@ msgstr "Execution details"
 
 msgid "تفعيل المصادقة الثنائية"
 msgstr "Enable Two-Factor Authentication"
+
+msgid "تقديم للمراجعة"
+msgstr "Submit for review"
 
 msgid "تقني"
 msgstr "Technical"
@@ -883,6 +997,9 @@ msgstr ""
 "Credentials are delivered via two different channels; the temporary password"
 " must be changed at first sign-in."
 
+msgid "تُعاد للتعديل الورقة المُقدَّمة أو المُراجَعة حصراً."
+msgstr "Only submitted or reviewed workpapers can be returned for revision."
+
 msgid ""
 "تُعرض هذه الرموز مرة واحدة فقط. احفظها في مكان آمن؛ كل رمز يعمل مرة واحدة."
 msgstr ""
@@ -903,6 +1020,11 @@ msgstr ""
 "An engagement is created as planned only; transitions follow the lifecycle "
 "path."
 
+msgid "تُنشأ ورقة العمل مسودةً فقط؛ الانتقالات عبر مسار دورة الحياة."
+msgstr ""
+"A workpaper is created as a draft only; transitions go through the "
+"lifecycle path."
+
 msgid "حالية (تجاوز معتمد)"
 msgstr "Current (approved override)"
 
@@ -911,6 +1033,12 @@ msgstr "Current (automatic)"
 
 msgid "حجب"
 msgstr "Block"
+
+msgid "حجم الدليل يجب أن يكون رقماً موجباً."
+msgstr "Evidence size must be a positive number."
+
+msgid "حجم الملف يتجاوز الحد الأقصى المسموح."
+msgstr "The file size exceeds the maximum allowed limit."
 
 msgid "حذف"
 msgstr "Delete"
@@ -945,6 +1073,9 @@ msgstr "The plan details were updated."
 msgid "حُدِّثت بيانات المهمة."
 msgstr "Engagement details were updated."
 
+msgid "حُدِّثت ورقة العمل."
+msgstr "The workpaper was updated."
+
 msgid "حُذف الإجراء حذفاً منطقياً."
 msgstr "The procedure was soft-deleted."
 
@@ -978,6 +1109,9 @@ msgstr "Back to dashboard"
 msgid "رفض"
 msgstr "Reject"
 
+msgid "رفع الدليل"
+msgstr "Upload evidence"
+
 msgid "رمز الاسترداد"
 msgstr "Recovery code"
 
@@ -993,6 +1127,12 @@ msgstr "Recovery codes"
 msgid "رُفض الطلب."
 msgstr "The request was rejected."
 
+msgid "رُفض رفع الدليل لمخالفة قواعد الرفع (B3)."
+msgstr "Evidence upload rejected for violating upload rules (B3)."
+
+msgid "رُفع الدليل وسُجِّلت بصمته (8.2)."
+msgstr "Evidence uploaded and its hash recorded (8.2)."
+
 msgid "زيارة ميدانية"
 msgstr "Field visit"
 
@@ -1004,6 +1144,18 @@ msgstr "Reopen reason (required)"
 
 msgid "سبب إعادة الفتح إلزامي."
 msgstr "A reopen reason is required."
+
+msgid "سبب إعادة الورقة للتعديل إلزامي (نمط س9.6)."
+msgstr "A reason for returning the workpaper for revision is mandatory (§9.6)."
+
+msgid "سبب إعادة الورقة للتعديل إلزامي."
+msgstr "A reason for returning the workpaper for revision is mandatory."
+
+msgid "سبب الإعادة للتعديل"
+msgstr "Return reason"
+
+msgid "سبب الإعادة للتعديل (إلزامي)"
+msgstr "Return reason (mandatory)"
 
 msgid "سبب الإلغاء"
 msgstr "Cancellation reason"
@@ -1077,6 +1229,9 @@ msgstr "The independence declaration was recorded."
 msgid "سُجِّل الطلب وينتظر اعتماد جهة أخرى."
 msgstr "The request was logged and awaits approval by another user."
 
+msgid "سُحب الدليل سحبًا منطقيًا مسجَّلًا."
+msgstr "The evidence was logically withdrawn with a record."
+
 msgid "سُحبت المهمة من العضو."
 msgstr "The engagement was unassigned from the member."
 
@@ -1114,6 +1269,9 @@ msgstr "High"
 msgid "عالٍ"
 msgstr "High"
 
+msgid "عدد الأدلة"
+msgstr "Evidence count"
+
 msgid "عرض القائمة"
 msgstr "List view"
 
@@ -1140,6 +1298,9 @@ msgstr "Engagement title in English (optional)"
 
 msgid "عنوان المهمة بالعربية"
 msgstr "Engagement title in Arabic"
+
+msgid "عنوان ورقة العمل (إلزامي)"
+msgstr "Workpaper title (mandatory)"
 
 msgid "عودة إلى القائمة"
 msgstr "Back to list"
@@ -1220,6 +1381,9 @@ msgstr "In progress"
 msgid "قيد المراجعة"
 msgstr "Under review"
 
+msgid "قُدِّمت ورقة العمل للمراجعة."
+msgstr "The workpaper was submitted for review."
+
 msgid "كل 18 شهراً"
 msgstr "Every 18 months"
 
@@ -1263,11 +1427,17 @@ msgstr ""
 "To reset your password use the following link once within %(minutes)s minutes:\n"
 "%(link)s"
 
+msgid "لا أدلة مرفقة بعد."
+msgstr "No attached evidence yet."
+
 msgid "لا أعضاء بعد."
 msgstr "No members yet."
 
 msgid "لا إجراءات بعد."
 msgstr "No procedures yet."
+
+msgid "لا إجراءات في برنامج العمل بعد."
+msgstr "No procedures in the work program yet."
 
 msgid "لا إقرارات موقَّعة بعد."
 msgstr "No signed declarations yet."
@@ -1290,10 +1460,27 @@ msgstr "No matching entities."
 msgid "لا تُحدَّد الشعبة لعميل التدقيق."
 msgstr "No division is assigned to an auditee."
 
+msgid "لا تُراجَع إلا ورقة عمل مُقدَّمة للمراجعة."
+msgstr "Only a workpaper submitted for review can be reviewed."
+
+msgid "لا تُراجَع ورقة العمل دون تسجيل المراجِع والتاريخ والوقت (س4.12)."
+msgstr ""
+"A workpaper cannot be reviewed without recording the reviewer, date, and "
+"time (§4.12)."
+
+msgid "لا تُنشأ أوراق عمل في مهمة مكتملة أو ملغاة."
+msgstr "No workpapers are created in a completed or cancelled engagement."
+
 msgid "لا تُنشأ مهمة من بند خطة قبل تسجيل قرار الإدارة العليا وفعالية الخطة."
 msgstr ""
 "No engagement is created from a plan item before the senior-management "
 "decision is recorded and the plan is effective."
+
+msgid "لا حذف نهائي لأوراق العمل؛ الإلغاء منطقي فقط (PRD 4.3)."
+msgstr "No hard delete for workpapers; cancellation is logical only (PRD 4.3)."
+
+msgid "لا حذف نهائي للأدلة؛ السحب منطقي فقط (PRD 4.3)."
+msgstr "No hard delete for evidence; withdrawal is logical only (PRD 4.3)."
 
 msgid "لا حذف نهائي للمهام الفرعية؛ الإلغاء حالة (ق8)."
 msgstr ""
@@ -1327,6 +1514,13 @@ msgstr "You may not reuse one of your last four passwords."
 msgid "لا يجوز اعتماد طلب أنشأته بنفسك (فصل المهام)."
 msgstr ""
 "You may not approve a request you created yourself (segregation of duties)."
+
+msgid "لا يستطيع أحد اعتماد عمل أنجزه بنفسه (فصل المهام)."
+msgstr ""
+"No one may approve work they performed themselves (segregation of duties)."
+
+msgid "لا يسحب الدليل إلا الرافع نفسه."
+msgstr "Only the uploader may withdraw the evidence."
 
 msgid "لا يمكن أن يكون الكيان سلفه نفسه."
 msgstr "An entity cannot be its own ancestor."
@@ -1385,6 +1579,17 @@ msgstr ""
 msgid "لا يُربط بند خطة بالمهمة غير المجدولة."
 msgstr "A plan item cannot be linked to an unscheduled engagement."
 
+msgid "لا يُرفع أو يُسحب دليل بعد مراجعة ورقة العمل."
+msgstr "No evidence is uploaded or withdrawn after the workpaper is reviewed."
+
+msgid "لا يُرفع ملف يحتوي أرقام بطاقات كاملة؛ يُقنَّع الرقم قبل الرفع (س12.4)."
+msgstr ""
+"A file containing full card numbers cannot be uploaded; the number is "
+"masked before uploading (§12.4)."
+
+msgid "لا يُسحب الدليل بعد مراجعة ورقة العمل."
+msgstr "Evidence is not withdrawn after the workpaper is reviewed."
+
 msgid "لا يُسحب العضو قبل إزالة إقرار استقلاليته (سجل إلحاقي)."
 msgstr ""
 "The member cannot be unassigned before their independence declaration is "
@@ -1394,6 +1599,12 @@ msgid "لا يُعتمد برنامج العمل دون تسجيل المعتم�
 msgstr ""
 "The work program cannot be approved without recording the approver, date, "
 "and time (§4.12)."
+
+msgid "لا يُعدَّل إلا مسودة ورقة عمل."
+msgstr "Only a draft workpaper may be edited."
+
+msgid "لا يُلغى إلا ورقة عمل في حالة المسودة."
+msgstr "Only a draft workpaper may be cancelled."
 
 msgid "لا يُنفَّذ الطلب إلا بعد اعتماده."
 msgstr "The request can be executed only after approval."
@@ -1427,6 +1638,9 @@ msgstr "Medium"
 
 msgid "متوسطة"
 msgstr "Medium"
+
+msgid "محتوى الملف لا يطابق نوعه المعلن."
+msgstr "The file content does not match its declared type."
 
 msgid "محجوبة"
 msgstr "Blocked"
@@ -1498,6 +1712,9 @@ msgstr "Risk level"
 msgid "مسودة"
 msgstr "Draft"
 
+msgid "معادة للتعديل"
+msgstr "Returned for revision"
+
 msgid "معايير تحديد الأولويات"
 msgstr "Prioritization factors"
 
@@ -1522,6 +1739,9 @@ msgstr "Enabled"
 msgid "مقدم خدمة"
 msgstr "Service provider"
 
+msgid "مقدَّمة للمراجعة"
+msgstr "Submitted for review"
+
 msgid "مقفل مؤقتاً"
 msgstr "Temporarily locked"
 
@@ -1533,6 +1753,12 @@ msgstr "Desk-based"
 
 msgid "مكتملة"
 msgstr "Completed"
+
+msgid "ملاحظات المراجعة"
+msgstr "Review notes"
+
+msgid "ملاحظات المراجعة (اختياري)"
+msgstr "Review notes (optional)"
 
 msgid "ملاحظات المعايير (اختياري)"
 msgstr "Factors notes (optional)"
@@ -1569,6 +1795,9 @@ msgstr "My tasks"
 msgid "مهمة التدقيق"
 msgstr "Engagement"
 
+msgid "مهمة التدقيق مغلقة ولا تقبل أوراق عمل."
+msgstr "The audit engagement is closed and does not accept workpapers."
+
 msgid "مهمة التدقيق مغلقة ولا تقبل مهاماً فرعية."
 msgstr "The engagement is closed and accepts no sub-tasks."
 
@@ -1583,6 +1812,9 @@ msgstr "Scheduled engagement"
 
 msgid "موّضّعَت إقرار استقلاليتك لهذه المهمة."
 msgstr "Your independence declaration for this engagement is recorded."
+
+msgid "مُراجَعة"
+msgstr "Reviewed"
 
 msgid "مُسندة"
 msgstr "Assigned"
@@ -1602,6 +1834,9 @@ msgstr "Active"
 msgid "نص إقرار الاستقلالية إلزامي."
 msgstr "The independence declaration text is required."
 
+msgid "نطاق التداول"
+msgstr "Circulation scope"
+
 msgid "نظام أو تطبيق"
 msgstr "System or application"
 
@@ -1617,14 +1852,29 @@ msgstr "Request type"
 msgid "نوع الكيان"
 msgstr "Entity type"
 
+msgid "نوع الملف غير مسموح."
+msgstr "The file type is not allowed."
+
 msgid "هذا الانتقال من صلاحية مدير القسم وحده."
 msgstr "This transition is restricted to the department manager."
 
 msgid "هذا البريد مستخدم مسبقاً."
 msgstr "This email is already in use."
 
+msgid "ورقة العمل"
+msgstr "Workpaper"
+
+msgid "ورقة العمل ملغاة منطقياً مسبقاً."
+msgstr "The workpaper was already logically cancelled."
+
+msgid "ورقة عمل جديدة"
+msgstr "New workpaper"
+
 msgid "وصف الإجراء"
 msgstr "Procedure description"
+
+msgid "وصف ورقة العمل"
+msgstr "Workpaper description"
 
 msgid "وكيل"
 msgstr "Agent"
@@ -1655,6 +1905,11 @@ msgstr "The email must be on the @%(domain)s domain."
 msgid "يجب إقرار عدم وجود تضارب مصالح."
 msgstr "No conflict of interest must be declared."
 
+msgid "يجب الإقرار بخلو الملف من أرقام البطاقات الكاملة قبل الرفع (B11)."
+msgstr ""
+"You must confirm the file contains no full card numbers before uploading "
+"(B11)."
+
 msgid "يجب تغيير كلمة المرور المؤقتة قبل المتابعة."
 msgstr "The temporary password must be changed before continuing."
 
@@ -1666,6 +1921,9 @@ msgstr "Please provide the sequence and procedure description."
 
 msgid "يلزم تأكيد الإقرار بعدم وجود تضارب المصالح."
 msgstr "The declaration of no conflict of interest must be confirmed."
+
+msgid "يُستأنف التعديل من الورقة المعادة للتعديل حصراً."
+msgstr "Editing is resumed only from a workpaper returned for revision."
 
 msgid "يُسجَّل القرار لخطة معتمدة داخلياً فقط."
 msgstr "The decision is recorded for an internally approved plan only."
@@ -1702,6 +1960,9 @@ msgstr "High"
 msgid "منخفض جداً"
 msgstr "Very low"
 
+msgid "ملف الدليل (إلزامي)"
+msgstr "Evidence file (mandatory)"
+
 # نصوص صفحتي الأدوار وطلبات الصلاحية (2026-12-05)
 msgid "ممنوحة"
 msgstr "Granted"
@@ -1724,8 +1985,14 @@ msgstr "Recorded requests"
 msgid "لا توجد طلبات صلاحية مسجلة."
 msgstr "No permission requests recorded."
 
+msgid "المراجِع"
+msgstr "Reviewer"
+
 msgid "المرجع"
 msgstr "Reference"
+
+msgid "المُعِد"
+msgstr "Preparer"
 
 msgid "المُنشئ"
 msgstr "Requested by"
@@ -1741,6 +2008,16 @@ msgstr "Created on"
 
 msgid "بانتظار اعتماد جهة أخرى."
 msgstr "Awaiting approval by another party."
+
+msgid ""
+"تنبيه: لا تُرفع أرقام بطاقات كاملة؛ قنِّع أي رقم قبل الرفع (أول 6 وآخر 4 "
+"أرقام فقط) (§12.4)."
+msgstr ""
+"Warning: never upload full card numbers; mask any number before uploading "
+"(first 6 and last 4 digits only) (§12.4)."
+
+msgid "تنزيل"
+msgstr "Download"
 
 msgid "تنفيذ"
 msgstr "Execute"
