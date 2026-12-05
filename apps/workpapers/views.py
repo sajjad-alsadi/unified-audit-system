@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import Q
+from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
 from django.shortcuts import render
@@ -9,12 +10,16 @@ from django.views.decorators.http import require_POST
 
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
+from apps.auditlog.models import AuditEvent
 from apps.auditlog.service import record
 from apps.engagements.models import EngagementStatus
 from apps.engagements.models import WorkProgramProcedure
+from apps.workpapers.evidence import validate_upload
+from apps.workpapers.forms import EvidenceUploadForm
 from apps.workpapers.forms import WorkpaperForm
 from apps.workpapers.forms import WorkpaperReturnForm
 from apps.workpapers.forms import WorkpaperReviewForm
+from apps.workpapers.models import EvidenceFile
 from apps.workpapers.models import Status
 from apps.workpapers.models import Workpaper
 
@@ -78,6 +83,13 @@ def _reject_terminal(request, engagement):
         EngagementStatus.REPORTING,
     }:
         messages.error(request, _("مهمة التدقيق مغلقة ولا تقبل أوراق عمل."))
+        return True
+    return False
+
+
+def _reject_reviewed(request, workpaper):
+    if workpaper.status == Status.REVIEWED:
+        messages.error(request, _("\u0644\u0627 \u064a\u064f\u0631\u0641\u0639 \u0623\u0648 \u064a\u064f\u0633\u062d\u0628 \u062f\u0644\u064a\u0644 \u0628\u0639\u062f \u0645\u0631\u0627\u062c\u0639\u0629 \u0648\u0631\u0642\u0629 \u0627\u0644\u0639\u0645\u0644."))
         return True
     return False
 
@@ -152,11 +164,113 @@ def workpaper_detail(request, pk):
     context = {
         "workpaper": workpaper,
         "engagement": _engagement(workpaper),
-        "evidence_files": workpaper.evidence_files.select_related("uploaded_by"),
+        "evidence_files": workpaper.evidence_files.filter(is_deleted=False).select_related("uploaded_by"),
+        "evidence_form": EvidenceUploadForm(),
         "review_form": WorkpaperReviewForm(),
         "return_form": WorkpaperReturnForm(),
     }
     return render(request, "workpapers/workpaper_detail.html", context)
+
+
+@require_POST
+@require_permission("workpaper.execute")
+def evidence_upload(request, pk):
+    workpaper = _get_visible_workpaper(request, pk)
+    engagement = _engagement(workpaper)
+    if _reject_terminal(request, engagement) or _reject_preparer(request, workpaper):
+        return _detail_url(workpaper)
+    if _reject_reviewed(request, workpaper):
+        return _detail_url(workpaper)
+    form = EvidenceUploadForm(request.POST, request.FILES)
+    if not form.is_valid():
+        messages.error(request, _("\u062a\u0639\u0630\u0651\u0631\u062a \u0642\u0631\u0627\u0621\u0629 \u0645\u0644\u0641 \u0627\u0644\u062f\u0644\u064a\u0644 \u0623\u0648 \u0627\u0644\u0625\u0642\u0631\u0627\u0631 \u0627\u0644\u0625\u0644\u0632\u0627\u0645\u064a (B11)."))
+        return _detail_url(workpaper)
+    try:
+        metadata = validate_upload(workpaper, request.FILES["file"], form.cleaned_data["pan_attestation"])
+    except ValidationError as error:
+        record(
+            "evidence_uploaded",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="Workpaper",
+            object_id=workpaper.id,
+            engagement_number=engagement.engagement_number,
+            result=AuditEvent.RESULT_FAILED,
+            reason="validation_rejected",
+        )
+        messages.error(request, _("\u0631\u064f\u0641\u0636 \u0631\u0641\u0639 \u0627\u0644\u062f\u0644\u064a\u0644 \u0644\u0645\u062e\u0627\u0644\u0641\u0629 \u0642\u0648\u0627\u0639\u062f \u0627\u0644\u0631\u0641\u0639 (B3)."))
+        return _detail_url(workpaper)
+    evidence = EvidenceFile(
+        workpaper=workpaper,
+        file=request.FILES["file"],
+        original_filename=metadata["original_filename"],
+        content_type=metadata["content_type"],
+        size_bytes=metadata["size_bytes"],
+        sha256=metadata["sha256"],
+        pan_attestation=True,
+        uploaded_by=request.user,
+    )
+    try:
+        evidence.save()
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return _detail_url(workpaper)
+    record(
+        "evidence_uploaded",
+        actor=request.user,
+        ip=client_ip(request),
+        object_type="EvidenceFile",
+        object_id=evidence.id,
+        engagement_number=engagement.engagement_number,
+        original_filename=evidence.original_filename,
+        size_bytes=evidence.size_bytes,
+        sha256=evidence.sha256,
+    )
+    messages.success(request, _("\u0631\u064f\u0641\u0639 \u0627\u0644\u062f\u0644\u064a\u0644 \u0648\u0633\u064f\u062c\u0650\u0651\u0644\u062a \u0628\u0635\u0645\u062a\u0647 (8.2)."))
+    return _detail_url(workpaper)
+
+
+@require_permission("engagement.view_all")
+def evidence_download(request, pk, evidence_pk):
+    workpaper = _get_visible_workpaper(request, pk)
+    evidence = get_object_or_404(
+        workpaper.evidence_files.filter(is_deleted=False),
+        pk=evidence_pk,
+    )
+    return FileResponse(
+        evidence.file.open("rb"),
+        as_attachment=True,
+        filename=evidence.original_filename,
+        content_type=evidence.content_type or "application/octet-stream",
+    )
+
+
+@require_POST
+@require_permission("workpaper.execute")
+def evidence_withdraw(request, pk, evidence_pk):
+    workpaper = _get_visible_workpaper(request, pk)
+    evidence = get_object_or_404(
+        workpaper.evidence_files.filter(is_deleted=False),
+        pk=evidence_pk,
+    )
+    if _reject_reviewed(request, workpaper):
+        return _detail_url(workpaper)
+    try:
+        evidence.withdraw(request.user)
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return _detail_url(workpaper)
+    record(
+        "evidence_withdrawn",
+        actor=request.user,
+        ip=client_ip(request),
+        object_type="EvidenceFile",
+        object_id=evidence.id,
+        engagement_number=_engagement(workpaper).engagement_number,
+        original_filename=evidence.original_filename,
+    )
+    messages.success(request, _("\u0633\u064f\u062d\u0628 \u0627\u0644\u062f\u0644\u064a\u0644 \u0633\u062d\u0628\u064b\u0627 \u0645\u0646\u0637\u0642\u064a\u064b\u0627 \u0645\u0633\u062c\u064e\u0651\u0644\u064b\u0627."))
+    return _detail_url(workpaper)
 
 
 @require_permission("workpaper.execute")

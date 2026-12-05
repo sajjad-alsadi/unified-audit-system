@@ -13,4 +13,7 @@ urlpatterns = [
     path("<uuid:pk>/return/", views.workpaper_return, name="workpaper_return"),
     path("<uuid:pk>/resume/", views.workpaper_resume, name="workpaper_resume"),
     path("<uuid:pk>/archive/", views.workpaper_archive, name="workpaper_archive"),
+    path("<uuid:pk>/evidence/upload/", views.evidence_upload, name="evidence_upload"),
+    path("<uuid:pk>/evidence/<uuid:evidence_pk>/download/", views.evidence_download, name="evidence_download"),
+    path("<uuid:pk>/evidence/<uuid:evidence_pk>/withdraw/", views.evidence_withdraw, name="evidence_withdraw"),
 ]
