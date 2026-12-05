@@ -2871,3 +2871,91 @@ msgstr "Partially done"
 
 msgid "نعم — عن"
 msgstr "Yes — of"
+
+msgid "التنبيهات"
+msgstr "Notifications"
+
+msgid "غير المقروءة"
+msgstr "Unread"
+
+msgid "تعليم الكل كمقروء"
+msgstr "Mark all as read"
+
+msgid "الحدث"
+msgstr "Event"
+
+msgid "وقت التوليد"
+msgstr "Generated at"
+
+msgid "حالة القراءة"
+msgstr "Read status"
+
+msgid "البريد"
+msgstr "Email"
+
+msgid "مقروء"
+msgstr "Read"
+
+msgid "غير مقروء"
+msgstr "Unread"
+
+msgid "مُرسل"
+msgstr "Sent"
+
+msgid "تعليم كمقروء"
+msgstr "Mark as read"
+
+msgid "السابق"
+msgstr "Previous"
+
+msgid "التالي"
+msgstr "Next"
+
+msgid "لا تنبيهات ضمن هذا التصنيف."
+msgstr "No notifications in this category."
+
+msgid "بدء مهلة الرد"
+msgstr "Response period started"
+
+msgid "تذكير قبل انتهاء مهلة الرد"
+msgstr "Response deadline reminder"
+
+msgid "تأخر الرد"
+msgstr "Response overdue"
+
+msgid "تجاوز مُدى الإغلاق"
+msgstr "Closure period exceeded"
+
+msgid "ملاحظة حرجة أو تجاوز حد التحمّل"
+msgstr "Critical finding or tolerance breach"
+
+msgid "مهمة متأخرة"
+msgstr "Task overdue"
+
+msgid "اقتراب موعد التدقيق"
+msgstr "Audit due approaching"
+
+msgid "تنبيه أمني"
+msgstr "Security alert"
+
+msgid "تنبيه من نظام التدقيق الموحّد"
+msgstr "Notification from the unified audit system"
+
+msgid "لديك تنبيه جديد في نظام التدقيق الموحّد."
+msgstr "You have a new notification in the unified audit system."
+
+msgid "الرابط"
+msgstr "Link"
+
+msgid "هذه رسالة آلية عامة ولا تتضمن تفاصيل الملاحظات أو الأدلة."
+msgstr "This is an automated generic message and does not include finding or evidence details."
+
+msgid "عُلِّم التنبيه كمقروء."
+msgstr "Notification marked as read."
+
+msgid "عُلِّمت جميع التنبيهات كمقروءة."
+msgstr "All notifications marked as read."
+
+msgid "المحرّك الدوري للتنبيهات (B4): التذكيرات والتأخيرات 30/60/90 والمهام المتأخرة واقتراب موعد التدقيق وإعادة إرسال البريد المعلَّق."
+msgstr "Periodic notifications engine (B4): reminders, 30/60/90 overdue milestones, overdue tasks, approaching audit due dates, and pending email retry."
+

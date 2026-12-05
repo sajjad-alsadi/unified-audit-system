@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "التنبيهات" %}{% endblock %}
+{% block content %}
+<h1>{% translate "التنبيهات" %}</h1>
+<p>
+  <a class="btn" href="{% url 'notifications:list' %}?show=unread">{% translate "غير المقروءة" %}</a>
+  <a class="btn" href="{% url 'notifications:list' %}?show=all">{% translate "الكل" %}</a>
+</p>
+{% if rows %}
+<form method="post" action="{% url 'notifications:read_all' %}">{% csrf_token %}
+<button type="submit" class="btn">{% translate "تعليم الكل كمقروء" %}</button>
+</form>
+<table class="table">
+  <thead>
+    <tr>
+      <th>{% translate "الحدث" %}</th>
+      <th>{% translate "وقت التوليد" %}</th>
+      <th>{% translate "حالة القراءة" %}</th>
+      <th>{% translate "البريد" %}</th>
+      <th>{% translate "إجراء" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td>
+        {% if row.url %}<a href="{{ row.url }}">{{ row.notification.title }}</a>{% else %}{{ row.notification.title }}{% endif %}
+      </td>
+      <td>{{ row.notification.created_at|date:"Y/m/d H:i" }}</td>
+      <td>{% if row.notification.is_read %}{% translate "مقروء" %}{% else %}{% translate "غير مقروء" %}{% endif %}</td>
+      <td>{% if row.notification.emailed_at %}{% translate "مُرسل" %}{% else %}—{% endif %}</td>
+      <td>
+        {% if not row.notification.is_read %}
+        <form method="post" action="{% url 'notifications:read' row.notification.pk %}">{% csrf_token %}
+        <button type="submit" class="btn">{% translate "تعليم كمقروء" %}</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% if page_obj.has_other_pages %}
+<p>
+  {% if page_obj.has_previous %}<a class="btn" href="?show={{ show }}&amp;page={{ page_obj.previous_page_number }}">{% translate "السابق" %}</a>{% endif %}
+  <span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a class="btn" href="?show={{ show }}&amp;page={{ page_obj.next_page_number }}">{% translate "التالي" %}</a>{% endif %}
+</p>
+{% endif %}
+{% else %}
+<p>{% translate "لا تنبيهات ضمن هذا التصنيف." %}</p>
+{% endif %}
+{% endblock %}

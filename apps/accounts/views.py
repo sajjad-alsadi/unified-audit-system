@@ -40,6 +40,7 @@ from apps.accounts.models import UserSession
 from apps.accounts.permissions import require_permission
 from apps.auditlog.models import AuditEvent
 from apps.auditlog.service import record
+from apps.notifications.service import notify_security
 
 GENERIC_LOGIN_ERROR = _lazy("اسم المستخدم أو كلمة المرور أو الرمز غير صحيح.")
 
@@ -73,6 +74,10 @@ def _ip_throttled(ip) -> bool:
     )
 
 
+def _notify_account_security(target, *, detail=""):
+    notify_security(target_user=target, reference=target.username, detail=detail)
+
+
 def login_view(request):
     if request.user.is_authenticated:
         return redirect("core:dashboard")
@@ -100,6 +105,7 @@ def login_view(request):
                         result="failed",
                         attempts=settings.LOCKOUT_ATTEMPTS,
                     )
+                    _notify_account_security(user, detail="account_locked")
                 user.save(update_fields=["failed_login_count", "locked_until"])
             record("login_failed", username=username, ip=ip, result="failed")
             form.add_error(None, GENERIC_LOGIN_ERROR)
@@ -410,6 +416,7 @@ def admin_user_create(request):
                 request_row.executed_by = request.user
                 request_row.save(update_fields=["executed_at", "executed_by"])
                 record("user_created", actor=request.user, ip=client_ip(request), object_type="User", object_id=user.id, target=target, role=data["role"].code)
+                _notify_account_security(user, detail="user_created")
                 messages.success(request, _("أُنشئ الحساب ويُلزم صاحبه بتغيير كلمة المرور عند أول دخول."))
                 return redirect("accounts:admin_users")
     return render(request, "accounts/admin_user_create.html", {"form": form, "available_requests": available})
@@ -423,6 +430,7 @@ def admin_user_unlock(request, user_id):
     target.failed_login_count = 0
     target.save(update_fields=["locked_until", "failed_login_count"])
     record("account_unlocked", actor=request.user, ip=client_ip(request), object_type="User", object_id=target.id, target=target.username)
+    _notify_account_security(target, detail="account_unlocked")
     messages.success(request, _("فُتح قفل الحساب."))
     return redirect("accounts:admin_users")
 
@@ -440,6 +448,7 @@ def admin_user_mfa_reset(request, user_id):
         target.recovery_codes.all().delete()
         UserSession.invalidate_user_sessions(target, UserSession.REASON_ADMIN)
     record("mfa_reset", actor=request.user, ip=client_ip(request), object_type="User", object_id=target.id, target=target.username)
+    _notify_account_security(target, detail="mfa_reset")
     messages.success(request, _("أُعيد ضبط المصادقة الثنائية وسيُلزم المستخدم بتفعيلك جديدة عند دخوله."))
     return redirect("accounts:admin_users")
 
@@ -457,6 +466,7 @@ def admin_user_deactivate(request, user_id):
         target.save(update_fields=["is_active", "is_deleted"])
         UserSession.invalidate_user_sessions(target, UserSession.REASON_ADMIN)
     record("user_deactivated", actor=request.user, ip=client_ip(request), object_type="User", object_id=target.id, target=target.username)
+    _notify_account_security(target, detail="user_deactivated")
     messages.success(request, _("عُطِّل الحساب وأُبطلت جلساته."))
     return redirect("accounts:admin_users")
 
@@ -537,5 +547,6 @@ def admin_access_request_execute(request, request_id):
     row.executed_at = timezone.now()
     row.save(update_fields=["status", "executed_by", "executed_at"])
     record("access_request_executed", actor=request.user, ip=client_ip(request), object_type="AccessRequest", object_id=row.id, target=row.target_username)
+    _notify_account_security(User.objects.filter(username=row.target_username).first() or request.user, detail="access_request_executed")
     messages.success(request, _("عُلِّم الطلب كمنفَّذ؛ أكمل إنشاء الحساب من صفحة إنشاء مستخدم."))
     return redirect("accounts:admin_access_requests")

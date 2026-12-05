@@ -1,0 +1,91 @@
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+from django.core.paginator import Paginator
+from django.db import transaction
+from django.shortcuts import get_object_or_404
+from django.shortcuts import redirect
+from django.shortcuts import render
+from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
+
+from apps.auditlog.service import record
+from apps.notifications.models import Notification
+from apps.notifications.service import target_url
+from apps.accounts.middleware import client_ip
+
+PAGE_SIZE = 20
+
+
+def _resolve_rows(rows):
+    resolved = []
+    for notification in rows:
+        resolved.append(
+            {
+                "notification": notification,
+                "url": target_url(notification),
+            }
+        )
+    return resolved
+
+
+@login_required
+def notification_list(request):
+    show = request.GET.get("show", "unread")
+    notifications = Notification.objects.filter(recipient=request.user, is_deleted=False)
+    if show == "unread":
+        notifications = notifications.filter(read_at__isnull=True)
+    notifications = notifications.select_related("recipient").order_by("-created_at")
+    page = Paginator(notifications, PAGE_SIZE).get_page(request.GET.get("page"))
+    return render(
+        request,
+        "notifications/notification_list.html",
+        {
+            "show": show,
+            "page_obj": page,
+            "rows": _resolve_rows(page.object_list),
+        },
+    )
+
+
+@login_required
+@require_POST
+def notification_read(request, pk):
+    notification = get_object_or_404(
+        Notification,
+        pk=pk,
+        recipient=request.user,
+        is_deleted=False,
+    )
+    with transaction.atomic():
+        if notification.mark_read(request.user):
+            record(
+                "notification_read",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="Notification",
+                object_id=notification.id,
+                notification_event=notification.event_code,
+            )
+            messages.success(request, _("عُلِّم التنبيه كمقروء."))
+    return redirect("notifications:list")
+
+
+@login_required
+@require_POST
+def notification_read_all(request):
+    with transaction.atomic():
+        count = Notification.objects.filter(
+            recipient=request.user,
+            is_deleted=False,
+            read_at__isnull=True,
+        ).update(read_at=timezone.now())
+        if count:
+            record(
+                "notifications_all_read",
+                actor=request.user,
+                ip=client_ip(request),
+                marked=count,
+            )
+            messages.success(request, _("عُلِّمت جميع التنبيهات كمقروءة."))
+    return redirect("notifications:list")

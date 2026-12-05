@@ -1,0 +1,86 @@
+import uuid
+
+from django.conf import settings
+from django.core.exceptions import PermissionDenied
+from django.core.exceptions import ValidationError
+from django.db import models
+from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+
+
+class Event(models.TextChoices):
+    RESPONSE_STARTED = "response_started", _("بدء مهلة الرد")
+    RESPONSE_DEADLINE_REMINDER = "response_deadline_reminder", _("تذكير قبل انتهاء مهلة الرد")
+    RESPONSE_OVERDUE = "response_overdue", _("تأخر الرد")
+    CLOSURE_OVERDUE = "closure_overdue", _("تجاوز مُدى الإغلاق")
+    CRITICAL_FINDING_ALERT = "critical_finding_alert", _("ملاحظة حرجة أو تجاوز حد التحمّل")
+    TASK_OVERDUE = "task_overdue", _("مهمة متأخرة")
+    AUDIT_DUE_APPROACHING = "audit_due_approaching", _("اقتراب موعد التدقيق")
+    SECURITY_ALERT = "security_alert", _("تنبيه أمني")
+
+
+EMAIL_EVENTS = frozenset(
+    {
+        Event.RESPONSE_STARTED,
+        Event.RESPONSE_DEADLINE_REMINDER,
+        Event.CRITICAL_FINDING_ALERT,
+    }
+)
+
+
+class Notification(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    recipient = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="notifications",
+    )
+    event_code = models.CharField(max_length=32, choices=Event.choices)
+    target_type = models.CharField(max_length=64, blank=True)
+    target_id = models.CharField(max_length=64, blank=True)
+    due_date = models.DateField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+    emailed_at = models.DateTimeField(null=True, blank=True)
+    is_deleted = models.BooleanField(default=False)
+    deleted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="notifications_deleted",
+    )
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["event_code", "recipient", "target_type", "target_id", "due_date"],
+                name="uniq_notification_event_recipient_target",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["recipient", "read_at"]),
+            models.Index(fields=["recipient", "is_deleted", "created_at"]),
+        ]
+
+    def __str__(self):
+        return f"{self.event_code} → {self.recipient}"
+
+    @property
+    def is_read(self):
+        return self.read_at is not None
+
+    @property
+    def title(self):
+        return self.get_event_code_display()
+
+    def mark_read(self, user):
+        if self.recipient_id != user.id:
+            raise PermissionDenied()
+        if self.read_at is not None:
+            return False
+        self.read_at = timezone.now()
+        self.save(update_fields=["read_at"])
+        return True
