@@ -15,7 +15,7 @@
 | 9 | الملاحظات والتوصيات | `findings-recommendations` | [`findings-recommendations.md`](findings-recommendations.md) | ✅ منفذة v1.0 — 449 اختباراً (الإجمالي) — PR #24 |
 | 10 | ردود عميل التدقيق | `auditee-response` | [`auditee-response.md`](auditee-response.md) | ✅ منفذة v1.0 — 547 اختباراً (الإجمالي) — PR #25 |
 | 11 | المتابعة | `followup` | [`followup.md`](followup.md) | ✅ منفذة v1.0 — 610 اختبارات ناجحة (الإجمالي) |
-| 12 | التنبيهات | `notifications` | — | مرحلة M3 |
+| 12 | التنبيهات | `notifications` | [`notifications.md`](notifications.md) | 📝 مسودة — بانتظار موافقة المالك |
 | 13 | التقارير ولوحات المؤشرات | `reporting` | — | مرحلة M4 |
 
 ترتيب البناء كامل: `identity-access` ← `system-audit-log` + `settings-i18n` ← `audit-universe` ← `annual-plan` ← `engagements` ← `tasks` + `workpapers-evidence` ← `findings-recommendations` ← `auditee-response` + `followup` ← `notifications` ← `reporting`
