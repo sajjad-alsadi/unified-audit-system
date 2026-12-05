@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "طلبات الصلاحية" %}{% endblock %}
+{% block content %}
+{% translate "طلبات الصلاحية" as page_title %}
+{% translate "سجّل الطلب، فيعتمده مستخدم آخر، ثم يُنفَّذ وفق فصل المهام." as page_subtitle %}
+{% include "components/page_header.html" with title=page_title subtitle=page_subtitle %}
+
+<div class="card">
+<header><h2>{% translate "طلب صلاحية جديد" %}</h2></header>
+<section>
+<form method="post">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="field">{{ form.request_type.label_tag }} {{ form.request_type }} {{ form.request_type.errors }}</div>
+  <div class="field">{{ form.target_username.label_tag }} {{ form.target_username }} {{ form.target_username.errors }}</div>
+  <div class="field">{{ form.reference.label_tag }} {{ form.reference }} {{ form.reference.errors }}</div>
+  <button type="submit" class="btn" data-variant="primary">{% translate "تسجيل الطلب" %}</button>
+</form>
+</section>
+</div>
+
+<div class="card">
+<header><h2>{% translate "الطلبات المسجلة" %}</h2></header>
+<section class="uas-tablewrap">
+{% translate "لا توجد طلبات صلاحية مسجلة." as empty_text %}
+<table class="table">
+<thead>
+<tr>
+  <th scope="col">{% translate "نوع الطلب" %}</th>
+  <th scope="col">{% translate "اسم المستخدم المستهدف" %}</th>
+  <th scope="col">{% translate "المرجع" %}</th>
+  <th scope="col">{% translate "الحالة" %}</th>
+  <th scope="col">{% translate "المُنشئ" %}</th>
+  <th scope="col">{% translate "المعتمد" %}</th>
+  <th scope="col">{% translate "المنفِّذ" %}</th>
+  <th scope="col">{% translate "تاريخ الإنشاء" %}</th>
+  <th scope="col">{% translate "الإجراءات" %}</th>
+</tr>
+</thead>
+<tbody>
+{% for row in requests_list %}
+<tr>
+  <td>{{ row.get_request_type_display }}</td>
+  <td>{{ row.target_username }}</td>
+  <td>{{ row.reference|default:"—" }}</td>
+  <td>{% status_badge row.status row.get_status_display %}</td>
+  <td>{{ row.requested_by.username|default:"—" }}</td>
+  <td>{{ row.approved_by.username|default:"—" }}</td>
+  <td>{{ row.executed_by.username|default:"—" }}</td>
+  <td>{{ row.created_at|date:"Y/m/d" }}</td>
+  <td class="actions">
+    {% if row.status == "pending" %}
+      {% if row.requested_by_id == request.user.id %}
+        <span class="hint">{% translate "بانتظار اعتماد جهة أخرى." %}</span>
+      {% else %}
+        <form method="post" action="{% url 'accounts:admin_access_request_decide' row.id %}">
+          {% csrf_token %}
+          <button class="btn" data-variant="primary" data-size="sm" name="decision" value="approve">{% translate "اعتماد" %}</button>
+          <button class="btn" data-variant="destructive" data-size="sm" name="decision" value="reject">{% translate "رفض" %}</button>
+        </form>
+      {% endif %}
+    {% elif row.status == "approved" %}
+      <form method="post" action="{% url 'accounts:admin_access_request_execute' row.id %}">
+        {% csrf_token %}
+        <button class="btn" data-variant="primary" data-size="sm">{% translate "تنفيذ" %}</button>
+      </form>
+    {% else %}
+      <span aria-hidden="true">—</span>
+    {% endif %}
+  </td>
+</tr>
+{% empty %}
+<tr><td colspan="9">{% include "components/empty_state.html" with text=empty_text %}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</section>
+</div>
+{% endblock %}

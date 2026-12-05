@@ -20,6 +20,10 @@ STATUS_VARIANTS = {
     "internally_approved": "outline",
     "effective": "primary",
     "archived": "secondary",
+    "pending": "outline",
+    "approved": "primary",
+    "rejected": "destructive",
+    "executed": "secondary",
 }
 
 
