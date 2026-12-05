@@ -13,7 +13,6 @@ from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.models import AuditEvent
 from apps.auditlog.service import record
-from apps.engagements.models import EngagementStatus
 from apps.engagements.models import WorkProgramProcedure
 from apps.workpapers.evidence import validate_upload
 from apps.workpapers.forms import EvidenceUploadForm
@@ -21,6 +20,7 @@ from apps.workpapers.forms import WorkpaperForm
 from apps.workpapers.forms import WorkpaperReturnForm
 from apps.workpapers.forms import WorkpaperReviewForm
 from apps.workpapers.models import EvidenceFile
+from apps.workpapers.models import NON_TERMINAL_ENGAGEMENT_STATUSES
 from apps.workpapers.models import Status
 from apps.workpapers.models import Workpaper
 
@@ -86,12 +86,7 @@ def _reject_not_member(request, engagement):
 
 
 def _reject_terminal(request, engagement):
-    if engagement.status not in {
-        EngagementStatus.PLANNED,
-        EngagementStatus.IN_PROGRESS,
-        EngagementStatus.UNDER_REVIEW,
-        EngagementStatus.REPORTING,
-    }:
+    if engagement.status not in NON_TERMINAL_ENGAGEMENT_STATUSES:
         messages.error(request, _("مهمة التدقيق مغلقة ولا تقبل أوراق عمل."))
         return True
     return False
@@ -178,6 +173,7 @@ def workpaper_detail(request, pk):
         "evidence_form": EvidenceUploadForm(),
         "review_form": WorkpaperReviewForm(),
         "return_form": WorkpaperReturnForm(),
+        "can_review_workpaper": request.user.has_permission("workpaper.review"),
     }
     return render(request, "workpapers/workpaper_detail.html", context)
 

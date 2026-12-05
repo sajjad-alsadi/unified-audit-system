@@ -30,7 +30,7 @@
   {% endif %}
 {% endif %}
 
-{% if workpaper.status == "submitted_for_review" and user.id != workpaper.prepared_by_id %}
+{% if workpaper.status == "submitted_for_review" and user.id != workpaper.prepared_by_id and can_review_workpaper %}
 <form method="post" action="{% url 'workpapers:workpaper_review' workpaper.pk %}">
   {% csrf_token %}
   {{ review_form.as_p }}
@@ -39,7 +39,7 @@
 {% endif %}
 
 {% if workpaper.status == "submitted_for_review" or workpaper.status == "reviewed" %}
-{% if user.id != workpaper.prepared_by_id %}
+{% if user.id != workpaper.prepared_by_id and can_review_workpaper %}
 <form method="post" action="{% url 'workpapers:workpaper_return' workpaper.pk %}">
   {% csrf_token %}
   {{ return_form.as_p }}
