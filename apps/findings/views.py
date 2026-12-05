@@ -416,14 +416,10 @@ def finding_materiality(request, pk):
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return _detail_url(finding)
-    record(
+    _record(
+        request,
         "finding_materiality_overridden",
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="Finding",
-        object_id=finding.id,
-        engagement_number=finding.engagement.engagement_number,
-        finding_number=finding.finding_number,
+        finding,
         material=finding.is_material,
         reason=finding.materiality_override_reason,
     )
@@ -453,14 +449,10 @@ def finding_tolerance(request, pk):
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return _detail_url(finding)
-    record(
+    _record(
+        request,
         "finding_tolerance_breach_changed",
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="Finding",
-        object_id=finding.id,
-        engagement_number=finding.engagement.engagement_number,
-        finding_number=finding.finding_number,
+        finding,
         from_value=old_value,
         to_value=finding.tolerance_breach,
         reason=form.cleaned_data["reason"],
@@ -484,14 +476,6 @@ def finding_hold_lift(request, pk):
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return _detail_url(finding)
-    record(
-        "finding_regulatory_hold_lifted",
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="Finding",
-        object_id=finding.id,
-        engagement_number=finding.engagement.engagement_number,
-        finding_number=finding.finding_number,
-    )
+    _record(request, "finding_regulatory_hold_lifted", finding)
     messages.success(request, _("رُفع الحجز الرقابي بقرار مدير القسم المسجَّل (§8.2)."))
     return _detail_url(finding)
