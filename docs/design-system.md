@@ -1,0 +1,70 @@
+# نظام التصميم والهوية البصرية (Design System)
+
+**المرجعية:** PRD القسم 5 (واجهة قوالب Django + HTMX) والقسم 10 (الهوية البصرية). هذا الملف يطبّقهما ولا يغيّرهما. أي انحراف يستلزم قراراً معتمداً في سجل تعديلات PRD.
+
+> **قاعدة واحدة:** لا تكتب تنسيقاً جديداً. استخدم المكوّن أو الصنف الموجود. إن لم يوجد ما يكفي فأضفه هنا وفي `tokens.css` أو `app.css` **أولاً**، ثم استخدمه.
+
+## 1. الأسس
+
+| البند | القرار | المصدر |
+|---|---|---|
+| الإطار | Django templates + HTMX + [Basecoat UI](https://basecoatui.com) 1.3.0 (CSS محلي، MIT، نمط shadcn بلا React) | PRD 5.3 |
+| الألوان والخط | `static/css/tokens.css` هو المصدر الوحيد. لا hex خارجه | PRD 10.2 |
+| الخط | Tajawal 400/500/700 مستضاف محلياً (WOFF2) ثم Tahoma | PRD 10 |
+| الوضع | فاتح فقط في الإصدار الأول (لا وضع داكن) | PRD س10.3 |
+| الاتجاه | RTL افتراضي، LTR للإنكليزية، بخصائص منطقية (`inline-start`/`margin-inline`) | F1 |
+| لا إنترنت | لا CDN ولا خطوط ولا سكربتات خارجية | F4 |
+| الأرقام والتواريخ | أرقام لاتينية، التاريخ `yyyy/mm/dd` | F5 |
+
+## 2. الألوان (من `tokens.css`)
+
+`--color-primary #127d8e` · `--color-primary-strong #0e6573` · `--color-accent #5bc2d1` (خلفيات/شارات، **لا نصاً على الأبيض**) · `--color-tint #e8f6f8` (لا نص صغير بلون العلامة الأساسي عليه) · `--color-text #1f2933` · `--color-surface #ffffff`.
+
+**درجات الخطر (PRD 4.2.2):** حرج `#EE0000` · عالي `#FFC000` · متوسط `#FFFF00` · منخفض `#92D050` · منخفض جداً `#00B050`. النص أبيض على الحرج فقط، وغامق على البقية. لا تستعمل هذه الألوان إلا عبر `{% risk_badge %}`.
+
+## 3. المكونات (استخدمها كما هي)
+
+| الحاجة | الاستخدام |
+|---|---|
+| هيكل الصفحة | `{% extends "base.html" %}` (ما قبل الدخول: `base_auth.html` للصفحة المقسومة) |
+| عنوان الصفحة + زر رئيسي | `{% include "components/page_header.html" with title=... action_url=... action_label=... %}` |
+| بطاقة مؤشر | `components/kpi_card.html` (`label`, `value`, `hint`, `percent`, `tone="danger"`) |
+| تنبيه | `components/alert.html` (`tone`: info/success/warning/error) |
+| حالة فارغة | `components/empty_state.html` (`text`) |
+| درجة الخطر | `{% load ui %}{% risk_badge "critical" %}` (critical/high/medium/low/very_low) |
+| شارة حالة | `{% status_badge obj.status obj.get_status_display %}`، وتُضاف الحالات الجديدة في `apps/core/templatetags/ui.py` |
+| جدول | `<div class="card"><section class="uas-tablewrap"><table class="table">…` |
+| بطاقة | `<div class="card"><header><h2>…</h2></header><section>…</section></div>` |
+| أزرار | `class="btn"` مع `data-variant="primary|secondary|outline|destructive|ghost"` و`data-size="sm"` |
+| حقول | `class="field"` + `label.label` + `input.input` / `select.select` |
+
+**المرجع المرئي:** شغّل المشروع بـ `DEBUG=1` وافتح `/design/` لرؤية كل المكونات. ما لا تجده هناك لا تخترعه.
+
+## 4. ممنوع (يفحصه `tests/test_design_system.py`)
+
+1. `style="..."` داخل القوالب.
+2. لون hex في القوالب أو `app.css`.
+3. صنف CSS في قالب غير معرّف في `tokens.css`/`app.css`/Basecoat.
+4. روابط أو خطوط أو سكربتات خارجية (F4).
+5. نص عربي ثابت خارج `{% translate %}` (F2).
+6. قالب صفحة لا يرث من `base.html`/`base_auth.html`.
+7. تغيير ألوان الهوية أو درجات الخطر عن قيم PRD.
+
+## 5. القوالب القديمة
+
+القوالب غير المُرحَّلة تعمل عبر طبقة توافق في آخر `app.css` ("توافق الصفحات القديمة"). مخالفاتها مسجّلة في `tests/design_baseline.json` كحد أقصى لا يجوز أن يزيد. عند ترحيل قالب أو تنظيفه: شغّل `UPDATE_DESIGN_BASELINE=1 python manage.py test tests.test_design_system` وأرفق الملف المحدّث في الـPR. ترحيل أي صفحة = استبدال أصنافها القديمة بالمكونات أعلاه.
+
+## 6. التفاعل (HTMX)
+
+الاستجابات الجزئية تُرسَم بنفس المكونات. رمز CSRF مضبوط على `<body>` عبر `hx-headers`. كل طلب HTMX يمر بفحص الصلاحيات ويُسجَّل في `audit_log` كأي طلب آخر (B2/B7).
+
+## 7. أصول الهوية
+
+`static/img/logo-full.png` (أفقي) و`logo-icon.png` (أيقونة، الشريط المطوي) و`favicon.png`. لا يُعاد تلوين الشعار ولا يُشوَّه. **معلّق:** الملف الأفقي الحالي بخلفية بيضاء مصغّرة؛ يُستبدل بالأصل الشفاف PNG (PRD 10.2) عند توفره بنفس المسار، وهو لازم لترويسة PDF وللأسطح الملونة.
+
+## 8. إضافة مكوّن أو قيمة جديدة
+
+1. أضف القيمة إلى `tokens.css` (وإلى `EXPECTED_TOKENS` في الاختبار إن كانت من PRD).
+2. أضف المكوّن في `templates/components/` أو وسماً في `ui.py`.
+3. اعرضه في `templates/core/design_gallery.html`.
+4. وثّقه في الجدول أعلاه، وسجّله في `CHANGELOG.md`.

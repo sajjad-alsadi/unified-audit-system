@@ -1,0 +1,23 @@
+{% load i18n static %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'ar' }}" dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% translate "نظام التدقيق الموحّد" %}{% endblock %}</title>
+{% include "components/_assets.html" %}
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<a class="uas-skip" href="#main">{% translate "انتقل إلى المحتوى" %}</a>
+<main id="main" class="uas-auth">
+  <section class="uas-auth__form"><div class="uas-auth__box">
+    <img class="uas-auth__logo" src="{% static 'img/logo-full.png' %}" alt="{% translate 'شركة الساقي لخدمات الدفع الإلكتروني' %}">
+    {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags }}" role="status">{{ message }}</div>{% endfor %}{% endif %}
+    {% block content %}{% endblock %}
+  </div></section>
+  <aside class="uas-auth__panel"><img src="{% static 'img/logo-icon.png' %}" alt="">
+    <h2>{% translate "دورة التدقيق كاملة في منصة واحدة" %}</h2>
+    <p>{% translate "من التخطيط وتقييم المخاطر إلى الملاحظات والتقرير ومتابعة المعالجة، مع سجل تدقيق لا يُعدَّل." %}</p>
+    <p class="uas-foot">{% translate "محدود التداول" %}</p></aside>
+</main>
+</body>
+</html>

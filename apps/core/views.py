@@ -1,6 +1,6 @@
-from django.shortcuts import render
-
 from django.conf import settings
+from django.http import Http404
+from django.shortcuts import render
 
 
 def dashboard(request):
@@ -16,3 +16,10 @@ def dashboard(request):
             "policy_notice_pending": request.user.policy_notice_version != settings.POLICY_NOTICE_VERSION,
         },
     )
+
+
+def design_gallery(request):
+    """معرض مكونات الهوية البصرية — للتطوير فقط (DEBUG)؛ يُرجع 404 في الإنتاج."""
+    if not settings.DEBUG:
+        raise Http404
+    return render(request, "core/design_gallery.html")

@@ -1,0 +1,3 @@
+{# عنوان الصفحة. المعاملات: title (إلزامي)، subtitle، action_url وaction_label (زر رئيسي اختياري) #}
+<div class="uas-head"><div><h1>{{ title }}</h1>{% if subtitle %}<p>{{ subtitle }}</p>{% endif %}</div>
+{% if action_url %}<a class="btn" data-variant="primary" href="{{ action_url }}">{{ action_label }}</a>{% endif %}</div>

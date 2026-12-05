@@ -1674,3 +1674,30 @@ msgid "يُنشأ برنامج العمل مسودة ويُعتمد عبر مس�
 msgstr ""
 "The work program is created as a draft and approved through the approval "
 "path."
+
+msgid "انتقل إلى المحتوى"
+msgstr "Skip to content"
+
+msgid "القائمة الرئيسية"
+msgstr "Main navigation"
+
+msgid "شركة الساقي لخدمات الدفع الإلكتروني"
+msgstr "Al-Saqi Electronic Payment Services Company"
+
+msgid "طي الشريط الجانبي"
+msgstr "Collapse sidebar"
+
+msgid "دورة التدقيق كاملة في منصة واحدة"
+msgstr "The full audit cycle in one platform"
+
+msgid "من التخطيط وتقييم المخاطر إلى الملاحظات والتقرير ومتابعة المعالجة، مع سجل تدقيق لا يُعدَّل."
+msgstr "From planning and risk assessment to findings, reporting and remediation follow-up, with a tamper-proof audit log."
+
+msgid "حرج"
+msgstr "Critical"
+
+msgid "عالي"
+msgstr "High"
+
+msgid "منخفض جداً"
+msgstr "Very low"

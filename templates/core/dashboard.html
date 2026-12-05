@@ -2,18 +2,22 @@
 {% load i18n %}
 {% block title %}{% translate "لوحة المؤشرات" %}{% endblock %}
 {% block content %}
-<h1>{% translate "لوحة المؤشرات" %}</h1>
+{% translate "لوحة المؤشرات" as page_title %}
+{% include "components/page_header.html" with title=page_title %}
 {% if policy_notice_pending %}
 <div class="alert alert-info">
   <p>{% translate "تنبيه سياسة الاستخدام الآمن: يُحظر مشاركة حسابك، ويجب الإبلاغ عن أي اشتباه باختراق، وتُطبَّق سياسات أمن المعلومات المعتمدة." %}</p>
   <form method="post" action="{% url 'accounts:policy_ack' %}">{% csrf_token %}
-    <button type="submit" class="btn">{% translate "أقر بالاطلاع" %}</button>
+    <button type="submit" class="btn" data-variant="primary" data-size="sm">{% translate "أقر بالاطلاع" %}</button>
   </form>
 </div>
 {% endif %}
-<div class="cards">
-  <div class="card"><h2>{% translate "الخطة السنوية" %}</h2><p>{% translate "قيد البناء في المرحلة M1." %}</p></div>
-  <div class="card"><h2>{% translate "مهام التدقيق" %}</h2><p>{% translate "قيد البناء في المرحلة M1." %}</p></div>
-  <div class="card"><h2>{% translate "الملاحظات والمتابعة" %}</h2><p>{% translate "قيد البناء في المرحلة M2 وM3." %}</p></div>
+<div class="uas-kpis">
+  {% translate "الخطة السنوية" as l1 %}{% translate "قيد البناء في المرحلة M1." as h1 %}
+  {% include "components/kpi_card.html" with label=l1 hint=h1 %}
+  {% translate "مهام التدقيق" as l2 %}
+  {% include "components/kpi_card.html" with label=l2 hint=h1 %}
+  {% translate "الملاحظات والمتابعة" as l3 %}{% translate "قيد البناء في المرحلة M2 وM3." as h3 %}
+  {% include "components/kpi_card.html" with label=l3 hint=h3 %}
 </div>
 {% endblock %}

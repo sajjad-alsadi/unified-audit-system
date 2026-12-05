@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}معرض المكونات: صفحة مطوّرين (DEBUG فقط)، مستثناة من فحص الترجمة. هو المرجع المرئي للهوية.{% endcomment %}
+{% block title %}معرض مكونات الهوية البصرية{% endblock %}
+{% block content %}
+{% include "components/page_header.html" with title="معرض مكونات الهوية البصرية" subtitle="المرجع المرئي: انسخ الأنماط من هنا ولا تخترع غيرها (docs/design-system.md)" %}
+<div class="card"><header><h2>الأزرار</h2></header><section>
+<button class="btn" data-variant="primary">رئيسي</button> <button class="btn" data-variant="secondary">ثانوي</button>
+<button class="btn" data-variant="outline">إطار</button> <button class="btn" data-variant="destructive">حذف</button> <button class="btn" data-variant="ghost">شفاف</button></section></div>
+<div class="card"><header><h2>درجات الخطر (PRD 4.2.2)</h2></header><section class="uas-risks">
+{% risk_badge "critical" %}{% risk_badge "high" %}{% risk_badge "medium" %}{% risk_badge "low" %}{% risk_badge "very_low" %}</section></div>
+<div class="card"><header><h2>شارات الحالة</h2></header><section>
+{% status_badge "draft" "مسودة" %} {% status_badge "internally_approved" "معتمدة داخلياً" %} {% status_badge "effective" "فعّالة" %}</section></div>
+<div class="uas-kpis">
+{% include "components/kpi_card.html" with label="الالتزام بالخطة" value="92%" percent="92" hint="الهدف 95% فأكثر" %}
+{% include "components/kpi_card.html" with label="ملاحظات عالية الخطورة" value="4" tone="danger" %}</div>
+{% include "components/alert.html" with tone="info" text="تنبيه معلوماتي" %}
+{% include "components/alert.html" with tone="success" text="تم الحفظ" %}
+{% include "components/alert.html" with tone="warning" text="تحذير" %}
+{% include "components/alert.html" with tone="error" text="يرجى تصحيح الأخطاء أدناه." %}
+<div class="card"><header><h2>نموذج</h2></header><section>
+<div class="field"><label class="label" for="g1">حقل نصي</label><input class="input" id="g1"></div>
+<div class="field"><label class="label" for="g2">قائمة</label><select class="select" id="g2"><option>خيار</option></select></div></section></div>
+<div class="card"><header><h2>جدول</h2></header><section class="uas-tablewrap"><table class="table"><thead><tr><th>العمود</th><th>الحالة</th></tr></thead><tbody><tr><td>صف</td><td>{% status_badge "effective" "فعّالة" %}</td></tr></tbody></table></section></div>
+<div class="card">{% include "components/empty_state.html" with text="لا توجد بيانات بعد." %}</div>
+{% endblock %}
