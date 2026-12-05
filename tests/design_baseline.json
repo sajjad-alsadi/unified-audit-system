@@ -1,0 +1,16 @@
+{
+ "external_url": {},
+ "hardcoded_arabic": {
+  "templates/universe/entity_detail.html": 1
+ },
+ "hex_color": {},
+ "inline_style": {
+  "templates/universe/entity_list.html": 1
+ },
+ "no_extends": {},
+ "undefined_class": {
+  "templates/accounts/admin_user_create.html": 1,
+  "templates/accounts/forgot.html": 1,
+  "templates/accounts/recovery_codes.html": 1
+ }
+}

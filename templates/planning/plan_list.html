@@ -1,28 +1,31 @@
 {% extends "base.html" %}
-{% load i18n account_tags %}
+{% load i18n account_tags ui %}
 {% block title %}{% translate "الخطط السنوية للتدقيق" %}{% endblock %}
 {% block content %}
 {% has_permission request.user 'plan.manage' as can_manage %}
-<h1>{% translate "الخطة السنوية للتدقيق" %}</h1>
-<p>
+{% translate "الخطة السنوية للتدقيق" as page_title %}
 {% if can_manage %}
-<a class="btn" href="{% url 'planning:plan_create' %}">{% translate "خطة سنوية جديدة" %}</a>
+{% translate "خطة سنوية جديدة" as new_label %}{% url 'planning:plan_create' as new_url %}
+{% include "components/page_header.html" with title=page_title action_url=new_url action_label=new_label %}
+{% else %}
+{% include "components/page_header.html" with title=page_title %}
 {% endif %}
-</p>
 {% if plans %}
+<div class="card"><section class="uas-tablewrap">
 <table class="table">
-<tr><th>{% translate "السنة" %}</th><th>{% translate "العنوان" %}</th><th>{% translate "الحالة" %}</th><th>{% translate "اعتماد داخلي" %}</th><th>{% translate "قرار الإدارة العليا" %}</th></tr>
+<thead><tr><th>{% translate "السنة" %}</th><th>{% translate "العنوان" %}</th><th>{% translate "الحالة" %}</th><th>{% translate "اعتماد داخلي" %}</th><th>{% translate "قرار الإدارة العليا" %}</th></tr></thead>
+<tbody>
 {% for plan in plans %}
 <tr>
   <td><a href="{% url 'planning:plan_detail' plan.pk %}">{{ plan.year }}</a></td>
   <td>{{ plan.title_ar }}</td>
-  <td>{{ plan.get_status_display }}</td>
+  <td>{% status_badge plan.status plan.get_status_display %}</td>
   <td>{{ plan.internal_approved_at|date:"Y/m/d"|default:"—" }}</td>
   <td>{{ plan.external_decision_date|date:"Y/m/d"|default:"—" }}</td>
 </tr>
 {% endfor %}
-</table>
+</tbody></table></section></div>
 {% else %}
-<p>{% translate "لا توجد خطط سنوية بعد." %}</p>
+<div class="card">{% translate "لا توجد خطط سنوية بعد." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}</div>
 {% endif %}
 {% endblock %}

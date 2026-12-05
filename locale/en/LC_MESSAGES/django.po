@@ -1674,3 +1674,73 @@ msgid "يُنشأ برنامج العمل مسودة ويُعتمد عبر مس�
 msgstr ""
 "The work program is created as a draft and approved through the approval "
 "path."
+
+msgid "انتقل إلى المحتوى"
+msgstr "Skip to content"
+
+msgid "القائمة الرئيسية"
+msgstr "Main navigation"
+
+msgid "شركة الساقي لخدمات الدفع الإلكتروني"
+msgstr "Al-Saqi Electronic Payment Services Company"
+
+msgid "طي الشريط الجانبي"
+msgstr "Collapse sidebar"
+
+msgid "دورة التدقيق كاملة في منصة واحدة"
+msgstr "The full audit cycle in one platform"
+
+msgid "من التخطيط وتقييم المخاطر إلى الملاحظات والتقرير ومتابعة المعالجة، مع سجل تدقيق لا يُعدَّل."
+msgstr "From planning and risk assessment to findings, reporting and remediation follow-up, with a tamper-proof audit log."
+
+msgid "حرج"
+msgstr "Critical"
+
+msgid "عالي"
+msgstr "High"
+
+msgid "منخفض جداً"
+msgstr "Very low"
+
+# نصوص صفحتي الأدوار وطلبات الصلاحية (2026-12-05)
+msgid "ممنوحة"
+msgstr "Granted"
+
+msgid "غير ممنوحة"
+msgstr "Not granted"
+
+msgid "سجّل الطلب، فيعتمده مستخدم آخر، ثم يُنفَّذ وفق فصل المهام."
+msgstr "Record the request; another user approves it, and it is executed under segregation of duties."
+
+msgid "طلب صلاحية جديد"
+msgstr "New permission request"
+
+msgid "تسجيل الطلب"
+msgstr "Record request"
+
+msgid "الطلبات المسجلة"
+msgstr "Recorded requests"
+
+msgid "لا توجد طلبات صلاحية مسجلة."
+msgstr "No permission requests recorded."
+
+msgid "المرجع"
+msgstr "Reference"
+
+msgid "المُنشئ"
+msgstr "Requested by"
+
+msgid "المعتمد"
+msgstr "Approved by"
+
+msgid "المنفِّذ"
+msgstr "Executed by"
+
+msgid "تاريخ الإنشاء"
+msgstr "Created on"
+
+msgid "بانتظار اعتماد جهة أخرى."
+msgstr "Awaiting approval by another party."
+
+msgid "تنفيذ"
+msgstr "Execute"

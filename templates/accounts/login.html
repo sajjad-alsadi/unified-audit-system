@@ -1,16 +1,18 @@
-{% extends "base.html" %}
+{% extends "base_auth.html" %}
 {% load i18n %}
 {% block title %}{% translate "تسجيل الدخول" %}{% endblock %}
 {% block content %}
-<div class="auth-card">
-  <h1>{% translate "تسجيل الدخول" %}</h1>
-  <form method="post">
-    {% csrf_token %}
-    {{ form.non_field_errors }}
-    <div class="field">{{ form.username.label_tag }} {{ form.username }} {{ form.username.errors }}</div>
-    <div class="field">{{ form.password.label_tag }} {{ form.password }} {{ form.password.errors }}</div>
-    <button type="submit" class="btn">{% translate "دخول" %}</button>
-  </form>
-  <p><a href="{% url 'accounts:forgot_password' %}">{% translate "نسيت كلمة المرور؟" %}</a></p>
+<div class="card">
+  <header><h1>{% translate "تسجيل الدخول" %}</h1><p>{% translate "نظام التدقيق الموحّد" %}</p></header>
+  <section>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <div class="field">{{ form.username.label_tag }} {{ form.username }} {{ form.username.errors }}</div>
+      <div class="field">{{ form.password.label_tag }} {{ form.password }} {{ form.password.errors }}</div>
+      <button type="submit" class="btn" data-variant="primary">{% translate "دخول" %}</button>
+    </form>
+    <div class="uas-links"><a href="{% url 'accounts:forgot_password' %}">{% translate "نسيت كلمة المرور؟" %}</a></div>
+  </section>
 </div>
 {% endblock %}
