@@ -10,7 +10,7 @@
 |---|---|
 | وثيقة المتطلبات (PRD) | ✅ **v0.4 معتمدة** — انظر [`PRD-unified-audit-system-v0.4.md`](docs/PRD-unified-audit-system-v0.4.md) |
 | مرحلة البناء | ✅ **M0 مكتملة ومدمجة** — الدخول وMFA، الأدوار، سجل التدقيق، الترجمة المركزية |
-| الكود | ✅ **M0 + وحدات M1 الأربعة (`audit-universe` و`annual-plan` و`engagements` و`tasks`) + وحدتا M2 (`workpapers-evidence` و`findings-recommendations`) + وحدة M3 (`auditee-response`)**: هيكل Django + تطبيقات `accounts`/`auditlog`/`core`/`universe`/`planning`/`engagements`/`tasks`/`workpapers`/`findings`/`responses` + **547 اختباراً ناجحاً** — انظر [`docs/specs/README.md`](docs/specs/README.md) |
+| الكود | ✅ **M0 + وحدات M1 الأربعة (`audit-universe` و`annual-plan` و`engagements` و`tasks`) + وحدتا M2 (`workpapers-evidence` و`findings-recommendations`) + وحدة M3 (`auditee-response`)**: هيكل Django + تطبيقات `accounts`/`auditlog`/`core`/`universe`/`planning`/`engagements`/`tasks`/`workpapers`/`findings`/`responses` + **610 اختبارات ناجحة** — انظر [`docs/specs/README.md`](docs/specs/README.md) |
 
 ## الحزمة التقنية (معتمدة في PRD القسم 7)
 
@@ -60,7 +60,7 @@ export DEBUG=1 SECRET_KEY=local-dev-only
 /tmp/uas-venv/bin/python manage.py seed_roles
 /tmp/uas-venv/bin/python manage.py runserver 127.0.0.1:8000
 
-# تشغيل الاختبارات (547 اختباراً تغطي معايير قبول M0 والوحدات المنفذة في PRD 15.2)
+# تشغيل الاختبارات (610 اختبارات تغطي معايير قبول M0 والوحدات المنفذة في PRD 15.2)
 DEBUG=1 SECRET_KEY=test /tmp/uas-venv/bin/python manage.py test tests
 
 # فحص الإعدادات
