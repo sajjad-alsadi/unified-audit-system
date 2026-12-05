@@ -11,7 +11,7 @@
 | 5 | الخطة السنوية | `annual-plan` | [`annual-plan.md`](annual-plan.md) | ✅ منفذة v1.1 — 162 اختباراً |
 | 6 | مهام التدقيق | `engagements` | [`engagements.md`](engagements.md) | ✅ منفذة v1.1 — 201 اختباراً |
 | 7 | المهام المسندة | `tasks` | [`tasks.md`](tasks.md) | ✅ منفذة v1.1 — 234 اختباراً (الإجمالي) |
-| 8 | أوراق العمل والأدلة | `workpapers-evidence` | — | مرحلة M2 |
+| 8 | أوراق العمل والأدلة | `workpapers-evidence` | [`workpapers-evidence.md`](workpapers-evidence.md) | ✅ منفذة v1.0 — 335 اختباراً (الإجمالي) |
 | 9 | الملاحظات والتوصيات | `findings-recommendations` | — | مرحلة M2 |
 | 10 | ردود عميل التدقيق | `auditee-response` | — | مرحلة M3 |
 | 11 | المتابعة | `followup` | — | مرحلة M3 |
