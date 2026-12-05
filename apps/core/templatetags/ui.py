@@ -27,6 +27,11 @@ STATUS_VARIANTS = {
     "submitted_for_review": "outline",
     "reviewed": "primary",
     "returned_for_revision": "destructive",
+    "sent_to_auditee": "outline",
+    "awaiting_response": "outline",
+    "responded": "outline",
+    "in_treatment": "primary",
+    "closed": "secondary",
 }
 
 

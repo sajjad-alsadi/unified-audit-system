@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
+from django.db.models import Prefetch
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
@@ -37,15 +38,92 @@ def _record(request, event_code, finding, **detail):
     )
 
 
-def _get_auditee_finding(request, finding_pk):
+AUDITEE_FINDING_STATUSES = (
+    Status.SENT_TO_AUDITEE,
+    Status.AWAITING_RESPONSE,
+    Status.RESPONDED,
+    Status.IN_TREATMENT,
+    Status.CLOSED,
+)
+
+
+def _require_auditee(request):
     if not request.user.role or request.user.role.code != "auditee":
         raise PermissionDenied
+
+
+def _auditee_response_url(finding):
+    return redirect("responses:auditee_finding_detail", finding.pk)
+
+
+def _get_auditee_finding(request, finding_pk):
+    _require_auditee(request)
     return get_object_or_404(
         Finding.objects.filter(is_deleted=False),
         pk=finding_pk,
         engagement__is_deleted=False,
         engagement__linked_entity=request.user.entity,
         status__in={Status.SENT_TO_AUDITEE, Status.AWAITING_RESPONSE},
+    )
+
+
+def _get_auditee_visible_finding(request, finding_pk):
+    _require_auditee(request)
+    return get_object_or_404(
+        Finding.objects.select_related("engagement", "engagement__linked_entity"),
+        pk=finding_pk,
+        is_deleted=False,
+        engagement__is_deleted=False,
+        engagement__linked_entity=request.user.entity,
+        status__in=AUDITEE_FINDING_STATUSES,
+    )
+
+
+def my_findings(request):
+    _require_auditee(request)
+    findings = (
+        Finding.objects.filter(
+            is_deleted=False,
+            engagement__is_deleted=False,
+            engagement__linked_entity=request.user.entity,
+            status__in=AUDITEE_FINDING_STATUSES,
+        )
+        .select_related("engagement")
+        .prefetch_related(
+            Prefetch(
+                "management_responses",
+                queryset=ManagementResponse.objects.filter(is_deleted=False).order_by("-version"),
+            )
+        )
+    )
+    return render(request, "responses/my_findings.html", {"findings": findings})
+
+
+def auditee_finding_detail(request, finding_pk):
+    finding = _get_auditee_visible_finding(request, finding_pk)
+    engagement = finding.engagement
+    if _reject_terminal_engagement(request, engagement):
+        return redirect("responses:my_findings")
+    if finding.status == Status.SENT_TO_AUDITEE:
+        finding.status = Status.AWAITING_RESPONSE
+        finding.save()
+    responses_list = finding.management_responses.filter(is_deleted=False).order_by("version")
+    pending_response = finding.management_responses.filter(
+        is_deleted=False, review_decision__isnull=True
+    ).order_by("-version").first()
+    can_respond = (
+        finding.status == Status.AWAITING_RESPONSE and pending_response is None
+    )
+    return render(
+        request,
+        "responses/auditee_finding_detail.html",
+        {
+            "finding": finding,
+            "engagement": engagement,
+            "responses_list": responses_list,
+            "response_form": ManagementResponseForm(),
+            "can_respond": can_respond,
+        },
     )
 
 
@@ -60,10 +138,10 @@ def response_create(request, finding_pk):
     finding = _get_auditee_finding(request, finding_pk)
     engagement = finding.engagement
     if _reject_terminal_engagement(request, engagement):
-        return redirect("findings:finding_detail", finding.pk)
+        return _auditee_response_url(finding)
     if request.method == "POST" and finding.status == Status.SENT_TO_AUDITEE:
         messages.error(request, _("لا يُقدَّم الرد قبل الانتقال إلى حالة «بانتظار الرد» (§2.4)."))
-        return redirect("findings:finding_detail", finding.pk)
+        return _auditee_response_url(finding)
     if request.method == "GET" and finding.status == Status.SENT_TO_AUDITEE:
         finding.status = Status.AWAITING_RESPONSE
         finding.save()
@@ -95,6 +173,8 @@ def response_create(request, finding_pk):
                 request,
                 _("قُدِّم رد الإدارة بنسخة مرقمة غير قابلة للتعديل مع لقطة المهلة الفعلية (§2.1 و§2.4)."),
             )
+            if request.user.role and request.user.role.code == "auditee":
+                return _auditee_response_url(finding)
             return redirect("findings:finding_detail", finding.pk)
     return render(
         request,

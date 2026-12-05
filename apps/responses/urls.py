@@ -5,6 +5,12 @@ from apps.responses import views
 app_name = "responses"
 
 urlpatterns = [
+    path("my/", views.my_findings, name="my_findings"),
+    path(
+        "finding/<uuid:finding_pk>/auditee/",
+        views.auditee_finding_detail,
+        name="auditee_finding_detail",
+    ),
     path("finding/<uuid:finding_pk>/respond/", views.response_create, name="response_create"),
     path("<uuid:pk>/", views.response_detail, name="response_detail"),
     path("<uuid:pk>/review/", views.response_review, name="response_review"),

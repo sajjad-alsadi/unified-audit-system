@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{{ finding.finding_number }} — {{ finding.title_ar }}{% endblock %}
+{% block content %}
+<h1>{{ finding.finding_number }} — {{ finding.title_ar }}</h1>
+<p>{{ engagement.engagement_number }} — {{ engagement.title_ar }}</p>
+<table class="table">
+  <tbody>
+    <tr><th>{% translate "الحالة" %}</th><td>{% status_badge finding.status finding.get_status_display %}</td></tr>
+    <tr><th>{% translate "درجة الخطورة" %}</th><td>{% risk_badge finding.severity %}</td></tr>
+    <tr><th>{% translate "نص الملاحظة" %}</th><td>{{ finding.statement }}</td></tr>
+    <tr><th>{% translate "السبب الجذري" %}</th><td>{{ finding.cause }}</td></tr>
+    <tr><th>{% translate "الأثر الوصفي" %}</th><td>{{ finding.effect }}</td></tr>
+    <tr><th>{% translate "التوصية المختصرة" %}</th><td>{{ finding.recommendation_summary }}</td></tr>
+    <tr><th>{% translate "مهلة الرد" %}</th><td>{{ finding.response_deadline }}{% if finding.response_deadline_reason %} — {{ finding.response_deadline_reason }}{% endif %}</td></tr>
+  </tbody>
+</table>
+<p>{% translate "هذه الصفحة للعرض فقط؛ لا يمكن لعميل التدقيق تعديل بيانات الملاحظة." %}</p>
+
+<h2>{% translate "ردود الإدارة" %}</h2>
+{% if responses_list %}
+<table class="table">
+  <thead>
+    <tr>
+      <th>{% translate "النسخة" %}</th>
+      <th>{% translate "الموقف" %}</th>
+      <th>{% translate "خطة المعالجة" %}</th>
+      <th>{% translate "التاريخ المستهدف" %}</th>
+      <th>{% translate "قرار المراجعة" %}</th>
+      <th>{% translate "تعليق المدقق" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for response in responses_list %}
+    <tr>
+      <td>v{{ response.version }}</td>
+      <td>{{ response.get_stance_display }}{% if response.objection_justification %} — {{ response.objection_justification }}{% endif %}</td>
+      <td>{{ response.processing_plan }}</td>
+      <td>{{ response.target_date|date:"Y/m/d" }}</td>
+      <td>{% if response.review_decision %}{{ response.get_review_decision_display }}{% else %}&mdash;{% endif %}</td>
+      <td>{{ response.auditor_comment }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>{% translate "لم تُقدَّم ردود بعد." %}</p>
+{% endif %}
+
+{% if can_respond %}
+<h2>{% translate "تقديم رد الإدارة" %}</h2>
+{% if response_form.errors %}
+<div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
+{% endif %}
+<form method="post" action="{% url 'responses:response_create' finding.pk %}">
+  {% csrf_token %}
+  {{ response_form.as_p }}
+  <button type="submit" class="btn">{% translate "تقديم الرد بنسخة مرقمة" %}</button>
+</form>
+{% endif %}
+{% endblock %}

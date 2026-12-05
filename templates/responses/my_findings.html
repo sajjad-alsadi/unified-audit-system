@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "ملاحظات جهتي" %}{% endblock %}
+{% block content %}
+<h1>{% translate "ملاحظات جهتي" %}</h1>
+{% if findings %}
+<table class="table">
+  <thead>
+    <tr>
+      <th>{% translate "الرقم" %}</th>
+      <th>{% translate "العنوان" %}</th>
+      <th>{% translate "الدرجة" %}</th>
+      <th>{% translate "الحالة" %}</th>
+      <th>{% translate "مهلة الرد" %}</th>
+      <th>{% translate "حالة الرد" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for finding in findings %}
+    <tr>
+      <td><a href="{% url 'responses:auditee_finding_detail' finding.pk %}">{{ finding.finding_number }}</a></td>
+      <td>{{ finding.title_ar }}</td>
+      <td>{% risk_badge finding.severity %}</td>
+      <td>{% status_badge finding.status finding.get_status_display %}</td>
+      <td>{{ finding.response_deadline|date:"Y/m/d H:i" }}</td>
+      <td>
+        {% with latest=finding.management_responses.all|first %}
+        {% if not latest %}&mdash;{% elif not latest.review_decision %}{% translate "بانتظار مراجعة المدقق" %}{% else %}{{ latest.get_review_decision_display }}{% endif %}
+        {% endwith %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>{% translate "لا توجد ملاحظات مُرسَلة إلى جهتك." %}</p>
+{% endif %}
+{% endblock %}
