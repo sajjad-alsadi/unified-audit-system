@@ -16,7 +16,7 @@
 ## التحقق والتسليم
 
 - [x] **6.** التحقق: `check` + `makemigrations --check` + الحزمة الكاملة على SQLite (547/547 خضراء) + حارس التصميم ضمن الحزمة.
-- [ ] **7.** commit عربي واحد لكل وحدة متماسكة على فرع `vibe/tech-debt-report-e8b5b5` ثم Draft PR.
+- [x] **7.** commit عربي واحد لكل وحدة متماسكة على فرع `vibe/tech-debt-report-e8b5b5` ثم Draft PR — CI أخضر (tests + tests-postgres) بعد إصلاح خلل كامن كشفه job PostgreSQL في ترحيل auditlog/0002.
 
 ## خارج النطاق (بحاجة قرار مالك)
 
