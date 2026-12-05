@@ -8,7 +8,7 @@ def create_trigger(apps, schema_editor):
         """
         CREATE OR REPLACE FUNCTION auditlog_audit_event_append_only() RETURNS trigger AS $$
         BEGIN
-            RAISE EXCEPTION 'audit_log is append-only: % blocked', TG_OP;
+            RAISE EXCEPTION 'audit_log is append-only: %% blocked', TG_OP;
         END;
         $$ LANGUAGE plpgsql;
         """
