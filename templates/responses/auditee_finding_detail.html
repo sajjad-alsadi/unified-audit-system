@@ -28,6 +28,7 @@
       <th>{% translate "التاريخ المستهدف" %}</th>
       <th>{% translate "قرار المراجعة" %}</th>
       <th>{% translate "تعليق المدقق" %}</th>
+      <th>{% translate "إجراء" %}</th>
     </tr>
   </thead>
   <tbody>
@@ -39,6 +40,14 @@
       <td>{{ response.target_date|date:"Y/m/d" }}</td>
       <td>{% if response.review_decision %}{{ response.get_review_decision_display }}{% else %}&mdash;{% endif %}</td>
       <td>{{ response.auditor_comment }}</td>
+      <td>
+        {% if response == pending_response and can_cancel %}
+        <form method="post" action="{% url 'responses:response_cancel' response.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn" data-variant="destructive">{% translate "إلغاء الرد" %}</button>
+        </form>
+        {% endif %}
+      </td>
     </tr>
     {% endfor %}
   </tbody>

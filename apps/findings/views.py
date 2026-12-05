@@ -11,6 +11,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.accounts.middleware import client_ip
+from apps.accounts.models import User
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
 from apps.engagements.models import Engagement
@@ -528,6 +529,13 @@ def finding_send_to_auditee(request, pk):
             entity=finding.engagement.linked_entity.name_ar,
             deadline=finding.response_deadline.isoformat(),
             reason=finding.response_deadline_reason,
+            recipients=list(
+                User.objects.filter(
+                    entity=finding.engagement.linked_entity,
+                    role__code="auditee",
+                    is_active=True,
+                ).values_list("username", flat=True)
+            ),
         )
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))

@@ -105,14 +105,31 @@ def auditee_finding_detail(request, finding_pk):
     if _reject_terminal_engagement(request, engagement):
         return redirect("responses:my_findings")
     if finding.status == Status.SENT_TO_AUDITEE:
+        old_status = finding.status
         finding.status = Status.AWAITING_RESPONSE
         finding.save()
+        _record(
+            request,
+            "response_window_opened",
+            finding,
+            from_status=old_status,
+            to_status=finding.status,
+        )
     responses_list = finding.management_responses.filter(is_deleted=False).order_by("version")
     pending_response = finding.management_responses.filter(
         is_deleted=False, review_decision__isnull=True
     ).order_by("-version").first()
     can_respond = (
         finding.status == Status.AWAITING_RESPONSE and pending_response is None
+    )
+    can_cancel = (
+        pending_response is not None
+        and pending_response.submitted_by_id == request.user.id
+        and finding.status in {Status.AWAITING_RESPONSE, Status.RESPONDED}
+        and (
+            finding.response_deadline is None
+            or finding.response_deadline > timezone.now()
+        )
     )
     return render(
         request,
@@ -121,8 +138,10 @@ def auditee_finding_detail(request, finding_pk):
             "finding": finding,
             "engagement": engagement,
             "responses_list": responses_list,
+            "pending_response": pending_response,
             "response_form": ManagementResponseForm(),
             "can_respond": can_respond,
+            "can_cancel": can_cancel,
         },
     )
 
@@ -143,8 +162,16 @@ def response_create(request, finding_pk):
         messages.error(request, _("لا يُقدَّم الرد قبل الانتقال إلى حالة «بانتظار الرد» (§2.4)."))
         return _auditee_response_url(finding)
     if request.method == "GET" and finding.status == Status.SENT_TO_AUDITEE:
+        old_status = finding.status
         finding.status = Status.AWAITING_RESPONSE
         finding.save()
+        _record(
+            request,
+            "response_window_opened",
+            finding,
+            from_status=old_status,
+            to_status=finding.status,
+        )
     form = ManagementResponseForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         response = form.save(commit=False)
@@ -181,6 +208,49 @@ def response_create(request, finding_pk):
         "responses/response_form.html",
         {"form": form, "finding": finding, "engagement": engagement},
     )
+
+
+@require_POST
+def response_cancel(request, pk):
+    response = _get_reviewable_response(request, pk)
+    finding = response.finding
+    if response.submitted_by_id != request.user.id:
+        raise PermissionDenied
+    if _reject_terminal_engagement(request, finding.engagement):
+        return _auditee_response_url(finding)
+    if response.review_decision is not None:
+        messages.error(request, _("لا يُلغى الرد بعد تسجيل قرار مراجعته (4.2.1-5)."))
+        return _auditee_response_url(finding)
+    if finding.status not in {Status.AWAITING_RESPONSE, Status.RESPONDED}:
+        messages.error(request, _("لا يُلغى الرد إلا في نافذة الرد قبل مراجعة المدقق (§3.1-6)."))
+        return _auditee_response_url(finding)
+    if finding.response_deadline is not None and finding.response_deadline <= timezone.now():
+        messages.error(request, _("انقضت مهلة الرد ولا يُلغى الرد بعدها (§3.1-6)."))
+        return _auditee_response_url(finding)
+    version = response.version
+    old_status = finding.status
+    try:
+        response.cancel(request.user)
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return _auditee_response_url(finding)
+    if finding.status == Status.RESPONDED:
+        finding.status = Status.AWAITING_RESPONSE
+        finding.save()
+    _record(
+        request,
+        "response_deleted",
+        finding,
+        response_id=str(response.id),
+        version=version,
+        from_status=old_status,
+        to_status=finding.status,
+    )
+    messages.success(
+        request,
+        _("أُلغي رد الإدارة إلغاءً منطقياً مسجَّلاً في السجل دون حذف النسخة (PRD 4.3 و§3.1-6)."),
+    )
+    return _auditee_response_url(finding)
 
 
 @require_POST

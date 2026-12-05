@@ -12,8 +12,10 @@ from apps.findings.models import Recommendation
 from apps.findings.models import RiskCategory
 from apps.findings.models import Source
 from apps.findings.models import Status
+from apps.auditlog.models import AuditEvent
 from apps.planning.models import PlanItem
 
+from tests.base import make_user
 from tests.test_responses_views import ResponseCycleSetup
 from tests.test_responses_views import _login
 
@@ -213,3 +215,100 @@ class AuditeeFindingDetailGateTests(AuditeeGateSetup):
             reverse("findings:finding_tolerance", args=[self.finding.pk]), {}
         )
         self.assertEqual(response.status_code, 403)
+
+
+class ResponseCancelGateTests(AuditeeGateSetup):
+    def _pending_response(self):
+        self._await()
+        self._submit_response()
+        return self.finding.management_responses.get(version=1)
+
+    def test_cancel_success_records_event_and_allows_v2(self):
+        response = self._pending_response()
+        _login(self.client, "auditee1")
+        detail_url = reverse("responses:auditee_finding_detail", args=[self.finding.pk])
+        cancel = self.client.post(reverse("responses:response_cancel", args=[response.pk]))
+        self.assertEqual(cancel.status_code, 302)
+        self.assertTrue(cancel["Location"].endswith(detail_url))
+        response.refresh_from_db()
+        self.assertTrue(response.is_deleted)
+        self.assertEqual(response.deleted_by, self.auditee)
+        self.finding.refresh_from_db()
+        self.assertEqual(self.finding.status, Status.AWAITING_RESPONSE)
+        event = self.assertInAuditLog("response_deleted", username="auditee1")
+        self.assertEqual(event.detail["from_status"], Status.RESPONDED)
+        self.assertEqual(event.detail["to_status"], Status.AWAITING_RESPONSE)
+        page = self.client.get(detail_url)
+        self.assertContains(page, "تقديم الرد بنسخة مرقمة")
+        resubmit = self.client.post(
+            reverse("responses:response_create", args=[self.finding.pk]),
+            self._respond_data(processing_plan="خطة معاد تقديمها بعد الإلغاء."),
+        )
+        self.assertEqual(resubmit.status_code, 302)
+        self.assertTrue(self.finding.management_responses.filter(version=2).exists())
+
+    def test_cancel_rejected_after_review_decision(self):
+        response = self._pending_response()
+        _login(self.client, "planner")
+        review = self.client.post(
+            reverse("responses:response_review", args=[response.pk]),
+            {"decision": "clarification_requested", "comment": "يُرجى توضيح الخطة."},
+        )
+        self.assertEqual(review.status_code, 302)
+        _login(self.client, "auditee1")
+        cancel = self.client.post(reverse("responses:response_cancel", args=[response.pk]))
+        self.assertEqual(cancel.status_code, 302)
+        response.refresh_from_db()
+        self.assertFalse(response.is_deleted)
+        self.assertFalse(AuditEvent.objects.filter(event_code="response_deleted").exists())
+
+    def test_cancel_403_for_other_auditee_same_entity(self):
+        response = self._pending_response()
+        make_user("auditee1b", "auditee", entity=self.entity)
+        _login(self.client, "auditee1b")
+        cancel = self.client.post(reverse("responses:response_cancel", args=[response.pk]))
+        self.assertEqual(cancel.status_code, 403)
+        response.refresh_from_db()
+        self.assertFalse(response.is_deleted)
+        self.assertFalse(AuditEvent.objects.filter(event_code="response_deleted").exists())
+
+    def test_cancel_rejected_after_deadline(self):
+        response = self._pending_response()
+        Finding.objects.filter(pk=self.finding.pk).update(
+            response_deadline=timezone.now() - timedelta(days=1)
+        )
+        _login(self.client, "auditee1")
+        cancel = self.client.post(reverse("responses:response_cancel", args=[response.pk]))
+        self.assertEqual(cancel.status_code, 302)
+        response.refresh_from_db()
+        self.assertFalse(response.is_deleted)
+        self.assertFalse(AuditEvent.objects.filter(event_code="response_deleted").exists())
+
+    def test_cancel_get_method_not_allowed(self):
+        response = self._pending_response()
+        _login(self.client, "auditee1")
+        result = self.client.get(reverse("responses:response_cancel", args=[response.pk]))
+        self.assertEqual(result.status_code, 405)
+        response.refresh_from_db()
+        self.assertFalse(response.is_deleted)
+
+    def test_cancel_button_visible_for_owner_only_before_deadline(self):
+        response = self._pending_response()
+        _login(self.client, "auditee1")
+        page = self.client.get(
+            reverse("responses:auditee_finding_detail", args=[self.finding.pk])
+        )
+        self.assertContains(page, "إلغاء الرد")
+        make_user("auditee1b", "auditee", entity=self.entity)
+        _login(self.client, "auditee1b")
+        other_page = self.client.get(
+            reverse("responses:auditee_finding_detail", args=[self.finding.pk])
+        )
+        self.assertNotContains(other_page, "إلغاء الرد")
+
+    def test_response_window_opened_recorded_on_first_view(self):
+        _login(self.client, "auditee1")
+        self.client.get(reverse("responses:auditee_finding_detail", args=[self.finding.pk]))
+        event = self.assertInAuditLog("response_window_opened", username="auditee1")
+        self.assertEqual(event.detail["from_status"], Status.SENT_TO_AUDITEE)
+        self.assertEqual(event.detail["to_status"], Status.AWAITING_RESPONSE)
