@@ -22,6 +22,7 @@
 | [`specs/tasks.md`](specs/tasks.md) | v1.1 معتمدة (منفَّذة في المرحلة M1 — PR #20) |
 | [`specs/workpapers-evidence.md`](specs/workpapers-evidence.md) | v1.0 معتمدة (منفَّذة في المرحلة M2 — PR #21) |
 | [`specs/findings-recommendations.md`](specs/findings-recommendations.md) | v1.0 معتمدة (منفَذة في المرحلة M2 — PR #24) |
+| [`specs/auditee-response.md`](specs/auditee-response.md) | v1.0 معتمدة (منفَذَّة في المرحلة M3 — PR #25) |
 
 ## قواعد الإضافة
 
