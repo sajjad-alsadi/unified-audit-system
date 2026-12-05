@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import Q
@@ -12,8 +14,10 @@ from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
 from apps.engagements.models import Engagement
+from apps.findings.forms import DeadlineExtendForm
 from apps.findings.forms import FindingForm
 from apps.findings.forms import FindingMaterialityForm
+from apps.findings.forms import FindingSendForm
 from apps.findings.forms import FindingReturnForm
 from apps.findings.forms import RecommendationForm
 from apps.findings.forms import ToleranceBreachForm
@@ -188,6 +192,9 @@ def finding_detail(request, pk):
         "can_write_finding": _can_write(request.user, finding.engagement),
         "can_approve_finding": request.user.has_permission("finding.approve"),
         "can_override_finding": request.user.has_permission("tolerance.approve"),
+        "can_send_finding": request.user.has_permission("finding.send_to_auditee"),
+        "send_form": FindingSendForm(),
+        "extend_form": DeadlineExtendForm(),
     }
     return render(request, "findings/finding_detail.html", context)
 
@@ -478,4 +485,76 @@ def finding_hold_lift(request, pk):
         return _detail_url(finding)
     _record(request, "finding_regulatory_hold_lifted", finding)
     messages.success(request, _("رُفع الحجز الرقابي بقرار مدير القسم المسجَّل (§8.2)."))
+    return _detail_url(finding)
+
+
+@require_POST
+@require_permission("finding.send_to_auditee")
+def finding_send_to_auditee(request, pk):
+    finding = _get_visible_finding(request, pk)
+    engagement = finding.engagement
+    if _reject_terminal(request, engagement):
+        return _detail_url(finding)
+    if finding.is_deleted or finding.status != Status.APPROVED:
+        messages.error(request, _("الإرسال الرسمي لعميل التدقيق من الملاحظة المعتمدة وحدها."))
+        return _detail_url(finding)
+    form = FindingSendForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, "; ".join(form.non_field_errors() or [str(form.errors)]))
+        return _detail_url(finding)
+    days = form.cleaned_data.get("deadline_days") or 3
+    reason = (form.cleaned_data.get("deadline_reason") or "").strip()
+    old_status = finding.status
+    finding.status = Status.SENT_TO_AUDITEE
+    finding.sent_to_auditee_at = timezone.now()
+    finding.response_deadline = timezone.now() + timedelta(days=days)
+    finding.response_deadline_reason = reason if days > 3 else ""
+    try:
+        _save_transition(
+            request,
+            finding,
+            event_code="finding_sent_to_auditee",
+            from_status=old_status,
+            entity=finding.engagement.linked_entity.name_ar,
+            deadline=finding.response_deadline.isoformat(),
+            reason=finding.response_deadline_reason,
+        )
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return _detail_url(finding)
+    messages.success(request, _("أُرسلت الملاحظة رسمياً لعميل التدقيق بمهلة رد مسجَّلة (§2.3)."))
+    return _detail_url(finding)
+
+
+@require_POST
+@require_permission("finding.send_to_auditee")
+def finding_extend_deadline(request, pk):
+    finding = _get_visible_finding(request, pk)
+    if finding.is_deleted or finding.status not in {
+        Status.SENT_TO_AUDITEE,
+        Status.AWAITING_RESPONSE,
+    }:
+        messages.error(request, _("تمديد مهلة الرد للملاحظة المرسلة لعميل التدقيق وحدها (§2.8)."))
+        return _detail_url(finding)
+    form = DeadlineExtendForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, _("سبب تمديد مهلة الرد إلزامي مسجَّل (§2.8)."))
+        return _detail_url(finding)
+    old_deadline = finding.response_deadline
+    finding.response_deadline = timezone.now() + timedelta(days=form.cleaned_data["deadline_days"])
+    finding.response_deadline_reason = form.cleaned_data["reason"]
+    try:
+        finding.save()
+    except ValidationError as error:
+        messages.error(request, "; ".join(str(message) for message in error.messages))
+        return _detail_url(finding)
+    _record(
+        request,
+        "response_deadline_extended",
+        finding,
+        old_deadline=old_deadline.isoformat() if old_deadline else None,
+        new_deadline=finding.response_deadline.isoformat(),
+        reason=finding.response_deadline_reason,
+    )
+    messages.success(request, _("مُدِّدت مهلة الرد بقرار مسؤول الشعبة المسجَّل (§2.8)."))
     return _detail_url(finding)

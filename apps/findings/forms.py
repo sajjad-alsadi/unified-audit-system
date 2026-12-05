@@ -46,6 +46,43 @@ class FindingReturnForm(forms.Form):
     )
 
 
+class FindingSendForm(forms.Form):
+    deadline_days = forms.IntegerField(
+        label=_("مدة مهلة الرد بالأيام (الافتراضية 3 أيام — §2.3)"),
+        min_value=3,
+        initial=3,
+        required=False,
+    )
+    deadline_reason = forms.CharField(
+        label=_("سبب تخصيص مهلة أطول من الافتراضية (إلزامي عند التخصيص — §2.3)"),
+        max_length=300,
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
+
+    def clean(self):
+        cleaned = super().clean()
+        days = cleaned.get("deadline_days") or 3
+        reason = (cleaned.get("deadline_reason") or "").strip()
+        if days > 3 and not reason:
+            raise forms.ValidationError(
+                _("سبب تخصيص مهلة أطول من الافتراضية إلزامي مسجَّل (§2.3).")
+            )
+        return cleaned
+
+
+class DeadlineExtendForm(forms.Form):
+    deadline_days = forms.IntegerField(
+        label=_("المدة الجديدة لمهلة الرد بالأيام"),
+        min_value=1,
+    )
+    reason = forms.CharField(
+        label=_("سبب تمديد مهلة الرد (إلزامي — §2.8)"),
+        max_length=300,
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
+
+
 class RecommendationForm(forms.ModelForm):
     class Meta:
         model = Recommendation

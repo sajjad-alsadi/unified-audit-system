@@ -25,6 +25,8 @@
     <tr><th>{% translate "الكاتب" %}</th><td>{{ finding.prepared_by.full_name }}</td></tr>
     {% if finding.approved_by %}<tr><th>{% translate "المُعتمِد" %}</th><td>{{ finding.approved_by.full_name }}</td></tr>{% endif %}
     {% if finding.return_reason %}<tr><th>{% translate "سبب الإعادة للتعديل" %}</th><td>{{ finding.return_reason }}</td></tr>{% endif %}
+    {% if finding.sent_to_auditee_at %}<tr><th>{% translate "تاريخ الإرسال الرسمي لعميل التدقيق" %}</th><td>{{ finding.sent_to_auditee_at }}</td></tr>{% endif %}
+    {% if finding.response_deadline %}<tr><th>{% translate "مهلة الرد" %}</th><td>{{ finding.response_deadline }}{% if finding.response_deadline_reason %} — {{ finding.response_deadline_reason }}{% endif %}</td></tr>{% endif %}
     {% if finding.workpaper %}<tr><th>{% translate "ورقة العمل" %}</th><td>{{ finding.workpaper.title_ar }}</td></tr>{% endif %}
   </tbody>
 </table>
@@ -46,6 +48,21 @@
     <button type="submit" class="btn">{% translate "إعادة للتعديل" %}</button>
   </form>
   {% endif %}
+{% endif %}
+
+{% if can_send_finding and finding.status == "approved" %}
+<form method="post" action="{% url 'findings:finding_send_to_auditee' finding.pk %}">
+  {% csrf_token %}
+  {{ send_form.as_p }}
+  <button type="submit" class="btn">{% translate "إرسال رسمي لعميل التدقيق" %}</button>
+</form>
+{% endif %}
+{% if can_send_finding and finding.status == "sent_to_auditee" or can_send_finding and finding.status == "awaiting_response" %}
+<form method="post" action="{% url 'findings:finding_extend_deadline' finding.pk %}">
+  {% csrf_token %}
+  {{ extend_form.as_p }}
+  <button type="submit" class="btn">{% translate "تمديد مهلة الرد" %}</button>
+</form>
 {% endif %}
 
 <h2>{% translate "التوصيات" %}</h2>

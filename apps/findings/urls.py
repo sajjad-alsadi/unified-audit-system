@@ -18,4 +18,6 @@ urlpatterns = [
     path("<uuid:pk>/materiality/", views.finding_materiality, name="finding_materiality"),
     path("<uuid:pk>/tolerance/", views.finding_tolerance, name="finding_tolerance"),
     path("<uuid:pk>/hold/lift/", views.finding_hold_lift, name="finding_hold_lift"),
+    path("<uuid:pk>/send-to-auditee/", views.finding_send_to_auditee, name="finding_send_to_auditee"),
+    path("<uuid:pk>/extend-deadline/", views.finding_extend_deadline, name="finding_extend_deadline"),
 ]
