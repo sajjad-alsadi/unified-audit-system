@@ -226,3 +226,68 @@ def compute_kpis(year=None, quarter=None, now=None):
         "regulatory": compute_regulatory_kpis(now=now),
         "performance": compute_performance_kpis(year, quarter),
     }
+
+
+def _periodic_review_scope(year, quarter=None):
+    from apps.periodic_review.models import PeriodicReview
+
+    reviews = PeriodicReview.objects.filter(transaction_date__year=year)
+    months = range(1, 13)
+    if quarter in Quarter.values:
+        idx = list(Quarter.values).index(quarter) + 1
+        months = range(3 * (idx - 1) + 1, 3 * idx + 1)
+        reviews = reviews.filter(transaction_date__month__in=months)
+    return reviews, months
+
+
+def compute_periodic_review_summary(year, quarter=None):
+    """مؤشرات سجل الأعمال الرقابية الدورية (تحسين ق6 — إضافة v1.1) — قراءة فقط."""
+    from apps.periodic_review.models import Result, TransactionType
+
+    reviews, months = _periodic_review_scope(year, quarter)
+    total = reviews.count()
+    accepted = reviews.filter(result=Result.ACCEPTED).count()
+    returned = reviews.filter(result=Result.RETURNED_FOR_COMPLETION).count()
+    violation = reviews.filter(result=Result.VIOLATION).count()
+    violation_rate = round(violation * 100 / total, 1) if total else None
+    by_type = []
+    for type_value, label in TransactionType.choices:
+        scoped = reviews.filter(transaction_type=type_value)
+        by_type.append(
+            {
+                "label": label,
+                "total": scoped.count(),
+                "accepted": scoped.filter(result=Result.ACCEPTED).count(),
+                "returned": scoped.filter(result=Result.RETURNED_FOR_COMPLETION).count(),
+                "violation": scoped.filter(result=Result.VIOLATION).count(),
+            }
+        )
+    by_entity = list(
+        reviews.values("entity_id", "entity__name_ar").annotate(
+            total=Count("id"),
+            violation=Count("id", filter=Q(result=Result.VIOLATION)),
+        ).order_by("-total", "entity__name_ar")
+    )
+    by_auditor = list(
+        reviews.values("auditor_id", "auditor__full_name").annotate(
+            total=Count("id"),
+            violation=Count("id", filter=Q(result=Result.VIOLATION)),
+        ).order_by("-total", "auditor__full_name")
+    )
+    monthly = [
+        {"month": month, "count": reviews.filter(transaction_date__month=month).count()}
+        for month in months
+    ]
+    return {
+        "year": year,
+        "quarter": quarter,
+        "total": total,
+        "accepted": accepted,
+        "returned": returned,
+        "violation": violation,
+        "violation_rate": violation_rate,
+        "by_type": by_type,
+        "by_entity": by_entity,
+        "by_auditor": by_auditor,
+        "monthly": monthly,
+    }
