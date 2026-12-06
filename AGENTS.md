@@ -1,6 +1,6 @@
 # AGENTS.md — دليل عمل وكلاء الذكاء الاصطناعي
 
-هذا الملف مرجع العمل اليومي في المستودع، مشتق من الوثيقة الحاكمة [`docs/PRD-unified-audit-system-v0.4.md`](docs/PRD-unified-audit-system-v0.4.md). عند التعارض: **PRD تسبق**، ثم هذا الملف، ثم بقية الوثائق. إن وجدت تناقضاً داخلياً فتوقف واسأل المالك بدل التخمين.
+هذا الملف مرجع العمل اليومي في المستودع، مشتق من الوثيقة الحاكمة [`docs/PRD-unified-audit-system-v0.6.md`](docs/PRD-unified-audit-system-v0.6.md). عند التعارض: **PRD تسبق**، ثم هذا الملف، ثم بقية الوثائق. إن وجدت تناقضاً داخلياً فتوقف واسأل المالك بدل التخمين.
 
 ## 1. السياق والحدود
 
@@ -88,7 +88,7 @@
 
 ## 7. المراجع
 
-- الوثيقة الحاكمة: `docs/PRD-unified-audit-system-v0.4.md`
+- الوثيقة الحاكمة: `docs/PRD-unified-audit-system-v0.6.md`
 - مواصفات الوحدات: `docs/specs/<module-id>.md`
 - التشغيل والنشر: `docs/deployment.md`
 - الهوية البصرية: `docs/design-system.md`

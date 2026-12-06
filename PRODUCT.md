@@ -1,6 +1,6 @@
 # PRODUCT.md — نظام التدقيق الموحّد
 
-> سياق المنتج الدائم لمهارة Impeccable. مستخلص من `docs/PRD-unified-audit-system-v0.4.md` و`AGENTS.md` و`docs/design-system.md`.
+> سياق المنتج الدائم لمهارة Impeccable. مستخلص من `docs/PRD-unified-audit-system-v0.6.md` و`AGENTS.md` و`docs/design-system.md`.
 > عند التعارض: **PRD تسبق**، ثم `AGENTS.md`، ثم هذا الملف. الأقسام الموسومة ✅ (الشخصية والنبرة، وما يجب تجنبه) كانت استنتاجاً اعتمده المالك.
 
 ## المنتج
@@ -98,7 +98,7 @@
 
 ## مراجع
 
-- `docs/PRD-unified-audit-system-v0.4.md` (القسمان 5 و10)
+- `docs/PRD-unified-audit-system-v0.6.md` (القسمان 5 و10)
 - `docs/design-system.md`
 - `static/css/tokens.css`
 - `AGENTS.md` §6
