@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "تفاصيل التقرير" %}{% endblock %}
+{% block content %}
+<h1>{{ report }}</h1>
+<p>
+  {% status_badge report.state report.get_state_display %}
+</p>
+<div class="card">
+<section class="uas-tablewrap">
+<table class="table">
+  <tbody>
+    <tr><th>{% translate "النوع" %}</th><td>{{ report.get_report_type_display }}</td></tr>
+    <tr><th>{% translate "السنة" %}</th><td>{{ report.period_year }}</td></tr>
+    <tr><th>{% translate "الفصل" %}</th><td>{{ report.get_period_quarter_display|default:"—" }}</td></tr>
+    <tr><th>{% translate "الشهر" %}</th><td>{{ report.period_month|default:"—" }}</td></tr>
+    <tr><th>{% translate "المهمة" %}</th><td>{{ report.engagement_ref }}</td></tr>
+    <tr><th>{% translate "أُعدَّ بواسطة" %}</th><td>{{ report.created_by }}</td></tr>
+    <tr><th>{% translate "راجعه" %}</th><td>{{ report.reviewed_by|default:"—" }}</td></tr>
+    <tr><th>{% translate "اعتمده" %}</th><td>{{ report.approved_by|default:"—" }}</td></tr>
+    <tr><th>{% translate "تاريخ الإصدار" %}</th><td>{{ report.issued_at|date:"Y-m-d H:i"|default:"—" }}</td></tr>
+  </tbody>
+</table>
+</section>
+</div>
+<div class="uas-head">
+  <div>
+    {% if 'under_review' in transitions %}
+    <form method="post" action="{% url 'reports:report_submit_review' report.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "إرسال لمراجعة الشعبة" %}</button></form>
+    {% endif %}
+    {% if 'draft' in transitions %}
+    <form method="post" action="{% url 'reports:report_return_draft' report.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "إعادة إلى المسودة" %}</button></form>
+    {% endif %}
+    {% if 'approved' in transitions %}
+    <form method="post" action="{% url 'reports:report_approve' report.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "اعتماد التقرير" %}</button></form>
+    {% endif %}
+    {% if 'issued' in transitions %}
+    <form method="post" action="{% url 'reports:report_issue' report.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إصدار التقرير" %}</button></form>
+    {% endif %}
+    {% if 'corrected' in transitions %}
+    <form method="post" action="{% url 'reports:report_correct' report.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "تصحيح بنسخة جديدة" %}</button></form>
+    {% endif %}
+    <a class="btn" href="{% url 'reports:report_pdf' report.pk %}">{% translate "معاينة PDF" %}</a>
+  </div>
+</div>
+<h2>{% translate "الإصدارات" %}</h2>
+{% if versions %}
+<div class="card">
+<section class="uas-tablewrap">
+<table class="table">
+  <thead>
+    <tr>
+      <th>{% translate "الإصدار" %}</th>
+      <th>{% translate "SHA-256" %}</th>
+      <th>{% translate "علامة مائية" %}</th>
+      <th>{% translate "أُنشئ بواسطة" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for version in versions %}
+    <tr>
+      <td>{{ version.version_no }}</td>
+      <td>{{ version.sha256|default:"—" }}</td>
+      <td>{% if version.is_watermarked %}{% translate "نعم" %}{% else %}{% translate "لا" %}{% endif %}</td>
+      <td>{{ version.created_by }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</section>
+</div>
+{% else %}
+<p>{% translate "لا إصدارات بعد." %}</p>
+{% endif %}
+<h2>{% translate "سجل التوزيع" %}</h2>
+{% if distributions %}
+<div class="card">
+<section class="uas-tablewrap">
+<table class="table">
+  <thead>
+    <tr>
+      <th>{% translate "الجهة المستلمة" %}</th>
+      <th>{% translate "التاريخ" %}</th>
+      <th>{% translate "الوسيلة" %}</th>
+      <th>{% translate "الإصدار" %}</th>
+      <th>{% translate "إجراءات" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for distribution in distributions %}
+    <tr>
+      <td>{{ distribution.get_recipient_entity_display }}</td>
+      <td>{{ distribution.distributed_on|date:"Y-m-d" }}</td>
+      <td>{{ distribution.channel }}</td>
+      <td>{{ distribution.version.version_no }}</td>
+      <td>
+        <a class="btn" href="{% url 'reports:distribution_password' distribution.pk %}">{% translate "كلمة المرور" %}</a>
+        <a class="btn" href="{% url 'reports:distribution_download' distribution.pk %}">{% translate "PDF محمي" %}</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</section>
+</div>
+{% endif %}
+<form method="post" action="{% url 'reports:report_distribute' report.pk %}" class="card">
+  {% csrf_token %}
+  <h2>{% translate "تسجيل توزيع جديد (D23)" %}</h2>
+  <label>{% translate "الجهة المستلمة" %}
+    <select name="recipient_entity">
+      {% for value, label in recipient_entity_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>{% translate "التاريخ" %}<input type="date" name="distributed_on" value="{% now 'Y-m-d' %}"></label>
+  <label>{% translate "وسيلة التوزيع" %}<input type="text" name="channel" required></label>
+  <button type="submit" class="btn" data-variant="primary">{% translate "تسجيل التوزيع" %}</button>
+</form>
+<h2>{% translate "النصوص الثابتة النافذة" %}</h2>
+<p>
+  {% translate "المقدمة" %}: {{ texts.introduction.body|default:"—" }}
+</p>
+<p>
+  {% translate "الإيضاحات" %}: {{ texts.clarifications.body|default:"—" }}
+</p>
+<p><a class="btn" href="{% url 'reports:list' %}">{% translate "عودة إلى القائمة" %}</a></p>
+{% endblock %}

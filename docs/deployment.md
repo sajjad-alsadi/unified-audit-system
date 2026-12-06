@@ -59,6 +59,16 @@ DEBUG=1 SECRET_KEY=local-dev-only /tmp/uas-venv/bin/python manage.py test tests 
 /tmp/uas-venv/bin/python manage.py makemigrations --check --dry-run                 # اتساق الهجرات (يجب ألا يخرج شيئاً)
 ```
 
+**متطلبات توليد PDF (وحدة reporting — M4):**
+
+محرك WeasyPrint يحتاج مكتبات النظام `libpango-1.0-0` و`libpangocairo-1.0-0` و`libgdk-pixbuf-2.0-0` — معثبة مسبقًا في `Dockerfile` (CI يثبتها أيضًا). على خادم bare-metal ثبتها يدويًا قبل النشر:
+
+```bash
+sudo apt-get install -y --no-install-recommends libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf-2.0-0
+```
+
+خط Noto Naskh Arabic اللازم للنموذج §4.8 مضمَّن في المستودع لا يحتاج تثبيتًا منفصلًا (البيئة معزولة بلا إنترنت — B13).
+
 ---
 
 ## 3. النشر في الإنتاج (Docker Compose)

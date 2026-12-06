@@ -1,0 +1,600 @@
+from datetime import date
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.http import HttpResponse
+from django.db import models, transaction
+from django.shortcuts import get_object_or_404
+from django.shortcuts import redirect
+from django.shortcuts import render
+from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
+
+from apps.accounts.middleware import client_ip
+from apps.accounts.permissions import require_permission
+from apps.reports import distribution as distribution_service
+from apps.reports import importer as importer_service
+from apps.reports import pdf as pdf_service
+from apps.auditlog.service import record
+from apps.engagements.models import Engagement
+from apps.planning.models import Quarter
+from apps.reports.catalog import CATALOG
+from apps.reports.models import (
+    STATE_TRANSITIONS,
+    PeriodicReport,
+    ReportImportBatch,
+    ReportDistribution,
+    ReportState,
+    ReportTextVersion,
+    ReportType,
+    RecipientEntity,
+    TextKey,
+)
+from apps.reports.services import compute_kpis
+
+REGULATORY_LABELS = {
+    "regulatory_unprocessed": _("ملاحظات الجهة الرقابية غير المعالجة"),
+    "material_open": _("الملاحظات الجوهرية المفتوحة"),
+    "aml_material_open": _("قصور AML/CFT الجوهري"),
+    "aml_minor_open": _("ضعف التوثيق غير الجوهري (AML/CFT)"),
+}
+
+REGULATORY_HINTS = {
+    "regulatory_unprocessed": _("الحد: صفر"),
+    "material_open": _("الحد: 3 حالات، وعمر أي منها ≤ 30 يوماً"),
+    "aml_material_open": _("غير مقبول"),
+    "aml_minor_open": _("الحد: 3 حالات خلال 30 يوماً"),
+}
+
+PERFORMANCE_LABELS = {
+    "closure_rate": _("نسبة إغلاق الملاحظات"),
+    "avg_closure_days": _("متوسط مدة الإغلاق"),
+    "repeat_rate": _("تكرار الملاحظات"),
+    "plan_compliance": _("الالتزام بالخطة"),
+    "high_severity_trend": _("ملاحظات عالية الخطورة — الاتجاه الربعي"),
+}
+
+
+def _regulatory_cards(regulatory):
+    cards = []
+    for kpi in regulatory:
+        hint = REGULATORY_HINTS[kpi["key"]]
+        if "extra" in kpi:
+            hint = f"{hint} — {kpi['extra']} يوماً"
+        cards.append(
+            {
+                "label": REGULATORY_LABELS[kpi["key"]],
+                "value": kpi["value"],
+                "hint": hint,
+                "tone": None if kpi["ok"] else "danger",
+            }
+        )
+    return cards
+
+
+def _performance_cards(performance):
+    cards = []
+    for kpi in performance:
+        key = kpi["key"]
+        label = PERFORMANCE_LABELS[key]
+        if key == "high_severity_trend":
+            series_text = " · ".join(f"{entry['quarter'].upper()}: {entry['count']}" for entry in kpi["series"])
+            cards.append(
+                {
+                    "label": label,
+                    "value": series_text,
+                    "hint": _("الهدف: اتجاه تنازلي"),
+                    "tone": None if kpi["ok"] else "danger",
+                }
+            )
+            continue
+        value = kpi["value"]
+        if value is None:
+            display = "—"
+        elif key in {"closure_rate", "repeat_rate", "plan_compliance"}:
+            display = f"{value}%"
+        else:
+            display = f"{value} يوماً"
+        numerator = kpi.get("numerator")
+        denominator = kpi.get("denominator")
+        hint = ""
+        if numerator is not None and denominator is not None:
+            hint = f"{numerator} / {denominator}"
+        cards.append(
+            {
+                "label": label,
+                "value": display,
+                "hint": hint,
+                "tone": None if kpi["ok"] else "danger",
+            }
+        )
+    return cards
+
+
+@login_required
+@require_permission("reports.view_all")
+def kpi_dashboard(request):
+    year = request.GET.get("year")
+    try:
+        year = int(year)
+    except (TypeError, ValueError):
+        year = timezone.localdate().year
+    quarter = request.GET.get("quarter")
+    if quarter not in Quarter.values:
+        quarter = None
+    kpis = compute_kpis(year=year, quarter=quarter)
+    return render(
+        request,
+        "reports/kpi_dashboard.html",
+        {
+            "kpis": kpis,
+            "regulatory_cards": _regulatory_cards(kpis["regulatory"]),
+            "performance_cards": _performance_cards(kpis["performance"]),
+            "selected_year": year,
+            "selected_quarter": quarter,
+            "year_options": range(timezone.localdate().year - 2, timezone.localdate().year + 2),
+            "quarter_options": Quarter.choices,
+        },
+    )
+
+
+@login_required
+@require_permission("reports.view_all")
+def report_list(request):
+    reports = PeriodicReport.objects.select_related("engagement").order_by("-period_year", "-report_number")
+    catalog_rows = [
+        {
+            "label": report_type.label,
+            "meta": {
+                "recipient": meta["recipient"],
+                "source": meta["source"],
+                "periodicity_label": meta["periodicity"].label,
+                "format_label": meta["format"].label,
+            },
+        }
+        for report_type, meta in CATALOG.items()
+    ]
+    return render(
+        request,
+        "reports/report_list.html",
+        {"reports": reports, "catalog_rows": catalog_rows},
+    )
+
+
+def _report_form_context(request, errors=None):
+    return {
+        "catalog_rows": [
+            {"report_type": report_type.value, "label": report_type.label, "meta": meta}
+            for report_type, meta in CATALOG.items()
+        ],
+        "quarter_choices": Quarter.choices,
+        "engagements": Engagement.objects.filter(is_deleted=False).order_by("-engagement_year", "sequence"),
+        "errors": errors or {},
+        "report_type_choices": ReportType.choices,
+    }
+
+
+@login_required
+@require_permission("report.create")
+def report_create(request):
+    errors = {}
+    if request.method == "POST":
+        report_type = request.POST.get("report_type")
+        year = request.POST.get("period_year")
+        quarter = request.POST.get("period_quarter") or ""
+        month = request.POST.get("period_month") or None
+        engagement_id = request.POST.get("engagement") or None
+        if report_type not in ReportType.values:
+            errors["report_type"] = _("نوع التقرير غير معروف.")
+        try:
+            year = int(year)
+        except (TypeError, ValueError):
+            errors["period_year"] = _("السنة رقم غير صالح.")
+            year = None
+        if month is not None:
+            try:
+                month = int(month)
+                if not 1 <= month <= 12:
+                    raise ValueError
+            except (TypeError, ValueError):
+                errors["period_month"] = _("الشهر يجب أن يكون بين 1 و12.")
+                month = None
+        engagement = None
+        if engagement_id:
+            engagement = Engagement.objects.filter(pk=engagement_id, is_deleted=False).first()
+            if engagement is None:
+                errors["engagement"] = _("المهمة غير موجودة.")
+        if report_type == ReportType.ENGAGEMENT_RESULTS and engagement is None:
+            errors["engagement"] = _("تقرير نتائج تدقيق الأعمال يتطلب ربط مهمة تدقيق.")
+        if not errors and year is not None:
+            with transaction.atomic():
+                number = (
+                    PeriodicReport.objects.filter(period_year=year).aggregate(models.Max("report_number"))[
+                        "report_number__max"
+                    ]
+                    or 0
+                ) + 1
+                report = PeriodicReport.objects.create(
+                    report_type=report_type,
+                    engagement=engagement,
+                    period_year=year,
+                    period_quarter=quarter if quarter in Quarter.values else "",
+                    period_month=month,
+                    report_number=number,
+                    created_by=request.user,
+                )
+                record(
+                    "report_created",
+                    actor=request.user,
+                    ip=client_ip(request),
+                    object_type="reports.PeriodicReport",
+                    object_id=report.pk,
+                    report_type=report_type,
+                    period_year=year,
+                    report_number=number,
+                )
+            messages.success(request, _("أُنشئ التقرير بنجاح."))
+            return redirect("reports:report_detail", pk=report.pk)
+    return render(request, "reports/report_form.html", _report_form_context(request, errors))
+
+
+@login_required
+@require_permission("reports.view_all")
+def report_detail(request, pk):
+    report = get_object_or_404(
+        PeriodicReport.objects.select_related("engagement", "created_by", "reviewed_by", "approved_by"),
+        pk=pk,
+    )
+    versions = report.versions.select_related("created_by").order_by("-version_no")
+    distributions = ReportDistribution.objects.filter(version__report=report).select_related("version")
+    texts = {
+        key: (
+            ReportTextVersion.objects.filter(text_key=key, effective_from__lte=timezone.localdate())
+            .order_by("-effective_from", "-created_at")
+            .first()
+        )
+        for key in TextKey.values
+    }
+    return render(
+        request,
+        "reports/report_detail.html",
+        {
+            "report": report,
+            "versions": versions,
+            "distributions": distributions,
+            "recipient_entity_choices": RecipientEntity.choices,
+            "texts": texts,
+            "transitions": STATE_TRANSITIONS.get(report.state, set()),
+            "state_choices": ReportState.choices,
+        },
+    )
+
+
+@login_required
+@require_POST
+@require_permission("report.review")
+def report_submit_review(request, pk):
+    report = get_object_or_404(PeriodicReport, pk=pk)
+    if report.state != ReportState.DRAFT:
+        raise PermissionDenied()
+    report.state = ReportState.UNDER_REVIEW
+    report.reviewed_by = request.user
+    report.save()
+    with transaction.atomic():
+        record(
+            "report_submitted_review",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.PeriodicReport",
+            object_id=report.pk,
+        )
+    messages.success(request, _("أُرسل التقرير لمراجعة الشعبة."))
+    return redirect("reports:report_detail", pk=report.pk)
+
+
+@login_required
+@require_POST
+@require_permission("report.review")
+def report_return_draft(request, pk):
+    report = get_object_or_404(PeriodicReport, pk=pk)
+    if report.state != ReportState.UNDER_REVIEW:
+        raise PermissionDenied()
+    report.state = ReportState.DRAFT
+    report.save()
+    with transaction.atomic():
+        record(
+            "report_returned_draft",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.PeriodicReport",
+            object_id=report.pk,
+        )
+    messages.success(request, _("أُعيد التقرير إلى المسودة."))
+    return redirect("reports:report_detail", pk=report.pk)
+
+
+@login_required
+@require_POST
+@require_permission("report.approve")
+def report_approve(request, pk):
+    report = get_object_or_404(PeriodicReport, pk=pk)
+    if report.state != ReportState.UNDER_REVIEW:
+        raise PermissionDenied()
+    report.state = ReportState.APPROVED
+    report.approved_by = request.user
+    report.save()
+    with transaction.atomic():
+        record(
+            "report_approved",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.PeriodicReport",
+            object_id=report.pk,
+        )
+    messages.success(request, _("اعتُمد التقرير."))
+    return redirect("reports:report_detail", pk=report.pk)
+
+
+@login_required
+@require_POST
+@require_permission("report.issue")
+def report_issue(request, pk):
+    report = get_object_or_404(PeriodicReport, pk=pk)
+    if report.state != ReportState.APPROVED:
+        raise PermissionDenied()
+    with transaction.atomic():
+        report.state = ReportState.ISSUED
+        report.issued_at = timezone.now()
+        report.save()
+        version = pdf_service.generate_report_version(report, request.user, watermarked=False)
+        record(
+            "report_issued",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.PeriodicReport",
+            object_id=report.pk,
+            version_no=version.version_no,
+            sha256=version.sha256,
+        )
+    messages.success(request, _("صدر التقرير."))
+    return redirect("reports:report_detail", pk=report.pk)
+
+
+@login_required
+@require_POST
+@require_permission("report.issue")
+def report_correct(request, pk):
+    report = get_object_or_404(PeriodicReport, pk=pk)
+    if report.state != ReportState.ISSUED:
+        raise PermissionDenied()
+    with transaction.atomic():
+        report.state = ReportState.CORRECTED
+        report.save()
+        version = pdf_service.generate_report_version(report, request.user, watermarked=False)
+        record(
+            "report_corrected",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.PeriodicReport",
+            object_id=report.pk,
+            version_no=version.version_no,
+            sha256=version.sha256,
+        )
+    messages.success(request, _("صُحِّح التقرير بنسخة جديدة مرقّمة مع بقاء الأصل."))
+    return redirect("reports:report_detail", pk=report.pk)
+
+
+@login_required
+@require_permission("reports.view_all")
+def report_pdf(request, pk):
+    report = get_object_or_404(PeriodicReport, pk=pk)
+    content = pdf_service.render_report_pdf_bytes(report)
+    response = HttpResponse(content, content_type="application/pdf")
+    response["Content-Disposition"] = f'inline; filename="report_{report.period_year}_{report.report_number}.pdf"'
+    return response
+
+
+@login_required
+@require_POST
+@require_permission("report.distribute")
+def report_distribute(request, pk):
+    report = get_object_or_404(PeriodicReport, pk=pk)
+    version = report.versions.order_by("-version_no").first()
+    if version is None:
+        raise PermissionDenied()
+    recipient_entity = request.POST.get("recipient_entity")
+    channel = (request.POST.get("channel") or "").strip()
+    distributed_on = request.POST.get("distributed_on") or timezone.localdate().isoformat()
+    if recipient_entity not in RecipientEntity.values or not channel:
+        messages.error(request, _("الجهة المستلمة وقناة التوزيع مطلوبتان."))
+        return redirect("reports:report_detail", pk=report.pk)
+    with transaction.atomic():
+        distribution, _ = distribution_service.create_distribution(
+            version=version,
+            recipient_entity=recipient_entity,
+            distributed_on=distributed_on,
+            channel=channel,
+            created_by=request.user,
+        )
+        record(
+            "report_distributed",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.ReportDistribution",
+            object_id=distribution.pk,
+            report_id=str(report.pk),
+            recipient_entity=recipient_entity,
+        )
+    messages.success(request, _("سُجِّل التوزيع وفقًا لـ D23 — بدون إرسال بريدي."))
+    return redirect("reports:distribution_password", pk=distribution.pk)
+
+
+@login_required
+@require_permission("report.distribute")
+def distribution_password(request, pk):
+    distribution = get_object_or_404(ReportDistribution.objects.select_related("version__report"), pk=pk)
+    return render(
+        request,
+        "reports/distribution_password.html",
+        {"distribution": distribution, "password": distribution_service.distribution_password(distribution)},
+    )
+
+
+@login_required
+@require_permission("report.distribute")
+def distribution_download(request, pk):
+    distribution = get_object_or_404(ReportDistribution.objects.select_related("version__report"), pk=pk)
+    source = distribution.version.file.read()
+    protected = distribution_service.protect_pdf(source, distribution_service.distribution_password(distribution))
+    response = HttpResponse(protected, content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="distribution_{distribution.pk}.pdf"'
+    return response
+
+
+@login_required
+@require_permission("reports.view_all")
+def role_exchange(request):
+    year = request.GET.get("year")
+    try:
+        year = int(year)
+    except (TypeError, ValueError):
+        year = timezone.localdate().year
+    engagements = (
+        Engagement.objects.filter(engagement_year__lt=year, is_deleted=False)
+        .select_related("linked_entity", "lead_supervisor")
+        .prefetch_related("members__user")
+        .order_by("-engagement_year", "sequence")
+    )
+    rows = [
+        {
+            "year": engagement.engagement_year,
+            "entity": engagement.linked_entity,
+            "lead_supervisor": engagement.lead_supervisor,
+            "members": [member.user for member in engagement.members.all()],
+        }
+        for engagement in engagements
+    ]
+    return render(
+        request,
+        "reports/role_exchange.html",
+        {"rows": rows, "selected_year": year},
+    )
+
+
+@login_required
+@require_permission("report.texts_manage")
+def text_list(request):
+    texts = ReportTextVersion.objects.select_related("created_by")
+    return render(request, "reports/text_list.html", {"texts": texts, "text_key_choices": TextKey.choices})
+
+
+@login_required
+@require_POST
+@require_permission("report.texts_manage")
+def text_create(request):
+    text_key = request.POST.get("text_key")
+    body = request.POST.get("body", "").strip()
+    effective_from = request.POST.get("effective_from")
+    errors = {}
+    if text_key not in TextKey.values:
+        errors["text_key"] = _("مفتاح النص غير معروف.")
+    if not body:
+        errors["body"] = _("النص مطلوب.")
+    try:
+        effective_date = date.fromisoformat(effective_from)
+    except (TypeError, ValueError):
+        errors["effective_from"] = _("تاريخ النفاذ غير صالح.")
+        effective_date = None
+    if errors:
+        for error in errors.values():
+            messages.error(request, error)
+        return redirect("reports:text_list")
+    with transaction.atomic():
+        ReportTextVersion.objects.create(
+            text_key=text_key,
+            body=body,
+            effective_from=effective_date,
+            created_by=request.user,
+        )
+        record(
+            "report_texts_updated",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.ReportTextVersion",
+            object_id=text_key,
+            effective_from=effective_from,
+        )
+    messages.success(request, _("أُضيف إصدار جديد من النص الثابت."))
+    return redirect("reports:text_list")
+
+
+@login_required
+@require_permission("report.import_run")
+def import_dashboard(request):
+    batches = ReportImportBatch.objects.select_related("created_by")[:25]
+    return render(request, "reports/import_dashboard.html", {"batches": batches})
+
+
+@login_required
+@require_POST
+@require_permission("report.import_run")
+def import_upload(request):
+    uploaded = request.FILES.get("source_file")
+    suffix = uploaded.name.rsplit(".", 1)[-1].lower() if uploaded and "." in uploaded.name else ""
+    if uploaded is None:
+        messages.error(request, _("الملف مطلوب."))
+        return redirect("reports:import_dashboard")
+    if suffix not in ("xlsx", "csv"):
+        messages.error(request, _("الصيغة المدعومة XLSX أو CSV فقط."))
+        return redirect("reports:import_dashboard")
+    try:
+        batch, parsed = importer_service.preview_batch(uploaded, request.user, actor_ip=client_ip(request))
+    except ValidationError as exc:
+        for message in exc.messages:
+            messages.error(request, message)
+        return redirect("reports:import_dashboard")
+    if parsed and batch.rows_failed:
+        messages.warning(request, _("المعاينة وجدت صفوفًا فاشلة — صلّح الملف ثم أعِد المعاينة قبل الالتزام."))
+    else:
+        messages.success(request, _("تمت المعاينة — راجع الصفوف ثم أكّد الالتزام."))
+    return redirect("reports:import_batch", batch.pk)
+
+
+@login_required
+@require_permission("report.import_run")
+def import_batch(request, pk):
+    batch = get_object_or_404(ReportImportBatch, pk=pk)
+    rows = importer_service.parse_file(batch.source_file) if batch.source_file else []
+    return render(request, "reports/import_batch.html", {"batch": batch, "rows": rows})
+
+
+@login_required
+@require_POST
+@require_permission("report.import_run")
+def import_commit(request, pk):
+    batch = get_object_or_404(ReportImportBatch, pk=pk)
+    try:
+        created, updated = importer_service.commit_batch(batch, request.user, actor_ip=client_ip(request))
+    except ValidationError as exc:
+        for message in exc.messages:
+            messages.error(request, message)
+        return redirect("reports:import_batch", batch.pk)
+    messages.success(request, _("تم الالتزام: %(created)s ملاحظة جديدة و%(updated)s محدَّثة.") % {"created": created, "updated": updated})
+    return redirect("reports:import_batch", batch.pk)
+
+
+@login_required
+@require_POST
+@require_permission("report.import_run")
+def import_reject(request, pk):
+    batch = get_object_or_404(ReportImportBatch, pk=pk)
+    try:
+        importer_service.reject_batch(batch, request.user, actor_ip=client_ip(request))
+    except ValidationError as exc:
+        for message in exc.messages:
+            messages.error(request, message)
+        return redirect("reports:import_batch", batch.pk)
+    messages.success(request, _("رُفضت الدفعة ولم تُكتب أي بيانات."))
+    return redirect("reports:import_dashboard")

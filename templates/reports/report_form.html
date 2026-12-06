@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "إنشاء تقرير" %}{% endblock %}
+{% block content %}
+<h1>{% translate "إنشاء تقرير من الكتالوج" %}</h1>
+{% if errors %}
+<div class="card">
+  {% for field, error in errors.items %}
+  <p>{{ error }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+<div class="card">
+<form method="post">
+  {% csrf_token %}
+  <p>
+    <label for="id_report_type">{% translate "نوع التقرير" %}</label>
+    <select name="report_type" id="id_report_type">
+      {% for value, label in report_type_choices %}
+      <option value="{{ value }}">{{ label }}</option>
+      {% endfor %}
+    </select>
+  </p>
+  <p>
+    <label for="id_period_year">{% translate "السنة" %}</label>
+    <input type="number" name="period_year" id="id_period_year" min="2000" max="2100" value="{% now 'Y' %}">
+  </p>
+  <p>
+    <label for="id_period_quarter">{% translate "الفصل (اختياري)" %}</label>
+    <select name="period_quarter" id="id_period_quarter">
+      <option value="">—</option>
+      {% for value, label in quarter_choices %}
+      <option value="{{ value }}">{{ label }}</option>
+      {% endfor %}
+    </select>
+  </p>
+  <p>
+    <label for="id_period_month">{% translate "الشهر (اختياري)" %}</label>
+    <input type="number" name="period_month" id="id_period_month" min="1" max="12">
+  </p>
+  <p>
+    <label for="id_engagement">{% translate "المهمة (لتقرير نتائج تدقيق الأعمال)" %}</label>
+    <select name="engagement" id="id_engagement">
+      <option value="">—</option>
+      {% for engagement in engagements %}
+      <option value="{{ engagement.pk }}">{{ engagement.engagement_number }} — {{ engagement.title_ar }}</option>
+      {% endfor %}
+    </select>
+  </p>
+  <button type="submit" class="btn" data-variant="primary">{% translate "إنشاء" %}</button>
+  <a class="btn" href="{% url 'reports:list' %}">{% translate "إلغاء" %}</a>
+</form>
+</div>
+{% endblock %}

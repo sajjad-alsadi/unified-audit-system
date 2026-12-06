@@ -2959,3 +2959,606 @@ msgstr "All notifications marked as read."
 msgid "المحرّك الدوري للتنبيهات (B4): التذكيرات والتأخيرات 30/60/90 والمهام المتأخرة واقتراب موعد التدقيق وإعادة إرسال البريد المعلَّق."
 msgstr "Periodic notifications engine (B4): reminders, 30/60/90 overdue milestones, overdue tasks, approaching audit due dates, and pending email retry."
 
+
+msgid "التقرير الشهري للقسم"
+msgstr "Department monthly report"
+
+msgid "التقرير الفصلي"
+msgstr "Quarterly report"
+
+msgid "متطلبات تقارير الامتثال (نصف سنوي)"
+msgstr "Compliance reporting requirements (semi-annual)"
+
+msgid "تقرير نتائج تدقيق الأعمال"
+msgstr "Engagement results report"
+
+msgid "المشاركة في حدث خارجي"
+msgstr "External event participation"
+
+msgid "تقرير سير تنفيذ أنشطة التدقيق"
+msgstr "Audit activities progress report"
+
+msgid "تقرير متابعة إغلاق الملاحظات"
+msgstr "Findings closure follow-up report"
+
+msgid "تقرير خاص عند ظهور ملاحظات جوهرية أو مخاطر عالية"
+msgstr "Special report upon material findings or high risks"
+
+msgid "تقرير تبادل الأدوار"
+msgstr "Role exchange report"
+
+msgid "قيد مراجعة الشعبة"
+msgstr "Under division review"
+
+msgid "صادر"
+msgstr "Issued"
+
+msgid "مُصحَّح"
+msgstr "Corrected"
+
+msgid "المدير المفوَّض"
+msgstr "Delegated manager"
+
+msgid "قسم الامتثال"
+msgstr "Compliance department"
+
+msgid "إدارة المخاطر"
+msgstr "Risk Management"
+
+msgid "جهة أخرى"
+msgstr "Other entity"
+
+msgid "المقدمة"
+msgstr "Introduction"
+
+msgid "الإيضاحات"
+msgstr "Explanations"
+
+msgid "تمت المعاينة"
+msgstr "Previewed"
+
+msgid "تم الالتزام"
+msgstr "Committed"
+
+msgid "تقرير نتائج تدقيق الأعمال يتطلب ربط مهمة تدقيق."
+msgstr "Engagement results report requires a linked engagement."
+
+msgid "انتقال حالة التقرير غير مسموح وفق مسار §4.17."
+msgstr "Report state transition not allowed per §4.17 path."
+
+msgid "سجل توزيع التقارير append-only — لا حذف."
+msgstr "Report distribution record is append-only — no deletion."
+
+msgid "شهري"
+msgstr "Monthly"
+
+msgid "فصلي"
+msgstr "Quarterly"
+
+msgid "نصف سنوي"
+msgstr "Semi-annual"
+
+msgid "بعد كل مهمة"
+msgstr "After each engagement"
+
+msgid "بعد الحدث"
+msgstr "After the event"
+
+msgid "عرض + Excel"
+msgstr "Display + Excel"
+
+msgid "بيانات الشهر"
+msgstr "Monthly data"
+
+msgid "ملاحظات ومخاطر وتوصيات + مؤشرات §4.7"
+msgstr "Findings, risks and recommendations + §4.7 indicators"
+
+msgid "مراقب الامتثال"
+msgstr "Compliance monitor"
+
+msgid "ملاحظات ومخاطر وتوصيات"
+msgstr "Findings, risks and recommendations"
+
+msgid "المدير المفوَّض + الامتثال + إدارة المخاطر"
+msgstr "Delegated manager + Compliance + Risk Management"
+
+msgid "إدخال يدوي"
+msgstr "Manual entry"
+
+msgid "داخل القسم"
+msgstr "Within the department"
+
+msgid "engagements (تاريخ التدقيق D21)"
+msgstr "Engagements (audit date D21)"
+
+msgid "رقم المهمة"
+msgstr "Engagement number"
+
+msgid "عنوان الملاحظة"
+msgstr "Finding title"
+
+msgid "الواقع"
+msgstr "Condition"
+
+msgid "التوصية"
+msgstr "Recommendation"
+
+msgid "نوع الملاحظة (design_deficiency/operating_deficiency)"
+msgstr "Finding type (design_deficiency/operating_deficiency)"
+
+msgid "الاحتمالية (confirmed/likely/possible/unlikely/rare)"
+msgstr "Likelihood (confirmed/likely/possible/unlikely/rare)"
+
+msgid "الأثر (severe/high/medium/minor/negligible)"
+msgstr "Impact (severe/high/medium/minor/negligible)"
+
+msgid "المصدر (internal_audit/regulatory_report/external_auditor)"
+msgstr "Source (internal_audit/regulatory_report/external_auditor)"
+
+msgid "فئة الخطر (regulatory_compliance/aml_ctf/infosec/...)"
+msgstr "Risk category (regulatory_compliance/aml_ctf/infosec/...)"
+
+msgid "الحالة (draft/approved/sent_to_auditee/awaiting_response/responded/in_treatment/closed)"
+msgstr "Status (draft/approved/sent_to_auditee/awaiting_response/responded/in_treatment/closed)"
+
+msgid "تاريخ الفتح (yyyy-mm-dd)"
+msgstr "Opening date (yyyy-mm-dd)"
+
+msgid "تاريخ الإغلاق (اتركه فارغًا إن لم تُغلق)"
+msgstr "Closure date (leave empty if not closed)"
+
+msgid "متكررة (yes/no)"
+msgstr "Repeat (yes/no)"
+
+msgid "القالب غير صالح — استخدم القالب القياسي دون تعديل الأعمدة."
+msgstr "Invalid template — use the standard template without modifying columns."
+
+msgid "رقم المهمة مطلوب."
+msgstr "Engagement number is required."
+
+msgid "رقم الملاحظة مطلوب."
+msgstr "Finding number is required."
+
+msgid "عنوان الملاحظة مطلوب."
+msgstr "Finding title is required."
+
+msgid "نوع الملاحظة غير معروف."
+msgstr "Unknown finding type."
+
+msgid "الاحتمالية غير معروفة."
+msgstr "Unknown likelihood."
+
+msgid "الأثر غير معروف."
+msgstr "Unknown impact."
+
+msgid "المصدر غير معروف."
+msgstr "Unknown source."
+
+msgid "فئة الخطر غير معروفة."
+msgstr "Unknown risk category."
+
+msgid "الحالة غير معروفة."
+msgstr "Unknown status."
+
+msgid "تاريخ الفتح مطلوب بصيغة yyyy-mm-dd."
+msgstr "Opening date is required in yyyy-mm-dd format."
+
+msgid "تاريخ الفتح غير صالح بصيغة yyyy-mm-dd."
+msgstr "Invalid opening date, format yyyy-mm-dd."
+
+msgid "تاريخ الإغلاق غير صالح بصيغة yyyy-mm-dd."
+msgstr "Invalid closure date, format yyyy-mm-dd."
+
+msgid "تاريخ الإغلاق مطلوب للملاحظة المغلقة."
+msgstr "Closure date is required for closed findings."
+
+msgid "حقل المتكررة يقبل yes/no فقط."
+msgstr "Repeat field accepts yes/no only."
+
+msgid "المهمة غير موجودة."
+msgstr "Engagement not found."
+
+msgid "لا يمكن الالتزام إلا بدفعة مُعايَنة."
+msgstr "Only a previewed batch can be committed."
+
+msgid "لا يمكن الالتزام بصفوف فاشلة — صحّح الملف ثم أعد المعاينة."
+msgstr "Cannot commit with failed rows — fix the file and re-preview."
+
+msgid "لا يمكن رفض دفعة غير مُعايَنة."
+msgstr "Cannot reject a batch that was not previewed."
+
+msgid "ملاحظات الجهة الرقابية غير المعالجة"
+msgstr "Unprocessed regulatory findings"
+
+msgid "الملاحظات الجوهرية المفتوحة"
+msgstr "Open material findings"
+
+msgid "قصور AML/CFT الجوهري"
+msgstr "Material AML/CFT deficiency"
+
+msgid "ضعف التوثيق غير الجوهري (AML/CFT)"
+msgstr "Non-material documentation weakness (AML/CFT)"
+
+msgid "الحد: صفر"
+msgstr "Limit: zero"
+
+msgid "الحد: 3 حالات، وعمر أي منها ≤ 30 يوماً"
+msgstr "Limit: 3 cases, each aged ≤ 30 days"
+
+msgid "غير مقبول"
+msgstr "Not acceptable"
+
+msgid "الحد: 3 حالات خلال 30 يوماً"
+msgstr "Limit: 3 cases within 30 days"
+
+msgid "نسبة إغلاق الملاحظات"
+msgstr "Findings closure rate"
+
+msgid "متوسط مدة الإغلاق"
+msgstr "Average closure duration"
+
+msgid "تكرار الملاحظات"
+msgstr "Findings recurrence"
+
+msgid "الالتزام بالخطة"
+msgstr "Plan compliance"
+
+msgid "ملاحظات عالية الخطورة — الاتجاه الربعي"
+msgstr "High-severity findings — quarterly trend"
+
+msgid "الهدف: اتجاه تنازلي"
+msgstr "Target: downward trend"
+
+msgid "نوع التقرير غير معروف."
+msgstr "Unknown report type."
+
+msgid "السنة رقم غير صالح."
+msgstr "Invalid year number."
+
+msgid "الشهر يجب أن يكون بين 1 و12."
+msgstr "Month must be between 1 and 12."
+
+msgid "أُنشئ التقرير بنجاح."
+msgstr "Report created successfully."
+
+msgid "أُرسل التقرير لمراجعة الشعبة."
+msgstr "Report sent to division review."
+
+msgid "أُعيد التقرير إلى المسودة."
+msgstr "Report returned to draft."
+
+msgid "اعتُمد التقرير."
+msgstr "Report approved."
+
+msgid "صدر التقرير."
+msgstr "Report issued."
+
+msgid "صُحِّح التقرير بنسخة جديدة مرقّمة مع بقاء الأصل."
+msgstr "Report corrected with a new numbered version while the original remains."
+
+msgid "الجهة المستلمة وقناة التوزيع مطلوبتان."
+msgstr "Recipient entity and distribution channel are required."
+
+msgid "سُجِّل التوزيع وفقًا لـ D23 — بدون إرسال بريدي."
+msgstr "Distribution recorded per D23 — no email sent."
+
+msgid "مفتاح النص غير معروف."
+msgstr "Unknown text key."
+
+msgid "النص مطلوب."
+msgstr "Text is required."
+
+msgid "تاريخ النفاذ غير صالح."
+msgstr "Invalid effective date."
+
+msgid "أُضيف إصدار جديد من النص الثابت."
+msgstr "New fixed text version added."
+
+msgid "الملف مطلوب."
+msgstr "File is required."
+
+msgid "الصيغة المدعومة XLSX أو CSV فقط."
+msgstr "Only XLSX or CSV formats are supported."
+
+msgid "المعاينة وجدت صفوفًا فاشلة — صلّح الملف ثم أعِد المعاينة قبل الالتزام."
+msgstr "Preview found failed rows — fix the file and re-preview before committing."
+
+msgid "تمت المعاينة — راجع الصفوف ثم أكّد الالتزام."
+msgstr "Previewed — review the rows then confirm commitment."
+
+msgid "تم الالتزام: %(created)s ملاحظة جديدة و%(updated)s محدَّثة."
+msgstr "Committed: %(created)s new finding(s) and %(updated)s updated."
+
+msgid "رُفضت الدفعة ولم تُكتب أي بيانات."
+msgstr "Batch rejected; no data was written."
+
+msgid "كلمة مرور التوزيع"
+msgstr "Distribution password"
+
+msgid "الجهة المستلمة"
+msgstr "Recipient entity"
+
+msgid "الإصدار"
+msgstr "Version"
+
+msgid "تنزيل PDF محمي بكلمة المرور"
+msgstr "Download password-protected PDF"
+
+msgid "عودة إلى التقرير"
+msgstr "Back to report"
+
+msgid "التقارير الدورية"
+msgstr "Periodic reports"
+
+msgid "إنشاء تقرير"
+msgstr "Create report"
+
+msgid "النصوص الثابتة"
+msgstr "Fixed texts"
+
+msgid "ترحيل Excel"
+msgstr "Excel import"
+
+msgid "كتالوج التقارير (§4.5)"
+msgstr "Reports catalog (§4.5)"
+
+msgid "الدورية"
+msgstr "Periodicity"
+
+msgid "الصيغة"
+msgstr "Format"
+
+msgid "التقارير المُنشأة"
+msgstr "Created reports"
+
+msgid "الفصل"
+msgstr "Quarter"
+
+msgid "الشهر"
+msgstr "Month"
+
+msgid "لا تقارير بعد."
+msgstr "No reports yet."
+
+msgid "تفاصيل التقرير"
+msgstr "Report details"
+
+msgid "أُعدَّ بواسطة"
+msgstr "Prepared by"
+
+msgid "راجعه"
+msgstr "Reviewed by"
+
+msgid "تاريخ الإصدار"
+msgstr "Issue date"
+
+msgid "إرسال لمراجعة الشعبة"
+msgstr "Send for division review"
+
+msgid "إعادة إلى المسودة"
+msgstr "Return to draft"
+
+msgid "اعتماد التقرير"
+msgstr "Approve report"
+
+msgid "إصدار التقرير"
+msgstr "Issue report"
+
+msgid "تصحيح بنسخة جديدة"
+msgstr "Correct with new version"
+
+msgid "معاينة PDF"
+msgstr "PDF preview"
+
+msgid "الإصدارات"
+msgstr "Versions"
+
+msgid "علامة مائية"
+msgstr "Watermark"
+
+msgid "أُنشئ بواسطة"
+msgstr "Created by"
+
+msgid "لا إصدارات بعد."
+msgstr "No versions yet."
+
+msgid "سجل التوزيع"
+msgstr "Distribution record"
+
+msgid "الوسيلة"
+msgstr "Channel"
+
+msgid "PDF محمي"
+msgstr "Protected PDF"
+
+msgid "تسجيل توزيع جديد (D23)"
+msgstr "Record new distribution (D23)"
+
+msgid "وسيلة التوزيع"
+msgstr "Distribution channel"
+
+msgid "تسجيل التوزيع"
+msgstr "Record distribution"
+
+msgid "النصوص الثابتة النافذة"
+msgstr "Effective fixed texts"
+
+msgid "إنشاء تقرير من الكتالوج"
+msgstr "Create report from catalog"
+
+msgid "نوع التقرير"
+msgstr "Report type"
+
+msgid "الفصل (اختياري)"
+msgstr "Quarter (optional)"
+
+msgid "الشهر (اختياري)"
+msgstr "Month (optional)"
+
+msgid "المهمة (لتقرير نتائج تدقيق الأعمال)"
+msgstr "Engagement (for engagement results report)"
+
+msgid "المؤشرات الرقابية الأربعة وفق حدود POL-RM02، ومؤشرات الأداء الخمسة المعروضة ربع سنوياً."
+msgstr "The four regulatory indicators per POL-RM02 limits, and the five performance indicators displayed quarterly."
+
+msgid "كل الأرباع"
+msgstr "All quarters"
+
+msgid "المؤشرات الرقابية (POL-RM02)"
+msgstr "Regulatory indicators (POL-RM02)"
+
+msgid "مؤشرات الأداء الربع سنوية"
+msgstr "Quarterly performance indicators"
+
+msgid "تقرير تبادل الأدوار (§4.21)"
+msgstr "Role exchange report (§4.21)"
+
+msgid "من دقّق أي جهة في السنوات السابقة — مصفوفة تاريخ التدقيق (D21) عن سنة:"
+msgstr "Who audited which entity in previous years — audit date matrix (D21) for year:"
+
+msgid "السنة الحالية"
+msgstr "Current year"
+
+msgid "أعضاء الفريق"
+msgstr "Team members"
+
+msgid "، "
+msgstr ", "
+
+msgid "لا مهام في السنوات السابقة."
+msgstr "No engagements in previous years."
+
+msgid "ترحيل الملاحظات من Excel (س13.10)"
+msgstr "Import findings from Excel (§13.10)"
+
+msgid "ترحيل الملاحظات من Excel"
+msgstr "Import findings from Excel"
+
+msgid "ارفع قالب الاستيراد القياسي (XLSX أو CSV)، تُعايَن الصفوف بحروف أخطاء لكل صف قبل أي كتابة، ثم أكّد الالتزام صراحةً أو ارفض الدفعة."
+msgstr "Upload the standard import template (XLSX or CSV); rows are previewed with per-row errors before any write, then explicitly confirm commitment or reject the batch."
+
+msgid "ملف القالب"
+msgstr "Template file"
+
+msgid "رفع ومعاينة"
+msgstr "Upload and preview"
+
+msgid "الدفعات الأخيرة"
+msgstr "Recent batches"
+
+msgid "الدفعة"
+msgstr "Batch"
+
+msgid "إجمالي الصفوف"
+msgstr "Total rows"
+
+msgid "ناجحة"
+msgstr "Passed"
+
+msgid "فاشلة"
+msgstr "Failed"
+
+msgid "أنشأها"
+msgstr "Created by"
+
+msgid "لا دفعات بعد."
+msgstr "No batches yet."
+
+msgid "النصوص الثابتة للتقارير (D15)"
+msgstr "Report fixed texts (D15)"
+
+msgid "النصوص الثابتة للتقارير"
+msgstr "Report fixed texts"
+
+msgid "المقدمة والإيضاحات تُحفظ بإصدارات وتاريخ نفاذ فلّا تتغير تقارير صدرت سابقاً."
+msgstr "Introduction and explanations are stored as versions with effective dates, so previously issued reports never change."
+
+msgid "المفتاح"
+msgstr "Key"
+
+msgid "تاريخ النفاذ"
+msgstr "Effective date"
+
+msgid "إضافة إصدار"
+msgstr "Add version"
+
+msgid "الإصدارات السابقة"
+msgstr "Previous versions"
+
+msgid "أضافه"
+msgstr "Added by"
+
+msgid "دفعة ترحيل"
+msgstr "Import batch"
+
+msgid "دفعة ترحيل — معاينة الصفوف"
+msgstr "Import batch — rows preview"
+
+msgid "التزام صريح بالدفعة"
+msgstr "Explicit batch commitment"
+
+msgid "رفض الدفعة"
+msgstr "Reject batch"
+
+msgid "عودة إلى لوحة الترحيل"
+msgstr "Back to import dashboard"
+
+msgid "الصف"
+msgstr "Row"
+
+msgid "المفتاح (رقم المهمة/رقم الملاحظة)"
+msgstr "Key (engagement number/finding number)"
+
+msgid "الأخطاء"
+msgstr "Errors"
+
+msgid "؛"
+msgstr "; "
+
+msgid "سليم"
+msgstr "Valid"
+
+msgid "شعار القسم"
+msgstr "Division logo"
+
+msgid "رقم التقرير"
+msgstr "Report number"
+
+msgid "مرجع المهمة"
+msgstr "Engagement reference"
+
+msgid "شعار المؤسسة"
+msgstr "Institution logo"
+
+msgid "بيانات المهمة"
+msgstr "Engagement data"
+
+msgid "سنة/ربع التقرير"
+msgstr "Report year/quarter"
+
+msgid "مصفوفة تقييم المخاطر والملاحظات"
+msgstr "Risk assessment matrix and findings"
+
+msgid "م"
+msgstr "No."
+
+msgid "الملاحظة"
+msgstr "Finding"
+
+msgid "الخطورة"
+msgstr "Severity"
+
+msgid "فئة الخطر"
+msgstr "Risk category"
+
+msgid "لا ملاحظات."
+msgstr "No findings."
+
+msgid "مدير القسم ومعاونه"
+msgstr "Department manager and deputy"
+
+msgid "نسخة"
+msgstr "Version"
+
+msgid "نسخة مصحّحة"
+msgstr "Corrected copy"
