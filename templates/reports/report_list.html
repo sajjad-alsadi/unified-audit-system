@@ -14,13 +14,14 @@
 <div class="card">
 <section class="uas-tablewrap uas-tablewrap--sticky uas-tablewrap--pin">
 <table class="table">
+<caption class="sr-only">{% translate "كتالوج التقارير" %}</caption>
   <thead>
     <tr>
-      <th>{% translate "التقرير" %}</th>
-      <th>{% translate "الدورية" %}</th>
-      <th>{% translate "الجهة المستلمة" %}</th>
-      <th>{% translate "المصدر" %}</th>
-      <th>{% translate "الصيغة" %}</th>
+      <th scope="col">{% translate "التقرير" %}</th>
+      <th scope="col">{% translate "الدورية" %}</th>
+      <th scope="col">{% translate "الجهة المستلمة" %}</th>
+      <th scope="col">{% translate "المصدر" %}</th>
+      <th scope="col">{% translate "الصيغة" %}</th>
     </tr>
   </thead>
   <tbody>
@@ -42,15 +43,16 @@
 <div class="card">
 <section class="uas-tablewrap uas-tablewrap--sticky uas-tablewrap--pin">
 <table class="table">
+<caption class="sr-only">{% translate "التقارير المُنشأة" %}</caption>
   <thead>
     <tr>
-      <th>{% translate "الرقم" %}</th>
-      <th>{% translate "النوع" %}</th>
-      <th>{% translate "السنة" %}</th>
-      <th>{% translate "الفصل" %}</th>
-      <th>{% translate "الشهر" %}</th>
-      <th>{% translate "المهمة" %}</th>
-      <th>{% translate "الحالة" %}</th>
+      <th scope="col">{% translate "الرقم" %}</th>
+      <th scope="col">{% translate "النوع" %}</th>
+      <th scope="col">{% translate "السنة" %}</th>
+      <th scope="col">{% translate "الفصل" %}</th>
+      <th scope="col">{% translate "الشهر" %}</th>
+      <th scope="col">{% translate "المهمة" %}</th>
+      <th scope="col">{% translate "الحالة" %}</th>
     </tr>
   </thead>
   <tbody>
@@ -70,6 +72,6 @@
 </section>
 </div>
 {% else %}
-<p>{% translate "لا تقارير بعد." %}</p>
+{% translate "لا تقارير بعد." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
 {% endif %}
 {% endblock %}

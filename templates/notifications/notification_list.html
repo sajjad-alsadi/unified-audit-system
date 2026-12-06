@@ -12,13 +12,14 @@
 <button type="submit" class="btn">{% translate "تعليم الكل كمقروء" %}</button>
 </form>
 <table class="table">
+<caption class="sr-only">{% translate "التنبيهات" %}</caption>
   <thead>
     <tr>
-      <th>{% translate "الحدث" %}</th>
-      <th>{% translate "وقت التوليد" %}</th>
-      <th>{% translate "حالة القراءة" %}</th>
-      <th>{% translate "البريد" %}</th>
-      <th>{% translate "إجراء" %}</th>
+      <th scope="col">{% translate "الحدث" %}</th>
+      <th scope="col">{% translate "وقت التوليد" %}</th>
+      <th scope="col">{% translate "حالة القراءة" %}</th>
+      <th scope="col">{% translate "البريد" %}</th>
+      <th scope="col">{% translate "إجراء" %}</th>
     </tr>
   </thead>
   <tbody>
@@ -43,6 +44,6 @@
 </table>
 {% include "components/pager.html" with page_obj=page_obj qs="show="|add:show %}
 {% else %}
-<p>{% translate "لا تنبيهات ضمن هذا التصنيف." %}</p>
+{% translate "لا تنبيهات ضمن هذا التصنيف." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
 {% endif %}
 {% endblock %}

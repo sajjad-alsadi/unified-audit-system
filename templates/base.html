@@ -14,7 +14,7 @@
 {% with app=request.resolver_match.app_name %}
 <div class="uas-shell" id="shell">
   <nav class="uas-nav" aria-label="{% translate 'القائمة الرئيسية' %}">
-    <a class="uas-nav__brand" href="{% url 'core:dashboard' %}"><img class="full" src="{% static 'img/logo-full.png' %}" alt="{% translate 'شركة الساقي لخدمات الدفع الإلكتروني' %}"><img class="icon" src="{% static 'img/logo-icon.png' %}" alt="{% translate 'شركة الساقي لخدمات الدفع الإلكتروني' %}"></a>
+    <a class="uas-nav__brand" href="{% url 'core:dashboard' %}"><img class="full" src="{% static 'img/logo-full.png' %}" decoding="async" alt="{% translate 'شركة الساقي لخدمات الدفع الإلكتروني' %}"><img class="icon" src="{% static 'img/logo-icon.png' %}" decoding="async" alt="{% translate 'شركة الساقي لخدمات الدفع الإلكتروني' %}"></a>
     <a class="uas-nav__link" href="{% url 'core:dashboard' %}"{% if app == 'core' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="layout-dashboard" %}<span class="uas-nav__label">{% translate "لوحة المؤشرات" %}</span></a>
     {% has_permission request.user 'universe.view' as can_universe %}{% if can_universe %}<a class="uas-nav__link" href="{% url 'universe:entity_list' %}"{% if app == 'universe' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="building-2" %}<span class="uas-nav__label">{% translate "عالم التدقيق" %}</span></a>{% endif %}
     {% has_permission request.user 'plan.view' as can_plan %}{% if can_plan %}<a class="uas-nav__link" href="{% url 'planning:plan_list' %}"{% if app == 'planning' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="calendar-days" %}<span class="uas-nav__label">{% translate "الخطة السنوية" %}</span></a>{% endif %}
@@ -40,7 +40,7 @@
 {% endwith %}
 {% else %}
 <main id="main" class="uas-auth uas-auth--single"><div class="uas-auth__box">
-  <img class="uas-auth__logo" src="{% static 'img/logo-full.png' %}" alt="{% translate 'شركة الساقي لخدمات الدفع الإلكتروني' %}">
+  <img class="uas-auth__logo" src="{% static 'img/logo-full.png' %}" decoding="async alt="{% translate 'شركة الساقي لخدمات الدفع الإلكتروني' %}">
 {% endif %}
 {% if messages %}{% for message in messages %}{% include "components/toast.html" with text=message variant=message.tags %}{% endfor %}{% endif %}
 {% block content %}{% endblock %}

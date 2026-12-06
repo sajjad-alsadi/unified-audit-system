@@ -7,8 +7,8 @@
 <p>{{ engagement.engagement_number }} — {{ engagement.title_ar }}</p>
 <table class="table">
   <tbody>
-    <tr><th>{% translate "المهلة المحددة للرد" %}</th><td>{{ finding.response_deadline }}{% if finding.response_deadline_reason %} — {{ finding.response_deadline_reason }}{% endif %}</td></tr>
-    <tr><th>{% translate "الموقف الحالي" %}</th><td>{{ finding.get_status_display }}</td></tr>
+    <tr><th scope="col">{% translate "المهلة المحددة للرد" %}</th><td>{{ finding.response_deadline }}{% if finding.response_deadline_reason %} — {{ finding.response_deadline_reason }}{% endif %}</td></tr>
+    <tr><th scope="col">{% translate "الموقف الحالي" %}</th><td>{{ finding.get_status_display }}</td></tr>
   </tbody>
 </table>
 {% if form.errors %}

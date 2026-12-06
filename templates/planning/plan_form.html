@@ -3,6 +3,9 @@
 {% block title %}{% if plan %}{% translate "تعديل خطة سنوية" %}{% else %}{% translate "خطة سنوية جديدة" %}{% endif %}{% endblock %}
 {% block content %}
 <h1>{% if plan %}{% translate "تعديل بيانات الخطة" %} {{ plan.year }}{% else %}{% translate "خطة سنوية جديدة" %}{% endif %}</h1>
+{% if form.errors %}
+<div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
+{% endif %}
 <form method="post">
   {% csrf_token %}
   {{ form.as_p }}

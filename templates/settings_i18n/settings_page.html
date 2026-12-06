@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load ui %}
 {% block title %}{% translate "الإعدادات" %}{% endblock %}
 {% block content %}
 <h1>{% translate "الإعدادات" %}</h1>
@@ -20,17 +21,18 @@
 </div>
 <div class="card">
   <h2>{% translate "العطل الرسمية" %}</h2>
-  <form method="get" class="filters">
+  {% url 'app_settings:page' as settings_url %}
+  {% filters action_url=settings_url %}
     <label>{% translate "السنة" %} <input type="number" name="year" value="{{ year }}"></label>
     <button type="submit" class="btn">{% translate "تطبيق" %}</button>
-  </form>
+  {% endfilters %}
   {% if holidays %}
   <table class="table">
     <thead>
       <tr>
-        <th>{% translate "التاريخ" %}</th>
-        <th>{% translate "اسم العطلة" %}</th>
-        <th></th>
+        <th scope="col">{% translate "التاريخ" %}</th>
+        <th scope="col">{% translate "اسم العطلة" %}</th>
+        <th scope="col"></th>
       </tr>
     </thead>
     <tbody>

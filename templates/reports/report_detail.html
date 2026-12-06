@@ -10,15 +10,15 @@
 <section class="uas-tablewrap">
 <table class="table">
   <tbody>
-    <tr><th>{% translate "النوع" %}</th><td>{{ report.get_report_type_display }}</td></tr>
-    <tr><th>{% translate "السنة" %}</th><td>{{ report.period_year }}</td></tr>
-    <tr><th>{% translate "الفصل" %}</th><td>{{ report.get_period_quarter_display|default:"—" }}</td></tr>
-    <tr><th>{% translate "الشهر" %}</th><td>{{ report.period_month|default:"—" }}</td></tr>
-    <tr><th>{% translate "المهمة" %}</th><td>{{ report.engagement_ref }}</td></tr>
-    <tr><th>{% translate "أُعدَّ بواسطة" %}</th><td>{{ report.created_by }}</td></tr>
-    <tr><th>{% translate "راجعه" %}</th><td>{{ report.reviewed_by|default:"—" }}</td></tr>
-    <tr><th>{% translate "اعتمده" %}</th><td>{{ report.approved_by|default:"—" }}</td></tr>
-    <tr><th>{% translate "تاريخ الإصدار" %}</th><td>{{ report.issued_at|date:"Y-m-d H:i"|default:"—" }}</td></tr>
+    <tr><th scope="col">{% translate "النوع" %}</th><td>{{ report.get_report_type_display }}</td></tr>
+    <tr><th scope="col">{% translate "السنة" %}</th><td>{{ report.period_year }}</td></tr>
+    <tr><th scope="col">{% translate "الفصل" %}</th><td>{{ report.get_period_quarter_display|default:"—" }}</td></tr>
+    <tr><th scope="col">{% translate "الشهر" %}</th><td>{{ report.period_month|default:"—" }}</td></tr>
+    <tr><th scope="col">{% translate "المهمة" %}</th><td>{{ report.engagement_ref }}</td></tr>
+    <tr><th scope="col">{% translate "أُعدَّ بواسطة" %}</th><td>{{ report.created_by }}</td></tr>
+    <tr><th scope="col">{% translate "راجعه" %}</th><td>{{ report.reviewed_by|default:"—" }}</td></tr>
+    <tr><th scope="col">{% translate "اعتمده" %}</th><td>{{ report.approved_by|default:"—" }}</td></tr>
+    <tr><th scope="col">{% translate "تاريخ الإصدار" %}</th><td>{{ report.issued_at|date:"Y-m-d H:i"|default:"—" }}</td></tr>
   </tbody>
 </table>
 </section>
@@ -50,10 +50,10 @@
 <table class="table">
   <thead>
     <tr>
-      <th>{% translate "الإصدار" %}</th>
-      <th>{% translate "SHA-256" %}</th>
-      <th>{% translate "علامة مائية" %}</th>
-      <th>{% translate "أُنشئ بواسطة" %}</th>
+      <th scope="col">{% translate "الإصدار" %}</th>
+      <th scope="col">{% translate "SHA-256" %}</th>
+      <th scope="col">{% translate "علامة مائية" %}</th>
+      <th scope="col">{% translate "أُنشئ بواسطة" %}</th>
     </tr>
   </thead>
   <tbody>
@@ -79,11 +79,11 @@
 <table class="table">
   <thead>
     <tr>
-      <th>{% translate "الجهة المستلمة" %}</th>
-      <th>{% translate "التاريخ" %}</th>
-      <th>{% translate "الوسيلة" %}</th>
-      <th>{% translate "الإصدار" %}</th>
-      <th>{% translate "إجراءات" %}</th>
+      <th scope="col">{% translate "الجهة المستلمة" %}</th>
+      <th scope="col">{% translate "التاريخ" %}</th>
+      <th scope="col">{% translate "الوسيلة" %}</th>
+      <th scope="col">{% translate "الإصدار" %}</th>
+      <th scope="col">{% translate "إجراءات" %}</th>
     </tr>
   </thead>
   <tbody>

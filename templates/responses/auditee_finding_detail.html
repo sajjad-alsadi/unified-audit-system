@@ -6,13 +6,13 @@
 <p>{{ engagement.engagement_number }} — {{ engagement.title_ar }}</p>
 <table class="table">
   <tbody>
-    <tr><th>{% translate "الحالة" %}</th><td>{% status_badge finding.status finding.get_status_display %}</td></tr>
-    <tr><th>{% translate "درجة الخطورة" %}</th><td>{% risk_badge finding.severity %}</td></tr>
-    <tr><th>{% translate "نص الملاحظة" %}</th><td>{{ finding.statement }}</td></tr>
-    <tr><th>{% translate "السبب الجذري" %}</th><td>{{ finding.cause }}</td></tr>
-    <tr><th>{% translate "الأثر الوصفي" %}</th><td>{{ finding.effect }}</td></tr>
-    <tr><th>{% translate "التوصية المختصرة" %}</th><td>{{ finding.recommendation_summary }}</td></tr>
-    <tr><th>{% translate "مهلة الرد" %}</th><td>{{ finding.response_deadline }}{% if finding.response_deadline_reason %} — {{ finding.response_deadline_reason }}{% endif %}</td></tr>
+    <tr><th scope="col">{% translate "الحالة" %}</th><td>{% status_badge finding.status finding.get_status_display %}</td></tr>
+    <tr><th scope="col">{% translate "درجة الخطورة" %}</th><td>{% risk_badge finding.severity %}</td></tr>
+    <tr><th scope="col">{% translate "نص الملاحظة" %}</th><td>{{ finding.statement }}</td></tr>
+    <tr><th scope="col">{% translate "السبب الجذري" %}</th><td>{{ finding.cause }}</td></tr>
+    <tr><th scope="col">{% translate "الأثر الوصفي" %}</th><td>{{ finding.effect }}</td></tr>
+    <tr><th scope="col">{% translate "التوصية المختصرة" %}</th><td>{{ finding.recommendation_summary }}</td></tr>
+    <tr><th scope="col">{% translate "مهلة الرد" %}</th><td>{{ finding.response_deadline }}{% if finding.response_deadline_reason %} — {{ finding.response_deadline_reason }}{% endif %}</td></tr>
   </tbody>
 </table>
 <p>{% translate "هذه الصفحة للعرض فقط؛ لا يمكن لعميل التدقيق تعديل بيانات الملاحظة." %}</p>
@@ -22,13 +22,13 @@
 <table class="table">
   <thead>
     <tr>
-      <th>{% translate "النسخة" %}</th>
-      <th>{% translate "الموقف" %}</th>
-      <th>{% translate "خطة المعالجة" %}</th>
-      <th>{% translate "التاريخ المستهدف" %}</th>
-      <th>{% translate "قرار المراجعة" %}</th>
-      <th>{% translate "تعليق المدقق" %}</th>
-      <th>{% translate "إجراء" %}</th>
+      <th scope="col">{% translate "النسخة" %}</th>
+      <th scope="col">{% translate "الموقف" %}</th>
+      <th scope="col">{% translate "خطة المعالجة" %}</th>
+      <th scope="col">{% translate "التاريخ المستهدف" %}</th>
+      <th scope="col">{% translate "قرار المراجعة" %}</th>
+      <th scope="col">{% translate "تعليق المدقق" %}</th>
+      <th scope="col">{% translate "إجراء" %}</th>
     </tr>
   </thead>
   <tbody>

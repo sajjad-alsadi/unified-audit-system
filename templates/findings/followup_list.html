@@ -20,16 +20,17 @@
 {% endif %}
 {% if rows %}
 <table class="table">
+<caption class="sr-only">{% translate "متابعة الملاحظات" %}</caption>
   <thead>
     <tr>
-      <th>{% translate "رقم الملاحظة" %}</th>
-      <th>{% translate "المهمة" %}</th>
-      <th>{% translate "الجهة" %}</th>
-      <th>{% translate "درجة الخطورة" %}</th>
-      <th>{% translate "التكرار" %}</th>
-      <th>{% translate "تاريخ استحقاق الإغلاق" %}</th>
-      <th>{% translate "متأخرة" %}</th>
-      <th>{% translate "الحالة" %}</th>
+      <th scope="col">{% translate "رقم الملاحظة" %}</th>
+      <th scope="col">{% translate "المهمة" %}</th>
+      <th scope="col">{% translate "الجهة" %}</th>
+      <th scope="col">{% translate "درجة الخطورة" %}</th>
+      <th scope="col">{% translate "التكرار" %}</th>
+      <th scope="col">{% translate "تاريخ استحقاق الإغلاق" %}</th>
+      <th scope="col">{% translate "متأخرة" %}</th>
+      <th scope="col">{% translate "الحالة" %}</th>
     </tr>
   </thead>
   <tbody>
@@ -50,6 +51,6 @@
   </tbody>
 </table>
 {% else %}
-<p>{% translate "لا ملاحظات ضمن هذا التصنيف." %}</p>
+{% translate "لا ملاحظات ضمن هذا التصنيف." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
 {% endif %}
 {% endblock %}

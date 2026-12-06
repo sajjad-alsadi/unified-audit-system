@@ -50,16 +50,17 @@
 {% if page_obj.object_list %}
 <section class="uas-tablewrap uas-tablewrap--sticky">
 <table class="table">
+<caption class="sr-only">{% translate "سجل الأعمال الرقابية الدورية" %}</caption>
   <thead>
     <tr>
-      <th>{% translate "تاريخ العملية" %}</th>
-      <th>{% translate "نوع المعاملة" %}</th>
-      <th>{% translate "الشعبة" %}</th>
-      <th>{% translate "المدقق" %}</th>
-      <th>{% translate "النتيجة" %}</th>
-      <th>{% translate "ملاحظة مرتبطة" %}</th>
-      <th>{% translate "آخر تعديل" %}</th>
-      {% if can_write %}<th>{% translate "إجراء" %}</th>{% endif %}
+      <th scope="col">{% translate "تاريخ العملية" %}</th>
+      <th scope="col">{% translate "نوع المعاملة" %}</th>
+      <th scope="col">{% translate "الشعبة" %}</th>
+      <th scope="col">{% translate "المدقق" %}</th>
+      <th scope="col">{% translate "النتيجة" %}</th>
+      <th scope="col">{% translate "ملاحظة مرتبطة" %}</th>
+      <th scope="col">{% translate "آخر تعديل" %}</th>
+      {% if can_write %}<th scope="col">{% translate "إجراء" %}</th>{% endif %}
     </tr>
   </thead>
   <tbody>
@@ -80,6 +81,6 @@
 </section>
 {% include "components/pager.html" with page_obj=page_obj qs=querystring %}
 {% else %}
-<p>{% translate "لا قيود ضمن هذه التصفية." %}</p>
+{% translate "لا قيود ضمن هذه التصفية." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
 {% endif %}
 {% endblock %}

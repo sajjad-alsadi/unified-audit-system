@@ -42,7 +42,7 @@
 <h3>{{ group.label }} ({{ group.hours }})</h3>
 {% if group.items %}
 <table class="table">
-<tr><th>#</th><th>{% translate "النشاط" %}</th><th>{% translate "الجهة" %}</th><th>{% translate "النوع" %}</th><th>{% translate "الأسلوب" %}</th><th>{% translate "المرجعية" %}</th><th>{% translate "الساعات" %}</th><th></th></tr>
+<tr><th scope="col">#</th><th scope="col">{% translate "النشاط" %}</th><th scope="col">{% translate "الجهة" %}</th><th scope="col">{% translate "النوع" %}</th><th scope="col">{% translate "الأسلوب" %}</th><th scope="col">{% translate "المرجعية" %}</th><th scope="col">{% translate "الساعات" %}</th><th scope="col"></th></tr>
 {% for item in group.items %}
 <tr>
   <td>{{ item.sequence }}</td>
@@ -77,7 +77,7 @@
 <h2>{% translate "سجل تعديلات الملحق التشغيلي" %}</h2>
 {% if changes %}
 <table class="table">
-<tr><th>{% translate "النوع" %}</th><th>{% translate "البند" %}</th><th>{% translate "السبب" %}</th><th>{% translate "مرجع المناقشة" %}</th><th>{% translate "بواسطة" %}</th><th>{% translate "التاريخ" %}</th></tr>
+<tr><th scope="col">{% translate "النوع" %}</th><th scope="col">{% translate "البند" %}</th><th scope="col">{% translate "السبب" %}</th><th scope="col">{% translate "مرجع المناقشة" %}</th><th scope="col">{% translate "بواسطة" %}</th><th scope="col">{% translate "التاريخ" %}</th></tr>
 {% for change in changes %}
 <tr>
   <td>{{ change.get_change_type_display }}</td>

@@ -11,11 +11,11 @@
 <a class="uas-skip" href="#main">{% translate "انتقل إلى المحتوى" %}</a>
 <main id="main" class="uas-auth">
   <section class="uas-auth__form"><div class="uas-auth__box">
-    <img class="uas-auth__logo" src="{% static 'img/logo-full.png' %}" alt="{% translate 'شركة الساقي لخدمات الدفع الإلكتروني' %}">
+    <img class="uas-auth__logo" src="{% static 'img/logo-full.png' %}" decoding="async alt="{% translate 'شركة الساقي لخدمات الدفع الإلكتروني' %}">
     {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags }}" role="status">{{ message }}</div>{% endfor %}{% endif %}
     {% block content %}{% endblock %}
   </div></section>
-  <aside class="uas-auth__panel"><img src="{% static 'img/logo-icon.png' %}" alt="">
+  <aside class="uas-auth__panel"><img src="{% static 'img/logo-icon.png' %}" alt="" loading="lazy" decoding="async">
     <h2>{% translate "دورة التدقيق كاملة في منصة واحدة" %}</h2>
     <p>{% translate "من التخطيط وتقييم المخاطر إلى الملاحظات والتقرير ومتابعة المعالجة، مع سجل تدقيق لا يُعدَّل." %}</p>
     <p class="uas-foot">{% translate "محدود التداول" %} · v{{ app_version }}</p></aside>
