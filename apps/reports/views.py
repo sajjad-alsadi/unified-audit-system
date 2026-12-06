@@ -3,6 +3,7 @@ from datetime import date
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.http import HttpResponse
 from django.db import models, transaction
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
@@ -13,6 +14,7 @@ from django.views.decorators.http import require_POST
 
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
+from apps.reports import pdf as pdf_service
 from apps.auditlog.service import record
 from apps.engagements.models import Engagement
 from apps.planning.models import Quarter
@@ -337,19 +339,56 @@ def report_issue(request, pk):
     report = get_object_or_404(PeriodicReport, pk=pk)
     if report.state != ReportState.APPROVED:
         raise PermissionDenied()
-    report.state = ReportState.ISSUED
-    report.issued_at = timezone.now()
-    report.save()
     with transaction.atomic():
+        report.state = ReportState.ISSUED
+        report.issued_at = timezone.now()
+        report.save()
+        version = pdf_service.generate_report_version(report, request.user, watermarked=False)
         record(
             "report_issued",
             actor=request.user,
             ip=client_ip(request),
             object_type="reports.PeriodicReport",
             object_id=report.pk,
+            version_no=version.version_no,
+            sha256=version.sha256,
         )
     messages.success(request, _("صدر التقرير."))
     return redirect("reports:report_detail", pk=report.pk)
+
+
+@login_required
+@require_POST
+@require_permission("report.issue")
+def report_correct(request, pk):
+    report = get_object_or_404(PeriodicReport, pk=pk)
+    if report.state != ReportState.ISSUED:
+        raise PermissionDenied()
+    with transaction.atomic():
+        report.state = ReportState.CORRECTED
+        report.save()
+        version = pdf_service.generate_report_version(report, request.user, watermarked=False)
+        record(
+            "report_corrected",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.PeriodicReport",
+            object_id=report.pk,
+            version_no=version.version_no,
+            sha256=version.sha256,
+        )
+    messages.success(request, _("صُحِّح التقرير بنسخة جديدة مرقّمة مع بقاء الأصل."))
+    return redirect("reports:report_detail", pk=report.pk)
+
+
+@login_required
+@require_permission("reports.view_all")
+def report_pdf(request, pk):
+    report = get_object_or_404(PeriodicReport, pk=pk)
+    content = pdf_service.render_report_pdf_bytes(report)
+    response = HttpResponse(content, content_type="application/pdf")
+    response["Content-Disposition"] = f'inline; filename="report_{report.period_year}_{report.report_number}.pdf"'
+    return response
 
 
 @login_required

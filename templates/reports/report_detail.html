@@ -37,6 +37,10 @@
     {% if 'issued' in transitions %}
     <form method="post" action="{% url 'reports:report_issue' report.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إصدار التقرير" %}</button></form>
     {% endif %}
+    {% if 'corrected' in transitions %}
+    <form method="post" action="{% url 'reports:report_correct' report.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "تصحيح بنسخة جديدة" %}</button></form>
+    {% endif %}
+    <a class="btn" href="{% url 'reports:report_pdf' report.pk %}">{% translate "معاينة PDF" %}</a>
   </div>
 </div>
 <h2>{% translate "الإصدارات" %}</h2>

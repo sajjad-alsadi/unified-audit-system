@@ -20,6 +20,9 @@ jobs:
           python-version: "3.12"
           cache: pip
 
+      - name: تثبيت مكتبات توليد PDF
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf-2.0-0
+
       - name: تثبيت الاعتماديات
         run: pip install -r requirements.txt
 
@@ -64,6 +67,9 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+
+      - name: تثبيت مكتبات توليد PDF
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf-2.0-0
 
       - name: تثبيت الاعتماديات
         run: pip install -r requirements.txt
