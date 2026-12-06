@@ -18,7 +18,7 @@ python scripts/po_tools.py compile locale/en/LC_MESSAGES/django.po   # بعد ت
 
 ## تذكير سريع
 
-- **الوثيقة الحاكمة:** [`docs/PRD-unified-audit-system-v0.4.md`](docs/PRD-unified-audit-system-v0.4.md) — اقرأ القسم المتعلق بمهمتك واذكر رقم البند (مثل س4.2، B11، D5).
+- **الوثيقة الحاكمة:** [`docs/PRD-unified-audit-system-v0.6.md`](docs/PRD-unified-audit-system-v0.6.md) — اقرأ القسم المتعلق بمهمتك واذكر رقم البند (مثل س4.2، B11، D5).
 - **التقنية** معتمدة نهائياً: Django + PostgreSQL + HTMX. لا اقتراح بدائل.
 - **اللغة:** الرد والوثائق والـcommits بالعربية؛ معرّفات الكود بالإنكليزية.
 - **الفرع:** `vibe/<slug-قصير>-<suffix>` (كما في CONTRIBUTING) ثم Draft PR؛ لا دفع مباشر إلى `main`.

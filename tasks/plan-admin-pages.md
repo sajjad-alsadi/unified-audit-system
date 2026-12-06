@@ -4,7 +4,7 @@
 > - `/admin/roles/` — خطأ صياغة قالب: `Could not parse the remainder: ',' from 'role.code,'` في `templates/accounts/admin_roles.html:11`.
 > - `/admin/access-requests/` — القالب `templates/accounts/admin_access_requests.html` مفقود كلياً.
 >
-> **المرجعيات:** `docs/PRD-unified-audit-system-v0.4.md` (9.1/9.2 مصفوفة الأدوار، 9.3 فصل المهام، F2 الترجمة)، `docs/design-system.md`، `AGENTS.md` §7 (الصلاحيات لا الأدوار، لا مقارنة مسارات).
+> **المرجعيات:** `docs/PRD-unified-audit-system-v0.6.md` (9.1/9.2 مصفوفة الأدوار، 9.3 فصل المهام، F2 الترجمة)، `docs/design-system.md`، `AGENTS.md` §7 (الصلاحيات لا الأدوار، لا مقارنة مسارات).
 > **ملفات الخطة:** `tasks/plan-admin-pages.md` + `tasks/todo-admin-pages.md` (بطلب المالك — خطة وحدة `tasks` المؤرشفة تبقى كما هي).
 
 ## نظرة عامة
