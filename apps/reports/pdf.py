@@ -5,6 +5,7 @@ from django.template.loader import render_to_string
 
 from apps.reports.models import ReportState
 from apps.reports.models import ReportTextVersion
+from apps.reports.models import ReportVersion
 from apps.reports.models import TextKey
 
 
@@ -93,7 +94,8 @@ def render_report_pdf_bytes(report, watermarked=True):
 def generate_report_version(report, created_by, watermarked):
     content = render_report_pdf_bytes(report, watermarked=watermarked)
     next_no = (report.versions.order_by("-version_no").values_list("version_no", flat=True).first() or 0) + 1
-    version = report.versions.create(
+    version = ReportVersion(
+        report=report,
         version_no=next_no,
         created_by=created_by,
         is_watermarked=watermarked,
