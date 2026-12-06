@@ -11,7 +11,7 @@
 | الإطار | Django templates + HTMX + [Basecoat UI](https://basecoatui.com) 1.3.0 (CSS محلي، MIT، نمط shadcn بلا React) | PRD 5.3 |
 | الألوان والخط | `static/css/tokens.css` هو المصدر الوحيد. لا hex خارجه | PRD 10.2 |
 | الخط | Tajawal 400/500/700 مستضاف محلياً (WOFF2) ثم Tahoma | PRD 10 |
-| الوضع | فاتح فقط في الإصدار الأول (لا وضع داكن) | PRD س10.3 |
+| الوضع | فاتح + داكن عبر `data-theme="dark"` على `<html>` (قيم `--dark-*` في `tokens.css` ثم إعادة ربط `var()`). اختيار المستخدم في `localStorage` بمفتاح `uas-theme`. ألوان الوضع الفاتح ودرجات الخطورة ثابتة على قيم PRD | PRD س10.3 (تعديل 0.7) |
 | الاتجاه | RTL افتراضي، LTR للإنكليزية، بخصائص منطقية (`inline-start`/`margin-inline`) | F1 |
 | لا إنترنت | لا CDN ولا خطوط ولا سكربتات خارجية | F4 |
 | الأرقام والتواريخ | أرقام لاتينية، التاريخ `yyyy/mm/dd` | F5 |
@@ -37,6 +37,10 @@
 | بطاقة | `<div class="card"><header><h2>…</h2></header><section>…</section></div>` |
 | أزرار | `class="btn"` مع `data-variant="primary|secondary|outline|destructive|ghost"` و`data-size="sm"` |
 | حقول | `class="field"` + `label.label` + `input.input` / `select.select` |
+| مؤشر تحميل | `components/spinner.html` (`text`، `htmx=1` ليُخفى تلقائيًا كـ `htmx-indicator`) |
+| تنبيه لحظي | `components/toast.html` (`text`، `variant`: info/success/warning/error) — يختفي بعد 5 ثوانٍ |
+| ترقيم الصفحات | `components/pager.html` (`page_obj`، `qs` اختياري لسلسلة الاستعلام) — بدل الترقيم اليدوي |
+| تبديل المظهر | زر `#theme-toggle` في `base.html` مع `static/js/app.js` (يضبط `data-theme` والكلاس `dark` ويحفظ الاختيار) |
 
 **المرجع المرئي:** شغّل المشروع بـ `DEBUG=1` وافتح `/design/` لرؤية كل المكونات. ما لا تجده هناك لا تخترعه.
 

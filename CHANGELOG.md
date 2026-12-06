@@ -8,6 +8,22 @@
 
 ## [غير منشور]
 
+### تحسينات الواجهة: التغذية الراجعة + استجابة الجوال + الوضع الداكن (2026-12-06)
+
+#### أُضيفت
+- **مكوّنات تغذية راجعة** في `templates/components/`: `spinner.html` (مؤشر تحميل مع خيار `htmx=1` ليعمل كـ `htmx-indicator`)، و`toast.html` (تنبيه لحظي أسفل منتصف الشاشة يختفي بعد 5 ثوانٍ عبر `data-toast`، جاهز لمقايضات HTMX)، و`pager.html` (مكوّن ترقيم موحّد `page_obj` + `qs`) — كلها معروضة في `/design/`.
+- **وضع داكن** وفق تعديل PRD 0.7: كتلة `[data-theme="dark"]` في `static/css/tokens.css` بقيم `--dark-*` تُعاد ربطها عبر `var()` دون مساس قيم الوضع الفاتح أو درجات الخطورة (PRD 4.2.2)؛ زر `#theme-toggle` في الشريط الجانبي مع `aria-label`، وسكربت ما قبل الرسم في `base.html` و`base_auth.html` يمنع الوميض ويقرأ `localStorage` (`uas-theme`) ثم `prefers-color-scheme`.
+- **تنقّل الجوال** عند `max-width: 640px`: الشريط الجانبي يصبح شريطًا سفليًا ثابتًا مع `safe-area-inset-bottom` وتحشية للمحتوى والتذييل.
+- **7 اختبارات جديدة** في `tests/test_ui_components.py` تغطي رسم المكوّنات الثلاثة وروابط الترقيم ومنطق العرض الشرطي.
+- **i18n:** 5 مدخلات إنجليزية جديدة في `locale/en/LC_MESSAGES/django.po` (1280 مدخلًا) مع compile عبر `scripts/po_tools.py`.
+
+#### غُيِّرَت
+- **توحيد الترقيم:** استُبدلت كتل الترقيم اليدوية في `templates/auditlog/log_list.html` و`templates/notifications/notification_list.html` و`templates/periodic_review/review_list.html` بمكوّن `components/pager.html`.
+- **منع الإرسال المزدوج** في `static/js/app.js`: تعطيل أزرار الإرسال عند إرسال نماذج POST (دون المساس بأزرار تُرسل قيمًا مسماة)، مع الإبقاء على سلوك طيّ الشريط الجانبي.
+- **`static/css/app.css`:** أنماط المكوّنات الجديدة (`uas-spinner`، `uas-toast`، `uas-pager`، أصناف تبديل المظهر) وكتلة الجوال و`@keyframes uas-spin` داخل حارس `prefers-reduced-motion` — بلا أي hex خارج `tokens.css`.
+- **أيقونات sprite:** إضافة `i-moon` و`i-sun` (Lucide رسمي) إلى `templates/components/_icons.html`.
+- **PRD:** تعديل §10.3 في `docs/PRD-unified-audit-system-v0.4.md` (سجل التعديلات 0.7 بتاريخ 2026-12-06) — قبول وضعين فاتح/داكن مع تثبيت ألوان الوضع الفاتح ودرجات الخطورة؛ وتحديث `docs/design-system.md` و`AGENTS.md` و`DESIGN.md` لتوثيق الآلية والمكوّنات الجديدة.
+
 ### استدامة ملفات `media/` في نشر Docker Compose (2026-12-06)
 
 #### غُيِّرت

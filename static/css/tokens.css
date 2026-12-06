@@ -48,3 +48,53 @@
   --ring:var(--color-accent);
   --destructive:var(--color-danger);
 }
+
+/* الوضع الداكن (PRD 10.3 — قرار تعديل معتمد 0.7 بتاريخ 2026-12-06).
+   القيم الفاتحة أعلاه تبقى بمثال PRD دون تغيير؛ الداكن بمتغيرات --dark-* ثم ربط var(). */
+:root{color-scheme:light}
+[data-theme="dark"]{
+  color-scheme:dark;
+  --dark-bg:#0d161b;
+  --dark-card:#132026;
+  --dark-text:#dce7eb;
+  --dark-muted:#93a8ae;
+  --dark-tint:#17333c;
+  --dark-border:#24414b;
+  --dark-primary:#3fb9cb;
+  --dark-primary-strong:#7fd0dc;
+  --dark-danger:#f2887f;
+  --dark-danger-bg:#3a1512;
+  --dark-success:#7cc47f;
+  --dark-success-bg:#0f2a12;
+  --dark-warning:#e0b45c;
+  --dark-warning-bg:#32250a;
+  --color-surface:var(--dark-bg);
+  --color-text:var(--dark-text);
+  --color-tint:var(--dark-tint);
+  --color-primary:var(--dark-primary);
+  --color-primary-strong:var(--dark-primary-strong);
+  --color-danger:var(--dark-danger);
+  --color-danger-bg:var(--dark-danger-bg);
+  --color-success:var(--dark-success);
+  --color-success-bg:var(--dark-success-bg);
+  --color-warning:var(--dark-warning);
+  --color-warning-bg:var(--dark-warning-bg);
+  --background:var(--dark-bg);
+  --foreground:var(--dark-text);
+  --card:var(--dark-card);
+  --card-foreground:var(--dark-text);
+  --popover:var(--dark-card);
+  --popover-foreground:var(--dark-text);
+  --primary:var(--dark-primary);
+  --primary-foreground:#0b3b44;
+  --secondary:var(--dark-tint);
+  --secondary-foreground:var(--dark-text);
+  --muted:var(--dark-tint);
+  --muted-foreground:var(--dark-muted);
+  --accent:var(--dark-tint);
+  --accent-foreground:var(--dark-primary-strong);
+  --destructive:var(--dark-danger);
+  --border:var(--dark-border);
+  --input:var(--dark-border);
+  --ring:var(--dark-primary);
+}
