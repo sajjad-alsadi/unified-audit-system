@@ -12,6 +12,8 @@ services:
     networks: [internal]
     expose:
       - "8000"
+    volumes:
+      - media:/app/media
 
   db:
     image: postgres:16-alpine
@@ -42,6 +44,7 @@ services:
 
 volumes:
   pgdata:
+  media:
 
 networks:
   internal:
