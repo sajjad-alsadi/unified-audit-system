@@ -41,6 +41,7 @@ PERMISSIONS = [
     ("report.distribute", "توزيع التقارير وتسجيله", "Distribute reports"),
     ("report.texts_manage", "إدارة النصوص الثابتة للتقارير", "Manage report fixed texts"),
     ("report.import_run", "ترحيل بيانات Excel للتقارير", "Run Excel data import"),
+    ("periodic_review.write", "إدارة سجل الأعمال الرقابية الدورية", "Manage periodic review register"),
     ("followup.update", "تحديث حالة المتابعة", "Update follow-up"),
     ("dashboard.view", "لوحات المؤشرات والتقارير", "View dashboards"),
 ]
@@ -52,12 +53,12 @@ MATRIX = {
         "engagement.create", "engagement.view_all", "workpaper.execute", "workpaper.review",
         "workpaper.approve", "finding.write", "finding.approve", "finding.send_to_auditee",
         "reports.view_all", "report.review", "followup.update", "dashboard.view",
-        "task.assign", "task.execute",
+        "task.assign", "task.execute", "periodic_review.write",
     ],
     "auditor": [
         "universe.view", "engagement.view_all", "workpaper.execute",
         "finding.write", "reports.view_all", "report.create", "followup.update",
-        "dashboard.view", "task.execute",
+        "dashboard.view", "task.execute", "periodic_review.write",
     ],
     "viewer": [
         "universe.view", "plan.view", "engagement.view_all", "reports.view_all", "dashboard.view",

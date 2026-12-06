@@ -1,0 +1,135 @@
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.db import transaction
+from django.shortcuts import get_object_or_404
+from django.shortcuts import redirect
+from django.shortcuts import render
+from django.utils.translation import gettext as _
+
+from apps.accounts.middleware import client_ip
+from apps.accounts.permissions import require_permission
+from apps.auditlog.service import record
+from apps.periodic_review.forms import PeriodicReviewForm
+from apps.periodic_review.models import PeriodicReview
+from apps.periodic_review.models import Result
+from apps.periodic_review.models import TransactionType
+from apps.universe.models import AuditableEntity
+
+PAGE_SIZE = 20
+
+
+def _filtered_reviews(request):
+    reviews = PeriodicReview.objects.select_related("entity", "auditor", "finding")
+    if request.GET.get("type"):
+        reviews = reviews.filter(transaction_type=request.GET["type"])
+    if request.GET.get("entity"):
+        reviews = reviews.filter(entity_id=request.GET["entity"])
+    if request.GET.get("auditor"):
+        reviews = reviews.filter(auditor_id=request.GET["auditor"])
+    if request.GET.get("result"):
+        reviews = reviews.filter(result=request.GET["result"])
+    if request.GET.get("from"):
+        reviews = reviews.filter(transaction_date__gte=request.GET["from"])
+    if request.GET.get("to"):
+        reviews = reviews.filter(transaction_date__lte=request.GET["to"])
+    return reviews
+
+
+def _querystring(request):
+    params = request.GET.copy()
+    params.pop("page", None)
+    return params.urlencode()
+
+
+@login_required
+@require_permission("dashboard.view")
+def review_list(request):
+    reviews = _filtered_reviews(request)
+    page = Paginator(reviews, PAGE_SIZE).get_page(request.GET.get("page"))
+    return render(
+        request,
+        "periodic_review/review_list.html",
+        {
+            "page_obj": page,
+            "can_write": request.user.has_permission("periodic_review.write"),
+            "transaction_type_choices": TransactionType.choices,
+            "result_choices": Result.choices,
+            "entity_choices": AuditableEntity.objects.filter(is_deleted=False),
+            "auditor_choices": PeriodicReview.objects.values("auditor_id", "auditor__full_name").distinct(),
+            "querystring": _querystring(request),
+        },
+    )
+
+
+@login_required
+@require_permission("periodic_review.write")
+def review_create(request):
+    if request.method == "POST":
+        form = PeriodicReviewForm(request.POST)
+        if form.is_valid():
+            review = form.save(commit=False)
+            review.created_by = request.user
+            with transaction.atomic():
+                review.save()
+                record(
+                    "periodic_review_created",
+                    actor=request.user,
+                    ip=client_ip(request),
+                    object_type="PeriodicReview",
+                    object_id=review.id,
+                    transaction_type=review.transaction_type,
+                    result=review.result,
+                    finding_id=str(review.finding_id) if review.finding_id else "",
+                )
+            messages.success(request, _("تم إنشاء قيد العمل الرقابي الدوري."))
+            return redirect("periodic_review:list")
+    else:
+        form = PeriodicReviewForm()
+    return render(request, "periodic_review/review_form.html", {"form": form, "review": None})
+
+
+@login_required
+@require_permission("periodic_review.write")
+def review_edit(request, pk):
+    review = get_object_or_404(PeriodicReview, pk=pk)
+    previous_finding_id = review.finding_id
+    if request.method == "POST":
+        form = PeriodicReviewForm(request.POST, instance=review)
+        if form.is_valid():
+            with transaction.atomic():
+                review = form.save()
+                record(
+                    "periodic_review_updated",
+                    actor=request.user,
+                    ip=client_ip(request),
+                    object_type="PeriodicReview",
+                    object_id=review.id,
+                    transaction_type=review.transaction_type,
+                    result=review.result,
+                    finding_id=str(review.finding_id) if review.finding_id else "",
+                )
+                if review.finding_id != previous_finding_id:
+                    if review.finding_id:
+                        record(
+                            "periodic_review_finding_linked",
+                            actor=request.user,
+                            ip=client_ip(request),
+                            object_type="PeriodicReview",
+                            object_id=review.id,
+                            finding_id=str(review.finding_id),
+                        )
+                    else:
+                        record(
+                            "periodic_review_finding_unlinked",
+                            actor=request.user,
+                            ip=client_ip(request),
+                            object_type="PeriodicReview",
+                            object_id=review.id,
+                            finding_id=str(previous_finding_id),
+                        )
+            messages.success(request, _("تم حفظ تعديلات القيد."))
+            return redirect("periodic_review:list")
+    else:
+        form = PeriodicReviewForm(instance=review)
+    return render(request, "periodic_review/review_form.html", {"form": form, "review": review})
