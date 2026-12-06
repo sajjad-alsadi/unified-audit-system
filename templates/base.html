@@ -45,6 +45,6 @@
 {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags }}" role="status">{{ message }}</div>{% endfor %}{% endif %}
 {% block content %}{% endblock %}
 {% if request.user.is_authenticated %}</main></div>{% else %}</div></main>{% endif %}
-<footer class="uas-foot">{% translate "محدود التداول" %}</footer>
+<footer class="uas-foot">{% translate "محدود التداول" %} · v{{ app_version }}</footer>
 </body>
 </html>
