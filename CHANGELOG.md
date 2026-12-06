@@ -8,6 +8,21 @@
 
 ## [غير منشور]
 
+### تحسينات الواجهة: فلاتر موحّدة + HTMX، جداول ثابتة الرأس، ورموز مشتقة (2026-12-06)
+
+#### أُضيفت
+- **وسم `{% filters %}`** في `apps/core/templatetags/ui.py`: نموذج GET موحّد بصنف `uas-filters` مع وسائط `action_url` و `hx_get` + `hx_target` (تحديث جزئي عبر HTMX بمؤشر تحميل ودفع رابط `hx-push-url`).
+- **جزئية `templates/tasks/_my_results.html`** لنتيجة قائمة «مهامي» (لوحة Kanban أو جدول)، مع فرع `HX-Request` في `apps/tasks/views.py::my_tasks` يُعيد الجزئية فقط — الفلاتر تُحدِّث النتائج دون إعادة تحميل كامل، وتبقى كل الطلبات مُسجَّلة في `audit_log` (B2/B7).
+- **معدّلات الجداول** في `static/css/app.css`: `uas-tablewrap--sticky` (رأس ثابت داخل حد أقصى 70vh) و `uas-tablewrap--pin` (تثبيت العمود الأول على الشاشات ≤640px) — طُبِّقت على `auditlog/log_list.html` و`reports/report_list.html` و`tasks/my_list.html` و`periodic_review/review_list.html`.
+- **استجابة Kanban:** عمودان عند ≤900px وعمود واحد عند ≤640px بدل خمسة أعمدة ثابتة.
+- **رموز مشتقة** في `:root` بـ`tokens.css`: `--muted-foreground #52606d` (تباين 6.46:1 على الأبيض)، `--border #cbd2d9`، `--input #cbd2d9` — تُغلق الاعتماد على قيم Basecoat الافتراضية؛ والداكن يعيد ربطها من `--dark-*` كما سابقًا.
+- **توثيق تباين التحذير:** `--color-warning #8a5a00` على `--color-warning-bg #fff6e0` = 5.51:1 (AA) دون تغيير القيمة.
+- **عروض `/design/`** جديدة: فلاتر موحّدة وجدول ثابت الرأس.
+
+#### غُيِّرت
+- **نماذج الفلاتر** في `tasks/my_list.html` و`auditlog/log_list.html` و`periodic_review/review_list.html` تستخدم وسم `{% filters %}` بدل `<form class="filters">` اليدوي.
+- **رسائل Django** في `base.html` تُعرض عبر مكوّن `components/toast.html` بدل التنبيهات المتراكمة، مع إبقاء تنبيهات الخطأ (`alert-error`) ثابتة حتى التنقل.
+
 ### آلية ترقيم إصدارات التطبيق — APP_VERSION (2026-12-06)
 
 #### أُضيفت

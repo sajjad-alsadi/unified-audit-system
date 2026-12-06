@@ -1,0 +1,66 @@
+{# نتيجة قائمة مهامي: تُستخدم كاملةً وداخل مقايضة HTMX #}
+{% load i18n %}
+{% include "components/spinner.html" with htmx=1 %}
+{% if view == 'board' %}
+<div class="kanban">
+  {% for s in statuses %}
+  <div class="kanban-col">
+    <h3>{{ s.label }}</h3>
+    {% for task in tasks %}{% if task.status == s.value %}
+    <div class="kanban-card">
+      <strong>{{ task.title_ar }}</strong>
+      <p><a href="{% url 'engagements:engagement_detail' task.engagement.pk %}">{{ task.engagement.engagement_number }}</a> — {{ task.engagement.title_ar }}</p>
+      <p>{% translate "الاستحقاق" %}: {{ task.due_date|date:"Y/m/d" }}{% if task.is_overdue %} <span class="badge">{% translate "متأخرة" %}</span>{% endif %}</p>
+      {% if task.status == 'assigned' %}
+      <form method="post" action="{% url 'tasks:task_start' task.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "بدء التنفيذ" %}</button></form>
+      {% endif %}
+      {% if task.status == 'in_progress' %}
+      <form method="post" action="{% url 'tasks:task_done' task.pk %}" class="inline">{% csrf_token %}{{ task_done_form.as_p }}<button type="submit" class="linklike">{% translate "إنجاز" %}</button></form>
+      <details>
+        <summary class="linklike">{% translate "حجب" %}</summary>
+        <form method="post" action="{% url 'tasks:task_block' task.pk %}">{% csrf_token %}{{ task_block_form.as_p }}<button type="submit" class="btn">{% translate "تأكيد الحجب" %}</button></form>
+      </details>
+      {% endif %}
+      {% if task.status == 'blocked' %}
+      <form method="post" action="{% url 'tasks:task_resume' task.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "استئناف" %}</button></form>
+      {% endif %}
+    </div>
+    {% endif %}{% endfor %}
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+{% if tasks %}
+<section class="uas-tablewrap uas-tablewrap--sticky">
+<table class="table">
+<tr><th>{% translate "المهمة" %}</th><th>{% translate "مهمة التدقيق" %}</th><th>{% translate "الحالة" %}</th><th>{% translate "الاستحقاق" %}</th><th>{% translate "الساعات (مخططة/فعلية)" %}</th><th></th></tr>
+{% for task in tasks %}
+<tr>
+  <td>{{ task.title_ar }}</td>
+  <td><a href="{% url 'engagements:engagement_detail' task.engagement.pk %}">{{ task.engagement.engagement_number }}</a> — {{ task.engagement.title_ar }}</td>
+  <td>{{ task.get_status_display }}{% if task.is_overdue %} <span class="badge">{% translate "متأخرة" %}</span>{% endif %}</td>
+  <td>{{ task.due_date|date:"Y/m/d" }}</td>
+  <td>{{ task.planned_hours|default:"—" }} / {{ task.actual_hours|default:"—" }}</td>
+  <td>
+    {% if task.status == 'assigned' %}
+    <form method="post" action="{% url 'tasks:task_start' task.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "بدء التنفيذ" %}</button></form>
+    {% endif %}
+    {% if task.status == 'in_progress' %}
+    <form method="post" action="{% url 'tasks:task_done' task.pk %}" class="inline">{% csrf_token %}{{ task_done_form.as_p }}<button type="submit" class="linklike">{% translate "إنجاز" %}</button></form>
+    <details class="inline">
+      <summary class="linklike">{% translate "حجب" %}</summary>
+      <form method="post" action="{% url 'tasks:task_block' task.pk %}">{% csrf_token %}{{ task_block_form.as_p }}<button type="submit" class="btn">{% translate "تأكيد الحجب" %}</button></form>
+    </details>
+    {% endif %}
+    {% if task.status == 'blocked' %}
+    <form method="post" action="{% url 'tasks:task_resume' task.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "استئناف" %}</button></form>
+    {% endif %}
+  </td>
+</tr>
+{% endfor %}
+</table>
+</section>
+{% else %}
+<p>{% translate "لا مهام مسندة إليك." %}</p>
+{% endif %}
+{% endif %}

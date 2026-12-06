@@ -20,6 +20,8 @@
 
 `--color-primary #127d8e` · `--color-primary-strong #0e6573` · `--color-accent #5bc2d1` (خلفيات/شارات، **لا نصاً على الأبيض**) · `--color-tint #e8f6f8` (لا نص صغير بلون العلامة الأساسي عليه) · `--color-text #1f2933` · `--color-surface #ffffff`.
 
+**رموز مشتقة (2026-12-06):** `--muted-foreground #52606d` (نص ثانوي، تباين 6.46:1 على الأبيض و 5.83:1 على tint) · `--border #cbd2d9` و `--input #cbd2d9` (حدود وإطارات حقول، غير نصية). **تباين التحذير:** `--color-warning #8a5a00` على `--color-warning-bg #fff6e0` = **5.51:1** (AA).
+
 **درجات الخطر (PRD 4.2.2):** حرج `#EE0000` · عالي `#FFC000` · متوسط `#FFFF00` · منخفض `#92D050` · منخفض جداً `#00B050`. النص أبيض على الحرج فقط، وغامق على البقية. لا تستعمل هذه الألوان إلا عبر `{% risk_badge %}`.
 
 ## 3. المكونات (استخدمها كما هي)
@@ -34,6 +36,8 @@
 | درجة الخطر | `{% load ui %}{% risk_badge "critical" %}` (critical/high/medium/low/very_low) |
 | شارة حالة | `{% status_badge obj.status obj.get_status_display %}`، وتُضاف الحالات الجديدة في `apps/core/templatetags/ui.py` |
 | جدول | `<div class="card"><section class="uas-tablewrap"><table class="table">…` |
+| جدول عريض | `uas-tablewrap--sticky` (رأس ثابت داخل 70vh) و `uas-tablewrap--pin` (تثبيت العمود الأول عند ≤640px) |
+| فلاتر | `{% load ui %}{% filters action_url=... %}…{% endfilters %}` — واختياريًا `hx_get=` + `hx_target=` لتحديث جزئي HTMX |
 | بطاقة | `<div class="card"><header><h2>…</h2></header><section>…</section></div>` |
 | أزرار | `class="btn"` مع `data-variant="primary|secondary|outline|destructive|ghost"` و`data-size="sm"` |
 | حقول | `class="field"` + `label.label` + `input.input` / `select.select` |

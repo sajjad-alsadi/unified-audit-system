@@ -42,7 +42,7 @@
 <main id="main" class="uas-auth uas-auth--single"><div class="uas-auth__box">
   <img class="uas-auth__logo" src="{% static 'img/logo-full.png' %}" alt="{% translate 'شركة الساقي لخدمات الدفع الإلكتروني' %}">
 {% endif %}
-{% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags }}" role="status">{{ message }}</div>{% endfor %}{% endif %}
+{% if messages %}{% for message in messages %}{% include "components/toast.html" with text=message variant=message.tags %}{% endfor %}{% endif %}
 {% block content %}{% endblock %}
 {% if request.user.is_authenticated %}</main></div>{% else %}</div></main>{% endif %}
 <footer class="uas-foot">{% translate "محدود التداول" %} · v{{ app_version }}</footer>

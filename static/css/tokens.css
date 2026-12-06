@@ -47,6 +47,9 @@
   --accent-foreground:var(--color-primary-strong);
   --ring:var(--color-accent);
   --destructive:var(--color-danger);
+  --muted-foreground:#52606d;       /* مشتق: نص ثانوي، تباين 6.46:1 على الأبيض و 5.83:1 على tint */
+  --border:#cbd2d9;                 /* مشتق: حدود، تباين 1.53:1 (عنصر غير نصي) */
+  --input:#cbd2d9;                  /* مشتق: إطار الحقول */
 }
 
 /* الوضع الداكن (PRD 10.3 — قرار تعديل معتمد 0.7 بتاريخ 2026-12-06).
