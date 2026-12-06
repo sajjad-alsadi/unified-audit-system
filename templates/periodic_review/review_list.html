@@ -3,9 +3,10 @@
 {% block title %}{% translate "سجل الأعمال الرقابية الدورية" %}{% endblock %}
 {% block content %}
 <h1>{% translate "سجل الأعمال الرقابية الدورية" %}</h1>
-{% if can_write %}
-<p><a class="btn" href="{% url 'periodic_review:create' %}">{% translate "إضافة قيد" %}</a></p>
-{% endif %}
+<p>
+  {% if can_write %}<a class="btn" href="{% url 'periodic_review:create' %}">{% translate "إضافة قيد" %}</a>{% endif %}
+  <a class="btn" href="{% url 'periodic_review:export' %}{% if querystring %}?{{ querystring }}{% endif %}">{% translate "تصدير Excel" %}</a>
+</p>
 <form method="get" class="filters">
   <label>{% translate "نوع المعاملة" %}
     <select name="type">

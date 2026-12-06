@@ -21,4 +21,62 @@
   {% include "components/kpi_card.html" with label=card.label value=card.value hint=card.hint tone=card.tone %}
   {% endfor %}
 </div>
+<h2>{% translate "مؤشرات سجل الأعمال الرقابية الدورية" %}</h2>
+<div class="uas-kpis">
+  {% for card in periodic_cards %}
+  {% include "components/kpi_card.html" with label=card.label value=card.value %}
+  {% endfor %}
+</div>
+<div class="card">
+  <h3>{% translate "التوزيع حسب نوع المعاملة" %}</h3>
+  <table class="table">
+    <thead><tr><th>{% translate "نوع المعاملة" %}</th><th>{% translate "الإجمالي" %}</th><th>{% translate "مقبولة" %}</th><th>{% translate "أُعيدت لاستيفاء" %}</th><th>{% translate "مخالفة" %}</th></tr></thead>
+    <tbody>
+      {% for row in periodic_summary.by_type %}
+      <tr><td>{{ row.label }}</td><td>{{ row.total }}</td><td>{{ row.accepted }}</td><td>{{ row.returned }}</td><td>{{ row.violation }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="card">
+  <h3>{% translate "التوزيع حسب الشعبة" %}</h3>
+  {% if periodic_summary.by_entity %}
+  <table class="table">
+    <thead><tr><th>{% translate "الشعبة" %}</th><th>{% translate "الإجمالي" %}</th><th>{% translate "مخالفة" %}</th></tr></thead>
+    <tbody>
+      {% for row in periodic_summary.by_entity %}
+      <tr><td>{{ row.entity__name_ar }}</td><td>{{ row.total }}</td><td>{{ row.violation }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>{% translate "لا قيود ضمن هذه التصفية." %}</p>
+  {% endif %}
+</div>
+<div class="card">
+  <h3>{% translate "التوزيع حسب المدقق" %}</h3>
+  {% if periodic_summary.by_auditor %}
+  <table class="table">
+    <thead><tr><th>{% translate "المدقق" %}</th><th>{% translate "الإجمالي" %}</th><th>{% translate "مخالفة" %}</th></tr></thead>
+    <tbody>
+      {% for row in periodic_summary.by_auditor %}
+      <tr><td>{{ row.auditor__full_name }}</td><td>{{ row.total }}</td><td>{{ row.violation }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>{% translate "لا قيود ضمن هذه التصفية." %}</p>
+  {% endif %}
+</div>
+<div class="card">
+  <h3>{% translate "الاتجاه الشهري" %}</h3>
+  <table class="table">
+    <thead><tr><th>{% translate "الشهر" %}</th><th>{% translate "القيود" %}</th></tr></thead>
+    <tbody>
+      {% for row in periodic_summary.monthly %}
+      <tr><td>{{ row.month }}</td><td>{{ row.count }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% endblock %}

@@ -3658,3 +3658,36 @@ msgstr "Entry changes saved."
 
 msgid "ربط الملاحظة مسموح فقط عندما تكون النتيجة «مخالفة»."
 msgstr "A finding can only be linked when the result is violation."
+
+msgid "مؤشرات سجل الأعمال الرقابية الدورية"
+msgstr "Periodic review register indicators"
+
+msgid "إجمالي القيود"
+msgstr "Total entries"
+
+msgid "نسبة المخالفات"
+msgstr "Violation rate"
+
+msgid "التوزيع حسب نوع المعاملة"
+msgstr "Distribution by transaction type"
+
+msgid "التوزيع حسب الشعبة"
+msgstr "Distribution by entity"
+
+msgid "التوزيع حسب المدقق"
+msgstr "Distribution by auditor"
+
+msgid "الاتجاه الشهري"
+msgstr "Monthly trend"
+
+msgid "الإجمالي"
+msgstr "Total"
+
+msgid "القيود"
+msgstr "Entries"
+
+msgid "تصدير Excel"
+msgstr "Export to Excel"
+
+msgid "الملاحظة المرتبطة"
+msgstr "Linked finding"

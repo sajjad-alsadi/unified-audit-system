@@ -33,6 +33,7 @@ from apps.reports.models import (
     TextKey,
 )
 from apps.reports.services import compute_kpis
+from apps.reports.services import compute_periodic_review_summary
 
 REGULATORY_LABELS = {
     "regulatory_unprocessed": _("ملاحظات الجهة الرقابية غير المعالجة"),
@@ -46,6 +47,14 @@ REGULATORY_HINTS = {
     "material_open": _("الحد: 3 حالات، وعمر أي منها ≤ 30 يوماً"),
     "aml_material_open": _("غير مقبول"),
     "aml_minor_open": _("الحد: 3 حالات خلال 30 يوماً"),
+}
+
+PERIODIC_LABELS = {
+    "total": _("إجمالي القيود"),
+    "accepted": _("مقبولة"),
+    "returned": _("أُعيدت لاستيفاء"),
+    "violation": _("مخالفة"),
+    "violation_rate": _("نسبة المخالفات"),
 }
 
 PERFORMANCE_LABELS = {
@@ -125,6 +134,29 @@ def kpi_dashboard(request):
     if quarter not in Quarter.values:
         quarter = None
     kpis = compute_kpis(year=year, quarter=quarter)
+    periodic_summary = compute_periodic_review_summary(year, quarter)
+    periodic_cards = [
+        {
+            "label": PERIODIC_LABELS["total"],
+            "value": periodic_summary["total"],
+        },
+        {
+            "label": PERIODIC_LABELS["accepted"],
+            "value": periodic_summary["accepted"],
+        },
+        {
+            "label": PERIODIC_LABELS["returned"],
+            "value": periodic_summary["returned"],
+        },
+        {
+            "label": PERIODIC_LABELS["violation"],
+            "value": periodic_summary["violation"],
+        },
+        {
+            "label": PERIODIC_LABELS["violation_rate"],
+            "value": f"{periodic_summary['violation_rate']}%" if periodic_summary["violation_rate"] is not None else "—",
+        },
+    ]
     return render(
         request,
         "reports/kpi_dashboard.html",
@@ -132,6 +164,8 @@ def kpi_dashboard(request):
             "kpis": kpis,
             "regulatory_cards": _regulatory_cards(kpis["regulatory"]),
             "performance_cards": _performance_cards(kpis["performance"]),
+            "periodic_summary": periodic_summary,
+            "periodic_cards": periodic_cards,
             "selected_year": year,
             "selected_quarter": quarter,
             "year_options": range(timezone.localdate().year - 2, timezone.localdate().year + 2),

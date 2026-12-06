@@ -1,10 +1,15 @@
+from io import BytesIO
+
+import openpyxl
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
 from django.shortcuts import render
+from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.accounts.middleware import client_ip
@@ -133,3 +138,41 @@ def review_edit(request, pk):
     else:
         form = PeriodicReviewForm(instance=review)
     return render(request, "periodic_review/review_form.html", {"form": form, "review": review})
+
+
+@login_required
+@require_permission("dashboard.view")
+def review_export(request):
+    reviews = _filtered_reviews(request)
+    workbook = openpyxl.Workbook()
+    sheet = workbook.active
+    sheet.title = str(_("سجل الأعمال الرقابية الدورية"))
+    sheet.sheet_view.rightToLeft = True
+    sheet.append(
+        [
+            str(_("تاريخ العملية")),
+            str(_("نوع المعاملة")),
+            str(_("الشعبة")),
+            str(_("المدقق")),
+            str(_("النتيجة")),
+            str(_("الملاحظة المرتبطة")),
+            str(_("آخر تعديل")),
+        ]
+    )
+    for review in reviews:
+        sheet.append(
+            [
+                review.transaction_date,
+                str(review.get_transaction_type_display()),
+                review.entity.name_ar,
+                review.auditor.full_name,
+                str(review.get_result_display()),
+                review.finding.title_ar if review.finding else "—",
+                timezone.localtime(review.updated_at).strftime("%Y-%m-%d %H:%M"),
+            ]
+        )
+    buffer = BytesIO()
+    workbook.save(buffer)
+    buffer.seek(0)
+    filename = f"periodic-reviews-{timezone.localdate().isoformat()}.xlsx"
+    return FileResponse(buffer, as_attachment=True, filename=filename)
