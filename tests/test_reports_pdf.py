@@ -119,6 +119,12 @@ class ReportPdfTests(TestCase):
         self.assertEqual(version.sha256, hashlib.sha256(version.file.read()).hexdigest())
         self.assertFalse(version.is_watermarked)
 
+        self.report.state = ReportState.UNDER_REVIEW
+        self.report.save()
+        self.report.state = ReportState.APPROVED
+        self.report.save()
+        self.report.state = ReportState.ISSUED
+        self.report.save()
         self.report.state = ReportState.CORRECTED
         self.report.save()
         second = pdf_service.generate_report_version(self.report, self.head, watermarked=False)
