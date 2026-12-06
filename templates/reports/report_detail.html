@@ -83,6 +83,7 @@
       <th>{% translate "التاريخ" %}</th>
       <th>{% translate "الوسيلة" %}</th>
       <th>{% translate "الإصدار" %}</th>
+      <th>{% translate "إجراءات" %}</th>
     </tr>
   </thead>
   <tbody>
@@ -92,15 +93,29 @@
       <td>{{ distribution.distributed_on|date:"Y-m-d" }}</td>
       <td>{{ distribution.channel }}</td>
       <td>{{ distribution.version.version_no }}</td>
+      <td>
+        <a class="btn" href="{% url 'reports:distribution_password' distribution.pk %}">{% translate "كلمة المرور" %}</a>
+        <a class="btn" href="{% url 'reports:distribution_download' distribution.pk %}">{% translate "PDF محمي" %}</a>
+      </td>
     </tr>
     {% endfor %}
   </tbody>
 </table>
 </section>
 </div>
-{% else %}
-<p>{% translate "لا توزيع مسجَّل بعد." %}</p>
 {% endif %}
+<form method="post" action="{% url 'reports:report_distribute' report.pk %}" class="card">
+  {% csrf_token %}
+  <h2>{% translate "تسجيل توزيع جديد (D23)" %}</h2>
+  <label>{% translate "الجهة المستلمة" %}
+    <select name="recipient_entity">
+      {% for value, label in recipient_entity_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>{% translate "التاريخ" %}<input type="date" name="distributed_on" value="{% now 'Y-m-d' %}"></label>
+  <label>{% translate "وسيلة التوزيع" %}<input type="text" name="channel" required></label>
+  <button type="submit" class="btn" data-variant="primary">{% translate "تسجيل التوزيع" %}</button>
+</form>
 <h2>{% translate "النصوص الثابتة النافذة" %}</h2>
 <p>
   {% translate "المقدمة" %}: {{ texts.introduction.body|default:"—" }}

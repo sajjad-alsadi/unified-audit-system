@@ -14,6 +14,7 @@ from django.views.decorators.http import require_POST
 
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
+from apps.reports import distribution as distribution_service
 from apps.reports import pdf as pdf_service
 from apps.auditlog.service import record
 from apps.engagements.models import Engagement
@@ -26,6 +27,7 @@ from apps.reports.models import (
     ReportState,
     ReportTextVersion,
     ReportType,
+    RecipientEntity,
     TextKey,
 )
 from apps.reports.services import compute_kpis
@@ -260,6 +262,7 @@ def report_detail(request, pk):
             "report": report,
             "versions": versions,
             "distributions": distributions,
+            "recipient_entity_choices": RecipientEntity.choices,
             "texts": texts,
             "transitions": STATE_TRANSITIONS.get(report.state, set()),
             "state_choices": ReportState.choices,
@@ -388,6 +391,63 @@ def report_pdf(request, pk):
     content = pdf_service.render_report_pdf_bytes(report)
     response = HttpResponse(content, content_type="application/pdf")
     response["Content-Disposition"] = f'inline; filename="report_{report.period_year}_{report.report_number}.pdf"'
+    return response
+
+
+@login_required
+@require_POST
+@require_permission("report.distribute")
+def report_distribute(request, pk):
+    report = get_object_or_404(PeriodicReport, pk=pk)
+    version = report.versions.order_by("-version_no").first()
+    if version is None:
+        raise PermissionDenied()
+    recipient_entity = request.POST.get("recipient_entity")
+    channel = (request.POST.get("channel") or "").strip()
+    distributed_on = request.POST.get("distributed_on") or timezone.localdate().isoformat()
+    if recipient_entity not in RecipientEntity.values or not channel:
+        messages.error(request, _("الجهة المستلمة وقناة التوزيع مطلوبتان."))
+        return redirect("reports:report_detail", pk=report.pk)
+    with transaction.atomic():
+        distribution, _ = distribution_service.create_distribution(
+            version=version,
+            recipient_entity=recipient_entity,
+            distributed_on=distributed_on,
+            channel=channel,
+            created_by=request.user,
+        )
+        record(
+            "report_distributed",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.ReportDistribution",
+            object_id=distribution.pk,
+            report_id=str(report.pk),
+            recipient_entity=recipient_entity,
+        )
+    messages.success(request, _("سُجِّل التوزيع وفقًا لـ D23 — بدون إرسال بريدي."))
+    return redirect("reports:distribution_password", pk=distribution.pk)
+
+
+@login_required
+@require_permission("report.distribute")
+def distribution_password(request, pk):
+    distribution = get_object_or_404(ReportDistribution.objects.select_related("version__report"), pk=pk)
+    return render(
+        request,
+        "reports/distribution_password.html",
+        {"distribution": distribution, "password": distribution_service.distribution_password(distribution)},
+    )
+
+
+@login_required
+@require_permission("report.distribute")
+def distribution_download(request, pk):
+    distribution = get_object_or_404(ReportDistribution.objects.select_related("version__report"), pk=pk)
+    source = distribution.version.file.read()
+    protected = distribution_service.protect_pdf(source, distribution_service.distribution_password(distribution))
+    response = HttpResponse(protected, content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="distribution_{distribution.pk}.pdf"'
     return response
 
 
