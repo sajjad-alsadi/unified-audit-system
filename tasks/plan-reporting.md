@@ -31,3 +31,7 @@
 - **المهمة 14 (L):** `tests/test_reports.py` شاملة (المؤشرات وحدودها، دورة الحالات وبواباتها، توليد PDF ومطابقة القالب، SHA-256 وعدم قابلية التعديل، التوزيع وتشفير كلمة المرور وظهورها لمدير القسم وحده، الترحيل idempotent ورفض الملف الفاسد صفًّا صفًّا، سجل التدقيق append-only داخل نفس `transaction.atomic`، الصلاحيات والمساران ar/en).
 - **المهمة 15 (S):** i18n (إلحاق يدوي إضافات-فقط في `locale/en/LC_MESSAGES/django.po` ثم `python scripts/po_tools.py compile`) + التوثيق (CHANGELOG، README عدد الاختبارات، docs/specs/README، docs/deployment.md عند الحاجة) + إقفال `plan-reporting.md` و`todo-reporting.md`.
 - **نقطة التفتيش النهائية:** الحزمة الكاملة خضراء + `makemigrations --check` نظيف + `pip-audit` نظيف + حارس نظام التصميم بلا مخالفات — الدمج بيد المالك عبر PR مسودة.
+
+---
+
+**حالة الخطة: مُنفّذة باكملها** (2026-12-06) — المراحل السبع مكتملة، الحزمة 680/680 خضراء، و`makemigrations --check` و`pip-audit` نظيفان. الدمج بيد المالك عبر PR #29.

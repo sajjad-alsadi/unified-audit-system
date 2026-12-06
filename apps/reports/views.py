@@ -2,7 +2,7 @@ from datetime import date
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import HttpResponse
 from django.db import models, transaction
 from django.shortcuts import get_object_or_404
@@ -15,6 +15,7 @@ from django.views.decorators.http import require_POST
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.reports import distribution as distribution_service
+from apps.reports import importer as importer_service
 from apps.reports import pdf as pdf_service
 from apps.auditlog.service import record
 from apps.engagements.models import Engagement
@@ -23,6 +24,7 @@ from apps.reports.catalog import CATALOG
 from apps.reports.models import (
     STATE_TRANSITIONS,
     PeriodicReport,
+    ReportImportBatch,
     ReportDistribution,
     ReportState,
     ReportTextVersion,
@@ -526,3 +528,73 @@ def text_create(request):
         )
     messages.success(request, _("أُضيف إصدار جديد من النص الثابت."))
     return redirect("reports:text_list")
+
+
+@login_required
+@require_permission("report.import_run")
+def import_dashboard(request):
+    batches = ReportImportBatch.objects.select_related("created_by")[:25]
+    return render(request, "reports/import_dashboard.html", {"batches": batches})
+
+
+@login_required
+@require_POST
+@require_permission("report.import_run")
+def import_upload(request):
+    uploaded = request.FILES.get("source_file")
+    suffix = uploaded.name.rsplit(".", 1)[-1].lower() if uploaded and "." in uploaded.name else ""
+    if uploaded is None:
+        messages.error(request, _("الملف مطلوب."))
+        return redirect("reports:import_dashboard")
+    if suffix not in ("xlsx", "csv"):
+        messages.error(request, _("الصيغة المدعومة XLSX أو CSV فقط."))
+        return redirect("reports:import_dashboard")
+    try:
+        batch, parsed = importer_service.preview_batch(uploaded, request.user, actor_ip=client_ip(request))
+    except ValidationError as exc:
+        for message in exc.messages:
+            messages.error(request, message)
+        return redirect("reports:import_dashboard")
+    if parsed and batch.rows_failed:
+        messages.warning(request, _("المعاينة وجدت صفوفًا فاشلة — صلّح الملف ثم أعِد المعاينة قبل الالتزام."))
+    else:
+        messages.success(request, _("تمت المعاينة — راجع الصفوف ثم أكّد الالتزام."))
+    return redirect("reports:import_batch", batch.pk)
+
+
+@login_required
+@require_permission("report.import_run")
+def import_batch(request, pk):
+    batch = get_object_or_404(ReportImportBatch, pk=pk)
+    rows = importer_service.parse_file(batch.source_file) if batch.source_file else []
+    return render(request, "reports/import_batch.html", {"batch": batch, "rows": rows})
+
+
+@login_required
+@require_POST
+@require_permission("report.import_run")
+def import_commit(request, pk):
+    batch = get_object_or_404(ReportImportBatch, pk=pk)
+    try:
+        created, updated = importer_service.commit_batch(batch, request.user, actor_ip=client_ip(request))
+    except ValidationError as exc:
+        for message in exc.messages:
+            messages.error(request, message)
+        return redirect("reports:import_batch", batch.pk)
+    messages.success(request, _("تم الالتزام: %(created)s ملاحظة جديدة و%(updated)s محدَّثة.") % {"created": created, "updated": updated})
+    return redirect("reports:import_batch", batch.pk)
+
+
+@login_required
+@require_POST
+@require_permission("report.import_run")
+def import_reject(request, pk):
+    batch = get_object_or_404(ReportImportBatch, pk=pk)
+    try:
+        importer_service.reject_batch(batch, request.user, actor_ip=client_ip(request))
+    except ValidationError as exc:
+        for message in exc.messages:
+            messages.error(request, message)
+        return redirect("reports:import_batch", batch.pk)
+    messages.success(request, _("رُفضت الدفعة ولم تُكتب أي بيانات."))
+    return redirect("reports:import_dashboard")

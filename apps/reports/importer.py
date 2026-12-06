@@ -195,7 +195,7 @@ def parse_file(file_or_path):
     return [_validate_row(raw_row, index) for index, raw_row in enumerate(raw_rows)]
 
 
-def preview_batch(file_or_path, created_by):
+def preview_batch(file_or_path, created_by, actor_ip=None):
     parsed = parse_file(file_or_path)
     batch = ReportImportBatch.objects.create(
         created_by=created_by,
@@ -221,7 +221,7 @@ def preview_batch(file_or_path, created_by):
     record(
         "report_import_previewed",
         actor=created_by,
-        ip=None,
+        ip=actor_ip,
         object_type="reports.ReportImportBatch",
         object_id=batch.pk,
         rows_total=batch.rows_total,

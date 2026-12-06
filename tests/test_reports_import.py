@@ -5,6 +5,7 @@ from pathlib import Path
 
 from django.core.exceptions import ValidationError
 from django.test import TestCase
+from django.urls import reverse
 from django.utils import timezone
 
 from apps.auditlog.models import AuditEvent
@@ -18,7 +19,11 @@ from apps.reports import importer
 from apps.reports.models import ImportState
 from apps.reports.models import ReportImportBatch
 from apps.universe.models import AuditableEntity
+from apps.accounts.models import User
+from tests.base import TEST_PASSWORD
+from tests.base import enable_mfa
 from tests.base import make_user
+from tests.base import totp_now
 
 
 def _csv_path(rows):
@@ -30,7 +35,7 @@ def _csv_path(rows):
     return Path(handle.name)
 
 
-class ReportImportTests(TestCase):
+class ReportImportBase(TestCase):
     def setUp(self):
         self.head = make_user("imp_head", role_code="head")
         self.supervisor = make_user("imp_sup", role_code="supervisor")
@@ -156,3 +161,69 @@ class ReportImportTests(TestCase):
         handle.close()
         with self.assertRaises(ValidationError):
             importer.parse_file(Path(handle.name))
+
+
+def _login_client(client, username):
+    client.post(reverse("accounts:login"), {"username": username, "password": TEST_PASSWORD})
+    user = User.objects.get(username=username)
+    if not user.mfa_enabled:
+        enable_mfa(user)
+    client.post(reverse("accounts:login_totp"), {"code": totp_now(user)})
+
+
+class ImportScreenTests(ReportImportBase):
+    def setUp(self):
+        super().setUp()
+        from io import StringIO
+        from django.core.management import call_command
+        call_command("seed_roles", stdout=StringIO())
+
+    def test_dashboard_and_batch_page_render(self):
+        self.c = self.client
+        _login_client(self.c, "imp_head")
+        response = self.c.get(reverse("reports:import_dashboard"))
+        self.assertEqual(response.status_code, 200)
+        batch = ReportImportBatch.objects.create(created_by=self.head, state=ImportState.PREVIEWED, rows_total=1, rows_ok=1, rows_failed=0)
+        response = self.c.get(f"/reports/import/{batch.pk}/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "التزام صريح بالدفعة")
+        response = self.c.get(f"/en/reports/import/{batch.pk}/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Explicit batch commitment")
+
+    def test_upload_rejects_non_template_extension(self):
+        self.c = self.client
+        _login_client(self.c, "imp_head")
+        handle = tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, encoding="utf-8")
+        handle.write("not a template")
+        handle.close()
+        with open(handle.name, "rb") as upload:
+            response = self.c.post(reverse("reports:import_upload"), {"source_file": upload})
+        Path(handle.name).unlink()
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(ReportImportBatch.objects.count(), 0)
+
+    def test_upload_preview_commit_via_screen(self):
+        self.c = self.client
+        _login_client(self.c, "imp_head")
+        path = _csv_path([self._valid_row()])
+        with open(path, "rb") as upload:
+            response = self.c.post(reverse("reports:import_upload"), {"source_file": upload})
+        path.unlink()
+        self.assertEqual(response.status_code, 302)
+        batch = ReportImportBatch.objects.order_by("-created_at").first()
+        self.assertEqual(batch.state, ImportState.PREVIEWED)
+        response = self.c.post(reverse("reports:import_commit", args=[batch.pk]))
+        batch.refresh_from_db()
+        self.assertEqual(batch.state, ImportState.COMMITTED)
+        self.assertEqual(Finding.objects.count(), 1)
+        self.c.post(reverse("reports:import_reject", args=[batch.pk]))
+        batch.refresh_from_db()
+        self.assertEqual(batch.state, ImportState.COMMITTED)
+
+    def test_import_permission_denied_without_role(self):
+        make_user("imp_no_role", role_code="auditee")
+        self.c = self.client
+        _login_client(self.c, "imp_no_role")
+        response = self.c.get(reverse("reports:import_dashboard"))
+        self.assertEqual(response.status_code, 403)

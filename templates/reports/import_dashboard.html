@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "ترحيل الملاحظات من Excel (س13.10)" %}{% endblock %}
+{% block content %}
+<h1>{% translate "ترحيل الملاحظات من Excel" %}</h1>
+<p>{% translate "ارفع قالب الاستيراد القياسي (XLSX أو CSV)، تُعايَن الصفوف بحروف أخطاء لكل صف قبل أي كتابة، ثم أكّد الالتزام صراحةً أو ارفض الدفعة." %}</p>
+<div class="card">
+<form method="post" action="{% url 'reports:import_upload' %}" enctype="multipart/form-data">
+  {% csrf_token %}
+  <p>
+    <label for="id_source_file">{% translate "ملف القالب" %}</label>
+    <input type="file" name="source_file" id="id_source_file" accept=".xlsx,.csv">
+  </p>
+  <button type="submit" class="btn" data-variant="primary">{% translate "رفع ومعاينة" %}</button>
+</form>
+</div>
+<h2>{% translate "الدفعات الأخيرة" %}</h2>
+{% if batches %}
+<div class="card">
+<section class="uas-tablewrap">
+<table class="table">
+  <thead>
+    <tr>
+      <th>{% translate "الدفعة" %}</th>
+      <th>{% translate "الحالة" %}</th>
+      <th>{% translate "إجمالي الصفوف" %}</th>
+      <th>{% translate "ناجحة" %}</th>
+      <th>{% translate "فاشلة" %}</th>
+      <th>{% translate "أنشأها" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for batch in batches %}
+    <tr>
+      <td><a href="{% url 'reports:import_batch' batch.pk %}">{{ batch.created_at|date:"Y-m-d H:i" }}</a></td>
+      <td>{{ batch.get_state_display }}</td>
+      <td>{{ batch.rows_total }}</td>
+      <td>{{ batch.rows_ok }}</td>
+      <td>{{ batch.rows_failed }}</td>
+      <td>{{ batch.created_by }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</section>
+</div>
+{% else %}
+<p>{% translate "لا دفعات بعد." %}</p>
+{% endif %}
+{% endblock %}

@@ -19,6 +19,11 @@ urlpatterns = [
     path("distributions/<uuid:pk>/download/", views.distribution_download, name="distribution_download"),
     path("role-exchange/", views.role_exchange, name="role_exchange"),
     path("texts/", views.text_list, name="text_list"),
+    path("import/", views.import_dashboard, name="import_dashboard"),
+    path("import/upload/", views.import_upload, name="import_upload"),
+    path("import/<uuid:pk>/", views.import_batch, name="import_batch"),
+    path("import/<uuid:pk>/commit/", views.import_commit, name="import_commit"),
+    path("import/<uuid:pk>/reject/", views.import_reject, name="import_reject"),
     path("texts/new/", views.text_create, name="text_create"),
     path("kpis/", views.kpi_dashboard, name="kpi_dashboard"),
 ]
