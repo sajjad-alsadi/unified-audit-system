@@ -3,6 +3,7 @@ from io import BytesIO
 from django.conf import settings
 from django.template.loader import render_to_string
 
+from apps.reports.models import ReportState
 from apps.reports.models import ReportTextVersion
 from apps.reports.models import TextKey
 

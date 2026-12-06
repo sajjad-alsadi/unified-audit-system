@@ -32,9 +32,8 @@ class DistributionTests(TestCase):
         report = PeriodicReport.objects.create(
             report_type=ReportType.QUARTERLY, period_year=2026, report_number=1, created_by=user
         )
-        version = ReportVersion.objects.create(report=report, version_no=1, created_by=user)
-        version.file.save("v1.pdf", __import__("io").BytesIO(b"%PDF-1.4 test"), save=False)
-        version.save()
+        version = ReportVersion(report=report, version_no=1, created_by=user)
+        version.file.save("v1.pdf", __import__("io").BytesIO(b"%PDF-1.4 test"), save=True)
         distribution, password = distribution_service.create_distribution(
             version=version,
             recipient_entity=RecipientEntity.COMPLIANCE,

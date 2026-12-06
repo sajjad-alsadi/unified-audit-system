@@ -10,6 +10,7 @@ from apps.engagements.models import next_sequence
 from apps.findings.models import Finding
 from apps.findings.models import Impact
 from apps.findings.models import Likelihood
+from apps.findings.models import Recommendation
 from apps.findings.models import RiskCategory
 from apps.findings.models import Source
 from apps.planning.models import AnnualPlan
@@ -91,6 +92,11 @@ class ReportPdfTests(TestCase):
             statement="لا توجد مصفوفة صلاحيات معتمدة ومُحدَّثة.",
             recommendation_summary="تحديث المصفوفة واعتمادها سنويًا.",
             prepared_by=self.auditor,
+        )
+        Recommendation.objects.create(
+            finding=finding,
+            title_ar="تحديث مصفوفة الصلاحيات",
+            text_ar="يوصى بتحديث مصفوفة الصلاحيات واعتمادها سنويًا.",
         )
         finding.status = "approved"
         finding.approved_by = self.supervisor
