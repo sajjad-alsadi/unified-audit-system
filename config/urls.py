@@ -21,6 +21,7 @@ urlpatterns += i18n_patterns(
     path("notifications/", include("apps.notifications.urls")),
     path("reports/", include("apps.reports.urls")),
     path("periodic-review/", include("apps.periodic_review.urls")),
+    path("audit-log/", include("apps.auditlog.urls")),
     prefix_default_language=False,
 )
 

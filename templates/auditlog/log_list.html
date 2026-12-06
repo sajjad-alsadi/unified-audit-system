@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "سجل تدقيق النظام" %}{% endblock %}
+{% block content %}
+<h1>{% translate "سجل تدقيق النظام" %}</h1>
+<p>
+  <a class="btn" href="{% url 'auditlog:export' %}{% if querystring %}?{{ querystring }}{% endif %}">{% translate "تصدير Excel" %}</a>
+</p>
+<form method="get" class="filters">
+  <label>{% translate "الحدث" %}
+    <select name="event_code">
+      <option value="">{% translate "الكل" %}</option>
+      {% for code in event_code_choices %}
+      <option value="{{ code }}" {% if request.GET.event_code == code %}selected{% endif %}>{{ code }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>{% translate "المستخدم" %} <input type="text" name="username" value="{{ request.GET.username }}"></label>
+  <label>{% translate "نوع الكائن" %}
+    <select name="object_type">
+      <option value="">{% translate "الكل" %}</option>
+      {% for object_type in object_type_choices %}
+      <option value="{{ object_type }}" {% if request.GET.object_type == object_type %}selected{% endif %}>{{ object_type }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>{% translate "النتيجة" %}
+    <select name="result">
+      <option value="">{% translate "الكل" %}</option>
+      {% for value, label in result_choices %}
+      <option value="{{ value }}" {% if request.GET.result == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>{% translate "من" %} <input type="date" name="from" value="{{ request.GET.from }}"></label>
+  <label>{% translate "إلى" %} <input type="date" name="to" value="{{ request.GET.to }}"></label>
+  <button type="submit" class="btn">{% translate "تطبيق" %}</button>
+  <a class="btn" href="{% url 'auditlog:list' %}">{% translate "تصفير" %}</a>
+</form>
+{% if page_obj.object_list %}
+<table class="table">
+  <thead>
+    <tr>
+      <th>{% translate "الطابع الزمني" %}</th>
+      <th>{% translate "الحدث" %}</th>
+      <th>{% translate "المستخدم" %}</th>
+      <th>IP</th>
+      <th>{% translate "نوع الكائن" %}</th>
+      <th>{% translate "المعرّف" %}</th>
+      <th>{% translate "النتيجة" %}</th>
+      <th>{% translate "التفاصيل" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for event in page_obj.object_list %}
+    <tr>
+      <td>{{ event.created_at|date:"Y/m/d H:i" }}</td>
+      <td>{{ event.label }}</td>
+      <td>{{ event.username_snapshot }}</td>
+      <td>{{ event.ip_address|default:"—" }}</td>
+      <td>{{ event.object_type|default:"—" }}</td>
+      <td>{{ event.object_id|default:"—" }}</td>
+      <td>{{ event.get_result_display }}</td>
+      <td><a class="btn" href="{% url 'auditlog:detail' event.pk %}">{% translate "عرض" %}</a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% if page_obj.has_other_pages %}
+<p>
+  {% if page_obj.has_previous %}<a class="btn" href="?{{ querystring }}&amp;page={{ page_obj.previous_page_number }}">{% translate "السابق" %}</a>{% endif %}
+  <span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a class="btn" href="?{{ querystring }}&amp;page={{ page_obj.next_page_number }}">{% translate "التالي" %}</a>{% endif %}
+</p>
+{% endif %}
+{% else %}
+<p>{% translate "لا أحداث ضمن هذه التصفية." %}</p>
+{% endif %}
+{% endblock %}
