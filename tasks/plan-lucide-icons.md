@@ -8,7 +8,7 @@
 
 ## المرحلة 1: المورد (sprite Lucide الرسمي)
 - **المهمة 1 (S):** إعادة كتابة `templates/components/_icons.html` كـsprite بأسماء Lucide الرسمية
-  (`i-` + اسم الأيقونة) من `lucide-static v0.548.0` — 16 رمزًا فقط المستخدمة فعليًا، بنفس اصطلاح
+  (`i-` + اسم الأيقونة) من `lucide-static v0.548.0` — 16 رمزًا مستخدَمًا فعليًا فقط، بنفس اصطلاح
   `viewBox="0 0 24 24"` وstroke 2 مع تعليق `{# #}` يوثّق الإصدار وطريقة إضافة أيقونة جديدة.
 - **المهمة 2 (S):** إضافة `static/vendor/lucide/LICENSE-lucide.md` (نص ترخيص ISC + الإصدار) على نمط
   `LICENSE-basecoat.md` لبيان مصدر المسارات.
@@ -35,7 +35,7 @@
 | الإدارة | `#i-shield` | `i-users-round` |
 | الإعدادات | `#i-globe` | `i-sliders-horizontal` |
 | ملاحظات جهتي | `#i-list` | `i-inbox` |
-| التنبيةات | `#i-bell` | `i-bell` |
+| التنبيهات | `#i-bell` | `i-bell` |
 | الملف الشخصي | `#i-user` | `i-user-round` |
 | اللغة | `#i-globe` | `i-globe` |
 | خروج | `#i-logout` | `i-log-out` (+flip في RTL) |
