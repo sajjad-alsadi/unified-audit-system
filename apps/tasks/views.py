@@ -318,4 +318,6 @@ def my_tasks(request):
         "task_done_form": TaskDoneForm(),
         "task_block_form": TaskBlockedForm(),
     }
+    if request.headers.get("HX-Request"):
+        return render(request, "tasks/_my_results.html", context)
     return render(request, "tasks/my_list.html", context)

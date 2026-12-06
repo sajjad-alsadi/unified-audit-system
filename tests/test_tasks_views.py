@@ -245,6 +245,22 @@ class TaskViewTests(BaseUserTestCase):
         self.assertContains(response, "kanban")
         self.assertContains(response, "مراجعة مصفوفة الصلاحيات")
 
+    def test_my_tasks_htmx_request_returns_partial(self):
+        _login(self.client, "auditor1")
+        response = self.client.get(reverse("tasks:my_tasks"), HTTP_HX_REQUEST="true")
+        self.assertTemplateUsed(response, "tasks/_my_results.html")
+        self.assertContains(response, "مراجعة مصفوفة الصلاحيات")
+        self.assertNotContains(response, "<html")
+        self.assertNotContains(response, "uas-filters")
+
+    def test_my_tasks_full_page_has_unified_filters(self):
+        _login(self.client, "auditor1")
+        response = self.client.get(reverse("tasks:my_tasks"))
+        self.assertContains(response, 'class="uas-filters"')
+        self.assertContains(response, 'hx-get="')
+        self.assertContains(response, 'hx-target="#tasks-results"')
+        self.assertContains(response, '<div id="tasks-results">')
+
     def test_my_tasks_forbidden_for_viewer(self):
         _login(self.client, "watcher")
         response = self.client.get(reverse("tasks:my_tasks"))

@@ -34,7 +34,7 @@
     });
   });
 
-  document.querySelectorAll("[data-toast]").forEach(function (t) {
+  document.querySelectorAll("[data-toast]:not(.alert-error):not(.alert-danger)").forEach(function (t) {
     setTimeout(function () { t.remove(); }, 5000);
   });
 })();

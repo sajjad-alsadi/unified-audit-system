@@ -1,6 +1,7 @@
 """وسوم الواجهة المشتركة (الهوية البصرية). ألوان الشارات من tokens.css فقط."""
 from django import template
 from django.utils.html import format_html
+from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 
 register = template.Library()
@@ -48,3 +49,44 @@ def risk_badge(level):
 def status_badge(value, label):
     """{% status_badge obj.status obj.get_status_display %}."""
     return format_html('<span class="badge" data-variant="{}">{}</span>', STATUS_VARIANTS.get(value, "secondary"), label)
+
+
+class FiltersNode(template.Node):
+    """نموذج GET موحّد بصنف uas-filters مع دعم اختياري لسمات HTMX."""
+
+    DEFAULT_TRIGGER = "change delay:200ms, submit"
+
+    def __init__(self, nodelist, **opts):
+        self.nodelist = nodelist
+        self.opts = opts
+
+    def render(self, context):
+        attrs = [mark_safe('method="get" class="uas-filters"')]
+        action_url = self.opts.get("action_url")
+        if action_url is not None:
+            attrs.append(format_html('action="{}"', action_url.resolve(context)))
+        hx_target = self.opts.get("hx_target")
+        if hx_target is not None:
+            attrs.append(format_html('hx-get="{}"', self.opts["hx_get"].resolve(context)))
+            attrs.append(format_html('hx-target="{}"', hx_target.resolve(context)))
+            attrs.append(format_html('hx-trigger="{}"', self.DEFAULT_TRIGGER))
+            attrs.append(mark_safe('hx-swap="innerHTML" hx-push-url="true"'))
+            attrs.append(format_html('hx-indicator="{}"', hx_target.resolve(context)))
+        inner = self.nodelist.render(context)
+        return format_html("<form {}>{}</form>", mark_safe(" ".join(str(a) for a in attrs)), mark_safe(inner))
+
+
+@register.tag
+def filters(parser, token):
+    """{% filters action_url=... hx_get=... hx_target=... %}…{% endfilters %}."""
+    bits = token.split_contents()
+    opts = {}
+    for bit in bits[1:]:
+        name, _, value = bit.partition("=")
+        opts[name] = parser.compile_filter(value)
+    unknown = set(opts) - {"action_url", "hx_get", "hx_target"}
+    if unknown or ("hx_target" in opts and "hx_get" not in opts):
+        raise template.TemplateSyntaxError("filters: الوسائط المسموحة action_url و hx_get و hx_target معًا")
+    nodelist = parser.parse(("endfilters",))
+    parser.delete_first_token()
+    return FiltersNode(nodelist, **opts)

@@ -1,12 +1,14 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load ui %}
 {% block title %}{% translate "سجل تدقيق النظام" %}{% endblock %}
 {% block content %}
 <h1>{% translate "سجل تدقيق النظام" %}</h1>
 <p>
   <a class="btn" href="{% url 'auditlog:export' %}{% if querystring %}?{{ querystring }}{% endif %}">{% translate "تصدير Excel" %}</a>
 </p>
-<form method="get" class="filters">
+{% url 'auditlog:list' as audit_list_url %}
+{% filters action_url=audit_list_url %}
   <label>{% translate "الحدث" %}
     <select name="event_code">
       <option value="">{% translate "الكل" %}</option>
@@ -36,8 +38,9 @@
   <label>{% translate "إلى" %} <input type="date" name="to" value="{{ request.GET.to }}"></label>
   <button type="submit" class="btn">{% translate "تطبيق" %}</button>
   <a class="btn" href="{% url 'auditlog:list' %}">{% translate "تصفير" %}</a>
-</form>
+{% endfilters %}
 {% if page_obj.object_list %}
+<section class="uas-tablewrap uas-tablewrap--sticky uas-tablewrap--pin">
 <table class="table">
   <thead>
     <tr>
@@ -66,6 +69,7 @@
     {% endfor %}
   </tbody>
 </table>
+</section>
 {% include "components/pager.html" with page_obj=page_obj qs=querystring %}
 {% else %}
 <p>{% translate "لا أحداث ضمن هذه التصفية." %}</p>

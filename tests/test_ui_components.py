@@ -104,3 +104,66 @@ class DarkModeMechanismTest(TestCase):
     def test_theme_toggle_wiring(self):
         self.assertIn('id="theme-toggle"', BASE.read_text(encoding="utf-8"))
         self.assertIn("uas-theme", APP_JS.read_text(encoding="utf-8"))
+
+
+class FiltersTagTest(TestCase):
+    def _render(self, template):
+        from django.template import Context, Template
+
+        return Template(template).render(Context({}))
+
+    def test_plain_filters_renders_get_form(self):
+        html = self._render('{% load ui %}{% filters action_url="/tasks/" %}<p>X</p>{% endfilters %}')
+        self.assertIn('<form method="get" class="uas-filters" action="/tasks/">', html)
+        self.assertIn("<p>X</p>", html)
+        self.assertNotIn("hx-get", html)
+
+    def test_htmx_attrs_are_emitted(self):
+        html = self._render(
+            '{% load ui %}{% filters action_url="/tasks/" hx_get="/tasks/" hx_target="#tasks-results" %}X{% endfilters %}'
+        )
+        self.assertIn('hx-get="/tasks/"', html)
+        self.assertIn('hx-target="#tasks-results"', html)
+        self.assertIn('hx-trigger="change delay:200ms, submit"', html)
+        self.assertIn('hx-swap="innerHTML"', html)
+        self.assertIn('hx-push-url="true"', html)
+        self.assertIn('hx-indicator="#tasks-results"', html)
+
+    def test_unknown_option_raises(self):
+        from django.template import TemplateSyntaxError
+
+        with self.assertRaises(TemplateSyntaxError):
+            self._render('{% load ui %}{% filters bogus=1 %}{% endfilters %}')
+
+    def test_hx_target_without_hx_get_raises(self):
+        from django.template import TemplateSyntaxError
+
+        with self.assertRaises(TemplateSyntaxError):
+            self._render('{% load ui %}{% filters hx_target="#x" %}{% endfilters %}')
+
+
+class TableAndTokenAdditionsTest(TestCase):
+    def test_sticky_and_pin_modifiers_defined(self):
+        css = APP_CSS.read_text(encoding="utf-8")
+        self.assertIn(".uas-tablewrap--sticky", css)
+        self.assertIn(".uas-tablewrap--pin", css)
+        self.assertIn("max-height:70vh", css)
+
+    def test_kanban_responsive_columns(self):
+        css = APP_CSS.read_text(encoding="utf-8")
+        self.assertIn("@media(max-width:900px){.kanban{grid-template-columns:repeat(2,1fr)}}", css)
+        self.assertIn(".kanban{grid-template-columns:1fr}", css)
+
+    def test_light_derived_tokens_defined(self):
+        css = TOKENS.read_text(encoding="utf-8")
+        root = css.split('[data-theme="dark"]', 1)[0]
+        self.assertIn("--muted-foreground:#52606d", root)
+        self.assertIn("--border:#cbd2d9", root)
+        self.assertIn("--input:#cbd2d9", root)
+
+    def test_messages_render_as_toast_and_errors_persist(self):
+        base = BASE.read_text(encoding="utf-8")
+        self.assertIn('{% include "components/toast.html" with text=message variant=message.tags %}', base)
+        self.assertNotIn('<div class="alert alert-{{ message.tags }}"', base)
+        js = APP_JS.read_text(encoding="utf-8")
+        self.assertIn('[data-toast]:not(.alert-error):not(.alert-danger)', js)

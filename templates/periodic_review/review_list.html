@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load ui %}
 {% block title %}{% translate "سجل الأعمال الرقابية الدورية" %}{% endblock %}
 {% block content %}
 <h1>{% translate "سجل الأعمال الرقابية الدورية" %}</h1>
@@ -7,7 +8,8 @@
   {% if can_write %}<a class="btn" href="{% url 'periodic_review:create' %}">{% translate "إضافة قيد" %}</a>{% endif %}
   <a class="btn" href="{% url 'periodic_review:export' %}{% if querystring %}?{{ querystring }}{% endif %}">{% translate "تصدير Excel" %}</a>
 </p>
-<form method="get" class="filters">
+{% url 'periodic_review:list' as review_list_url %}
+{% filters action_url=review_list_url %}
   <label>{% translate "نوع المعاملة" %}
     <select name="type">
       <option value="">{% translate "الكل" %}</option>
@@ -44,8 +46,9 @@
   <label>{% translate "إلى" %} <input type="date" name="to" value="{{ request.GET.to }}"></label>
   <button type="submit" class="btn">{% translate "تطبيق" %}</button>
   <a class="btn" href="{% url 'periodic_review:list' %}">{% translate "تصفير" %}</a>
-</form>
+{% endfilters %}
 {% if page_obj.object_list %}
+<section class="uas-tablewrap uas-tablewrap--sticky">
 <table class="table">
   <thead>
     <tr>
@@ -74,6 +77,7 @@
     {% endfor %}
   </tbody>
 </table>
+</section>
 {% include "components/pager.html" with page_obj=page_obj qs=querystring %}
 {% else %}
 <p>{% translate "لا قيود ضمن هذه التصفية." %}</p>
