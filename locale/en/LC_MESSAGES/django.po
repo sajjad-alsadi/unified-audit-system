@@ -3691,3 +3691,273 @@ msgstr "Export to Excel"
 
 msgid "الملاحظة المرتبطة"
 msgstr "Linked finding"
+
+msgid "الموافقة على طلب وصول"
+msgstr "Access request approved"
+
+msgid "إنشاء طلب وصول"
+msgstr "Access request created"
+
+msgid "تنفيذ طلب وصول"
+msgstr "Access request executed"
+
+msgid "رفض طلب وصول"
+msgstr "Access request rejected"
+
+msgid "قفل الحساب"
+msgstr "Account locked"
+
+msgid "فك قفل الحساب"
+msgstr "Account unlocked"
+
+msgid "أرشفة الخطة السنوية"
+msgstr "Annual plan archived"
+
+msgid "إنشاء الخطة السنوية"
+msgstr "Annual plan created"
+
+msgid "تدوين قرار الخطة السنوية"
+msgstr "Annual plan decision recorded"
+
+msgid "الموافقة الداخلية على الخطة السنوية"
+msgstr "Annual plan internally approved"
+
+msgid "تحديث الخطة السنوية"
+msgstr "Annual plan updated"
+
+msgid "إنشاء مهمة تدقيق"
+msgstr "Audit engagement created"
+
+msgid "إسناد عضو إلى مهمة التدقيق"
+msgstr "Engagement member assigned"
+
+msgid "سحب عضو من مهمة التدقيق"
+msgstr "Engagement member unassigned"
+
+msgid "تغيير حالة مهمة التدقيق"
+msgstr "Engagement status changed"
+
+msgid "تحديث مهمة التدقيق"
+msgstr "Audit engagement updated"
+
+msgid "إنشاء كيان"
+msgstr "Entity created"
+
+msgid "تعطيل كيان"
+msgstr "Entity deactivated"
+
+msgid "حذف كيان"
+msgstr "Entity deleted"
+
+msgid "تحديث كيان"
+msgstr "Entity updated"
+
+msgid "سحب دليل"
+msgstr "Evidence withdrawn"
+
+msgid "إقرار استقلالية"
+msgstr "Independence declared"
+
+msgid "فشل تسجيل دخول"
+msgstr "Login failed"
+
+msgid "تسجيل دخول ناجح"
+msgstr "Login succeeded"
+
+msgid "تقييد محاولات دخول"
+msgstr "Login throttled"
+
+msgid "تسجيل خروج"
+msgstr "Logout"
+
+msgid "تسجيل تحقق بخطوتين"
+msgstr "MFA enrolled"
+
+msgid "إعادة تعيين التحقق بخطوتين"
+msgstr "MFA reset"
+
+msgid "قراءة تنبيه"
+msgstr "Notification read"
+
+msgid "قراءة جميع التنبيهات"
+msgstr "All notifications read"
+
+msgid "إلزام تغيير كلمة المرور"
+msgstr "Forced password change"
+
+msgid "إتمام إعادة تعيين كلمة المرور"
+msgstr "Password reset completed"
+
+msgid "طلب إعادة تعيين كلمة المرور"
+msgstr "Password reset requested"
+
+msgid "إنشاء قيد أعمال رقابية دورية"
+msgstr "Periodic review entry created"
+
+msgid "ربط ملاحظة بقيد دوري"
+msgstr "Finding linked to periodic review"
+
+msgid "فصل ملاحظة عن قيد دوري"
+msgstr "Finding unlinked from periodic review"
+
+msgid "تحديث قيد أعمال رقابية دورية"
+msgstr "Periodic review entry updated"
+
+msgid "توثيق تغيير في الخطة"
+msgstr "Plan change logged"
+
+msgid "إنشاء بند خطة"
+msgstr "Plan item created"
+
+msgid "منع حذف بند خطة"
+msgstr "Plan item deletion blocked"
+
+msgid "حذف بند خطة"
+msgstr "Plan item deleted"
+
+msgid "تحديث بند خطة"
+msgstr "Plan item updated"
+
+msgid "الإقرار بإشعار السياسة"
+msgstr "Policy notice acknowledged"
+
+msgid "أرشفة توصية"
+msgstr "Recommendation archived"
+
+msgid "إنشاء توصية"
+msgstr "Recommendation created"
+
+msgid "تحديث توصية"
+msgstr "Recommendation updated"
+
+msgid "توليد رموز استرداد"
+msgstr "Recovery codes generated"
+
+msgid "اعتماد تقرير"
+msgstr "Report approved"
+
+msgid "تصحيح تقرير"
+msgstr "Report corrected"
+
+msgid "توزيع تقرير"
+msgstr "Report distributed"
+
+msgid "إقرار استيراد تقرير"
+msgstr "Report import committed"
+
+msgid "معاينة استيراد تقرير"
+msgstr "Report import previewed"
+
+msgid "رفض استيراد تقرير"
+msgstr "Report import rejected"
+
+msgid "إصدار تقرير"
+msgstr "Report issued"
+
+msgid "إعادة تقرير إلى مسودة"
+msgstr "Report returned to draft"
+
+msgid "إحالة تقرير إلى المراجعة"
+msgstr "Report submitted for review"
+
+msgid "تحديث نصوص تقرير"
+msgstr "Report texts updated"
+
+msgid "حذف مرفق رد"
+msgstr "Response attachment deleted"
+
+msgid "رفع مرفق رد"
+msgstr "Response attachment uploaded"
+
+msgid "إنشاء تقييم مخاطر"
+msgstr "Risk assessment created"
+
+msgid "اعتماد تجاوز تقييم مخاطر"
+msgstr "Risk assessment override approved"
+
+msgid "إبطال جلسة"
+msgstr "Session invalidated"
+
+msgid "إلغاء مهمة"
+msgstr "Task cancelled"
+
+msgid "إنشاء مهمة"
+msgstr "Task created"
+
+msgid "تدوين ساعات مهمة"
+msgstr "Task hours recorded"
+
+msgid "إعادة فتح مهمة"
+msgstr "Task reopened"
+
+msgid "تغيير حالة مهمة"
+msgstr "Task status changed"
+
+msgid "تحديث مهمة"
+msgstr "Task updated"
+
+msgid "حجب رمز تحقق بخطوتين"
+msgstr "TOTP code blocked"
+
+msgid "تعطيل مستخدم"
+msgstr "User deactivated"
+
+msgid "اعتماد برنامج عمل"
+msgstr "Work program approved"
+
+msgid "تغيير إجراء في برنامج عمل"
+msgstr "Work program procedure changed"
+
+msgid "تحديث برنامج عمل"
+msgstr "Work program updated"
+
+msgid "أرشفة ورقة عمل"
+msgstr "Workpaper archived"
+
+msgid "إنشاء ورقة عمل"
+msgstr "Workpaper created"
+
+msgid "تحديث ورقة عمل"
+msgstr "Workpaper updated"
+
+msgid "سجل تدقيق النظام"
+msgstr "System audit log"
+
+msgid "سجل التدقيق"
+msgstr "Audit log"
+
+msgid "تفاصيل حدث التدقيق"
+msgstr "Audit event details"
+
+msgid "الطابع الزمني"
+msgstr "Timestamp"
+
+msgid "الفاعل"
+msgstr "Actor"
+
+msgid "المستخدم"
+msgstr "User"
+
+msgid "نوع الكائن"
+msgstr "Object type"
+
+msgid "المعرّف"
+msgstr "Object ID"
+
+msgid "التفاصيل"
+msgstr "Details"
+
+msgid "الحقل"
+msgstr "Field"
+
+msgid "القيمة"
+msgstr "Value"
+
+msgid "عرض"
+msgstr "View"
+
+msgid "لا أحداث ضمن هذه التصفية."
+msgstr "No events match this filter."
+
+msgid "لا تفاصيل إضافية لهذا الحدث."
+msgstr "No additional details for this event."

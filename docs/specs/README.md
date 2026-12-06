@@ -5,7 +5,7 @@
 | # | الوحدة | معرّف الوحدة | المواصفة | الحالة |
 |---|---|---|---|---|
 | 1 | الحسابات والمصادقة والأدوار | `identity-access` | [`identity-access.md`](identity-access.md) | ✅ معتمدة v1.1 — القرارات مغلقة |
-| 2 | سجل تدقيق النظام | `system-audit-log` | — | تالية بعد 1 |
+| 2 | سجل تدقيق النظام | `system-audit-log` | [`system-audit-log.md`](system-audit-log.md) | ✅ منفَّذة v1.0 — 719 اختبارًا ناجحًا (الإجمالي) — PR #32 |
 | 3 | الإعدادات والترجمات | `settings-i18n` | — | تالية بعد 1 |
 | 4 | عالم التدقيق | `audit-universe` | [`audit-universe.md`](audit-universe.md) | ✅ منفذة v1.1 — 110 اختباراً |
 | 5 | الخطة السنوية | `annual-plan` | [`annual-plan.md`](annual-plan.md) | ✅ منفذة v1.1 — 162 اختباراً |
