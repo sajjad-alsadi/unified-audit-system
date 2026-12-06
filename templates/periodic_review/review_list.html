@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "سجل الأعمال الرقابية الدورية" %}{% endblock %}
+{% block content %}
+<h1>{% translate "سجل الأعمال الرقابية الدورية" %}</h1>
+{% if can_write %}
+<p><a class="btn" href="{% url 'periodic_review:create' %}">{% translate "إضافة قيد" %}</a></p>
+{% endif %}
+<form method="get" class="filters">
+  <label>{% translate "نوع المعاملة" %}
+    <select name="type">
+      <option value="">{% translate "الكل" %}</option>
+      {% for value, label in transaction_type_choices %}
+      <option value="{{ value }}" {% if request.GET.type == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>{% translate "الشعبة" %}
+    <select name="entity">
+      <option value="">{% translate "الكل" %}</option>
+      {% for entity in entity_choices %}
+      <option value="{{ entity.pk }}" {% if request.GET.entity|stringformat:"s" == entity.pk|stringformat:"s" %}selected{% endif %}>{{ entity.name_ar }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>{% translate "المدقق" %}
+    <select name="auditor">
+      <option value="">{% translate "الكل" %}</option>
+      {% for row in auditor_choices %}
+      <option value="{{ row.auditor_id }}" {% if request.GET.auditor|stringformat:"s" == row.auditor_id|stringformat:"s" %}selected{% endif %}>{{ row.auditor__full_name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>{% translate "النتيجة" %}
+    <select name="result">
+      <option value="">{% translate "الكل" %}</option>
+      {% for value, label in result_choices %}
+      <option value="{{ value }}" {% if request.GET.result == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>{% translate "من" %} <input type="date" name="from" value="{{ request.GET.from }}"></label>
+  <label>{% translate "إلى" %} <input type="date" name="to" value="{{ request.GET.to }}"></label>
+  <button type="submit" class="btn">{% translate "تطبيق" %}</button>
+  <a class="btn" href="{% url 'periodic_review:list' %}">{% translate "تصفير" %}</a>
+</form>
+{% if page_obj.object_list %}
+<table class="table">
+  <thead>
+    <tr>
+      <th>{% translate "تاريخ العملية" %}</th>
+      <th>{% translate "نوع المعاملة" %}</th>
+      <th>{% translate "الشعبة" %}</th>
+      <th>{% translate "المدقق" %}</th>
+      <th>{% translate "النتيجة" %}</th>
+      <th>{% translate "ملاحظة مرتبطة" %}</th>
+      <th>{% translate "آخر تعديل" %}</th>
+      {% if can_write %}<th>{% translate "إجراء" %}</th>{% endif %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for review in page_obj.object_list %}
+    <tr>
+      <td>{{ review.transaction_date|date:"Y/m/d" }}</td>
+      <td>{{ review.get_transaction_type_display }}</td>
+      <td>{{ review.entity.name_ar }}</td>
+      <td>{{ review.auditor.full_name }}</td>
+      <td>{{ review.get_result_display }}</td>
+      <td>{% if review.finding %}<a href="{% url 'findings:finding_detail' review.finding.pk %}">{{ review.finding.title_ar }}</a>{% else %}—{% endif %}</td>
+      <td>{{ review.updated_at|date:"Y/m/d H:i" }}</td>
+      {% if can_write %}<td><a class="btn" href="{% url 'periodic_review:edit' review.pk %}">{% translate "تعديل" %}</a></td>{% endif %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% if page_obj.has_other_pages %}
+<p>
+  {% if page_obj.has_previous %}<a class="btn" href="?{{ querystring }}&amp;page={{ page_obj.previous_page_number }}">{% translate "السابق" %}</a>{% endif %}
+  <span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a class="btn" href="?{{ querystring }}&amp;page={{ page_obj.next_page_number }}">{% translate "التالي" %}</a>{% endif %}
+</p>
+{% endif %}
+{% else %}
+<p>{% translate "لا قيود ضمن هذه التصفية." %}</p>
+{% endif %}
+{% endblock %}

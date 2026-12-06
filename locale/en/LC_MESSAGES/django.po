@@ -3562,3 +3562,99 @@ msgstr "Version"
 
 msgid "نسخة مصحّحة"
 msgstr "Corrected copy"
+
+msgid "سجل الأعمال الرقابية الدورية"
+msgstr "Periodic review register"
+
+msgid "الأعمال الرقابية الدورية"
+msgstr "Periodic reviews"
+
+msgid "إضافة قيد"
+msgstr "Add entry"
+
+msgid "نوع المعاملة"
+msgstr "Transaction type"
+
+msgid "النتيجة"
+msgstr "Result"
+
+msgid "الملاحظة المرتبطة (عند المخالفة)"
+msgstr "Linked finding (violations only)"
+
+msgid "مقبولة"
+msgstr "Accepted"
+
+msgid "أُعيدت لاستيفاء"
+msgstr "Returned for completion"
+
+msgid "مخالفة"
+msgstr "Violation"
+
+msgid "السلف عند الإطلاق"
+msgstr "Loans at disbursement"
+
+msgid "السلف عند الإطفاء"
+msgstr "Loans at closure"
+
+msgid "صرف المبالغ النهائية"
+msgstr "Final payments"
+
+msgid "مستحقات الشركات"
+msgstr "Company dues"
+
+msgid "قوائم الإيفادات"
+msgstr "Delegation payrolls"
+
+msgid "قوائم المقبوضات"
+msgstr "Receipts"
+
+msgid "القيود المحاسبية"
+msgstr "Accounting entries"
+
+msgid "التسويات المخزنية"
+msgstr "Inventory reconciliations"
+
+msgid "مطابقة أرصدة الصناديق والبنوك وتسويات أنظمة الدفع"
+msgstr "Cash and bank balance reconciliation and payment system settlements"
+
+msgid "عملات الوكلاء والتجار"
+msgstr "Agents' and merchants' currencies"
+
+msgid "من"
+msgstr "From"
+
+msgid "إلى"
+msgstr "To"
+
+msgid "تاريخ العملية"
+msgstr "Transaction date"
+
+msgid "تاريخ التدقيق"
+msgstr "Review date"
+
+msgid "ملاحظة مرتبطة"
+msgstr "Linked finding"
+
+msgid "آخر تعديل"
+msgstr "Last updated"
+
+msgid "لا قيود ضمن هذه التصفية."
+msgstr "No entries match this filter."
+
+msgid "تعديل قيد العمل الرقابي الدوري"
+msgstr "Edit periodic review entry"
+
+msgid "قيد عمل رقابي دوري جديد"
+msgstr "New periodic review entry"
+
+msgid "إنشاء القيد"
+msgstr "Create entry"
+
+msgid "تم إنشاء قيد العمل الرقابي الدوري."
+msgstr "Periodic review entry created."
+
+msgid "تم حفظ تعديلات القيد."
+msgstr "Entry changes saved."
+
+msgid "ربط الملاحظة مسموح فقط عندما تكون النتيجة «مخالفة»."
+msgstr "A finding can only be linked when the result is violation."

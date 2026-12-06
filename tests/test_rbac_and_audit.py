@@ -20,11 +20,12 @@ EXPECTED_MATRIX = {
         "engagement.create", "engagement.view_all", "workpaper.execute", "workpaper.review",
         "workpaper.approve", "finding.write", "finding.approve", "finding.send_to_auditee",
         "reports.view_all", "report.review", "followup.update", "dashboard.view", "task.assign", "task.execute",
+        "periodic_review.write",
     },
     "auditor": {
         "universe.view", "engagement.view_all", "workpaper.execute",
         "finding.write", "reports.view_all", "report.create", "followup.update", "dashboard.view",
-        "task.execute",
+        "task.execute", "periodic_review.write",
     },
     "viewer": {"universe.view", "plan.view", "engagement.view_all", "reports.view_all", "dashboard.view"},
     "sysadmin": {"users.manage", "mfa.reset", "settings.edit", "auditlog.view"},
