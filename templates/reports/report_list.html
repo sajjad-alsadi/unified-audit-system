@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "التقارير الدورية" %}{% endblock %}
+{% block content %}
+<h1>{% translate "التقارير الدورية" %}</h1>
+<p><a class="btn" data-variant="primary" href="{% url 'reports:kpi_dashboard' %}">{% translate "لوحة المؤشرات" %}</a></p>
+{% if reports %}
+<div class="card">
+<section class="uas-tablewrap">
+<table class="table">
+  <thead>
+    <tr>
+      <th>{% translate "الرقم" %}</th>
+      <th>{% translate "النوع" %}</th>
+      <th>{% translate "السنة" %}</th>
+      <th>{% translate "الفصل" %}</th>
+      <th>{% translate "الشهر" %}</th>
+      <th>{% translate "المهمة" %}</th>
+      <th>{% translate "الحالة" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for report in reports %}
+    <tr>
+      <td>{{ report.report_number }}</td>
+      <td>{{ report.get_report_type_display }}</td>
+      <td>{{ report.period_year }}</td>
+      <td>{{ report.get_period_quarter_display|default:"—" }}</td>
+      <td>{{ report.period_month|default:"—" }}</td>
+      <td>{{ report.engagement_ref }}</td>
+      <td>{% status_badge report.state report.get_state_display %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</section>
+</div>
+{% else %}
+<p>{% translate "لا تقارير بعد." %}</p>
+{% endif %}
+{% endblock %}
