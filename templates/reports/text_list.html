@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "النصوص الثابتة للتقارير (D15)" %}{% endblock %}
+{% block content %}
+<h1>{% translate "النصوص الثابتة للتقارير" %}</h1>
+<p>{% translate "المقدمة والإيضاحات تُحفظ بإصدارات وتاريخ نفاذ فلّا تتغير تقارير صدرت سابقاً." %}</p>
+<div class="card">
+<form method="post" action="{% url 'reports:text_create' %}">
+  {% csrf_token %}
+  <p>
+    <label for="id_text_key">{% translate "المفتاح" %}</label>
+    <select name="text_key" id="id_text_key">
+      {% for value, label in text_key_choices %}
+      <option value="{{ value }}">{{ label }}</option>
+      {% endfor %}
+    </select>
+  </p>
+  <p>
+    <label for="id_effective_from">{% translate "تاريخ النفاذ" %}</label>
+    <input type="date" name="effective_from" id="id_effective_from">
+  </p>
+  <p>
+    <label for="id_body">{% translate "النص" %}</label>
+    <textarea name="body" id="id_body" rows="5"></textarea>
+  </p>
+  <button type="submit" class="btn" data-variant="primary">{% translate "إضافة إصدار" %}</button>
+</form>
+</div>
+<h2>{% translate "الإصدارات السابقة" %}</h2>
+{% if texts %}
+<div class="card">
+<section class="uas-tablewrap">
+<table class="table">
+  <thead>
+    <tr>
+      <th>{% translate "المفتاح" %}</th>
+      <th>{% translate "تاريخ النفاذ" %}</th>
+      <th>{% translate "النص" %}</th>
+      <th>{% translate "أضافه" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for text in texts %}
+    <tr>
+      <td>{{ text.get_text_key_display }}</td>
+      <td>{{ text.effective_from|date:"Y-m-d" }}</td>
+      <td>{{ text.body|truncatechars:80 }}</td>
+      <td>{{ text.created_by }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</section>
+</div>
+{% else %}
+<p>{% translate "لا إصدارات بعد." %}</p>
+{% endif %}
+{% endblock %}

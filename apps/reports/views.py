@@ -1,11 +1,31 @@
+from datetime import date
+
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.db import models, transaction
+from django.shortcuts import get_object_or_404
+from django.shortcuts import redirect
 from django.shortcuts import render
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
 
+from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
+from apps.auditlog.service import record
+from apps.engagements.models import Engagement
 from apps.planning.models import Quarter
-from apps.reports.models import PeriodicReport
+from apps.reports.catalog import CATALOG
+from apps.reports.models import (
+    STATE_TRANSITIONS,
+    PeriodicReport,
+    ReportDistribution,
+    ReportState,
+    ReportTextVersion,
+    ReportType,
+    TextKey,
+)
 from apps.reports.services import compute_kpis
 
 REGULATORY_LABELS = {
@@ -118,8 +138,292 @@ def kpi_dashboard(request):
 @require_permission("reports.view_all")
 def report_list(request):
     reports = PeriodicReport.objects.select_related("engagement").order_by("-period_year", "-report_number")
+    catalog_rows = [
+        {
+            "label": report_type.label,
+            "meta": {
+                "recipient": meta["recipient"],
+                "source": meta["source"],
+                "periodicity_label": meta["periodicity"].label,
+                "format_label": meta["format"].label,
+            },
+        }
+        for report_type, meta in CATALOG.items()
+    ]
     return render(
         request,
         "reports/report_list.html",
-        {"reports": reports},
+        {"reports": reports, "catalog_rows": catalog_rows},
     )
+
+
+def _report_form_context(request, errors=None):
+    return {
+        "catalog_rows": [
+            {"report_type": report_type.value, "label": report_type.label, "meta": meta}
+            for report_type, meta in CATALOG.items()
+        ],
+        "quarter_choices": Quarter.choices,
+        "engagements": Engagement.objects.filter(is_deleted=False).order_by("-engagement_year", "sequence"),
+        "errors": errors or {},
+        "report_type_choices": ReportType.choices,
+    }
+
+
+@login_required
+@require_permission("report.create")
+def report_create(request):
+    errors = {}
+    if request.method == "POST":
+        report_type = request.POST.get("report_type")
+        year = request.POST.get("period_year")
+        quarter = request.POST.get("period_quarter") or ""
+        month = request.POST.get("period_month") or None
+        engagement_id = request.POST.get("engagement") or None
+        if report_type not in ReportType.values:
+            errors["report_type"] = _("نوع التقرير غير معروف.")
+        try:
+            year = int(year)
+        except (TypeError, ValueError):
+            errors["period_year"] = _("السنة رقم غير صالح.")
+            year = None
+        if month is not None:
+            try:
+                month = int(month)
+                if not 1 <= month <= 12:
+                    raise ValueError
+            except (TypeError, ValueError):
+                errors["period_month"] = _("الشهر يجب أن يكون بين 1 و12.")
+                month = None
+        engagement = None
+        if engagement_id:
+            engagement = Engagement.objects.filter(pk=engagement_id, is_deleted=False).first()
+            if engagement is None:
+                errors["engagement"] = _("المهمة غير موجودة.")
+        if report_type == ReportType.ENGAGEMENT_RESULTS and engagement is None:
+            errors["engagement"] = _("تقرير نتائج تدقيق الأعمال يتطلب ربط مهمة تدقيق.")
+        if not errors and year is not None:
+            with transaction.atomic():
+                number = (
+                    PeriodicReport.objects.filter(period_year=year).aggregate(models.Max("report_number"))[
+                        "report_number__max"
+                    ]
+                    or 0
+                ) + 1
+                report = PeriodicReport.objects.create(
+                    report_type=report_type,
+                    engagement=engagement,
+                    period_year=year,
+                    period_quarter=quarter if quarter in Quarter.values else "",
+                    period_month=month,
+                    report_number=number,
+                    created_by=request.user,
+                )
+                record(
+                    "report_created",
+                    actor=request.user,
+                    ip=client_ip(request),
+                    object_type="reports.PeriodicReport",
+                    object_id=report.pk,
+                    report_type=report_type,
+                    period_year=year,
+                    report_number=number,
+                )
+            messages.success(request, _("أُنشئ التقرير بنجاح."))
+            return redirect("reports:report_detail", pk=report.pk)
+    return render(request, "reports/report_form.html", _report_form_context(request, errors))
+
+
+@login_required
+@require_permission("reports.view_all")
+def report_detail(request, pk):
+    report = get_object_or_404(
+        PeriodicReport.objects.select_related("engagement", "created_by", "reviewed_by", "approved_by"),
+        pk=pk,
+    )
+    versions = report.versions.select_related("created_by").order_by("-version_no")
+    distributions = ReportDistribution.objects.filter(version__report=report).select_related("version")
+    texts = {
+        key: (
+            ReportTextVersion.objects.filter(text_key=key, effective_from__lte=timezone.localdate())
+            .order_by("-effective_from", "-created_at")
+            .first()
+        )
+        for key in TextKey.values
+    }
+    return render(
+        request,
+        "reports/report_detail.html",
+        {
+            "report": report,
+            "versions": versions,
+            "distributions": distributions,
+            "texts": texts,
+            "transitions": STATE_TRANSITIONS.get(report.state, set()),
+            "state_choices": ReportState.choices,
+        },
+    )
+
+
+@login_required
+@require_POST
+@require_permission("report.review")
+def report_submit_review(request, pk):
+    report = get_object_or_404(PeriodicReport, pk=pk)
+    if report.state != ReportState.DRAFT:
+        raise PermissionDenied()
+    report.state = ReportState.UNDER_REVIEW
+    report.reviewed_by = request.user
+    report.save()
+    with transaction.atomic():
+        record(
+            "report_submitted_review",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.PeriodicReport",
+            object_id=report.pk,
+        )
+    messages.success(request, _("أُرسل التقرير لمراجعة الشعبة."))
+    return redirect("reports:report_detail", pk=report.pk)
+
+
+@login_required
+@require_POST
+@require_permission("report.review")
+def report_return_draft(request, pk):
+    report = get_object_or_404(PeriodicReport, pk=pk)
+    if report.state != ReportState.UNDER_REVIEW:
+        raise PermissionDenied()
+    report.state = ReportState.DRAFT
+    report.save()
+    with transaction.atomic():
+        record(
+            "report_returned_draft",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.PeriodicReport",
+            object_id=report.pk,
+        )
+    messages.success(request, _("أُعيد التقرير إلى المسودة."))
+    return redirect("reports:report_detail", pk=report.pk)
+
+
+@login_required
+@require_POST
+@require_permission("report.approve")
+def report_approve(request, pk):
+    report = get_object_or_404(PeriodicReport, pk=pk)
+    if report.state != ReportState.UNDER_REVIEW:
+        raise PermissionDenied()
+    report.state = ReportState.APPROVED
+    report.approved_by = request.user
+    report.save()
+    with transaction.atomic():
+        record(
+            "report_approved",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.PeriodicReport",
+            object_id=report.pk,
+        )
+    messages.success(request, _("اعتُمد التقرير."))
+    return redirect("reports:report_detail", pk=report.pk)
+
+
+@login_required
+@require_POST
+@require_permission("report.issue")
+def report_issue(request, pk):
+    report = get_object_or_404(PeriodicReport, pk=pk)
+    if report.state != ReportState.APPROVED:
+        raise PermissionDenied()
+    report.state = ReportState.ISSUED
+    report.issued_at = timezone.now()
+    report.save()
+    with transaction.atomic():
+        record(
+            "report_issued",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.PeriodicReport",
+            object_id=report.pk,
+        )
+    messages.success(request, _("صدر التقرير."))
+    return redirect("reports:report_detail", pk=report.pk)
+
+
+@login_required
+@require_permission("reports.view_all")
+def role_exchange(request):
+    year = request.GET.get("year")
+    try:
+        year = int(year)
+    except (TypeError, ValueError):
+        year = timezone.localdate().year
+    engagements = (
+        Engagement.objects.filter(engagement_year__lt=year, is_deleted=False)
+        .select_related("linked_entity", "lead_supervisor")
+        .prefetch_related("members__user")
+        .order_by("-engagement_year", "sequence")
+    )
+    rows = [
+        {
+            "year": engagement.engagement_year,
+            "entity": engagement.linked_entity,
+            "lead_supervisor": engagement.lead_supervisor,
+            "members": [member.user for member in engagement.members.all()],
+        }
+        for engagement in engagements
+    ]
+    return render(
+        request,
+        "reports/role_exchange.html",
+        {"rows": rows, "selected_year": year},
+    )
+
+
+@login_required
+@require_permission("report.texts_manage")
+def text_list(request):
+    texts = ReportTextVersion.objects.select_related("created_by")
+    return render(request, "reports/text_list.html", {"texts": texts, "text_key_choices": TextKey.choices})
+
+
+@login_required
+@require_POST
+@require_permission("report.texts_manage")
+def text_create(request):
+    text_key = request.POST.get("text_key")
+    body = request.POST.get("body", "").strip()
+    effective_from = request.POST.get("effective_from")
+    errors = {}
+    if text_key not in TextKey.values:
+        errors["text_key"] = _("مفتاح النص غير معروف.")
+    if not body:
+        errors["body"] = _("النص مطلوب.")
+    try:
+        effective_date = date.fromisoformat(effective_from)
+    except (TypeError, ValueError):
+        errors["effective_from"] = _("تاريخ النفاذ غير صالح.")
+        effective_date = None
+    if errors:
+        for error in errors.values():
+            messages.error(request, error)
+        return redirect("reports:text_list")
+    with transaction.atomic():
+        ReportTextVersion.objects.create(
+            text_key=text_key,
+            body=body,
+            effective_from=effective_date,
+            created_by=request.user,
+        )
+        record(
+            "report_texts_updated",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.ReportTextVersion",
+            object_id=text_key,
+            effective_from=effective_from,
+        )
+    messages.success(request, _("أُضيف إصدار جديد من النص الثابت."))
+    return redirect("reports:text_list")

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "تقرير تبادل الأدوار (§4.21)" %}{% endblock %}
+{% block content %}
+<h1>{% translate "تقرير تبادل الأدوار" %}</h1>
+<p>{% translate "من دقّق أي جهة في السنوات السابقة — مصفوفة تاريخ التدقيق (D21) عن سنة:" %} {{ selected_year }}</p>
+<p>
+  {% now 'Y' as current_year %}
+  <a class="btn" href="?year={{ current_year }}">{% translate "السنة الحالية" %}</a>
+</p>
+{% if rows %}
+<div class="card">
+<section class="uas-tablewrap">
+<table class="table">
+  <thead>
+    <tr>
+      <th>{% translate "السنة" %}</th>
+      <th>{% translate "الجهة" %}</th>
+      <th>{% translate "مسؤول الشعبة المشرف" %}</th>
+      <th>{% translate "أعضاء الفريق" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td>{{ row.year }}</td>
+      <td>{{ row.entity.name_ar }}</td>
+      <td>{{ row.lead_supervisor.full_name }}</td>
+      <td>{% for member in row.members %}{{ member.full_name }}{% if not forloop.last %}{% translate "، " %}{% endif %}{% endfor %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</section>
+</div>
+{% else %}
+<p>{% translate "لا مهام في السنوات السابقة." %}</p>
+{% endif %}
+<p><a class="btn" href="{% url 'reports:list' %}">{% translate "عودة إلى القائمة" %}</a></p>
+{% endblock %}
