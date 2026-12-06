@@ -1,0 +1,3 @@
+{# أيقونة من sprite Lucide (_icons.html). الاستهلاك: {% include "components/icon.html" with name="bell" %} #}
+{# للأيقونات الاتجاهية التي تنعكس في RTL (بصري.10.1): أضف flip="1" #}
+<svg class="uas-icon{% if flip %} uas-icon-flip{% endif %}" aria-hidden="true"><use href="#i-{{ name }}"/></svg>

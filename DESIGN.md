@@ -43,7 +43,7 @@
 ## 4. الهيكل والتخطيط
 
 - **الصدفة** `.uas-shell`: شبكة عمودين، شريط جانبي `15.5rem` + محتوى. يُطوى إلى `4.5rem` (`.is-mini`) وتُحفظ الحالة في `localStorage` (`uas-nav`) عبر `app.js`. الشريط في اليمين في RTL بحكم `border-inline-end`.
-- **الشريط الجانبي** `.uas-nav`: `sticky` بطول الشاشة، شعار كامل (`9.5rem`) يتحول إلى الأيقونة (`2.25rem`) عند الطي، روابط بأيقونات SVG من sprite (`_icons.html`)، `aria-current="page"` للصفحة النشطة. الروابط تُعرض بحسب الصلاحية (`has_permission`)، والعرض ليس ضابطاً أمنياً.
+- **الشريط الجانبي** `.uas-nav`: `sticky` بطول الشاشة، شعار كامل (`9.5rem`) يتحول إلى الأيقونة (`2.25rem`) عند الطي، روابط بأيقونات Lucide من sprite (`_icons.html`، مسارات رسمية v0.548.0) تُستهلك عبر `components/icon.html`، `aria-current="page"` للصفحة النشطة. الروابط تُعرض بحسب الصلاحية (`has_permission`)، والعرض ليس ضابطاً أمنياً.
 - **المحتوى** `.uas-main`: `padding 1.5rem`، `max-width 78rem`، شبكة بفجوة `1.25rem`.
 - **نقطة التحول الوحيدة** `max-width: 900px`: الشريط يصبح صفاً أفقياً قابلاً للتمرير، وتختفي لوحة الدخول الجانبية.
 - **صفحات ما قبل الدخول**: `.uas-auth` عمودان (نموذج + لوحة `tint` بشعار وعنوان)؛ `--single` للصفحات الفردية (صندوق `26rem`).
@@ -56,6 +56,7 @@
 | رأس الصفحة | `components/page_header.html` | `h1` + عنوان فرعي + زر رئيسي اختياري (`data-variant="primary"`) |
 | بطاقة مؤشر | `components/kpi_card.html` · `.uas-kpi` | تسمية، قيمة `2rem`، شريط تقدم `<progress>` بسُمك `.4rem`، `tone="danger"` يلوّن القيمة |
 | تنبيه | `components/alert.html` · `.alert-{info,success,warning,error}` | حد + خلفية + نص من نفس عائلة الحالة |
+| أيقونة | `components/_icons.html` + `components/icon.html` · `.uas-icon` | sprite Lucide (ISC، `static/vendor/lucide/LICENSE-lucide.md`)؛ الاستهلاك: `{% include "components/icon.html" with name="bell" %}`، و`flip="1"` للأيقونات الاتجاهية التي تنعكس في RTL (بصري.10.1)؛ لا يُكتب `<use href="#i-">` يدويًا — حارس `tests/test_icons.py` |
 | حالة فارغة | `components/empty_state.html` · `.uas-empty` | أيقونة الشعار + نص مترجم، توسيط، `padding 2.5rem` |
 | درجة الخطر | `{% risk_badge %}` · `.uas-risk--*` | حبة `border-radius:999px`، `.8rem/700` |
 | شارة حالة | `{% status_badge %}` · `.badge[data-variant]` | `primary` للنشط/المعتمد، `outline` للمنتظر/المرسل، `secondary` للمسودة/المغلق، `destructive` للمرفوض/المعاد |

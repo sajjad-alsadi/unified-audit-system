@@ -8,6 +8,19 @@
 
 ## [غير منشور]
 
+### اعتماد أيقونات Lucide الموحّدة (sprite + مكوّن استهلاك) (2026-12-06)
+
+#### أُضيفت
+- **sprite Lucide رسمي v0.548.0 (ISC)** في `templates/components/_icons.html` — 16 رمزًا بأسماء المكتبة الرسمية بلا تسميات مخصّصة، مع بيان المصدر والترخيص في `static/vendor/lucide/LICENSE-lucide.md` (تزويد محلي بلا npm/CDN — ملائم لبيئة air-gapped).
+- **مكوّن استهلاك موحّد** `templates/components/icon.html` — نقطة الاستهلاك الوحيدة للأيقونات: `{% include "components/icon.html" with name="bell" %}`، مع علم `flip` اختياري للأيقونات الاتجاهية وصنف CSS `.uas-icon` في `static/css/app.css`.
+- **انعكاس الأيقونات الاتجاهية في RTL** (بصري.10.1): قاعدة `[dir="rtl"] .uas-icon-flip` مطبَّقة على سهم طي الشريط الجانبي وأيقونة الخروج دون تغيير سلوك LTR.
+- **حارس اختبار** `tests/test_icons.py` (4 اختبارات): رفض مرجع `#i-*` بلا رمز مقابل، تكرار معرّف رمز، استهلاك مباشر لـ`<use href="#i-">` خارج المكوّن، وتصيير فعلي للوحة المؤشرات يتحقق من تطابق المراجع المُصيَّرة مع الرموز المعرَّفة.
+- **توثيق:** الخطة وقائمة التنفيذ في `tasks/plan-lucide-icons.md` و`tasks/todo-lucide-icons.md`، وتحديث جدول المكوّنات في `DESIGN.md`.
+
+#### غُيِّرت
+- **تفريق الأيقونات المكرّرة دلاليًا** في `templates/base.html` (17 مرجعًا): كل رابط تنقّل صار بأيقونة Lucide مميّزة (`i-layout-dashboard`، `i-building-2`، `i-calendar-days`، `i-clipboard-check`، `i-list-checks`، `i-file-search`، `i-calendar-sync`، `i-shield-check`، `i-users-round`، `i-sliders-horizontal`، `i-inbox`، `i-bell`، `i-user-round`، `i-globe`، `i-log-out`، `i-chevron-left`) بدل تشارك ثلاثة روابط `i-list` واثنين لكل من `i-shield` و`i-calendar` و`i-globe` — بلا أي تغيير في الألوان أو الأحجام (بصري.10.2).
+- **الاختبارات:** 4 اختبارات جديدة — **الحزمة الكاملة 739/739 خضراء** (7 متخطَّاة معروف محليًا) مع `check` و`makemigrations --check` نظيفتين.
+
 ### تنفيذ وحدة settings-i18n — الإعدادات المركزية والترجمات والقوائم المرجعية (الوحدة 3 من خريطة PRD 4.1) (2026-12-06)
 
 #### أُضيفت
