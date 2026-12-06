@@ -66,13 +66,7 @@
     {% endfor %}
   </tbody>
 </table>
-{% if page_obj.has_other_pages %}
-<p>
-  {% if page_obj.has_previous %}<a class="btn" href="?{{ querystring }}&amp;page={{ page_obj.previous_page_number }}">{% translate "السابق" %}</a>{% endif %}
-  <span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-  {% if page_obj.has_next %}<a class="btn" href="?{{ querystring }}&amp;page={{ page_obj.next_page_number }}">{% translate "التالي" %}</a>{% endif %}
-</p>
-{% endif %}
+{% include "components/pager.html" with page_obj=page_obj qs=querystring %}
 {% else %}
 <p>{% translate "لا أحداث ضمن هذه التصفية." %}</p>
 {% endif %}

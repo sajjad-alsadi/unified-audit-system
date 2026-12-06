@@ -81,7 +81,7 @@
 
 - اقرأ `docs/design-system.md` أولاً، وافتح `/design/` في DEBUG لمعاينة المكونات.
 - استخدم `base.html`/`base_auth.html` ومكونات `templates/components/` ووسوم `{% load ui %}`. ممنوع: `style=`, ألوان hex, أصناف CSS غير معرّفة, روابط خارجية, نص عربي ثابت, صفحة بلا `extends`.
-- الألوان والخط من `static/css/tokens.css` فقط، والوضع فاتح فقط. درجات الخطر عبر `{% risk_badge %}` حصراً.
+- الألوان والخط من `static/css/tokens.css` فقط، والوضع فاتح أو داكن عبر `data-theme="dark"` (تعديل PRD 0.7). درجات الخطر عبر `{% risk_badge %}` حصراً.
 - `tests/test_design_system.py` حارس ratchet: يفشل عند زيادة المخالفات **وعند نقصها** (يجب تحديث الحد). لا ترفع `tests/design_baseline.json` لتبرير مخالفة جديدة. عند تنظيف قالب:
   `UPDATE_DESIGN_BASELINE=1 python manage.py test tests.test_design_system` (PowerShell: `$env:UPDATE_DESIGN_BASELINE="1"`).
 - `/django-admin/` و`/design/` متاحان فقط عند `DEBUG=True`.
