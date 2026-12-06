@@ -193,6 +193,7 @@ class ReportVersion(models.Model):
             for chunk in self.file.chunks():
                 digest.update(chunk)
             self.sha256 = digest.hexdigest()
+            self.file.seek(0)
         super().save(*args, **kwargs)
 
 

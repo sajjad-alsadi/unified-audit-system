@@ -65,7 +65,7 @@ def _findings_rows(report):
     return rows
 
 
-def build_report_context(report, watermarked=True):
+def build_report_context(report, watermarked=True, version_no=None):
     engagement = report.engagement
     return {
         "report": report,
@@ -74,10 +74,11 @@ def build_report_context(report, watermarked=True):
         "findings": _findings_rows(report),
         "texts": _effective_texts(),
         "watermarked": watermarked and report.state != ReportState.ISSUED,
+        "version_no": version_no,
     }
 
 
-def render_report_pdf_bytes(report, watermarked=True):
+def render_report_pdf_bytes(report, watermarked=True, version_no=None):
     try:
         from weasyprint import HTML
     except Exception as exc:
@@ -85,15 +86,15 @@ def render_report_pdf_bytes(report, watermarked=True):
 
     html = render_to_string(
         "reports/engagement_results_pdf.html",
-        build_report_context(report, watermarked=watermarked),
+        build_report_context(report, watermarked=watermarked, version_no=version_no),
     )
     pdf = HTML(string=html, base_url=f"{settings.BASE_DIR}/").write_pdf()
     return bytes(pdf)
 
 
 def generate_report_version(report, created_by, watermarked):
-    content = render_report_pdf_bytes(report, watermarked=watermarked)
     next_no = (report.versions.order_by("-version_no").values_list("version_no", flat=True).first() or 0) + 1
+    content = render_report_pdf_bytes(report, watermarked=watermarked, version_no=next_no)
     version = ReportVersion(
         report=report,
         version_no=next_no,

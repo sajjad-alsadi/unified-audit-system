@@ -3556,3 +3556,9 @@ msgstr "No findings."
 
 msgid "مدير القسم ومعاونه"
 msgstr "Department manager and deputy"
+
+msgid "نسخة"
+msgstr "Version"
+
+msgid "نسخة مصحّحة"
+msgstr "Corrected copy"

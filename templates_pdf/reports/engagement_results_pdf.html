@@ -103,6 +103,7 @@
     <div class="doc-no">
       {% translate "رقم التقرير" %}: {{ report.period_year }}/{{ report.report_number }}
       — {% translate "مرجع المهمة" %}: {{ engagement_ref }}
+      {% if version_no %}— {% translate "نسخة" %}: v{{ version_no }}{% if version_no > 1 %} ({% translate "نسخة مصحّحة" %}){% endif %}{% endif %}
     </div>
   </div>
   <div class="logo">{% translate "شعار المؤسسة" %}</div>
