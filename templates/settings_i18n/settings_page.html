@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "الإعدادات" %}{% endblock %}
+{% block content %}
+<h1>{% translate "الإعدادات" %}</h1>
+{% if form.errors %}
+<div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
+{% endif %}
+<div class="card">
+  <h2>{% translate "بيانات المؤسسة" %}</h2>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn">{% translate "حفظ الإعدادات" %}</button>
+  </form>
+</div>
+<div class="card">
+  <h2>{% translate "أيام العمل الأسبوعية" %}</h2>
+  <p>{{ working_weekdays }}</p>
+</div>
+<div class="card">
+  <h2>{% translate "العطل الرسمية" %}</h2>
+  <form method="get" class="filters">
+    <label>{% translate "السنة" %} <input type="number" name="year" value="{{ year }}"></label>
+    <button type="submit" class="btn">{% translate "تطبيق" %}</button>
+  </form>
+  {% if holidays %}
+  <table class="table">
+    <thead>
+      <tr>
+        <th>{% translate "التاريخ" %}</th>
+        <th>{% translate "اسم العطلة" %}</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for holiday in holidays %}
+      <tr>
+        <td>{{ holiday.date|date:"Y/m/d" }}</td>
+        <td>{{ holiday.name_ar }}</td>
+        <td>
+          <form method="post" action="{% url 'app_settings:holiday_delete' holiday.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="year" value="{{ year }}">
+            <button type="submit" class="btn">{% translate "حذف" %}</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>{% translate "لا عطل رسمية مسجلة لهذه السنة." %}</p>
+  {% endif %}
+  <h3>{% translate "إضافة عطلة رسمية" %}</h3>
+  <form method="post" action="{% url 'app_settings:holiday_create' %}">
+    {% csrf_token %}
+    <input type="hidden" name="year" value="{{ year }}">
+    {{ holiday_form.as_p }}
+    <button type="submit" class="btn">{% translate "إضافة" %}</button>
+  </form>
+</div>
+{% endblock %}
