@@ -3,10 +3,18 @@
 تُوثَّق في هذا الملف كل التغييرات الجوهرية في المستودع، بأحدث التغييرات أولاً.
 
 - الصيغة مبنية على [Keep a Changelog](https://keepachangelog.com/ar/1.1.0/).
-- إصدارات الوثائق (v0.x) هي إصدارات وثيقة PRD؛ وسجل تعديلاتها المفصّل في القسم 0 من [`PRD-unified-audit-system-v0.4.md`](docs/PRD-unified-audit-system-v0.4.md).
+- إصدارات الوثائق (v0.x) هي إصدارات وثيقة PRD؛ وسجل تعديلاتها المفصّل في القسم 0 من [`PRD-unified-audit-system-v0.6.md`](docs/PRD-unified-audit-system-v0.6.md).
 - تصنيف المشروع «محدود التداول» (PRD 12.5 و12.6).
 
 ## [غير منشور]
+
+### توحيد رقم إصدار وثيقة PRD (2026-12-06)
+
+#### غُيِّرت
+- **إعادة تسمية الوثيقة الحاكمة:** `docs/PRD-unified-audit-system-v0.4.md` أصبحت [`docs/PRD-unified-audit-system-v0.6.md`](docs/PRD-unified-audit-system-v0.6.md) ليعكس اسم الملف الإصدار الفعلي للوثيقة (v0.6 — جاهزة للاعتماد النهائي وفق القسم 0 وسجل إصداراتها)، بعد أن ظل الاسم جامدًا على v0.4 منذ النقل إلى `docs/` بينما ترقّت الوثيقة إلى v0.5 ثم v0.6.
+- **تحديث كل الإشارات إليها** في `README.md` و`docs/README.md` و`AGENTS.md` و`CLAUDE.md` و`CHANGELOG.md` و`PRODUCT.md` ومواصفات الوحدات في `docs/specs/` وخطط/قوائم `tasks/`.
+- **المرجع الحاكم في المواصفات:** «PRD v0.4» أصبح «PRD v0.6» في ترويسات `docs/specs/` (followup وnotifications وperiodic-review وreporting وsettings-i18n وsystem-audit-log)، وحالة الاعتماد في `README.md` و`docs/README.md` صارت v0.6.
+- **سجل تاريخ الإصدارات (v0.1–v0.6)** في القسم 0 من PRD وفي مدخلات CHANGELOG التاريخية بقي كما هو دون تعديل كسجل تاريخي.
 
 ### استدامة ملفات `media/` في نشر Docker Compose (2026-12-06)
 
@@ -261,7 +269,7 @@
 ### تنظيم المستودع
 
 #### أُغيِّر
-- **نقل ملف PRD إلى `docs/`:** أصبح [`docs/PRD-unified-audit-system-v0.4.md`](docs/PRD-unified-audit-system-v0.4.md) موضع الوثيقة الحاكمة بدلاً من جذر المستودع، وحُدِّثت كل الإشارات إليها (README وAGENTS وCLAUDE وCHANGELOG ومواصفة identity-access).
+- **نقل ملف PRD إلى `docs/`:** أصبح [`docs/PRD-unified-audit-system-v0.6.md`](docs/PRD-unified-audit-system-v0.6.md) موضع الوثيقة الحاكمة بدلاً من جذر المستودع، وحُدِّثت كل الإشارات إليها (README وAGENTS وCLAUDE وCHANGELOG ومواصفة identity-access).
 - **نقل `nginx.conf` إلى `deploy/nginx.conf`:** لجعل الجذر رموز إطلاق المشروع فقط، وحُدِّث مسار الربط في `docker-compose.yml`.
 
 #### أُضيف
