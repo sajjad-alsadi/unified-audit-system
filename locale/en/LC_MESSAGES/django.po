@@ -2905,6 +2905,21 @@ msgstr "Sent"
 msgid "تعليم كمقروء"
 msgstr "Mark as read"
 
+msgid "جارٍ التحميل"
+msgstr "Loading"
+
+msgid "تبديل المظهر"
+msgstr "Toggle appearance"
+
+msgid "المظهر"
+msgstr "Appearance"
+
+msgid "التنقل بين الصفحات"
+msgstr "Pagination"
+
+msgid "الصفحة"
+msgstr "Page"
+
 msgid "السابق"
 msgstr "Previous"
 

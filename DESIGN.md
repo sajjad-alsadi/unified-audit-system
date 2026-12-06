@@ -33,6 +33,8 @@
 
 **ربط Basecoat**: `--primary`، `--primary-foreground #ffffff`، `--accent` ← tint، `--accent-foreground` ← primary-strong، `--ring` ← accent، `--destructive` ← danger، `--background/--card/--foreground`.
 
+**الوضع الداكن** (تعديل PRD 0.7): كتلة `[data-theme="dark"]` في `tokens.css` تُعرّف قيمًا جديدة بأسماء `--dark-*` (مثل `--dark-bg #0d161b`، `--dark-card #132026`، `--dark-text #dce7eb`) ثم تُعيد ربط `--color-*` ومتغيرات Basecoat (`--background`، `--card`، `--primary`…) إليها عبر `var()` — دون تعديل أي قيمة فاتحة. قيم الوضع الفاتح ودرجات الخطورة ثابتة على قيم PRD. التفعيل: زر `#theme-toggle` في `base.html` عبر `app.js`، مع حفظ الاختيار في `localStorage` (`uas-theme`) وسكربت ما قبل الرسم في `<head>` (ومع `base_auth.html`) يمنع الوميض ويرجع إلى `prefers-color-scheme`.
+
 ## 3. الخط والنص
 
 - العائلة: `Tajawal` (400/500/700، WOFF2 محلي، مقسّم بـ `unicode-range` إلى عربي ولاتيني) ثم Tahoma ثم Arial.
@@ -65,6 +67,11 @@
 | أزرار | `.btn[data-variant][data-size]` | `primary` · `secondary` · `outline` · `destructive` · `ghost` · `sm` |
 | حقول | `.field` + `.label` + `.input`/`.select` | |
 | رابط التخطي | `.uas-skip` | يظهر عند التركيز فقط |
+| مؤشر تحميل | `components/spinner.html` · `.uas-spinner` | حلقة دوّارة `currentColor`، `role="status"`، `htmx=1` يضيف `htmx-indicator` للإخفاء التلقائي |
+| تنبيه لحظي | `components/toast.html` · `.uas-toast` | ثابت أسفل منتصف الشاشة، `aria-live="polite"`، يختفي بعد 5 ثوانٍ عبر `app.js` (`data-toast`)، `variant` كألوان alert |
+| ترقيم الصفحات | `components/pager.html` · `.uas-pager` | `page_obj` + `qs` اختياري لسلسلة الاستعلام، روابط سابق/تالي وحالة «الصفحة x / y» |
+| تبديل المظهر | زر `#theme-toggle` · `.uas-nav__theme` | في الشريط الجانبي بعد مبدّل اللغة؛ أيقونتا `i-moon`/`i-sun` من sprite |
+| تنقّل الجوال | `@media(max-width:640px)` | الشريط يصبح شريط سفلي ثابتًا مع `safe-area-inset-bottom` وتحشية للمحتوى والتذييل |
 
 **التركيز**: `:focus-visible { outline: 2px solid primary; outline-offset: 2px }` عام.
 **الاستدارة**: `--radius .5rem`، والبطاقات القديمة `radius + .25rem`.
@@ -87,7 +94,7 @@
 5. **نقطة تحول واحدة (900px)**: لا تصميم خاص لللوح (F3 يطلب سطح المكتب أولاً ثم اللوح)؛ الجداول العريضة تعتمد على التمرير الأفقي فقط.
 6. **طبقة التوافق القديمة** (آخر `app.css`): تعرّف `.auth-card` و`.cards` و`.kanban` و`.filters` و`.alert-*` و`.btn-danger` و`dl` العام وغيرها؛ تُحذف مع ترحيل كل قالب، ومخالفاتها محدّدة بـ `tests/design_baseline.json`.
 7. **Kanban** (`.kanban`) لا يتكيف: خمسة أعمدة ثابتة `minmax(11rem,1fr)` بلا سلوك في العرض الضيق.
-8. **لا وضع داكن** (قرار PRD س10.3)، فلا تعريفات `dark` في الرموز.
+8. ~~لا وضع داكن~~ (سُدّت): تعديل PRD 0.7 (2026-12-06) قبل الوضع الداكن عبر `data-theme="dark"` وقيم `--dark-*` في `tokens.css`؛ درجات الخطورة وقيم الفاتح بقيت ثابتة.
 
 ## 9. قواعد الإضافة
 

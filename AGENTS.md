@@ -1,6 +1,6 @@
 # AGENTS.md — دليل عمل وكلاء الذكاء الاصطناعي
 
-هذا الملف مرجع العمل اليومي في المستودع، مشتق من الوثيقة الحاكمة [`docs/PRD-unified-audit-system-v0.4.md`](docs/PRD-unified-audit-system-v0.4.md). عند التعارض: **PRD تسبق**، ثم هذا الملف، ثم بقية الوثائق. إن وجدت تناقضاً داخلياً فتوقف واسأل المالك بدل التخمين.
+هذا الملف مرجع العمل اليومي في المستودع، مشتق من الوثيقة الحاكمة [`docs/PRD-unified-audit-system-v0.6.md`](docs/PRD-unified-audit-system-v0.6.md). عند التعارض: **PRD تسبق**، ثم هذا الملف، ثم بقية الوثائق. إن وجدت تناقضاً داخلياً فتوقف واسأل المالك بدل التخمين.
 
 ## 1. السياق والحدود
 
@@ -81,14 +81,14 @@
 
 - اقرأ `docs/design-system.md` أولاً، وافتح `/design/` في DEBUG لمعاينة المكونات.
 - استخدم `base.html`/`base_auth.html` ومكونات `templates/components/` ووسوم `{% load ui %}`. ممنوع: `style=`, ألوان hex, أصناف CSS غير معرّفة, روابط خارجية, نص عربي ثابت, صفحة بلا `extends`.
-- الألوان والخط من `static/css/tokens.css` فقط، والوضع فاتح فقط. درجات الخطر عبر `{% risk_badge %}` حصراً.
+- الألوان والخط من `static/css/tokens.css` فقط، والوضع فاتح أو داكن عبر `data-theme="dark"` (تعديل PRD 0.7). درجات الخطر عبر `{% risk_badge %}` حصراً.
 - `tests/test_design_system.py` حارس ratchet: يفشل عند زيادة المخالفات **وعند نقصها** (يجب تحديث الحد). لا ترفع `tests/design_baseline.json` لتبرير مخالفة جديدة. عند تنظيف قالب:
   `UPDATE_DESIGN_BASELINE=1 python manage.py test tests.test_design_system` (PowerShell: `$env:UPDATE_DESIGN_BASELINE="1"`).
 - `/django-admin/` و`/design/` متاحان فقط عند `DEBUG=True`.
 
 ## 7. المراجع
 
-- الوثيقة الحاكمة: `docs/PRD-unified-audit-system-v0.4.md`
+- الوثيقة الحاكمة: `docs/PRD-unified-audit-system-v0.6.md`
 - مواصفات الوحدات: `docs/specs/<module-id>.md`
 - التشغيل والنشر: `docs/deployment.md`
 - الهوية البصرية: `docs/design-system.md`

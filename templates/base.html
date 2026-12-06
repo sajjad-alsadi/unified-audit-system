@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{% translate "نظام التدقيق الموحّد" %}{% endblock %}</title>
 {% include "components/_assets.html" %}
+<script>(function(){try{var t=localStorage.getItem("uas-theme");var d=t==="dark"||(!t&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);if(d){document.documentElement.setAttribute("data-theme","dark");document.documentElement.classList.add("dark")}}catch(e){}})();</script>
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
 <a class="uas-skip" href="#main">{% translate "انتقل إلى المحتوى" %}</a>
@@ -31,6 +32,7 @@
     <a class="uas-nav__link" href="{% url 'accounts:profile' %}">{% include "components/icon.html" with name="user-round" %}<span class="uas-nav__label">{% translate "الملف الشخصي" %}</span></a>
     {% get_current_language as LANG %}
     {% if LANG == 'ar' %}<a class="uas-nav__link" href="{% switch_language 'en' %}" lang="en">{% include "components/icon.html" with name="globe" %}<span class="uas-nav__label">English</span></a>{% else %}<a class="uas-nav__link" href="{% switch_language 'ar' %}" lang="ar">{% include "components/icon.html" with name="globe" %}<span class="uas-nav__label">العربية</span></a>{% endif %}
+    <button type="button" class="uas-nav__link uas-nav__theme" id="theme-toggle" aria-label="{% translate 'تبديل المظهر' %}"><span class="uas-theme__icon uas-theme__icon--moon" aria-hidden="true">{% include "components/icon.html" with name="moon" %}</span><span class="uas-theme__icon uas-theme__icon--sun" aria-hidden="true">{% include "components/icon.html" with name="sun" %}</span><span class="uas-nav__label">{% translate "المظهر" %}</span></button>
     <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit" class="uas-nav__link">{% include "components/icon.html" with name="log-out" flip="1" %}<span class="uas-nav__label">{% translate "خروج" %}</span></button></form>
     <button type="button" class="uas-nav__link uas-nav__toggle" id="nav-toggle" aria-expanded="true" aria-label="{% translate 'طي الشريط الجانبي' %}">{% include "components/icon.html" with name="chevron-left" flip="1" %}</button>
   </nav>

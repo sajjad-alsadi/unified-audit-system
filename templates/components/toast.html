@@ -1,0 +1,2 @@
+{% load i18n %}{# تنبيه لحظي (Toast). المعاملات: variant (info|success|warning|error)، text (مترجم) #}
+<div class="uas-toast alert alert-{{ variant|default:'info' }}" role="status" aria-live="polite" data-toast>{{ text }}</div>

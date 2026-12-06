@@ -22,4 +22,7 @@ def design_gallery(request):
     """معرض مكونات الهوية البصرية — للتطوير فقط (DEBUG)؛ يُرجع 404 في الإنتاج."""
     if not settings.DEBUG:
         raise Http404
-    return render(request, "core/design_gallery.html")
+    from django.core.paginator import Paginator
+
+    gallery_page = Paginator(list(range(23)), 10).get_page(2)
+    return render(request, "core/design_gallery.html", {"gallery_page": gallery_page})
