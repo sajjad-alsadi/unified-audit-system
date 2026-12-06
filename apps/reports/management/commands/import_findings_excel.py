@@ -1,0 +1,68 @@
+from django.core.management.base import BaseCommand, CommandError
+
+from apps.reports import importer
+from apps.reports.models import ImportState
+from apps.reports.models import ReportImportBatch
+
+
+class Command(BaseCommand):
+    help = "ترحيل الملاحظات التاريخية وحالاتها وإغلاقاتها من قالب XLSX/CSV — معاينة إلزامية ثم التزام صريح (س13.10)"
+
+    def add_arguments(self, parser):
+        parser.add_argument("--template", choices=["xlsx", "csv"], help="توليد قالب قياسي في المسار المعطى بـ --out")
+        parser.add_argument("--out", help="مسار حفظ القالب")
+        parser.add_argument("--preview", help="مسار ملف XLSX/CSV للمعاينة دون أي كتابة على الملاحظات")
+        parser.add_argument("--commit", help="معرّف دفعة مُعايَنة للالتزام النهائي")
+        parser.add_argument("--reject", help="معرّف دفعة مُعايَنة للرفض")
+        parser.add_argument("--user", help="اسم المستخدم المنفِّذ (إلزامي للمعاينة/الالتزام/الرفض)")
+
+    def handle(self, *args, **options):
+        user = None
+        if options.get("user"):
+            from apps.accounts.models import User
+
+            user = User.objects.filter(username=options["user"]).first()
+            if user is None:
+                raise CommandError("المستخدم غير موجود.")
+        if options["template"]:
+            if not options["out"]:
+                raise CommandError("--out مطلوب مع --template")
+            path = importer.write_template(options["out"], options["template"])
+            self.stdout.write(self.style.SUCCESS(f"تم توليد القالب: {path}"))
+            return
+        if options["preview"]:
+            if user is None:
+                raise CommandError("--user مطلوب للمعاينة")
+            with open(options["preview"], "rb") as handle:
+                class Named:
+                    name = options["preview"]
+                    def read(self):
+                        return handle.read()
+                    def seek(self, pos):
+                        return None
+                batch, parsed = importer.preview_batch(Named(), user)
+            self.stdout.write(f"الصفوف: {batch.rows_total} — سليمة: {batch.rows_ok} — فاشلة: {batch.rows_failed}")
+            for item in parsed:
+                if item["errors"]:
+                    self.stdout.write(self.style.ERROR(f"صف {item['row_index']} ({item['source_key']}): " + " | ".join(item["errors"])))
+            self.stdout.write(self.style.SUCCESS(f"معرّف الدفعة للالتزام: {batch.pk}"))
+            return
+        if options["commit"]:
+            if user is None:
+                raise CommandError("--user مطلوب للالتزام")
+            batch = ReportImportBatch.objects.filter(pk=options["commit"]).first()
+            if batch is None:
+                raise CommandError("الدفع غير موجود.")
+            created, updated = importer.commit_batch(batch, user)
+            self.stdout.write(self.style.SUCCESS(f"التِزم الدفعة: أُنشئ {created} — حُدِّث {updated}"))
+            return
+        if options["reject"]:
+            if user is None:
+                raise CommandError("--user مطلوب للرفض")
+            batch = ReportImportBatch.objects.filter(pk=options["reject"]).first()
+            if batch is None:
+                raise CommandError("الدفع غير موجود.")
+            importer.reject_batch(batch, user)
+            self.stdout.write(self.style.SUCCESS("رُفِضت الدفعة."))
+            return
+        raise CommandError("حدّد --template أو --preview أو --commit أو --reject")

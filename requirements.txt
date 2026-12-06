@@ -6,6 +6,7 @@ cryptography==51.0.0
 Django==5.2.20
 gunicorn==27.0.1
 pikepdf==10.18.4
+openpyxl==3.1.5
 pillow==13.0.0
 polib==1.2.0
 psycopg[binary]==3.3.9
