@@ -1,8 +1,8 @@
 # قائمة تنفيذ وحدة `reporting` — التقارير ولوحات المؤشرات والتصدير (M4)
 
 ## المرحلة 1: نموذج البيانات والهجرة
-- [ ] المهمة 1 (L): تطبيق `apps/reports` بالنماذج الخمسة (`PeriodicReport`، `ReportVersion`، `ReportDistribution`، `ReportTextVersion`، `ReportImportBatch`)
-- [ ] المهمة 2 (S): هجرة واحدة + `makemigrations --check` نظيف
+- [x] المهمة 1 (L): تطبيق `apps/reports` بالنماذج الخمسة (`PeriodicReport`، `ReportVersion`، `ReportDistribution`، `ReportTextVersion`، `ReportImportBatch`)
+- [x] المهمة 2 (S): هجرة واحدة + `makemigrations --check` نظيف
 
 ## المرحلة 2: لوحة المؤشرات (§4.7)
 - [ ] المهمة 3 (L): خدمة حساب المؤشرات (4 رقابية POL-RM02 + 5 أداء ربع سنوية من D17/D18/D22)
