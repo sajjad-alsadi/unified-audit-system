@@ -3961,3 +3961,75 @@ msgstr "No events match this filter."
 
 msgid "لا تفاصيل إضافية لهذا الحدث."
 msgstr "No additional details for this event."
+
+msgid "الأحد"
+msgstr "Sunday"
+
+msgid "الإثنين"
+msgstr "Monday"
+
+msgid "الثلاثاء"
+msgstr "Tuesday"
+
+msgid "الأربعاء"
+msgstr "Wednesday"
+
+msgid "الخميس"
+msgstr "Thursday"
+
+msgid "اسم الشركة"
+msgstr "Company name"
+
+msgid "اسم القسم"
+msgstr "Division name"
+
+msgid "نص تذييل التقارير"
+msgstr "Report footer text"
+
+msgid "إعدادات النظام"
+msgstr "System settings"
+
+msgid "اسم العطلة"
+msgstr "Holiday name"
+
+msgid "عطلة رسمية"
+msgstr "Official holiday"
+
+msgid "العطل الرسمية"
+msgstr "Official holidays"
+
+msgid "قسم الرقابة والتدقيق الداخلي"
+msgstr "Internal Control and Audit Division"
+
+msgid "تم حفظ الإعدادات."
+msgstr "Settings saved."
+
+msgid "تمت إضافة العطلة الرسمية."
+msgstr "Official holiday added."
+
+msgid "تعذر حفظ العطلة الرسمية."
+msgstr "Could not save the official holiday."
+
+msgid "تم حذف العطلة الرسمية."
+msgstr "Official holiday deleted."
+
+msgid "يوجد عطلة رسمية مسجلة في هذا التاريخ."
+msgstr "An official holiday is already registered on this date."
+
+msgid "الإعدادات"
+msgstr "Settings"
+
+msgid "بيانات المؤسسة"
+msgstr "Organization details"
+
+msgid "حفظ الإعدادات"
+msgstr "Save settings"
+
+msgid "أيام العمل الأسبوعية"
+msgstr "Weekly working days"
+
+msgid "لا عطل رسمية مسجلة لهذه السنة."
+msgstr "No official holidays registered for this year."
+
+msgid "إضافة عطلة رسمية"
+msgstr "Add official holiday"
