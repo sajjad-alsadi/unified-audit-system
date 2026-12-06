@@ -17,6 +17,6 @@
 | 11 | المتابعة | `followup` | [`followup.md`](followup.md) | ✅ منفذة v1.0 — 610 اختبارات ناجحة (الإجمالي) |
 | 12 | التنبيهات | `notifications` | [`notifications.md`](notifications.md) | ✅ منفذة v1.0 — 644 اختباراً ناجحاً (الإجمالي) |
 | 13 | التقارير ولوحات المؤشرات | `reporting` | [`reporting.md`](reporting.md) | ✅ منفَّذة v1.0 — 680 اختبارًا ناجحًا (الإجمالي) — PR #29 |
-| 14 | سجل الأعمال الرقابية الدورية (M5 — قرار §3.1) | `periodic-review` | [`periodic-review.md`](periodic-review.md) | ✅ منفَّذة v1.0 — 692 اختبارًا ناجحًا (الإجمالي) — PR #30 |
+| 14 | سجل الأعمال الرقابية الدورية (M5 — قرار §3.1) | `periodic-review` | [`periodic-review.md`](periodic-review.md) | ✅ منفَّذة v1.0 — 692 اختبارًا ناجحًا (الإجمالي) — PR #30؛ 📝 مسودة إضافة v1.1 (لوحة مؤشرات ق6) |
 
 ترتيب البناء كامل: `identity-access` ← `system-audit-log` + `settings-i18n` ← `audit-universe` ← `annual-plan` ← `engagements` ← `tasks` + `workpapers-evidence` ← `findings-recommendations` ← `auditee-response` + `followup` ← `notifications` ← `reporting`
