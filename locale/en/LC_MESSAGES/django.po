@@ -4135,3 +4135,99 @@ msgstr "Server error"
 
 msgid "حدث خطأ غير متوقع. حاول مجددًا، وإن تكرر الخطأ أبلغ مدير التطبيق."
 msgstr "An unexpected error occurred. Try again, and report it to the application administrator if it persists."
+
+msgid "تنفيذ الخطة السنوية"
+msgstr "Annual plan execution"
+
+msgid "بند مغطى بمهام من إجمالي بنود الخطط الفعّالة"
+msgstr "Plan items covered by engagements, out of effective plan items"
+
+msgid "مهام قيد التنفيذ"
+msgstr "Engagements in progress"
+
+msgid "مهام قيد المراجعة"
+msgstr "Engagements under review"
+
+msgid "مهام في مرحلة التقرير"
+msgstr "Engagements in reporting"
+
+msgid "ملاحظات حرجة"
+msgstr "Critical findings"
+
+msgid "ملاحظات عالية"
+msgstr "High findings"
+
+msgid "ملاحظات متأخرة الإغلاق"
+msgstr "Findings overdue for closure"
+
+msgid "أوراق بانتظار الاعتماد"
+msgstr "Workpapers awaiting approval"
+
+msgid "أوراق عمل حالتها مقدَّمَة للمراجعة"
+msgstr "Workpapers submitted for review"
+
+msgid "مهامي قيد المراجعة"
+msgstr "My engagements under review"
+
+msgid "ردود بانتظار مراجعة المدقق"
+msgstr "Responses awaiting auditor review"
+
+msgid "مهام تستحق خلال 7 أيام"
+msgstr "Tasks due within 7 days"
+
+msgid "مهام متأخرة عن الاستحقاق"
+msgstr "Tasks past their due date"
+
+msgid "مهامي النشطة"
+msgstr "My active tasks"
+
+msgid "مهام مسندة إليّ أو قيد التنفيذ"
+msgstr "Tasks assigned to me or in progress"
+
+msgid "مهامي المحجوبة"
+msgstr "My blocked tasks"
+
+msgid "مهامي المتأخرة"
+msgstr "My overdue tasks"
+
+msgid "ساعات العمل المسجلة"
+msgstr "Recorded work hours"
+
+msgid "مجموع الساعات الفعلية لمهامي"
+msgstr "Total actual hours of my tasks"
+
+msgid "أوراق معادة إليّ للتعديل"
+msgstr "Workpapers returned to me for revision"
+
+msgid "ملاحظات بانتظار ردّنا"
+msgstr "Findings awaiting our response"
+
+msgid "ملاحظات قيد المعالجة"
+msgstr "Findings under treatment"
+
+msgid "جولات متابعة جارية"
+msgstr "Follow-up rounds in progress"
+
+msgid "إجمالي المهام"
+msgstr "Total engagements"
+
+msgid "مهام مكتملة"
+msgstr "Completed engagements"
+
+msgid "ملاحظات مفتوحة"
+msgstr "Open findings"
+
+msgid "ملاحظات مغلقة"
+msgstr "Closed findings"
+
+msgid "مستخدمون نشطون"
+msgstr "Active users"
+
+msgid "حسابات موقوفة"
+msgstr "Suspended accounts"
+
+msgid "أحداث التدقيق (24 ساعة)"
+msgstr "Audit events (24h)"
+
+msgid "أحداث فاشلة (24 ساعة)"
+msgstr "Failed events (24h)"

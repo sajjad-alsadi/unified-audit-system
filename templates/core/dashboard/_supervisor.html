@@ -1,0 +1,12 @@
+{% load i18n %}
+{% translate "أوراق بانتظار الاعتماد" as l_pend %}
+{% translate "أوراق عمل حالتها مقدَّمَة للمراجعة" as h_pend %}
+{% include "components/kpi_card.html" with label=l_pend value=papers_pending tone=papers_pending_tone hint=h_pend %}
+{% translate "مهامي قيد المراجعة" as l_ur %}
+{% include "components/kpi_card.html" with label=l_ur value=eng_under_review %}
+{% translate "ردود بانتظار مراجعة المدقق" as l_resp %}
+{% include "components/kpi_card.html" with label=l_resp value=findings_responded %}
+{% translate "مهام تستحق خلال 7 أيام" as l_soon %}
+{% include "components/kpi_card.html" with label=l_soon value=tasks_due_soon %}
+{% translate "مهام متأخرة عن الاستحقاق" as l_over %}
+{% include "components/kpi_card.html" with label=l_over value=tasks_overdue tone=tasks_overdue_tone %}

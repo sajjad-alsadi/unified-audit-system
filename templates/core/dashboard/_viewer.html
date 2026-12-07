@@ -1,0 +1,9 @@
+{% load i18n %}
+{% translate "إجمالي المهام" as l_total %}
+{% include "components/kpi_card.html" with label=l_total value=eng_total %}
+{% translate "مهام مكتملة" as l_done %}
+{% include "components/kpi_card.html" with label=l_done value=eng_completed %}
+{% translate "ملاحظات مفتوحة" as l_open %}
+{% include "components/kpi_card.html" with label=l_open value=findings_open %}
+{% translate "ملاحظات مغلقة" as l_closed %}
+{% include "components/kpi_card.html" with label=l_closed value=findings_closed %}

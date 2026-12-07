@@ -13,11 +13,6 @@
 </div>
 {% endif %}
 <div class="uas-kpis">
-  {% translate "الخطة السنوية" as l1 %}{% translate "قيد البناء في المرحلة M1." as h1 %}
-  {% include "components/kpi_card.html" with label=l1 hint=h1 %}
-  {% translate "مهام التدقيق" as l2 %}
-  {% include "components/kpi_card.html" with label=l2 hint=h1 %}
-  {% translate "الملاحظات والمتابعة" as l3 %}{% translate "قيد البناء في المرحلة M2 وM3." as h3 %}
-  {% include "components/kpi_card.html" with label=l3 hint=h3 %}
+  {% include "core/dashboard/_"|add:role|add:".html" %}
 </div>
 {% endblock %}
