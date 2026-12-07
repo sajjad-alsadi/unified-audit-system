@@ -157,7 +157,7 @@
       {% for round_item in rounds %}
       <tr>
         <td>{{ round_item.round_number }}</td>
-        <td>{{ round_item.get_status_display }}</td>
+        <td>{% status_badge round_item.status round_item.get_status_display %}</td>
         <td>{{ round_item.progress_notes }}</td>
         <td>{{ round_item.target_date|date:"Y-m-d"|default:"—" }}</td>
         <td>

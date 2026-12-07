@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block title %}{{ engagement.engagement_number }} — {% translate "برنامج العمل" %}{% endblock %}
 {% block content %}
 <h1>{% translate "برنامج العمل" %} — {{ engagement.engagement_number }}</h1>
 <p><a href="{% url 'engagements:engagement_detail' engagement.pk %}">← {% translate "عودة إلى المهمة" %}</a></p>
 <p>{% translate "الحالة" %}:
 {% if program %}
-<strong>{{ program.get_status_display }}</strong>
+{% status_badge program.status program.get_status_display %}
 {% if program.approved_by %} — {% translate "اعتمده" %}: {{ program.approved_by.full_name }} ({{ program.approved_at|date:"Y/m/d H:i" }}){% endif %}
 {% else %}
 <strong>{% translate "لم يُنشأ بعد" %}</strong>

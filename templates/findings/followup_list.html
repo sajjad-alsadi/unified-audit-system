@@ -2,6 +2,7 @@
 {% load i18n ui %}
 {% block title %}{% translate "متابعة الملاحظات" %}{% endblock %}
 {% block content %}
+{% translate "رقم الملاحظة" as h_number %}{% translate "الجهة" as h_entity %}{% translate "تاريخ استحقاق الإغلاق" as h_due %}{% translate "الحالة" as h_status %}
 <h1>{% translate "متابعة الملاحظات" %}</h1>
 <p>
   <a class="btn" href="{% url 'findings:followup_list' %}?tab=under_followup{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}">{% translate "قيد المتابعة" %} ({{ counters.under_followup }})</a>
@@ -18,23 +19,23 @@
   {% endfor %}
 </p>
 {% endif %}
-{% if rows %}
+{% if page_obj.object_list %}
 <table class="table">
 <caption class="sr-only">{% translate "متابعة الملاحظات" %}</caption>
   <thead>
     <tr>
-      <th scope="col">{% translate "رقم الملاحظة" %}</th>
+      {% sort_header "number" h_number %}
       <th scope="col">{% translate "المهمة" %}</th>
-      <th scope="col">{% translate "الجهة" %}</th>
+      {% sort_header "entity" h_entity %}
       <th scope="col">{% translate "درجة الخطورة" %}</th>
       <th scope="col">{% translate "التكرار" %}</th>
-      <th scope="col">{% translate "تاريخ استحقاق الإغلاق" %}</th>
+      {% sort_header "due_date" h_due %}
       <th scope="col">{% translate "متأخرة" %}</th>
-      <th scope="col">{% translate "الحالة" %}</th>
+      {% sort_header "status" h_status %}
     </tr>
   </thead>
   <tbody>
-    {% for finding in rows %}
+    {% for finding in page_obj.object_list %}
     <tr>
       <td><a href="{% url 'findings:finding_detail' finding.pk %}">{{ finding.finding_number }}</a></td>
       <td>{{ finding.engagement.title_ar }}</td>
@@ -50,6 +51,7 @@
     {% endfor %}
   </tbody>
 </table>
+{% include "components/pager.html" with page_obj=page_obj qs=querystring %}
 {% else %}
 {% translate "لا ملاحظات ضمن هذا التصنيف." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
 {% endif %}

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n account_tags %}
+{% load i18n account_tags ui %}
 {% block title %}{% translate "مهام التدقيق" %}{% endblock %}
 {% block content %}
 {% has_permission request.user 'engagement.create' as can_manage %}
@@ -10,22 +10,23 @@
 <a class="btn" href="{% url 'engagements:engagement_create' %}?kind=unscheduled">{% translate "مهمة غير مجدولة (تكليف)" %}</a>
 {% endif %}
 </p>
-{% if engagements %}
+{% if page_obj.object_list %}
 <table class="table">
 <caption class="sr-only">{% translate "مهام التدقيق" %}</caption>
 <tr><th scope="col">{% translate "الرقم" %}</th><th scope="col">{% translate "العنوان" %}</th><th scope="col">{% translate "السنة" %}</th><th scope="col">{% translate "الربع" %}</th><th scope="col">{% translate "الشعبة" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "النوع" %}</th></tr>
-{% for engagement in engagements %}
+{% for engagement in page_obj.object_list %}
 <tr>
   <td><a href="{% url 'engagements:engagement_detail' engagement.pk %}">{{ engagement.engagement_number }}</a></td>
   <td>{{ engagement.title_ar }}</td>
   <td>{{ engagement.engagement_year }}</td>
   <td>{{ engagement.quarter }}</td>
   <td>{{ engagement.get_division_display }}</td>
-  <td>{{ engagement.get_status_display }}</td>
+  <td>{% status_badge engagement.status engagement.get_status_display %}</td>
   <td>{% if engagement.is_unscheduled %}<span class="badge">{% translate "غير مجدولة" %}</span>{% else %}{{ engagement.plan_item.annual_plan.year }}{% endif %}</td>
 </tr>
 {% endfor %}
 </table>
+{% include "components/pager.html" with page_obj=page_obj qs=querystring %}
 {% else %}
 {% translate "لا مهام تدقيق بعد." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
 {% endif %}

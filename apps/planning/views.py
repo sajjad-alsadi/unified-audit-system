@@ -12,6 +12,7 @@ from django.views.decorators.http import require_POST
 
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
+from apps.core.pagination import paginate
 from apps.auditlog.service import record
 from apps.planning.forms import AnnualPlanForm
 from apps.planning.forms import DecisionRecordForm
@@ -128,7 +129,8 @@ def _reject_archived(request, plan):
 @require_permission("plan.view")
 def plan_list(request):
     plans = AnnualPlan.objects.filter(is_deleted=False)
-    return render(request, "planning/plan_list.html", {"plans": plans})
+    page, querystring = paginate(request, plans)
+    return render(request, "planning/plan_list.html", {"page_obj": page, "querystring": querystring})
 
 
 @require_permission("plan.view")
