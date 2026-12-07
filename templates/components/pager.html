@@ -1,8 +1,8 @@
-{% load i18n %}{# ترقيم الصفحات. المعاملات: page_obj (إلزامي)، qs (سلسلة الاستعلام دون page، اختياري) #}
+{% load i18n %}{# ترقيم الصفحات. المعاملات: page_obj (إلزامي)، qs (سلسلة الاستعلام دون page، اختياري)، hx_target (محدّد HTMX للتحديث الجزئي، اختياري) #}
 {% if page_obj.has_other_pages %}
 <nav class="uas-pager" aria-label="{% translate 'التنقل بين الصفحات' %}">
-  {% if page_obj.has_previous %}<a class="btn" data-size="sm" href="?{% if qs %}{{ qs }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">{% translate "السابق" %}</a>{% endif %}
+  {% if page_obj.has_previous %}<a class="btn" data-size="sm" href="?{% if qs %}{{ qs }}&amp;{% endif %}page={{ page_obj.previous_page_number }}"{% if hx_target %} hx-get="?{% if qs %}{{ qs }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" hx-target="{{ hx_target }}" hx-swap="innerHTML" hx-push-url="true" hx-indicator="{{ hx_target }}"{% endif %}>{% translate "السابق" %}</a>{% endif %}
   <span class="uas-pager__status">{% translate "الصفحة" %} {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-  {% if page_obj.has_next %}<a class="btn" data-size="sm" href="?{% if qs %}{{ qs }}&amp;{% endif %}page={{ page_obj.next_page_number }}">{% translate "التالي" %}</a>{% endif %}
+  {% if page_obj.has_next %}<a class="btn" data-size="sm" href="?{% if qs %}{{ qs }}&amp;{% endif %}page={{ page_obj.next_page_number }}"{% if hx_target %} hx-get="?{% if qs %}{{ qs }}&amp;{% endif %}page={{ page_obj.next_page_number }}" hx-target="{{ hx_target }}" hx-swap="innerHTML" hx-push-url="true" hx-indicator="{{ hx_target }}"{% endif %}>{% translate "التالي" %}</a>{% endif %}
 </nav>
 {% endif %}

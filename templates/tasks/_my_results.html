@@ -65,3 +65,4 @@
 {% translate "لا مهام مسندة إليك." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
 {% endif %}
 {% endif %}
+{% if page_obj %}{% include "components/pager.html" with page_obj=page_obj qs=qs hx_target="#tasks-results" %}{% endif %}

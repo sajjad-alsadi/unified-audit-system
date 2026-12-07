@@ -279,3 +279,42 @@ class TaskViewTests(BaseUserTestCase):
         response = self.client.get(reverse("engagements:engagement_detail", args=[self.engagement.pk]))
         self.assertContains(response, "مراجعة مصفوفة الصلاحيات")
         self.assertContains(response, "المهام الفرعية")
+
+    def _create_page_of_tasks(self):
+        for index in range(26):
+            Task.objects.create(
+                engagement=self.engagement,
+                title_ar=f"مهمة ترقيم {index}",
+                assignee=self.auditor,
+                assigned_by=self.supervisor,
+                due_date=date(2026, 6, 1),
+                created_by=self.supervisor,
+                updated_by=self.supervisor,
+            )
+
+    def test_my_tasks_list_view_paginates_results(self):
+        self._create_page_of_tasks()
+        _login(self.client, "auditor1")
+        response = self.client.get(reverse("tasks:my_tasks"))
+        self.assertContains(response, 'class="uas-pager"')
+        self.assertContains(response, "1 / 2")
+        self.assertContains(response, 'href="?page=2"')
+        response = self.client.get(reverse("tasks:my_tasks"), {"page": "2"})
+        self.assertContains(response, "2 / 2")
+        self.assertNotContains(response, "مراجعة مصفوفة الصلاحيات")
+
+    def test_my_tasks_board_view_has_no_pager(self):
+        self._create_page_of_tasks()
+        _login(self.client, "auditor1")
+        response = self.client.get(reverse("tasks:my_tasks"), {"view": "board"})
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'class="uas-pager"')
+        self.assertContains(response, "مراجعة مصفوفة الصلاحيات")
+
+    def test_my_tasks_htmx_partial_includes_pager(self):
+        self._create_page_of_tasks()
+        _login(self.client, "auditor1")
+        response = self.client.get(reverse("tasks:my_tasks"), HTTP_HX_REQUEST="true")
+        self.assertTemplateUsed(response, "tasks/_my_results.html")
+        self.assertContains(response, 'class="uas-pager"')
+        self.assertContains(response, 'hx-target="#tasks-results"')
