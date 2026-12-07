@@ -12,7 +12,7 @@ from apps.universe.models import AuditableEntity
 class LoginForm(forms.Form):
     username = forms.CharField(
         label=_("اسم المستخدم"), max_length=150,
-        widget=forms.TextInput(attrs={"autocomplete": "username"}),
+        widget=forms.TextInput(attrs={"autocomplete": "username", "autofocus": "autofocus"}),
     )
     password = forms.CharField(
         label=_("كلمة المرور"),

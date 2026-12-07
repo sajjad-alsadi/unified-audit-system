@@ -1,21 +1,25 @@
-{% load i18n static %}<!DOCTYPE html>
+{% load i18n static account_tags %}<!DOCTYPE html>
 <html lang="{{ LANGUAGE_CODE|default:'ar' }}" dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{% translate "نظام التدقيق الموحّد" %}{% endblock %}</title>
 {% include "components/_assets.html" %}
+{% include "components/_icons.html" %}
 <script>(function(){try{var t=localStorage.getItem("uas-theme");var d=t==="dark"||(!t&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);if(d){document.documentElement.setAttribute("data-theme","dark");document.documentElement.classList.add("dark")}}catch(e){}})();</script>
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
 <a class="uas-skip" href="#main">{% translate "انتقل إلى المحتوى" %}</a>
+<div class="uas-auth__lang">
+  {% get_current_language as LANG %}{% if LANG == 'ar' %}<a href="{% switch_language 'en' %}" lang="en" hreflang="en">English</a>{% else %}<a href="{% switch_language 'ar' %}" lang="ar" hreflang="ar">العربية</a>{% endif %}
+</div>
 <main id="main" class="uas-auth">
   <section class="uas-auth__form"><div class="uas-auth__box">
     <img class="uas-auth__logo" src="{% static 'img/logo-full.png' %}" decoding="async" alt="{% translate 'شركة الساقي لخدمات الدفع الإلكتروني' %}">
     {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags }}" role="status">{{ message }}</div>{% endfor %}{% endif %}
     {% block content %}{% endblock %}
   </div></section>
-  <aside class="uas-auth__panel" aria-hidden="true"><img src="{% static 'img/logo-icon.png' %}" alt="" loading="lazy" decoding="async">
+  <aside class="uas-auth__panel"><img src="{% static 'img/logo-icon.png' %}" alt="" loading="lazy" decoding="async">
     <h2>{% translate "دورة التدقيق كاملة في منصة واحدة" %}</h2>
     <p>{% translate "من التخطيط وتقييم المخاطر إلى الملاحظات والتقرير ومتابعة المعالجة، مع سجل تدقيق لا يُعدَّل." %}</p>
     <p class="uas-foot">{% translate "محدود التداول" %} · v{{ app_version }}</p></aside>

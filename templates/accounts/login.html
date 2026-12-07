@@ -7,9 +7,17 @@
   <section>
     <form method="post">
       {% csrf_token %}
-      {{ form.non_field_errors }}
+      {% if form.non_field_errors %}<div class="alert alert-error uas-auth__error" role="alert" tabindex="-1" data-focus-error>{{ form.non_field_errors }}</div>{% endif %}
       <div class="field">{{ form.username.label_tag }} {{ form.username }} {{ form.username.errors }}</div>
-      <div class="field">{{ form.password.label_tag }} {{ form.password }} {{ form.password.errors }}</div>
+      <div class="field">
+        {{ form.password.label_tag }}
+        <div class="uas-pw">
+          {{ form.password }}
+          <button type="button" class="uas-pw-toggle" data-pw-toggle aria-pressed="false" aria-label="{% translate "إظهار كلمة المرور" %}" data-label-show="{% translate "إظهار كلمة المرور" %}" data-label-hide="{% translate "إخفاء كلمة المرور" %}">{% include "components/icon.html" with name="eye" %}</button>
+        </div>
+        <p class="uas-caps" hidden aria-live="polite">{% translate "مفتاح Caps Lock مُشغَّل." %}</p>
+        {{ form.password.errors }}
+      </div>
       <button type="submit" class="btn" data-variant="primary">{% translate "دخول" %}</button>
     </form>
     <div class="uas-links"><a href="{% url 'accounts:forgot_password' %}">{% translate "نسيت كلمة المرور؟" %}</a></div>
