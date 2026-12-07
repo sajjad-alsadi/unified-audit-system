@@ -4,7 +4,7 @@
 {% block content %}
 <h1>{% translate "ملاحظات جهتي" %}</h1>
 {% if findings %}
-<table class="table">
+<table class="table uas-cards">
 <caption class="sr-only">{% translate "ملاحظات جهتي" %}</caption>
   <thead>
     <tr>
@@ -19,12 +19,12 @@
   <tbody>
     {% for finding in findings %}
     <tr>
-      <td><a href="{% url 'responses:auditee_finding_detail' finding.pk %}">{{ finding.finding_number }}</a></td>
-      <td>{{ finding.title_ar }}</td>
-      <td>{% risk_badge finding.severity %}</td>
-      <td>{% status_badge finding.status finding.get_status_display %}</td>
-      <td>{{ finding.response_deadline|date:"Y/m/d H:i" }}</td>
-      <td>
+      <td data-label="{% translate 'الرقم' %}"><a href="{% url 'responses:auditee_finding_detail' finding.pk %}">{{ finding.finding_number }}</a></td>
+      <td data-label="{% translate 'العنوان' %}">{{ finding.title_ar }}</td>
+      <td data-label="{% translate 'الدرجة' %}">{% risk_badge finding.severity %}</td>
+      <td data-label="{% translate 'الحالة' %}">{% status_badge finding.status finding.get_status_display %}</td>
+      <td data-label="{% translate 'مهلة الرد' %}">{{ finding.response_deadline|date:"Y/m/d H:i" }}</td>
+      <td data-label="{% translate 'حالة الرد' %}">
         {% with latest=finding.management_responses.all|first %}
         {% if not latest %}&mdash;{% elif not latest.review_decision %}{% translate "بانتظار مراجعة المدقق" %}{% else %}{{ latest.get_review_decision_display }}{% endif %}
         {% endwith %}

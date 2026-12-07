@@ -6,13 +6,13 @@
 <p><a class="btn" href="{% url 'accounts:admin_user_create' %}">{% translate "إنشاء مستخدم" %}</a>
 <a class="btn" href="{% url 'accounts:admin_access_requests' %}">{% translate "طلبات الصلاحية" %}</a>
 <a class="btn" href="{% url 'accounts:admin_roles' %}">{% translate "الأدوار والصلاحيات" %}</a></p>
-<table class="table">
+<table class="table uas-cards">
 <tr><th scope="col">{% translate "اسم المستخدم" %}</th><th scope="col">{% translate "الاسم" %}</th><th scope="col">{% translate "الدور" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "المصادقة الثنائية" %}</th><th scope="col">{% translate "إجراءات" %}</th></tr>
 {% for user in users %}
 <tr>
-  <td>{{ user.username }}</td><td>{{ user.full_name }}</td><td>{{ user.role.name_ar|default:"—" }}</td>
-  <td>{% if user.is_active %}{% translate "نشط" %}{% else %}{% translate "معطّل" %}{% endif %}{% if user.is_locked %} — {% translate "مقفل مؤقتاً" %}{% endif %}</td>
-  <td>{% if user.mfa_enabled %}{% translate "مفعّلة" %}{% else %}{% translate "غير مفعّلة" %}{% endif %}</td>
+  <td data-label="{% translate 'اسم المستخدم' %}">{{ user.username }}</td><td data-label="{% translate 'الاسم' %}">{{ user.full_name }}</td><td data-label="{% translate 'الدور' %}">{{ user.role.name_ar|default:"—" }}</td>
+  <td data-label="{% translate 'الحالة' %}">{% if user.is_active %}{% translate "نشط" %}{% else %}{% translate "معطّل" %}{% endif %}{% if user.is_locked %} — {% translate "مقفل مؤقتاً" %}{% endif %}</td>
+  <td data-label="{% translate 'المصادقة الثنائية' %}">{% if user.mfa_enabled %}{% translate "مفعّلة" %}{% else %}{% translate "غير مفعّلة" %}{% endif %}</td>
   <td class="actions">
     {% if user.is_locked %}<form method="post" action="{% url 'accounts:admin_user_unlock' user.id %}">{% csrf_token %}<button class="btn">{% translate "فتح القفل" %}</button></form>{% endif %}
     <form method="post" action="{% url 'accounts:admin_user_mfa_reset' user.id %}">{% csrf_token %}<button class="btn">{% translate "إعادة ضبط MFA" %}</button></form>

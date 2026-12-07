@@ -42,7 +42,7 @@
 {% endfilters %}
 {% if page_obj.object_list %}
 <section class="uas-tablewrap uas-tablewrap--sticky uas-tablewrap--pin">
-<table class="table">
+<table class="table uas-cards">
 <caption class="sr-only">{% translate "سجل تدقيق النظام" %}</caption>
   <thead>
     <tr>
@@ -59,13 +59,13 @@
   <tbody>
     {% for event in page_obj.object_list %}
     <tr>
-      <td>{{ event.created_at|date:"Y/m/d H:i" }}</td>
-      <td>{{ event.label }}</td>
-      <td>{{ event.username_snapshot }}</td>
-      <td>{{ event.ip_address|default:"—" }}</td>
-      <td>{{ event.object_type|default:"—" }}</td>
-      <td>{{ event.object_id|default:"—" }}</td>
-      <td>{{ event.get_result_display }}</td>
+      <td data-label="{{ h_created }}">{{ event.created_at|date:"Y/m/d H:i" }}</td>
+      <td data-label="{{ h_event }}">{{ event.label }}</td>
+      <td data-label="{{ h_user }}">{{ event.username_snapshot }}</td>
+      <td data-label="IP">{{ event.ip_address|default:"—" }}</td>
+      <td data-label="{{ h_object }}">{{ event.object_type|default:"—" }}</td>
+      <td data-label="{% translate 'المعرّف' %}">{{ event.object_id|default:"—" }}</td>
+      <td data-label="{{ h_result }}">{{ event.get_result_display }}</td>
       <td><a class="btn" href="{% url 'auditlog:detail' event.pk %}">{% translate "عرض" %}</a></td>
     </tr>
     {% endfor %}

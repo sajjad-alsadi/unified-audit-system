@@ -567,6 +567,24 @@ class MobileCardsAndTreeTest(TestCase):
             self.assertIn('class="table uas-cards"', src, path)
             self.assertGreaterEqual(src.count("data-label="), min_labels, path)
 
+    def test_remaining_list_tables_use_cards(self):
+        for path, min_tables, min_labels in (
+            ("templates/accounts/admin_access_requests.html", 1, 8),
+            ("templates/accounts/admin_users.html", 1, 5),
+            ("templates/engagements/engagement_list.html", 1, 7),
+            ("templates/notifications/notification_list.html", 1, 4),
+            ("templates/periodic_review/review_list.html", 1, 7),
+            ("templates/planning/plan_list.html", 1, 5),
+            ("templates/reports/report_list.html", 2, 12),
+            ("templates/reports/text_list.html", 1, 4),
+            ("templates/responses/my_findings.html", 1, 6),
+            ("templates/auditlog/log_list.html", 1, 7),
+            ("templates/engagements/work_program.html", 1, 2),
+        ):
+            src = (ROOT / path).read_text(encoding="utf-8")
+            self.assertEqual(src.count('class="table uas-cards"'), min_tables, path)
+            self.assertGreaterEqual(src.count("data-label="), min_labels, path)
+
     def test_entity_tree_uses_data_depth_without_inline_style(self):
         src = (ROOT / "templates/universe/entity_list.html").read_text(encoding="utf-8")
         self.assertIn('class="table uas-tree"', src)

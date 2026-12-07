@@ -12,16 +12,16 @@
 {% endif %}
 {% if plans %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table">
+<table class="table uas-cards">
 <thead><tr><th scope="col">{% translate "السنة" %}</th><th scope="col">{% translate "العنوان" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "اعتماد داخلي" %}</th><th scope="col">{% translate "قرار الإدارة العليا" %}</th></tr></thead>
 <tbody>
 {% for plan in page_obj.object_list %}
 <tr>
-  <td><a href="{% url 'planning:plan_detail' plan.pk %}">{{ plan.year }}</a></td>
-  <td>{{ plan.title_ar }}</td>
-  <td>{% status_badge plan.status plan.get_status_display %}</td>
-  <td>{{ plan.internal_approved_at|date:"Y/m/d"|default:"—" }}</td>
-  <td>{{ plan.external_decision_date|date:"Y/m/d"|default:"—" }}</td>
+  <td data-label="{% translate 'السنة' %}"><a href="{% url 'planning:plan_detail' plan.pk %}">{{ plan.year }}</a></td>
+  <td data-label="{% translate 'العنوان' %}">{{ plan.title_ar }}</td>
+  <td data-label="{% translate 'الحالة' %}">{% status_badge plan.status plan.get_status_display %}</td>
+  <td data-label="{% translate 'اعتماد داخلي' %}">{{ plan.internal_approved_at|date:"Y/m/d"|default:"—" }}</td>
+  <td data-label="{% translate 'قرار الإدارة العليا' %}">{{ plan.external_decision_date|date:"Y/m/d"|default:"—" }}</td>
 </tr>
 {% endfor %}
 </tbody></table></section></div>

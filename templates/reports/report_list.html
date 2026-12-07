@@ -13,7 +13,7 @@
 <h2>{% translate "كتالوج التقارير (§4.5)" %}</h2>
 <div class="card">
 <section class="uas-tablewrap uas-tablewrap--sticky uas-tablewrap--pin">
-<table class="table">
+<table class="table uas-cards">
 <caption class="sr-only">{% translate "كتالوج التقارير" %}</caption>
   <thead>
     <tr>
@@ -27,11 +27,11 @@
   <tbody>
     {% for row in catalog_rows %}
     <tr>
-      <td>{{ row.label }}</td>
-      <td>{{ row.meta.periodicity_label }}</td>
-      <td>{{ row.meta.recipient }}</td>
-      <td>{{ row.meta.source }}</td>
-      <td>{{ row.meta.format_label }}</td>
+      <td data-label="{% translate 'التقرير' %}">{{ row.label }}</td>
+      <td data-label="{% translate 'الدورية' %}">{{ row.meta.periodicity_label }}</td>
+      <td data-label="{% translate 'الجهة المستلمة' %}">{{ row.meta.recipient }}</td>
+      <td data-label="{% translate 'المصدر' %}">{{ row.meta.source }}</td>
+      <td data-label="{% translate 'الصيغة' %}">{{ row.meta.format_label }}</td>
     </tr>
     {% endfor %}
   </tbody>
@@ -42,7 +42,7 @@
 {% if reports %}
 <div class="card">
 <section class="uas-tablewrap uas-tablewrap--sticky uas-tablewrap--pin">
-<table class="table">
+<table class="table uas-cards">
 <caption class="sr-only">{% translate "التقارير المُنشأة" %}</caption>
   <thead>
     <tr>
@@ -58,13 +58,13 @@
   <tbody>
     {% for report in page_obj.object_list %}
     <tr>
-      <td>{{ report.report_number }}</td>
-      <td>{{ report.get_report_type_display }}</td>
-      <td>{{ report.period_year }}</td>
-      <td>{{ report.get_period_quarter_display|default:"—" }}</td>
-      <td>{{ report.period_month|default:"—" }}</td>
-      <td>{{ report.engagement_ref }}</td>
-      <td>{% status_badge report.state report.get_state_display %}</td>
+      <td data-label="{% translate 'الرقم' %}">{{ report.report_number }}</td>
+      <td data-label="{% translate 'النوع' %}">{{ report.get_report_type_display }}</td>
+      <td data-label="{% translate 'السنة' %}">{{ report.period_year }}</td>
+      <td data-label="{% translate 'الفصل' %}">{{ report.get_period_quarter_display|default:"—" }}</td>
+      <td data-label="{% translate 'الشهر' %}">{{ report.period_month|default:"—" }}</td>
+      <td data-label="{% translate 'المهمة' %}">{{ report.engagement_ref }}</td>
+      <td data-label="{% translate 'الحالة' %}">{% status_badge report.state report.get_state_display %}</td>
     </tr>
     {% endfor %}
   </tbody>
