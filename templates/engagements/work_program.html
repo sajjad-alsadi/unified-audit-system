@@ -2,8 +2,8 @@
 {% load i18n ui %}
 {% block title %}{{ engagement.engagement_number }} — {% translate "برنامج العمل" %}{% endblock %}
 {% block content %}
-{{% translate "برنامج العمل" as wp_base %}
-{{% with page_title=wp_base|add:" — "|add:engagement.engagement_number %}
+{% translate "برنامج العمل" as wp_base %}
+{% with page_title=wp_base|add:" — "|add:engagement.engagement_number %}
 {% include "components/page_header.html" with title=page_title %}
 {% endwith %}
 
