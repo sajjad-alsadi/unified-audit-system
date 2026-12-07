@@ -4,7 +4,8 @@
 {% block content %}
 {% translate "طلبات الصلاحية" as page_title %}
 {% translate "سجّل الطلب، فيعتمده مستخدم آخر، ثم يُنفَّذ وفق فصل المهام." as page_subtitle %}
-{% include "components/page_header.html" with title=page_title subtitle=page_subtitle %}
+{% translate "النظام" as crumb %}
+{% include "components/page_header.html" with title=page_title subtitle=page_subtitle crumb=crumb %}
 
 <div class="card">
 <header><h2>{% translate "طلب صلاحية جديد" %}</h2></header>

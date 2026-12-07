@@ -1,16 +1,16 @@
 {% load i18n %}
 {% translate "تنفيذ الخطة السنوية" as l_plan %}
 {% translate "بند مغطى بمهام من إجمالي بنود الخطط الفعّالة" as h_plan %}
-{% include "components/kpi_card.html" with label=l_plan value=plan_value percent=plan_percent hint=h_plan %}
+{% include "components/kpi_card.html" with label=l_plan value=plan_value percent=plan_percent hint=h_plan icon="calendar-days" %}
 {% translate "مهام قيد التنفيذ" as l_ip %}
-{% include "components/kpi_card.html" with label=l_ip value=eng_in_progress %}
+{% include "components/kpi_card.html" with label=l_ip value=eng_in_progress icon="clipboard-check" %}
 {% translate "مهام قيد المراجعة" as l_ur %}
-{% include "components/kpi_card.html" with label=l_ur value=eng_under_review %}
+{% include "components/kpi_card.html" with label=l_ur value=eng_under_review icon="file-search" %}
 {% translate "مهام في مرحلة التقرير" as l_rp %}
-{% include "components/kpi_card.html" with label=l_rp value=eng_reporting %}
+{% include "components/kpi_card.html" with label=l_rp value=eng_reporting icon="list-checks" %}
 {% translate "ملاحظات حرجة" as l_crit %}
-{% include "components/kpi_card.html" with label=l_crit value=findings_critical tone=findings_critical_tone %}
+{% include "components/kpi_card.html" with label=l_crit value=findings_critical tone=findings_critical_tone icon="alert-triangle" %}
 {% translate "ملاحظات عالية" as l_high %}
-{% include "components/kpi_card.html" with label=l_high value=findings_high tone=findings_high_tone %}
+{% include "components/kpi_card.html" with label=l_high value=findings_high tone=findings_high_tone icon="alert-triangle" %}
 {% translate "ملاحظات متأخرة الإغلاق" as l_over %}
-{% include "components/kpi_card.html" with label=l_over value=findings_overdue tone=findings_overdue_tone %}
+{% include "components/kpi_card.html" with label=l_over value=findings_overdue tone=findings_overdue_tone icon="calendar-x" %}

@@ -2,7 +2,8 @@
 {% load i18n ui %}
 {% block title %}{% translate "تفاصيل التقرير" %}{% endblock %}
 {% block content %}
-{% include "components/page_header.html" with title=report %}
+{% translate "النظام" as crumb %}
+{% include "components/page_header.html" with title=report crumb=crumb %}
 <p>
   {% status_badge report.state report.get_state_display %}
 </p>

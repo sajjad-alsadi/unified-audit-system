@@ -3,7 +3,8 @@
 {% block title %}{% translate "تعديل التوصية" %}{% endblock %}
 {% block content %}
 {% translate "تعديل التوصية" as page_title %}
-{% include "components/page_header.html" with title=page_title %}
+{% translate "النظام" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
 <p>{{ finding.finding_number }} — {{ finding.title_ar }}</p>
 {% if form.errors %}
 <div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>

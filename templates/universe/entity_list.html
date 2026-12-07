@@ -5,7 +5,8 @@
 {% block content %}
 {% has_permission request.user 'universe.manage' as can_manage %}
 {% translate "عالم التدقيق" as page_title %}
-{% include "components/page_header.html" with title=page_title %}
+{% translate "التدقيق" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
 <p>
 {% if can_manage %}
 <a class="btn" href="{% url 'universe:entity_create' %}">{% translate "كيان جديد" %}</a>
@@ -26,9 +27,10 @@
   <a class="btn" href="{% url 'universe:entity_list' %}">{% translate "تصفير" %}</a>
 {% endfilters %}
 {% if rows %}
+<div class="card"><section class="uas-tablewrap">
 <table class="table uas-tree">
 <caption class="sr-only">{% translate "عالم التدقيق" %}</caption>
-<tr><th scope="col">{% translate "الرمز" %}</th><th scope="col">{% translate "الاسم" %}</th><th scope="col">{% translate "النوع" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "آخر تدقيق" %}</th><th scope="col">{% translate "التدقيق المستحق التالي" %}</th></tr>
+<thead><tr><th scope="col">{% translate "الرمز" %}</th><th scope="col">{% translate "الاسم" %}</th><th scope="col">{% translate "النوع" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "آخر تدقيق" %}</th><th scope="col">{% translate "التدقيق المستحق التالي" %}</th></tr></thead>
 {% for entity, depth in rows %}
 <tr>
   <td>{{ entity.code }}</td>
@@ -40,6 +42,7 @@
 </tr>
 {% endfor %}
 </table>
+</section></div>
 {% include "components/pager.html" with page_obj=page_obj qs=querystring %}
 {% else %}
 {% translate "لا توجد كيانات مطابقة." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}

@@ -3,15 +3,18 @@
 {% block title %}{% translate "تقديم رد الإدارة" %} — {{ finding.finding_number }}{% endblock %}
 {% block content %}
 {% translate "تقديم رد الإدارة" as page_title %}
-{% include "components/page_header.html" with title=page_title %}
+{% translate "النظام" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
 <p>{{ finding.finding_number }} — {{ finding.title_ar }}</p>
 <p>{{ engagement.engagement_number }} — {{ engagement.title_ar }}</p>
+<div class="card"><section class="uas-tablewrap">
 <table class="table">
   <tbody>
     <tr><th scope="col">{% translate "المهلة المحددة للرد" %}</th><td>{{ finding.response_deadline }}{% if finding.response_deadline_reason %} — {{ finding.response_deadline_reason }}{% endif %}</td></tr>
     <tr><th scope="col">{% translate "الموقف الحالي" %}</th><td>{{ finding.get_status_display }}</td></tr>
   </tbody>
 </table>
+</section></div>
 {% if form.errors %}
 <div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
 {% endif %}

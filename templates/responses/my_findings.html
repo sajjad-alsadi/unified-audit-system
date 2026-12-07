@@ -3,8 +3,10 @@
 {% block title %}{% translate "ملاحظات جهتي" %}{% endblock %}
 {% block content %}
 {% translate "ملاحظات جهتي" as page_title %}
-{% include "components/page_header.html" with title=page_title %}
+{% translate "النظام" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% if findings %}
+<div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards">
 <caption class="sr-only">{% translate "ملاحظات جهتي" %}</caption>
   <thead>
@@ -34,6 +36,7 @@
     {% endfor %}
   </tbody>
 </table>
+</section></div>
 {% else %}
 {% translate "لا توجد ملاحظات مُرسَلة إلى جهتك." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
 {% endif %}

@@ -3,7 +3,8 @@
 {% block title %}{% translate "التنبيهات" %}{% endblock %}
 {% block content %}
 {% translate "التنبيهات" as page_title %}
-{% include "components/page_header.html" with title=page_title %}
+{% translate "النظام" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% translate "وقت التوليد" as h_created %}{% translate "حالة القراءة" as h_read %}
 <p>
   <a class="btn" href="{% url 'notifications:list' %}?show=unread">{% translate "غير المقروءة" %}</a>
@@ -13,6 +14,7 @@
 <form method="post" action="{% url 'notifications:read_all' %}">{% csrf_token %}
 <button type="submit" class="btn">{% translate "تعليم الكل كمقروء" %}</button>
 </form>
+<div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards">
 <caption class="sr-only">{% translate "التنبيهات" %}</caption>
   <thead>
@@ -44,6 +46,7 @@
     {% endfor %}
   </tbody>
 </table>
+</section></div>
 {% include "components/pager.html" with page_obj=page_obj qs=querystring %}
 {% else %}
 {% translate "لا تنبيهات ضمن هذا التصنيف." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}

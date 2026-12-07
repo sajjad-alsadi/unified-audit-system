@@ -3,7 +3,8 @@
 {% block title %}{% translate "النصوص الثابتة للتقارير (D15)" %}{% endblock %}
 {% block content %}
 {% translate "النصوص الثابتة للتقارير" as page_title %}
-{% include "components/page_header.html" with title=page_title %}
+{% translate "النظام" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% translate "المفتاح" as h_key %}{% translate "تاريخ النفاذ" as h_effective %}
 <p>{% translate "المقدمة والإيضاحات تُحفظ بإصدارات وتاريخ نفاذ فلّا تتغير تقارير صدرت سابقاً." %}</p>
 <div class="card">

@@ -3,7 +3,8 @@
 {% block title %}{% translate "لوحة المؤشرات" %}{% endblock %}
 {% block content %}
 {% translate "لوحة المؤشرات" as page_title %}
-{% include "components/page_header.html" with title=page_title %}
+{% translate "الرئيسية" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% if policy_notice_pending %}
 <div class="alert alert-info">
   <p>{% translate "تنبيه سياسة الاستخدام الآمن: يُحظر مشاركة حسابك، ويجب الإبلاغ عن أي اشتباه باختراق، وتُطبَّق سياسات أمن المعلومات المعتمدة." %}</p>

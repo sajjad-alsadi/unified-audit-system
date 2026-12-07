@@ -3,7 +3,8 @@
 {% block title %}{% translate "دفعة ترحيل" %}{% endblock %}
 {% block content %}
 {% translate "دفعة ترحيل — معاينة الصفوف" as page_title %}
-{% include "components/page_header.html" with title=page_title %}
+{% translate "النظام" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
 <p>{% translate "الحالة" %}: {% status_badge batch.state batch.get_state_display %} — {% translate "إجمالي الصفوف" %}: {{ batch.rows_total }} — {% translate "ناجحة" %}: {{ batch.rows_ok }} — {% translate "فاشلة" %}: {{ batch.rows_failed }}</p>
 {% if batch.state == "previewed" %}
 <div class="card">

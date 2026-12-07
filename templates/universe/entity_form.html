@@ -4,11 +4,12 @@
 {% block content %}
 {% if entity %}
 {% translate "تعديل كيان" as ef_base %}{% with page_title=ef_base|add:": "|add:entity.code %}
-{% include "components/page_header.html" with title=page_title %}
+{% translate "التدقيق" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% endwith %}
 {% else %}
 {% translate "كيان جديد في عالم التدقيق" as page_title %}
-{% include "components/page_header.html" with title=page_title %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% endif %}
 {% if form.errors %}
 <div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>

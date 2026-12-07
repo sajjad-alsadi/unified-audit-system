@@ -1,5 +1,5 @@
-{# بطاقة مؤشر. المعاملات: label، value (اختياري)، hint، percent (0-100 لشريط التقدم)، tone="danger" #}
-<div class="card uas-kpi{% if tone == 'danger' %} uas-kpi--danger{% endif %}"><div class="uas-kpi__label">{{ label }}</div>
+{# بطاقة مؤشر. المعاملات: label، value (اختياري)، icon (اسم أيقونة من sprite)، hint، percent (0-100 لشريط التقدم)، tone="danger" #}
+<div class="card uas-kpi{% if tone == 'danger' %} uas-kpi--danger{% endif %}"><div class="uas-kpi__top"><div class="uas-kpi__label">{{ label }}</div>{% if icon %}<span class="uas-kpi__chip" aria-hidden="true">{% include "components/icon.html" with name=icon %}</span>{% endif %}</div>
 {% if value %}<div class="uas-kpi__value">{{ value }}</div>{% endif %}
-{% if percent %}<progress class="uas-kpi__bar" max="100" value="{{ percent }}">{{ percent }}%</progress>{% endif %}
-{% if hint %}<div class="uas-kpi__label">{{ hint }}</div>{% endif %}</div>
+{% if percent %}<progress class="uas-kpi__bar" max="100" value="{{ percent }}" aria-label="{{ label }}: {{ percent }}%">{{ percent }}%</progress>{% endif %}
+{% if hint %}<div class="uas-kpi__hint">{{ hint }}</div>{% endif %}</div>

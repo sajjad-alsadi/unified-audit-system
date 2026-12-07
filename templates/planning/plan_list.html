@@ -7,9 +7,10 @@
 {% translate "السنة" as h_year %}{% translate "العنوان" as h_title %}{% translate "الحالة" as h_status %}{% translate "اعتماد داخلي" as h_internal %}{% translate "قرار الإدارة العليا" as h_external %}
 {% if can_manage %}
 {% translate "خطة سنوية جديدة" as new_label %}{% url 'planning:plan_create' as new_url %}
-{% include "components/page_header.html" with title=page_title action_url=new_url action_label=new_label %}
+{% translate "التدقيق" as crumb %}
+{% include "components/page_header.html" with title=page_title action_url=new_url action_label=new_label crumb=crumb %}
 {% else %}
-{% include "components/page_header.html" with title=page_title %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% endif %}
 {% if plans %}
 <div class="card"><section class="uas-tablewrap">

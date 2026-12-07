@@ -438,6 +438,9 @@ msgstr "Item"
 msgid "التاريخ"
 msgstr "Date"
 
+msgid "التدقيق"
+msgstr "Audit"
+
 msgid "التدقيق المستحق التالي"
 msgstr "Next audit due"
 
@@ -553,6 +556,9 @@ msgstr "Number"
 
 msgid "الرمز"
 msgstr "Code"
+
+msgid "الرئيسية"
+msgstr "Home"
 
 msgid "الساعات"
 msgstr "Hours"
@@ -689,6 +695,9 @@ msgstr "Scope"
 
 msgid "النوع"
 msgstr "Type"
+
+msgid "النظام"
+msgstr "System"
 
 msgid "الهدف العام"
 msgstr "General objective"

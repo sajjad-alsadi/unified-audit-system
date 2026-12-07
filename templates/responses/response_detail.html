@@ -5,11 +5,13 @@
 {% block content %}
 {% translate "رد الإدارة" as rd_base %}
 {% with rd_version=response.version|stringformat:"s" %}{% with page_title=rd_base|add:" v"|add:rd_version|add:" — "|add:finding.finding_number %}
-{% include "components/page_header.html" with title=page_title %}
+{% translate "النظام" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% endwith %}{% endwith %}
 
 <p>{{ finding.title_ar }}</p>
 <p>{{ engagement.engagement_number }} — {{ engagement.title_ar }}</p>
+<div class="card"><section class="uas-tablewrap">
 <table class="table">
   <tbody>
     <tr><th scope="col">{% translate "الموقف" %}</th><td>{{ response.get_stance_display }}</td></tr>
@@ -27,6 +29,7 @@
     {% endif %}
   </tbody>
 </table>
+</section></div>
 
 <h2>{% translate "مرفقات أدلة المعالجة" %}</h2>
 {% if can_manage %}
@@ -37,6 +40,7 @@
 </form>
 {% endif %}
 {% if attachments %}
+<div class="card"><section class="uas-tablewrap">
 <table class="table">
   <thead>
     <tr><th scope="col">{% translate "الملف" %}</th><th scope="col">{% translate "الحجم" %}</th><th scope="col">{% translate "بصمة SHA-256" %}</th><th scope="col">{% translate "الرافع" %}</th><th scope="col"></th></tr>
@@ -57,6 +61,7 @@
     {% endfor %}
   </tbody>
 </table>
+</section></div>
 {% else %}
 <p>{% translate "لا توجد مرفقات بعد." %}</p>
 {% endif %}

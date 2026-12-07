@@ -4,7 +4,8 @@
 {% block content %}
 {{% translate "برنامج العمل" as wp_base %}
 {{% with page_title=wp_base|add:" — "|add:engagement.engagement_number %}
-{% include "components/page_header.html" with title=page_title %}
+{% translate "التدقيق" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% endwith %}
 
 <p><a href="{% url 'engagements:engagement_detail' engagement.pk %}">← {% translate "عودة إلى المهمة" %}</a></p>
@@ -28,8 +29,9 @@
 
 <h2>{% translate "الإجراءات" %}</h2>
 {% if procedures %}
+<div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards">
-<tr><th scope="col">#</th><th scope="col">{% translate "الوصف" %}</th><th scope="col"></th></tr>
+<thead><tr><th scope="col">#</th><th scope="col">{% translate "الوصف" %}</th><th scope="col"></th></tr></thead>
 {% for procedure in procedures %}
 <tr>
   <td data-label="#">{{ procedure.sequence }}</td>
@@ -62,6 +64,7 @@
 </tr>
 {% endfor %}
 </table>
+</section></div>
 {% else %}
 <p>{% if program %}{% translate "لا إجراءات بعد." %}{% else %}{% translate "أنشئ برنامج العمل أولاً." %}{% endif %}</p>
 {% endif %}
