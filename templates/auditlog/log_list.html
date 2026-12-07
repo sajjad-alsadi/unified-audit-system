@@ -61,7 +61,7 @@
   <tbody>
     {% for event in page_obj.object_list %}
     <tr>
-      <td data-label="{{ h_created }}">{{ event.created_at|date:"Y/m/d H:i" }}</td>
+      <td data-label="{{ h_created }}">{{ event.created_at|date:"Y/m/d H:i"|bdi }}</td>
       <td data-label="{{ h_event }}">{{ event.label }}</td>
       <td data-label="{{ h_user }}">{{ event.username_snapshot }}</td>
       <td data-label="IP">{{ event.ip_address|default:"—" }}</td>

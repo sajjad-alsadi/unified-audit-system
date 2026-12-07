@@ -34,11 +34,11 @@
   <tbody>
     {% for batch in batches %}
     <tr>
-      <td><a href="{% url 'reports:import_batch' batch.pk %}">{{ batch.created_at|date:"Y-m-d H:i" }}</a></td>
+      <td><a href="{% url 'reports:import_batch' batch.pk %}">{{ batch.created_at|date:"Y/m/d H:i"|bdi }}</a></td>
       <td>{% status_badge batch.state batch.get_state_display %}</td>
-      <td>{{ batch.rows_total }}</td>
-      <td>{{ batch.rows_ok }}</td>
-      <td>{{ batch.rows_failed }}</td>
+      <td class="uas-num">{{ batch.rows_total }}</td>
+      <td class="uas-num">{{ batch.rows_ok }}</td>
+      <td class="uas-num">{{ batch.rows_failed }}</td>
       <td>{{ batch.created_by }}</td>
     </tr>
     {% endfor %}

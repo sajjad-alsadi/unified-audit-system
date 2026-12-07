@@ -51,8 +51,8 @@
   {% if engagement.linked_entity %}<dt>{% translate "الجهة المرتبطة" %}</dt><dd>{{ engagement.linked_entity.name_ar }}</dd>{% endif %}
   <dt>{% translate "الهدف العام" %}</dt><dd>{{ engagement.objective|default:"—" }}</dd>
   <dt>{% translate "النطاق" %}</dt><dd>{{ engagement.scope|default:"—" }}</dd>
-  <dt>{% translate "بدأ في" %}</dt><dd>{{ engagement.started_at|date:"Y/m/d"|default:"—" }}</dd>
-  <dt>{% translate "اكتمل في" %}</dt><dd>{{ engagement.completed_at|date:"Y/m/d"|default:"—" }}</dd>
+  <dt>{% translate "بدأ في" %}</dt><dd>{{ engagement.started_at|date:"Y/m/d"|default:"—"|bdi }}</dd>
+  <dt>{% translate "اكتمل في" %}</dt><dd>{{ engagement.completed_at|date:"Y/m/d"|default:"—"|bdi }}</dd>
   {% if engagement.cancelled_reason %}<dt>{% translate "سبب الإلغاء" %}</dt><dd>{{ engagement.cancelled_reason }}</dd>{% endif %}
 </dl>
 
@@ -66,7 +66,7 @@
   <td>{{ member.user.full_name }}</td>
   <td>{{ member.user.role.name_ar }}</td>
   <td>{{ member.get_role_in_team_display }}</td>
-  <td>{{ member.assigned_at|date:"Y/m/d" }}</td>
+  <td>{{ member.assigned_at|date:"Y/m/d"|bdi }}</td>
   <td>
     {% if can_manage and engagement.status == 'planned' or can_manage and engagement.status == 'in_progress' %}
     <form method="post" action="{% url 'engagements:member_remove' engagement.pk member.pk %}" class="inline" data-confirm="{% translate 'هل تريد سحب هذا العضو من فريق المهمة؟' %}">{% csrf_token %}<button type="submit" class="btn" data-size="sm" data-variant="destructive">{% translate "سحب" %}</button></form>
@@ -96,7 +96,7 @@
 <table class="table">
 <thead><tr><th scope="col">{% translate "العضو" %}</th><th scope="col">{% translate "تاريخ الإقرار" %}</th></tr></thead>
 {% for declaration in declarations %}
-<tr><td>{{ declaration.member.user.full_name }}</td><td>{{ declaration.declared_at|date:"Y/m/d" }}</td></tr>
+<tr><td>{{ declaration.member.user.full_name }}</td><td>{{ declaration.declared_at|date:"Y/m/d"|bdi }}</td></tr>
 {% endfor %}
 </table>
 </section></div>
@@ -113,7 +113,7 @@
 <tr>
   <td>{{ task.title_ar }}{% if task.blocked_reason %}<br><small>{% translate "سبب الحجب" %}: {{ task.blocked_reason }}</small>{% endif %}{% if task.reopen_reason %}<br><small>{% translate "سبب إعادة الفتح" %}: {{ task.reopen_reason }}</small>{% endif %}</td>
   <td>{{ task.assignee.full_name }}</td>
-  <td>{{ task.due_date|date:"Y/m/d" }}</td>
+  <td>{{ task.due_date|date:"Y/m/d"|bdi }}</td>
   <td>{% status_badge task.status task.get_status_display %}{% if task.is_overdue %} <span class="badge">{% translate "متأخرة" %}</span>{% endif %}</td>
   <td>{{ task.planned_hours|default:"—" }} / {{ task.actual_hours|default:"—" }}</td>
   <td>
@@ -157,7 +157,7 @@
 
 <h2>{% translate "برنامج العمل" %} — <a href="{% url 'engagements:work_program' engagement.pk %}">{% translate "فتح برنامج العمل" %}</a></h2>
 {% if work_program %}
-<p>{% translate "الحالة" %}: {% status_badge work_program.status work_program.get_status_display %}{% if work_program.approved_by %} — {% translate "اعتمده" %}: {{ work_program.approved_by.full_name }} ({{ work_program.approved_at|date:"Y/m/d" }}){% endif %}</p>
+<p>{% translate "الحالة" %}: {% status_badge work_program.status work_program.get_status_display %}{% if work_program.approved_by %} — {% translate "اعتمده" %}: {{ work_program.approved_by.full_name }} ({{ work_program.approved_at|date:"Y/m/d"|bdi }}){% endif %}</p>
 {% else %}
 <p>{% translate "لم يُنشأ برنامج عمل بعد." %}</p>
 {% endif %}
@@ -179,7 +179,7 @@
   <td><a class="linklike" href="{% url 'workpapers:workpaper_detail' row.paper.pk %}">{{ row.paper.title_ar }}</a></td>
   <td>{% status_badge row.paper.status row.paper.get_status_display %}</td>
   <td>{{ row.paper.prepared_by.full_name }}</td>
-  <td>{{ row.paper.evidence_count }}</td>
+  <td class="uas-num">{{ row.paper.evidence_count }}</td>
   <td>
     {% if user.id == row.paper.prepared_by_id and row.paper.status == 'draft' %}
     <form method="post" action="{% url 'workpapers:workpaper_submit' row.paper.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "تقديم للمراجعة" %}</button></form>
@@ -235,7 +235,7 @@
   <td>{% if finding.is_material %}{% translate "نعم" %}{% else %}—{% endif %}</td>
   <td>{% if finding.regulatory_hold %}{% translate "محجوز رقابياً" %}{% else %}—{% endif %}</td>
   <td>{% status_badge finding.status finding.get_status_display %}</td>
-  <td>{{ finding.recommendation_count }}</td>
+  <td class="uas-num">{{ finding.recommendation_count }}</td>
   <td>{{ finding.prepared_by.full_name }}</td>
 </tr>
 {% endfor %}

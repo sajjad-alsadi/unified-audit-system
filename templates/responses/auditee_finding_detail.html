@@ -43,7 +43,7 @@
       <td>v{{ response.version }}</td>
       <td>{{ response.get_stance_display }}{% if response.objection_justification %} — {{ response.objection_justification }}{% endif %}</td>
       <td>{{ response.processing_plan }}</td>
-      <td>{{ response.target_date|date:"Y/m/d" }}</td>
+      <td>{{ response.target_date|date:"Y/m/d"|bdi }}</td>
       <td>{% if response.review_decision %}{{ response.get_review_decision_display }}{% else %}&mdash;{% endif %}</td>
       <td>{{ response.auditor_comment }}</td>
       <td>

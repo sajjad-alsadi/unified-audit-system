@@ -32,7 +32,7 @@
       <td data-label="{% translate 'الحدث' %}">
         {% if row.url %}<a href="{{ row.url }}">{{ row.notification.title }}</a>{% else %}{{ row.notification.title }}{% endif %}
       </td>
-      <td data-label="{% translate 'وقت التوليد' %}">{{ row.notification.created_at|date:"Y/m/d H:i" }}</td>
+      <td data-label="{% translate 'وقت التوليد' %}">{{ row.notification.created_at|date:"Y/m/d H:i"|bdi }}</td>
       <td data-label="{% translate 'حالة القراءة' %}">{% if row.notification.is_read %}{% translate "مقروء" %}{% else %}{% translate "غير مقروء" %}{% endif %}</td>
       <td data-label="{% translate 'البريد' %}">{% if row.notification.emailed_at %}{% translate "مُرسل" %}{% else %}—{% endif %}</td>
       <td>

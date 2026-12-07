@@ -4300,3 +4300,6 @@ msgstr "Unusual audit log activity"
 
 msgid "لا تنبيهات حالية."
 msgstr "No current alerts."
+
+msgid "،"
+msgstr ", "
