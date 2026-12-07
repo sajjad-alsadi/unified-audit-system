@@ -178,3 +178,13 @@ class UniverseListTests(BaseUserTestCase):
         entity.delete()
         response = self.client.get(reverse("universe:entity_list"))
         self.assertNotContains(response, "قسم محذوف")
+
+    def test_list_paginates_entities(self):
+        for index in range(26):
+            AuditableEntity.objects.create(name_ar=f"كيان ترقيم {index}", entity_type="department")
+        response = self.client.get(reverse("universe:entity_list"))
+        self.assertContains(response, 'class="uas-pager"')
+        self.assertContains(response, "1 / 2")
+        response = self.client.get(reverse("universe:entity_list"), {"page": "2"})
+        self.assertContains(response, "2 / 2")
+        self.assertNotContains(response, "كيان ترقيم 0")

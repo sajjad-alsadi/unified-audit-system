@@ -4,9 +4,7 @@
   "templates/universe/entity_detail.html": 1
  },
  "hex_color": {},
- "inline_style": {
-  "templates/universe/entity_list.html": 1
- },
+ "inline_style": {},
  "no_extends": {},
  "undefined_class": {}
 }
