@@ -9,7 +9,7 @@
 <a class="btn" href="{% url 'universe:entity_edit' entity.pk %}">{% translate "تعديل" %}</a>
 <a class="btn" href="{% url 'universe:assessment_create' entity.pk %}">{% translate "تقييم مخاطر جديد" %}</a>
 <form method="post" action="{% url 'universe:entity_toggle_active' entity.pk %}" class="inline">{% csrf_token %}<button class="btn">{% if entity.is_active %}{% translate "تعطيل" %}{% else %}{% translate "إعادة تفعيل" %}{% endif %}</button></form>
-<form method="post" action="{% url 'universe:entity_delete' entity.pk %}" class="inline">{% csrf_token %}<button class="btn btn-danger">{% translate "حذف" %}</button></form>
+<form method="post" action="{% url 'universe:entity_delete' entity.pk %}" class="inline" data-confirm="{% translate 'هل تريد حذف هذا الكيان؟' %}">{% csrf_token %}<button class="btn" data-variant="destructive">{% translate "حذف" %}</button></form>
 {% endif %}
 <a class="btn" href="{% url 'universe:entity_list' %}">{% translate "عودة إلى القائمة" %}</a>
 </p>

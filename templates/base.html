@@ -43,6 +43,7 @@
   <img class="uas-auth__logo" src="{% static 'img/logo-full.png' %}" decoding="async alt="{% translate 'شركة الساقي لخدمات الدفع الإلكتروني' %}">
 {% endif %}
 {% if messages %}{% for message in messages %}{% include "components/toast.html" with text=message variant=message.tags %}{% endfor %}{% endif %}
+{% include "components/confirm.html" %}
 {% block content %}{% endblock %}
 {% if request.user.is_authenticated %}</main></div>{% else %}</div></main>{% endif %}
 <footer class="uas-foot">{% translate "محدود التداول" %} · v{{ app_version }}</footer>

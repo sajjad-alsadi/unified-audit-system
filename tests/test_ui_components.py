@@ -324,3 +324,112 @@ class ListsAndSortingTest(TestCase):
         self.assertEqual(querystring, "tab=overdue&entity=3")
         self.assertEqual(page.number, 3)
         self.assertEqual(page.paginator.num_pages, 3)
+
+
+class ConfirmAndFieldsTest(TestCase):
+    FIELD_TEMPLATES = [
+        "templates/periodic_review/review_form.html",
+        "templates/responses/response_form.html",
+        "templates/engagements/engagement_form.html",
+        "templates/workpapers/workpaper_form.html",
+        "templates/findings/finding_form.html",
+        "templates/findings/recommendation_form.html",
+        "templates/universe/assessment_form.html",
+        "templates/universe/entity_form.html",
+        "templates/tasks/task_form.html",
+        "templates/planning/item_form.html",
+        "templates/planning/plan_form.html",
+    ]
+
+    def test_confirm_component_included_once_in_base(self):
+        base = BASE.read_text(encoding="utf-8")
+        self.assertEqual(base.count('{% include "components/confirm.html" %}'), 1)
+        src = render_component("confirm")
+        self.assertIn("<dialog", src)
+        self.assertIn('class="uas-confirm"', src)
+        self.assertIn("data-confirm-ok", src)
+        self.assertIn("data-confirm-cancel", src)
+        self.assertIn('data-variant="destructive"', src)
+
+    def test_confirm_css_and_js_wiring(self):
+        css = APP_CSS.read_text(encoding="utf-8")
+        self.assertIn(".uas-confirm{", css)
+        self.assertIn(".uas-confirm::backdrop{", css)
+        self.assertIn(".uas-confirm__actions{", css)
+        js = APP_JS.read_text(encoding="utf-8")
+        self.assertIn('hasAttribute("data-confirm")', js)
+        self.assertIn("requestSubmit", js)
+        self.assertIn('getElementById("uas-confirm")', js)
+
+    def test_destructive_post_forms_have_confirm(self):
+        count = 0
+        for f in sorted(ROOT.glob("templates/**/*.html")):
+            src = f.read_text(encoding="utf-8")
+            if "design_gallery" in str(f):
+                continue
+            for m in re.finditer(r'<form[^>]*method="post"[^>]*>', src):
+                tag = m.group(0)
+                if "data-confirm" in tag:
+                    count += 1
+                    end = src.find("</form>", m.end())
+                    body = src[m.end():end]
+                    if "cancel_form.as_p" not in body:
+                        self.assertIn('data-variant="destructive"', body, f)
+        self.assertGreaterEqual(count, 17)
+
+    def test_field_tag_renders_label_input_and_errors(self):
+        from django import forms
+
+        class Demo(forms.Form):
+            name = forms.CharField(label="الاسم")
+            hidden = forms.CharField(widget=forms.HiddenInput)
+
+        t = render_to_string(
+            "components/field.html",
+            {"field": Demo(data={})["name"], "hint": "تلميح"},
+        )
+        self.assertIn('<div class="field">', t)
+        self.assertIn('<label class="label" for="id_name">', t)
+        self.assertIn('name="name"', t)
+        self.assertIn('class="uas-hint"', t)
+        self.assertIn('<ul class="errorlist">', t)
+        self.assertIn("aria-invalid=\"true\"", t)
+        th = render_to_string("components/field.html", {"field": Demo()["hidden"]})
+        self.assertNotIn('class="field"', th)
+        self.assertIn('type="hidden"', th)
+
+    def test_form_templates_use_field_layer(self):
+        for path in self.FIELD_TEMPLATES:
+            src = (ROOT / path).read_text(encoding="utf-8")
+            self.assertIn("{% field f %}", src, path)
+            self.assertIn("{{ form.non_field_errors }}", src, path)
+            self.assertNotIn("form.as_p", src, path)
+        item = (ROOT / "templates/planning/item_form.html").read_text(encoding="utf-8")
+        self.assertIn("{% for f in change_form %}{% field f %}{% endfor %}", item)
+
+    def test_legacy_css_layer_removed(self):
+        css = APP_CSS.read_text(encoding="utf-8")
+        self.assertNotIn(".auth-card", css)
+        self.assertNotIn(".btn-danger", css)
+        self.assertNotIn(".cards{", css)
+        self.assertIsNone(re.search(r"(?<![\w.-])dl\{", css))
+        for f in ROOT.glob("templates/**/*.html"):
+            src = f.read_text(encoding="utf-8")
+            if "design_gallery" in str(f):
+                continue
+            self.assertNotIn("auth-card", src, f)
+            self.assertNotIn("btn-danger", src, f)
+
+    def test_new_identity_classes_used(self):
+        css = APP_CSS.read_text(encoding="utf-8")
+        self.assertIn(".uas-narrow{", css)
+        self.assertIn(".uas-dl{", css)
+        self.assertIn(".uas-hint{", css)
+        accounts = list((ROOT / "templates/accounts").glob("*.html"))
+        self.assertGreater(len(accounts), 5)
+        for f in accounts:
+            src = f.read_text(encoding="utf-8")
+            if "auth-card" in src:
+                self.assertIn("uas-narrow", src, f)
+        for path in ("templates/engagements/engagement_detail.html", "templates/planning/plan_detail.html"):
+            self.assertIn('<dl class="uas-dl">', (ROOT / path).read_text(encoding="utf-8"), path)

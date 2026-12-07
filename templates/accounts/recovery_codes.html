@@ -2,10 +2,11 @@
 {% load i18n %}
 {% block title %}{% translate "رموز الاسترداد" %}{% endblock %}
 {% block content %}
-<div class="auth-card">
+<div class="card uas-narrow">
   <h1>{% translate "رموز الاسترداد" %}</h1>
   {% if codes %}
-  <p class="warning">{% translate "تُعرض هذه الرموز مرة واحدة فقط. احفظها في مكان آمن؛ كل رمز يعمل مرة واحدة." %}</p>
+  {% translate "تُعرض هذه الرموز مرة واحدة فقط. احفظها في مكان آمن؛ كل رمز يعمل مرة واحدة." as warning_text %}
+  {% include "components/alert.html" with tone="warning" text=warning_text %}
   <ul class="codes">{% for code in codes %}<li><code>{{ code }}</code></li>{% endfor %}</ul>
   {% else %}
   <p>{% translate "لتوليد رموز استرداد جديدة أدخل كلمة المرور الحالية؛ تُبطل الرموز السابقة." %}</p>

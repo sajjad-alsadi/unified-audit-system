@@ -9,8 +9,8 @@
   <form method="post" action="{% url 'reports:import_commit' batch.pk %}">{% csrf_token %}
     <button type="submit" class="btn" data-variant="primary">{% translate "التزام صريح بالدفعة" %}</button>
   </form>
-  <form method="post" action="{% url 'reports:import_reject' batch.pk %}">{% csrf_token %}
-    <button type="submit" class="btn">{% translate "رفض الدفعة" %}</button>
+  <form method="post" action="{% url 'reports:import_reject' batch.pk %}" data-confirm="{% translate 'هل تريد رفض دفعة الترحيل؟' %}">{% csrf_token %}
+    <button type="submit" class="btn" data-variant="destructive">{% translate "رفض الدفعة" %}</button>
   </form>
 </div>
 {% else %}

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block title %}{% if review %}{% translate "تعديل قيد العمل الرقابي الدوري" %}{% else %}{% translate "قيد عمل رقابي دوري جديد" %}{% endif %}{% endblock %}
 {% block content %}
 <h1>{% if review %}{% translate "تعديل قيد العمل الرقابي الدوري" %}{% else %}{% translate "قيد عمل رقابي دوري جديد" %}{% endif %}</h1>
@@ -8,7 +8,8 @@
 {% endif %}
 <form method="post">
   {% csrf_token %}
-  {{ form.as_p }}
+  {{ form.non_field_errors }}
+{% for f in form %}{% field f %}{% endfor %}
   <button type="submit" class="btn">{% if review %}{% translate "حفظ التعديلات" %}{% else %}{% translate "إنشاء القيد" %}{% endif %}</button>
 </form>
 {% endblock %}

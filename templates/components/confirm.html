@@ -1,0 +1,8 @@
+{% load i18n %}{# نافذة تأكيد الإجراءات الحسّاسة. تُضمَّن مرة في base.html؛ تُفتح عبر app.js لنماذج data-confirm. #}
+<dialog id="uas-confirm" class="uas-confirm" aria-labelledby="uas-confirm-text">
+  <p id="uas-confirm-text"></p>
+  <div class="uas-confirm__actions">
+    <button type="button" class="btn" data-size="sm" data-confirm-cancel>{% translate "إلغاء" %}</button>
+    <button type="button" class="btn" data-size="sm" data-variant="destructive" data-confirm-ok>{% translate "تأكيد" %}</button>
+  </div>
+</dialog>

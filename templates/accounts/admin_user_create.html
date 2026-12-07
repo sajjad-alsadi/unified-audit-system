@@ -2,12 +2,13 @@
 {% load i18n %}
 {% block title %}{% translate "إنشاء مستخدم" %}{% endblock %}
 {% block content %}
-<div class="auth-card">
+<div class="card uas-narrow">
 <h1>{% translate "إنشاء مستخدم" %}</h1>
 {% if available_requests %}
 <p>{% translate "الطلبات المنفَّذة المتاحة:" %} {{ available_requests|join:", " }}</p>
 {% else %}
-<p class="warning">{% translate "لا يوجد طلب إنشاء حساب معتمد ومنفَّذ بعد. سجّل الطلب من صفحة طلبات الصلاحية، فليعتمده مستخدم آخر، ثم نفّذه، ثم أنشئ الحساب هنا." %}</p>
+{% translate "لا يوجد طلب إنشاء حساب معتمد ومنفَّذ بعد. سجّل الطلب من صفحة طلبات الصلاحية، فليعتمده مستخدم آخر، ثم نفّذه، ثم أنشئ الحساب هنا." as warning_text %}
+{% include "components/alert.html" with tone="warning" text=warning_text %}
 {% endif %}
 <form method="post">
   {% csrf_token %}

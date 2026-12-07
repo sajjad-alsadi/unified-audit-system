@@ -23,7 +23,7 @@
   {% if workpaper.status == "draft" %}
   <form method="post" action="{% url 'workpapers:workpaper_submit' workpaper.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "تقديم للمراجعة" %}</button></form>
   <a class="btn" href="{% url 'workpapers:workpaper_edit' workpaper.pk %}">{% translate "تعديل" %}</a>
-  <form method="post" action="{% url 'workpapers:workpaper_archive' workpaper.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "إلغاء الورقة" %}</button></form>
+  <form method="post" action="{% url 'workpapers:workpaper_archive' workpaper.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذه الورقة؟' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "إلغاء الورقة" %}</button></form>
   {% endif %}
   {% if workpaper.status == "returned_for_revision" %}
   <form method="post" action="{% url 'workpapers:workpaper_resume' workpaper.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "استئناف التعديل" %}</button></form>
@@ -73,7 +73,7 @@
       <td>
         <a class="btn" href="{% url 'workpapers:evidence_download' workpaper.pk evidence.pk %}">{% translate "تنزيل" %}</a>
         {% if user.id == evidence.uploaded_by_id and workpaper.status != "reviewed" %}
-        <form method="post" action="{% url 'workpapers:evidence_withdraw' workpaper.pk evidence.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "سحب" %}</button></form>
+        <form method="post" action="{% url 'workpapers:evidence_withdraw' workpaper.pk evidence.pk %}" data-confirm="{% translate 'هل تريد سحب هذا الدليل؟' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "سحب" %}</button></form>
         {% endif %}
       </td>
     </tr>

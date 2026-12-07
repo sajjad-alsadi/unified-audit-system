@@ -45,7 +45,7 @@
       <td>{{ attachment.uploaded_by.full_name }}</td>
       <td>
         {% if can_manage %}
-        <form method="post" action="{% url 'responses:attachment_delete' attachment.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "إلغاء" %}</button></form>
+        <form method="post" action="{% url 'responses:attachment_delete' attachment.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذا المرفق؟' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "إلغاء" %}</button></form>
         {% endif %}
       </td>
     </tr>

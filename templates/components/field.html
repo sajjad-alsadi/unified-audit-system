@@ -1,0 +1,2 @@
+{# حقل نموذج موحّد بدل as_p. المعاملات: field (حقل مرتبط)، hint (اختياري). #}
+{% if field.is_hidden %}{{ field }}{% else %}<div class="field"><label class="label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if hint %}<p class="uas-hint">{{ hint }}</p>{% endif %}{% if field.errors %}<ul class="errorlist">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}</div>{% endif %}

@@ -40,12 +40,13 @@
 | فلاتر | `{% load ui %}{% filters action_url=... %}…{% endfilters %}` — واختياريًا `hx_get=` + `hx_target=` لتحديث جزئي HTMX |
 | حالة فارغة | `components/empty_state.html` — إلزامية في كل قوائم القوائم (لا `<p>` نصية) |
 | أخطاء النماذج | تلقائية: `ul.errorlist` يُنسَّق بلون الخطر والحقل بإطاره عبر `:has()` — لا كودًا في القوالب، مع تنبيه `alert-error` أعلى النموذج |
+| تأكيد الإجراءات | `data-confirm="رسالة"` على `<form method="post">` هدمي — يفتح نافذة `components/confirm.html` (dialog أصلي) قبل الإرسال، وزر الإجراء الهدمي بـ`data-variant="destructive"` |
 | وصولية الجداول | `<th scope="col">` + `<caption class="sr-only">` لكل جدول قائمة |
 | فرز الأعمدة | `{% sort_header "field" _("العنوان") %}` — قائمة بيضاء في الـ view، مع `aria-sort` وحفظ الفلاتر في الرابط |
 | ترقيم القوائم | إلزامي عبر `apps/core.pagination.paginate` (25 صفًا) + `components/pager.html` — استثناء: القوائم الشجرية (`entity_list`) |
 | بطاقة | `<div class="card"><header><h2>…</h2></header><section>…</section></div>` |
-| أزرار | `class="btn"` مع `data-variant="primary|secondary|outline|destructive|ghost"` و`data-size="sm"` |
-| حقول | `class="field"` + `label.label` + `input.input` / `select.select` |
+| أزرار | `class="btn"` مع `data-variant="primary|secondary|outline|destructive|ghost"` و`data-size="sm"` — أزرار الإجراءات الهدمية إلزاميًا `destructive` |
+| حقول | نموذج إنشاء/تحرير: `{% load ui %}{{ form.non_field_errors }}{% for f in form %}{% field f %}{% endfor %}` بدل `{{ form.as_p }}` (`hint="..."` اختياري). عناصر مفردة: `class="field"` + `label.label` + `input.input` / `select.select` |
 | مؤشر تحميل | `components/spinner.html` (`text`، `htmx=1` ليُخفى تلقائيًا كـ `htmx-indicator`) |
 | تنبيه لحظي | `components/toast.html` (`text`، `variant`: info/success/warning/error) — يختفي بعد 5 ثوانٍ |
 | ترقيم الصفحات | `components/pager.html` (`page_obj`، `qs` اختياري لسلسلة الاستعلام) — بدل الترقيم اليدوي |
@@ -65,7 +66,7 @@
 
 ## 5. القوالب القديمة
 
-القوالب غير المُرحَّلة تعمل عبر طبقة توافق في آخر `app.css` ("توافق الصفحات القديمة"). مخالفاتها مسجّلة في `tests/design_baseline.json` كحد أقصى لا يجوز أن يزيد. عند ترحيل قالب أو تنظيفه: شغّل `UPDATE_DESIGN_BASELINE=1 python manage.py test tests.test_design_system` وأرفق الملف المحدّث في الـPR. ترحيل أي صفحة = استبدال أصنافها القديمة بالمكونات أعلاه.
+طبقة التوافق القديمة صُفّرت تقريبًا (حُذفت قواعد `.auth-card` و`.cards` و`.btn-danger` و`dl` العامة بعد ترحيل قوالب الحسابات وصفحتَي التفاصيل إلى `uas-narrow`/`uas-dl`). ما تبقّى يعمل عبر طبقة توافق في آخر `app.css` ("توافق الصفحات القديمة"). مخالفاتها مسجّلة في `tests/design_baseline.json` كحد أقصى لا يجوز أن يزيد. عند ترحيل قالب أو تنظيفه: شغّل `UPDATE_DESIGN_BASELINE=1 python manage.py test tests.test_design_system` وأرفق الملف المحدّث في الـPR. ترحيل أي صفحة = استبدال أصنافها القديمة بالمكونات أعلاه.
 
 ## 6. التفاعل (HTMX)
 
