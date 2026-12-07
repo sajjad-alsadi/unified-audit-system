@@ -1,0 +1,17 @@
+{% load i18n static %}<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% translate "خطأ في الخادم" %}</title>
+{% include "components/_assets.html" %}
+</head>
+<body>
+<div class="uas-error">
+  <p class="uas-error__code">500</p>
+  <h1>{% translate "خطأ في الخادم" %}</h1>
+  <p>{% translate "حدث خطأ غير متوقع. حاول مجددًا، وإن تكرر الخطأ أبلغ مدير التطبيق." %}</p>
+  <a class="btn" data-variant="primary" href="/">{% translate "العودة إلى لوحة المؤشرات" %}</a>
+</div>
+</body>
+</html>

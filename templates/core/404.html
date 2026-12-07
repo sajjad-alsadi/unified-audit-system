@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "الصفحة غير موجودة" %}{% endblock %}
+{% block content %}
+<div class="uas-error">
+  <p class="uas-error__code">404</p>
+  <h1>{% translate "الصفحة غير موجودة" %}</h1>
+  <p>{% translate "الصفحة المطلوبة غير موجودة أو نُقلت أو حُذفت. تحقق من الرابط أو عد من القائمة الرئيسية." %}</p>
+  <a class="btn" data-variant="primary" href="{% url 'core:dashboard' %}">{% translate "العودة إلى لوحة المؤشرات" %}</a>
+</div>
+{% endblock %}

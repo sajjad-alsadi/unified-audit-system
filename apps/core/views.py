@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.http import Http404
+from django.http import HttpResponse
 from django.shortcuts import render
+from django.template.loader import render_to_string
 
 
 def dashboard(request):
@@ -16,6 +18,19 @@ def dashboard(request):
             "policy_notice_pending": request.user.policy_notice_version != settings.POLICY_NOTICE_VERSION,
         },
     )
+
+
+def permission_denied(request, exception=None):
+    return render(request, "core/403.html", status=403)
+
+
+def page_not_found(request, exception=None):
+    return render(request, "core/404.html", status=404)
+
+
+def server_error(request):
+    """صفحة 500 مستقلة عن قاعدة البيانات وسياق المستخدم لضمان ظهورها دائمًا."""
+    return HttpResponse(render_to_string("core/_500.html"), status=500)
 
 
 def design_gallery(request):

@@ -4114,3 +4114,24 @@ msgstr "Reviewer"
 
 msgid "SHA-256"
 msgstr "SHA-256"
+
+msgid "غير مصرَّح بالوصول"
+msgstr "Access denied"
+
+msgid "ليست لديك صلاحية لعرض هذه الصفحة. راجع مدير القسم إن كان الوصول مطلوبًا."
+msgstr "You do not have permission to view this page. Contact the head of department if access is needed."
+
+msgid "العودة إلى لوحة المؤشرات"
+msgstr "Back to the dashboard"
+
+msgid "الصفحة غير موجودة"
+msgstr "Page not found"
+
+msgid "الصفحة المطلوبة غير موجودة أو نُقلت أو حُذفت. تحقق من الرابط أو عد من القائمة الرئيسية."
+msgstr "The requested page does not exist, was moved, or was deleted. Check the link or return from the main menu."
+
+msgid "خطأ في الخادم"
+msgstr "Server error"
+
+msgid "حدث خطأ غير متوقع. حاول مجددًا، وإن تكرر الخطأ أبلغ مدير التطبيق."
+msgstr "An unexpected error occurred. Try again, and report it to the application administrator if it persists."
