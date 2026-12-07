@@ -11,6 +11,7 @@ from django.views.decorators.http import require_POST
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
+from apps.core.pagination import paginate
 from apps.engagements.models import Engagement
 from apps.engagements.models import EngagementStatus
 from apps.tasks.forms import TaskBlockedForm
@@ -306,6 +307,12 @@ def my_tasks(request):
             tasks = Task.objects.none()
     params = request.GET.copy()
     params.pop("view", None)
+    if view == "board":
+        page_obj = None
+        qs = params.urlencode()
+    else:
+        page_obj, qs = paginate(request, tasks)
+        tasks = page_obj.object_list
     context = {
         "tasks": tasks,
         "statuses": Status,
@@ -315,6 +322,8 @@ def my_tasks(request):
         "overdue_filter": overdue_filter,
         "view": view if view in {"list", "board"} else "list",
         "base_qs": params.urlencode(),
+        "page_obj": page_obj,
+        "qs": qs,
         "task_done_form": TaskDoneForm(),
         "task_block_form": TaskBlockedForm(),
     }

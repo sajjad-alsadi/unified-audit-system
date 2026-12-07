@@ -41,6 +41,15 @@
     form.querySelectorAll("button[type=submit],input[type=submit]").forEach(function (b) {
       if (!b.name) b.disabled = true;
     });
+    if (form.hasAttribute("data-loading") || (form.enctype || "").toLowerCase() === "multipart/form-data") {
+      form.querySelectorAll("button[type=submit]").forEach(function (b) {
+        if (b.name || b.querySelector(".uas-btn-spinner")) return;
+        var ring = document.createElement("span");
+        ring.className = "uas-btn-spinner";
+        ring.setAttribute("aria-hidden", "true");
+        b.insertBefore(ring, b.firstChild);
+      });
+    }
   });
 
   var confirmDlg = document.getElementById("uas-confirm"), pendingConfirm = null;

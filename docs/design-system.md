@@ -43,11 +43,12 @@
 | تأكيد الإجراءات | `data-confirm="رسالة"` على `<form method="post">` هدمي — يفتح نافذة `components/confirm.html` (dialog أصلي) قبل الإرسال، وزر الإجراء الهدمي بـ`data-variant="destructive"` |
 | وصولية الجداول | `<th scope="col">` + `<caption class="sr-only">` لكل جدول قائمة |
 | فرز الأعمدة | `{% sort_header "field" _("العنوان") %}` — قائمة بيضاء في الـ view، مع `aria-sort` وحفظ الفلاتر في الرابط |
-| ترقيم القوائم | إلزامي عبر `apps/core.pagination.paginate` (25 صفًا) + `components/pager.html` — استثناء: القوائم الشجرية (`entity_list`) |
+| ترقيم القوائم | إلزامي عبر `apps.core.pagination.paginate` (25 صفًا) + `components/pager.html` — استثناء: القوائم الشجرية (`entity_list`) وKanban `مهامي`. المعامل `hx_target` (اختياري) يجعل روابط الصفحات تحديثًا جزئيًا HTMX بدل إعادة تحميل كاملة (نموذج: مهامي) |
 | بطاقة | `<div class="card"><header><h2>…</h2></header><section>…</section></div>` |
 | أزرار | `class="btn"` مع `data-variant="primary|secondary|outline|destructive|ghost"` و`data-size="sm"` — أزرار الإجراءات الهدمية إلزاميًا `destructive` |
 | حقول | نموذج إنشاء/تحرير: `{% load ui %}{{ form.non_field_errors }}{% for f in form %}{% field f %}{% endfor %}` بدل `{{ form.as_p }}` (`hint="..."` اختياري). عناصر مفردة: `class="field"` + `label.label` + `input.input` / `select.select` |
 | مؤشر تحميل | `components/spinner.html` (`text`، `htmx=1` ليُخفى تلقائيًا كـ `htmx-indicator`) |
+| حالة الانتظار | تلقائية في `app.js`: أي نموذج `enctype="multipart/form-data"` أو يحمل `data-loading` — عند الإرسال يُعطَّل زر الإرسال ويُضاف `.uas-btn-spinner` داخله (حلقة دوّارة بلون الزر، تحترم reduced-motion). لا تُفعَّل قبل تأكيد `data-confirm` |
 | تنبيه لحظي | `components/toast.html` (`text`، `variant`: info/success/warning/error) — يختفي بعد 5 ثوانٍ |
 | ترقيم الصفحات | `components/pager.html` (`page_obj`، `qs` اختياري لسلسلة الاستعلام) — بدل الترقيم اليدوي |
 | تبديل المظهر | زر `#theme-toggle` في `base.html` مع `static/js/app.js` (يضبط `data-theme` والكلاس `dark` ويحفظ الاختيار) |

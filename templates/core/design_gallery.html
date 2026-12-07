@@ -29,6 +29,9 @@
 <div class="card"><header><h2>تنبيه لحظي (Toast)</h2></header><section>
 {% include "components/toast.html" with variant="success" text="تم تنفيذ الإجراء بنجاح." %}
 <p class="hint">يُستخدم عبر hx-swap-oob بعد العمليات الجزئية، ويختفي تلقائياً بعد 5 ثوانٍ.</p></section></div>
+<div class="card"><header><h2>حالة الانتظار (النماذج الطويلة)</h2></header><section>
+<button type="button" class="btn" data-variant="primary"><span class="uas-btn-spinner" aria-hidden="true"></span>جارٍ الرفع…</button>
+<p class="hint">أي نموذج enctype="multipart/form-data" أو يحمل data-loading يعطّل زر الإرسال تلقائيًا ويُظهر هذا المؤشر داخله عند الإرسال (app.js)، دون نماذج data-confirm قبل التأكيد.</p></section></div>
 <div class="card"><header><h2>تأكيد الإجراءات الحسّاسة</h2></header><section>
 <form method="post" data-confirm="هل أنت متأكد من تنفيذ هذا الإجراء؟ لا يمكن التراجع عنه."><button type="submit" class="btn" data-variant="destructive">إجراء هدمي</button></form>
 <p class="hint">أي نموذج POST هدمي يحمل data-confirm="رسالة" يفتح نافذة تأكيد موحّدة (dialog أصلي) قبل الإرسال، والأزرار المدمّرة تستخدم data-variant="destructive".</p></section></div>

@@ -433,3 +433,54 @@ class ConfirmAndFieldsTest(TestCase):
                 self.assertIn("uas-narrow", src, f)
         for path in ("templates/engagements/engagement_detail.html", "templates/planning/plan_detail.html"):
             self.assertIn('<dl class="uas-dl">', (ROOT / path).read_text(encoding="utf-8"), path)
+
+
+class FeedbackAndPartialUpdatesTest(TestCase):
+    def test_pager_with_hx_target_emits_htmx_attributes(self):
+        page = Paginator(list(range(30)), 25).get_page(1)
+        html = render_component("pager", page_obj=page, qs="status=assigned", hx_target="#tasks-results")
+        self.assertIn('href="?status=assigned&amp;page=2"', html)
+        self.assertIn('hx-get="?status=assigned&amp;page=2"', html)
+        self.assertIn('hx-target="#tasks-results"', html)
+        self.assertIn('hx-swap="innerHTML"', html)
+        self.assertIn('hx-push-url="true"', html)
+        self.assertIn('hx-indicator="#tasks-results"', html)
+
+    def test_pager_without_hx_target_keeps_plain_links(self):
+        page = Paginator(list(range(30)), 25).get_page(1)
+        html = render_component("pager", page_obj=page, qs="status=assigned")
+        self.assertIn('href="?status=assigned&amp;page=2"', html)
+        self.assertNotIn("hx-get", html)
+        self.assertNotIn("hx-target", html)
+
+    def test_my_results_includes_pager_for_htmx_target(self):
+        src = (ROOT / "templates/tasks/_my_results.html").read_text(encoding="utf-8")
+        self.assertIn(
+            '{% include "components/pager.html" with page_obj=page_obj qs=qs hx_target="#tasks-results" %}',
+            src,
+        )
+
+    def test_button_spinner_wiring_in_js_and_css(self):
+        js = APP_JS.read_text(encoding="utf-8")
+        self.assertIn("data-loading", js)
+        self.assertIn("multipart/form-data", js)
+        self.assertIn("uas-btn-spinner", js)
+        css = APP_CSS.read_text(encoding="utf-8")
+        self.assertIn(".uas-btn-spinner{", css)
+        self.assertIn(".btn:disabled{", css)
+
+    def test_long_running_forms_use_field_layer(self):
+        converted = {
+            "templates/responses/response_detail.html": ("attachment_form",),
+            "templates/workpapers/workpaper_detail.html": ("evidence_form",),
+            "templates/settings_i18n/settings_page.html": ("form", "holiday_form"),
+        }
+        for path, forms in converted.items():
+            src = (ROOT / path).read_text(encoding="utf-8")
+            self.assertIn("{% field f %}", src, path)
+            for form in forms:
+                self.assertNotIn("{{ %s.as_p }}" % form, src, path)
+
+    def test_gallery_shows_button_spinner_card(self):
+        src = (ROOT / "templates/core/design_gallery.html").read_text(encoding="utf-8")
+        self.assertIn("uas-btn-spinner", src)

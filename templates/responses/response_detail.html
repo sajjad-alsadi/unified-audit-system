@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load ui %}
 {% block title %}{% translate "رد الإدارة" %} v{{ response.version }} — {{ finding.finding_number }}{% endblock %}
 {% block content %}
 <h1>{% translate "رد الإدارة" %} v{{ response.version }} — {{ finding.finding_number }}</h1>
@@ -27,7 +28,7 @@
 {% if can_manage %}
 <form method="post" enctype="multipart/form-data" action="{% url 'responses:attachment_upload' response.pk %}">
   {% csrf_token %}
-  {{ attachment_form.as_p }}
+  {{ attachment_form.non_field_errors }}{% for f in attachment_form %}{% field f %}{% endfor %}
   <button type="submit" class="btn">{% translate "رفع دليل" %}</button>
 </form>
 {% endif %}

@@ -11,7 +11,7 @@
   <h2>{% translate "بيانات المؤسسة" %}</h2>
   <form method="post">
     {% csrf_token %}
-    {{ form.as_p }}
+    {{ form.non_field_errors }}{% for f in form %}{% field f %}{% endfor %}
     <button type="submit" class="btn">{% translate "حفظ الإعدادات" %}</button>
   </form>
 </div>
@@ -58,7 +58,7 @@
   <form method="post" action="{% url 'app_settings:holiday_create' %}">
     {% csrf_token %}
     <input type="hidden" name="year" value="{{ year }}">
-    {{ holiday_form.as_p }}
+    {{ holiday_form.non_field_errors }}{% for f in holiday_form %}{% field f %}{% endfor %}
     <button type="submit" class="btn">{% translate "إضافة" %}</button>
   </form>
 </div>
