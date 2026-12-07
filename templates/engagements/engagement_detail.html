@@ -55,7 +55,7 @@
 <h2>{% translate "فريق المهمة" %}</h2>
 {% if members %}
 <table class="table">
-<tr><th>{% translate "العضو" %}</th><th>{% translate "الدور في القسم" %}</th><th>{% translate "الدور في الفريق" %}</th><th>{% translate "تاريخ الإسناد" %}</th><th></th></tr>
+<tr><th scope="col">{% translate "العضو" %}</th><th scope="col">{% translate "الدور في القسم" %}</th><th scope="col">{% translate "الدور في الفريق" %}</th><th scope="col">{% translate "تاريخ الإسناد" %}</th><th scope="col"></th></tr>
 {% for member in members %}
 <tr>
   <td>{{ member.user.full_name }}</td>
@@ -87,7 +87,7 @@
 {% endif %}
 {% if declarations %}
 <table class="table">
-<tr><th>{% translate "العضو" %}</th><th>{% translate "تاريخ الإقرار" %}</th></tr>
+<tr><th scope="col">{% translate "العضو" %}</th><th scope="col">{% translate "تاريخ الإقرار" %}</th></tr>
 {% for declaration in declarations %}
 <tr><td>{{ declaration.member.user.full_name }}</td><td>{{ declaration.declared_at|date:"Y/m/d" }}</td></tr>
 {% endfor %}
@@ -99,7 +99,7 @@
 <h2>{% translate "المهام الفرعية" %}</h2>
 {% if tasks %}
 <table class="table">
-<tr><th>{% translate "المهمة" %}</th><th>{% translate "المسؤول" %}</th><th>{% translate "الاستحقاق" %}</th><th>{% translate "الحالة" %}</th><th>{% translate "الساعات (مخططة/فعلية)" %}</th><th></th></tr>
+<tr><th scope="col">{% translate "المهمة" %}</th><th scope="col">{% translate "المسؤول" %}</th><th scope="col">{% translate "الاستحقاق" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "الساعات (مخططة/فعلية)" %}</th><th scope="col"></th></tr>
 {% for task in tasks %}
 <tr>
   <td>{{ task.title_ar }}{% if task.blocked_reason %}<br><small>{% translate "سبب الحجب" %}: {{ task.blocked_reason }}</small>{% endif %}{% if task.reopen_reason %}<br><small>{% translate "سبب إعادة الفتح" %}: {{ task.reopen_reason }}</small>{% endif %}</td>
@@ -159,7 +159,7 @@
 </p>
 {% if workpaper_rows %}
 <table class="table">
-<tr><th>#</th><th>{% translate "الإجراء" %}</th><th>{% translate "ورقة العمل" %}</th><th>{% translate "الحالة" %}</th><th>{% translate "المُعِد" %}</th><th>{% translate "عدد الأدلة" %}</th><th></th></tr>
+<tr><th scope="col">#</th><th scope="col">{% translate "الإجراء" %}</th><th scope="col">{% translate "ورقة العمل" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "المُعِد" %}</th><th scope="col">{% translate "عدد الأدلة" %}</th><th scope="col"></th></tr>
 {% for row in workpaper_rows %}
 <tr>
   <td>{{ row.procedure.sequence }}</td>
@@ -212,7 +212,7 @@
 </p>
 {% if findings_rows %}
 <table class="table">
-<tr><th>#</th><th>{% translate "العنوان" %}</th><th>{% translate "النوع" %}</th><th>{% translate "درجة الخطورة" %}</th><th>{% translate "جوهري" %}</th><th>{% translate "الحجز الرقابي" %}</th><th>{% translate "الحالة" %}</th><th>{% translate "عدد التوصيات" %}</th><th>{% translate "الكاتب" %}</th></tr>
+<tr><th scope="col">#</th><th scope="col">{% translate "العنوان" %}</th><th scope="col">{% translate "النوع" %}</th><th scope="col">{% translate "درجة الخطورة" %}</th><th scope="col">{% translate "جوهري" %}</th><th scope="col">{% translate "الحجز الرقابي" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "عدد التوصيات" %}</th><th scope="col">{% translate "الكاتب" %}</th></tr>
 {% for finding in findings_rows %}
 <tr>
   <td><a class="linklike" href="{% url 'findings:finding_detail' finding.pk %}">{{ finding.finding_number }}</a></td>

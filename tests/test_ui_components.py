@@ -167,3 +167,66 @@ class TableAndTokenAdditionsTest(TestCase):
         self.assertNotIn('<div class="alert alert-{{ message.tags }}"', base)
         js = APP_JS.read_text(encoding="utf-8")
         self.assertIn('[data-toast]:not(.alert-error):not(.alert-danger)', js)
+
+
+class FormsAndAccessibilityTest(TestCase):
+    LIST_TEMPLATES = [
+        "templates/periodic_review/review_list.html",
+        "templates/auditlog/log_list.html",
+        "templates/engagements/engagement_list.html",
+        "templates/notifications/notification_list.html",
+        "templates/reports/report_list.html",
+        "templates/findings/followup_list.html",
+        "templates/universe/entity_list.html",
+        "templates/tasks/_my_results.html",
+        "templates/responses/my_findings.html",
+        "templates/reports/text_list.html",
+    ]
+
+    def test_errorlist_and_as_p_inputs_are_styled(self):
+        css = APP_CSS.read_text(encoding="utf-8")
+        self.assertIn("ul.errorlist{", css)
+        self.assertIn("form p:has(> ul.errorlist)>input", css)
+        self.assertIn("form p>input:not([type=checkbox]):not([type=radio]):not([type=submit])", css)
+
+    def test_sr_only_defined_and_filters_rule_removed(self):
+        css = APP_CSS.read_text(encoding="utf-8")
+        self.assertIn(".sr-only{", css)
+        self.assertNotIn(".filters{", css)
+
+    def test_list_templates_use_empty_state_component(self):
+        for path in self.LIST_TEMPLATES:
+            src = (ROOT / path).read_text(encoding="utf-8")
+            self.assertIn('{% include "components/empty_state.html" with text=empty_text %}', src, path)
+            self.assertNotIn('<p>{% translate "لا', src, path)
+
+    def test_list_tables_have_sr_only_caption(self):
+        for path in self.LIST_TEMPLATES:
+            src = (ROOT / path).read_text(encoding="utf-8")
+            self.assertIn('<caption class="sr-only">', src, path)
+
+    def test_no_bare_table_headers(self):
+        import glob
+
+        for f in glob.glob(str(ROOT / "templates" / "**" / "*.html"), recursive=True):
+            src = Path(f).read_text(encoding="utf-8")
+            self.assertEqual(re.findall(r"<th>", src), [], f)
+
+    def test_form_templates_have_top_error_alert(self):
+        for path in (
+            "templates/universe/entity_form.html",
+            "templates/universe/assessment_form.html",
+            "templates/planning/plan_form.html",
+            "templates/planning/item_form.html",
+        ):
+            self.assertIn("{% if form.errors %}", (ROOT / path).read_text(encoding="utf-8"), path)
+
+    def test_logos_have_decoding_async(self):
+        for path in ("templates/base.html", "templates/base_auth.html", "templates/components/empty_state.html"):
+            self.assertIn('decoding="async"', (ROOT / path).read_text(encoding="utf-8"), path)
+
+    def test_migrated_filters_templates_use_filters_tag(self):
+        for path in ("templates/universe/entity_list.html", "templates/settings_i18n/settings_page.html"):
+            src = (ROOT / path).read_text(encoding="utf-8")
+            self.assertIn("{% filters action_url=", src, path)
+            self.assertNotIn('class="filters"', src, path)

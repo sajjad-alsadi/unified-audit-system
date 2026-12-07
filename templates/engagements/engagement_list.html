@@ -12,7 +12,8 @@
 </p>
 {% if engagements %}
 <table class="table">
-<tr><th>{% translate "الرقم" %}</th><th>{% translate "العنوان" %}</th><th>{% translate "السنة" %}</th><th>{% translate "الربع" %}</th><th>{% translate "الشعبة" %}</th><th>{% translate "الحالة" %}</th><th>{% translate "النوع" %}</th></tr>
+<caption class="sr-only">{% translate "مهام التدقيق" %}</caption>
+<tr><th scope="col">{% translate "الرقم" %}</th><th scope="col">{% translate "العنوان" %}</th><th scope="col">{% translate "السنة" %}</th><th scope="col">{% translate "الربع" %}</th><th scope="col">{% translate "الشعبة" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "النوع" %}</th></tr>
 {% for engagement in engagements %}
 <tr>
   <td><a href="{% url 'engagements:engagement_detail' engagement.pk %}">{{ engagement.engagement_number }}</a></td>
@@ -26,6 +27,6 @@
 {% endfor %}
 </table>
 {% else %}
-<p>{% translate "لا مهام تدقيق بعد." %}</p>
+{% translate "لا مهام تدقيق بعد." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
 {% endif %}
 {% endblock %}

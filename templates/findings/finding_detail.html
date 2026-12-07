@@ -6,28 +6,28 @@
 <p>{{ engagement.engagement_number }} — {{ engagement.title_ar }}</p>
 <table class="table">
   <tbody>
-    <tr><th>{% translate "الحالة" %}</th><td>{% status_badge finding.status finding.get_status_display %}</td></tr>
-    <tr><th>{% translate "درجة الخطورة" %}</th><td>{% risk_badge finding.severity %}</td></tr>
-    <tr><th>{% translate "النوع" %}</th><td>{{ finding.get_finding_type_display }}</td></tr>
-    <tr><th>{% translate "الاحتمالية" %}</th><td>{{ finding.get_likelihood_display }}</td></tr>
-    <tr><th>{% translate "الأثر" %}</th><td>{{ finding.get_impact_display }}</td></tr>
-    <tr><th>{% translate "الجوهري" %}</th><td>{% if finding.is_material %}{% translate "نعم" %}{% else %}{% translate "لا" %}{% endif %}</td></tr>
-    {% if finding.materiality_override_reason %}<tr><th>{% translate "سبب وسم الجوهرية اليدوي" %}</th><td>{{ finding.materiality_override_reason }}</td></tr>{% endif %}
-    <tr><th>{% translate "المصدر" %}</th><td>{{ finding.get_source_display }}</td></tr>
-    <tr><th>{% translate "فئة الخطورة" %}</th><td>{{ finding.get_risk_category_display }}</td></tr>
-    <tr><th>{% translate "مستوى الشهية" %}</th><td>{{ finding.get_appetite_level_display }}</td></tr>
-    <tr><th>{% translate "تجاوز حد التحمّل" %}</th><td>{% if finding.tolerance_breach %}{% translate "نعم" %}{% else %}{% translate "لا" %}{% endif %}</td></tr>
-    <tr><th>{% translate "الحجز الرقابي" %}</th><td>{% if finding.regulatory_hold %}{% translate "نعم" %}{% else %}{% translate "لا" %}{% endif %}</td></tr>
-    <tr><th>{% translate "السبب الجذري" %}</th><td>{{ finding.cause }}</td></tr>
-    <tr><th>{% translate "الأثر الوصفي" %}</th><td>{{ finding.effect }}</td></tr>
-    <tr><th>{% translate "نص الملاحظة" %}</th><td>{{ finding.statement }}</td></tr>
-    <tr><th>{% translate "التوصية المختصرة" %}</th><td>{{ finding.recommendation_summary }}</td></tr>
-    <tr><th>{% translate "الكاتب" %}</th><td>{{ finding.prepared_by.full_name }}</td></tr>
-    {% if finding.approved_by %}<tr><th>{% translate "المُعتمِد" %}</th><td>{{ finding.approved_by.full_name }}</td></tr>{% endif %}
-    {% if finding.return_reason %}<tr><th>{% translate "سبب الإعادة للتعديل" %}</th><td>{{ finding.return_reason }}</td></tr>{% endif %}
-    {% if finding.sent_to_auditee_at %}<tr><th>{% translate "تاريخ الإرسال الرسمي لعميل التدقيق" %}</th><td>{{ finding.sent_to_auditee_at }}</td></tr>{% endif %}
-    {% if finding.response_deadline %}<tr><th>{% translate "مهلة الرد" %}</th><td>{{ finding.response_deadline }}{% if finding.response_deadline_reason %} — {{ finding.response_deadline_reason }}{% endif %}</td></tr>{% endif %}
-    {% if finding.workpaper %}<tr><th>{% translate "ورقة العمل" %}</th><td>{{ finding.workpaper.title_ar }}</td></tr>{% endif %}
+    <tr><th scope="col">{% translate "الحالة" %}</th><td>{% status_badge finding.status finding.get_status_display %}</td></tr>
+    <tr><th scope="col">{% translate "درجة الخطورة" %}</th><td>{% risk_badge finding.severity %}</td></tr>
+    <tr><th scope="col">{% translate "النوع" %}</th><td>{{ finding.get_finding_type_display }}</td></tr>
+    <tr><th scope="col">{% translate "الاحتمالية" %}</th><td>{{ finding.get_likelihood_display }}</td></tr>
+    <tr><th scope="col">{% translate "الأثر" %}</th><td>{{ finding.get_impact_display }}</td></tr>
+    <tr><th scope="col">{% translate "الجوهري" %}</th><td>{% if finding.is_material %}{% translate "نعم" %}{% else %}{% translate "لا" %}{% endif %}</td></tr>
+    {% if finding.materiality_override_reason %}<tr><th scope="col">{% translate "سبب وسم الجوهرية اليدوي" %}</th><td>{{ finding.materiality_override_reason }}</td></tr>{% endif %}
+    <tr><th scope="col">{% translate "المصدر" %}</th><td>{{ finding.get_source_display }}</td></tr>
+    <tr><th scope="col">{% translate "فئة الخطورة" %}</th><td>{{ finding.get_risk_category_display }}</td></tr>
+    <tr><th scope="col">{% translate "مستوى الشهية" %}</th><td>{{ finding.get_appetite_level_display }}</td></tr>
+    <tr><th scope="col">{% translate "تجاوز حد التحمّل" %}</th><td>{% if finding.tolerance_breach %}{% translate "نعم" %}{% else %}{% translate "لا" %}{% endif %}</td></tr>
+    <tr><th scope="col">{% translate "الحجز الرقابي" %}</th><td>{% if finding.regulatory_hold %}{% translate "نعم" %}{% else %}{% translate "لا" %}{% endif %}</td></tr>
+    <tr><th scope="col">{% translate "السبب الجذري" %}</th><td>{{ finding.cause }}</td></tr>
+    <tr><th scope="col">{% translate "الأثر الوصفي" %}</th><td>{{ finding.effect }}</td></tr>
+    <tr><th scope="col">{% translate "نص الملاحظة" %}</th><td>{{ finding.statement }}</td></tr>
+    <tr><th scope="col">{% translate "التوصية المختصرة" %}</th><td>{{ finding.recommendation_summary }}</td></tr>
+    <tr><th scope="col">{% translate "الكاتب" %}</th><td>{{ finding.prepared_by.full_name }}</td></tr>
+    {% if finding.approved_by %}<tr><th scope="col">{% translate "المُعتمِد" %}</th><td>{{ finding.approved_by.full_name }}</td></tr>{% endif %}
+    {% if finding.return_reason %}<tr><th scope="col">{% translate "سبب الإعادة للتعديل" %}</th><td>{{ finding.return_reason }}</td></tr>{% endif %}
+    {% if finding.sent_to_auditee_at %}<tr><th scope="col">{% translate "تاريخ الإرسال الرسمي لعميل التدقيق" %}</th><td>{{ finding.sent_to_auditee_at }}</td></tr>{% endif %}
+    {% if finding.response_deadline %}<tr><th scope="col">{% translate "مهلة الرد" %}</th><td>{{ finding.response_deadline }}{% if finding.response_deadline_reason %} — {{ finding.response_deadline_reason }}{% endif %}</td></tr>{% endif %}
+    {% if finding.workpaper %}<tr><th scope="col">{% translate "ورقة العمل" %}</th><td>{{ finding.workpaper.title_ar }}</td></tr>{% endif %}
   </tbody>
 </table>
 
@@ -72,7 +72,7 @@
 {% if responses_list %}
 <table class="table">
   <thead>
-    <tr><th>{% translate "النسخة" %}</th><th>{% translate "الموقف" %}</th><th>{% translate "تاريخ التقديم" %}</th><th>{% translate "قرار المراجعة" %}</th><th>{% translate "تعليق المدقق" %}</th></tr>
+    <tr><th scope="col">{% translate "النسخة" %}</th><th scope="col">{% translate "الموقف" %}</th><th scope="col">{% translate "تاريخ التقديم" %}</th><th scope="col">{% translate "قرار المراجعة" %}</th><th scope="col">{% translate "تعليق المدقق" %}</th></tr>
   </thead>
   <tbody>
     {% for response in responses_list %}
@@ -108,7 +108,7 @@
 {% if recommendations %}
 <table class="table">
   <thead>
-    <tr><th>{% translate "العنوان" %}</th><th>{% translate "النص" %}</th><th>{% translate "الحالة" %}</th><th></th></tr>
+    <tr><th scope="col">{% translate "العنوان" %}</th><th scope="col">{% translate "النص" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col"></th></tr>
   </thead>
   <tbody>
     {% for recommendation in recommendations %}
@@ -151,7 +151,7 @@
   {% if rounds %}
   <table class="table">
     <thead>
-      <tr><th>{% translate "الجولة" %}</th><th>{% translate "الموقف" %}</th><th>{% translate "ملاحظات التقدم" %}</th><th>{% translate "التاريخ المستهدف" %}</th><th></th></tr>
+      <tr><th scope="col">{% translate "الجولة" %}</th><th scope="col">{% translate "الموقف" %}</th><th scope="col">{% translate "ملاحظات التقدم" %}</th><th scope="col">{% translate "التاريخ المستهدف" %}</th><th scope="col"></th></tr>
     </thead>
     <tbody>
       {% for round_item in rounds %}

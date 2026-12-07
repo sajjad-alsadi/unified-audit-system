@@ -42,16 +42,17 @@
 {% if page_obj.object_list %}
 <section class="uas-tablewrap uas-tablewrap--sticky uas-tablewrap--pin">
 <table class="table">
+<caption class="sr-only">{% translate "سجل تدقيق النظام" %}</caption>
   <thead>
     <tr>
-      <th>{% translate "الطابع الزمني" %}</th>
-      <th>{% translate "الحدث" %}</th>
-      <th>{% translate "المستخدم" %}</th>
-      <th>IP</th>
-      <th>{% translate "نوع الكائن" %}</th>
-      <th>{% translate "المعرّف" %}</th>
-      <th>{% translate "النتيجة" %}</th>
-      <th>{% translate "التفاصيل" %}</th>
+      <th scope="col">{% translate "الطابع الزمني" %}</th>
+      <th scope="col">{% translate "الحدث" %}</th>
+      <th scope="col">{% translate "المستخدم" %}</th>
+      <th scope="col">IP</th>
+      <th scope="col">{% translate "نوع الكائن" %}</th>
+      <th scope="col">{% translate "المعرّف" %}</th>
+      <th scope="col">{% translate "النتيجة" %}</th>
+      <th scope="col">{% translate "التفاصيل" %}</th>
     </tr>
   </thead>
   <tbody>
@@ -72,6 +73,6 @@
 </section>
 {% include "components/pager.html" with page_obj=page_obj qs=querystring %}
 {% else %}
-<p>{% translate "لا أحداث ضمن هذه التصفية." %}</p>
+{% translate "لا أحداث ضمن هذه التصفية." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
 {% endif %}
 {% endblock %}

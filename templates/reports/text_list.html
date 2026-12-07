@@ -31,12 +31,13 @@
 <div class="card">
 <section class="uas-tablewrap">
 <table class="table">
+<caption class="sr-only">{% translate "الإصدارات السابقة" %}</caption>
   <thead>
     <tr>
-      <th>{% translate "المفتاح" %}</th>
-      <th>{% translate "تاريخ النفاذ" %}</th>
-      <th>{% translate "النص" %}</th>
-      <th>{% translate "أضافه" %}</th>
+      <th scope="col">{% translate "المفتاح" %}</th>
+      <th scope="col">{% translate "تاريخ النفاذ" %}</th>
+      <th scope="col">{% translate "النص" %}</th>
+      <th scope="col">{% translate "أضافه" %}</th>
     </tr>
   </thead>
   <tbody>
@@ -53,6 +54,6 @@
 </section>
 </div>
 {% else %}
-<p>{% translate "لا إصدارات بعد." %}</p>
+{% translate "لا إصدارات بعد." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
 {% endif %}
 {% endblock %}

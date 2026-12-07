@@ -5,14 +5,15 @@
 <h1>{% translate "ملاحظات جهتي" %}</h1>
 {% if findings %}
 <table class="table">
+<caption class="sr-only">{% translate "ملاحظات جهتي" %}</caption>
   <thead>
     <tr>
-      <th>{% translate "الرقم" %}</th>
-      <th>{% translate "العنوان" %}</th>
-      <th>{% translate "الدرجة" %}</th>
-      <th>{% translate "الحالة" %}</th>
-      <th>{% translate "مهلة الرد" %}</th>
-      <th>{% translate "حالة الرد" %}</th>
+      <th scope="col">{% translate "الرقم" %}</th>
+      <th scope="col">{% translate "العنوان" %}</th>
+      <th scope="col">{% translate "الدرجة" %}</th>
+      <th scope="col">{% translate "الحالة" %}</th>
+      <th scope="col">{% translate "مهلة الرد" %}</th>
+      <th scope="col">{% translate "حالة الرد" %}</th>
     </tr>
   </thead>
   <tbody>
@@ -33,6 +34,6 @@
   </tbody>
 </table>
 {% else %}
-<p>{% translate "لا توجد ملاحظات مُرسَلة إلى جهتك." %}</p>
+{% translate "لا توجد ملاحظات مُرسَلة إلى جهتك." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
 {% endif %}
 {% endblock %}

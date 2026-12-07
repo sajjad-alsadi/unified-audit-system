@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n account_tags %}
+{% load ui %}
 {% block title %}{% translate "عالم التدقيق" %}{% endblock %}
 {% block content %}
 {% has_permission request.user 'universe.manage' as can_manage %}
@@ -9,7 +10,8 @@
 <a class="btn" href="{% url 'universe:entity_create' %}">{% translate "كيان جديد" %}</a>
 {% endif %}
 </p>
-<form method="get" class="filters">
+{% url 'universe:entity_list' as entity_list_url %}
+{% filters action_url=entity_list_url %}
   <label>{% translate "النوع" %}
     <select name="type">
       <option value="">{% translate "الكل" %}</option>
@@ -21,10 +23,11 @@
   <label>{% translate "بحث" %} <input type="text" name="q" value="{{ query }}"></label>
   <button type="submit" class="btn">{% translate "تطبيق" %}</button>
   <a class="btn" href="{% url 'universe:entity_list' %}">{% translate "تصفير" %}</a>
-</form>
+{% endfilters %}
 {% if rows %}
 <table class="table">
-<tr><th>{% translate "الرمز" %}</th><th>{% translate "الاسم" %}</th><th>{% translate "النوع" %}</th><th>{% translate "الحالة" %}</th><th>{% translate "آخر تدقيق" %}</th><th>{% translate "التدقيق المستحق التالي" %}</th></tr>
+<caption class="sr-only">{% translate "عالم التدقيق" %}</caption>
+<tr><th scope="col">{% translate "الرمز" %}</th><th scope="col">{% translate "الاسم" %}</th><th scope="col">{% translate "النوع" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "آخر تدقيق" %}</th><th scope="col">{% translate "التدقيق المستحق التالي" %}</th></tr>
 {% for entity, depth in rows %}
 <tr>
   <td>{{ entity.code }}</td>
@@ -37,6 +40,6 @@
 {% endfor %}
 </table>
 {% else %}
-<p>{% translate "لا توجد كيانات مطابقة." %}</p>
+{% translate "لا توجد كيانات مطابقة." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
 {% endif %}
 {% endblock %}

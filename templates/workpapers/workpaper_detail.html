@@ -6,15 +6,15 @@
 <p>{{ engagement.engagement_number }} — {{ engagement.title_ar }} — {% translate "الإجراء" %} {{ workpaper.procedure.sequence }}</p>
 <table class="table">
   <tbody>
-    <tr><th>{% translate "الحالة" %}</th><td>{% status_badge workpaper.status workpaper.get_status_display %}</td></tr>
-    <tr><th>{% translate "التصنيف" %}</th><td>{{ workpaper.classification }}</td></tr>
-    <tr><th>{% translate "نطاق التداول" %}</th><td>{{ workpaper.circulation_scope }}</td></tr>
-    <tr><th>{% translate "المُعِد" %}</th><td>{{ workpaper.prepared_by.full_name }}</td></tr>
-    {% if workpaper.submitted_at %}<tr><th>{% translate "تاريخ التقديم" %}</th><td>{{ workpaper.submitted_at }}</td></tr>{% endif %}
-    {% if workpaper.reviewed_by %}<tr><th>{% translate "المراجِع" %}</th><td>{{ workpaper.reviewed_by.full_name }}</td></tr>{% endif %}
-    {% if workpaper.reviewed_at %}<tr><th>{% translate "تاريخ المراجعة" %}</th><td>{{ workpaper.reviewed_at }}</td></tr>{% endif %}
-    {% if workpaper.return_reason %}<tr><th>{% translate "سبب الإعادة للتعديل" %}</th><td>{{ workpaper.return_reason }}</td></tr>{% endif %}
-    {% if workpaper.review_notes %}<tr><th>{% translate "ملاحظات المراجعة" %}</th><td>{{ workpaper.review_notes }}</td></tr>{% endif %}
+    <tr><th scope="col">{% translate "الحالة" %}</th><td>{% status_badge workpaper.status workpaper.get_status_display %}</td></tr>
+    <tr><th scope="col">{% translate "التصنيف" %}</th><td>{{ workpaper.classification }}</td></tr>
+    <tr><th scope="col">{% translate "نطاق التداول" %}</th><td>{{ workpaper.circulation_scope }}</td></tr>
+    <tr><th scope="col">{% translate "المُعِد" %}</th><td>{{ workpaper.prepared_by.full_name }}</td></tr>
+    {% if workpaper.submitted_at %}<tr><th scope="col">{% translate "تاريخ التقديم" %}</th><td>{{ workpaper.submitted_at }}</td></tr>{% endif %}
+    {% if workpaper.reviewed_by %}<tr><th scope="col">{% translate "المراجِع" %}</th><td>{{ workpaper.reviewed_by.full_name }}</td></tr>{% endif %}
+    {% if workpaper.reviewed_at %}<tr><th scope="col">{% translate "تاريخ المراجعة" %}</th><td>{{ workpaper.reviewed_at }}</td></tr>{% endif %}
+    {% if workpaper.return_reason %}<tr><th scope="col">{% translate "سبب الإعادة للتعديل" %}</th><td>{{ workpaper.return_reason }}</td></tr>{% endif %}
+    {% if workpaper.review_notes %}<tr><th scope="col">{% translate "ملاحظات المراجعة" %}</th><td>{{ workpaper.review_notes }}</td></tr>{% endif %}
   </tbody>
 </table>
 {% if workpaper.description %}<p>{{ workpaper.description }}</p>{% endif %}
@@ -60,7 +60,7 @@
 {% if evidence_files %}
 <table class="table">
   <thead>
-    <tr><th>{% translate "الاسم الأصلي" %}</th><th>{% translate "الحجم" %}</th><th>{% translate "البصمة (SHA-256)" %}</th><th>{% translate "الرافع" %}</th><th>{% translate "التاريخ" %}</th><th></th></tr>
+    <tr><th scope="col">{% translate "الاسم الأصلي" %}</th><th scope="col">{% translate "الحجم" %}</th><th scope="col">{% translate "البصمة (SHA-256)" %}</th><th scope="col">{% translate "الرافع" %}</th><th scope="col">{% translate "التاريخ" %}</th><th scope="col"></th></tr>
   </thead>
   <tbody>
     {% for evidence in evidence_files %}

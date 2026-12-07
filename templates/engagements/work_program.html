@@ -25,7 +25,7 @@
 <h2>{% translate "الإجراءات" %}</h2>
 {% if procedures %}
 <table class="table">
-<tr><th>#</th><th>{% translate "الوصف" %}</th><th></th></tr>
+<tr><th scope="col">#</th><th scope="col">{% translate "الوصف" %}</th><th scope="col"></th></tr>
 {% for procedure in procedures %}
 <tr>
   <td>{{ procedure.sequence }}</td>

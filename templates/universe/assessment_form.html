@@ -3,6 +3,9 @@
 {% block title %}{% translate "تقييم مخاطر" %}: {{ entity.name_ar }}{% endblock %}
 {% block content %}
 <h1>{% translate "تقييم مخاطر" %}: {{ entity.code }} — {{ entity.name_ar }}</h1>
+{% if form.errors %}
+<div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
+{% endif %}
 <form method="post">
   {% csrf_token %}
   {{ form.as_p }}

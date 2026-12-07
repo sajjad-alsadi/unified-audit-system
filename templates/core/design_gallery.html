@@ -21,7 +21,7 @@
 <div class="card"><header><h2>نموذج</h2></header><section>
 <div class="field"><label class="label" for="g1">حقل نصي</label><input class="input" id="g1"></div>
 <div class="field"><label class="label" for="g2">قائمة</label><select class="select" id="g2"><option>خيار</option></select></div></section></div>
-<div class="card"><header><h2>جدول</h2></header><section class="uas-tablewrap"><table class="table"><thead><tr><th>العمود</th><th>الحالة</th></tr></thead><tbody><tr><td>صف</td><td>{% status_badge "effective" "فعّالة" %}</td></tr></tbody></table></section></div>
+<div class="card"><header><h2>جدول</h2></header><section class="uas-tablewrap"><table class="table"><thead><tr><th scope="col">العمود</th><th scope="col">الحالة</th></tr></thead><tbody><tr><td>صف</td><td>{% status_badge "effective" "فعّالة" %}</td></tr></tbody></table></section></div>
 <div class="card">{% include "components/empty_state.html" with text="لا توجد بيانات بعد." %}</div>
 <div class="card"><header><h2>مؤشر التحميل</h2></header><section>
 {% include "components/spinner.html" %} {% include "components/spinner.html" with text="جارٍ الحفظ" %}</section></div>
@@ -32,6 +32,11 @@
 {% with page_obj=gallery_page %}{% include "components/pager.html" %}{% endwith %}</section></div>
 <div class="card"><header><h2>تبديل المظهر</h2></header><section>
 <p class="hint">زر «المظهر» في الشريط الجانبي يبدّل بين الوضعين الفاتح والداكن (PRD 10.3 — قرار تعديل 0.7)، ويُطبَّق الاختيار قبل أول رسم دون وميض.</p></section></div>
+<div class="card"><header><h2>أخطاء النماذج</h2></header><section>
+{% include "components/alert.html" with tone="error" text="يرجى تصحيح الأخطاء أدناه." %}
+<div class="field"><label class="label" for="gf_err">البريد الإلكتروني</label><input class="input" id="gf_err" value="bad-email">
+<ul class="errorlist"><li>أدخل بريدًا إلكترونيًا صالحًا.</li></ul></div>
+<p class="hint">قائمة أخطاء Django (as_p) تُنسَّق تلقائيًا بلون الخطر أسفل الحقل، ويُبرَز الحقل بإطار الخطر دون أي كود إضافي في القوالب.</p></section></div>
 <div class="card"><header><h2>فلاتر موحدة</h2></header><section>
 {% filters %}
 <div class="field"><label class="label" for="gf1">الحالة</label><select class="select" id="gf1"><option>الكل</option></select></div>
@@ -39,7 +44,7 @@
 <button type="submit" class="btn">تطبيق</button>
 {% endfilters %}
 <p class="hint">وسم {% templatetag openblock %} filters {% templatetag closeblock %} يُصدر نموذج GET بصنف uas-filters، ويقبل action_url و hx_get و hx_target لتفعيل التحديث الجزئي عبر HTMX.</p></section></div>
-<div class="card"><header><h2>جدول ثابت الرأس (شاشات عريضة)</h2></header><section class="uas-tablewrap uas-tablewrap--sticky uas-tablewrap--pin"><table class="table"><thead><tr><th>العمود الأول</th><th>العمود الثاني</th><th>العمود الثالث</th></tr></thead><tbody>
+<div class="card"><header><h2>جدول ثابت الرأس (شاشات عريضة)</h2></header><section class="uas-tablewrap uas-tablewrap--sticky uas-tablewrap--pin"><table class="table"><thead><tr><th scope="col">العمود الأول</th><th scope="col">العمود الثاني</th><th scope="col">العمود الثالث</th></tr></thead><tbody>
 <tr><td>صف ١</td><td>قيمة</td><td>قيمة</td></tr>
 <tr><td>صف ٢</td><td>قيمة</td><td>قيمة</td></tr>
 <tr><td>صف ٣</td><td>قيمة</td><td>قيمة</td></tr>

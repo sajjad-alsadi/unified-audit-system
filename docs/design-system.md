@@ -38,6 +38,9 @@
 | جدول | `<div class="card"><section class="uas-tablewrap"><table class="table">…` |
 | جدول عريض | `uas-tablewrap--sticky` (رأس ثابت داخل 70vh) و `uas-tablewrap--pin` (تثبيت العمود الأول عند ≤640px) |
 | فلاتر | `{% load ui %}{% filters action_url=... %}…{% endfilters %}` — واختياريًا `hx_get=` + `hx_target=` لتحديث جزئي HTMX |
+| حالة فارغة | `components/empty_state.html` — إلزامية في كل قوائم القوائم (لا `<p>` نصية) |
+| أخطاء النماذج | تلقائية: `ul.errorlist` يُنسَّق بلون الخطر والحقل بإطاره عبر `:has()` — لا كودًا في القوالب، مع تنبيه `alert-error` أعلى النموذج |
+| وصولية الجداول | `<th scope="col">` + `<caption class="sr-only">` لكل جدول قائمة |
 | بطاقة | `<div class="card"><header><h2>…</h2></header><section>…</section></div>` |
 | أزرار | `class="btn"` مع `data-variant="primary|secondary|outline|destructive|ghost"` و`data-size="sm"` |
 | حقول | `class="field"` + `label.label` + `input.input` / `select.select` |

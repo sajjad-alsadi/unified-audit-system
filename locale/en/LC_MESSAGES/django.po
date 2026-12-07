@@ -3317,6 +3317,9 @@ msgstr "Excel import"
 msgid "كتالوج التقارير (§4.5)"
 msgstr "Reports catalog (§4.5)"
 
+msgid "كتالوج التقارير"
+msgstr "Reports catalogue"
+
 msgid "الدورية"
 msgstr "Periodicity"
 

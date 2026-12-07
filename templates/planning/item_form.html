@@ -3,6 +3,9 @@
 {% block title %}{% if item %}{% translate "تعديل بند نشاط" %}{% else %}{% translate "بند نشاط جديد" %}{% endif %}{% endblock %}
 {% block content %}
 <h1>{% if item %}{% translate "تعديل بند النشاط" %}{% else %}{% translate "بند نشاط جديد في خطة" %} {{ plan.year }}{% endif %}</h1>
+{% if form.errors %}
+<div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
+{% endif %}
 <form method="post">
   {% csrf_token %}
   {{ form.as_p }}
