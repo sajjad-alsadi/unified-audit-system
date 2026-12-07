@@ -2,7 +2,8 @@
 {% load i18n ui %}
 {% block title %}{% if kind == 'edit' %}{% translate "تعديل بيانات المهمة" %}{% elif is_unscheduled %}{% translate "مهمة غير مجدولة (تكليف)" %}{% else %}{% translate "مهمة من الخطة" %}{% endif %}{% endblock %}
 {% block content %}
-<h1>{% if kind == 'edit' %}{% translate "تعديل بيانات المهمة" %}{% elif is_unscheduled %}{% translate "مهمة غير مجدولة (تكليف)" %}{% else %}{% translate "مهمة من الخطة" %}{% endif %}</h1>
+{% if kind == 'edit' %}{% translate "تعديل بيانات المهمة" as page_title %}{% elif is_unscheduled %}{% translate "مهمة غير مجدولة (تكليف)" as page_title %}{% else %}{% translate "مهمة من الخطة" as page_title %}{% endif %}
+{% include "components/page_header.html" with title=page_title %}
 {% if is_unscheduled and kind != 'edit' %}
 <p>{% translate "المهمة غير المجدولة تُنشأ بتكليف من الإدارة العليا أو البنك المركزي أو لظرف طارئ، مع تسجيل مرجع التكليف." %}</p>
 {% endif %}

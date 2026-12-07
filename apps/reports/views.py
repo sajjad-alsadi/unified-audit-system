@@ -15,6 +15,7 @@ from django.views.decorators.http import require_POST
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.core.pagination import paginate
+from apps.core.sorting import apply_sort
 from apps.reports import distribution as distribution_service
 from apps.reports import importer as importer_service
 from apps.reports import pdf as pdf_service
@@ -175,10 +176,18 @@ def kpi_dashboard(request):
     )
 
 
+REPORT_SORTS = {
+    "number": "report_number",
+    "type": "report_type",
+    "year": "period_year",
+}
+
+
 @login_required
 @require_permission("reports.view_all")
 def report_list(request):
-    reports = PeriodicReport.objects.select_related("engagement").order_by("-period_year", "-report_number")
+    reports = PeriodicReport.objects.select_related("engagement")
+    reports = apply_sort(request, reports, REPORT_SORTS, ("-period_year", "-report_number"))
     catalog_rows = [
         {
             "label": report_type.label,
@@ -519,10 +528,17 @@ def role_exchange(request):
     )
 
 
+TEXT_SORTS = {
+    "key": "text_key",
+    "effective": "effective_from",
+}
+
+
 @login_required
 @require_permission("report.texts_manage")
 def text_list(request):
     texts = ReportTextVersion.objects.select_related("created_by")
+    texts = apply_sort(request, texts, TEXT_SORTS, ("-effective_from", "-id"))
     page, querystring = paginate(request, texts)
     return render(request, "reports/text_list.html", {"page_obj": page, "text_key_choices": TextKey.choices, "querystring": querystring})
 

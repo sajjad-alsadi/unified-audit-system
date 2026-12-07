@@ -2,7 +2,8 @@
 {% load i18n %}
 {% block title %}{% translate "لوحة المؤشرات" %}{% endblock %}
 {% block content %}
-<h1>{% translate "لوحة المؤشرات" %}</h1>
+{% translate "لوحة المؤشرات" as page_title %}
+{% include "components/page_header.html" with title=page_title %}
 <p>{% translate "المؤشرات الرقابية الأربعة وفق حدود POL-RM02، ومؤشرات الأداء الخمسة المعروضة ربع سنوياً." %}</p>
 <p>
   {% for y in year_options %}<a class="btn" href="?year={{ y }}{% if selected_quarter %}&amp;quarter={{ selected_quarter }}{% endif %}">{{ y }}</a>{% endfor %}

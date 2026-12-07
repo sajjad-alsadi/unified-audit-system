@@ -2,7 +2,9 @@
 {% load i18n account_tags %}
 {% block title %}{% translate "كيان التدقيق" %}: {{ entity.name_ar }}{% endblock %}
 {% block content %}
-<h1>{{ entity.code }} — {{ entity.name_ar }}</h1>
+{% with page_title=entity.code|add:" — "|add:entity.name_ar %}
+{% include "components/page_header.html" with title=page_title %}
+{% endwith %}
 {% has_permission request.user 'universe.manage' as can_manage %}
 <p>
 {% if can_manage %}

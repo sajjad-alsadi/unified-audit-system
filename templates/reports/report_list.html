@@ -2,7 +2,9 @@
 {% load i18n ui %}
 {% block title %}{% translate "التقارير الدورية" %}{% endblock %}
 {% block content %}
-<h1>{% translate "التقارير الدورية" %}</h1>
+{% translate "التقارير الدورية" as page_title %}
+{% include "components/page_header.html" with title=page_title %}
+{% translate "الرقم" as h_number %}{% translate "النوع" as h_type %}{% translate "السنة" as h_year %}
 <p>
   <a class="btn" data-variant="primary" href="{% url 'reports:report_create' %}">{% translate "إنشاء تقرير" %}</a>
   <a class="btn" href="{% url 'reports:kpi_dashboard' %}">{% translate "لوحة المؤشرات" %}</a>
@@ -46,9 +48,9 @@
 <caption class="sr-only">{% translate "التقارير المُنشأة" %}</caption>
   <thead>
     <tr>
-      <th scope="col">{% translate "الرقم" %}</th>
-      <th scope="col">{% translate "النوع" %}</th>
-      <th scope="col">{% translate "السنة" %}</th>
+      {% sort_header "number" h_number %}
+      {% sort_header "type" h_type %}
+      {% sort_header "year" h_year %}
       <th scope="col">{% translate "الفصل" %}</th>
       <th scope="col">{% translate "الشهر" %}</th>
       <th scope="col">{% translate "المهمة" %}</th>

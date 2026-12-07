@@ -567,6 +567,82 @@ class MobileCardsAndTreeTest(TestCase):
             self.assertIn('class="table uas-cards"', src, path)
             self.assertGreaterEqual(src.count("data-label="), min_labels, path)
 
+    def test_page_level_templates_use_page_header(self):
+        converted = (
+            "templates/accounts/admin_users.html",
+            "templates/accounts/profile.html",
+            "templates/auditlog/log_detail.html",
+            "templates/auditlog/log_list.html",
+            "templates/engagements/engagement_detail.html",
+            "templates/engagements/engagement_form.html",
+            "templates/engagements/engagement_list.html",
+            "templates/engagements/work_program.html",
+            "templates/findings/finding_detail.html",
+            "templates/findings/finding_form.html",
+            "templates/findings/followup_list.html",
+            "templates/findings/recommendation_form.html",
+            "templates/notifications/notification_list.html",
+            "templates/periodic_review/review_form.html",
+            "templates/periodic_review/review_list.html",
+            "templates/planning/item_form.html",
+            "templates/planning/plan_detail.html",
+            "templates/planning/plan_form.html",
+            "templates/planning/plan_list.html",
+            "templates/reports/distribution_password.html",
+            "templates/reports/import_batch.html",
+            "templates/reports/import_dashboard.html",
+            "templates/reports/kpi_dashboard.html",
+            "templates/reports/report_detail.html",
+            "templates/reports/report_form.html",
+            "templates/reports/report_list.html",
+            "templates/reports/role_exchange.html",
+            "templates/reports/text_list.html",
+            "templates/responses/auditee_finding_detail.html",
+            "templates/responses/my_findings.html",
+            "templates/responses/response_detail.html",
+            "templates/responses/response_form.html",
+            "templates/settings_i18n/settings_page.html",
+            "templates/tasks/my_list.html",
+            "templates/tasks/task_form.html",
+            "templates/universe/assessment_form.html",
+            "templates/universe/entity_detail.html",
+            "templates/universe/entity_form.html",
+            "templates/universe/entity_list.html",
+            "templates/workpapers/workpaper_detail.html",
+            "templates/workpapers/workpaper_form.html",
+        )
+        for path in converted:
+            src = (ROOT / path).read_text(encoding="utf-8")
+            self.assertIn("components/page_header.html", src, path)
+            self.assertNotIn("<h1>", src, path)
+
+    def test_sort_headers_in_list_templates(self):
+        for path, min_sorts in (
+            ("templates/auditlog/log_list.html", 5),
+            ("templates/findings/followup_list.html", 2),
+            ("templates/engagements/engagement_list.html", 6),
+            ("templates/planning/plan_list.html", 5),
+            ("templates/reports/report_list.html", 3),
+            ("templates/reports/text_list.html", 2),
+            ("templates/notifications/notification_list.html", 2),
+            ("templates/periodic_review/review_list.html", 4),
+            ("templates/accounts/admin_users.html", 2),
+        ):
+            src = (ROOT / path).read_text(encoding="utf-8")
+            self.assertGreaterEqual(src.count("{% sort_header"), min_sorts, path)
+
+    def test_apply_sort_wired_in_views(self):
+        for path in (
+            "apps/engagements/views.py",
+            "apps/planning/views.py",
+            "apps/reports/views.py",
+            "apps/notifications/views.py",
+            "apps/periodic_review/views.py",
+            "apps/accounts/views.py",
+        ):
+            src = (ROOT / path).read_text(encoding="utf-8")
+            self.assertIn("apply_sort(", src, path)
+
     def test_remaining_list_tables_use_cards(self):
         for path, min_tables, min_labels in (
             ("templates/accounts/admin_access_requests.html", 1, 8),

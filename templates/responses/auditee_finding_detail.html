@@ -2,7 +2,9 @@
 {% load i18n ui %}
 {% block title %}{{ finding.finding_number }} — {{ finding.title_ar }}{% endblock %}
 {% block content %}
-<h1>{{ finding.finding_number }} — {{ finding.title_ar }}</h1>
+{% with page_title=finding.finding_number|add:" — "|add:finding.title_ar %}
+{% include "components/page_header.html" with title=page_title %}
+{% endwith %}
 <p>{{ engagement.engagement_number }} — {{ engagement.title_ar }}</p>
 <table class="table">
   <tbody>

@@ -3,7 +3,8 @@
 {% load ui %}
 {% block title %}{% translate "مهامي" %}{% endblock %}
 {% block content %}
-<h1>{% translate "مهامي" %}</h1>
+{% translate "مهامي" as page_title %}
+{% include "components/page_header.html" with title=page_title %}
 <p>
   {% if base_qs %}{% if view == 'board' %}<a href="?{{ base_qs }}&amp;view=list">{% translate "عرض القائمة" %}</a>{% else %}<a href="?{{ base_qs }}&amp;view=board">{% translate "عرض اللوحة (Kanban)" %}</a>{% endif %}{% else %}{% if view == 'board' %}<a href="?view=list">{% translate "عرض القائمة" %}</a>{% else %}<a href="?view=board">{% translate "عرض اللوحة (Kanban)" %}</a>{% endif %}{% endif %}
 </p>

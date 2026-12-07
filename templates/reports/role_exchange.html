@@ -2,7 +2,8 @@
 {% load i18n %}
 {% block title %}{% translate "تقرير تبادل الأدوار (§4.21)" %}{% endblock %}
 {% block content %}
-<h1>{% translate "تقرير تبادل الأدوار" %}</h1>
+{% translate "تقرير تبادل الأدوار" as page_title %}
+{% include "components/page_header.html" with title=page_title %}
 <p>{% translate "من دقّق أي جهة في السنوات السابقة — مصفوفة تاريخ التدقيق (D21) عن سنة:" %} {{ selected_year }}</p>
 <p>
   {% now 'Y' as current_year %}

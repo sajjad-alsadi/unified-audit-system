@@ -3,7 +3,8 @@
 {% block title %}{% translate "متابعة الملاحظات" %}{% endblock %}
 {% block content %}
 {% translate "رقم الملاحظة" as h_number %}{% translate "الجهة" as h_entity %}{% translate "تاريخ استحقاق الإغلاق" as h_due %}{% translate "الحالة" as h_status %}{% translate "المهمة" as h_engagement %}{% translate "درجة الخطورة" as h_severity %}{% translate "التكرار" as h_repeat %}{% translate "متأخرة" as h_overdue %}
-<h1>{% translate "متابعة الملاحظات" %}</h1>
+{% translate "متابعة الملاحظات" as page_title %}
+{% include "components/page_header.html" with title=page_title %}
 <p>
   <a class="btn" href="{% url 'findings:followup_list' %}?tab=under_followup{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}">{% translate "قيد المتابعة" %} ({{ counters.under_followup }})</a>
   <a class="btn" href="{% url 'findings:followup_list' %}?tab=overdue{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}">{% translate "متأخرة عن موعد الإغلاق" %} ({{ counters.overdue }})</a>

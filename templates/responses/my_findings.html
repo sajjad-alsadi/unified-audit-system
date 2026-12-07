@@ -2,7 +2,8 @@
 {% load i18n ui %}
 {% block title %}{% translate "ملاحظات جهتي" %}{% endblock %}
 {% block content %}
-<h1>{% translate "ملاحظات جهتي" %}</h1>
+{% translate "ملاحظات جهتي" as page_title %}
+{% include "components/page_header.html" with title=page_title %}
 {% if findings %}
 <table class="table uas-cards">
 <caption class="sr-only">{% translate "ملاحظات جهتي" %}</caption>

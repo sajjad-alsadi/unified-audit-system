@@ -4,6 +4,7 @@
 {% block content %}
 {% has_permission request.user 'plan.manage' as can_manage %}
 {% translate "الخطة السنوية للتدقيق" as page_title %}
+{% translate "السنة" as h_year %}{% translate "العنوان" as h_title %}{% translate "الحالة" as h_status %}{% translate "اعتماد داخلي" as h_internal %}{% translate "قرار الإدارة العليا" as h_external %}
 {% if can_manage %}
 {% translate "خطة سنوية جديدة" as new_label %}{% url 'planning:plan_create' as new_url %}
 {% include "components/page_header.html" with title=page_title action_url=new_url action_label=new_label %}
@@ -13,7 +14,7 @@
 {% if plans %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards">
-<thead><tr><th scope="col">{% translate "السنة" %}</th><th scope="col">{% translate "العنوان" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "اعتماد داخلي" %}</th><th scope="col">{% translate "قرار الإدارة العليا" %}</th></tr></thead>
+<thead><tr>{% sort_header "year" h_year %}{% sort_header "title" h_title %}{% sort_header "status" h_status %}{% sort_header "internal" h_internal %}{% sort_header "external" h_external %}</tr></thead>
 <tbody>
 {% for plan in page_obj.object_list %}
 <tr>

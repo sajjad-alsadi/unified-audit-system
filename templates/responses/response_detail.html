@@ -3,7 +3,11 @@
 {% load ui %}
 {% block title %}{% translate "رد الإدارة" %} v{{ response.version }} — {{ finding.finding_number }}{% endblock %}
 {% block content %}
-<h1>{% translate "رد الإدارة" %} v{{ response.version }} — {{ finding.finding_number }}</h1>
+{% translate "رد الإدارة" as rd_base %}
+{% with rd_version=response.version|stringformat:"s" %}{% with page_title=rd_base|add:" v"|add:rd_version|add:" — "|add:finding.finding_number %}
+{% include "components/page_header.html" with title=page_title %}
+{% endwith %}{% endwith %}
+
 <p>{{ finding.title_ar }}</p>
 <p>{{ engagement.engagement_number }} — {{ engagement.title_ar }}</p>
 <table class="table">

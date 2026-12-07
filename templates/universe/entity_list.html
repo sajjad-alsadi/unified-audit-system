@@ -4,7 +4,8 @@
 {% block title %}{% translate "عالم التدقيق" %}{% endblock %}
 {% block content %}
 {% has_permission request.user 'universe.manage' as can_manage %}
-<h1>{% translate "عالم التدقيق" %}</h1>
+{% translate "عالم التدقيق" as page_title %}
+{% include "components/page_header.html" with title=page_title %}
 <p>
 {% if can_manage %}
 <a class="btn" href="{% url 'universe:entity_create' %}">{% translate "كيان جديد" %}</a>

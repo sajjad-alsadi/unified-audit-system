@@ -2,7 +2,14 @@
 {% load i18n ui %}
 {% block title %}{% if plan %}{% translate "تعديل خطة سنوية" %}{% else %}{% translate "خطة سنوية جديدة" %}{% endif %}{% endblock %}
 {% block content %}
-<h1>{% if plan %}{% translate "تعديل بيانات الخطة" %} {{ plan.year }}{% else %}{% translate "خطة سنوية جديدة" %}{% endif %}</h1>
+{% if plan %}
+{% translate "تعديل بيانات الخطة" as pf_base %}{% with pf_year=plan.year|stringformat:"s" %}{% with page_title=pf_base|add:" "|add:pf_year %}
+{% include "components/page_header.html" with title=page_title %}
+{% endwith %}{% endwith %}
+{% else %}
+{% translate "خطة سنوية جديدة" as page_title %}
+{% include "components/page_header.html" with title=page_title %}
+{% endif %}
 {% if form.errors %}
 <div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
 {% endif %}

@@ -2,7 +2,9 @@
 {% load i18n account_tags ui %}
 {% block title %}{{ engagement.engagement_number }} — {% translate "مهمة تدقيق" %}{% endblock %}
 {% block content %}
-<h1>{{ engagement.engagement_number }} — {{ engagement.title_ar }}</h1>
+{% with page_title=engagement.engagement_number|add:" — "|add:engagement.title_ar %}
+{% include "components/page_header.html" with title=page_title %}
+{% endwith %}
 <p><a class="linklike" href="{% url 'engagements:engagement_list' %}">{% translate "العودة إلى قائمة مهام التدقيق" %}</a></p>
 {% if engagement.is_unscheduled %}<p><span class="badge">{% translate "غير مجدولة" %}</span>{% if engagement.commission_ref %} — {% translate "مرجع التكليف" %}: {{ engagement.commission_ref }}{% endif %}</p>{% endif %}
 <p>{% translate "الحالة" %}: {% status_badge engagement.status engagement.get_status_display %}</p>

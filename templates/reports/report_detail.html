@@ -2,7 +2,7 @@
 {% load i18n ui %}
 {% block title %}{% translate "تفاصيل التقرير" %}{% endblock %}
 {% block content %}
-<h1>{{ report }}</h1>
+{% include "components/page_header.html" with title=report %}
 <p>
   {% status_badge report.state report.get_state_display %}
 </p>
