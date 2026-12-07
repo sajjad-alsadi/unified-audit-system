@@ -1,6 +1,8 @@
 from datetime import timedelta
 import uuid
 
+from django.template.loader import render_to_string
+from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
@@ -17,6 +19,7 @@ from apps.findings.models import Likelihood
 from apps.findings.models import Recommendation
 from apps.findings.models import RiskCategory
 from apps.findings.models import Source
+from apps.core.dashboard import dashboard_context
 from apps.findings.models import Status as FindingStatus
 from apps.planning.models import AnnualPlan
 from apps.planning.models import MandatoryReference
@@ -220,3 +223,77 @@ class RoleDashboardTests(BaseUserTestCase):
         self.assertContains(response, "أحداث التدقيق (24 ساعة)")
         self.assertNotContains(response, "تنفيذ الخطة السنوية")
         self.assertNotContains(response, "ملاحظات بانتظار ردّنا")
+
+
+class SupervisorScopeTests(BaseUserTestCase):
+    def setUp(self):
+        super().setUp()
+        SeedRoles().handle()
+        self.head = make_user("chief", "head")
+        self.supervisor = make_user("planner", "supervisor")
+        self.auditor = make_user("auditor1", "auditor")
+        self.entity = AuditableEntity.objects.create(name_ar="شعبة التسويات", entity_type="department")
+        self.reference = MandatoryReference.objects.get(code="iso_27001")
+        plan = AnnualPlan.objects.create(year=2026, title_ar="الخطة السنوية", created_by=self.head)
+        AnnualPlan.objects.filter(pk=plan.pk).update(status=PlanStatus.EFFECTIVE)
+        plan.refresh_from_db()
+        item = PlanItem.objects.create(
+            annual_plan=plan,
+            sequence=1,
+            activity_name="تدقيق التسويات",
+            quarter="q2",
+            linked_entity=self.entity,
+            audit_type="technical",
+            audit_method="desk",
+            mandatory_reference=self.reference,
+            planned_hours=120,
+            created_by=self.head,
+            updated_by=self.head,
+        )
+        self.engagement = Engagement.objects.create(
+            engagement_year=2026,
+            sequence=next_sequence(2026),
+            quarter="q2",
+            plan_item=item,
+            division="financial_audit",
+            title_ar="مهمة تدقيق التسويات",
+            linked_entity=self.entity,
+            engagement_type="technical",
+            audit_method="desk",
+            planned_hours=120,
+            lead_supervisor=self.supervisor,
+            created_by=self.head,
+            updated_by=self.head,
+        )
+        program = WorkProgram.objects.create(engagement=self.engagement, created_by=self.head)
+        procedure = WorkProgramProcedure.objects.create(
+            work_program=program, sequence=1, description="مراجعة سياسات الوصول"
+        )
+        pending_paper = Workpaper.objects.create(
+            procedure=procedure,
+            title_ar="ورقة بانتظار الاعتماد",
+            prepared_by=self.auditor,
+            created_by=self.auditor,
+            updated_by=self.auditor,
+        )
+        Workpaper.objects.filter(pk=pending_paper.pk).update(status=WorkpaperStatus.SUBMITTED_FOR_REVIEW)
+
+    def test_supervisor_counts_stay_within_scope(self):
+        in_scope = make_user("sup_in", "supervisor", division="financial_audit")
+        out_scope = make_user("sup_out", "supervisor", division="other_division")
+        self.assertEqual(dashboard_context(in_scope)["papers_pending"], 1)
+        self.assertEqual(dashboard_context(out_scope)["papers_pending"], 0)
+
+
+class KpiCardZeroValueTests(TestCase):
+    def test_zero_value_is_displayed(self):
+        html = render_to_string("components/kpi_card.html", {"label": "بطاقة", "value": 0})
+        self.assertIn('<div class="uas-kpi__value">0</div>', html)
+
+    def test_zero_percent_bar_is_displayed(self):
+        html = render_to_string("components/kpi_card.html", {"label": "بطاقة", "value": 5, "percent": 0})
+        self.assertIn("<progress", html)
+
+    def test_missing_value_is_hidden(self):
+        html = render_to_string("components/kpi_card.html", {"label": "بطاقة"})
+        self.assertNotIn("uas-kpi__value", html)

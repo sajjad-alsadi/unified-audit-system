@@ -1,5 +1,6 @@
 """بناء بطاقات لوحة المؤشرات حسب دور المستخدم — قيم جاهزة لعرضها في قوالب core/dashboard."""
 
+from django.contrib.auth import get_user_model
 from django.db.models import Q, Sum
 from django.utils import timezone
 
@@ -7,11 +8,13 @@ from apps.auditlog.models import AuditEvent
 from apps.engagements.models import Engagement, EngagementStatus
 from apps.findings.models import Finding, FollowupRound, FollowupRoundStatus, Severity
 from apps.findings.models import Status as FindingStatus
+from apps.findings.views import visible_findings
 from apps.planning.models import PlanItem, PlanStatus
 from apps.tasks.models import Status as TaskStatus
 from apps.tasks.models import Task
 from apps.workpapers.models import Status as WorkpaperStatus
 from apps.workpapers.models import Workpaper
+from apps.workpapers.views import visible_workpapers
 
 
 def _tone(count):
@@ -52,7 +55,7 @@ def _head(user):
 
 
 def _supervisor(user):
-    papers = Workpaper.objects.filter(is_deleted=False)
+    papers = visible_workpapers(user)
     pending = papers.filter(status=WorkpaperStatus.SUBMITTED_FOR_REVIEW).count()
     engagements = Engagement.objects.filter(is_deleted=False, lead_supervisor=user)
     today = timezone.localdate()
@@ -64,7 +67,7 @@ def _supervisor(user):
     overdue = tasks.filter(due_date__lt=today).exclude(
         status__in=[TaskStatus.DONE, TaskStatus.CANCELLED]
     ).count()
-    findings = Finding.objects.filter(is_deleted=False)
+    findings = visible_findings(user)
     return {
         "papers_pending": pending,
         "papers_pending_tone": _tone(pending),
@@ -105,7 +108,9 @@ def _auditee(user):
     findings = Finding.objects.filter(
         is_deleted=False, engagement__is_deleted=False, engagement__linked_entity=user.entity
     )
-    awaiting = findings.filter(status=FindingStatus.AWAITING_RESPONSE).count()
+    awaiting = findings.filter(
+        status__in=[FindingStatus.SENT_TO_AUDITEE, FindingStatus.AWAITING_RESPONSE]
+    ).count()
     overdue = _findings_overdue(findings)
     rounds = FollowupRound.objects.filter(
         is_deleted=False,
@@ -137,8 +142,6 @@ def _sysadmin(user):
     now = timezone.now()
     recent = AuditEvent.objects.filter(created_at__gte=now - timezone.timedelta(hours=24))
     failed = recent.filter(result=AuditEvent.RESULT_FAILED).count()
-    from django.contrib.auth import get_user_model
-
     users = get_user_model().objects.filter(is_deleted=False)
     return {
         "users_active": users.filter(is_active=True).count(),
@@ -162,5 +165,6 @@ DASHBOARD_BY_ROLE = {
 def dashboard_context(user):
     """يرجع سياق بطاقات اللوحة المناسب لدور المستخدم (الافتراضي: عارض)."""
     role = user.role.code if user.role else "viewer"
-    builder = DASHBOARD_BY_ROLE.get(role, _viewer)
-    return {"role": role if role in DASHBOARD_BY_ROLE else "viewer", **builder(user)}
+    if role not in DASHBOARD_BY_ROLE:
+        role = "viewer"
+    return {"role": role, **DASHBOARD_BY_ROLE[role](user)}
