@@ -32,7 +32,7 @@
     <div class="uas-nav__spacer"></div>
     <div class="uas-nav__usercard">
       <span class="uas-avatar" aria-hidden="true">{{ request.user.full_name|default:request.user.username|slice:":2" }}</span>
-      <span><b>{{ request.user.full_name|default:request.user.username }}</b><small>{{ request.user.role|default:"" }}</small></span>
+      <span><b>{{ request.user.full_name|default:request.user.username }}</b><small>{% if request.user.role %}{% if LANGUAGE_CODE == "en" %}{{ request.user.role.name_en|default:request.user.role.name_ar }}{% else %}{{ request.user.role.name_ar }}{% endif %}{% endif %}</small></span>
     </div>
     <a class="uas-nav__link" href="{% url 'accounts:profile' %}">{% include "components/icon.html" with name="user-round" %}<span class="uas-nav__label">{% translate "الملف الشخصي" %}</span></a>
     {% get_current_language as LANG %}

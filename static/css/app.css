@@ -198,8 +198,9 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 @media(max-width:1100px){
  .uas-shell,.uas-shell.is-mini{grid-template-columns:var(--sidebar-mini) minmax(0,1fr)}
  .uas-nav{padding:1rem .5rem .75rem}
- .is-mini .uas-nav__brand .full{display:none}.uas-nav__brand .icon{display:block}
- .uas-nav__label,.uas-nav__user,.uas-nav__usercard,.uas-nav__section{display:none}
+ .uas-nav__brand .full{display:none}.uas-nav__brand .icon{display:block}
+ .uas-nav__label{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+ .uas-nav__user,.uas-nav__usercard,.uas-nav__section{display:none}
  .uas-nav__link{justify-content:center}
 }
 @media(max-width:900px){

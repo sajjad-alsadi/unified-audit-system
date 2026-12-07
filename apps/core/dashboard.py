@@ -10,7 +10,13 @@ from django.utils.formats import date_format
 
 from apps.auditlog.models import AuditEvent
 from apps.engagements.models import Engagement, EngagementStatus
-from apps.findings.models import Finding, FollowupRound, FollowupRoundStatus, Severity
+from apps.findings.models import (
+    AUDITEE_FINDING_STATUSES,
+    Finding,
+    FollowupRound,
+    FollowupRoundStatus,
+    Severity,
+)
 from apps.findings.models import Status as FindingStatus
 from apps.planning.models import PlanItem, PlanStatus
 from apps.tasks.models import Status as TaskStatus
@@ -97,7 +103,10 @@ def _findings_scope(user):
         if not user.entity:
             return Finding.objects.none()
         return Finding.objects.filter(
-            is_deleted=False, engagement__is_deleted=False, engagement__linked_entity=user.entity
+            is_deleted=False,
+            engagement__is_deleted=False,
+            engagement__linked_entity=user.entity,
+            status__in=AUDITEE_FINDING_STATUSES,
         )
     if role_code == "auditor":
         return Finding.objects.filter(

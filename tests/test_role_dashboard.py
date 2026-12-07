@@ -345,13 +345,23 @@ class DashboardWidgetsTests(BaseUserTestCase):
         self.assertEqual(context["chart_bars"][-1]["count"], 1)
         self.assertGreaterEqual(context["chart_bars"][-2]["count"], 1)
 
-    def test_auditee_scope_limited_to_own_entity(self):
+    def test_auditee_scope_limited_to_own_entity_and_sent_statuses(self):
         from apps.core.dashboard import dashboard_context
 
         _make_finding(self.other_engagement, "ملاحظة كيان آخر", self.auditor)
+        unsent = _make_finding(self.engagement, "ملاحظة مُعتمدة غير مُرسلة", self.auditor)
+        Finding.objects.filter(pk=unsent.pk).update(
+            status=FindingStatus.APPROVED,
+            approved_by=self.head,
+            approved_at=timezone.now() - timedelta(days=60),
+            closure_due_date=timezone.localdate() - timedelta(days=5),
+        )
+        Finding.objects.filter(pk=self.finding.pk).update(status=FindingStatus.SENT_TO_AUDITEE)
         context = dashboard_context(self.auditee)
         self.assertEqual(context["chart_bars"][-1]["count"], 1)
-        self.assertFalse(any(alert["title"] == "ملاحظة كيان آخر" for alert in context["alerts"]))
+        titles = [alert["title"] for alert in context["alerts"]]
+        self.assertNotIn("ملاحظة كيان آخر", titles)
+        self.assertNotIn("ملاحظة مُعتمدة غير مُرسلة", titles)
 
     def test_auditee_without_entity_sees_no_findings(self):
         from apps.core.dashboard import dashboard_context
