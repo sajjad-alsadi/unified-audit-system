@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تسجيل الدخول — نموذج مقترح</title>
+<link rel="stylesheet" href="style.css">
+<script>if(new URLSearchParams(location.search).get("theme")==="dark")document.documentElement.setAttribute("data-theme","dark")</script>
+</head>
+<body>
+<div class="auth">
+  <div class="auth-form">
+    <div class="auth-box">
+      <img class="logo-m" src="assets/logo-full.png" alt="شعار النظام">
+      <div>
+        <h1>تسجيل الدخول</h1>
+        <p>أدخل بيانات حسابك للوصول إلى نظام التدقيق</p>
+      </div>
+      <form>
+        <div class="field">
+          <label for="u">اسم المستخدم</label>
+          <input class="control" id="u" autocomplete="username" placeholder="مثال: ahmed.m">
+        </div>
+        <div class="field">
+          <label for="p">كلمة المرور</label>
+          <input class="control" id="p" type="password" autocomplete="current-password" placeholder="••••••••">
+        </div>
+        <div class="row-between">
+          <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" checked> تذكّرني</label>
+          <a href="#">نسيت كلمة المرور؟</a>
+        </div>
+        <button class="btn btn-primary btn-block" type="button">تسجيل الدخول</button>
+      </form>
+      <p class="hint" style="text-align:center;margin:0">لا تملك حساباً؟ تواصل مع مسؤول النظام</p>
+    </div>
+  </div>
+  <aside class="auth-brand">
+    <img src="assets/logo-full.png" alt="">
+    <div>
+      <h2>منصة موحّدة للتدقيق الداخلي واضحة المسؤوليات</h2>
+      <p>من الخطة السنوية إلى متابعة تنفيذ الملاحظات — في مكان واحد، مع سجل تدقيق كامل لكل إجراء.</p>
+    </div>
+    <ul class="feats">
+      <li><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>خطط سنوية معتمدة ومهام تُوجَّه تلقائياً</li>
+      <li><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>أدلة عمل وملاحظات بدرجات خطورة موحّدة</li>
+      <li><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>سجل تدقيق غير قابل للتعديل لكل عملية</li>
+      <li><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>مصادقة ثنائية وحماية متكاملة للبيانات</li>
+    </ul>
+  </aside>
+</div>
+</body>
+</html>
