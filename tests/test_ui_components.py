@@ -737,3 +737,26 @@ class FieldLayerCompletionTest(TestCase):
     def test_gallery_shows_command_form_card(self):
         src = (ROOT / "templates/core/design_gallery.html").read_text(encoding="utf-8")
         self.assertIn("uas-command-form", src)
+
+
+class PrintAndPreloadTest(TestCase):
+    def test_assets_preload_all_tajawal_fonts(self):
+        assets = (ROOT / "templates" / "components" / "_assets.html").read_text(encoding="utf-8")
+        fonts = [
+            "tajawal-arabic-400.woff2",
+            "tajawal-arabic-500.woff2",
+            "tajawal-arabic-700.woff2",
+            "tajawal-latin-400.woff2",
+            "tajawal-latin-500.woff2",
+            "tajawal-latin-700.woff2",
+        ]
+        for font in fonts:
+            self.assertIn(f'rel="preload" as="font"', assets)
+            self.assertIn(font, assets)
+
+    def test_print_media_block_exists(self):
+        css = APP_CSS.read_text(encoding="utf-8")
+        self.assertIn("@media print{", css)
+        self.assertIn(".uas-nav,.uas-foot", css)
+        self.assertIn("break-inside:avoid", css)
+        self.assertNotIn(".uas-nav{display:none}", css.split("@media print")[0])
