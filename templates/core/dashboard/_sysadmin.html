@@ -1,0 +1,9 @@
+{% load i18n %}
+{% translate "مستخدمون نشطون" as l_act %}
+{% include "components/kpi_card.html" with label=l_act value=users_active %}
+{% translate "حسابات موقوفة" as l_dis %}
+{% include "components/kpi_card.html" with label=l_dis value=users_disabled %}
+{% translate "أحداث التدقيق (24 ساعة)" as l_events %}
+{% include "components/kpi_card.html" with label=l_events value=events_recent %}
+{% translate "أحداث فاشلة (24 ساعة)" as l_failed %}
+{% include "components/kpi_card.html" with label=l_failed value=events_failed tone=events_failed_tone %}

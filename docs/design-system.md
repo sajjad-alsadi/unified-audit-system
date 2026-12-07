@@ -31,6 +31,7 @@
 | هيكل الصفحة | `{% extends "base.html" %}` (ما قبل الدخول: `base_auth.html` للصفحة المقسومة) |
 | عنوان الصفحة + زر رئيسي | `{% include "components/page_header.html" with title=... action_url=... action_label=... %}` |
 | بطاقة مؤشر | `components/kpi_card.html` (`label`, `value`, `hint`, `percent`, `tone="danger"`) |
+| لوحة المؤشرات حسب الدور | `apps/core/dashboard.py` (`dashboard_context`) يفرّع على `request.user.role.code` (head/supervisor/auditor/auditee/viewer/sysadmin، والافتراضي viewer) ويرجع قيمًا حقيقية من قاعدة البيانات؛ جزئيات `templates/core/dashboard/_<role>.html` تعرض البطاقات عبر `kpi_card` داخل `.uas-kpis`. البطاقات الحرجة تحمل `tone=danger` شرطيًا عند وجود قيمة |
 | تنبيه | `components/alert.html` (`tone`: info/success/warning/error) |
 | حالة فارغة | `components/empty_state.html` (`text`) |
 | درجة الخطر | `{% load ui %}{% risk_badge "critical" %}` (critical/high/medium/low/very_low) |

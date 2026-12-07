@@ -4,6 +4,8 @@ from django.http import HttpResponse
 from django.shortcuts import render
 from django.template.loader import render_to_string
 
+from apps.core.dashboard import dashboard_context
+
 
 def dashboard(request):
     if not request.user.is_authenticated:
@@ -14,6 +16,7 @@ def dashboard(request):
         request,
         "core/dashboard.html",
         {
+            **dashboard_context(request.user),
             "policy_notice_version": settings.POLICY_NOTICE_VERSION,
             "policy_notice_pending": request.user.policy_notice_version != settings.POLICY_NOTICE_VERSION,
         },

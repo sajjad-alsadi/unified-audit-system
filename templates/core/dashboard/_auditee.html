@@ -1,0 +1,9 @@
+{% load i18n %}
+{% translate "ملاحظات بانتظار ردّنا" as l_await %}
+{% include "components/kpi_card.html" with label=l_await value=findings_awaiting tone=findings_awaiting_tone %}
+{% translate "ملاحظات قيد المعالجة" as l_treat %}
+{% include "components/kpi_card.html" with label=l_treat value=findings_in_treatment %}
+{% translate "ملاحظات متأخرة الإغلاق" as l_over %}
+{% include "components/kpi_card.html" with label=l_over value=findings_overdue tone=findings_overdue_tone %}
+{% translate "جولات متابعة جارية" as l_rounds %}
+{% include "components/kpi_card.html" with label=l_rounds value=rounds_in_progress %}
