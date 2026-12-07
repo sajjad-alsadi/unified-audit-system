@@ -16,4 +16,37 @@
 <div class="uas-kpis">
   {% include "core/dashboard/_"|add:role|add:".html" %}
 </div>
+<div class="uas-grid2">
+  <div class="card">
+    <header>
+      {% if role == 'sysadmin' %}
+      {% translate "أحداث السجل خلال الأيام السبعة الأخيرة" as chart_title %}
+      {% translate "مخطط أعمدة لأحداث سجل التدقيق خلال الأيام السبعة الأخيرة" as chart_aria %}
+      {% else %}
+      {% translate "حركة الملاحظات المفتوحة حسب الشهر" as chart_title %}
+      {% translate "مخطط أعمدة للملاحظات المفتوحة خلال الأشهر الستة الأخيرة" as chart_aria %}
+      {% endif %}
+      <h2>{{ chart_title }}</h2>
+    </header>
+    <section>
+      <div class="uas-chart" role="img" aria-label="{{ chart_aria }}">
+        {% for bar in chart_bars %}
+        <div class="uas-chart__col">
+          <span class="uas-chart__value">{{ bar.count }}</span>
+          <span class="uas-chart__bar uas-chart__bar--{{ bar.pct }}"></span>
+          <span class="uas-chart__label">{{ bar.label }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+  <div class="card">
+    <header>
+      <h2>{% translate "تنبيهات وعناية" %}</h2>
+    </header>
+    <section>
+      {% include "core/dashboard/_alerts.html" %}
+    </section>
+  </div>
+</div>
 {% endblock %}

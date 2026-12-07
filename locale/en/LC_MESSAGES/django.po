@@ -4240,3 +4240,42 @@ msgstr "Audit events (24h)"
 
 msgid "أحداث فاشلة (24 ساعة)"
 msgstr "Failed events (24h)"
+
+msgid "أحداث السجل خلال الأيام السبعة الأخيرة"
+msgstr "Audit log events over the last seven days"
+
+msgid "حركة الملاحظات المفتوحة حسب الشهر"
+msgstr "Open findings activity by month"
+
+msgid "مخطط أعمدة لأحداث سجل التدقيق خلال الأيام السبعة الأخيرة"
+msgstr "Bar chart of audit log events over the last seven days"
+
+msgid "مخطط أعمدة للملاحظات المفتوحة خلال الأشهر الستة الأخيرة"
+msgstr "Bar chart of open findings over the last six months"
+
+msgid "تنبيهات وعناية"
+msgstr "Alerts and follow-ups"
+
+msgid "ملاحظة متأخرة الإغلاق"
+msgstr "Finding past its closure due date"
+
+msgid "موعد استجابة يقترب"
+msgstr "Response deadline approaching"
+
+msgid "استجابة جاهزة للمراجعة"
+msgstr "Response ready for review"
+
+msgid "ورقة عمل بانتظار المراجعة"
+msgstr "Workpaper awaiting review"
+
+msgid "مهمة تستحق قريبًا"
+msgstr "Task due soon"
+
+msgid "ورقة عمل مُرتجعة للتعديل"
+msgstr "Workpaper returned for revision"
+
+msgid "نشاط غير معتاد في السجل"
+msgstr "Unusual audit log activity"
+
+msgid "لا تنبيهات حالية."
+msgstr "No current alerts."

@@ -1,7 +1,12 @@
 """بناء بطاقات لوحة المؤشرات حسب دور المستخدم — قيم جاهزة لعرضها في قوالب core/dashboard."""
 
-from django.db.models import Q, Sum
+from datetime import datetime
+
+from django.db.models import Count, Q, Sum
+from django.db.models.functions import TruncDay, TruncMonth
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 
 from apps.auditlog.models import AuditEvent
 from apps.engagements.models import Engagement, EngagementStatus
@@ -14,8 +19,287 @@ from apps.workpapers.models import Status as WorkpaperStatus
 from apps.workpapers.models import Workpaper
 
 
+_TONE_ORDER = {"danger": 0, "warning": 1, "info": 2, "success": 3}
+_ALERTS_LIMIT = 5
+
+
 def _tone(count):
     return "danger" if count else ""
+
+
+def _monthly_bars(queryset, field="opened_at", periods=6):
+    today = timezone.localdate()
+    months = []
+    year, month = today.year, today.month
+    for _ in range(periods):
+        months.append((year, month))
+        month -= 1
+        if month == 0:
+            year, month = year - 1, 12
+    months.reverse()
+    first = timezone.make_aware(datetime(months[0][0], months[0][1], 1))
+    end_year, end_month = (today.year, today.month + 1) if today.month < 12 else (today.year + 1, 1)
+    end = timezone.make_aware(datetime(end_year, end_month, 1))
+    rows = (
+        queryset.filter(**{f"{field}__gte": first, f"{field}__lt": end})
+        .annotate(bucket=TruncMonth(field))
+        .values("bucket")
+        .annotate(total=Count("id"))
+    )
+    counts = {(row["bucket"].year, row["bucket"].month): row["total"] for row in rows}
+    peak = max(counts.values(), default=0) or 1
+    bars = []
+    for key in months:
+        count = counts.get(key, 0)
+        pct = min(100, max(4, round(count / peak * 100 / 5) * 5)) if count else 4
+        bars.append(
+            {
+                "count": count,
+                "pct": pct,
+                "label": date_format(datetime(key[0], key[1], 1), "F", use_l10n=True),
+            }
+        )
+    return bars
+
+
+def _daily_bars(queryset, field="created_at", periods=7):
+    today = timezone.localdate()
+    days = [today - timezone.timedelta(days=offset) for offset in range(periods - 1, -1, -1)]
+    start = timezone.make_aware(datetime(days[0].year, days[0].month, days[0].day))
+    end = timezone.make_aware(
+        datetime(today.year, today.month, today.day) + timezone.timedelta(days=1)
+    )
+    rows = (
+        queryset.filter(**{f"{field}__gte": start, f"{field}__lt": end})
+        .annotate(bucket=TruncDay(field))
+        .values("bucket")
+        .annotate(total=Count("id"))
+    )
+    counts = {(row["bucket"].date()): row["total"] for row in rows}
+    peak = max(counts.values(), default=0) or 1
+    bars = []
+    for day in days:
+        count = counts.get(day, 0)
+        pct = min(100, max(4, round(count / peak * 100 / 5) * 5)) if count else 4
+        bars.append(
+            {
+                "count": count,
+                "pct": pct,
+                "label": date_format(day, "j/m", use_l10n=True),
+            }
+        )
+    return bars
+
+
+def _findings_scope(user):
+    if user.role and user.role.code == "auditee" and user.entity:
+        return Finding.objects.filter(
+            is_deleted=False, engagement__is_deleted=False, engagement__linked_entity=user.entity
+        )
+    if user.role and user.role.code == "auditor":
+        return Finding.objects.filter(
+            is_deleted=False, engagement__is_deleted=False, engagement__members__user=user
+        ).distinct()
+    return Finding.objects.filter(is_deleted=False)
+
+
+def _finding_alerts(findings, auditee=False):
+    today = timezone.localdate()
+    week_ahead = today + timezone.timedelta(days=7)
+    alerts = []
+    overdue = (
+        findings.exclude(status=FindingStatus.CLOSED)
+        .filter(closure_due_date__isnull=False, closure_due_date__lt=today)
+        .order_by("closure_due_date")[:3]
+    )
+    for finding in overdue:
+        alerts.append(
+            {
+                "kind": "overdue_finding",
+                "tone": "danger",
+                "title": finding.title_ar,
+                "date": finding.closure_due_date,
+                "url": reverse("responses:my_findings")
+                if auditee
+                else reverse("findings:finding_detail", args=[finding.pk]),
+            }
+        )
+    due = (
+        findings.filter(
+            status=FindingStatus.AWAITING_RESPONSE,
+            response_deadline__isnull=False,
+            response_deadline__date__lte=week_ahead,
+        )
+        .order_by("response_deadline")[:3]
+    )
+    for finding in due:
+        alerts.append(
+            {
+                "kind": "response_due",
+                "tone": "warning",
+                "title": finding.title_ar,
+                "date": finding.response_deadline.date(),
+                "url": reverse("responses:my_findings")
+                if auditee
+                else reverse("findings:finding_detail", args=[finding.pk]),
+            }
+        )
+    ready = findings.filter(status=FindingStatus.RESPONDED).order_by("-updated_at")[:2]
+    for finding in ready:
+        alerts.append(
+            {
+                "kind": "response_ready",
+                "tone": "info",
+                "title": finding.title_ar,
+                "date": finding.updated_at.date(),
+                "url": reverse("responses:my_findings")
+                if auditee
+                else reverse("findings:finding_detail", args=[finding.pk]),
+            }
+        )
+    return alerts
+
+
+def _supervisor_alerts(user):
+    alerts = []
+    pending = Workpaper.objects.filter(
+        is_deleted=False,
+        status=WorkpaperStatus.SUBMITTED_FOR_REVIEW,
+        procedure__work_program__engagement__lead_supervisor=user,
+    ).order_by("submitted_at")[:3]
+    for paper in pending:
+        alerts.append(
+            {
+                "kind": "paper_pending",
+                "tone": "info",
+                "title": paper.title_ar,
+                "date": paper.submitted_at.date() if paper.submitted_at else timezone.localdate(),
+                "url": reverse("workpapers:workpaper_detail", args=[paper.pk]),
+            }
+        )
+    today = timezone.localdate()
+    week_ahead = today + timezone.timedelta(days=7)
+    tasks = Task.objects.filter(engagement__lead_supervisor=user)
+    overdue = (
+        tasks.exclude(status__in=[TaskStatus.DONE, TaskStatus.CANCELLED])
+        .filter(due_date__lt=today)
+        .order_by("due_date")[:3]
+    )
+    for task in overdue:
+        alerts.append(
+            {
+                "kind": "task_overdue",
+                "tone": "danger",
+                "title": task.title_ar,
+                "date": task.due_date,
+                "url": reverse("tasks:my_tasks"),
+            }
+        )
+    due_soon = (
+        tasks.exclude(status__in=[TaskStatus.DONE, TaskStatus.CANCELLED])
+        .filter(due_date__gte=today, due_date__lte=week_ahead)
+        .order_by("due_date")[:3]
+    )
+    for task in due_soon:
+        alerts.append(
+            {
+                "kind": "task_due",
+                "tone": "warning",
+                "title": task.title_ar,
+                "date": task.due_date,
+                "url": reverse("tasks:my_tasks"),
+            }
+        )
+    return alerts
+
+
+def _auditor_alerts(user):
+    alerts = []
+    today = timezone.localdate()
+    week_ahead = today + timezone.timedelta(days=7)
+    my_tasks = Task.objects.filter(assignee=user)
+    overdue = (
+        my_tasks.exclude(status__in=[TaskStatus.DONE, TaskStatus.CANCELLED])
+        .filter(due_date__lt=today)
+        .order_by("due_date")[:3]
+    )
+    for task in overdue:
+        alerts.append(
+            {
+                "kind": "task_overdue",
+                "tone": "danger",
+                "title": task.title_ar,
+                "date": task.due_date,
+                "url": reverse("tasks:my_tasks"),
+            }
+        )
+    due_soon = (
+        my_tasks.exclude(status__in=[TaskStatus.DONE, TaskStatus.CANCELLED])
+        .filter(due_date__gte=today, due_date__lte=week_ahead)
+        .order_by("due_date")[:3]
+    )
+    for task in due_soon:
+        alerts.append(
+            {
+                "kind": "task_due",
+                "tone": "warning",
+                "title": task.title_ar,
+                "date": task.due_date,
+                "url": reverse("tasks:my_tasks"),
+            }
+        )
+    returned = Workpaper.objects.filter(
+        prepared_by=user, status=WorkpaperStatus.RETURNED_FOR_REVISION, is_deleted=False
+    ).order_by("-updated_at")[:2]
+    for paper in returned:
+        alerts.append(
+            {
+                "kind": "paper_returned",
+                "tone": "warning",
+                "title": paper.title_ar,
+                "date": paper.updated_at.date(),
+                "url": reverse("workpapers:workpaper_detail", args=[paper.pk]),
+            }
+        )
+    return alerts
+
+
+def _sysadmin_alerts():
+    failed = AuditEvent.objects.filter(
+        result=AuditEvent.RESULT_FAILED,
+        created_at__gte=timezone.now() - timezone.timedelta(hours=24),
+    ).order_by("-created_at")[:3]
+    return [
+        {
+            "kind": "audit_event_failed",
+            "tone": "danger",
+            "title": event.event_code,
+            "date": event.created_at.date(),
+            "url": reverse("auditlog:list"),
+        }
+        for event in failed
+    ]
+
+
+def _limit(alerts):
+    alerts.sort(key=lambda a: (_TONE_ORDER.get(a["tone"], 9), a["date"]))
+    return alerts[:_ALERTS_LIMIT]
+
+
+def _widgets(user, role):
+    if role == "sysadmin":
+        return {
+            "chart_bars": _daily_bars(AuditEvent.objects.all()),
+            "alerts": _limit(_sysadmin_alerts()),
+        }
+    findings = _findings_scope(user)
+    if role == "supervisor":
+        alerts = _supervisor_alerts(user)
+    elif role == "auditor":
+        alerts = _auditor_alerts(user)
+    else:
+        alerts = _finding_alerts(findings, auditee=role == "auditee")
+    return {"chart_bars": _monthly_bars(findings), "alerts": _limit(alerts)}
 
 
 def _findings_overdue(queryset):
@@ -162,5 +446,6 @@ DASHBOARD_BY_ROLE = {
 def dashboard_context(user):
     """يرجع سياق بطاقات اللوحة المناسب لدور المستخدم (الافتراضي: عارض)."""
     role = user.role.code if user.role else "viewer"
+    role_key = role if role in DASHBOARD_BY_ROLE else "viewer"
     builder = DASHBOARD_BY_ROLE.get(role, _viewer)
-    return {"role": role if role in DASHBOARD_BY_ROLE else "viewer", **builder(user)}
+    return {"role": role_key, **builder(user), **_widgets(user, role_key)}

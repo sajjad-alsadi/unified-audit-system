@@ -69,6 +69,47 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .uas-kpi--danger .uas-kpi__bar::-webkit-progress-value{background:var(--color-danger)}
 .uas-kpi--danger .uas-kpi__bar::-moz-progress-bar{background:var(--color-danger)}
 
+/* ===== لوحة التحكم: الرسم البياني + التنبيهات ===== */
+.uas-grid2{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:1rem}
+@media(max-width:900px){.uas-grid2{grid-template-columns:1fr}}
+.uas-chart{display:flex;align-items:flex-end;gap:.9rem;height:11.25rem;padding-top:.5rem}
+.uas-chart__col{flex:1;display:flex;flex-direction:column;align-items:center;gap:.5rem;height:100%;justify-content:flex-end}
+.uas-chart__bar{width:100%;max-width:2.875rem;border-radius:.5rem .5rem .25rem .25rem;background:linear-gradient(180deg,var(--color-accent),var(--color-primary))}
+.uas-chart__value,.uas-chart__label{font-size:.75rem;color:var(--muted-foreground);font-weight:700}
+.uas-alerts{display:grid;gap:.75rem}
+.uas-alert{display:flex;gap:.75rem;align-items:flex-start;padding:.75rem .875rem;border-radius:var(--radius-md);border:1px solid var(--border-soft);background:var(--color-surface-2);color:inherit;text-decoration:none}
+.uas-alert:hover{background:var(--color-tint)}
+.uas-alert__dot{width:.55rem;height:.55rem;border-radius:999px;margin-top:.45rem;flex:none;background:var(--muted-foreground)}
+.uas-alert__dot--danger{background:var(--color-danger)}
+.uas-alert__dot--warning{background:var(--color-warning)}
+.uas-alert__dot--success{background:var(--color-success)}
+.uas-alert__dot--info{background:var(--color-accent)}
+.uas-alert__body{min-width:0}
+.uas-alert__body b{font-size:.85rem;display:block}
+.uas-alert__body p{margin:0;font-size:.78rem;color:var(--muted-foreground)}
+.uas-alert time{margin-inline-start:auto;font-size:.72rem;color:var(--muted-foreground);white-space:nowrap}
+.uas-chart__bar--4{height:4%}
+.uas-chart__bar--5{height:5%}
+.uas-chart__bar--10{height:10%}
+.uas-chart__bar--15{height:15%}
+.uas-chart__bar--20{height:20%}
+.uas-chart__bar--25{height:25%}
+.uas-chart__bar--30{height:30%}
+.uas-chart__bar--35{height:35%}
+.uas-chart__bar--40{height:40%}
+.uas-chart__bar--45{height:45%}
+.uas-chart__bar--50{height:50%}
+.uas-chart__bar--55{height:55%}
+.uas-chart__bar--60{height:60%}
+.uas-chart__bar--65{height:65%}
+.uas-chart__bar--70{height:70%}
+.uas-chart__bar--75{height:75%}
+.uas-chart__bar--80{height:80%}
+.uas-chart__bar--85{height:85%}
+.uas-chart__bar--90{height:90%}
+.uas-chart__bar--95{height:95%}
+.uas-chart__bar--100{height:100%}
+
 /* ===== الجداول: رأس ثانوي + حدود رقيقة + صفوف مريحة ===== */
 .uas-tablewrap{overflow-x:auto;border-radius:var(--radius-lg)}
 .card>.uas-tablewrap{border-radius:inherit}
