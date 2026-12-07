@@ -2,7 +2,8 @@
 {% load i18n %}
 {% block title %}{% translate "الملف الشخصي" %}{% endblock %}
 {% block content %}
-<h1>{% translate "الملف الشخصي" %}</h1>
+{% translate "الملف الشخصي" as page_title %}
+{% include "components/page_header.html" with title=page_title %}
 <table class="table">
   <tr><th scope="col">{% translate "اسم المستخدم" %}</th><td>{{ request.user.username }}</td></tr>
   <tr><th scope="col">{% translate "الاسم الكامل" %}</th><td>{{ request.user.full_name }}</td></tr>

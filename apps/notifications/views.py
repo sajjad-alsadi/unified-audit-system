@@ -1,6 +1,5 @@
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.core.paginator import Paginator
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
@@ -10,6 +9,8 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.auditlog.service import record
+from apps.core.pagination import paginate
+from apps.core.sorting import apply_sort
 from apps.notifications.models import Notification
 from apps.notifications.service import target_url
 from apps.accounts.middleware import client_ip
@@ -35,8 +36,14 @@ def notification_list(request):
     notifications = Notification.objects.filter(recipient=request.user, is_deleted=False)
     if show == "unread":
         notifications = notifications.filter(read_at__isnull=True)
-    notifications = notifications.select_related("recipient").order_by("-created_at")
-    page = Paginator(notifications, PAGE_SIZE).get_page(request.GET.get("page"))
+    notifications = notifications.select_related("recipient")
+    notifications = apply_sort(
+        request,
+        notifications,
+        {"created": "created_at", "read": "read_at"},
+        ("-created_at",),
+    )
+    page, querystring = paginate(request, notifications)
     return render(
         request,
         "notifications/notification_list.html",
@@ -44,6 +51,7 @@ def notification_list(request):
             "show": show,
             "page_obj": page,
             "rows": _resolve_rows(page.object_list),
+            "querystring": querystring,
         },
     )
 

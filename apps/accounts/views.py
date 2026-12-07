@@ -18,6 +18,7 @@ from django.utils.translation import gettext_lazy as _lazy
 from django.views.decorators.http import require_POST
 
 from apps.accounts import totp as totp_service
+from apps.core.sorting import apply_sort
 from apps.accounts.forms import AccessRequestForm
 from apps.accounts.forms import ForgotPasswordForm
 from apps.accounts.forms import LoginForm
@@ -375,9 +376,13 @@ def profile(request):
     return render(request, "accounts/profile.html")
 
 
+USER_SORTS = {"username": "username", "name": "full_name"}
+
+
 @require_permission("users.manage")
 def admin_users(request):
-    users = User.objects.filter(is_deleted=False).select_related("role").order_by("username")
+    users = User.objects.filter(is_deleted=False).select_related("role")
+    users = apply_sort(request, users, USER_SORTS, ("username",))
     return render(request, "accounts/admin_users.html", {"users": users})
 
 

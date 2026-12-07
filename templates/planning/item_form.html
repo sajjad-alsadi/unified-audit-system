@@ -2,7 +2,14 @@
 {% load i18n ui %}
 {% block title %}{% if item %}{% translate "تعديل بند نشاط" %}{% else %}{% translate "بند نشاط جديد" %}{% endif %}{% endblock %}
 {% block content %}
-<h1>{% if item %}{% translate "تعديل بند النشاط" %}{% else %}{% translate "بند نشاط جديد في خطة" %} {{ plan.year }}{% endif %}</h1>
+{% if item %}
+{% translate "تعديل بند النشاط" as page_title %}
+{% include "components/page_header.html" with title=page_title %}
+{% else %}
+{% translate "بند نشاط جديد في خطة" as it_base %}{% with it_year=plan.year|stringformat:"s" %}{% with page_title=it_base|add:" "|add:it_year %}
+{% include "components/page_header.html" with title=page_title %}
+{% endwith %}{% endwith %}
+{% endif %}
 {% if form.errors %}
 <div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
 {% endif %}

@@ -2,7 +2,7 @@
 {% load i18n ui %}
 {% block title %}{{ workpaper.title_ar }}{% endblock %}
 {% block content %}
-<h1>{{ workpaper.title_ar }}</h1>
+{% include "components/page_header.html" with title=workpaper.title_ar %}
 <p>{{ engagement.engagement_number }} — {{ engagement.title_ar }} — {% translate "الإجراء" %} {{ workpaper.procedure.sequence }}</p>
 <table class="table">
   <tbody>

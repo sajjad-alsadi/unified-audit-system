@@ -1,8 +1,10 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block title %}{% translate "النصوص الثابتة للتقارير (D15)" %}{% endblock %}
 {% block content %}
-<h1>{% translate "النصوص الثابتة للتقارير" %}</h1>
+{% translate "النصوص الثابتة للتقارير" as page_title %}
+{% include "components/page_header.html" with title=page_title %}
+{% translate "المفتاح" as h_key %}{% translate "تاريخ النفاذ" as h_effective %}
 <p>{% translate "المقدمة والإيضاحات تُحفظ بإصدارات وتاريخ نفاذ فلّا تتغير تقارير صدرت سابقاً." %}</p>
 <div class="card">
 <form method="post" action="{% url 'reports:text_create' %}">
@@ -34,8 +36,8 @@
 <caption class="sr-only">{% translate "الإصدارات السابقة" %}</caption>
   <thead>
     <tr>
-      <th scope="col">{% translate "المفتاح" %}</th>
-      <th scope="col">{% translate "تاريخ النفاذ" %}</th>
+      {% sort_header "key" h_key %}
+      {% sort_header "effective" h_effective %}
       <th scope="col">{% translate "النص" %}</th>
       <th scope="col">{% translate "أضافه" %}</th>
     </tr>

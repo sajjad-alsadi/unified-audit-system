@@ -2,7 +2,8 @@
 {% load i18n ui %}
 {% block title %}{% translate "تقديم رد الإدارة" %} — {{ finding.finding_number }}{% endblock %}
 {% block content %}
-<h1>{% translate "تقديم رد الإدارة" %}</h1>
+{% translate "تقديم رد الإدارة" as page_title %}
+{% include "components/page_header.html" with title=page_title %}
 <p>{{ finding.finding_number }} — {{ finding.title_ar }}</p>
 <p>{{ engagement.engagement_number }} — {{ engagement.title_ar }}</p>
 <table class="table">

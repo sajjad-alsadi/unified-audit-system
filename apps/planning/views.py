@@ -13,6 +13,7 @@ from django.views.decorators.http import require_POST
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.core.pagination import paginate
+from apps.core.sorting import apply_sort
 from apps.auditlog.service import record
 from apps.planning.forms import AnnualPlanForm
 from apps.planning.forms import DecisionRecordForm
@@ -126,9 +127,19 @@ def _reject_archived(request, plan):
     return False
 
 
+PLAN_SORTS = {
+    "year": "year",
+    "title": "title_ar",
+    "status": "status",
+    "internal": "internal_approved_at",
+    "external": "external_decision_date",
+}
+
+
 @require_permission("plan.view")
 def plan_list(request):
     plans = AnnualPlan.objects.filter(is_deleted=False)
+    plans = apply_sort(request, plans, PLAN_SORTS, ("-year",))
     page, querystring = paginate(request, plans)
     return render(request, "planning/plan_list.html", {"page_obj": page, "querystring": querystring})
 

@@ -2,7 +2,14 @@
 {% load i18n ui %}
 {% block title %}{% if entity %}{% translate "تعديل كيان" %}{% else %}{% translate "كيان جديد" %}{% endif %}{% endblock %}
 {% block content %}
-<h1>{% if entity %}{% translate "تعديل كيان" %}: {{ entity.code }}{% else %}{% translate "كيان جديد في عالم التدقيق" %}{% endif %}</h1>
+{% if entity %}
+{% translate "تعديل كيان" as ef_base %}{% with page_title=ef_base|add:": "|add:entity.code %}
+{% include "components/page_header.html" with title=page_title %}
+{% endwith %}
+{% else %}
+{% translate "كيان جديد في عالم التدقيق" as page_title %}
+{% include "components/page_header.html" with title=page_title %}
+{% endif %}
 {% if form.errors %}
 <div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
 {% endif %}

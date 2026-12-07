@@ -3,7 +3,8 @@
 {% load ui %}
 {% block title %}{% translate "الإعدادات" %}{% endblock %}
 {% block content %}
-<h1>{% translate "الإعدادات" %}</h1>
+{% translate "الإعدادات" as page_title %}
+{% include "components/page_header.html" with title=page_title %}
 {% if form.errors %}
 <div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
 {% endif %}

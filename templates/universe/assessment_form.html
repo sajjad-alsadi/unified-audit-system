@@ -2,7 +2,11 @@
 {% load i18n ui %}
 {% block title %}{% translate "تقييم مخاطر" %}: {{ entity.name_ar }}{% endblock %}
 {% block content %}
-<h1>{% translate "تقييم مخاطر" %}: {{ entity.code }} — {{ entity.name_ar }}</h1>
+{% translate "تقييم مخاطر" as af_base %}
+{% with page_title=af_base|add:": "|add:entity.code|add:" — "|add:entity.name_ar %}
+{% include "components/page_header.html" with title=page_title %}
+{% endwith %}
+
 {% if form.errors %}
 <div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
 {% endif %}

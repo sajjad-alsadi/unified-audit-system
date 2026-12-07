@@ -2,7 +2,8 @@
 {% load i18n %}
 {% block title %}{% translate "إنشاء تقرير" %}{% endblock %}
 {% block content %}
-<h1>{% translate "إنشاء تقرير من الكتالوج" %}</h1>
+{% translate "إنشاء تقرير من الكتالوج" as page_title %}
+{% include "components/page_header.html" with title=page_title %}
 {% if errors %}
 <div class="card">
   {% for field, error in errors.items %}

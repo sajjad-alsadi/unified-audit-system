@@ -2,7 +2,10 @@
 {% load i18n account_tags ui %}
 {% block title %}{{ plan.year }} — {% translate "الخطة السنوية" %}{% endblock %}
 {% block content %}
-<h1>{% translate "الخطة السنوية للتدقيق" %} {{ plan.year }}</h1>
+{% translate "الخطة السنوية للتدقيق" as pd_base %}
+{% with pd_year=plan.year|stringformat:"s" %}{% with page_title=pd_base|add:" "|add:pd_year %}
+{% include "components/page_header.html" with title=page_title %}
+{% endwith %}{% endwith %}
 <p><a class="linklike" href="{% url 'planning:plan_list' %}">{% translate "العودة إلى قائمة الخطط السنوية" %}</a></p>
 <p>{{ plan.title_ar }} — {% status_badge plan.status plan.get_status_display %}</p>
 <p>

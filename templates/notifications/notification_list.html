@@ -1,8 +1,10 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block title %}{% translate "التنبيهات" %}{% endblock %}
 {% block content %}
-<h1>{% translate "التنبيهات" %}</h1>
+{% translate "التنبيهات" as page_title %}
+{% include "components/page_header.html" with title=page_title %}
+{% translate "وقت التوليد" as h_created %}{% translate "حالة القراءة" as h_read %}
 <p>
   <a class="btn" href="{% url 'notifications:list' %}?show=unread">{% translate "غير المقروءة" %}</a>
   <a class="btn" href="{% url 'notifications:list' %}?show=all">{% translate "الكل" %}</a>
@@ -16,8 +18,8 @@
   <thead>
     <tr>
       <th scope="col">{% translate "الحدث" %}</th>
-      <th scope="col">{% translate "وقت التوليد" %}</th>
-      <th scope="col">{% translate "حالة القراءة" %}</th>
+      {% sort_header "created" h_created %}
+      {% sort_header "read" h_read %}
       <th scope="col">{% translate "البريد" %}</th>
       <th scope="col">{% translate "إجراء" %}</th>
     </tr>
@@ -42,7 +44,7 @@
     {% endfor %}
   </tbody>
 </table>
-{% include "components/pager.html" with page_obj=page_obj qs="show="|add:show %}
+{% include "components/pager.html" with page_obj=page_obj qs=querystring %}
 {% else %}
 {% translate "لا تنبيهات ضمن هذا التصنيف." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
 {% endif %}

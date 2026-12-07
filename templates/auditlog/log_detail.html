@@ -2,7 +2,8 @@
 {% load i18n %}
 {% block title %}{% translate "تفاصيل حدث التدقيق" %}{% endblock %}
 {% block content %}
-<h1>{% translate "تفاصيل حدث التدقيق" %}</h1>
+{% translate "تفاصيل حدث التدقيق" as page_title %}
+{% include "components/page_header.html" with title=page_title %}
 <div class="card">
   <p><strong>{% translate "الحدث" %}:</strong> {{ event.label }} <code>{{ event.event_code }}</code></p>
   <p><strong>{% translate "الطابع الزمني" %}:</strong> {{ event.created_at|date:"Y/m/d H:i:s" }}</p>

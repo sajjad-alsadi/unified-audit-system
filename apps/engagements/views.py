@@ -16,6 +16,7 @@ from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
 from apps.core.pagination import paginate
+from apps.core.sorting import apply_sort
 from apps.core.templatetags.ui import STATUS_VARIANTS
 from apps.engagements.forms import CancelEngagementForm
 from apps.engagements.forms import DeclarationSignForm
@@ -67,9 +68,20 @@ def _status_changed(engagement, old_status, *, actor, ip, reason=""):
     )
 
 
+ENGAGEMENT_SORTS = {
+    "number": "engagement_number",
+    "title": "title_ar",
+    "year": "engagement_year",
+    "quarter": "quarter",
+    "division": "division",
+    "status": "status",
+}
+
+
 @require_permission("engagement.view_all")
 def engagement_list(request):
     engagements = Engagement.objects.filter(is_deleted=False).select_related("lead_supervisor", "linked_entity", "plan_item__annual_plan")
+    engagements = apply_sort(request, engagements, ENGAGEMENT_SORTS, ("-engagement_year", "engagement_number"))
     page, querystring = paginate(request, engagements)
     return render(request, "engagements/engagement_list.html", {"page_obj": page, "querystring": querystring})
 

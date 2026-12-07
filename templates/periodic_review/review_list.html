@@ -3,12 +3,14 @@
 {% load ui %}
 {% block title %}{% translate "سجل الأعمال الرقابية الدورية" %}{% endblock %}
 {% block content %}
-<h1>{% translate "سجل الأعمال الرقابية الدورية" %}</h1>
+{% translate "سجل الأعمال الرقابية الدورية" as page_title %}
+{% include "components/page_header.html" with title=page_title %}
 <p>
   {% if can_write %}<a class="btn" href="{% url 'periodic_review:create' %}">{% translate "إضافة قيد" %}</a>{% endif %}
   <a class="btn" href="{% url 'periodic_review:export' %}{% if querystring %}?{{ querystring }}{% endif %}">{% translate "تصدير Excel" %}</a>
 </p>
 {% url 'periodic_review:list' as review_list_url %}
+{% translate "تاريخ العملية" as h_date %}{% translate "نوع المعاملة" as h_type %}{% translate "النتيجة" as h_result %}{% translate "آخر تعديل" as h_updated %}
 {% filters action_url=review_list_url %}
   <label>{% translate "نوع المعاملة" %}
     <select name="type">
@@ -53,13 +55,13 @@
 <caption class="sr-only">{% translate "سجل الأعمال الرقابية الدورية" %}</caption>
   <thead>
     <tr>
-      <th scope="col">{% translate "تاريخ العملية" %}</th>
-      <th scope="col">{% translate "نوع المعاملة" %}</th>
+      {% sort_header "date" h_date %}
+      {% sort_header "type" h_type %}
       <th scope="col">{% translate "الشعبة" %}</th>
       <th scope="col">{% translate "المدقق" %}</th>
-      <th scope="col">{% translate "النتيجة" %}</th>
+      {% sort_header "result" h_result %}
       <th scope="col">{% translate "ملاحظة مرتبطة" %}</th>
-      <th scope="col">{% translate "آخر تعديل" %}</th>
+      {% sort_header "updated" h_updated %}
       {% if can_write %}<th scope="col">{% translate "إجراء" %}</th>{% endif %}
     </tr>
   </thead>

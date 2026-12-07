@@ -3,7 +3,6 @@ from io import BytesIO
 import openpyxl
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
@@ -13,6 +12,8 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.accounts.middleware import client_ip
+from apps.core.pagination import paginate
+from apps.core.sorting import apply_sort
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
 from apps.periodic_review.forms import PeriodicReviewForm
@@ -41,17 +42,20 @@ def _filtered_reviews(request):
     return reviews
 
 
-def _querystring(request):
-    params = request.GET.copy()
-    params.pop("page", None)
-    return params.urlencode()
+REVIEW_SORTS = {
+    "date": "transaction_date",
+    "type": "transaction_type",
+    "result": "result",
+    "updated": "updated_at",
+}
 
 
 @login_required
 @require_permission("dashboard.view")
 def review_list(request):
     reviews = _filtered_reviews(request)
-    page = Paginator(reviews, PAGE_SIZE).get_page(request.GET.get("page"))
+    reviews = apply_sort(request, reviews, REVIEW_SORTS, ("-transaction_date", "-id"))
+    page, querystring = paginate(request, reviews)
     return render(
         request,
         "periodic_review/review_list.html",
@@ -62,7 +66,7 @@ def review_list(request):
             "result_choices": Result.choices,
             "entity_choices": AuditableEntity.objects.filter(is_deleted=False),
             "auditor_choices": PeriodicReview.objects.values("auditor_id", "auditor__full_name").distinct(),
-            "querystring": _querystring(request),
+            "querystring": querystring,
         },
     )
 

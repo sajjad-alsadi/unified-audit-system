@@ -2,7 +2,8 @@
 {% load i18n ui %}
 {% block title %}{% if review %}{% translate "تعديل قيد العمل الرقابي الدوري" %}{% else %}{% translate "قيد عمل رقابي دوري جديد" %}{% endif %}{% endblock %}
 {% block content %}
-<h1>{% if review %}{% translate "تعديل قيد العمل الرقابي الدوري" %}{% else %}{% translate "قيد عمل رقابي دوري جديد" %}{% endif %}</h1>
+{% if review %}{% translate "تعديل قيد العمل الرقابي الدوري" as page_title %}{% else %}{% translate "قيد عمل رقابي دوري جديد" as page_title %}{% endif %}
+{% include "components/page_header.html" with title=page_title %}
 {% if form.errors %}
 <div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
 {% endif %}
