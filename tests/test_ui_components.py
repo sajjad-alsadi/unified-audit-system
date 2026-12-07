@@ -484,3 +484,95 @@ class FeedbackAndPartialUpdatesTest(TestCase):
     def test_gallery_shows_button_spinner_card(self):
         src = (ROOT / "templates/core/design_gallery.html").read_text(encoding="utf-8")
         self.assertIn("uas-btn-spinner", src)
+
+
+def _contrast_ratio(bg_hex, fg_hex):
+    def linear(channel):
+        channel = channel / 255
+        return channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
+
+    def luminance(hexc):
+        hexc = hexc.lstrip("#")
+        return (
+            0.2126 * linear(int(hexc[0:2], 16))
+            + 0.7152 * linear(int(hexc[2:4], 16))
+            + 0.0722 * linear(int(hexc[4:6], 16))
+        )
+
+    first, second = luminance(bg_hex), luminance(fg_hex)
+    lighter, darker = max(first, second), min(first, second)
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+class DarkRiskContrastTest(TestCase):
+    LEVELS = ("critical", "high", "medium", "low", "very-low")
+
+    def _tokens(self):
+        return TOKENS.read_text(encoding="utf-8")
+
+    def _pairs(self, css_block, prefix):
+        pairs = {}
+        for level in self.LEVELS:
+            key = level.replace("-", "-")
+            bg = re.search(rf"--{prefix}-{key}:\s*(#[0-9A-Fa-f]{{6}})", css_block)
+            fg = re.search(rf"--{prefix}-{key}-text:\s*(#[0-9A-Fa-f]{{6}})", css_block)
+            if bg and fg:
+                pairs[level] = (bg.group(1), fg.group(1))
+        return pairs
+
+    def test_light_risk_pairs_meet_contrast(self):
+        css = self._tokens().split('[data-theme="dark"]', 1)[0]
+        pairs = self._pairs(css, "risk")
+        self.assertEqual(len(pairs), 5)
+        for level, (bg, fg) in pairs.items():
+            self.assertGreaterEqual(_contrast_ratio(bg, fg), 4.5, level)
+
+    def test_dark_risk_pairs_meet_contrast(self):
+        dark_block = self._tokens().split('[data-theme="dark"]', 1)[1]
+        pairs = self._pairs(dark_block, "dark-risk")
+        self.assertEqual(len(pairs), 5)
+        for level, (bg, fg) in pairs.items():
+            self.assertGreaterEqual(_contrast_ratio(bg, fg), 4.5, level)
+
+    def test_dark_block_rebinds_risk_tokens(self):
+        dark_block = self._tokens().split('[data-theme="dark"]', 1)[1]
+        for level in self.LEVELS:
+            self.assertIn(f"--risk-{level}:var(--dark-risk-{level})", dark_block, level)
+
+    def test_dark_risk_values_differ_from_light(self):
+        css = self._tokens()
+        light_block, dark_block = css.split('[data-theme="dark"]', 1)
+        light = self._pairs(light_block, "risk")
+        dark = self._pairs(dark_block, "dark-risk")
+        for level in self.LEVELS:
+            self.assertNotEqual(light[level][0].lower(), dark[level][0].lower(), level)
+
+
+class MobileCardsAndTreeTest(TestCase):
+    def test_cards_css_rules_exist(self):
+        css = APP_CSS.read_text(encoding="utf-8")
+        self.assertIn(".uas-cards td::before{content:attr(data-label)", css)
+        self.assertIn(".uas-cards td:not([data-label])::before{content:none}", css)
+        self.assertIn(".uas-cards tr:has(>th){display:none}", css)
+
+    def test_my_tasks_and_followup_tables_use_cards(self):
+        for path, min_labels in (
+            ("templates/tasks/_my_results.html", 5),
+            ("templates/findings/followup_list.html", 7),
+        ):
+            src = (ROOT / path).read_text(encoding="utf-8")
+            self.assertIn('class="table uas-cards"', src, path)
+            self.assertGreaterEqual(src.count("data-label="), min_labels, path)
+
+    def test_entity_tree_uses_data_depth_without_inline_style(self):
+        src = (ROOT / "templates/universe/entity_list.html").read_text(encoding="utf-8")
+        self.assertIn('class="table uas-tree"', src)
+        self.assertIn('data-depth="{{ depth }}"', src)
+        self.assertNotIn("style=", src)
+        css = APP_CSS.read_text(encoding="utf-8")
+        for depth in range(1, 7):
+            self.assertIn(f'[data-depth="{depth}"]{{padding-inline-start:{20 * depth}px}}', css)
+
+    def test_entity_list_includes_pager(self):
+        src = (ROOT / "templates/universe/entity_list.html").read_text(encoding="utf-8")
+        self.assertIn('{% include "components/pager.html" with page_obj=page_obj qs=querystring %}', src)

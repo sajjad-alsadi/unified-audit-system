@@ -42,8 +42,11 @@
 | أخطاء النماذج | تلقائية: `ul.errorlist` يُنسَّق بلون الخطر والحقل بإطاره عبر `:has()` — لا كودًا في القوالب، مع تنبيه `alert-error` أعلى النموذج |
 | تأكيد الإجراءات | `data-confirm="رسالة"` على `<form method="post">` هدمي — يفتح نافذة `components/confirm.html` (dialog أصلي) قبل الإرسال، وزر الإجراء الهدمي بـ`data-variant="destructive"` |
 | وصولية الجداول | `<th scope="col">` + `<caption class="sr-only">` لكل جدول قائمة |
+| بطاقات الجوال | صنف `uas-cards` على `<table>` + `data-label="{% translate … %}"` على كل `<td>` — على الشاشات ≤ 640px يتحول الجدول إلى بطاقات مكدّسة، وخلية بلا data-label تظهر كصف كامل العرض (منفّذ في مهامي ومتابعة الملاحظات) |
+| درجات الخطر | `{% risk_badge level %}` — ألوان `--risk-*` من tokens.css؛ في الوضع الداكن تُعاد ربطها بدرجات أهدأ (`--dark-risk-*`) بتباين ≥ 4.5:1، وقيم الفاتح بمثال PRD 4.2.2 مقفلة |
+| شجرة الكيانات | `<table class="table uas-tree">` مع `data-depth="{{ depth }}"` على خلية الاسم — الإزاحة الشجرية عبر محددات CSS (20px × العمق)، لا أنماط مضمّنة |
 | فرز الأعمدة | `{% sort_header "field" _("العنوان") %}` — قائمة بيضاء في الـ view، مع `aria-sort` وحفظ الفلاتر في الرابط |
-| ترقيم القوائم | إلزامي عبر `apps.core.pagination.paginate` (25 صفًا) + `components/pager.html` — استثناء: القوائم الشجرية (`entity_list`) وKanban `مهامي`. المعامل `hx_target` (اختياري) يجعل روابط الصفحات تحديثًا جزئيًا HTMX بدل إعادة تحميل كاملة (نموذج: مهامي) |
+| ترقيم القوائم | إلزامي عبر `apps.core.pagination.paginate` (25 صفًا) + `components/pager.html` — استثناء: Kanban `مهامي` (لوحة كاملة). القائمة الشجرية `entity_list` تُرقَّم على مستوى الصفحة (الوالد الغائب عن الصفحة يظهر جذعًا، كما مع الفلاتر). المعامل `hx_target` (اختياري) يجعل روابط الصفحات تحديثًا جزئيًا HTMX بدل إعادة تحميل كاملة (نموذج: مهامي) |
 | بطاقة | `<div class="card"><header><h2>…</h2></header><section>…</section></div>` |
 | أزرار | `class="btn"` مع `data-variant="primary|secondary|outline|destructive|ghost"` و`data-size="sm"` — أزرار الإجراءات الهدمية إلزاميًا `destructive` |
 | حقول | نموذج إنشاء/تحرير: `{% load ui %}{{ form.non_field_errors }}{% for f in form %}{% field f %}{% endfor %}` بدل `{{ form.as_p }}` (`hint="..."` اختياري). عناصر مفردة: `class="field"` + `label.label` + `input.input` / `select.select` |

@@ -100,4 +100,17 @@
   --border:var(--dark-border);
   --input:var(--dark-border);
   --ring:var(--dark-primary);
+
+  /* درجات الخطر — نسخة داكنة هادئة بتباين محسوب ≥ 4.5:1 (فجوة 4، 2026-12-07).
+     قيم الوضع الفاتح أعلاه تبقى بمثال PRD 4.2.2 دون تغيير. */
+  --dark-risk-critical:#7f1d1d;  --dark-risk-critical-text:#fecaca;
+  --dark-risk-high:#78350f;      --dark-risk-high-text:#fde68a;
+  --dark-risk-medium:#713f12;    --dark-risk-medium-text:#fef08a;
+  --dark-risk-low:#14532d;       --dark-risk-low-text:#bbf7d0;
+  --dark-risk-very-low:#0f5132;  --dark-risk-very-low-text:#a7f3d0;
+  --risk-critical:var(--dark-risk-critical);      --risk-critical-text:var(--dark-risk-critical-text);
+  --risk-high:var(--dark-risk-high);              --risk-high-text:var(--dark-risk-high-text);
+  --risk-medium:var(--dark-risk-medium);          --risk-medium-text:var(--dark-risk-medium-text);
+  --risk-low:var(--dark-risk-low);                --risk-low-text:var(--dark-risk-low-text);
+  --risk-very-low:var(--dark-risk-very-low);      --risk-very-low-text:var(--dark-risk-very-low-text);
 }

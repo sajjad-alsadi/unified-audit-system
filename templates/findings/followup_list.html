@@ -2,7 +2,7 @@
 {% load i18n ui %}
 {% block title %}{% translate "متابعة الملاحظات" %}{% endblock %}
 {% block content %}
-{% translate "رقم الملاحظة" as h_number %}{% translate "الجهة" as h_entity %}{% translate "تاريخ استحقاق الإغلاق" as h_due %}{% translate "الحالة" as h_status %}
+{% translate "رقم الملاحظة" as h_number %}{% translate "الجهة" as h_entity %}{% translate "تاريخ استحقاق الإغلاق" as h_due %}{% translate "الحالة" as h_status %}{% translate "المهمة" as h_engagement %}{% translate "درجة الخطورة" as h_severity %}{% translate "التكرار" as h_repeat %}{% translate "متأخرة" as h_overdue %}
 <h1>{% translate "متابعة الملاحظات" %}</h1>
 <p>
   <a class="btn" href="{% url 'findings:followup_list' %}?tab=under_followup{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}">{% translate "قيد المتابعة" %} ({{ counters.under_followup }})</a>
@@ -20,33 +20,33 @@
 </p>
 {% endif %}
 {% if page_obj.object_list %}
-<table class="table">
+<table class="table uas-cards">
 <caption class="sr-only">{% translate "متابعة الملاحظات" %}</caption>
   <thead>
     <tr>
       {% sort_header "number" h_number %}
-      <th scope="col">{% translate "المهمة" %}</th>
+      <th scope="col">{{ h_engagement }}</th>
       {% sort_header "entity" h_entity %}
-      <th scope="col">{% translate "درجة الخطورة" %}</th>
-      <th scope="col">{% translate "التكرار" %}</th>
+      <th scope="col">{{ h_severity }}</th>
+      <th scope="col">{{ h_repeat }}</th>
       {% sort_header "due_date" h_due %}
-      <th scope="col">{% translate "متأخرة" %}</th>
+      <th scope="col">{{ h_overdue }}</th>
       {% sort_header "status" h_status %}
     </tr>
   </thead>
   <tbody>
     {% for finding in page_obj.object_list %}
     <tr>
-      <td><a href="{% url 'findings:finding_detail' finding.pk %}">{{ finding.finding_number }}</a></td>
-      <td>{{ finding.engagement.title_ar }}</td>
-      <td>{{ finding.engagement.linked_entity.name_ar }}</td>
-      <td>{% risk_badge finding.severity %}</td>
-      <td>
+      <td data-label="{{ h_number }}"><a href="{% url 'findings:finding_detail' finding.pk %}">{{ finding.finding_number }}</a></td>
+      <td data-label="{{ h_engagement }}">{{ finding.engagement.title_ar }}</td>
+      <td data-label="{{ h_entity }}">{{ finding.engagement.linked_entity.name_ar }}</td>
+      <td data-label="{{ h_severity }}">{% risk_badge finding.severity %}</td>
+      <td data-label="{{ h_repeat }}">
         {% if finding.is_repeat %}{% translate "نعم — عن" %} <a href="{% url 'findings:finding_detail' finding.previous_finding.pk %}">{{ finding.previous_finding.finding_number }}</a>{% else %}{% translate "لا" %}{% endif %}
       </td>
-      <td>{{ finding.closure_due_date|date:"Y-m-d"|default:"—" }}</td>
-      <td>{% if finding.is_overdue %}{% translate "نعم" %}{% else %}{% translate "لا" %}{% endif %}</td>
-      <td>{% status_badge finding.status finding.get_status_display %}</td>
+      <td data-label="{{ h_due }}">{{ finding.closure_due_date|date:"Y-m-d"|default:"—" }}</td>
+      <td data-label="{{ h_overdue }}">{% if finding.is_overdue %}{% translate "نعم" %}{% else %}{% translate "لا" %}{% endif %}</td>
+      <td data-label="{{ h_status }}">{% status_badge finding.status finding.get_status_display %}</td>
     </tr>
     {% endfor %}
   </tbody>

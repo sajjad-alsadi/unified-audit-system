@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
+from apps.core.pagination import paginate
 from apps.universe.forms import AuditableEntityForm
 from apps.universe.forms import RiskAssessmentForm
 from apps.universe.models import AuditPriority
@@ -67,11 +68,14 @@ def _visible_entities(request):
 @require_permission("universe.view")
 def entity_list(request):
     entities = _visible_entities(request)
+    page_obj, querystring = paginate(request, entities)
     return render(
         request,
         "universe/entity_list.html",
         {
-            "rows": _tree_rows(list(entities)),
+            "rows": _tree_rows(list(page_obj.object_list)),
+            "page_obj": page_obj,
+            "querystring": querystring,
             "entity_type_choices": EntityType.choices,
             "selected_type": request.GET.get("type", ""),
             "query": request.GET.get("q", "").strip(),
