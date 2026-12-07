@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "غير مصرَّح بالوصول" %}{% endblock %}
+{% block content %}
+<div class="uas-error">
+  <p class="uas-error__code">403</p>
+  <h1>{% translate "غير مصرَّح بالوصول" %}</h1>
+  <p>{% translate "ليست لديك صلاحية لعرض هذه الصفحة. راجع مدير القسم إن كان الوصول مطلوبًا." %}</p>
+  <a class="btn" data-variant="primary" href="{% url 'core:dashboard' %}">{% translate "العودة إلى لوحة المؤشرات" %}</a>
+</div>
+{% endblock %}

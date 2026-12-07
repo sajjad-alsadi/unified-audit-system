@@ -73,7 +73,20 @@ def status_badge(value, label):
 
 @register.inclusion_tag("components/field.html")
 def field(bound_field, hint=None):
-    """{% field form.title_ar %} أو {% field form.name hint=... %} — بديل as_p."""
+    """{% field form.title_ar %} أو {% field form.name hint=... %} — بديل as_p.
+
+    يبني aria-describedby كاملًا بمعرّفات Django الأصلية (helptext/hint/error)؛
+    Django 5.2 يحفظ قيمتنا إن وُجدت ويضيف aria-invalid وrequired تلقائيًا.
+    """
+    described_by = []
+    if bound_field.field.help_text:
+        described_by.append(f"{bound_field.id_for_label}_helptext")
+    if hint:
+        described_by.append(f"{bound_field.id_for_label}_hint")
+    if bound_field.errors:
+        described_by.append(f"{bound_field.id_for_label}_error")
+    if described_by:
+        bound_field.field.widget.attrs["aria-describedby"] = " ".join(described_by)
     return {"field": bound_field, "hint": hint}
 
 

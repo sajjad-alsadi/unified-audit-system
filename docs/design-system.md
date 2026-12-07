@@ -40,6 +40,9 @@
 | فلاتر | `{% load ui %}{% filters action_url=... %}…{% endfilters %}` — واختياريًا `hx_get=` + `hx_target=` لتحديث جزئي HTMX |
 | حالة فارغة | `components/empty_state.html` — إلزامية في كل قوائم القوائم (لا `<p>` نصية) |
 | أخطاء النماذج | تلقائية: `ul.errorlist` يُنسَّق بلون الخطر والحقل بإطاره عبر `:has()` — لا كودًا في القوالب، مع تنبيه `alert-error` أعلى النموذج |
+| وصولية الحقول | وسم `{% field %}` يبني `aria-describedby` بمعرّفات Django الأصلية (`_helptext`/`_hint`/`_error`)، وقائمة الخطأ تحمل `id` + `role="alert"`، والحقل الإلزامي بعلامة `*` (`uas-required` + سمة `required` التلقائية) |
+| صفحات الأخطاء | `templates/core/403.html` و`404.html` (تتمددان على base) و`_500.html` (مستقلة بلا سياق) — مسجّلة في `config/urls.py` عبر `handler403/404/500`، ببنية `uas-error` وزر عودة للوحة |
+| autocomplete | نماذج المصادقة تحمل قِيَم `autocomplete` الصحيحة: `username`/`current-password` للدخول، `new-password` لكلمات المرور الجديدة، `one-time-code` لرموز TOTP/الاسترداد، و`off` لحقول الإدارة |
 | تأكيد الإجراءات | `data-confirm="رسالة"` على `<form method="post">` هدمي — يفتح نافذة `components/confirm.html` (dialog أصلي) قبل الإرسال، وزر الإجراء الهدمي بـ`data-variant="destructive"` |
 | وصولية الجداول | `<th scope="col">` + `<caption class="sr-only">` لكل جدول قائمة |
 | بطاقات الجوال | صنف `uas-cards` على `<table>` + `data-label="{% translate … %}"` على كل `<td>` — على الشاشات ≤ 640px يتحول الجدول إلى بطاقات مكدّسة، وخلية بلا data-label تظهر كصف كامل العرض (منفّذ في مهامي ومتابعة الملاحظات) |

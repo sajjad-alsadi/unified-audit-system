@@ -10,8 +10,14 @@ from apps.universe.models import AuditableEntity
 
 
 class LoginForm(forms.Form):
-    username = forms.CharField(label=_("اسم المستخدم"), max_length=150)
-    password = forms.CharField(label=_("كلمة المرور"), widget=forms.PasswordInput)
+    username = forms.CharField(
+        label=_("اسم المستخدم"), max_length=150,
+        widget=forms.TextInput(attrs={"autocomplete": "username"}),
+    )
+    password = forms.CharField(
+        label=_("كلمة المرور"),
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+    )
 
 
 class TotpForm(forms.Form):
@@ -23,12 +29,21 @@ class TotpForm(forms.Form):
 
 
 class RecoveryCodeForm(forms.Form):
-    code = forms.CharField(label=_("رمز الاسترداد"), max_length=12)
+    code = forms.CharField(
+        label=_("رمز الاسترداد"), max_length=12,
+        widget=forms.TextInput(attrs={"autocomplete": "one-time-code"}),
+    )
 
 
 class SetNewPasswordForm(forms.Form):
-    new_password1 = forms.CharField(label=_("كلمة المرور الجديدة"), widget=forms.PasswordInput)
-    new_password2 = forms.CharField(label=_("تأكيد كلمة المرور الجديدة"), widget=forms.PasswordInput)
+    new_password1 = forms.CharField(
+        label=_("كلمة المرور الجديدة"),
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+    )
+    new_password2 = forms.CharField(
+        label=_("تأكيد كلمة المرور الجديدة"),
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+    )
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -48,7 +63,10 @@ class SetNewPasswordForm(forms.Form):
 
 
 class PasswordChangeForm(SetNewPasswordForm):
-    old_password = forms.CharField(label=_("كلمة المرور الحالية"), widget=forms.PasswordInput)
+    old_password = forms.CharField(
+        label=_("كلمة المرور الحالية"),
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+    )
 
     def clean_old_password(self):
         old = self.cleaned_data["old_password"]
@@ -58,13 +76,25 @@ class PasswordChangeForm(SetNewPasswordForm):
 
 
 class ForgotPasswordForm(forms.Form):
-    username = forms.CharField(label=_("اسم المستخدم"), max_length=150)
+    username = forms.CharField(
+        label=_("اسم المستخدم"), max_length=150,
+        widget=forms.TextInput(attrs={"autocomplete": "username"}),
+    )
 
 
 class UserCreateForm(forms.Form):
-    username = forms.CharField(label=_("اسم المستخدم"), max_length=150)
-    email = forms.EmailField(label=_("البريد الإلكتروني (@%(domain)s)") % {"domain": EMAIL_DOMAIN})
-    full_name = forms.CharField(label=_("الاسم الكامل"), max_length=200)
+    username = forms.CharField(
+        label=_("اسم المستخدم"), max_length=150,
+        widget=forms.TextInput(attrs={"autocomplete": "off"}),
+    )
+    email = forms.EmailField(
+        label=_("البريد الإلكتروني (@%(domain)s)") % {"domain": EMAIL_DOMAIN},
+        widget=forms.TextInput(attrs={"autocomplete": "off"}),
+    )
+    full_name = forms.CharField(
+        label=_("الاسم الكامل"), max_length=200,
+        widget=forms.TextInput(attrs={"autocomplete": "off"}),
+    )
     role = forms.ModelChoiceField(label=_("الدور"), queryset=Role.objects.all())
     division = forms.ChoiceField(label=_("الشعبة"), choices=Division.choices, required=False)
     entity = forms.ModelChoiceField(
@@ -72,7 +102,10 @@ class UserCreateForm(forms.Form):
         queryset=AuditableEntity.objects.filter(is_deleted=False),
         required=False,
     )
-    temporary_password = forms.CharField(label=_("كلمة المرور المؤقتة"), widget=forms.PasswordInput)
+    temporary_password = forms.CharField(
+        label=_("كلمة المرور المؤقتة"),
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+    )
 
     def clean_email(self):
         email = self.cleaned_data["email"].lower()
@@ -100,6 +133,9 @@ class AccessRequestForm(forms.ModelForm):
             "request_type": _("نوع الطلب"),
             "target_username": _("اسم المستخدم المستهدف"),
             "reference": _("مرجع الموافقة الأصلية"),
+        }
+        widgets = {
+            "target_username": forms.TextInput(attrs={"autocomplete": "off"}),
         }
 
 

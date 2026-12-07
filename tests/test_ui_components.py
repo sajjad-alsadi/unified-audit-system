@@ -384,17 +384,20 @@ class ConfirmAndFieldsTest(TestCase):
             name = forms.CharField(label="الاسم")
             hidden = forms.CharField(widget=forms.HiddenInput)
 
-        t = render_to_string(
-            "components/field.html",
-            {"field": Demo(data={})["name"], "hint": "تلميح"},
-        )
+        from django.template import Context, Template
+
+        form = Demo(data={})
+        t = Template('{% load ui %}{% field form.name hint="تلميح" %}').render(Context({"form": form}))
         self.assertIn('<div class="field">', t)
         self.assertIn('<label class="label" for="id_name">', t)
         self.assertIn('name="name"', t)
         self.assertIn('class="uas-hint"', t)
-        self.assertIn('<ul class="errorlist">', t)
+        self.assertIn('<ul class="errorlist" id="id_name_error" role="alert">', t)
         self.assertIn("aria-invalid=\"true\"", t)
+        self.assertIn('aria-describedby="id_name_hint id_name_error"', t)
+        self.assertIn('<span class="uas-required" aria-hidden="true">*</span>', t)
         th = render_to_string("components/field.html", {"field": Demo()["hidden"]})
+        self.assertNotIn("aria-describedby", th)
         self.assertNotIn('class="field"', th)
         self.assertIn('type="hidden"', th)
 
