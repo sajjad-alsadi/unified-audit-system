@@ -1,3 +1,4 @@
+from datetime import datetime
 from datetime import timedelta
 import uuid
 
@@ -220,3 +221,210 @@ class RoleDashboardTests(BaseUserTestCase):
         self.assertContains(response, "أحداث التدقيق (24 ساعة)")
         self.assertNotContains(response, "تنفيذ الخطة السنوية")
         self.assertNotContains(response, "ملاحظات بانتظار ردّنا")
+
+
+def _make_finding(engagement, title_ar, prepared_by):
+    finding = Finding.objects.create(
+        engagement=engagement,
+        title_ar=title_ar,
+        finding_type="design_deficiency",
+        likelihood=Likelihood.LIKELY,
+        impact=Impact.HIGH,
+        source=Source.INTERNAL_AUDIT,
+        risk_category=RiskCategory.INFOSEC,
+        cause="سبب.",
+        effect="أثر.",
+        statement="بيان.",
+        recommendation_summary="توصية.",
+        prepared_by=prepared_by,
+    )
+    return finding
+
+
+class DashboardWidgetsTests(BaseUserTestCase):
+    def setUp(self):
+        super().setUp()
+        SeedRoles().handle()
+        self.head = make_user("chief", "head")
+        self.supervisor = make_user("planner", "supervisor")
+        self.auditor = make_user("auditor1", "auditor")
+        self.entity = AuditableEntity.objects.create(name_ar="شعبة الأولى", entity_type="department")
+        self.other_entity = AuditableEntity.objects.create(name_ar="شعبة ثانية", entity_type="department")
+        self.auditee = make_user("client1", "auditee", entity=self.entity)
+        self.reference = MandatoryReference.objects.get(code="iso_27001")
+        plan = AnnualPlan.objects.create(year=2026, title_ar="الخطة السنوية", created_by=self.head)
+        AnnualPlan.objects.filter(pk=plan.pk).update(status=PlanStatus.EFFECTIVE)
+        plan.refresh_from_db()
+        self.item = PlanItem.objects.create(
+            annual_plan=plan,
+            sequence=1,
+            activity_name="تدقيق أول",
+            quarter="q2",
+            linked_entity=self.entity,
+            audit_type="technical",
+            audit_method="desk",
+            mandatory_reference=self.reference,
+            planned_hours=80,
+            created_by=self.head,
+            updated_by=self.head,
+        )
+        self.item2 = PlanItem.objects.create(
+            annual_plan=plan,
+            sequence=2,
+            activity_name="تدقيق ثانٍ",
+            quarter="q3",
+            linked_entity=self.other_entity,
+            audit_type="technical",
+            audit_method="desk",
+            mandatory_reference=self.reference,
+            planned_hours=80,
+            created_by=self.head,
+            updated_by=self.head,
+        )
+        self.engagement = Engagement.objects.create(
+            engagement_year=2026,
+            sequence=next_sequence(2026),
+            quarter="q2",
+            plan_item=self.item,
+            division="financial_audit",
+            title_ar="مهمة أولى",
+            linked_entity=self.entity,
+            engagement_type="technical",
+            audit_method="desk",
+            planned_hours=80,
+            lead_supervisor=self.supervisor,
+            created_by=self.head,
+            updated_by=self.head,
+        )
+        self.other_engagement = Engagement.objects.create(
+            engagement_year=2026,
+            sequence=next_sequence(2026),
+            quarter="q3",
+            plan_item=self.item2,
+            division="financial_audit",
+            title_ar="مهمة ثانية",
+            linked_entity=self.other_entity,
+            engagement_type="technical",
+            audit_method="desk",
+            planned_hours=80,
+            lead_supervisor=self.supervisor,
+            created_by=self.head,
+            updated_by=self.head,
+        )
+        EngagementMember.objects.create(engagement=self.engagement, user=self.auditor)
+        self.finding = _make_finding(self.engagement, "ملاحظة ضمن النطاق", self.auditor)
+
+    def _own_finding(self, **update):
+        Finding.objects.filter(pk=self.finding.pk).update(**update)
+        self.finding.refresh_from_db()
+
+    def test_head_chart_counts_and_overdue_alert(self):
+        from apps.core.dashboard import dashboard_context
+
+        self._own_finding(
+            status=FindingStatus.AWAITING_RESPONSE,
+            approved_at=timezone.now() - timedelta(days=60),
+            closure_due_date=timezone.localdate() - timedelta(days=5),
+        )
+        context = dashboard_context(self.head)
+        self.assertEqual(len(context["chart_bars"]), 6)
+        self.assertEqual(context["chart_bars"][-1]["count"], 1)
+        self.assertTrue(all(bar["pct"] in {4, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100} for bar in context["chart_bars"]))
+        self.assertEqual(context["alerts"][0]["kind"], "overdue_finding")
+        self.assertEqual(context["alerts"][0]["tone"], "danger")
+
+    def test_monthly_buckets_separate_months(self):
+        from apps.core.dashboard import dashboard_context
+
+        past = _make_finding(self.engagement, "ملاحظة الشهر الماضي", self.auditor)
+        first_of_month = timezone.localdate().replace(day=1)
+        last_month = first_of_month - timedelta(days=1)
+        past_mid = timezone.make_aware(datetime(last_month.year, last_month.month, 15))
+        Finding.objects.filter(pk=past.pk).update(opened_at=past_mid)
+        context = dashboard_context(self.head)
+        self.assertEqual(context["chart_bars"][-1]["count"], 1)
+        self.assertGreaterEqual(context["chart_bars"][-2]["count"], 1)
+
+    def test_auditee_scope_limited_to_own_entity(self):
+        from apps.core.dashboard import dashboard_context
+
+        _make_finding(self.other_engagement, "ملاحظة كيان آخر", self.auditor)
+        context = dashboard_context(self.auditee)
+        self.assertEqual(context["chart_bars"][-1]["count"], 1)
+        self.assertFalse(any(alert["title"] == "ملاحظة كيان آخر" for alert in context["alerts"]))
+
+    def test_auditee_without_entity_sees_no_findings(self):
+        from apps.core.dashboard import dashboard_context
+
+        orphan = make_user("orphan1", "auditee")
+        context = dashboard_context(orphan)
+        self.assertEqual(sum(bar["count"] for bar in context["chart_bars"]), 0)
+        self.assertEqual(context["alerts"], [])
+
+    def test_auditor_scope_limited_to_membership(self):
+        from apps.core.dashboard import dashboard_context
+
+        _make_finding(self.other_engagement, "ملاحظة غير مشارك فيها", self.auditor)
+        context = dashboard_context(self.auditor)
+        self.assertEqual(context["chart_bars"][-1]["count"], 1)
+
+    def test_alerts_capped_and_tone_ordered(self):
+        from apps.core.dashboard import _limit, dashboard_context
+
+        self._own_finding(
+            status=FindingStatus.AWAITING_RESPONSE,
+            approved_at=timezone.now() - timedelta(days=60),
+            closure_due_date=timezone.localdate() - timedelta(days=5),
+            response_deadline=timezone.now() + timedelta(days=2),
+        )
+        ready = _make_finding(self.engagement, "ملاحظة تم الرد عليها", self.auditor)
+        Finding.objects.filter(pk=ready.pk).update(status=FindingStatus.RESPONDED)
+        order = {"danger": 0, "warning": 1, "info": 2}
+        for index in range(6):
+            extra = _make_finding(self.engagement, f"ملاحظة متأخرة {index}", self.auditor)
+            Finding.objects.filter(pk=extra.pk).update(
+                status=FindingStatus.AWAITING_RESPONSE,
+                approved_at=timezone.now() - timedelta(days=60 + index),
+                closure_due_date=timezone.localdate() - timedelta(days=5 + index),
+            )
+        context = dashboard_context(self.head)
+        self.assertEqual(len(context["alerts"]), 5)
+        tones = [order[alert["tone"]] for alert in context["alerts"]]
+        self.assertEqual(tones, sorted(tones))
+        limited = _limit(
+            [{"tone": "info", "date": timezone.localdate(), "kind": "response_ready", "title": "", "url": ""}] * 7
+        )
+        self.assertEqual(len(limited), 5)
+
+    def test_sysadmin_daily_chart_counts_today(self):
+        from apps.core.dashboard import dashboard_context
+
+        sysadmin = make_user("sysroot", "sysadmin")
+        for index in range(3):
+            AuditEvent.objects.create(
+                id=uuid.uuid4(),
+                event_code="login_failed",
+                username_snapshot="intruder",
+                ip_address="10.0.0.9",
+                result=AuditEvent.RESULT_FAILED,
+            )
+        context = dashboard_context(sysadmin)
+        self.assertEqual(len(context["chart_bars"]), 7)
+        self.assertEqual(context["chart_bars"][-1]["count"], 3)
+        self.assertTrue(all(alert["kind"] == "audit_event_failed" for alert in context["alerts"]))
+        self.assertTrue(all(alert["tone"] == "danger" for alert in context["alerts"]))
+
+    def test_widgets_render_on_dashboard_page(self):
+        self._own_finding(
+            status=FindingStatus.AWAITING_RESPONSE,
+            approved_at=timezone.now() - timedelta(days=60),
+            closure_due_date=timezone.localdate() - timedelta(days=5),
+        )
+        _login(self.client, "chief")
+        response = self.client.get(reverse("core:dashboard"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "uas-grid2")
+        self.assertContains(response, "uas-chart__col")
+        self.assertContains(response, "حركة الملاحظات المفتوحة حسب الشهر")
+        self.assertContains(response, "تنبيهات وعناية")
+        self.assertContains(response, "ملاحظة متأخرة الإغلاق")

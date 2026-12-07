@@ -92,11 +92,14 @@ def _daily_bars(queryset, field="created_at", periods=7):
 
 
 def _findings_scope(user):
-    if user.role and user.role.code == "auditee" and user.entity:
+    role_code = user.role.code if user.role else ""
+    if role_code == "auditee":
+        if not user.entity:
+            return Finding.objects.none()
         return Finding.objects.filter(
             is_deleted=False, engagement__is_deleted=False, engagement__linked_entity=user.entity
         )
-    if user.role and user.role.code == "auditor":
+    if role_code == "auditor":
         return Finding.objects.filter(
             is_deleted=False, engagement__is_deleted=False, engagement__members__user=user
         ).distinct()
@@ -160,26 +163,10 @@ def _finding_alerts(findings, auditee=False):
     return alerts
 
 
-def _supervisor_alerts(user):
-    alerts = []
-    pending = Workpaper.objects.filter(
-        is_deleted=False,
-        status=WorkpaperStatus.SUBMITTED_FOR_REVIEW,
-        procedure__work_program__engagement__lead_supervisor=user,
-    ).order_by("submitted_at")[:3]
-    for paper in pending:
-        alerts.append(
-            {
-                "kind": "paper_pending",
-                "tone": "info",
-                "title": paper.title_ar,
-                "date": paper.submitted_at.date() if paper.submitted_at else timezone.localdate(),
-                "url": reverse("workpapers:workpaper_detail", args=[paper.pk]),
-            }
-        )
+def _task_alerts(tasks):
     today = timezone.localdate()
     week_ahead = today + timezone.timedelta(days=7)
-    tasks = Task.objects.filter(engagement__lead_supervisor=user)
+    alerts = []
     overdue = (
         tasks.exclude(status__in=[TaskStatus.DONE, TaskStatus.CANCELLED])
         .filter(due_date__lt=today)
@@ -213,41 +200,29 @@ def _supervisor_alerts(user):
     return alerts
 
 
-def _auditor_alerts(user):
+def _supervisor_alerts(user):
     alerts = []
-    today = timezone.localdate()
-    week_ahead = today + timezone.timedelta(days=7)
-    my_tasks = Task.objects.filter(assignee=user)
-    overdue = (
-        my_tasks.exclude(status__in=[TaskStatus.DONE, TaskStatus.CANCELLED])
-        .filter(due_date__lt=today)
-        .order_by("due_date")[:3]
-    )
-    for task in overdue:
+    pending = Workpaper.objects.filter(
+        is_deleted=False,
+        status=WorkpaperStatus.SUBMITTED_FOR_REVIEW,
+        procedure__work_program__engagement__lead_supervisor=user,
+    ).order_by("submitted_at")[:3]
+    for paper in pending:
         alerts.append(
             {
-                "kind": "task_overdue",
-                "tone": "danger",
-                "title": task.title_ar,
-                "date": task.due_date,
-                "url": reverse("tasks:my_tasks"),
+                "kind": "paper_pending",
+                "tone": "info",
+                "title": paper.title_ar,
+                "date": paper.submitted_at.date() if paper.submitted_at else timezone.localdate(),
+                "url": reverse("workpapers:workpaper_detail", args=[paper.pk]),
             }
         )
-    due_soon = (
-        my_tasks.exclude(status__in=[TaskStatus.DONE, TaskStatus.CANCELLED])
-        .filter(due_date__gte=today, due_date__lte=week_ahead)
-        .order_by("due_date")[:3]
-    )
-    for task in due_soon:
-        alerts.append(
-            {
-                "kind": "task_due",
-                "tone": "warning",
-                "title": task.title_ar,
-                "date": task.due_date,
-                "url": reverse("tasks:my_tasks"),
-            }
-        )
+    alerts.extend(_task_alerts(Task.objects.filter(engagement__lead_supervisor=user)))
+    return alerts
+
+
+def _auditor_alerts(user):
+    alerts = _task_alerts(Task.objects.filter(assignee=user))
     returned = Workpaper.objects.filter(
         prepared_by=user, status=WorkpaperStatus.RETURNED_FOR_REVISION, is_deleted=False
     ).order_by("-updated_at")[:2]
