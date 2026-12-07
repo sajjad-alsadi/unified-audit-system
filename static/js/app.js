@@ -75,4 +75,31 @@
   document.querySelectorAll("[data-toast]:not(.alert-error):not(.alert-danger)").forEach(function (t) {
     setTimeout(function () { t.remove(); }, 5000);
   });
+
+  var errBox = document.querySelector("[data-focus-error]");
+  if (errBox) errBox.focus();
+
+  function capsHint(e) {
+    var t = e.target;
+    if (!t || t.type !== "password") return;
+    var field = t.closest(".field");
+    var hint = field && field.querySelector(".uas-caps");
+    if (!hint) return;
+    var on = e.getModifierState && e.getModifierState("CapsLock");
+    hint.hidden = !on;
+  }
+  document.addEventListener("keydown", capsHint);
+  document.addEventListener("keyup", capsHint);
+
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-pw-toggle]");
+    if (!btn) return;
+    var input = btn.parentElement.querySelector("input");
+    if (!input) return;
+    var show = input.type === "password";
+    input.type = show ? "text" : "password";
+    btn.setAttribute("aria-pressed", show ? "true" : "false");
+    var label = show ? btn.getAttribute("data-label-hide") : btn.getAttribute("data-label-show");
+    if (label) btn.setAttribute("aria-label", label);
+  });
 })();

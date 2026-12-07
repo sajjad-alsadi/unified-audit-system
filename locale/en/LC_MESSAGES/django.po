@@ -1,4 +1,25 @@
 # gettext catalog for English. Arabic strings are msgids.
+msgid "اسم المستخدم أو كلمة المرور غير صحيح."
+msgstr "Incorrect username or password."
+
+msgid "رمز المصادقة غير صحيح."
+msgstr "Incorrect authentication code."
+
+msgid "رمز الاسترداد غير صحيح."
+msgstr "Invalid recovery code."
+
+msgid "تم تعطيل تسجيل الدخول مؤقتاً بعد محاولات متكررة؛ حاول بعد قليل."
+msgstr "Sign-in has been temporarily disabled after repeated attempts. Try again shortly."
+
+msgid "مفتاح Caps Lock مُشغَّل."
+msgstr "Caps Lock is on."
+
+msgid "إظهار كلمة المرور"
+msgstr "Show password"
+
+msgid "إخفاء كلمة المرور"
+msgstr "Hide password"
+
 msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"

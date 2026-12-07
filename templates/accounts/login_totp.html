@@ -7,7 +7,7 @@
   <p>{% translate "أدخل رمز الأرقام الستة من تطبيق المصادقة." %}</p>
   <form method="post">
     {% csrf_token %}
-    {{ form.non_field_errors }}
+    {% if form.non_field_errors %}<div class="alert alert-error uas-auth__error" role="alert" tabindex="-1" data-focus-error>{{ form.non_field_errors }}</div>{% endif %}
     <div class="field">{{ form.code.label_tag }} {{ form.code }} {{ form.code.errors }}</div>
     <button type="submit" class="btn">{% translate "تحقق" %}</button>
   </form>

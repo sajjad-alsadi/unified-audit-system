@@ -43,7 +43,10 @@ from apps.auditlog.models import AuditEvent
 from apps.auditlog.service import record
 from apps.notifications.service import notify_security
 
-GENERIC_LOGIN_ERROR = _lazy("اسم المستخدم أو كلمة المرور أو الرمز غير صحيح.")
+GENERIC_LOGIN_ERROR = _lazy("اسم المستخدم أو كلمة المرور غير صحيح.")
+GENERIC_TOTP_ERROR = _lazy("رمز المصادقة غير صحيح.")
+INVALID_RECOVERY_CODE_ERROR = _lazy("رمز الاسترداد غير صحيح.")
+THROTTLE_LOGIN_ERROR = _lazy("تم تعطيل تسجيل الدخول مؤقتاً بعد محاولات متكررة؛ حاول بعد قليل.")
 
 
 def _pending_user(request):
@@ -89,7 +92,7 @@ def login_view(request):
         ip = client_ip(request)
         if _ip_throttled(ip):
             record("login_throttled", username=username, ip=ip, result="failed")
-            form.add_error(None, GENERIC_LOGIN_ERROR)
+            form.add_error(None, THROTTLE_LOGIN_ERROR)
             return render(request, "accounts/login.html", {"form": form})
         user = User.objects.filter(username=username, is_deleted=False).first()
         auth_user = authenticate(request, username=username, password=password)
@@ -151,7 +154,7 @@ def login_totp(request):
                 record("totp_blocked", actor=user, ip=client_ip(request), result="failed")
             user.save(update_fields=["totp_failed_count", "totp_blocked_until"])
             record("login_failed", actor=user, ip=client_ip(request), result="failed", step="totp")
-            form.add_error(None, GENERIC_LOGIN_ERROR)
+            form.add_error(None, GENERIC_TOTP_ERROR)
     return render(request, "accounts/login_totp.html", {"form": form})
 
 
@@ -171,7 +174,7 @@ def login_recovery(request):
             record("recovery_codes_used", actor=user, ip=client_ip(request))
             return _complete_login(request, user)
         record("login_failed", actor=user, ip=client_ip(request), result="failed", step="recovery")
-        form.add_error(None, GENERIC_LOGIN_ERROR)
+        form.add_error(None, INVALID_RECOVERY_CODE_ERROR)
     return render(request, "accounts/login_recovery.html", {"form": form})
 
 
@@ -239,7 +242,7 @@ def mfa_setup(request):
             user.totp_failed_count = 0
             record("totp_blocked", actor=user, ip=client_ip(request), result="failed")
         user.save(update_fields=["totp_failed_count", "totp_blocked_until"])
-        form.add_error(None, GENERIC_LOGIN_ERROR)
+        form.add_error(None, GENERIC_TOTP_ERROR)
     return render(
         request,
         "accounts/mfa_setup.html",
