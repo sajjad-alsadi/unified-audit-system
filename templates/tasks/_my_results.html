@@ -15,10 +15,10 @@
       <form method="post" action="{% url 'tasks:task_start' task.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "بدء التنفيذ" %}</button></form>
       {% endif %}
       {% if task.status == 'in_progress' %}
-      <form method="post" action="{% url 'tasks:task_done' task.pk %}" class="inline">{% csrf_token %}{{ task_done_form.as_p }}<button type="submit" class="linklike">{% translate "إنجاز" %}</button></form>
+      <form method="post" action="{% url 'tasks:task_done' task.pk %}" class="inline">{% csrf_token %}<div class="uas-command-form">{{ task_done_form.as_p }}</div><button type="submit" class="linklike">{% translate "إنجاز" %}</button></form>
       <details>
         <summary class="linklike">{% translate "حجب" %}</summary>
-        <form method="post" action="{% url 'tasks:task_block' task.pk %}">{% csrf_token %}{{ task_block_form.as_p }}<button type="submit" class="btn">{% translate "تأكيد الحجب" %}</button></form>
+        <form method="post" action="{% url 'tasks:task_block' task.pk %}">{% csrf_token %}<div class="uas-command-form">{{ task_block_form.as_p }}</div><button type="submit" class="btn">{% translate "تأكيد الحجب" %}</button></form>
       </details>
       {% endif %}
       {% if task.status == 'blocked' %}
@@ -47,10 +47,10 @@
     <form method="post" action="{% url 'tasks:task_start' task.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "بدء التنفيذ" %}</button></form>
     {% endif %}
     {% if task.status == 'in_progress' %}
-    <form method="post" action="{% url 'tasks:task_done' task.pk %}" class="inline">{% csrf_token %}{{ task_done_form.as_p }}<button type="submit" class="linklike">{% translate "إنجاز" %}</button></form>
+    <form method="post" action="{% url 'tasks:task_done' task.pk %}" class="inline">{% csrf_token %}<div class="uas-command-form">{{ task_done_form.as_p }}</div><button type="submit" class="linklike">{% translate "إنجاز" %}</button></form>
     <details class="inline">
       <summary class="linklike">{% translate "حجب" %}</summary>
-      <form method="post" action="{% url 'tasks:task_block' task.pk %}">{% csrf_token %}{{ task_block_form.as_p }}<button type="submit" class="btn">{% translate "تأكيد الحجب" %}</button></form>
+      <form method="post" action="{% url 'tasks:task_block' task.pk %}">{% csrf_token %}<div class="uas-command-form">{{ task_block_form.as_p }}</div><button type="submit" class="btn">{% translate "تأكيد الحجب" %}</button></form>
     </details>
     {% endif %}
     {% if task.status == 'blocked' %}

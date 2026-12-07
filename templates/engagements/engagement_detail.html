@@ -20,7 +20,7 @@
 {% if can_manage and engagement.status == 'under_review' %}
 <details class="inline">
   <summary class="linklike">{% translate "إعادة الفتح" %}</summary>
-  <form method="post" action="{% url 'engagements:engagement_reopen' engagement.pk %}">{% csrf_token %}{{ reopen_form.as_p }}<button type="submit" class="btn">{% translate "تأكيد إعادة الفتح" %}</button></form>
+  <form method="post" action="{% url 'engagements:engagement_reopen' engagement.pk %}">{% csrf_token %}<div class="uas-command-form">{{ reopen_form.as_p }}</div><button type="submit" class="btn">{% translate "تأكيد إعادة الفتح" %}</button></form>
 </details>
 {% endif %}
 {% if is_head and engagement.status == 'under_review' %}
@@ -32,7 +32,7 @@
 {% if is_head and engagement.status == 'planned' or is_head and engagement.status == 'in_progress' %}
 <details class="inline">
   <summary class="linklike">{% translate "إلغاء المهمة" %}</summary>
-  <form method="post" action="{% url 'engagements:engagement_cancel' engagement.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذه المهمة التدقيقية؟' %}">{% csrf_token %}{{ cancel_form.as_p }}<button type="submit" class="btn">{% translate "تأكيد الإلغاء" %}</button></form>
+  <form method="post" action="{% url 'engagements:engagement_cancel' engagement.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذه المهمة التدقيقية؟' %}">{% csrf_token %}<div class="uas-command-form">{{ cancel_form.as_p }}</div><button type="submit" class="btn">{% translate "تأكيد الإلغاء" %}</button></form>
 </details>
 {% endif %}
 </p>
@@ -76,13 +76,13 @@
 {% endif %}
 {% if can_manage and engagement.status == 'planned' or can_manage and engagement.status == 'in_progress' %}
 <h3>{% translate "إسناد عضو" %}</h3>
-<form method="post" action="{% url 'engagements:member_assign' engagement.pk %}">{% csrf_token %}{{ member_form.as_p }}<button type="submit" class="btn">{% translate "إسناد" %}</button></form>
+<form method="post" action="{% url 'engagements:member_assign' engagement.pk %}">{% csrf_token %}<div class="uas-command-form">{{ member_form.as_p }}</div><button type="submit" class="btn">{% translate "إسناد" %}</button></form>
 {% endif %}
 
 <h2>{% translate "إقرارات الاستقلالية" %}</h2>
 {% if declaration_text and can_sign %}
 <blockquote>{{ declaration_text }}</blockquote>
-<form method="post" action="{% url 'engagements:declaration_sign' engagement.pk %}">{% csrf_token %}{{ declaration_form.as_p }}<button type="submit" class="btn">{% translate "توقيع الإقرار" %}</button></form>
+<form method="post" action="{% url 'engagements:declaration_sign' engagement.pk %}">{% csrf_token %}<div class="uas-command-form">{{ declaration_form.as_p }}</div><button type="submit" class="btn">{% translate "توقيع الإقرار" %}</button></form>
 {% elif is_member and already_signed %}
 <p>{% translate "موّضّعَت إقرار استقلاليتك لهذه المهمة." %}</p>
 {% endif %}
@@ -113,10 +113,10 @@
     <form method="post" action="{% url 'tasks:task_start' task.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "بدء التنفيذ" %}</button></form>
     {% endif %}
     {% if user.id == task.assignee_id and task.status == 'in_progress' %}
-    <form method="post" action="{% url 'tasks:task_done' task.pk %}" class="inline">{% csrf_token %}{{ task_done_form.as_p }}<button type="submit" class="linklike">{% translate "إنجاز" %}</button></form>
+    <form method="post" action="{% url 'tasks:task_done' task.pk %}" class="inline">{% csrf_token %}<div class="uas-command-form">{{ task_done_form.as_p }}</div><button type="submit" class="linklike">{% translate "إنجاز" %}</button></form>
     <details class="inline">
       <summary class="linklike">{% translate "حجب" %}</summary>
-      <form method="post" action="{% url 'tasks:task_block' task.pk %}">{% csrf_token %}{{ task_block_form.as_p }}<button type="submit" class="btn">{% translate "تأكيد الحجب" %}</button></form>
+      <form method="post" action="{% url 'tasks:task_block' task.pk %}">{% csrf_token %}<div class="uas-command-form">{{ task_block_form.as_p }}</div><button type="submit" class="btn">{% translate "تأكيد الحجب" %}</button></form>
     </details>
     {% endif %}
     {% if user.id == task.assignee_id and task.status == 'blocked' %}
@@ -125,14 +125,14 @@
     {% if can_manage_tasks and task.status == 'done' %}
     <details class="inline">
       <summary class="linklike">{% translate "إعادة فتح" %}</summary>
-      <form method="post" action="{% url 'tasks:task_reopen' task.pk %}">{% csrf_token %}{{ task_reopen_form.as_p }}<button type="submit" class="btn">{% translate "تأكيد إعادة الفتح" %}</button></form>
+      <form method="post" action="{% url 'tasks:task_reopen' task.pk %}">{% csrf_token %}<div class="uas-command-form">{{ task_reopen_form.as_p }}</div><button type="submit" class="btn">{% translate "تأكيد إعادة الفتح" %}</button></form>
     </details>
     {% endif %}
     {% if can_manage_tasks and task.status != 'done' and task.status != 'cancelled' %}
     <a class="linklike" href="{% url 'tasks:task_edit' task.pk %}">{% translate "تعديل" %}</a>
     <details class="inline">
       <summary class="linklike">{% translate "إلغاء" %}</summary>
-      <form method="post" action="{% url 'tasks:task_cancel' task.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذه المهمة الفرعية؟' %}">{% csrf_token %}{{ task_cancel_form.as_p }}<button type="submit" class="btn">{% translate "تأكيد الإلغاء" %}</button></form>
+      <form method="post" action="{% url 'tasks:task_cancel' task.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذه المهمة الفرعية؟' %}">{% csrf_token %}<div class="uas-command-form">{{ task_cancel_form.as_p }}</div><button type="submit" class="btn">{% translate "تأكيد الإلغاء" %}</button></form>
     </details>
     {% endif %}
   </td>
@@ -182,11 +182,11 @@
     {% if can_review_workpaper and user.id != row.paper.prepared_by_id and row.paper.status == 'submitted_for_review' %}
     <details class="inline">
       <summary class="linklike">{% translate "اعتماد" %}</summary>
-      <form method="post" action="{% url 'workpapers:workpaper_review' row.paper.pk %}">{% csrf_token %}{{ wp_review_form.as_p }}<button type="submit" class="btn">{% translate "تأكيد الاعتماد" %}</button></form>
+      <form method="post" action="{% url 'workpapers:workpaper_review' row.paper.pk %}">{% csrf_token %}<div class="uas-command-form">{{ wp_review_form.as_p }}</div><button type="submit" class="btn">{% translate "تأكيد الاعتماد" %}</button></form>
     </details>
     <details class="inline">
       <summary class="linklike">{% translate "إعادة للتعديل" %}</summary>
-      <form method="post" action="{% url 'workpapers:workpaper_return' row.paper.pk %}">{% csrf_token %}{{ wp_return_form.as_p }}<button type="submit" class="btn">{% translate "تأكيد الإعادة" %}</button></form>
+      <form method="post" action="{% url 'workpapers:workpaper_return' row.paper.pk %}">{% csrf_token %}<div class="uas-command-form">{{ wp_return_form.as_p }}</div><button type="submit" class="btn">{% translate "تأكيد الإعادة" %}</button></form>
     </details>
     {% endif %}
   </td>

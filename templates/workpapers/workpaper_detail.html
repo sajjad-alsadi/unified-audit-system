@@ -33,7 +33,7 @@
 {% if workpaper.status == "submitted_for_review" and user.id != workpaper.prepared_by_id and can_review_workpaper %}
 <form method="post" action="{% url 'workpapers:workpaper_review' workpaper.pk %}">
   {% csrf_token %}
-  {{ review_form.as_p }}
+  <div class="uas-command-form">{{ review_form.as_p }}</div>
   <button type="submit" class="btn">{% translate "اعتماد ورقة العمل" %}</button>
 </form>
 {% endif %}
@@ -42,7 +42,7 @@
 {% if user.id != workpaper.prepared_by_id and can_review_workpaper %}
 <form method="post" action="{% url 'workpapers:workpaper_return' workpaper.pk %}">
   {% csrf_token %}
-  {{ return_form.as_p }}
+  <div class="uas-command-form">{{ return_form.as_p }}</div>
   <button type="submit" class="btn">{% translate "إعادة للتعديل" %}</button>
 </form>
 {% endif %}

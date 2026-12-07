@@ -27,7 +27,7 @@
 <h2>{% translate "تسجيل قرار الإدارة العليا" %}</h2>
 <form method="post" action="{% url 'planning:plan_record_decision' plan.pk %}">
   {% csrf_token %}
-  {{ decision_form.as_p }}
+  <div class="uas-command-form">{{ decision_form.as_p }}</div>
   <button type="submit" class="btn">{% translate "تسجيل القرار وتفعيل الخطة" %}</button>
 </form>
 {% endif %}
