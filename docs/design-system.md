@@ -61,6 +61,8 @@
 | تنبيه لحظي | `components/toast.html` (`text`، `variant`: info/success/warning/error) — يختفي بعد 5 ثوانٍ |
 | ترقيم الصفحات | `components/pager.html` (`page_obj`، `qs` اختياري لسلسلة الاستعلام) — بدل الترقيم اليدوي |
 | تبديل المظهر | زر `#theme-toggle` في `base.html` مع `static/js/app.js` (يضبط `data-theme` والكلاس `dark` ويحفظ الاختيار) |
+| طباعة | `@media print` في نهاية `app.css`: إخفاء الترويسة الجانبية والتذييل وأزرار الأوامر وspinner، عمود واحد بلا حشوات، منع قطع البطاقات `break-inside:avoid`، وألوان من المتغيرات فقط (لا hex) |
+| preload الخطوط | `components/_assets.html` يحمل ملفات Tajawal الستة بـ`rel="preload" as="font" type="font/woff2" crossorigin` قبل ملفات CSS لتقليل FOIT |
 
 **المرجع المرئي:** شغّل المشروع بـ `DEBUG=1` وافتح `/design/` لرؤية كل المكونات. ما لا تجده هناك لا تخترعه.
 

@@ -153,3 +153,12 @@ h1,h2,h3{font-weight:700}
 .uas-command-form{display:flex;flex-wrap:wrap;gap:.25rem 1rem;align-items:flex-start;margin:.5rem 0}
 .uas-command-form p{margin:0}
 .uas-command-form label{font-weight:500}
+
+@media print{
+ .uas-nav,.uas-foot,.uas-skip,.uas-command-form,.uas-theme__icon,.htmx-indicator,.btn{display:none!important}
+ .uas-shell{grid-template-columns:1fr}
+ .uas-main{padding:0;max-width:none;animation:none}
+ body{background:var(--card);color:var(--foreground);print-color-adjust:exact}
+ .card{box-shadow:none;border:1px solid var(--border);break-inside:avoid}
+ .uas-kpis{grid-template-columns:repeat(4,1fr)}
+}
