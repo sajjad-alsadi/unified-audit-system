@@ -110,6 +110,12 @@ class WorkProgramViewTests(BaseUserTestCase):
         self.program.approved_at = timezone.now()
         self.program.save()
 
+    def test_work_program_page_renders_for_supervisor(self):
+        _login(self.client, "planner")
+        response = self.client.get(reverse("engagements:work_program", args=[self.engagement.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "برنامج العمل")
+
     def test_creator_makes_draft_and_adds_procedure_with_events(self):
         _login(self.client, "planner")
         response = self.client.post(reverse("engagements:procedure_add", args=[self.engagement.pk]), {
