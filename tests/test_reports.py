@@ -183,6 +183,17 @@ class ReportLifecycleTests(ReportsBase):
         )
         self.assertEqual(numbers, [1, 2])
 
+    def test_report_list_shows_created_report(self):
+        _login_client(self.client, "rep_head")
+        response = self.client.post(
+            reverse("reports:report_create"),
+            {"report_type": "quarterly", "period_year": 2026, "period_quarter": "q1"},
+        )
+        self.assertEqual(response.status_code, 302)
+        response = self.client.get(reverse("reports:list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-label="الرقم">1</td>', html=False)
+
     def test_invalid_state_transition_guard(self):
         report = PeriodicReport.objects.create(
             report_type="quarterly",

@@ -161,6 +161,14 @@ class PlanLifecycleViewTests(BaseUserTestCase):
         self.assertEqual(plan.status, "internally_approved")
         self.assertFalse(AuditEvent.objects.filter(event_code="annual_plan_updated").exists())
 
+    def test_plan_list_shows_existing_plans(self):
+        head = make_user("chief", "head")
+        AnnualPlan.objects.create(year=2026, title_ar="خطة اختبار الظهور في القائمة", created_by=head)
+        _login(self.client, "chief")
+        response = self.client.get(reverse("planning:plan_list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "خطة اختبار الظهور في القائمة")
+
     def test_role_matrix_on_planning_urls(self):
         head = make_user("chief", "head")
         plan = AnnualPlan.objects.create(year=2026, title_ar="الخطة 2026", created_by=head)
