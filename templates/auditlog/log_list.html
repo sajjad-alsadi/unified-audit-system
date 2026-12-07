@@ -3,6 +3,7 @@
 {% load ui %}
 {% block title %}{% translate "سجل تدقيق النظام" %}{% endblock %}
 {% block content %}
+{% translate "الطابع الزمني" as h_created %}{% translate "الحدث" as h_event %}{% translate "المستخدم" as h_user %}{% translate "نوع الكائن" as h_object %}{% translate "النتيجة" as h_result %}
 <h1>{% translate "سجل تدقيق النظام" %}</h1>
 <p>
   <a class="btn" href="{% url 'auditlog:export' %}{% if querystring %}?{{ querystring }}{% endif %}">{% translate "تصدير Excel" %}</a>
@@ -45,13 +46,13 @@
 <caption class="sr-only">{% translate "سجل تدقيق النظام" %}</caption>
   <thead>
     <tr>
-      <th scope="col">{% translate "الطابع الزمني" %}</th>
-      <th scope="col">{% translate "الحدث" %}</th>
-      <th scope="col">{% translate "المستخدم" %}</th>
+      {% sort_header "created_at" h_created %}
+      {% sort_header "event_code" h_event %}
+      {% sort_header "username_snapshot" h_user %}
       <th scope="col">IP</th>
-      <th scope="col">{% translate "نوع الكائن" %}</th>
+      {% sort_header "object_type" h_object %}
       <th scope="col">{% translate "المعرّف" %}</th>
-      <th scope="col">{% translate "النتيجة" %}</th>
+      {% sort_header "result" h_result %}
       <th scope="col">{% translate "التفاصيل" %}</th>
     </tr>
   </thead>

@@ -1,5 +1,5 @@
 {# نتيجة قائمة مهامي: تُستخدم كاملةً وداخل مقايضة HTMX #}
-{% load i18n %}
+{% load i18n ui %}
 {% include "components/spinner.html" with htmx=1 %}
 {% if view == 'board' %}
 <div class="kanban">
@@ -39,7 +39,7 @@
 <tr>
   <td>{{ task.title_ar }}</td>
   <td><a href="{% url 'engagements:engagement_detail' task.engagement.pk %}">{{ task.engagement.engagement_number }}</a> — {{ task.engagement.title_ar }}</td>
-  <td>{{ task.get_status_display }}{% if task.is_overdue %} <span class="badge">{% translate "متأخرة" %}</span>{% endif %}</td>
+  <td>{% status_badge task.status task.get_status_display %}{% if task.is_overdue %} <span class="badge">{% translate "متأخرة" %}</span>{% endif %}</td>
   <td>{{ task.due_date|date:"Y/m/d" }}</td>
   <td>{{ task.planned_hours|default:"—" }} / {{ task.actual_hours|default:"—" }}</td>
   <td>

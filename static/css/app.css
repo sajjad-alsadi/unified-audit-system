@@ -36,6 +36,8 @@ h1,h2,h3{line-height:1.3}
 .uas-tablewrap tbody tr:hover{background:var(--color-tint)}
 .uas-tablewrap--sticky{max-height:70vh;overflow:auto}
 .uas-tablewrap--sticky th{position:sticky;top:0;background:var(--card);z-index:1}
+.uas-tablewrap th a{color:inherit;text-decoration:none}
+.uas-tablewrap th a:hover{text-decoration:underline}
 .uas-empty{text-align:center;padding:2.5rem 1rem;color:var(--muted-foreground)}.uas-empty img{width:3rem;display:block;margin:0 auto .5rem}
 .uas-filters{display:flex;gap:.75rem;flex-wrap:wrap;align-items:end;margin-bottom:1rem;padding:.75rem;background:var(--color-tint);border-radius:var(--radius)}.uas-filters .field{width:auto;flex:1 1 12rem;max-width:18rem}
 .uas-risk{display:inline-block;padding:.05rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700}

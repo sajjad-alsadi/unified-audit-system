@@ -3,8 +3,9 @@
 {% block title %}{{ engagement.engagement_number }} — {% translate "مهمة تدقيق" %}{% endblock %}
 {% block content %}
 <h1>{{ engagement.engagement_number }} — {{ engagement.title_ar }}</h1>
+<p><a class="linklike" href="{% url 'engagements:engagement_list' %}">{% translate "العودة إلى قائمة مهام التدقيق" %}</a></p>
 {% if engagement.is_unscheduled %}<p><span class="badge">{% translate "غير مجدولة" %}</span>{% if engagement.commission_ref %} — {% translate "مرجع التكليف" %}: {{ engagement.commission_ref }}{% endif %}</p>{% endif %}
-<p>{% translate "الحالة" %}: <strong>{{ engagement.get_status_display }}</strong></p>
+<p>{% translate "الحالة" %}: {% status_badge engagement.status engagement.get_status_display %}</p>
 
 <p>
 {% if can_manage and engagement.status == 'planned' %}
@@ -105,7 +106,7 @@
   <td>{{ task.title_ar }}{% if task.blocked_reason %}<br><small>{% translate "سبب الحجب" %}: {{ task.blocked_reason }}</small>{% endif %}{% if task.reopen_reason %}<br><small>{% translate "سبب إعادة الفتح" %}: {{ task.reopen_reason }}</small>{% endif %}</td>
   <td>{{ task.assignee.full_name }}</td>
   <td>{{ task.due_date|date:"Y/m/d" }}</td>
-  <td>{{ task.get_status_display }}{% if task.is_overdue %} <span class="badge">{% translate "متأخرة" %}</span>{% endif %}</td>
+  <td>{% status_badge task.status task.get_status_display %}{% if task.is_overdue %} <span class="badge">{% translate "متأخرة" %}</span>{% endif %}</td>
   <td>{{ task.planned_hours|default:"—" }} / {{ task.actual_hours|default:"—" }}</td>
   <td>
     {% if user.id == task.assignee_id and task.status == 'assigned' %}
@@ -147,7 +148,7 @@
 
 <h2>{% translate "برنامج العمل" %} — <a href="{% url 'engagements:work_program' engagement.pk %}">{% translate "فتح برنامج العمل" %}</a></h2>
 {% if work_program %}
-<p>{% translate "الحالة" %}: {{ work_program.get_status_display }}{% if work_program.approved_by %} — {% translate "اعتمده" %}: {{ work_program.approved_by.full_name }} ({{ work_program.approved_at|date:"Y/m/d" }}){% endif %}</p>
+<p>{% translate "الحالة" %}: {% status_badge work_program.status work_program.get_status_display %}{% if work_program.approved_by %} — {% translate "اعتمده" %}: {{ work_program.approved_by.full_name }} ({{ work_program.approved_at|date:"Y/m/d" }}){% endif %}</p>
 {% else %}
 <p>{% translate "لم يُنشأ برنامج عمل بعد." %}</p>
 {% endif %}

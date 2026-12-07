@@ -1103,6 +1103,12 @@ msgstr "Invalid link"
 msgid "رجوع لتسجيل الدخول"
 msgstr "Back to sign-in"
 
+msgid "العودة إلى قائمة مهام التدقيق"
+msgstr "Back to audit engagements"
+
+msgid "العودة إلى قائمة الخطط السنوية"
+msgstr "Back to annual plans"
+
 msgid "رجوع للوحة"
 msgstr "Back to dashboard"
 

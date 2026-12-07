@@ -16,6 +16,8 @@ from apps.auditlog.models import AuditEvent
 
 PAGE_SIZE = 50
 
+SORT_FIELDS = ("created_at", "event_code", "username_snapshot", "object_type", "result")
+
 
 def _filtered_events(request):
     events = AuditEvent.objects.all()
@@ -44,6 +46,13 @@ def _querystring(request):
 @require_permission("auditlog.view")
 def log_list(request):
     events = _filtered_events(request)
+    sort = request.GET.get("sort")
+    if sort not in SORT_FIELDS:
+        sort = "created_at"
+    direction = request.GET.get("dir")
+    if direction not in {"asc", "desc"}:
+        direction = "desc"
+    events = events.order_by(f"-{sort}" if direction == "desc" else sort, "-created_at")
     page = Paginator(events, PAGE_SIZE).get_page(request.GET.get("page"))
     for event in page.object_list:
         event.label = event_label(event.event_code)

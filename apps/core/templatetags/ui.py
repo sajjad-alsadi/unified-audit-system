@@ -33,6 +33,26 @@ STATUS_VARIANTS = {
     "responded": "outline",
     "in_treatment": "primary",
     "closed": "secondary",
+    # مهام التدقيق (EngagementStatus).
+    "planned": "outline",
+    "in_progress": "primary",
+    "under_review": "outline",
+    "reporting": "outline",
+    "completed": "secondary",
+    "cancelled": "secondary",
+    # المهام الفرعية (tasks.Status).
+    "assigned": "outline",
+    "blocked": "destructive",
+    "done": "secondary",
+    # التقارير الدورية (ReportState) والاستيراد (ImportState).
+    "issued": "primary",
+    "corrected": "outline",
+    "previewed": "outline",
+    "committed": "primary",
+    "rejected": "destructive",
+    # جولات المتابعة (FollowupRoundStatus).
+    "partially_done": "outline",
+    "not_done": "destructive",
 }
 
 
@@ -49,6 +69,34 @@ def risk_badge(level):
 def status_badge(value, label):
     """{% status_badge obj.status obj.get_status_display %}."""
     return format_html('<span class="badge" data-variant="{}">{}</span>', STATUS_VARIANTS.get(value, "secondary"), label)
+
+
+@register.simple_tag(takes_context=True)
+def sort_header(context, field, label):
+    """{% sort_header "created_at" _("الطابع الزمني") %} — رأس عمود قابل للفرز مع aria-sort.
+
+    يحافظ على بقية معاملات الاستعلام (فلاتر/تبويبات) ويبدّل الاتجاه عند النقر.
+    """
+    request = context.get("request")
+    if request is None:
+        return format_html('<th scope="col">{}</th>', label)
+    params = request.GET.copy()
+    params.pop("page", None)
+    active = params.get("sort") == field
+    current_dir = params.get("dir")
+    if active:
+        new_dir = "desc" if current_dir == "asc" else "asc"
+        arrow = "▼" if current_dir == "desc" else "▲"
+        aria = ' aria-sort="descending"' if current_dir == "desc" else ' aria-sort="ascending"'
+    else:
+        new_dir = "asc"
+        arrow = ""
+        aria = ""
+    params["sort"] = field
+    params["dir"] = new_dir
+    arrow_html = mark_safe(f' <span aria-hidden="true">{arrow}</span>') if arrow else ""
+    link = format_html('<a href="?{}">{}{}</a>', params.urlencode(), label, arrow_html)
+    return format_html('<th scope="col"{}>{}</th>', mark_safe(aria), link)
 
 
 class FiltersNode(template.Node):

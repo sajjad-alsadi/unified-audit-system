@@ -1,9 +1,10 @@
 {% extends "base.html" %}
-{% load i18n account_tags %}
+{% load i18n account_tags ui %}
 {% block title %}{{ plan.year }} — {% translate "الخطة السنوية" %}{% endblock %}
 {% block content %}
 <h1>{% translate "الخطة السنوية للتدقيق" %} {{ plan.year }}</h1>
-<p>{{ plan.title_ar }} — {{ plan.get_status_display }}</p>
+<p><a class="linklike" href="{% url 'planning:plan_list' %}">{% translate "العودة إلى قائمة الخطط السنوية" %}</a></p>
+<p>{{ plan.title_ar }} — {% status_badge plan.status plan.get_status_display %}</p>
 <p>
 {% if can_manage and plan.status == 'draft' %}
 <a class="btn" href="{% url 'planning:plan_edit' plan.pk %}">{% translate "تعديل بيانات الخطة" %}</a>

@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block title %}{% translate "دفعة ترحيل" %}{% endblock %}
 {% block content %}
 <h1>{% translate "دفعة ترحيل — معاينة الصفوف" %}</h1>
-<p>{% translate "الحالة" %}: {{ batch.get_state_display }} — {% translate "إجمالي الصفوف" %}: {{ batch.rows_total }} — {% translate "ناجحة" %}: {{ batch.rows_ok }} — {% translate "فاشلة" %}: {{ batch.rows_failed }}</p>
+<p>{% translate "الحالة" %}: {% status_badge batch.state batch.get_state_display %} — {% translate "إجمالي الصفوف" %}: {{ batch.rows_total }} — {% translate "ناجحة" %}: {{ batch.rows_ok }} — {% translate "فاشلة" %}: {{ batch.rows_failed }}</p>
 {% if batch.state == "previewed" %}
 <div class="card">
   <form method="post" action="{% url 'reports:import_commit' batch.pk %}">{% csrf_token %}

@@ -15,7 +15,7 @@
 <table class="table">
 <thead><tr><th scope="col">{% translate "السنة" %}</th><th scope="col">{% translate "العنوان" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "اعتماد داخلي" %}</th><th scope="col">{% translate "قرار الإدارة العليا" %}</th></tr></thead>
 <tbody>
-{% for plan in plans %}
+{% for plan in page_obj.object_list %}
 <tr>
   <td><a href="{% url 'planning:plan_detail' plan.pk %}">{{ plan.year }}</a></td>
   <td>{{ plan.title_ar }}</td>
@@ -25,6 +25,7 @@
 </tr>
 {% endfor %}
 </tbody></table></section></div>
+{% include "components/pager.html" with page_obj=page_obj qs=querystring %}
 {% else %}
 <div class="card">{% translate "لا توجد خطط سنوية بعد." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}</div>
 {% endif %}

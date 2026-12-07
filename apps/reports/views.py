@@ -14,6 +14,7 @@ from django.views.decorators.http import require_POST
 
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
+from apps.core.pagination import paginate
 from apps.reports import distribution as distribution_service
 from apps.reports import importer as importer_service
 from apps.reports import pdf as pdf_service
@@ -190,10 +191,11 @@ def report_list(request):
         }
         for report_type, meta in CATALOG.items()
     ]
+    page, querystring = paginate(request, reports)
     return render(
         request,
         "reports/report_list.html",
-        {"reports": reports, "catalog_rows": catalog_rows},
+        {"page_obj": page, "catalog_rows": catalog_rows, "querystring": querystring},
     )
 
 
@@ -521,7 +523,8 @@ def role_exchange(request):
 @require_permission("report.texts_manage")
 def text_list(request):
     texts = ReportTextVersion.objects.select_related("created_by")
-    return render(request, "reports/text_list.html", {"texts": texts, "text_key_choices": TextKey.choices})
+    page, querystring = paginate(request, texts)
+    return render(request, "reports/text_list.html", {"page_obj": page, "text_key_choices": TextKey.choices, "querystring": querystring})
 
 
 @login_required

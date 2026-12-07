@@ -34,13 +34,15 @@
 | تنبيه | `components/alert.html` (`tone`: info/success/warning/error) |
 | حالة فارغة | `components/empty_state.html` (`text`) |
 | درجة الخطر | `{% load ui %}{% risk_badge "critical" %}` (critical/high/medium/low/very_low) |
-| شارة حالة | `{% status_badge obj.status obj.get_status_display %}`، وتُضاف الحالات الجديدة في `apps/core/templatetags/ui.py` |
+| شارة حالة | `{% status_badge obj.status obj.get_status_display %}` — إلزامية في القوائم ورؤوس التفاصيل (لا نص عاري)، وتُضاف الحالات الجديدة في `apps/core/templatetags/ui.py` |
 | جدول | `<div class="card"><section class="uas-tablewrap"><table class="table">…` |
 | جدول عريض | `uas-tablewrap--sticky` (رأس ثابت داخل 70vh) و `uas-tablewrap--pin` (تثبيت العمود الأول عند ≤640px) |
 | فلاتر | `{% load ui %}{% filters action_url=... %}…{% endfilters %}` — واختياريًا `hx_get=` + `hx_target=` لتحديث جزئي HTMX |
 | حالة فارغة | `components/empty_state.html` — إلزامية في كل قوائم القوائم (لا `<p>` نصية) |
 | أخطاء النماذج | تلقائية: `ul.errorlist` يُنسَّق بلون الخطر والحقل بإطاره عبر `:has()` — لا كودًا في القوالب، مع تنبيه `alert-error` أعلى النموذج |
 | وصولية الجداول | `<th scope="col">` + `<caption class="sr-only">` لكل جدول قائمة |
+| فرز الأعمدة | `{% sort_header "field" _("العنوان") %}` — قائمة بيضاء في الـ view، مع `aria-sort` وحفظ الفلاتر في الرابط |
+| ترقيم القوائم | إلزامي عبر `apps/core.pagination.paginate` (25 صفًا) + `components/pager.html` — استثناء: القوائم الشجرية (`entity_list`) |
 | بطاقة | `<div class="card"><header><h2>…</h2></header><section>…</section></div>` |
 | أزرار | `class="btn"` مع `data-variant="primary|secondary|outline|destructive|ghost"` و`data-size="sm"` |
 | حقول | `class="field"` + `label.label` + `input.input` / `select.select` |

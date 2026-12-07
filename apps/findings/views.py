@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import date, timedelta
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -14,6 +14,7 @@ from apps.accounts.middleware import client_ip
 from apps.accounts.models import User
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
+from apps.core.pagination import paginate
 from apps.engagements.models import Engagement
 from apps.findings.forms import DeadlineExtendForm
 from apps.findings.forms import FindingForm
@@ -657,6 +658,18 @@ def finding_extend_deadline(request, pk):
     return _detail_url(finding)
 
 
+FOLLOWUP_SORTS = {
+    "due_date": lambda finding: (
+        finding.closure_due_date is None,
+        finding.closure_due_date or date.min,
+        finding.finding_number,
+    ),
+    "status": lambda finding: (finding.status, finding.finding_number),
+    "entity": lambda finding: (str(finding.engagement.linked_entity), finding.finding_number),
+    "number": lambda finding: finding.finding_number,
+}
+
+
 @require_permission("reports.view_all")
 def followup_list(request):
     findings = list(
@@ -686,14 +699,10 @@ def followup_list(request):
     tab = request.GET.get("tab", "under_followup")
     if tab not in tabs:
         tab = "under_followup"
-    rows = sorted(
-        tabs[tab],
-        key=lambda finding: (
-            finding.closure_due_date is None,
-            finding.closure_due_date,
-            finding.finding_number,
-        ),
-    )
+    sort_key = FOLLOWUP_SORTS.get(request.GET.get("sort"), "due_date")
+    reverse = request.GET.get("dir") == "desc"
+    rows = sorted(tabs[tab], key=FOLLOWUP_SORTS[sort_key], reverse=reverse)
+    page, querystring = paginate(request, rows)
     entities = {}
     for finding in findings:
         entities[str(finding.engagement.linked_entity_id)] = finding.engagement.linked_entity
@@ -701,7 +710,8 @@ def followup_list(request):
         request,
         "findings/followup_list.html",
         {
-            "rows": rows,
+            "page_obj": page,
+            "querystring": querystring,
             "tab": tab,
             "counters": {
                 "under_followup": len(under_followup),

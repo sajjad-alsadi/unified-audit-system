@@ -230,3 +230,97 @@ class FormsAndAccessibilityTest(TestCase):
             src = (ROOT / path).read_text(encoding="utf-8")
             self.assertIn("{% filters action_url=", src, path)
             self.assertNotIn('class="filters"', src, path)
+
+
+class ListsAndSortingTest(TestCase):
+    """الدفعة الرابعة: ترقيم القوائم، شارات الحالة المتبقية، فرز الأعمدة، وروابط العودة."""
+
+    PAGINATED = (
+        "templates/engagements/engagement_list.html",
+        "templates/planning/plan_list.html",
+        "templates/reports/report_list.html",
+        "templates/reports/text_list.html",
+        "templates/findings/followup_list.html",
+    )
+
+    def test_paginated_lists_loop_page_obj_and_include_pager(self):
+        for path in self.PAGINATED:
+            src = (ROOT / path).read_text(encoding="utf-8")
+            self.assertIn("page_obj.object_list", src, path)
+            self.assertIn('include "components/pager.html" with page_obj=page_obj qs=querystring', src, path)
+
+    def test_status_badge_replaces_plain_display(self):
+        for path in (
+            "templates/engagements/engagement_list.html",
+            "templates/tasks/_my_results.html",
+            "templates/reports/import_dashboard.html",
+            "templates/reports/import_batch.html",
+            "templates/planning/plan_detail.html",
+            "templates/engagements/work_program.html",
+            "templates/findings/finding_detail.html",
+        ):
+            src = (ROOT / path).read_text(encoding="utf-8")
+            self.assertIn("{% status_badge ", src, path)
+            self.assertNotIn("{{ task.get_status_display }}", src, path)
+            self.assertNotIn("{{ batch.get_state_display }}", src, path)
+
+    def test_engagement_detail_status_and_back_link(self):
+        src = (ROOT / "templates/engagements/engagement_detail.html").read_text(encoding="utf-8")
+        self.assertIn("{% status_badge engagement.status engagement.get_status_display %}", src)
+        self.assertIn("engagements:engagement_list", src)
+
+    def test_plan_detail_back_link(self):
+        src = (ROOT / "templates/planning/plan_detail.html").read_text(encoding="utf-8")
+        self.assertIn("planning:plan_list", src)
+
+    def test_sort_header_tag_renders_aria_and_preserves_querystring(self):
+        from django.template import Context, Template
+        from django.test import RequestFactory
+
+        request = RequestFactory().get("/x?tab=overdue&entity=3&page=4&sort=status&dir=asc")
+        html = Template('{% load ui %}{% sort_header "status" "الحالة" %}').render(Context({"request": request}))
+        self.assertIn('aria-sort="ascending"', html)
+        self.assertIn("dir=desc", html)
+        self.assertIn("tab=overdue", html)
+        self.assertNotIn("page=4", html)
+
+    def test_sort_header_without_request_renders_plain_th(self):
+        from django.template import Context, Template
+
+        html = Template('{% load ui %}{% sort_header "created_at" "الطابع الزمني" %}').render(Context())
+        self.assertIn('<th scope="col">', html)
+        self.assertNotIn("aria-sort", html)
+
+    def test_log_list_uses_sort_headers(self):
+        src = (ROOT / "templates/auditlog/log_list.html").read_text(encoding="utf-8")
+        self.assertIn('{% sort_header "created_at"', src)
+
+    def test_followup_list_uses_sort_headers(self):
+        src = (ROOT / "templates/findings/followup_list.html").read_text(encoding="utf-8")
+        self.assertIn('{% sort_header "due_date"', src)
+
+    def test_sortable_header_link_css(self):
+        css = APP_CSS.read_text(encoding="utf-8")
+        self.assertIn(".uas-tablewrap th a{color:inherit;text-decoration:none}", css)
+
+    def test_status_variants_cover_new_status_families(self):
+        from apps.core.templatetags.ui import STATUS_VARIANTS
+
+        for value in (
+            "assigned", "blocked", "done",
+            "planned", "in_progress", "under_review", "reporting", "completed", "cancelled",
+            "issued", "corrected", "previewed", "committed", "rejected",
+            "partially_done", "not_done",
+        ):
+            self.assertIn(value, STATUS_VARIANTS, value)
+
+    def test_pagination_helper_pops_page_and_keeps_filters(self):
+        from django.test import RequestFactory
+
+        from apps.core.pagination import paginate
+
+        request = RequestFactory().get("/x?tab=overdue&entity=3&page=4")
+        page, querystring = paginate(request, list(range(60)))
+        self.assertEqual(querystring, "tab=overdue&entity=3")
+        self.assertEqual(page.number, 3)
+        self.assertEqual(page.paginator.num_pages, 3)

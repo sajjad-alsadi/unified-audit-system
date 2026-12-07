@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block title %}{% translate "ترحيل الملاحظات من Excel (س13.10)" %}{% endblock %}
 {% block content %}
 <h1>{% translate "ترحيل الملاحظات من Excel" %}</h1>
@@ -33,7 +33,7 @@
     {% for batch in batches %}
     <tr>
       <td><a href="{% url 'reports:import_batch' batch.pk %}">{{ batch.created_at|date:"Y-m-d H:i" }}</a></td>
-      <td>{{ batch.get_state_display }}</td>
+      <td>{% status_badge batch.state batch.get_state_display %}</td>
       <td>{{ batch.rows_total }}</td>
       <td>{{ batch.rows_ok }}</td>
       <td>{{ batch.rows_failed }}</td>

@@ -41,7 +41,7 @@
     </tr>
   </thead>
   <tbody>
-    {% for text in texts %}
+    {% for text in page_obj.object_list %}
     <tr>
       <td>{{ text.get_text_key_display }}</td>
       <td>{{ text.effective_from|date:"Y-m-d" }}</td>
@@ -53,6 +53,7 @@
 </table>
 </section>
 </div>
+{% include "components/pager.html" with page_obj=page_obj qs=querystring %}
 {% else %}
 {% translate "لا إصدارات بعد." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
 {% endif %}
