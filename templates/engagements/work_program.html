@@ -24,12 +24,12 @@
 
 <h2>{% translate "الإجراءات" %}</h2>
 {% if procedures %}
-<table class="table">
+<table class="table uas-cards">
 <tr><th scope="col">#</th><th scope="col">{% translate "الوصف" %}</th><th scope="col"></th></tr>
 {% for procedure in procedures %}
 <tr>
-  <td>{{ procedure.sequence }}</td>
-  <td>{{ procedure.description }}</td>
+  <td data-label="#">{{ procedure.sequence }}</td>
+  <td data-label="{% translate 'الوصف' %}">{{ procedure.description }}</td>
   <td>
     {% if can_manage and is_draft %}
     <details class="inline">

@@ -30,7 +30,7 @@
 {% if texts %}
 <div class="card">
 <section class="uas-tablewrap">
-<table class="table">
+<table class="table uas-cards">
 <caption class="sr-only">{% translate "الإصدارات السابقة" %}</caption>
   <thead>
     <tr>
@@ -43,10 +43,10 @@
   <tbody>
     {% for text in page_obj.object_list %}
     <tr>
-      <td>{{ text.get_text_key_display }}</td>
-      <td>{{ text.effective_from|date:"Y-m-d" }}</td>
-      <td>{{ text.body|truncatechars:80 }}</td>
-      <td>{{ text.created_by }}</td>
+      <td data-label="{% translate 'المفتاح' %}">{{ text.get_text_key_display }}</td>
+      <td data-label="{% translate 'تاريخ النفاذ' %}">{{ text.effective_from|date:"Y-m-d" }}</td>
+      <td data-label="{% translate 'النص' %}">{{ text.body|truncatechars:80 }}</td>
+      <td data-label="{% translate 'أضافه' %}">{{ text.created_by }}</td>
     </tr>
     {% endfor %}
   </tbody>
