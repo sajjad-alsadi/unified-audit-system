@@ -579,3 +579,67 @@ class MobileCardsAndTreeTest(TestCase):
     def test_entity_list_includes_pager(self):
         src = (ROOT / "templates/universe/entity_list.html").read_text(encoding="utf-8")
         self.assertIn('{% include "components/pager.html" with page_obj=page_obj qs=querystring %}', src)
+
+
+class FieldLayerCompletionTest(TestCase):
+    ENTRY_FORMS = {
+        "templates/findings/finding_detail.html": [
+            "{% field review_form.decision %}",
+            "{% field review_form.comment %}",
+            "{% field recommendation_form.title_ar %}",
+            "{% field recommendation_form.title_en %}",
+            "{% field recommendation_form.text_ar %}",
+            "{% field recommendation_form.text_en %}",
+            "{% field round_form.status %}",
+            "{% field round_form.progress_notes %}",
+            "{% field round_form.target_date %}",
+        ],
+        "templates/responses/auditee_finding_detail.html": [
+            "{% field response_form.stance %}",
+            "{% field response_form.objection_justification %}",
+            "{% field response_form.processing_plan %}",
+            "{% field response_form.target_date %}",
+        ],
+        "templates/engagements/work_program.html": [
+            "{% field procedure_form.sequence %}",
+            "{% field procedure_form.description %}",
+        ],
+    }
+
+    COMMAND_FORMS = {
+        "templates/findings/finding_detail.html": [
+            "return_form", "send_form", "extend_form", "repeat_form",
+            "materiality_form", "tolerance_form",
+        ],
+        "templates/engagements/engagement_detail.html": [
+            "reopen_form", "cancel_form", "member_form", "declaration_form",
+            "task_done_form", "task_block_form", "task_reopen_form",
+            "task_cancel_form", "wp_review_form", "wp_return_form",
+        ],
+        "templates/workpapers/workpaper_detail.html": ["review_form", "return_form"],
+        "templates/planning/plan_detail.html": ["decision_form"],
+        "templates/tasks/_my_results.html": ["task_done_form", "task_block_form"],
+    }
+
+    def test_entry_forms_use_field_layer(self):
+        for path, expected in self.ENTRY_FORMS.items():
+            src = (ROOT / path).read_text(encoding="utf-8")
+            for snippet in expected:
+                self.assertIn(snippet, src, path)
+                old_name = snippet.split("field ")[1].split(".")[0]
+                self.assertNotIn("{{ %s.as_p }}" % old_name, src, path)
+
+    def test_command_forms_use_compact_pattern(self):
+        for path, names in self.COMMAND_FORMS.items():
+            src = (ROOT / path).read_text(encoding="utf-8")
+            for name in names:
+                self.assertIn(f'<div class="uas-command-form">{{{{ {name}.as_p }}}}</div>', src, path)
+
+    def test_command_form_css_rules_exist(self):
+        css = APP_CSS.read_text(encoding="utf-8")
+        self.assertIn(".uas-command-form{", css)
+        self.assertIn(".uas-command-form p{", css)
+
+    def test_gallery_shows_command_form_card(self):
+        src = (ROOT / "templates/core/design_gallery.html").read_text(encoding="utf-8")
+        self.assertIn("uas-command-form", src)

@@ -150,3 +150,6 @@ h1,h2,h3{font-weight:700}
 .uas-error__code{font-size:3.5rem;font-weight:800;line-height:1.1;margin:0 0 .5rem;color:var(--color-primary-strong)}
 .uas-error h1{margin:0 0 .5rem}
 .uas-error p{color:var(--muted-foreground);margin:0 0 1.5rem}
+.uas-command-form{display:flex;flex-wrap:wrap;gap:.25rem 1rem;align-items:flex-start;margin:.5rem 0}
+.uas-command-form p{margin:0}
+.uas-command-form label{font-weight:500}
