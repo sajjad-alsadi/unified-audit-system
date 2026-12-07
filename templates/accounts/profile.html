@@ -3,15 +3,18 @@
 {% block title %}{% translate "الملف الشخصي" %}{% endblock %}
 {% block content %}
 {% translate "الملف الشخصي" as page_title %}
-{% include "components/page_header.html" with title=page_title %}
+{% translate "النظام" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
+<div class="card"><section class="uas-tablewrap">
 <table class="table">
-  <tr><th scope="col">{% translate "اسم المستخدم" %}</th><td>{{ request.user.username }}</td></tr>
+  <thead><tr><th scope="col">{% translate "اسم المستخدم" %}</th><td>{{ request.user.username }}</td></tr></thead>
   <tr><th scope="col">{% translate "الاسم الكامل" %}</th><td>{{ request.user.full_name }}</td></tr>
   <tr><th scope="col">{% translate "البريد الإلكتروني" %}</th><td>{{ request.user.email }}</td></tr>
   <tr><th scope="col">{% translate "الدور" %}</th><td>{{ request.user.role.name_ar|default:"—" }}</td></tr>
   <tr><th scope="col">{% translate "الشعبة" %}</th><td>{{ request.user.get_division_display|default:"—" }}</td></tr>
   <tr><th scope="col">{% translate "المصادقة الثنائية" %}</th><td>{% if request.user.mfa_enabled %}{% translate "مفعّلة" %}{% else %}{% translate "غير مفعّلة" %}{% endif %}</td></tr>
 </table>
+</section></div>
 <p><a class="btn" href="{% url 'accounts:password_change' %}">{% translate "تغيير كلمة المرور" %}</a>
 <a class="btn" href="{% url 'accounts:mfa_recovery_codes' %}">{% translate "رموز الاسترداد" %}</a></p>
 {% endblock %}

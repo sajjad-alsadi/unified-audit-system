@@ -22,6 +22,8 @@
 
 **رموز مشتقة (2026-12-06):** `--muted-foreground #52606d` (نص ثانوي، تباين 6.46:1 على الأبيض و 5.83:1 على tint) · `--border #cbd2d9` و `--input #cbd2d9` (حدود وإطارات حقول، غير نصية). **تباين التحذير:** `--color-warning #8a5a00` على `--color-warning-bg #fff6e0` = **5.51:1** (AA).
 
+**رموز الطبقات والارتفاع (2026-12-07، إعادة التصميم):** `--color-bg #f2f5f7` (خلفية الصفحة، مميّزة عن البطاقات البيضاء) · `--color-surface-2 #f8fafb` (سطح ثانٍ لرؤوس الجداول وشارات الحالة) · `--border-soft #e3e9ed` (حدود ألطف للبطاقات والجداول) · `--shadow-sm`/`--shadow-md` (ظلال ناعمة للبطاقات والنوافذ) · `--ring` (حلقة تركيز الحقول) · `--badge-neutral-bg`/`--badge-neutral-text` (الشارات الثنائية). **مقياس الاستدارة:** `--radius-sm .5rem` · `--radius-md .75rem` · `--radius-lg 1rem`. **عرض الترويسة:** `--sidebar-width 16rem`. كل القيم أرقامها مرتبطة في الوضع الداكن عبر `--dark-*`.
+
 **درجات الخطر (PRD 4.2.2):** حرج `#EE0000` · عالي `#FFC000` · متوسط `#FFFF00` · منخفض `#92D050` · منخفض جداً `#00B050`. النص أبيض على الحرج فقط، وغامق على البقية. لا تستعمل هذه الألوان إلا عبر `{% risk_badge %}`.
 
 ## 3. المكونات (استخدمها كما هي)
@@ -29,8 +31,8 @@
 | الحاجة | الاستخدام |
 |---|---|
 | هيكل الصفحة | `{% extends "base.html" %}` (ما قبل الدخول: `base_auth.html` للصفحة المقسومة) |
-| عنوان الصفحة + زر رئيسي | `{% include "components/page_header.html" with title=... action_url=... action_label=... %}` |
-| بطاقة مؤشر | `components/kpi_card.html` (`label`, `value`, `hint`, `percent`, `tone="danger"`) |
+| عنوان الصفحة + زر رئيسي + مسار علوي | `{% include "components/page_header.html" with title=... crumb=... action_url=... action_label=... %}` — `crumb` اختياري ويعرض القسم (`uas-head__crumb`) |
+| بطاقة مؤشر | `components/kpi_card.html` (`label`, `value`, `icon` (اسم أيقونة من sprite)، `hint`, `percent`, `tone="danger"`) — الأيقونة داخل شارة `uas-kpi__chip` |
 | لوحة المؤشرات حسب الدور | `apps/core/dashboard.py` (`dashboard_context`) يفرّع على `request.user.role.code` (head/supervisor/auditor/auditee/viewer/sysadmin، والافتراضي viewer) ويرجع قيمًا حقيقية من قاعدة البيانات؛ جزئيات `templates/core/dashboard/_<role>.html` تعرض البطاقات عبر `kpi_card` داخل `.uas-kpis`. البطاقات الحرجة تحمل `tone=danger` شرطيًا عند وجود قيمة |
 | تنبيه | `components/alert.html` (`tone`: info/success/warning/error) |
 | حالة فارغة | `components/empty_state.html` (`text`) |
@@ -63,6 +65,8 @@
 | تبديل المظهر | زر `#theme-toggle` في `base.html` مع `static/js/app.js` (يضبط `data-theme` والكلاس `dark` ويحفظ الاختيار) |
 | طباعة | `@media print` في نهاية `app.css`: إخفاء الترويسة الجانبية والتذييل وأزرار الأوامر وspinner، عمود واحد بلا حشوات، منع قطع البطاقات `break-inside:avoid`، وألوان من المتغيرات فقط (لا hex) |
 | preload الخطوط | `components/_assets.html` يحمل ملفات Tajawal الستة بـ`rel="preload" as="font" type="font/woff2" crossorigin` قبل ملفات CSS لتقليل FOIT |
+| أقسام القائمة الجانبية | `uas-nav__section` (تسميات: الرئيسية/التدقيق/النظام) + بطاقة مستخدم `uas-nav__usercard` مع `uas-avatar` — مخفية في الوضع المصغّر (`is-mini`) والجوال |
+| استجابة الشاشات | كل القياسات بوحدات rem فتكبّر/تصغّر مع تكبير المتصفح تلقائيًا؛ نقاط التوقف: `@1100px` وضع مصغّر تلقائي للترويسة، `@900px` عمود واحد وإخفاء لوحة الدخول الماركة، `@640px` شريط سفلي ثابت + تحويل `uas-cards` إلى بطاقات، والشاشات الكبيرة KPIs بأربعة أعمدة |
 
 **المرجع المرئي:** شغّل المشروع بـ `DEBUG=1` وافتح `/design/` لرؤية كل المكونات. ما لا تجده هناك لا تخترعه.
 
@@ -86,7 +90,7 @@
 
 ## 7. أصول الهوية
 
-`static/img/logo-full.png` (أفقي) و`logo-icon.png` (أيقونة، الشريط المطوي) و`favicon.png`. لا يُعاد تلوين الشعار ولا يُشوَّه. **معلّق:** الملف الأفقي الحالي بخلفية بيضاء مصغّرة؛ يُستبدل بالأصل الشفاف PNG (PRD 10.2) عند توفره بنفس المسار، وهو لازم لترويسة PDF وللأسطح الملونة.
+`static/img/logo-full.png` (أفقي، PNG شفاف RGBA منذ 2026-12-07) و`logo-icon.png` (أيقونة، الشريط المطوي) و`favicon.png`. لا يُعاد تلوين الشعار ولا يُشوَّه.
 
 ## 8. إضافة مكوّن أو قيمة جديدة
 

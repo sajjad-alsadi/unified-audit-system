@@ -1,13 +1,13 @@
 {% load i18n %}
 {% translate "مهامي النشطة" as l_act %}
 {% translate "مهام مسندة إليّ أو قيد التنفيذ" as h_act %}
-{% include "components/kpi_card.html" with label=l_act value=tasks_active hint=h_act %}
+{% include "components/kpi_card.html" with label=l_act value=tasks_active hint=h_act icon="list-checks" %}
 {% translate "مهامي المحجوبة" as l_blk %}
-{% include "components/kpi_card.html" with label=l_blk value=tasks_blocked tone=tasks_blocked_tone %}
+{% include "components/kpi_card.html" with label=l_blk value=tasks_blocked tone=tasks_blocked_tone icon="ban" %}
 {% translate "مهامي المتأخرة" as l_over %}
-{% include "components/kpi_card.html" with label=l_over value=tasks_overdue tone=tasks_overdue_tone %}
+{% include "components/kpi_card.html" with label=l_over value=tasks_overdue tone=tasks_overdue_tone icon="calendar-x" %}
 {% translate "ساعات العمل المسجلة" as l_hrs %}
 {% translate "مجموع الساعات الفعلية لمهامي" as h_hrs %}
-{% include "components/kpi_card.html" with label=l_hrs value=actual_hours hint=h_hrs %}
+{% include "components/kpi_card.html" with label=l_hrs value=actual_hours hint=h_hrs icon="clock" %}
 {% translate "أوراق معادة إليّ للتعديل" as l_ret %}
-{% include "components/kpi_card.html" with label=l_ret value=papers_returned tone=papers_returned_tone %}
+{% include "components/kpi_card.html" with label=l_ret value=papers_returned tone=papers_returned_tone icon="inbox" %}

@@ -1,0 +1,24 @@
+{% load i18n %}
+<section class="uas-alerts">
+  {% for a in alerts %}
+  <a class="uas-alert" href="{{ a.url }}">
+    <span class="uas-alert__dot uas-alert__dot--{{ a.tone }}" aria-hidden="true"></span>
+    <span class="uas-alert__body">
+      <b>
+        {% if a.kind == 'overdue_finding' %}{% translate "ملاحظة متأخرة الإغلاق" %}
+        {% elif a.kind == 'response_due' %}{% translate "موعد استجابة يقترب" %}
+        {% elif a.kind == 'response_ready' %}{% translate "استجابة جاهزة للمراجعة" %}
+        {% elif a.kind == 'paper_pending' %}{% translate "ورقة عمل بانتظار المراجعة" %}
+        {% elif a.kind == 'task_overdue' %}{% translate "مهمة متأخرة" %}
+        {% elif a.kind == 'task_due' %}{% translate "مهمة تستحق قريبًا" %}
+        {% elif a.kind == 'paper_returned' %}{% translate "ورقة عمل مُرتجعة للتعديل" %}
+        {% else %}{% translate "نشاط غير معتاد في السجل" %}{% endif %}
+      </b>
+      <p>{{ a.title }}</p>
+    </span>
+    <time>{{ a.date|date:"Y/m/d" }}</time>
+  </a>
+  {% empty %}
+  <p class="uas-hint">{% translate "لا تنبيهات حالية." %}</p>
+  {% endfor %}
+</section>

@@ -3,7 +3,8 @@
 {% block title %}{% if review %}{% translate "تعديل قيد العمل الرقابي الدوري" %}{% else %}{% translate "قيد عمل رقابي دوري جديد" %}{% endif %}{% endblock %}
 {% block content %}
 {% if review %}{% translate "تعديل قيد العمل الرقابي الدوري" as page_title %}{% else %}{% translate "قيد عمل رقابي دوري جديد" as page_title %}{% endif %}
-{% include "components/page_header.html" with title=page_title %}
+{% translate "النظام" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% if form.errors %}
 <div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
 {% endif %}

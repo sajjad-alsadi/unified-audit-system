@@ -15,12 +15,14 @@
 <div class="uas-shell" id="shell">
   <nav class="uas-nav" aria-label="{% translate 'القائمة الرئيسية' %}">
     <a class="uas-nav__brand" href="{% url 'core:dashboard' %}"><img class="full" src="{% static 'img/logo-full.png' %}" decoding="async" alt="{% translate 'شركة الساقي لخدمات الدفع الإلكتروني' %}"><img class="icon" src="{% static 'img/logo-icon.png' %}" decoding="async" alt="{% translate 'شركة الساقي لخدمات الدفع الإلكتروني' %}"></a>
+    <div class="uas-nav__section" aria-hidden="true">{% translate "الرئيسية" %}</div>
     <a class="uas-nav__link" href="{% url 'core:dashboard' %}"{% if app == 'core' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="layout-dashboard" %}<span class="uas-nav__label">{% translate "لوحة المؤشرات" %}</span></a>
+    <div class="uas-nav__section" aria-hidden="true">{% translate "التدقيق" %}</div>
     {% has_permission request.user 'universe.view' as can_universe %}{% if can_universe %}<a class="uas-nav__link" href="{% url 'universe:entity_list' %}"{% if app == 'universe' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="building-2" %}<span class="uas-nav__label">{% translate "عالم التدقيق" %}</span></a>{% endif %}
     {% has_permission request.user 'plan.view' as can_plan %}{% if can_plan %}<a class="uas-nav__link" href="{% url 'planning:plan_list' %}"{% if app == 'planning' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="calendar-days" %}<span class="uas-nav__label">{% translate "الخطة السنوية" %}</span></a>{% endif %}
     {% has_permission request.user 'engagement.view_all' as can_engage %}{% if can_engage %}<a class="uas-nav__link" href="{% url 'engagements:engagement_list' %}"{% if app == 'engagements' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="clipboard-check" %}<span class="uas-nav__label">{% translate "مهام التدقيق" %}</span></a>{% endif %}
     {% has_permission request.user 'task.execute' as can_tasks %}{% if can_tasks %}<a class="uas-nav__link" href="{% url 'tasks:my_tasks' %}"{% if app == 'tasks' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="list-checks" %}<span class="uas-nav__label">{% translate "مهامي" %}</span></a>{% endif %}
-    {% has_permission request.user 'reports.view_all' as can_followup %}{% if can_followup %}<a class="uas-nav__link" href="{% url 'findings:followup_list' %}"{% if app == 'findings' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="file-search" %}<span class="uas-nav__label">{% translate "متابعة الملاحظات" %}</span></a>{% endif %}
+    {% has_permission request.user 'reports.view_all' as can_followup %}{% if can_followup %}<div class="uas-nav__section" aria-hidden="true">{% translate "النظام" %}</div><a class="uas-nav__link" href="{% url 'findings:followup_list' %}"{% if app == 'findings' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="file-search" %}<span class="uas-nav__label">{% translate "متابعة الملاحظات" %}</span></a>{% endif %}
     {% has_permission request.user 'dashboard.view' as can_periodic %}{% if can_periodic %}<a class="uas-nav__link" href="{% url 'periodic_review:list' %}"{% if app == 'periodic_review' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="calendar-sync" %}<span class="uas-nav__label">{% translate "الأعمال الرقابية الدورية" %}</span></a>{% endif %}
     {% has_permission request.user 'auditlog.view' as can_audit %}{% if can_audit %}<a class="uas-nav__link" href="{% url 'auditlog:list' %}"{% if app == 'auditlog' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="shield-check" %}<span class="uas-nav__label">{% translate "سجل التدقيق" %}</span></a>{% endif %}
     {% has_permission request.user 'users.manage' as can_manage %}{% if can_manage %}<a class="uas-nav__link" href="{% url 'accounts:admin_users' %}">{% include "components/icon.html" with name="users-round" %}<span class="uas-nav__label">{% translate "الإدارة" %}</span></a>{% endif %}
@@ -28,7 +30,10 @@
     {% if request.user.role and request.user.role.code == 'auditee' %}<a class="uas-nav__link" href="{% url 'responses:my_findings' %}"{% if app == 'responses' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="inbox" %}<span class="uas-nav__label">{% translate "ملاحظات جهتي" %}</span></a>{% endif %}
     <a class="uas-nav__link" href="{% url 'notifications:list' %}"{% if app == 'notifications' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="bell" %}<span class="uas-nav__label">{% translate "التنبيهات" %}{% if unread_notifications_count %} ({{ unread_notifications_count }}){% endif %}</span></a>
     <div class="uas-nav__spacer"></div>
-    <div class="uas-nav__user">{{ request.user.full_name|default:"" }}</div>
+    <div class="uas-nav__usercard">
+      <span class="uas-avatar" aria-hidden="true">{{ request.user.full_name|default:request.user.username|slice:":2" }}</span>
+      <span><b>{{ request.user.full_name|default:request.user.username }}</b><small>{% if request.user.role %}{% if LANGUAGE_CODE == "en" %}{{ request.user.role.name_en|default:request.user.role.name_ar }}{% else %}{{ request.user.role.name_ar }}{% endif %}{% endif %}</small></span>
+    </div>
     <a class="uas-nav__link" href="{% url 'accounts:profile' %}">{% include "components/icon.html" with name="user-round" %}<span class="uas-nav__label">{% translate "الملف الشخصي" %}</span></a>
     {% get_current_language as LANG %}
     {% if LANG == 'ar' %}<a class="uas-nav__link" href="{% switch_language 'en' %}" lang="en">{% include "components/icon.html" with name="globe" %}<span class="uas-nav__label">English</span></a>{% else %}<a class="uas-nav__link" href="{% switch_language 'ar' %}" lang="ar">{% include "components/icon.html" with name="globe" %}<span class="uas-nav__label">العربية</span></a>{% endif %}
@@ -40,7 +45,7 @@
 {% endwith %}
 {% else %}
 <main id="main" class="uas-auth uas-auth--single"><div class="uas-auth__box">
-  <img class="uas-auth__logo" src="{% static 'img/logo-full.png' %}" decoding="async alt="{% translate 'شركة الساقي لخدمات الدفع الإلكتروني' %}">
+  <img class="uas-auth__logo" src="{% static 'img/logo-full.png' %}" decoding="async" alt="{% translate 'شركة الساقي لخدمات الدفع الإلكتروني' %}">
 {% endif %}
 {% if messages %}{% for message in messages %}{% include "components/toast.html" with text=message variant=message.tags %}{% endfor %}{% endif %}
 {% include "components/confirm.html" %}

@@ -32,6 +32,14 @@ STATUS_TRANSITIONS = {
     Status.CLOSED: set(),
 }
 
+AUDITEE_FINDING_STATUSES = (
+    Status.SENT_TO_AUDITEE,
+    Status.AWAITING_RESPONSE,
+    Status.RESPONDED,
+    Status.IN_TREATMENT,
+    Status.CLOSED,
+)
+
 
 class FindingType(models.TextChoices):
     DESIGN_DEFICIENCY = "design_deficiency", _("قصور في التصميم الرقابي")

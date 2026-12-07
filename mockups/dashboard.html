@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة المؤشرات — نموذج مقترح</title>
+<link rel="stylesheet" href="style.css">
+<script>if(new URLSearchParams(location.search).get("theme")==="dark")document.documentElement.setAttribute("data-theme","dark")</script>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" aria-label="القائمة الرئيسية">
+    <div class="brand"><img src="assets/logo-full-transparent.png" alt="شعار النظام"></div>
+    <div class="nav-label">الرئيسية</div>
+    <a class="nav-link active" href="#"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>لوحة المؤشرات</a>
+    <div class="nav-label">التدقيق</div>
+    <a class="nav-link" href="#"><svg viewBox="0 0 24 24"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12h12M10 7h.01M14 7h.01M10 16h.01M14 16h.01"/></svg>عالم التدقيق</a>
+    <a class="nav-link" href="#"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>الخطة السنوية</a>
+    <a class="nav-link" href="#"><svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>مهام التدقيق</a>
+    <a class="nav-link" href="#"><svg viewBox="0 0 24 24"><path d="m3 17 2 2 4-4"/><path d="M3 7V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7"/><path d="m9 12 6 0"/></svg>مهامي<span class="badge-count num">7</span></a>
+    <a class="nav-link" href="#"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><circle cx="11.5" cy="14.5" r="2.5"/><path d="M13.3 16.3 16 19"/></svg>متابعة الملاحظات</a>
+    <a class="nav-link" href="#"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9"/><path d="M21 3 12 12"/><path d="M16 3h5v5"/></svg>الأعمال الرقابية الدورية</a>
+    <div class="nav-label">النظام</div>
+    <a class="nav-link" href="#"><svg viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1Z"/><path d="m9 12 2 2 4-4"/></svg>سجل التدقيق</a>
+    <a class="nav-link" href="#"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/><path d="M19 8v6M22 11h-6"/></svg>الإدارة</a>
+    <a class="nav-link" href="#"><svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M1 14h6M9 8h6M17 16h6"/></svg>الإعدادات</a>
+    <a class="nav-link" href="#"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>التنبيهات<span class="badge-count num">3</span></a>
+    <div class="user-card">
+      <span class="avatar">أم</span>
+      <span><b>أحمد المدير</b><small>رئيس قسم التدقيق</small></span>
+    </div>
+  </nav>
+
+  <main class="main">
+    <div class="page-head">
+      <div>
+        <div class="crumb">الرئيسية / لوحة المؤشرات</div>
+        <h1>لوحة المؤشرات</h1>
+        <p>نظرة عامة على أداء مهام التدقيق — محدَّث قبل قليل</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn btn-outline btn-sm"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>تصدير التقرير</button>
+        <button class="btn btn-primary"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>مهمة تدقيق جديدة</button>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi">
+        <div class="kpi-top"><span class="label">مهام قيد التنفيذ</span><span class="kpi-chip"><svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg></span></div>
+        <div class="value num">24</div>
+        <div class="progress"><span style="width:64%"></span></div>
+        <div class="kpi-foot"><span class="trend up">▲ 12%</span><span>مقارنة بالربع السابق</span></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-top"><span class="label">ملاحظات متابعة مفتوحة</span><span class="kpi-chip warn"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg></span></div>
+        <div class="value num">18</div>
+        <div class="progress"><span style="width:42%"></span></div>
+        <div class="kpi-foot"><span class="trend down">▼ 3</span><span>منذ الأسبوع الماضي</span></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-top"><span class="label">تقارير بانتظار الاعتماد</span><span class="kpi-chip"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M5.6 18.4l2.2-2.2M16.2 7.8l2.2-2.2"/></svg></span></div>
+        <div class="value num">5</div>
+        <div class="progress"><span style="width:25%"></span></div>
+        <div class="kpi-foot"><span>آخرها قبل يومين</span></div>
+      </div>
+      <div class="kpi danger">
+        <div class="kpi-top"><span class="label">مهام متأخرة</span><span class="kpi-chip danger"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span></div>
+        <div class="value num">3</div>
+        <div class="progress"><span style="width:12%"></span></div>
+        <div class="kpi-foot"><span>تتطلب إجراءً عاجلاً</span></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h2>إنجاز المهام حسب الشهر</h2><a class="link" href="#">عرض التفاصيل</a></div>
+        <div class="card-body">
+          <div class="chart" role="img" aria-label="مخطط أعمدة لإنجاز المهام">
+            <div class="col"><span class="v num">8</span><span class="bar" style="height:36%"></span><span class="l">تشرين١</span></div>
+            <div class="col"><span class="v num">12</span><span class="bar" style="height:52%"></span><span class="l">تشرين٢</span></div>
+            <div class="col"><span class="v num">15</span><span class="bar" style="height:64%"></span><span class="l">كانون١</span></div>
+            <div class="col"><span class="v num">11</span><span class="bar" style="height:48%"></span><span class="l">كانون٢</span></div>
+            <div class="col"><span class="v num">19</span><span class="bar" style="height:82%"></span><span class="l">كانون٢ ٢٠٢٦</span></div>
+            <div class="col dim"><span class="v num">—</span><span class="bar" style="height:30%"></span><span class="l">شباط</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>تنبيهات وعناية</h2><a class="link" href="#">الكل</a></div>
+        <div class="card-body alerts">
+          <div class="alert-item"><span class="dot" style="background:var(--danger)"></span><span><b>مهمة «مراجعة الرواتب» متأخرة</b><p>تجاوزت موعد الاستحقاق بيومين</p></span><time>٢٠٢٦/٠٢/١٠</time></div>
+          <div class="alert-item"><span class="dot" style="background:var(--warning)"></span><span><b>تقرير بانتظار اعتماد الشعبة</b><p>«تدقيق المشتريات — الربع الأول»</p></span><time>٢٠٢٦/٠٢/٠٩</time></div>
+          <div class="alert-item"><span class="dot" style="background:var(--success)"></span><span><b>استجابة جهة معنية مستلمة</b><p>بخصوص ملاحظة عالية الخطورة</p></span><time>٢٠٢٦/٠٢/٠٨</time></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card table-card">
+      <div class="card-head"><h2>أحدث مهام التدقيق</h2><a class="link" href="#">عرض الكل</a></div>
+      <table>
+        <thead><tr><th>المهمة</th><th>الكيان</th><th>المرحلة</th><th>درجة الخطورة</th><th>الاستحقاق</th><th>التقدم</th></tr></thead>
+        <tbody>
+          <tr><td><b>مراجعة المشتريات</b><span class="sub">ENG-2026-014</span></td><td>شعبة المشتريات</td><td><span class="badge badge-teal">قيد التنفيذ</span></td><td><span class="chip-risk r-high">عالٍ</span></td><td class="num">٢٠٢٦/٠٢/٢٠</td><td class="num">٦٥٪</td></tr>
+          <tr><td><b>فحص الخزينة</b><span class="sub">ENG-2026-011</span></td><td>شعبة الحسابات</td><td><span class="badge badge-success">مكتملة</span></td><td><span class="chip-risk r-medium">متوسط</span></td><td class="num">٢٠٢٦/٠٢/٠٥</td><td class="num">١٠٠٪</td></tr>
+          <tr><td><b>مراجعة الرواتب</b><span class="sub">ENG-2026-009</span></td><td>شعبة الموارد البشرية</td><td><span class="badge badge-danger">متأخرة</span></td><td><span class="chip-risk r-critical">حرج</span></td><td class="num">٢٠٢٦/٠٢/٠٨</td><td class="num">٣٠٪</td></tr>
+          <tr><td><b>تدقيق المخزون</b><span class="sub">ENG-2026-017</span></td><td>مستودعات الإشراق</td><td><span class="badge badge-warning">بانتظار المراجعة</span></td><td><span class="chip-risk r-low">منخفض</span></td><td class="num">٢٠٢٦/٠٣/٠١</td><td class="num">٩٠٪</td></tr>
+        </tbody>
+      </table>
+      <div class="table-foot"><span>عرض ١–٤ من ٢٤ مهمة</span><div class="pager"><a href="#">‹</a><span class="current num">1</span><a class="num" href="#">2</a><a class="num" href="#">3</a><a href="#">›</a></div></div>
+    </div>
+    <div class="foot">محدود التداول · إصدار تجريبي للتصميم — ليس جزءاً من النظام</div>
+  </main>
+</div>
+</body>
+</html>

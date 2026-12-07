@@ -59,6 +59,29 @@ PERIODIC_LABELS = {
     "violation_rate": _("نسبة المخالفات"),
 }
 
+REGULATORY_ICONS = {
+    "regulatory_unprocessed": "inbox",
+    "material_open": "alert-triangle",
+    "aml_material_open": "ban",
+    "aml_minor_open": "shield-check",
+}
+
+PERFORMANCE_ICONS = {
+    "closure_rate": "clipboard-check",
+    "avg_closure_days": "clock",
+    "repeat_rate": "calendar-sync",
+    "plan_compliance": "calendar-days",
+    "high_severity_trend": "alert-triangle",
+}
+
+PERIODIC_ICONS = {
+    "total": "file-search",
+    "accepted": "clipboard-check",
+    "returned": "inbox",
+    "violation": "alert-triangle",
+    "violation_rate": "alert-triangle",
+}
+
 PERFORMANCE_LABELS = {
     "closure_rate": _("نسبة إغلاق الملاحظات"),
     "avg_closure_days": _("متوسط مدة الإغلاق"),
@@ -80,6 +103,7 @@ def _regulatory_cards(regulatory):
                 "value": kpi["value"],
                 "hint": hint,
                 "tone": None if kpi["ok"] else "danger",
+                "icon": REGULATORY_ICONS[kpi["key"]],
             }
         )
     return cards
@@ -98,6 +122,7 @@ def _performance_cards(performance):
                     "value": series_text,
                     "hint": _("الهدف: اتجاه تنازلي"),
                     "tone": None if kpi["ok"] else "danger",
+                    "icon": PERFORMANCE_ICONS[key],
                 }
             )
             continue
@@ -119,6 +144,7 @@ def _performance_cards(performance):
                 "value": display,
                 "hint": hint,
                 "tone": None if kpi["ok"] else "danger",
+                "icon": PERFORMANCE_ICONS[key],
             }
         )
     return cards
@@ -141,22 +167,27 @@ def kpi_dashboard(request):
         {
             "label": PERIODIC_LABELS["total"],
             "value": periodic_summary["total"],
+            "icon": PERIODIC_ICONS["total"],
         },
         {
             "label": PERIODIC_LABELS["accepted"],
             "value": periodic_summary["accepted"],
+            "icon": PERIODIC_ICONS["accepted"],
         },
         {
             "label": PERIODIC_LABELS["returned"],
             "value": periodic_summary["returned"],
+            "icon": PERIODIC_ICONS["returned"],
         },
         {
             "label": PERIODIC_LABELS["violation"],
             "value": periodic_summary["violation"],
+            "icon": PERIODIC_ICONS["violation"],
         },
         {
             "label": PERIODIC_LABELS["violation_rate"],
             "value": f"{periodic_summary['violation_rate']}%" if periodic_summary["violation_rate"] is not None else "—",
+            "icon": PERIODIC_ICONS["violation_rate"],
         },
     ]
     return render(

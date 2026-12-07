@@ -33,8 +33,24 @@
   /* الخط والأبعاد */
   --font-sans:"Tajawal",Tahoma,Arial,sans-serif;
   --radius:.5rem;
-  --sidebar-width:15.5rem;
+  --radius-sm:.5rem;               /* مشتق: حقول وأزرار صغيرة */
+  --radius-md:.75rem;              /* مشتق: حقول وشارات */
+  --radius-lg:1rem;                /* مشتق: البطاقات */
+  --sidebar-width:16rem;
   --sidebar-mini:4.5rem;
+
+  /* الطبقات والأسطح (UAS 2.0 — قرار معتمد 2026-12-07): خلفية صفحة مميزة عن البطاقات
+     مع سلم ظلال ناعم. القيم مشتقة من درجات الهوية. */
+  --color-bg:#f2f5f7;              /* مشتق: خلفية الصفحة */
+  --color-surface-2:#f8fafb;       /* مشتق: رؤوس الجداول وأسطح ثانوية */
+  --border-soft:#e3e9ed;           /* مشتق: حدود البطاقات والصفوف */
+  --shadow-sm:0 1px 2px rgb(15 40 50 / .05),0 1px 3px rgb(15 40 50 / .06);
+  --shadow-md:0 2px 4px rgb(15 40 50 / .05),0 8px 24px rgb(15 40 50 / .07);
+  --ring:rgb(18 125 142 / .30);    /* مشتق: حلقة تركيز الحقول */
+
+  /* الشارات الرقيقة (variant الحالة): خلفية فاتحة + نص داكن + نقطة */
+  --badge-neutral-bg:#eef2f5;      /* مشتق: حالات إجرائية محايدة */
+  --badge-neutral-text:#4a5a64;    /* مشتق: تباين 7.2:1 على البيضاء */
 
   /* ربط متغيرات Basecoat بالهوية */
   --background:var(--color-surface);
@@ -82,6 +98,15 @@
   --color-success-bg:var(--dark-success-bg);
   --color-warning:var(--dark-warning);
   --color-warning-bg:var(--dark-warning-bg);
+  /* الطبقات والأسطح — الداكن */
+  --color-bg:var(--dark-bg);
+  --color-surface-2:#0f1a20;       /* مشتق داكن: سطح ثانوي أدكن من البطاقة */
+  --border-soft:var(--dark-border);
+  --shadow-sm:0 1px 2px rgb(0 0 0 / .40);
+  --shadow-md:0 8px 24px rgb(0 0 0 / .45);
+  --ring:rgb(63 185 203 / .35);
+  --badge-neutral-bg:#1b2f37;      /* مشتق داكن */
+  --badge-neutral-text:#b8c9cf;    /* مشتق داكن: تباين ≥ 7:1 على الخلفية */
   --background:var(--dark-bg);
   --foreground:var(--dark-text);
   --card:var(--dark-card);

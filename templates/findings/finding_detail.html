@@ -3,9 +3,11 @@
 {% block title %}{{ finding.finding_number }} — {{ finding.title_ar }}{% endblock %}
 {% block content %}
 {% with page_title=finding.finding_number|add:" — "|add:finding.title_ar %}
-{% include "components/page_header.html" with title=page_title %}
+{% translate "النظام" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% endwith %}
 <p>{{ engagement.engagement_number }} — {{ engagement.title_ar }}</p>
+<div class="card"><section class="uas-tablewrap">
 <table class="table">
   <tbody>
     <tr><th scope="col">{% translate "الحالة" %}</th><td>{% status_badge finding.status finding.get_status_display %}</td></tr>
@@ -32,6 +34,7 @@
     {% if finding.workpaper %}<tr><th scope="col">{% translate "ورقة العمل" %}</th><td>{{ finding.workpaper.title_ar }}</td></tr>{% endif %}
   </tbody>
 </table>
+</section></div>
 
 {% if can_write_finding and finding.status == "draft" and user.id == finding.prepared_by_id %}
 <a class="btn" href="{% url 'findings:finding_edit' finding.pk %}">{% translate "تعديل" %}</a>
@@ -72,6 +75,7 @@
 <a class="btn" href="{% url 'responses:response_create' finding.pk %}">{% translate "تقديم رد الإدارة" %}</a>
 {% endif %}
 {% if responses_list %}
+<div class="card"><section class="uas-tablewrap">
 <table class="table">
   <thead>
     <tr><th scope="col">{% translate "النسخة" %}</th><th scope="col">{% translate "الموقف" %}</th><th scope="col">{% translate "تاريخ التقديم" %}</th><th scope="col">{% translate "قرار المراجعة" %}</th><th scope="col">{% translate "تعليق المدقق" %}</th></tr>
@@ -88,6 +92,7 @@
     {% endfor %}
   </tbody>
 </table>
+</section></div>
 {% else %}
 <p>{% translate "لا توجد ردود بعد." %}</p>
 {% endif %}
@@ -108,6 +113,7 @@
 </form>
 {% endif %}
 {% if recommendations %}
+<div class="card"><section class="uas-tablewrap">
 <table class="table">
   <thead>
     <tr><th scope="col">{% translate "العنوان" %}</th><th scope="col">{% translate "النص" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col"></th></tr>
@@ -128,6 +134,7 @@
     {% endfor %}
   </tbody>
 </table>
+</section></div>
 {% else %}
 <p>{% translate "لا توجد توصيات بعد." %}</p>
 {% endif %}
@@ -151,7 +158,8 @@
 <div>
   <h3>{{ recommendation.title_ar }}</h3>
   {% if rounds %}
-  <table class="table">
+  <div class="card"><section class="uas-tablewrap">
+<table class="table">
     <thead>
       <tr><th scope="col">{% translate "الجولة" %}</th><th scope="col">{% translate "الموقف" %}</th><th scope="col">{% translate "ملاحظات التقدم" %}</th><th scope="col">{% translate "التاريخ المستهدف" %}</th><th scope="col"></th></tr>
     </thead>
@@ -171,6 +179,7 @@
       {% endfor %}
     </tbody>
   </table>
+</section></div>
   {% else %}
   <p>{% translate "لا جولات متابعة بعد." %}</p>
   {% endif %}

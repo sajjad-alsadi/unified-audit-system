@@ -4,7 +4,8 @@
 {% block title %}{% translate "سجل الأعمال الرقابية الدورية" %}{% endblock %}
 {% block content %}
 {% translate "سجل الأعمال الرقابية الدورية" as page_title %}
-{% include "components/page_header.html" with title=page_title %}
+{% translate "النظام" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
 <p>
   {% if can_write %}<a class="btn" href="{% url 'periodic_review:create' %}">{% translate "إضافة قيد" %}</a>{% endif %}
   <a class="btn" href="{% url 'periodic_review:export' %}{% if querystring %}?{{ querystring }}{% endif %}">{% translate "تصدير Excel" %}</a>

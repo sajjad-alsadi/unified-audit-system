@@ -3,13 +3,15 @@
 {% block title %}{% translate "إدارة المستخدمين" %}{% endblock %}
 {% block content %}
 {% translate "إدارة المستخدمين" as page_title %}
-{% include "components/page_header.html" with title=page_title %}
+{% translate "النظام" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% translate "اسم المستخدم" as h_username %}{% translate "الاسم" as h_name %}
 <p><a class="btn" href="{% url 'accounts:admin_user_create' %}">{% translate "إنشاء مستخدم" %}</a>
 <a class="btn" href="{% url 'accounts:admin_access_requests' %}">{% translate "طلبات الصلاحية" %}</a>
 <a class="btn" href="{% url 'accounts:admin_roles' %}">{% translate "الأدوار والصلاحيات" %}</a></p>
+<div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards">
-<tr>{% sort_header "username" h_username %}{% sort_header "name" h_name %}<th scope="col">{% translate "الدور" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "المصادقة الثنائية" %}</th><th scope="col">{% translate "إجراءات" %}</th></tr>
+<thead><tr>{% sort_header "username" h_username %}{% sort_header "name" h_name %}<th scope="col">{% translate "الدور" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "المصادقة الثنائية" %}</th><th scope="col">{% translate "إجراءات" %}</th></tr></thead>
 {% for user in users %}
 <tr>
   <td data-label="{% translate 'اسم المستخدم' %}">{{ user.username }}</td><td data-label="{% translate 'الاسم' %}">{{ user.full_name }}</td><td data-label="{% translate 'الدور' %}">{{ user.role.name_ar|default:"—" }}</td>
@@ -23,4 +25,5 @@
 </tr>
 {% endfor %}
 </table>
+</section></div>
 {% endblock %}

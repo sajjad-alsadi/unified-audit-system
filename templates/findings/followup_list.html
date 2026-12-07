@@ -4,7 +4,8 @@
 {% block content %}
 {% translate "رقم الملاحظة" as h_number %}{% translate "الجهة" as h_entity %}{% translate "تاريخ استحقاق الإغلاق" as h_due %}{% translate "الحالة" as h_status %}{% translate "المهمة" as h_engagement %}{% translate "درجة الخطورة" as h_severity %}{% translate "التكرار" as h_repeat %}{% translate "متأخرة" as h_overdue %}
 {% translate "متابعة الملاحظات" as page_title %}
-{% include "components/page_header.html" with title=page_title %}
+{% translate "النظام" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
 <p>
   <a class="btn" href="{% url 'findings:followup_list' %}?tab=under_followup{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}">{% translate "قيد المتابعة" %} ({{ counters.under_followup }})</a>
   <a class="btn" href="{% url 'findings:followup_list' %}?tab=overdue{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}">{% translate "متأخرة عن موعد الإغلاق" %} ({{ counters.overdue }})</a>
@@ -21,6 +22,7 @@
 </p>
 {% endif %}
 {% if page_obj.object_list %}
+<div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards">
 <caption class="sr-only">{% translate "متابعة الملاحظات" %}</caption>
   <thead>
@@ -52,6 +54,7 @@
     {% endfor %}
   </tbody>
 </table>
+</section></div>
 {% include "components/pager.html" with page_obj=page_obj qs=querystring %}
 {% else %}
 {% translate "لا ملاحظات ضمن هذا التصنيف." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}

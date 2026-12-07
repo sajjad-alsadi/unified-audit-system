@@ -4,10 +4,11 @@
 {% block content %}
 {% if item %}
 {% translate "تعديل بند النشاط" as page_title %}
-{% include "components/page_header.html" with title=page_title %}
+{% translate "التدقيق" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% else %}
 {% translate "بند نشاط جديد في خطة" as it_base %}{% with it_year=plan.year|stringformat:"s" %}{% with page_title=it_base|add:" "|add:it_year %}
-{% include "components/page_header.html" with title=page_title %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% endwith %}{% endwith %}
 {% endif %}
 {% if form.errors %}

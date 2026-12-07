@@ -3,7 +3,8 @@
 {% block title %}{{ engagement.engagement_number }} — {% translate "مهمة تدقيق" %}{% endblock %}
 {% block content %}
 {% with page_title=engagement.engagement_number|add:" — "|add:engagement.title_ar %}
-{% include "components/page_header.html" with title=page_title %}
+{% translate "التدقيق" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% endwith %}
 <p><a class="linklike" href="{% url 'engagements:engagement_list' %}">{% translate "العودة إلى قائمة مهام التدقيق" %}</a></p>
 {% if engagement.is_unscheduled %}<p><span class="badge">{% translate "غير مجدولة" %}</span>{% if engagement.commission_ref %} — {% translate "مرجع التكليف" %}: {{ engagement.commission_ref }}{% endif %}</p>{% endif %}
@@ -57,8 +58,9 @@
 
 <h2>{% translate "فريق المهمة" %}</h2>
 {% if members %}
+<div class="card"><section class="uas-tablewrap">
 <table class="table">
-<tr><th scope="col">{% translate "العضو" %}</th><th scope="col">{% translate "الدور في القسم" %}</th><th scope="col">{% translate "الدور في الفريق" %}</th><th scope="col">{% translate "تاريخ الإسناد" %}</th><th scope="col"></th></tr>
+<thead><tr><th scope="col">{% translate "العضو" %}</th><th scope="col">{% translate "الدور في القسم" %}</th><th scope="col">{% translate "الدور في الفريق" %}</th><th scope="col">{% translate "تاريخ الإسناد" %}</th><th scope="col"></th></tr></thead>
 {% for member in members %}
 <tr>
   <td>{{ member.user.full_name }}</td>
@@ -73,6 +75,7 @@
 </tr>
 {% endfor %}
 </table>
+</section></div>
 {% else %}
 <p>{% translate "لا أعضاء بعد." %}</p>
 {% endif %}
@@ -89,20 +92,23 @@
 <p>{% translate "موّضّعَت إقرار استقلاليتك لهذه المهمة." %}</p>
 {% endif %}
 {% if declarations %}
+<div class="card"><section class="uas-tablewrap">
 <table class="table">
-<tr><th scope="col">{% translate "العضو" %}</th><th scope="col">{% translate "تاريخ الإقرار" %}</th></tr>
+<thead><tr><th scope="col">{% translate "العضو" %}</th><th scope="col">{% translate "تاريخ الإقرار" %}</th></tr></thead>
 {% for declaration in declarations %}
 <tr><td>{{ declaration.member.user.full_name }}</td><td>{{ declaration.declared_at|date:"Y/m/d" }}</td></tr>
 {% endfor %}
 </table>
+</section></div>
 {% else %}
 <p>{% translate "لا إقرارات موقَّعة بعد." %}</p>
 {% endif %}
 
 <h2>{% translate "المهام الفرعية" %}</h2>
 {% if tasks %}
+<div class="card"><section class="uas-tablewrap">
 <table class="table">
-<tr><th scope="col">{% translate "المهمة" %}</th><th scope="col">{% translate "المسؤول" %}</th><th scope="col">{% translate "الاستحقاق" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "الساعات (مخططة/فعلية)" %}</th><th scope="col"></th></tr>
+<thead><tr><th scope="col">{% translate "المهمة" %}</th><th scope="col">{% translate "المسؤول" %}</th><th scope="col">{% translate "الاستحقاق" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "الساعات (مخططة/فعلية)" %}</th><th scope="col"></th></tr></thead>
 {% for task in tasks %}
 <tr>
   <td>{{ task.title_ar }}{% if task.blocked_reason %}<br><small>{% translate "سبب الحجب" %}: {{ task.blocked_reason }}</small>{% endif %}{% if task.reopen_reason %}<br><small>{% translate "سبب إعادة الفتح" %}: {{ task.reopen_reason }}</small>{% endif %}</td>
@@ -141,6 +147,7 @@
 </tr>
 {% endfor %}
 </table>
+</section></div>
 {% else %}
 <p>{% translate "لا مهام فرعية بعد." %}</p>
 {% endif %}
@@ -161,8 +168,9 @@
 {% for entry in workpaper_counts %}<span class="badge" data-variant="{{ entry.variant }}">{{ entry.label }}: {{ entry.count }}</span> {% endfor %}
 </p>
 {% if workpaper_rows %}
+<div class="card"><section class="uas-tablewrap">
 <table class="table">
-<tr><th scope="col">#</th><th scope="col">{% translate "الإجراء" %}</th><th scope="col">{% translate "ورقة العمل" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "المُعِد" %}</th><th scope="col">{% translate "عدد الأدلة" %}</th><th scope="col"></th></tr>
+<thead><tr><th scope="col">#</th><th scope="col">{% translate "الإجراء" %}</th><th scope="col">{% translate "ورقة العمل" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "المُعِد" %}</th><th scope="col">{% translate "عدد الأدلة" %}</th><th scope="col"></th></tr></thead>
 {% for row in workpaper_rows %}
 <tr>
   <td>{{ row.procedure.sequence }}</td>
@@ -202,6 +210,7 @@
 </tr>
 {% endfor %}
 </table>
+</section></div>
 {% else %}
 <p>{% translate "لا إجراءات في برنامج العمل بعد." %}</p>
 {% endif %}
@@ -214,8 +223,9 @@
 {% for entry in finding_severity_counts %}{% risk_badge entry.level %}: {{ entry.count }} {% endfor %}
 </p>
 {% if findings_rows %}
+<div class="card"><section class="uas-tablewrap">
 <table class="table">
-<tr><th scope="col">#</th><th scope="col">{% translate "العنوان" %}</th><th scope="col">{% translate "النوع" %}</th><th scope="col">{% translate "درجة الخطورة" %}</th><th scope="col">{% translate "جوهري" %}</th><th scope="col">{% translate "الحجز الرقابي" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "عدد التوصيات" %}</th><th scope="col">{% translate "الكاتب" %}</th></tr>
+<thead><tr><th scope="col">#</th><th scope="col">{% translate "العنوان" %}</th><th scope="col">{% translate "النوع" %}</th><th scope="col">{% translate "درجة الخطورة" %}</th><th scope="col">{% translate "جوهري" %}</th><th scope="col">{% translate "الحجز الرقابي" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "عدد التوصيات" %}</th><th scope="col">{% translate "الكاتب" %}</th></tr></thead>
 {% for finding in findings_rows %}
 <tr>
   <td><a class="linklike" href="{% url 'findings:finding_detail' finding.pk %}">{{ finding.finding_number }}</a></td>
@@ -230,6 +240,7 @@
 </tr>
 {% endfor %}
 </table>
+</section></div>
 {% else %}
 <p>{% translate "لا ملاحظات بعد." %}</p>
 {% endif %}

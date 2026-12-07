@@ -2,8 +2,10 @@
 {% load i18n ui %}
 {% block title %}{{ workpaper.title_ar }}{% endblock %}
 {% block content %}
-{% include "components/page_header.html" with title=workpaper.title_ar %}
+{% translate "التدقيق" as crumb %}
+{% include "components/page_header.html" with title=workpaper.title_ar crumb=crumb %}
 <p>{{ engagement.engagement_number }} — {{ engagement.title_ar }} — {% translate "الإجراء" %} {{ workpaper.procedure.sequence }}</p>
+<div class="card"><section class="uas-tablewrap">
 <table class="table">
   <tbody>
     <tr><th scope="col">{% translate "الحالة" %}</th><td>{% status_badge workpaper.status workpaper.get_status_display %}</td></tr>
@@ -17,6 +19,7 @@
     {% if workpaper.review_notes %}<tr><th scope="col">{% translate "ملاحظات المراجعة" %}</th><td>{{ workpaper.review_notes }}</td></tr>{% endif %}
   </tbody>
 </table>
+</section></div>
 {% if workpaper.description %}<p>{{ workpaper.description }}</p>{% endif %}
 
 {% if user.id == workpaper.prepared_by_id %}
@@ -58,6 +61,7 @@
 </form>
 {% endif %}
 {% if evidence_files %}
+<div class="card"><section class="uas-tablewrap">
 <table class="table">
   <thead>
     <tr><th scope="col">{% translate "الاسم الأصلي" %}</th><th scope="col">{% translate "الحجم" %}</th><th scope="col">{% translate "البصمة (SHA-256)" %}</th><th scope="col">{% translate "الرافع" %}</th><th scope="col">{% translate "التاريخ" %}</th><th scope="col"></th></tr>
@@ -80,6 +84,7 @@
     {% endfor %}
   </tbody>
 </table>
+</section></div>
 {% else %}
 <p>{% translate "لا أدلة مرفقة بعد." %}</p>
 {% endif %}

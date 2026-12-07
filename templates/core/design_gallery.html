@@ -12,8 +12,8 @@
 <div class="card"><header><h2>شارات الحالة</h2></header><section>
 {% status_badge "draft" "مسودة" %} {% status_badge "internally_approved" "معتمدة داخلياً" %} {% status_badge "effective" "فعّالة" %}</section></div>
 <div class="uas-kpis">
-{% include "components/kpi_card.html" with label="الالتزام بالخطة" value="92%" percent="92" hint="الهدف 95% فأكثر" %}
-{% include "components/kpi_card.html" with label="ملاحظات عالية الخطورة" value="4" tone="danger" %}</div>
+{% include "components/kpi_card.html" with label="الالتزام بالخطة" value="92%" percent="92" hint="الهدف 95% فأكثر" icon="calendar-days" %}
+{% include "components/kpi_card.html" with label="ملاحظات عالية الخطورة" value="4" tone="danger" icon="alert-triangle" %}</div>
 {% include "components/alert.html" with tone="info" text="تنبيه معلوماتي" %}
 {% include "components/alert.html" with tone="success" text="تم الحفظ" %}
 {% include "components/alert.html" with tone="warning" text="تحذير" %}

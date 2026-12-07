@@ -12,6 +12,7 @@ from django.views.decorators.http import require_POST
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
+from apps.findings.models import AUDITEE_FINDING_STATUSES
 from apps.findings.models import Finding
 from apps.findings.models import Status
 from apps.findings.views import visible_findings
@@ -36,15 +37,6 @@ def _record(request, event_code, finding, **detail):
         finding_number=finding.finding_number,
         **detail,
     )
-
-
-AUDITEE_FINDING_STATUSES = (
-    Status.SENT_TO_AUDITEE,
-    Status.AWAITING_RESPONSE,
-    Status.RESPONDED,
-    Status.IN_TREATMENT,
-    Status.CLOSED,
-)
 
 
 def _require_auditee(request):

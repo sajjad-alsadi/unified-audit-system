@@ -4,7 +4,8 @@
 {% block title %}{% translate "الإعدادات" %}{% endblock %}
 {% block content %}
 {% translate "الإعدادات" as page_title %}
-{% include "components/page_header.html" with title=page_title %}
+{% translate "النظام" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% if form.errors %}
 <div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
 {% endif %}
@@ -28,7 +29,8 @@
     <button type="submit" class="btn">{% translate "تطبيق" %}</button>
   {% endfilters %}
   {% if holidays %}
-  <table class="table">
+  <section class="uas-tablewrap">
+<table class="table">
     <thead>
       <tr>
         <th scope="col">{% translate "التاريخ" %}</th>
@@ -52,6 +54,7 @@
       {% endfor %}
     </tbody>
   </table>
+</section>
   {% else %}
   <p>{% translate "لا عطل رسمية مسجلة لهذه السنة." %}</p>
   {% endif %}

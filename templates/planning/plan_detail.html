@@ -4,7 +4,8 @@
 {% block content %}
 {% translate "الخطة السنوية للتدقيق" as pd_base %}
 {% with pd_year=plan.year|stringformat:"s" %}{% with page_title=pd_base|add:" "|add:pd_year %}
-{% include "components/page_header.html" with title=page_title %}
+{% translate "التدقيق" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% endwith %}{% endwith %}
 <p><a class="linklike" href="{% url 'planning:plan_list' %}">{% translate "العودة إلى قائمة الخطط السنوية" %}</a></p>
 <p>{{ plan.title_ar }} — {% status_badge plan.status plan.get_status_display %}</p>
@@ -45,8 +46,9 @@
 {% for group in quarter_groups %}
 <h3>{{ group.label }} ({{ group.hours }})</h3>
 {% if group.items %}
+<div class="card"><section class="uas-tablewrap">
 <table class="table">
-<tr><th scope="col">#</th><th scope="col">{% translate "النشاط" %}</th><th scope="col">{% translate "الجهة" %}</th><th scope="col">{% translate "النوع" %}</th><th scope="col">{% translate "الأسلوب" %}</th><th scope="col">{% translate "المرجعية" %}</th><th scope="col">{% translate "الساعات" %}</th><th scope="col"></th></tr>
+<thead><tr><th scope="col">#</th><th scope="col">{% translate "النشاط" %}</th><th scope="col">{% translate "الجهة" %}</th><th scope="col">{% translate "النوع" %}</th><th scope="col">{% translate "الأسلوب" %}</th><th scope="col">{% translate "المرجعية" %}</th><th scope="col">{% translate "الساعات" %}</th><th scope="col"></th></tr></thead>
 {% for item in group.items %}
 <tr>
   <td>{{ item.sequence }}</td>
@@ -73,6 +75,7 @@
 </tr>
 {% endfor %}
 </table>
+</section></div>
 {% else %}
 <p>{% translate "لا بنود في هذا الربع." %}</p>
 {% endif %}
@@ -80,8 +83,9 @@
 
 <h2>{% translate "سجل تعديلات الملحق التشغيلي" %}</h2>
 {% if changes %}
+<div class="card"><section class="uas-tablewrap">
 <table class="table">
-<tr><th scope="col">{% translate "النوع" %}</th><th scope="col">{% translate "البند" %}</th><th scope="col">{% translate "السبب" %}</th><th scope="col">{% translate "مرجع المناقشة" %}</th><th scope="col">{% translate "بواسطة" %}</th><th scope="col">{% translate "التاريخ" %}</th></tr>
+<thead><tr><th scope="col">{% translate "النوع" %}</th><th scope="col">{% translate "البند" %}</th><th scope="col">{% translate "السبب" %}</th><th scope="col">{% translate "مرجع المناقشة" %}</th><th scope="col">{% translate "بواسطة" %}</th><th scope="col">{% translate "التاريخ" %}</th></tr></thead>
 {% for change in changes %}
 <tr>
   <td>{{ change.get_change_type_display }}</td>
@@ -93,6 +97,7 @@
 </tr>
 {% endfor %}
 </table>
+</section></div>
 {% else %}
 <p>{% translate "لا تعديلات مسجلة بعد." %}</p>
 {% endif %}
