@@ -55,6 +55,9 @@ h1,h2,h3{line-height:1.3}
 .htmx-indicator{opacity:0;transition:opacity .15s ease-out}
 .htmx-request .htmx-indicator,.htmx-request.htmx-indicator{opacity:1}
 .uas-toast{position:fixed;bottom:1rem;inset-inline-start:50%;transform:translateX(-50%);z-index:30;max-width:min(90vw,30rem);box-shadow:0 8px 24px rgb(0 0 0 / .12)}
+.uas-confirm{border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;background:var(--card);color:var(--color-text);max-width:min(90vw,26rem);box-shadow:0 12px 32px rgb(0 0 0 / .18)}
+.uas-confirm::backdrop{background:rgb(0 0 0 / .45)}
+.uas-confirm__actions{display:flex;gap:.5rem;justify-content:flex-start;margin-top:1rem}
 .uas-pager{display:flex;gap:.75rem;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:.75rem}
 .uas-pager__status{color:var(--muted-foreground);font-size:.9rem}
 
@@ -89,23 +92,23 @@ h1,h2,h3{line-height:1.3}
 @media(prefers-reduced-motion:no-preference){.uas-main{animation:uas-in .2s ease-out}@keyframes uas-in{from{opacity:.5}to{opacity:1}}@keyframes uas-spin{to{transform:rotate(360deg)}}}
 
 /* توافق الصفحات القديمة (تُحذف تدريجياً مع ترحيل كل قالب) */
-.auth-card{width:100%;max-width:26rem;margin:0 auto;padding:1.5rem;background:var(--card);border:1px solid var(--border);border-radius:calc(var(--radius) + .25rem)}
-.auth-card h1{margin:0 0 1rem;font-size:1.4rem;color:var(--color-primary-strong)}
+.uas-narrow{width:100%;max-width:26rem;margin-inline:auto}
+.uas-narrow h1{margin:0 0 1rem;font-size:1.4rem;color:var(--color-primary-strong)}
+.uas-dl{display:grid;grid-template-columns:max-content 1fr;gap:.25rem 1rem}.uas-dl dt{font-weight:700}.uas-dl dd{margin:0}
 .field input:not([type=checkbox]):not([type=radio]),.field select,.field textarea,form p>input:not([type=checkbox]):not([type=radio]):not([type=submit]),form p>select,form p>textarea{width:100%;padding:.5rem .75rem;border:1px solid var(--input,var(--border));border-radius:var(--radius);font:inherit;background:var(--color-surface);color:var(--color-text)}
 .uas-filters input,.uas-filters select{width:auto}
 ul.errorlist{list-style:none;margin:.25rem 0 0;padding:0;color:var(--color-danger);font-size:.9rem;font-weight:500}
-form p:has(> ul.errorlist)>input,form p:has(> ul.errorlist)>select,form p:has(> ul.errorlist)>textarea{border-color:var(--color-danger)}
+form p:has(> ul.errorlist)>input,form p:has(> ul.errorlist)>select,form p:has(> ul.errorlist)>textarea,.field:has(> ul.errorlist) input:not([type=checkbox]):not([type=radio]),.field:has(> ul.errorlist) select,.field:has(> ul.errorlist) textarea{border-color:var(--color-danger)}
+.uas-hint{color:var(--muted-foreground);font-size:.9rem;margin:.25rem 0 0}
 .field label{font-weight:500;display:block;margin-bottom:.25rem}
 form p{margin:.5rem 0}form label{font-weight:500}
 .hint{color:var(--muted-foreground);font-size:.9rem}
 .actions{white-space:nowrap}.actions form{display:inline}
 .codes{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,max-content);gap:.5rem 2rem}
 .qr{text-align:center;margin:1rem 0}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:1rem}.cards .card{padding:1.1rem}
 .container{max-width:78rem;margin:0 auto}
 .inline{display:inline}
 .linklike{border:0;background:none;padding:0;color:var(--color-primary-strong);font:inherit;font-weight:500;cursor:pointer;text-decoration:underline}
-.btn-danger{background:var(--color-danger);color:var(--primary-foreground)}
 .alert-error,.alert-danger{border-color:var(--color-danger);background:var(--color-danger-bg);color:var(--color-danger)}
 .alert-success{border-color:var(--color-success);background:var(--color-success-bg);color:var(--color-success)}
 .alert-warning{border-color:var(--color-warning);background:var(--color-warning-bg);color:var(--color-warning)}
@@ -116,7 +119,6 @@ form p{margin:.5rem 0}form label{font-weight:500}
 .kanban-col{background:var(--color-tint);border-radius:var(--radius);padding:.5rem;min-height:6rem}
 .kanban-col h3{margin:0 0 .5rem;font-size:1rem;text-align:center}
 .kanban-card{background:var(--color-surface);border:1px solid var(--color-accent);border-radius:var(--radius);padding:.5rem;margin-bottom:.5rem;font-size:.95rem}.kanban-card p{margin:.25rem 0}
-dl{display:grid;grid-template-columns:max-content 1fr;gap:.25rem 1rem}dt{font-weight:700}dd{margin:0}
 blockquote{border-inline-start:4px solid var(--color-accent);margin-inline:0;padding:.25rem 1rem;background:var(--color-tint)}
 .uas-auth__box{width:100%;max-width:26rem}
 .uas-sprite{position:absolute;width:0;height:0}
@@ -124,5 +126,5 @@ blockquote{border-inline-start:4px solid var(--color-accent);margin-inline:0;pad
 h1,h2,h3{font-weight:700}
 .field{display:block;margin-bottom:1rem}
 .uas-filters .field{margin-bottom:0}
-.auth-card .btn,.card section form>.btn{margin-top:.25rem}
+.card section form>.btn{margin-top:.25rem}
 .uas-links{margin-top:1rem}

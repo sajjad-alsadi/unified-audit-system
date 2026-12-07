@@ -4057,3 +4057,60 @@ msgstr "No official holidays registered for this year."
 
 msgid "إضافة عطلة رسمية"
 msgstr "Add official holiday"
+
+msgid "هل تريد إلغاء هذا المرفق؟"
+msgstr "Cancel this attachment?"
+
+msgid "هل تريد إلغاء هذا الرد؟"
+msgstr "Cancel this response?"
+
+msgid "هل تريد حذف هذا الإجراء من برنامج العمل؟"
+msgstr "Remove this procedure from the work program?"
+
+msgid "هل تريد إلغاء هذه المهمة التدقيقية؟"
+msgstr "Cancel this audit engagement?"
+
+msgid "هل تريد سحب هذا العضو من فريق المهمة؟"
+msgstr "Remove this member from the engagement team?"
+
+msgid "هل تريد إلغاء هذه المهمة الفرعية؟"
+msgstr "Cancel this sub-task?"
+
+msgid "هل تريد إلغاء هذه الورقة؟"
+msgstr "Cancel this work paper?"
+
+msgid "هل تريد سحب هذا الدليل؟"
+msgstr "Withdraw this evidence?"
+
+msgid "هل تريد رفض دفعة الترحيل؟"
+msgstr "Reject this import batch?"
+
+msgid "هل تريد إلغاء هذه الملاحظة؟"
+msgstr "Cancel this finding?"
+
+msgid "هل تريد إلغاء هذه التوصية؟"
+msgstr "Cancel this recommendation?"
+
+msgid "هل تريد إلغاء جولة المتابعة هذه؟"
+msgstr "Cancel this follow-up round?"
+
+msgid "هل تريد حذف هذا الكيان؟"
+msgstr "Delete this entity?"
+
+msgid "هل تريد حذف هذا البند من الخطة؟"
+msgstr "Delete this plan item?"
+
+msgid "هل تريد تعطيل هذا المستخدم؟"
+msgstr "Deactivate this user?"
+
+msgid "هل تريد حذف هذه الإجازة؟"
+msgstr "Delete this holiday?"
+
+msgid "تأكيد"
+msgstr "Confirm"
+
+msgid "المدقق"
+msgstr "Reviewer"
+
+msgid "SHA-256"
+msgstr "SHA-256"

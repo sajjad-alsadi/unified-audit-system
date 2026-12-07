@@ -2,9 +2,9 @@
 {% load i18n %}
 {% block title %}{% translate "نسيت كلمة المرور" %}{% endblock %}
 {% block content %}
-<div class="auth-card">
+<div class="card uas-narrow">
   <h1>{% translate "نسيت كلمة المرور" %}</h1>
-  {% if done %}<p class="success">{{ generic }}</p>{% endif %}
+  {% if done %}{% include "components/alert.html" with tone="success" text=generic %}{% endif %}
   <form method="post">
     {% csrf_token %}
     {{ form.non_field_errors }}

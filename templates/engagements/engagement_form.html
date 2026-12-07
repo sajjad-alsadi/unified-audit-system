@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block title %}{% if kind == 'edit' %}{% translate "تعديل بيانات المهمة" %}{% elif is_unscheduled %}{% translate "مهمة غير مجدولة (تكليف)" %}{% else %}{% translate "مهمة من الخطة" %}{% endif %}{% endblock %}
 {% block content %}
 <h1>{% if kind == 'edit' %}{% translate "تعديل بيانات المهمة" %}{% elif is_unscheduled %}{% translate "مهمة غير مجدولة (تكليف)" %}{% else %}{% translate "مهمة من الخطة" %}{% endif %}</h1>
@@ -11,7 +11,8 @@
 {% endif %}
 <form method="post">
   {% csrf_token %}
-  {{ form.as_p }}
+  {{ form.non_field_errors }}
+{% for f in form %}{% field f %}{% endfor %}
   <button type="submit" class="btn">{% if kind == 'edit' %}{% translate "حفظ التعديلات" %}{% else %}{% translate "إنشاء المهمة" %}{% endif %}</button>
 </form>
 {% endblock %}

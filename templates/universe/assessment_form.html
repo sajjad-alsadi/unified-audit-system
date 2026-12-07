@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block title %}{% translate "تقييم مخاطر" %}: {{ entity.name_ar }}{% endblock %}
 {% block content %}
 <h1>{% translate "تقييم مخاطر" %}: {{ entity.code }} — {{ entity.name_ar }}</h1>
@@ -8,7 +8,8 @@
 {% endif %}
 <form method="post">
   {% csrf_token %}
-  {{ form.as_p }}
+  {{ form.non_field_errors }}
+{% for f in form %}{% field f %}{% endfor %}
   <button type="submit" class="btn">{% translate "حفظ التقييم" %}</button>
   <a class="btn" href="{% url 'universe:entity_detail' entity.pk %}">{% translate "إلغاء" %}</a>
 </form>

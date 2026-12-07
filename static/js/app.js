@@ -29,10 +29,39 @@
   document.addEventListener("submit", function (e) {
     var form = e.target;
     if (!form || !form.tagName || form.tagName !== "FORM" || (form.method || "").toLowerCase() !== "post") return;
+    if (form.hasAttribute("data-confirm")) {
+      if (form.dataset.confirmed === "1") {
+        form.dataset.confirmed = "";
+      } else {
+        e.preventDefault();
+        openConfirm(form);
+        return;
+      }
+    }
     form.querySelectorAll("button[type=submit],input[type=submit]").forEach(function (b) {
       if (!b.name) b.disabled = true;
     });
   });
+
+  var confirmDlg = document.getElementById("uas-confirm"), pendingConfirm = null;
+  function openConfirm(form) {
+    if (!confirmDlg) { form.dataset.confirmed = "1"; form.submit(); return; }
+    pendingConfirm = form;
+    confirmDlg.querySelector("#uas-confirm-text").textContent = form.getAttribute("data-confirm");
+    if (confirmDlg.showModal) confirmDlg.showModal(); else confirmDlg.setAttribute("open", "");
+  }
+  if (confirmDlg) {
+    confirmDlg.addEventListener("click", function (e) {
+      var action = e.target.closest("[data-confirm-ok],[data-confirm-cancel]");
+      if (!action) return;
+      if (action.hasAttribute("data-confirm-ok") && pendingConfirm) {
+        pendingConfirm.dataset.confirmed = "1";
+        if (pendingConfirm.requestSubmit) pendingConfirm.requestSubmit(); else pendingConfirm.submit();
+      }
+      pendingConfirm = null;
+      if (confirmDlg.close) confirmDlg.close(); else confirmDlg.removeAttribute("open");
+    });
+  }
 
   document.querySelectorAll("[data-toast]:not(.alert-error):not(.alert-danger)").forEach(function (t) {
     setTimeout(function () { t.remove(); }, 5000);

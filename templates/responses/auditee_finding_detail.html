@@ -42,7 +42,7 @@
       <td>{{ response.auditor_comment }}</td>
       <td>
         {% if response == pending_response and can_cancel %}
-        <form method="post" action="{% url 'responses:response_cancel' response.pk %}">
+        <form method="post" action="{% url 'responses:response_cancel' response.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذا الرد؟' %}">
           {% csrf_token %}
           <button type="submit" class="btn" data-variant="destructive">{% translate "إلغاء الرد" %}</button>
         </form>

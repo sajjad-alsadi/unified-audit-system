@@ -71,6 +71,12 @@ def status_badge(value, label):
     return format_html('<span class="badge" data-variant="{}">{}</span>', STATUS_VARIANTS.get(value, "secondary"), label)
 
 
+@register.inclusion_tag("components/field.html")
+def field(bound_field, hint=None):
+    """{% field form.title_ar %} أو {% field form.name hint=... %} — بديل as_p."""
+    return {"field": bound_field, "hint": hint}
+
+
 @register.simple_tag(takes_context=True)
 def sort_header(context, field, label):
     """{% sort_header "created_at" _("الطابع الزمني") %} — رأس عمود قابل للفرز مع aria-sort.

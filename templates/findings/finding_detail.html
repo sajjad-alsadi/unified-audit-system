@@ -34,7 +34,7 @@
 {% if can_write_finding and finding.status == "draft" and user.id == finding.prepared_by_id %}
 <a class="btn" href="{% url 'findings:finding_edit' finding.pk %}">{% translate "تعديل" %}</a>
 <form method="post" action="{% url 'findings:finding_submit' finding.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "تقديم للاعتماد" %}</button></form>
-<form method="post" action="{% url 'findings:finding_archive' finding.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "إلغاء الملاحظة" %}</button></form>
+<form method="post" action="{% url 'findings:finding_archive' finding.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذه الملاحظة؟' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "إلغاء الملاحظة" %}</button></form>
 {% endif %}
 
 {% if can_approve_finding and user.id != finding.prepared_by_id %}
@@ -119,7 +119,7 @@
       <td>
         {% if can_write_finding and user.id == finding.prepared_by_id and finding.status == "draft" %}
         <a class="btn" href="{% url 'findings:recommendation_edit' finding.pk recommendation.pk %}">{% translate "تعديل" %}</a>
-        <form method="post" action="{% url 'findings:recommendation_archive' finding.pk recommendation.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "إلغاء" %}</button></form>
+        <form method="post" action="{% url 'findings:recommendation_archive' finding.pk recommendation.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذه التوصية؟' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "إلغاء" %}</button></form>
         {% endif %}
       </td>
     </tr>
@@ -162,7 +162,7 @@
         <td>{{ round_item.target_date|date:"Y-m-d"|default:"—" }}</td>
         <td>
           {% if can_update_followup and can_add_rounds %}
-          <form method="post" action="{% url 'findings:followup_round_cancel' round_item.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "إلغاء الجولة" %}</button></form>
+          <form method="post" action="{% url 'findings:followup_round_cancel' round_item.pk %}" data-confirm="{% translate 'هل تريد إلغاء جولة المتابعة هذه؟' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "إلغاء الجولة" %}</button></form>
           {% endif %}
         </td>
       </tr>

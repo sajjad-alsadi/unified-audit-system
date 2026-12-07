@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block title %}{% if plan %}{% translate "تعديل خطة سنوية" %}{% else %}{% translate "خطة سنوية جديدة" %}{% endif %}{% endblock %}
 {% block content %}
 <h1>{% if plan %}{% translate "تعديل بيانات الخطة" %} {{ plan.year }}{% else %}{% translate "خطة سنوية جديدة" %}{% endif %}</h1>
@@ -8,7 +8,8 @@
 {% endif %}
 <form method="post">
   {% csrf_token %}
-  {{ form.as_p }}
+  {{ form.non_field_errors }}
+{% for f in form %}{% field f %}{% endfor %}
   <button type="submit" class="btn">{% translate "حفظ" %}</button>
   <a class="btn" href="{% if plan %}{% url 'planning:plan_detail' plan.pk %}{% else %}{% url 'planning:plan_list' %}{% endif %}">{% translate "إلغاء" %}</a>
 </form>

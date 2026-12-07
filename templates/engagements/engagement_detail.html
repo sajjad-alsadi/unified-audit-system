@@ -32,12 +32,12 @@
 {% if is_head and engagement.status == 'planned' or is_head and engagement.status == 'in_progress' %}
 <details class="inline">
   <summary class="linklike">{% translate "إلغاء المهمة" %}</summary>
-  <form method="post" action="{% url 'engagements:engagement_cancel' engagement.pk %}">{% csrf_token %}{{ cancel_form.as_p }}<button type="submit" class="btn">{% translate "تأكيد الإلغاء" %}</button></form>
+  <form method="post" action="{% url 'engagements:engagement_cancel' engagement.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذه المهمة التدقيقية؟' %}">{% csrf_token %}{{ cancel_form.as_p }}<button type="submit" class="btn">{% translate "تأكيد الإلغاء" %}</button></form>
 </details>
 {% endif %}
 </p>
 
-<dl>
+<dl class="uas-dl">
   <dt>{% translate "الشعبة المنفِذة" %}</dt><dd>{{ engagement.get_division_display }}</dd>
   <dt>{% translate "السنة" %}</dt><dd>{{ engagement.engagement_year }}</dd>
   <dt>{% translate "الربع" %}</dt><dd>{{ engagement.quarter }}</dd>
@@ -65,7 +65,7 @@
   <td>{{ member.assigned_at|date:"Y/m/d" }}</td>
   <td>
     {% if can_manage and engagement.status == 'planned' or can_manage and engagement.status == 'in_progress' %}
-    <form method="post" action="{% url 'engagements:member_remove' engagement.pk member.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "سحب" %}</button></form>
+    <form method="post" action="{% url 'engagements:member_remove' engagement.pk member.pk %}" class="inline" data-confirm="{% translate 'هل تريد سحب هذا العضو من فريق المهمة؟' %}">{% csrf_token %}<button type="submit" class="btn" data-size="sm" data-variant="destructive">{% translate "سحب" %}</button></form>
     {% endif %}
   </td>
 </tr>
@@ -132,7 +132,7 @@
     <a class="linklike" href="{% url 'tasks:task_edit' task.pk %}">{% translate "تعديل" %}</a>
     <details class="inline">
       <summary class="linklike">{% translate "إلغاء" %}</summary>
-      <form method="post" action="{% url 'tasks:task_cancel' task.pk %}">{% csrf_token %}{{ task_cancel_form.as_p }}<button type="submit" class="btn">{% translate "تأكيد الإلغاء" %}</button></form>
+      <form method="post" action="{% url 'tasks:task_cancel' task.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذه المهمة الفرعية؟' %}">{% csrf_token %}{{ task_cancel_form.as_p }}<button type="submit" class="btn">{% translate "تأكيد الإلغاء" %}</button></form>
     </details>
     {% endif %}
   </td>
@@ -174,7 +174,7 @@
     {% if user.id == row.paper.prepared_by_id and row.paper.status == 'draft' %}
     <form method="post" action="{% url 'workpapers:workpaper_submit' row.paper.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "تقديم للمراجعة" %}</button></form>
     <a class="linklike" href="{% url 'workpapers:workpaper_edit' row.paper.pk %}">{% translate "تعديل" %}</a>
-    <form method="post" action="{% url 'workpapers:workpaper_archive' row.paper.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "إلغاء الورقة" %}</button></form>
+    <form method="post" action="{% url 'workpapers:workpaper_archive' row.paper.pk %}" class="inline" data-confirm="{% translate 'هل تريد إلغاء هذه الورقة؟' %}">{% csrf_token %}<button type="submit" class="btn" data-size="sm" data-variant="destructive">{% translate "إلغاء الورقة" %}</button></form>
     {% endif %}
     {% if user.id == row.paper.prepared_by_id and row.paper.status == 'returned_for_revision' %}
     <form method="post" action="{% url 'workpapers:workpaper_resume' row.paper.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "استئناف التعديل" %}</button></form>

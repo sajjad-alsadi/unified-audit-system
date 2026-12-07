@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block title %}{% if finding %}{% translate "تعديل الملاحظة" %}{% else %}{% translate "ملاحظة جديدة" %}{% endif %}{% endblock %}
 {% block content %}
 <h1>{% if finding %}{% translate "تعديل الملاحظة" %}{% else %}{% translate "ملاحظة جديدة" %}{% endif %}</h1>
@@ -9,7 +9,8 @@
 {% endif %}
 <form method="post">
   {% csrf_token %}
-  {{ form.as_p }}
+  {{ form.non_field_errors }}
+{% for f in form %}{% field f %}{% endfor %}
   <button type="submit" class="btn">{% if finding %}{% translate "حفظ التعديلات" %}{% else %}{% translate "إنشاء الملاحظة" %}{% endif %}</button>
 </form>
 {% endblock %}

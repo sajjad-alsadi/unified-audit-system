@@ -21,6 +21,7 @@
 <div class="card"><header><h2>نموذج</h2></header><section>
 <div class="field"><label class="label" for="g1">حقل نصي</label><input class="input" id="g1"></div>
 <div class="field"><label class="label" for="g2">قائمة</label><select class="select" id="g2"><option>خيار</option></select></div></section></div>
+<p class="hint">في القوالب الفعلية تُرسم الحقول عبر وسم {% templatetag openblock %} field f {% templatetag closeblock %} (طبقة components/field.html) بدل {{ form.as_p }}: تسمية + مدخل + تلميح اختياري + قائمة أخطاء، والحقول المخفية تُرسم عارية.</p>
 <div class="card"><header><h2>جدول</h2></header><section class="uas-tablewrap"><table class="table"><thead><tr><th scope="col">العمود</th><th scope="col">الحالة</th></tr></thead><tbody><tr><td>صف</td><td>{% status_badge "effective" "فعّالة" %}</td></tr></tbody></table></section></div>
 <div class="card">{% include "components/empty_state.html" with text="لا توجد بيانات بعد." %}</div>
 <div class="card"><header><h2>مؤشر التحميل</h2></header><section>
@@ -28,6 +29,9 @@
 <div class="card"><header><h2>تنبيه لحظي (Toast)</h2></header><section>
 {% include "components/toast.html" with variant="success" text="تم تنفيذ الإجراء بنجاح." %}
 <p class="hint">يُستخدم عبر hx-swap-oob بعد العمليات الجزئية، ويختفي تلقائياً بعد 5 ثوانٍ.</p></section></div>
+<div class="card"><header><h2>تأكيد الإجراءات الحسّاسة</h2></header><section>
+<form method="post" data-confirm="هل أنت متأكد من تنفيذ هذا الإجراء؟ لا يمكن التراجع عنه."><button type="submit" class="btn" data-variant="destructive">إجراء هدمي</button></form>
+<p class="hint">أي نموذج POST هدمي يحمل data-confirm="رسالة" يفتح نافذة تأكيد موحّدة (dialog أصلي) قبل الإرسال، والأزرار المدمّرة تستخدم data-variant="destructive".</p></section></div>
 <div class="card"><header><h2>ترقيم الصفحات</h2></header><section>
 {% with page_obj=gallery_page %}{% include "components/pager.html" %}{% endwith %}</section></div>
 <div class="card"><header><h2>تبديل المظهر</h2></header><section>

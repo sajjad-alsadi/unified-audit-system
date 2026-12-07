@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block title %}{% translate "تفعيل المصادقة الثنائية" %}{% endblock %}
 {% block content %}
-<div class="auth-card">
+<div class="card uas-narrow">
   <h1>{% translate "تفعيل المصادقة الثنائية" %}</h1>
   <p>{% translate "امسح رمز QR بتطبيق المصادقة ثم أدخل الرمز الظاهر للتحقق." %}</p>
   <div class="qr"><img src="{{ qr_data_uri }}" alt="QR" width="220" height="220"></div>

@@ -14,7 +14,7 @@
 {% endif %}
 </p>
 
-<dl>
+<dl class="uas-dl">
   <dt>{% translate "الاعتماد الداخلي" %}</dt>
   <dd>{{ plan.internal_approved_at|date:"Y/m/d"|default:"—" }}{% if plan.internal_approved_by %} — {{ plan.internal_approved_by.full_name }}{% endif %}</dd>
   <dt>{% translate "قرار الإدارة العليا" %}</dt>
@@ -58,11 +58,11 @@
     <a href="{% url 'planning:item_edit' plan.pk item.pk %}">{% translate "تعديل" %}</a>
     <details class="inline">
       <summary class="linklike">{% translate "حذف" %}</summary>
-      <form method="post" action="{% url 'planning:item_delete' plan.pk item.pk %}">
+      <form method="post" action="{% url 'planning:item_delete' plan.pk item.pk %}" data-confirm="{% translate 'هل تريد حذف هذا البند من الخطة؟' %}">
         {% csrf_token %}
         <textarea name="change-change_reason" rows="2" placeholder="{% translate "سبب التعديل (إلزامي)" %}"></textarea>
         <input type="text" name="change-discussion_ref" placeholder="{% translate "مرجع المناقشة (عند إعادة الترتيب)" %}">
-        <button type="submit" class="linklike">{% translate "تأكيد الحذف" %}</button>
+        <button type="submit" class="btn" data-size="sm" data-variant="destructive">{% translate "تأكيد الحذف" %}</button>
       </form>
     </details>
     {% endif %}

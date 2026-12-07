@@ -8,9 +8,5 @@
   "templates/universe/entity_list.html": 1
  },
  "no_extends": {},
- "undefined_class": {
-  "templates/accounts/admin_user_create.html": 1,
-  "templates/accounts/forgot.html": 1,
-  "templates/accounts/recovery_codes.html": 1
- }
+ "undefined_class": {}
 }

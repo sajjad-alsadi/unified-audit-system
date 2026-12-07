@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block title %}{% translate "تقديم رد الإدارة" %} — {{ finding.finding_number }}{% endblock %}
 {% block content %}
 <h1>{% translate "تقديم رد الإدارة" %}</h1>
@@ -16,7 +16,8 @@
 {% endif %}
 <form method="post">
   {% csrf_token %}
-  {{ form.as_p }}
+  {{ form.non_field_errors }}
+{% for f in form %}{% field f %}{% endfor %}
   <button type="submit" class="btn">{% translate "تقديم الرد بنسخة مرقمة" %}</button>
 </form>
 {% endblock %}
