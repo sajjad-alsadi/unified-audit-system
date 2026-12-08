@@ -89,7 +89,14 @@ class PriorityFactor(models.Model):
         return self.name_ar
 
 
+class NoBulkDeleteQuerySet(models.QuerySet):
+    def delete(self):
+        raise ValidationError(_("لا يمكن حذف الكيانات حذفًا جماعيًا؛ عطِّل الكيان بدلاً من ذلك."))
+
+
 class AuditableEntity(models.Model):
+    objects = NoBulkDeleteQuerySet.as_manager()
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     code = models.CharField(max_length=32, unique=True, blank=True)
     name_ar = models.CharField(max_length=200)

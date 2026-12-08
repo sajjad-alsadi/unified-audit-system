@@ -270,6 +270,8 @@ class AccessRequest(models.Model):
     requested_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="access_requests_requested")
     approved_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="access_requests_approved")
     approved_at = models.DateTimeField(null=True, blank=True)
+    rejected_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="access_requests_rejected")
+    rejected_at = models.DateTimeField(null=True, blank=True)
     executed_at = models.DateTimeField(null=True, blank=True)
     executed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="access_requests_executed")
     reference = models.CharField(max_length=200, blank=True)

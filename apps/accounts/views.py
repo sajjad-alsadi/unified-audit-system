@@ -526,7 +526,7 @@ def admin_access_requests(request):
             record("access_request_created", actor=request.user, ip=client_ip(request), object_type="AccessRequest", object_id=row.id, target=row.target_username)
             messages.success(request, _("سُجِّل الطلب وينتظر اعتماد جهة أخرى."))
             return redirect("accounts:admin_access_requests")
-    requests_list = AccessRequest.objects.select_related("requested_by", "approved_by", "executed_by").order_by("-created_at")[:100]
+    requests_list = AccessRequest.objects.select_related("requested_by", "approved_by", "rejected_by", "executed_by").order_by("-created_at")[:100]
     return render(request, "accounts/admin_access_requests.html", {"form": form, "requests_list": requests_list})
 
 
@@ -549,8 +549,8 @@ def admin_access_request_decide(request, request_id):
         messages.success(request, _("اعتُمد الطلب؛ نفّذ الإجراء المرتبط به لإتمامه."))
     else:
         row.status = AccessRequest.STATUS_REJECTED
-        row.approved_by = request.user
-        row.approved_at = timezone.now()
+        row.rejected_by = request.user
+        row.rejected_at = timezone.now()
         record("access_request_rejected", actor=request.user, ip=client_ip(request), object_type="AccessRequest", object_id=row.id, target=row.target_username)
         messages.info(request, _("رُفض الطلب."))
     row.save()
