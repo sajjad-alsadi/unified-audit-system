@@ -1,22 +1,22 @@
 {% extends "base.html" %}
 {% load i18n ui %}
-{% block title %}{{ workpaper.title_ar }}{% endblock %}
+{% block title %}{{ workpaper|display_name }}{% endblock %}
 {% block content %}
 {% translate "التدقيق" as crumb %}
-{% include "components/page_header.html" with title=workpaper.title_ar crumb=crumb %}
-<p>{{ engagement.engagement_number }} — {{ engagement.title_ar }} — {% translate "الإجراء" %} {{ workpaper.procedure.sequence }}</p>
+{% include "components/page_header.html" with title=workpaper|display_name crumb=crumb %}
+<p>{{ engagement.engagement_number }} — {{ engagement|display_name }} — {% translate "الإجراء" %} {{ workpaper.procedure.sequence }}</p>
 <div class="card"><section class="uas-tablewrap">
 <table class="table">
   <tbody>
-    <tr><th scope="col">{% translate "الحالة" %}</th><td>{% status_badge workpaper.status workpaper.get_status_display %}</td></tr>
-    <tr><th scope="col">{% translate "التصنيف" %}</th><td>{{ workpaper.classification }}</td></tr>
-    <tr><th scope="col">{% translate "نطاق التداول" %}</th><td>{{ workpaper.circulation_scope }}</td></tr>
-    <tr><th scope="col">{% translate "المُعِد" %}</th><td>{{ workpaper.prepared_by.full_name }}</td></tr>
-    {% if workpaper.submitted_at %}<tr><th scope="col">{% translate "تاريخ التقديم" %}</th><td>{{ workpaper.submitted_at }}</td></tr>{% endif %}
-    {% if workpaper.reviewed_by %}<tr><th scope="col">{% translate "المراجِع" %}</th><td>{{ workpaper.reviewed_by.full_name }}</td></tr>{% endif %}
-    {% if workpaper.reviewed_at %}<tr><th scope="col">{% translate "تاريخ المراجعة" %}</th><td>{{ workpaper.reviewed_at }}</td></tr>{% endif %}
-    {% if workpaper.return_reason %}<tr><th scope="col">{% translate "سبب الإعادة للتعديل" %}</th><td>{{ workpaper.return_reason }}</td></tr>{% endif %}
-    {% if workpaper.review_notes %}<tr><th scope="col">{% translate "ملاحظات المراجعة" %}</th><td>{{ workpaper.review_notes }}</td></tr>{% endif %}
+    <tr><th scope="row">{% translate "الحالة" %}</th><td>{% status_badge workpaper.status workpaper.get_status_display %}</td></tr>
+    <tr><th scope="row">{% translate "التصنيف" %}</th><td>{{ workpaper.classification }}</td></tr>
+    <tr><th scope="row">{% translate "نطاق التداول" %}</th><td>{{ workpaper.circulation_scope }}</td></tr>
+    <tr><th scope="row">{% translate "المُعِد" %}</th><td>{{ workpaper.prepared_by.full_name }}</td></tr>
+    {% if workpaper.submitted_at %}<tr><th scope="row">{% translate "تاريخ التقديم" %}</th><td>{{ workpaper.submitted_at|date:"Y/m/d H:i"|bdi }}</td></tr>{% endif %}
+    {% if workpaper.reviewed_by %}<tr><th scope="row">{% translate "المراجِع" %}</th><td>{{ workpaper.reviewed_by.full_name }}</td></tr>{% endif %}
+    {% if workpaper.reviewed_at %}<tr><th scope="row">{% translate "تاريخ المراجعة" %}</th><td>{{ workpaper.reviewed_at|date:"Y/m/d H:i"|bdi }}</td></tr>{% endif %}
+    {% if workpaper.return_reason %}<tr><th scope="row">{% translate "سبب الإعادة للتعديل" %}</th><td>{{ workpaper.return_reason }}</td></tr>{% endif %}
+    {% if workpaper.review_notes %}<tr><th scope="row">{% translate "ملاحظات المراجعة" %}</th><td>{{ workpaper.review_notes }}</td></tr>{% endif %}
   </tbody>
 </table>
 </section></div>
@@ -62,18 +62,18 @@
 {% endif %}
 {% if evidence_files %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table"><caption class="sr-only">{% translate "ملفات ورقة العمل" %}</caption>
+<table class="table uas-cards"><caption class="sr-only">{% translate "ملفات ورقة العمل" %}</caption>
   <thead>
     <tr><th scope="col">{% translate "الاسم الأصلي" %}</th><th scope="col">{% translate "الحجم" %}</th><th scope="col">{% translate "البصمة (SHA-256)" %}</th><th scope="col">{% translate "الرافع" %}</th><th scope="col">{% translate "التاريخ" %}</th><th scope="col"></th></tr>
   </thead>
   <tbody>
     {% for evidence in evidence_files %}
     <tr>
-      <td>{{ evidence.original_filename }}</td>
-      <td>{{ evidence.size_bytes|filesizeformat }}</td>
-      <td><code>{{ evidence.sha256|slice:":12" }}</code></td>
-      <td>{{ evidence.uploaded_by.full_name }}</td>
-      <td>{{ evidence.uploaded_at }}</td>
+      <td data-label="{% translate "الاسم الأصلي" %}">{{ evidence.original_filename }}</td>
+      <td data-label="{% translate "الحجم" %}">{{ evidence.size_bytes|filesizeformat }}</td>
+      <td data-label="{% translate "البصمة (SHA-256)" %}"><code>{{ evidence.sha256|slice:":12" }}</code></td>
+      <td data-label="{% translate "الرافع" %}">{{ evidence.uploaded_by.full_name }}</td>
+      <td data-label="{% translate "التاريخ" %}">{{ evidence.uploaded_at|date:"Y/m/d"|bdi }}</td>
       <td>
         <a class="btn" href="{% url 'workpapers:evidence_download' workpaper.pk evidence.pk %}">{% translate "تنزيل" %}</a>
         {% if user.id == evidence.uploaded_by_id and workpaper.status != "reviewed" %}

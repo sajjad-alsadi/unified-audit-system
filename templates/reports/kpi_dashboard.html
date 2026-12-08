@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block title %}{% translate "لوحة المؤشرات" %}{% endblock %}
 {% block content %}
 {% translate "لوحة المؤشرات" as page_title %}
@@ -7,9 +7,9 @@
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
 <p>{% translate "المؤشرات الرقابية الأربعة وفق حدودها المعتمدة، ومؤشرات الأداء الخمسة المعروضة ربع سنوياً." %}</p>
 <p>
-  {% for y in year_options %}<a class="btn" href="?year={{ y }}{% if selected_quarter %}&amp;quarter={{ selected_quarter }}{% endif %}">{{ y }}</a>{% endfor %}
-  <a class="btn" href="?year={{ selected_year }}">{% translate "كل الأرباع" %}</a>
-  {% for value, label in quarter_options %}<a class="btn" href="?year={{ selected_year }}&amp;quarter={{ value }}">{{ label }}</a>{% endfor %}
+  {% for y in year_options %}<a class="btn" href="?year={{ y }}{% if selected_quarter %}&amp;quarter={{ selected_quarter }}{% endif %}"{% if y == selected_year and not selected_quarter %} aria-current="true"{% endif %}>{{ y }}</a>{% endfor %}
+  <a class="btn" href="?year={{ selected_year }}"{% if not selected_quarter %} aria-current="true"{% endif %}>{% translate "كل الأرباع" %}</a>
+  {% for value, label in quarter_options %}<a class="btn" href="?year={{ selected_year }}&amp;quarter={{ value }}"{% if value == selected_quarter %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
 </p>
 <h2>{% translate "المؤشرات الرقابية" %}</h2>
 <div class="uas-kpis">

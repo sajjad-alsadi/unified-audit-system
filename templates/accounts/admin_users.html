@@ -9,12 +9,14 @@
 <p><a class="btn" href="{% url 'accounts:admin_user_create' %}">{% translate "إنشاء مستخدم" %}</a>
 <a class="btn" href="{% url 'accounts:admin_access_requests' %}">{% translate "طلبات الصلاحية" %}</a>
 <a class="btn" href="{% url 'accounts:admin_roles' %}">{% translate "الأدوار والصلاحيات" %}</a></p>
+{% if users %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards"><caption class="sr-only">{% translate "قائمة المستخدمين" %}</caption>
 <thead><tr>{% sort_header "username" h_username %}{% sort_header "name" h_name %}<th scope="col">{% translate "الدور" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "المصادقة الثنائية" %}</th><th scope="col">{% translate "إجراءات" %}</th></tr></thead>
+<tbody>
 {% for user in users %}
 <tr>
-  <td data-label="{% translate 'اسم المستخدم' %}">{{ user.username }}</td><td data-label="{% translate 'الاسم' %}">{{ user.full_name }}</td><td data-label="{% translate 'الدور' %}">{{ user.role.name_ar|default:"—" }}</td>
+  <td data-label="{% translate 'اسم المستخدم' %}">{{ user.username }}</td><td data-label="{% translate 'الاسم' %}">{{ user.full_name }}</td><td data-label="{% translate 'الدور' %}">{{ user.role|display_name|default:"—" }}</td>
   <td data-label="{% translate 'الحالة' %}">{% if user.is_active %}{% translate "نشط" %}{% else %}{% translate "معطّل" %}{% endif %}{% if user.is_locked %} — {% translate "مقفل مؤقتاً" %}{% endif %}</td>
   <td data-label="{% translate 'المصادقة الثنائية' %}">{% if user.mfa_enabled %}{% translate "مفعّلة" %}{% else %}{% translate "غير مفعّلة" %}{% endif %}</td>
   <td class="actions">
@@ -24,6 +26,10 @@
   </td>
 </tr>
 {% endfor %}
+</tbody>
 </table>
 </section></div>
+{% else %}
+{% translate "لا يوجد مستخدمون." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
+{% endif %}
 {% endblock %}

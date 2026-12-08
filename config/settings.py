@@ -5,6 +5,7 @@ import ipaddress
 import os
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+PDF_FONTS_DIR = BASE_DIR / "deploy" / "fonts"
 
 
 def env_bool(name: str, default: str = "0") -> bool:

@@ -16,7 +16,7 @@
           <button type="button" class="uas-pw-toggle" data-pw-toggle aria-pressed="false" aria-label="{% translate "إظهار كلمة المرور" %}" data-label-show="{% translate "إظهار كلمة المرور" %}" data-label-hide="{% translate "إخفاء كلمة المرور" %}">{% include "components/icon.html" with name="eye" %}</button>
         </div>
         <p class="uas-caps" hidden aria-live="polite">{% translate "مفتاح Caps Lock مُشغَّل." %}</p>
-        {{ form.password.errors }}
+        {% if form.password.errors %}<ul class="errorlist" role="alert">{% for error in form.password.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
       </div>
       <button type="submit" class="btn" data-variant="primary">{% translate "دخول" %}</button>
     </form>

@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% load i18n ui %}
-{% block title %}{% translate "تقييم مخاطر" %}: {{ entity.name_ar }}{% endblock %}
+{% block title %}{% translate "تقييم مخاطر" %}: {{ entity|display_name }}{% endblock %}
 {% block content %}
 {% translate "تقييم مخاطر" as af_base %}
-{% with page_title=af_base|add:": "|add:entity.code|add:" — "|add:entity.name_ar %}
+{% with t=entity|display_name %}{% with page_title=af_base|add:": "|add:entity.code|add:" — "|add:t %}
 {% translate "التدقيق" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
-{% endwith %}
+{% endwith %}{% endwith %}
 
 {% if form.errors %}
 <div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>

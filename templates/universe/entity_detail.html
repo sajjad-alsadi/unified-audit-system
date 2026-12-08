@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% load ui %}
 {% load i18n account_tags %}
-{% block title %}{% translate "كيان التدقيق" %}: {{ entity.name_ar }}{% endblock %}
+{% block title %}{% translate "كيان التدقيق" %}: {{ entity|display_name }}{% endblock %}
 {% block content %}
-{% with page_title=entity.code|add:" — "|add:entity.name_ar %}
+{% with t=entity|display_name %}{% with page_title=entity.code|add:" — "|add:t %}
 {% translate "التدقيق" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
-{% endwith %}
+{% endwith %}{% endwith %}
 {% has_permission request.user 'universe.manage' as can_manage %}
 <p>
 {% if can_manage %}
@@ -19,20 +19,23 @@
 </p>
 <div class="card"><section class="uas-tablewrap">
 <table class="table"><caption class="sr-only">{% translate "بيانات الجهة" %}</caption>
-<thead><tr><th scope="col">{% translate "النوع" %}</th><td>{{ entity.get_entity_type_display }}</td></tr></thead>
-<tr><th scope="col">{% translate "الكيان الأب" %}</th><td>{% if entity.parent %}<a href="{% url 'universe:entity_detail' entity.parent.pk %}">{{ entity.parent.code }} — {{ entity.parent.name_ar }}</a>{% else %}—{% endif %}</td></tr>
-<tr><th scope="col">{% translate "الاسم بالإنكليزية" %}</th><td>{{ entity.name_en|default:"—" }}</td></tr>
-<tr><th scope="col">{% translate "الوصف" %}</th><td>{{ entity.description|default:"—" }}</td></tr>
-<tr><th scope="col">{% translate "آخر تدقيق" %}</th><td>{{ entity.last_audit_date|date:"Y/m/d"|default:"—"|bdi }}</td></tr>
-<tr><th scope="col">{% translate "التدقيق المستحق التالي" %}</th><td>{{ entity.next_due_date|date:"Y/m/d"|default:"—"|bdi }}</td></tr>
-<tr><th scope="col">{% translate "الحالة" %}</th><td>{% if entity.is_active %}{% translate "نشط" %}{% else %}{% translate "معطَّل" %}{% endif %}</td></tr>
+<tbody>
+<tr><th scope="row">{% translate "النوع" %}</th><td>{{ entity.get_entity_type_display }}</td></tr>
+<tr><th scope="row">{% translate "الكيان الأب" %}</th><td>{% if entity.parent %}<a href="{% url 'universe:entity_detail' entity.parent.pk %}">{{ entity.parent.code }} — {{ entity.parent|display_name }}</a>{% else %}—{% endif %}</td></tr>
+<tr><th scope="row">{% translate "الاسم بالإنكليزية" %}</th><td>{{ entity.name_en|default:"—" }}</td></tr>
+<tr><th scope="row">{% translate "الوصف" %}</th><td>{{ entity.description|default:"—" }}</td></tr>
+<tr><th scope="row">{% translate "آخر تدقيق" %}</th><td>{{ entity.last_audit_date|date:"Y/m/d"|default:"—"|bdi }}</td></tr>
+<tr><th scope="row">{% translate "التدقيق المستحق التالي" %}</th><td>{{ entity.next_due_date|date:"Y/m/d"|default:"—"|bdi }}</td></tr>
+<tr><th scope="row">{% translate "الحالة" %}</th><td>{% if entity.is_active %}{% translate "نشط" %}{% else %}{% translate "معطَّل" %}{% endif %}</td></tr>
+</tbody>
 </table>
 </section></div>
 <h2>{% translate "تاريخية تقييم المخاطر" %}</h2>
 {% if assessments %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table"><caption class="sr-only">{% translate "تقييمات المخاطر" %}</caption>
-<thead><tr><th scope="col">{% translate "تاريخ التقييم" %}</th><th scope="col">{% translate "الأثر" %}</th><th scope="col">{% translate "الاحتمال" %}</th><th scope="col">{% translate "مستوى الخطر" %}</th><th scope="col">{% translate "الأولوية" %}</th><th scope="col">{% translate "التكرار" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "السبب والمعايير" %}</th></tr></thead>
+<thead><tr><th scope="row">{% translate "تاريخ التقييم" %}</th><th scope="col">{% translate "الأثر" %}</th><th scope="col">{% translate "الاحتمال" %}</th><th scope="col">{% translate "مستوى الخطر" %}</th><th scope="col">{% translate "الأولوية" %}</th><th scope="col">{% translate "التكرار" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "السبب والمعايير" %}</th></tr></thead>
+<tbody>
 {% for assessment in assessments %}
 <tr>
   <td>{{ assessment.assessment_date|date:"Y/m/d"|bdi }}</td>
@@ -51,11 +54,12 @@
   </td>
   <td>
     {% if assessment.override_reason %}{% translate "السبب" %}: {{ assessment.override_reason }}{% endif %}
-    {% if assessment.factors.all %}<br>{% translate "المعايير" %}: {% for factor in assessment.factors.all %}{{ factor.name_ar }}{% if not forloop.last %}{% translate "،" %} {% endif %}{% endfor %}{% endif %}
+    {% if assessment.factors.all %}<br>{% translate "المعايير" %}: {% for factor in assessment.factors.all %}{{ factor|display_name }}{% if not forloop.last %}{% translate "،" %} {% endif %}{% endfor %}{% endif %}
     {% if assessment.factors_note %}<br>{{ assessment.factors_note }}{% endif %}
   </td>
 </tr>
 {% endfor %}
+</tbody>
 </table>
 </section></div>
 {% else %}

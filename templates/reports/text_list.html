@@ -10,22 +10,25 @@
 <div class="card">
 <form method="post" action="{% url 'reports:text_create' %}">
   {% csrf_token %}
-  <p>
-    <label for="id_text_key">{% translate "المفتاح" %}</label>
+  <div class="field">
+    <label class="label" for="id_text_key">{% translate "المفتاح" %} <span class="uas-required" aria-hidden="true">*</span></label>
     <select name="text_key" id="id_text_key">
       {% for value, label in text_key_choices %}
       <option value="{{ value }}">{{ label }}</option>
       {% endfor %}
     </select>
-  </p>
-  <p>
-    <label for="id_effective_from">{% translate "تاريخ النفاذ" %}</label>
+    {% if errors.text_key %}<ul class="errorlist" role="alert"><li>{{ errors.text_key }}</li></ul>{% endif %}
+  </div>
+  <div class="field">
+    <label class="label" for="id_effective_from">{% translate "تاريخ النفاذ" %} <span class="uas-required" aria-hidden="true">*</span></label>
     <input type="date" name="effective_from" id="id_effective_from">
-  </p>
-  <p>
-    <label for="id_body">{% translate "النص" %}</label>
+    {% if errors.effective_from %}<ul class="errorlist" role="alert"><li>{{ errors.effective_from }}</li></ul>{% endif %}
+  </div>
+  <div class="field">
+    <label class="label" for="id_body">{% translate "النص" %} <span class="uas-required" aria-hidden="true">*</span></label>
     <textarea name="body" id="id_body" rows="5"></textarea>
-  </p>
+    {% if errors.body %}<ul class="errorlist" role="alert"><li>{{ errors.body }}</li></ul>{% endif %}
+  </div>
   <button type="submit" class="btn" data-variant="primary">{% translate "إضافة إصدار" %}</button>
 </form>
 </div>

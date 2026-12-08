@@ -20,7 +20,7 @@
 {% for plan in page_obj.object_list %}
 <tr>
   <td data-label="{% translate 'السنة' %}"><a href="{% url 'planning:plan_detail' plan.pk %}">{{ plan.year }}</a></td>
-  <td data-label="{% translate 'العنوان' %}">{{ plan.title_ar }}</td>
+  <td data-label="{% translate 'العنوان' %}">{{ plan|display_name }}</td>
   <td data-label="{% translate 'الحالة' %}">{% status_badge plan.status plan.get_status_display %}</td>
   <td data-label="{% translate 'اعتماد داخلي' %}">{{ plan.internal_approved_at|date:"Y/m/d"|default:"—"|bdi }}</td>
   <td data-label="{% translate 'قرار الإدارة العليا' %}">{{ plan.external_decision_date|date:"Y/m/d"|default:"—"|bdi }}</td>

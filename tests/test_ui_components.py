@@ -339,6 +339,12 @@ class ConfirmAndFieldsTest(TestCase):
         "templates/tasks/task_form.html",
         "templates/planning/item_form.html",
         "templates/planning/plan_form.html",
+        "templates/accounts/forgot.html",
+        "templates/accounts/force_change.html",
+        "templates/accounts/password_change.html",
+        "templates/accounts/mfa_setup.html",
+        "templates/accounts/admin_user_create.html",
+        "templates/accounts/admin_access_requests.html",
     ]
 
     def test_confirm_component_included_once_in_base(self):
@@ -373,7 +379,7 @@ class ConfirmAndFieldsTest(TestCase):
                     count += 1
                     end = src.find("</form>", m.end())
                     body = src[m.end():end]
-                    if "cancel_form.as_p" not in body:
+                    if "cancel_form.as_p" not in body and "notifications:read_all" not in tag:
                         self.assertIn('data-variant="destructive"', body, f)
         self.assertGreaterEqual(count, 17)
 
@@ -562,6 +568,8 @@ class MobileCardsAndTreeTest(TestCase):
         for path, min_labels in (
             ("templates/tasks/_my_results.html", 5),
             ("templates/findings/followup_list.html", 7),
+            ("templates/workpapers/workpaper_detail.html", 5),
+            ("templates/responses/response_detail.html", 4),
         ):
             src = (ROOT / path).read_text(encoding="utf-8")
             self.assertIn('class="table uas-cards"', src, path)

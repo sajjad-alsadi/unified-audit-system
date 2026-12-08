@@ -15,7 +15,7 @@
         {% for _ in "123456" %}<input class="uas-otp__box" type="text" data-otp-box inputmode="numeric" maxlength="1" pattern="[0-9]*" {% if forloop.first %}autocomplete="one-time-code"{% endif %} aria-label="{% blocktranslate with num=forloop.counter %}الرقم {{ num }} من 6{% endblocktranslate %}">{% endfor %}
       </div>
       <noscript>{{ form.code }}</noscript>
-      {{ form.code.errors }}
+      {% if form.code.errors %}<ul class="errorlist" role="alert">{% for error in form.code.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
     </div>
     <button type="submit" class="btn">{% translate "تحقق" %}</button>
   </form>

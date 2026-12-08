@@ -23,7 +23,7 @@
     <label for="id_engagement">{% translate "مهمة التدقيق" %}</label>
     <select name="engagement" id="id_engagement">
       <option value="">{% translate "كل مهام التدقيق" %}</option>
-      {% for e in engagements %}<option value="{{ e.pk }}" {% if engagement_filter == e.pk|stringformat:"s" %}selected{% endif %}>{{ e.engagement_number }} — {{ e.title_ar }}</option>{% endfor %}
+      {% for e in engagements %}<option value="{{ e.pk }}" {% if engagement_filter == e.pk|stringformat:"s" %}selected{% endif %}>{{ e.engagement_number }} — {{ e|display_name }}</option>{% endfor %}
     </select>
   </p>
   <p>

@@ -1,22 +1,22 @@
 {% extends "base.html" %}
 {% load i18n ui %}
-{% block title %}{{ finding.finding_number }} — {{ finding.title_ar }}{% endblock %}
+{% block title %}{{ finding.finding_number }} — {{ finding|display_name }}{% endblock %}
 {% block content %}
-{% with page_title=finding.finding_number|add:" — "|add:finding.title_ar %}
+{% with t=finding|display_name %}{% with page_title=finding.finding_number|add:" — "|add:t %}
 {% translate "النظام" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
-{% endwith %}
-<p>{{ engagement.engagement_number }} — {{ engagement.title_ar }}</p>
+{% endwith %}{% endwith %}
+<p>{{ engagement.engagement_number }} — {{ engagement|display_name }}</p>
 <div class="card"><section class="uas-tablewrap">
 <table class="table">
   <tbody>
-    <tr><th scope="col">{% translate "الحالة" %}</th><td>{% status_badge finding.status finding.get_status_display %}</td></tr>
-    <tr><th scope="col">{% translate "درجة الخطورة" %}</th><td>{% risk_badge finding.severity %}</td></tr>
-    <tr><th scope="col">{% translate "نص الملاحظة" %}</th><td>{{ finding.statement }}</td></tr>
-    <tr><th scope="col">{% translate "السبب الجذري" %}</th><td>{{ finding.cause }}</td></tr>
-    <tr><th scope="col">{% translate "الأثر الوصفي" %}</th><td>{{ finding.effect }}</td></tr>
-    <tr><th scope="col">{% translate "التوصية المختصرة" %}</th><td>{{ finding.recommendation_summary }}</td></tr>
-    <tr><th scope="col">{% translate "مهلة الرد" %}</th><td>{{ finding.response_deadline }}{% if finding.response_deadline_reason %} — {{ finding.response_deadline_reason }}{% endif %}</td></tr>
+    <tr><th scope="row">{% translate "الحالة" %}</th><td>{% status_badge finding.status finding.get_status_display %}</td></tr>
+    <tr><th scope="row">{% translate "درجة الخطورة" %}</th><td>{% risk_badge finding.severity %}</td></tr>
+    <tr><th scope="row">{% translate "نص الملاحظة" %}</th><td>{{ finding.statement }}</td></tr>
+    <tr><th scope="row">{% translate "السبب الجذري" %}</th><td>{{ finding.cause }}</td></tr>
+    <tr><th scope="row">{% translate "الأثر الوصفي" %}</th><td>{{ finding.effect }}</td></tr>
+    <tr><th scope="row">{% translate "التوصية المختصرة" %}</th><td>{{ finding.recommendation_summary }}</td></tr>
+    <tr><th scope="row">{% translate "مهلة الرد" %}</th><td>{{ finding.response_deadline|date:"Y/m/d H:i"|bdi }}{% if finding.response_deadline_reason %} — {{ finding.response_deadline_reason }}{% endif %}</td></tr>
   </tbody>
 </table>
 </section></div>

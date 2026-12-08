@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block title %}{% translate "تفعيل المصادقة الثنائية" %}{% endblock %}
 {% block content %}
 <div class="card uas-narrow">
@@ -9,7 +9,7 @@
   <form method="post">
     {% csrf_token %}
     {{ form.non_field_errors }}
-    <div class="field">{{ form.code.label_tag }} {{ form.code }} {{ form.code.errors }}</div>
+  {% for f in form %}{% field f %}{% endfor %}
     <button type="submit" class="btn">{% translate "تحقق وفعّل" %}</button>
   </form>
 </div>

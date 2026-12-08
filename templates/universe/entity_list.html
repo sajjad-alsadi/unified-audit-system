@@ -34,7 +34,7 @@
 {% for entity, depth in rows %}
 <tr>
   <td>{{ entity.code }}</td>
-  <td data-depth="{{ depth }}"><a href="{% url 'universe:entity_detail' entity.pk %}">{{ entity.name_ar }}</a></td>
+  <td data-depth="{{ depth }}"><a href="{% url 'universe:entity_detail' entity.pk %}">{{ entity|display_name }}</a></td>
   <td>{{ entity.get_entity_type_display }}</td>
   <td>{% if entity.is_active %}{% translate "نشط" %}{% else %}{% translate "معطَّل" %}{% endif %}</td>
   <td>{{ entity.last_audit_date|date:"Y/m/d"|default:"—"|bdi }}</td>

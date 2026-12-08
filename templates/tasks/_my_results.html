@@ -8,8 +8,8 @@
     <h3>{{ s.label }}</h3>
     {% for task in tasks %}{% if task.status == s.value %}
     <div class="kanban-card">
-      <strong>{{ task.title_ar }}</strong>
-      <p><a href="{% url 'engagements:engagement_detail' task.engagement.pk %}">{{ task.engagement.engagement_number }}</a> — {{ task.engagement.title_ar }}</p>
+      <strong>{{ task|display_name }}</strong>
+      <p><a href="{% url 'engagements:engagement_detail' task.engagement.pk %}">{{ task.engagement.engagement_number }}</a> — {{ task.engagement|display_name }}</p>
       <p>{% translate "الاستحقاق" %}: {{ task.due_date|date:"Y/m/d"|bdi }}{% if task.is_overdue %} <span class="badge">{% translate "متأخرة" %}</span>{% endif %}</p>
       {% if task.status == 'assigned' %}
       <form method="post" action="{% url 'tasks:task_start' task.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "بدء التنفيذ" %}</button></form>
@@ -34,11 +34,14 @@
 <section class="uas-tablewrap uas-tablewrap--sticky">
 <table class="table uas-cards">
 <caption class="sr-only">{% translate "مهامي" %}</caption>
+<thead>
 <tr><th scope="col">{% translate "المهمة" %}</th><th scope="col">{% translate "مهمة التدقيق" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "الاستحقاق" %}</th><th scope="col">{% translate "الساعات (مخططة/فعلية)" %}</th><th scope="col"></th></tr>
+</thead>
+<tbody>
 {% for task in tasks %}
 <tr>
-  <td data-label="{% translate "المهمة" %}">{{ task.title_ar }}</td>
-  <td data-label="{% translate "مهمة التدقيق" %}"><a href="{% url 'engagements:engagement_detail' task.engagement.pk %}">{{ task.engagement.engagement_number }}</a> — {{ task.engagement.title_ar }}</td>
+  <td data-label="{% translate "المهمة" %}">{{ task|display_name }}</td>
+  <td data-label="{% translate "مهمة التدقيق" %}"><a href="{% url 'engagements:engagement_detail' task.engagement.pk %}">{{ task.engagement.engagement_number }}</a> — {{ task.engagement|display_name }}</td>
   <td data-label="{% translate "الحالة" %}">{% status_badge task.status task.get_status_display %}{% if task.is_overdue %} <span class="badge">{% translate "متأخرة" %}</span>{% endif %}</td>
   <td data-label="{% translate "الاستحقاق" %}">{{ task.due_date|date:"Y/m/d"|bdi }}</td>
   <td data-label="{% translate "الساعات (مخططة/فعلية)" %}">{{ task.planned_hours|default:"—" }} / {{ task.actual_hours|default:"—" }}</td>
@@ -59,6 +62,7 @@
   </td>
 </tr>
 {% endfor %}
+</tbody>
 </table>
 </section>
 {% else %}
