@@ -1410,6 +1410,8 @@ msgstr "Engagement team"
 
 msgid "فشل"
 msgstr "Failed"
+msgid "فشل إرسال بريد إلكتروني"
+msgstr "Email delivery failed"
 
 msgid "فعّالة"
 msgstr "Effective"
@@ -4173,6 +4175,9 @@ msgstr "Cancel this work paper?"
 
 msgid "هل تريد سحب هذا الدليل؟"
 msgstr "Withdraw this evidence?"
+
+msgid "هل تريد إعادة ضبط MFA لهذا المستخدم؟ ستُبطل جلساته النشطة وستُحذف رموز الاستعادة."
+msgstr "Reset MFA for this user? Their active sessions will be invalidated and recovery codes deleted."
 
 msgid "هل تريد رفض دفعة الترحيل؟"
 msgstr "Reject this import batch?"

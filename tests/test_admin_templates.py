@@ -89,6 +89,12 @@ class AdminTemplatesTests(BaseUserTestCase):
         self.assertNotContains(response, reverse("accounts:admin_access_request_execute", args=[row.id]))
         self.assertContains(response, "بانتظار التنفيذ من جهة أخرى.")
 
+    def test_mfa_reset_action_has_confirmation(self):
+        make_user("mfa_target_user", "auditor")
+        response = self.client.get(reverse("accounts:admin_users"))
+        self.assertContains(response, 'data-confirm')
+        self.assertContains(response, "إعادة ضبط MFA لهذا المستخدم")
+
     def test_roles_page_renders_matrix_matching_grants(self):
         response = self.client.get(reverse("accounts:admin_roles"))
         self.assertEqual(response.status_code, 200)

@@ -32,6 +32,21 @@ class PasswordResetTests(BaseUserTestCase):
         self.assertIn("reset_user@alsaqi.iq", mail.outbox[0].to)
         self.assertNotIn(TEST_PASSWORD, mail.outbox[0].body)
 
+    def test_email_failure_recorded_in_audit_log(self):
+        from unittest.mock import patch
+
+        from apps.auditlog.models import AuditEvent
+
+        make_user("reset_user")
+        with patch("apps.accounts.views.send_mail", side_effect=Exception("smtp down")):
+            response = self._request_reset("reset_user")
+        self.assertContains(response, "إن كان الحساب موجوداً")
+        row = AuditEvent.objects.filter(event_code="email_send_failed").latest("created_at")
+        self.assertEqual(row.result, AuditEvent.RESULT_FAILED)
+        self.assertEqual(row.username_snapshot, "reset_user")
+        self.assertEqual(row.detail.get("target"), "reset_user@alsaqi.iq")
+        self.assertEqual(row.detail.get("error"), "smtp down")
+
     def test_unknown_user_same_generic_response(self):
         response = self._request_reset("ghost_user")
         self.assertContains(response, "إن كان الحساب موجوداً")
