@@ -1,5 +1,6 @@
 from collections import Counter
 from io import BytesIO
+from io import StringIO
 import csv
 import zipfile
 
@@ -713,7 +714,7 @@ def engagement_bundle(request, pk):
     )
     buffer = BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-        metadata = BytesIO()
+        metadata = StringIO()
         writer = csv.writer(metadata)
         writer.writerow(
             [

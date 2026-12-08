@@ -36,7 +36,7 @@
 </section>
 {% empty %}
 {% translate "لا توجد نتائج مطابقة." as no_results %}
-{% include "components/empty_state.html" with message=no_results %}
+{% include "components/empty_state.html" with text=no_results %}
 {% endfor %}
 {% else %}
 <form method="get" action="{% url 'core:search' %}" class="uas-search__landing">

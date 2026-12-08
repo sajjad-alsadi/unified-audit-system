@@ -5,6 +5,7 @@ from django.http import Http404
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.template.loader import render_to_string
+from django.utils.translation import gettext as _
 
 from apps.accounts.permissions import require_permission
 from apps.core.dashboard import dashboard_context
