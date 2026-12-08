@@ -4303,3 +4303,14 @@ msgstr "No current alerts."
 
 msgid "،"
 msgstr ", "
+
+msgid "العمليات"
+msgstr "Operations"
+
+
+msgid "الإدارة والرقابة"
+msgstr "Administration & control"
+
+
+msgid "مسار التنقل"
+msgstr "Breadcrumb"
