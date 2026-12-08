@@ -6,7 +6,7 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/tajawal-latin-500.woff2' %}">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/tajawal-latin-700.woff2' %}">
 <link rel="stylesheet" href="{% static 'vendor/basecoat/basecoat.css' %}">
-<link rel="stylesheet" href="{% static 'css/tokens.css' %}">
-<link rel="stylesheet" href="{% static 'css/app.css' %}">
+<link rel="stylesheet" href="{% static 'css/tokens.css' %}?v={{ app_version }}">
+<link rel="stylesheet" href="{% static 'css/app.css' %}?v={{ app_version }}">
 <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
-<script src="{% static 'js/app.js' %}" defer></script>
+<script src="{% static 'js/app.js' %}?v={{ app_version }}" defer></script>
