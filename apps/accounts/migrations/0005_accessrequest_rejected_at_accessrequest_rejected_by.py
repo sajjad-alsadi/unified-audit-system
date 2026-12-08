@@ -5,6 +5,18 @@ from django.conf import settings
 from django.db import migrations, models
 
 
+def backfill_legacy_rejections(apps, schema_editor):
+    """قبل هذا التغيير كان معتمد الرفض يُكتب في approved_by/approved_at؛ يُنقل إلى الحقول المخصصة."""
+    from django.db.models import F
+
+    AccessRequest = apps.get_model("accounts", "AccessRequest")
+    (
+        AccessRequest.objects.filter(status="rejected", rejected_by__isnull=True, approved_by__isnull=False).update(
+            rejected_by=F("approved_by"), rejected_at=F("approved_at")
+        )
+    )
+
+
 class Migration(migrations.Migration):
 
     dependencies = [
@@ -22,4 +34,5 @@ class Migration(migrations.Migration):
             name='rejected_by',
             field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name='access_requests_rejected', to=settings.AUTH_USER_MODEL),
         ),
+        migrations.RunPython(backfill_legacy_rejections, migrations.RunPython.noop),
     ]

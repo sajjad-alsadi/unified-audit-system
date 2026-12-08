@@ -200,6 +200,15 @@ class EngagementBundleTests(BaseUserTestCase):
         self.assertIn("proof.txt", index_text)
         self.assertIn(hashlib.sha256(b"bundle evidence content").hexdigest(), index_text)
 
+    def test_bundle_index_neutralizes_formula_leading_cells(self):
+        self.workpaper.title_ar = "=SUM(A1:A9)"
+        self.workpaper.save(update_fields=["title_ar"])
+        response = self._bundle_response()
+        payload = b"".join(response.streaming_content) if response.streaming else response.content
+        index_text = zipfile.ZipFile(io.BytesIO(payload)).read("index.csv").decode("utf-8-sig")
+        self.assertIn("'=SUM(A1:A9)", index_text)
+        self.assertNotIn("\n=SUM", index_text)
+
     def test_bundle_export_is_audited(self):
         self._bundle_response()
         self.assertTrue(

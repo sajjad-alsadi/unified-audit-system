@@ -4588,3 +4588,8 @@ msgstr "Change history"
 
 msgid "تصدير حزمة الأدلة"
 msgstr "Export evidence bundle"
+
+msgid "تعذر فحص محتوى ملف PDF لإثبات خلوه من أرقام البطاقات؛ يُرفض الملف."
+msgstr ""
+"The PDF content could not be scanned to verify it is free of full card "
+"numbers; the file was rejected."

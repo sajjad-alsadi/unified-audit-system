@@ -29,6 +29,20 @@ from tests.base import BaseUserTestCase
 from tests.base import make_user
 
 
+def _pdf_bytes(text):
+    pdf = pikepdf.new()
+    page = pdf.add_blank_page(page_size=(612, 792))
+    page.Resources = pikepdf.Dictionary(
+        Font=pikepdf.Dictionary(
+            F1=pikepdf.Dictionary(Type=pikepdf.Name.Font, Subtype=pikepdf.Name.Type1, BaseFont=pikepdf.Name.Helvetica)
+        )
+    )
+    page.Contents = pikepdf.Stream(pdf, f"BT /F1 12 Tf 72 720 Td ({text}) Tj ET".encode())
+    buffer = io.BytesIO()
+    pdf.save(buffer)
+    return buffer.getvalue()
+
+
 class EvidenceScanTests(BaseUserTestCase):
     def test_luhn_validation(self):
         self.assertTrue(luhn_valid("4111111111111111"))
@@ -145,24 +159,19 @@ class EvidenceFileTests(BaseUserTestCase):
         with self.assertRaises(ValidationError):
             validate_upload(self.workpaper, uploaded, pan_attestation=True)
 
-    def test_valid_pdf_signature_accepted(self):
-        uploaded = self._file(content=b"%PDF-1.7 body", name="report.pdf", content_type="application/pdf")
-        fields = validate_upload(self.workpaper, uploaded, pan_attestation=True)
-        self.assertEqual(fields["size_bytes"], len(b"%PDF-1.7 body"))
-
-def _pdf_bytes(text):
-    pdf = pikepdf.new()
-    page = pdf.add_blank_page(page_size=(612, 792))
-    page.Resources = pikepdf.Dictionary(
-        Font=pikepdf.Dictionary(
-            F1=pikepdf.Dictionary(Type=pikepdf.Name.Font, Subtype=pikepdf.Name.Type1, BaseFont=pikepdf.Name.Helvetica)
+    def test_valid_pdf_accepted(self):
+        uploaded = self._file(
+            content=_pdf_bytes("Invoice total 150000 IQD"),
+            name="report.pdf",
+            content_type="application/pdf",
         )
-    )
-    page.Contents = pikepdf.Stream(pdf, f"BT /F1 12 Tf 72 720 Td ({text}) Tj ET".encode())
-    buffer = io.BytesIO()
-    pdf.save(buffer)
-    return buffer.getvalue()
+        fields = validate_upload(self.workpaper, uploaded, pan_attestation=True)
+        self.assertEqual(fields["original_filename"], "report.pdf")
 
+    def test_malformed_pdf_rejected(self):
+        uploaded = self._file(content=b"%PDF-1.7 broken xref", name="broken.pdf", content_type="application/pdf")
+        with self.assertRaises(ValidationError):
+            validate_upload(self.workpaper, uploaded, pan_attestation=True)
 
     def test_pan_inside_pdf_content_rejected(self):
         uploaded = self._file(
@@ -172,15 +181,6 @@ def _pdf_bytes(text):
         )
         with self.assertRaises(ValidationError):
             validate_upload(self.workpaper, uploaded, pan_attestation=True)
-
-    def test_clean_pdf_content_accepted(self):
-        uploaded = self._file(
-            content=_pdf_bytes("Invoice total 150000 IQD"),
-            name="report.pdf",
-            content_type="application/pdf",
-        )
-        fields = validate_upload(self.workpaper, uploaded, pan_attestation=True)
-        self.assertEqual(fields["original_filename"], "report.pdf")
 
     def test_pan_in_text_file_rejected(self):
         uploaded = self._file(

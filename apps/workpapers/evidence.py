@@ -55,17 +55,21 @@ def contains_pan(text):
     return False
 
 
+class PdfScanFailed(Exception):
+    """تعذر استخراج نص PDF لإتمام مسح أرقام البطاقات."""
+
+
 def extract_pdf_text(uploaded_file):
-    """يستخرج نص ملف PDF لمسح أرقام البطاقات؛ يفشل بأمان إلى نص فارغ."""
+    """يستخرج نص ملف PDF لمسح أرقام البطاقات؛ يفشل إخفاقًا صريحًا عند تعذر التحليل."""
     try:
         from pypdf import PdfReader
-    except ImportError:
-        return ""
+    except ImportError as error:
+        raise PdfScanFailed("pypdf is not installed") from error
     try:
         reader = PdfReader(io.BytesIO(uploaded_file.read()))
         return "\n".join((page.extract_text() or "") for page in reader.pages)
-    except Exception:
-        return ""
+    except Exception as error:
+        raise PdfScanFailed("PDF text extraction failed") from error
     finally:
         uploaded_file.seek(0)
 
@@ -87,6 +91,7 @@ def validate_file_common(
     magic_error,
     pan_text_error,
     pan_name_error,
+    pdf_scan_error,
 ):
     """خط التحقق المشترك: الحجم، الامتداد، التوقيع الرقمي، ومسح PAN في النص واسم الملف."""
     original_filename = uploaded_file.name or ""
@@ -108,8 +113,13 @@ def validate_file_common(
         uploaded_file.seek(0)
         if contains_pan(text):
             raise ValidationError(pan_text_error)
-    if extension == PDF_EXTENSION and contains_pan(extract_pdf_text(uploaded_file)):
-        raise ValidationError(pan_text_error)
+    if extension == PDF_EXTENSION:
+        try:
+            text = extract_pdf_text(uploaded_file)
+        except PdfScanFailed as error:
+            raise ValidationError(pdf_scan_error) from error
+        if contains_pan(text):
+            raise ValidationError(pan_text_error)
     if contains_pan(original_filename):
         raise ValidationError(pan_name_error)
     return {
@@ -131,4 +141,5 @@ def validate_upload(workpaper, uploaded_file, pan_attestation):
         magic_error=_("محتوى الملف لا يطابق نوعه المعلن."),
         pan_text_error=_("لا يُرفع ملف يحتوي أرقام بطاقات كاملة؛ يُقنَّع الرقم قبل الرفع."),
         pan_name_error=_("اسم الملف يحتوي رقمًا كاملًا لبطاقة؛ يُعاد التسمية قبل الرفع."),
+        pdf_scan_error=_("تعذر فحص محتوى ملف PDF لإثبات خلوه من أرقام البطاقات؛ يُرفض الملف."),
     )

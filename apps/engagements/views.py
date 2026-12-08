@@ -701,6 +701,14 @@ def work_program_approve(request, pk):
     return _procedure_context(engagement.pk)
 
 
+def _csv_safe(value):
+    """يحيد الخلايا التي تبدأ بعلامات صيغ جداول البيانات قبل كتابتها في ملفات التصدير."""
+    text = str(value)
+    if text.startswith(("=", "+", "-", "@", "\t", "\r")):
+        return "'" + text
+    return text
+
+
 @require_permission("engagement.view_all")
 def engagement_bundle(request, pk):
     engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
@@ -730,10 +738,10 @@ def engagement_bundle(request, pk):
             for evidence in workpaper.evidence_files.filter(is_deleted=False).order_by("uploaded_at"):
                 writer.writerow(
                     [
-                        workpaper.title_ar,
-                        workpaper.procedure.description,
-                        workpaper.get_status_display(),
-                        evidence.original_filename,
+                        _csv_safe(workpaper.title_ar),
+                        _csv_safe(workpaper.procedure.description),
+                        _csv_safe(workpaper.get_status_display()),
+                        _csv_safe(evidence.original_filename),
                         evidence.sha256,
                         evidence.size_bytes,
                     ]

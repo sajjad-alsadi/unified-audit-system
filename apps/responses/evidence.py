@@ -14,6 +14,7 @@ def validate_response_attachment(uploaded_file):
         magic_error=_("محتوى مرفق الرد لا يطابق نوعه المعلن."),
         pan_text_error=_("لا يُرفع مرفق يحتوي أرقام بطاقات كاملة؛ يُقنَّع الرقم قبل الرفع."),
         pan_name_error=_("اسم الملف يحتوي رقمًا كاملًا لبطاقة؛ يُعاد التسمية قبل الرفع."),
+        pdf_scan_error=_("تعذر فحص محتوى ملف PDF لإثبات خلوه من أرقام البطاقات؛ يُرفض الملف."),
     )
     return {
         "original_name": metadata["original_filename"],
