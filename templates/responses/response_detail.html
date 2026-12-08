@@ -9,23 +9,23 @@
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% endwith %}{% endwith %}
 
-<p>{{ finding.title_ar }}</p>
-<p>{{ engagement.engagement_number }} — {{ engagement.title_ar }}</p>
+<p>{{ finding|display_name }}</p>
+<p>{{ engagement.engagement_number }} — {{ engagement|display_name }}</p>
 <div class="card"><section class="uas-tablewrap">
 <table class="table">
   <tbody>
-    <tr><th scope="col">{% translate "الموقف" %}</th><td>{{ response.get_stance_display }}</td></tr>
+    <tr><th scope="row">{% translate "الموقف" %}</th><td>{{ response.get_stance_display }}</td></tr>
     {% if response.stance == "agree" %}
-    <tr><th scope="col">{% translate "خطة المعالجة" %}</th><td>{{ response.processing_plan }}</td></tr>
-    <tr><th scope="col">{% translate "التاريخ المستهدف" %}</th><td>{{ response.target_date }}</td></tr>
+    <tr><th scope="row">{% translate "خطة المعالجة" %}</th><td>{{ response.processing_plan }}</td></tr>
+    <tr><th scope="row">{% translate "التاريخ المستهدف" %}</th><td>{{ response.target_date|date:"Y/m/d"|bdi }}</td></tr>
     {% else %}
-    <tr><th scope="col">{% translate "مبررات الاعتراض" %}</th><td>{{ response.objection_justification }}</td></tr>
+    <tr><th scope="row">{% translate "مبررات الاعتراض" %}</th><td>{{ response.objection_justification }}</td></tr>
     {% endif %}
-    <tr><th scope="col">{% translate "لقطة مهلة الرد عند التقديم" %}</th><td>{{ response.response_deadline }}{% if response.deadline_reason %} — {{ response.deadline_reason }}{% endif %}</td></tr>
-    <tr><th scope="col">{% translate "المُقدِّم" %}</th><td>{{ response.submitted_by.full_name }} — {{ response.submitted_at }}</td></tr>
+    <tr><th scope="row">{% translate "لقطة مهلة الرد عند التقديم" %}</th><td>{{ response.response_deadline|date:"Y/m/d H:i"|bdi }}{% if response.deadline_reason %} — {{ response.deadline_reason }}{% endif %}</td></tr>
+    <tr><th scope="row">{% translate "المُقدِّم" %}</th><td>{{ response.submitted_by.full_name }} — {{ response.submitted_at|date:"Y/m/d H:i"|bdi }}</td></tr>
     {% if response.review_decision %}
-    <tr><th scope="col">{% translate "قرار المراجعة" %}</th><td>{{ response.get_review_decision_display }}</td></tr>
-    {% if response.auditor_comment %}<tr><th scope="col">{% translate "تعليق المدقق" %}</th><td>{{ response.auditor_comment }}</td></tr>{% endif %}
+    <tr><th scope="row">{% translate "قرار المراجعة" %}</th><td>{{ response.get_review_decision_display }}</td></tr>
+    {% if response.auditor_comment %}<tr><th scope="row">{% translate "تعليق المدقق" %}</th><td>{{ response.auditor_comment }}</td></tr>{% endif %}
     {% endif %}
   </tbody>
 </table>
@@ -41,17 +41,17 @@
 {% endif %}
 {% if attachments %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table"><caption class="sr-only">{% translate "مرفقات الأدلة" %}</caption>
+<table class="table uas-cards"><caption class="sr-only">{% translate "مرفقات الأدلة" %}</caption>
   <thead>
     <tr><th scope="col">{% translate "الملف" %}</th><th scope="col">{% translate "الحجم" %}</th><th scope="col">{% translate "بصمة SHA-256" %}</th><th scope="col">{% translate "الرافع" %}</th><th scope="col"></th></tr>
   </thead>
   <tbody>
     {% for attachment in attachments %}
     <tr>
-      <td>{{ attachment.original_name }}</td>
-      <td>{{ attachment.size_bytes }}</td>
-      <td><code>{{ attachment.sha256|truncatechars:16 }}</code></td>
-      <td>{{ attachment.uploaded_by.full_name }}</td>
+      <td data-label="{% translate "الملف" %}">{{ attachment.original_name }}</td>
+      <td data-label="{% translate "الحجم" %}">{{ attachment.size_bytes|filesizeformat }}</td>
+      <td data-label="{% translate "بصمة SHA-256" %}"><code>{{ attachment.sha256|truncatechars:16 }}</code></td>
+      <td data-label="{% translate "الرافع" %}">{{ attachment.uploaded_by.full_name }}</td>
       <td>
         {% if can_manage %}
         <form method="post" action="{% url 'responses:attachment_delete' attachment.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذا المرفق؟' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "إلغاء" %}</button></form>

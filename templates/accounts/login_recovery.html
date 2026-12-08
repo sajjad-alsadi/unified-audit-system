@@ -15,7 +15,7 @@
         {% for _ in "12345678" %}{% if forloop.counter == 5 %}<span class="uas-otp__dash" aria-hidden="true">-</span>{% endif %}<input class="uas-otp__box" type="text" data-otp-box maxlength="1" pattern="[A-Za-z0-9]" autocapitalize="characters" spellcheck="false" {% if forloop.first %}autocomplete="one-time-code"{% endif %} aria-label="{% blocktranslate with num=forloop.counter %}المحرف {{ num }} من 8{% endblocktranslate %}">{% endfor %}
       </div>
       <noscript>{{ form.code }}</noscript>
-      {{ form.code.errors }}
+      {% if form.code.errors %}<ul class="errorlist" role="alert">{% for error in form.code.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
     </div>
     <button type="submit" class="btn">{% translate "تحقق" %}</button>
   </form>

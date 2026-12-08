@@ -75,6 +75,7 @@ def build_report_context(report, watermarked=True, version_no=None):
         "texts": _effective_texts(),
         "watermarked": watermarked and report.state != ReportState.ISSUED,
         "version_no": version_no,
+        "font_dir": settings.PDF_FONTS_DIR.as_uri(),
     }
 
 

@@ -83,6 +83,20 @@ class CatalogCoverageTests(TestCase):
 
 
 class I18nTests(BaseUserTestCase):
+    def test_display_name_filter_respects_active_language(self):
+        from types import SimpleNamespace
+
+        from apps.core.templatetags.ui import display_name
+
+        obj = SimpleNamespace(name_ar="مهمة تجريبية", name_en="Sample Engagement")
+        with translation.override("en"):
+            self.assertEqual(display_name(obj), "Sample Engagement")
+        with translation.override("ar"):
+            self.assertEqual(display_name(obj), "مهمة تجريبية")
+        partial = SimpleNamespace(name_ar="عربي فقط")
+        self.assertEqual(display_name(partial), "عربي فقط")
+        self.assertEqual(display_name(None), "")
+
     def test_lazy_labels_translate_in_english(self):
         with translation.override("en"):
             self.assertEqual(str(LoginForm().fields["username"].label), "Username")

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block title %}{% translate "إنشاء مستخدم" %}{% endblock %}
 {% block content %}
 <div class="card uas-narrow">
@@ -13,12 +13,7 @@
 <form method="post">
   {% csrf_token %}
   {{ form.non_field_errors }}
-  <div class="field">{{ form.username.label_tag }} {{ form.username }} {{ form.username.errors }}</div>
-  <div class="field">{{ form.full_name.label_tag }} {{ form.full_name }} {{ form.full_name.errors }}</div>
-  <div class="field">{{ form.email.label_tag }} {{ form.email }} {{ form.email.errors }}</div>
-  <div class="field">{{ form.role.label_tag }} {{ form.role }} {{ form.role.errors }}</div>
-  <div class="field">{{ form.division.label_tag }} {{ form.division }} {{ form.division.errors }}</div>
-  <div class="field">{{ form.temporary_password.label_tag }} {{ form.temporary_password }} {{ form.temporary_password.errors }}</div>
+  {% for f in form %}{% field f %}{% endfor %}
   <button type="submit" class="btn">{% translate "إنشاء" %}</button>
 </form>
 <p class="hint">{% translate "تُسلَّم بيانات الدخول بقناتين مختلفتين، وتُلزم كلمة المرور المؤقتة بالتغيير عند أول دخول." %}</p>

@@ -21,7 +21,7 @@
 {% for engagement in page_obj.object_list %}
 <tr>
   <td data-label="{% translate 'الرقم' %}"><a href="{% url 'engagements:engagement_detail' engagement.pk %}">{{ engagement.engagement_number }}</a></td>
-  <td data-label="{% translate 'العنوان' %}">{{ engagement.title_ar }}</td>
+  <td data-label="{% translate 'العنوان' %}">{{ engagement|display_name }}</td>
   <td data-label="{% translate 'السنة' %}">{{ engagement.engagement_year }}</td>
   <td data-label="{% translate 'الربع' %}">{{ engagement.quarter }}</td>
   <td data-label="{% translate 'الشعبة' %}">{{ engagement.get_division_display }}</td>

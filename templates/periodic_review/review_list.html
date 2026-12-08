@@ -25,7 +25,7 @@
     <select name="entity">
       <option value="">{% translate "الكل" %}</option>
       {% for entity in entity_choices %}
-      <option value="{{ entity.pk }}" {% if request.GET.entity|stringformat:"s" == entity.pk|stringformat:"s" %}selected{% endif %}>{{ entity.name_ar }}</option>
+      <option value="{{ entity.pk }}" {% if request.GET.entity|stringformat:"s" == entity.pk|stringformat:"s" %}selected{% endif %}>{{ entity|display_name }}</option>
       {% endfor %}
     </select>
   </label>
@@ -71,10 +71,10 @@
     <tr>
       <td data-label="{% translate 'تاريخ العملية' %}">{{ review.transaction_date|date:"Y/m/d"|bdi }}</td>
       <td data-label="{% translate 'نوع المعاملة' %}">{{ review.get_transaction_type_display }}</td>
-      <td data-label="{% translate 'الشعبة' %}">{{ review.entity.name_ar }}</td>
+      <td data-label="{% translate 'الشعبة' %}">{{ review.entity|display_name }}</td>
       <td data-label="{% translate 'المدقق' %}">{{ review.auditor.full_name }}</td>
       <td data-label="{% translate 'النتيجة' %}">{{ review.get_result_display }}</td>
-      <td data-label="{% translate 'ملاحظة مرتبطة' %}">{% if review.finding %}<a href="{% url 'findings:finding_detail' review.finding.pk %}">{{ review.finding.title_ar }}</a>{% else %}—{% endif %}</td>
+      <td data-label="{% translate 'ملاحظة مرتبطة' %}">{% if review.finding %}<a href="{% url 'findings:finding_detail' review.finding.pk %}">{{ review.finding|display_name }}</a>{% else %}—{% endif %}</td>
       <td data-label="{% translate 'آخر تعديل' %}">{{ review.updated_at|date:"Y/m/d H:i"|bdi }}</td>
       {% if can_write %}<td><a class="btn" href="{% url 'periodic_review:edit' review.pk %}">{% translate "تعديل" %}</a></td>{% endif %}
     </tr>

@@ -4,14 +4,27 @@
 <meta charset="utf-8">
 <title>{% translate "تقرير نتائج تدقيق الأعمال" %} — {{ engagement_ref }}</title>
 <style>
+  :root {
+    --uas-pdf-text: #1f2933;
+    --uas-pdf-muted: #52606d;
+    --uas-pdf-border: #9fb3c8;
+    --uas-pdf-tint: #e8f6f8;
+    --uas-pdf-accent: #00CED1;
+    --uas-pdf-on-accent: #ffffff;
+    --uas-pdf-risk-critical: #EE0000;       --uas-pdf-risk-critical-text: #ffffff;
+    --uas-pdf-risk-high: #FFC000;           --uas-pdf-risk-high-text: #1f2933;
+    --uas-pdf-risk-medium: #FFFF00;         --uas-pdf-risk-medium-text: #1f2933;
+    --uas-pdf-risk-low: #92D050;            --uas-pdf-risk-low-text: #1f2933;
+    --uas-pdf-risk-very-low: #00B050;       --uas-pdf-risk-very-low-text: #1f2933;
+  }
   @font-face {
     font-family: "Noto Naskh Arabic";
-    src: url("deploy/fonts/NotoNaskhArabic-Regular.ttf");
+    src: url("{{ font_dir }}/NotoNaskhArabic-Regular.ttf");
     font-weight: normal;
   }
   @font-face {
     font-family: "Noto Naskh Arabic";
-    src: url("deploy/fonts/NotoNaskhArabic-Bold.ttf");
+    src: url("{{ font_dir }}/NotoNaskhArabic-Bold.ttf");
     font-weight: bold;
   }
   @page {
@@ -21,29 +34,29 @@
       content: "محدود التداول — Internal Audit Report — صفحة " counter(page) " من " counter(pages);
       font-family: "Noto Naskh Arabic";
       font-size: 9pt;
-      color: #1f2933;
+      color: var(--uas-pdf-text);
     }
   }
   body {
     font-family: "Noto Naskh Arabic", serif;
     font-size: 10.5pt;
-    color: #1f2933;
+    color: var(--uas-pdf-text);
   }
   .header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 2pt solid #00CED1;
+    border-bottom: 2pt solid var(--uas-pdf-accent);
     padding-bottom: 4mm;
     margin-bottom: 5mm;
   }
   .header .logo {
     width: 30mm;
     height: 14mm;
-    border: 0.5pt solid #9fb3c8;
+    border: 0.5pt solid var(--uas-pdf-border);
     text-align: center;
     font-size: 8pt;
-    color: #52606d;
+    color: var(--uas-pdf-muted);
     padding-top: 4mm;
   }
   .header h1 {
@@ -51,33 +64,33 @@
     margin: 0;
     text-align: center;
   }
-  .doc-no { font-size: 9pt; color: #52606d; }
+  .doc-no { font-size: 9pt; color: var(--uas-pdf-muted); }
   table.data {
     width: 100%;
     border-collapse: collapse;
     margin-bottom: 5mm;
   }
   table.data th, table.data td {
-    border: 0.5pt solid #9fb3c8;
+    border: 0.5pt solid var(--uas-pdf-border);
     padding: 1.5mm 2.5mm;
     text-align: right;
     vertical-align: top;
   }
   table.data th {
-    background-color: #00CED1;
-    color: #ffffff;
+    background-color: var(--uas-pdf-accent);
+    color: var(--uas-pdf-on-accent);
     font-weight: bold;
   }
-  .severity-critical { background-color: #ee0000; color: #ffffff; }
-  .severity-high { background-color: #ffc000; }
-  .severity-medium { background-color: #ffff00; }
-  .severity-low { background-color: #92d050; }
-  .severity-very_low { background-color: #00b050; }
+  .severity-critical { background-color: var(--uas-pdf-risk-critical); color: var(--uas-pdf-risk-critical-text); }
+  .severity-high { background-color: var(--uas-pdf-risk-high); color: var(--uas-pdf-risk-high-text); }
+  .severity-medium { background-color: var(--uas-pdf-risk-medium); color: var(--uas-pdf-risk-medium-text); }
+  .severity-low { background-color: var(--uas-pdf-risk-low); color: var(--uas-pdf-risk-low-text); }
+  .severity-very_low { background-color: var(--uas-pdf-risk-very-low); color: var(--uas-pdf-risk-very-low-text); }
   h2 {
     font-size: 12pt;
-    background-color: #e8f6f8;
+    background-color: var(--uas-pdf-tint);
     padding: 1.5mm 2.5mm;
-    border-right: 2pt solid #00CED1;
+    border-right: 2pt solid var(--uas-pdf-accent);
   }
   .watermark {
     position: fixed;
@@ -91,7 +104,7 @@
   }
   .signature-row { display: flex; justify-content: space-between; margin-top: 8mm; }
   .signature-box { width: 45%; text-align: center; }
-  .signature-line { border-top: 0.5pt solid #1f2933; margin-top: 14mm; padding-top: 1.5mm; }
+  .signature-line { border-top: 0.5pt solid var(--uas-pdf-text); margin-top: 14mm; padding-top: 1.5mm; }
 </style>
 </head>
 <body>

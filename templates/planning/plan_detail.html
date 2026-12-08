@@ -8,7 +8,7 @@
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% endwith %}{% endwith %}
 <p><a class="linklike" href="{% url 'planning:plan_list' %}">{% translate "العودة إلى قائمة الخطط السنوية" %}</a></p>
-<p>{{ plan.title_ar }} — {% status_badge plan.status plan.get_status_display %}</p>
+<p>{{ plan|display_name }} — {% status_badge plan.status plan.get_status_display %}</p>
 <p>
 {% if can_manage and plan.status == 'draft' %}
 <a class="btn" href="{% url 'planning:plan_edit' plan.pk %}">{% translate "تعديل بيانات الخطة" %}</a>
@@ -53,10 +53,10 @@
 <tr>
   <td>{{ item.sequence }}</td>
   <td>{{ item.activity_name }}</td>
-  <td>{{ item.linked_entity.name_ar }}</td>
+  <td>{{ item.linked_entity|display_name }}</td>
   <td>{{ item.get_audit_type_display }}</td>
   <td>{{ item.get_audit_method_display }}</td>
-  <td>{{ item.mandatory_reference.name_ar }}</td>
+  <td>{{ item.mandatory_reference|display_name }}</td>
   <td>{{ item.planned_hours|default:"—" }}</td>
   <td>
     {% if can_manage and plan.status != 'archived' %}

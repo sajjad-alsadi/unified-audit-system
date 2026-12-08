@@ -11,15 +11,15 @@
 <section class="uas-tablewrap">
 <table class="table">
   <tbody>
-    <tr><th scope="col">{% translate "النوع" %}</th><td>{{ report.get_report_type_display }}</td></tr>
-    <tr><th scope="col">{% translate "السنة" %}</th><td>{{ report.period_year }}</td></tr>
-    <tr><th scope="col">{% translate "الفصل" %}</th><td>{{ report.get_period_quarter_display|default:"—" }}</td></tr>
-    <tr><th scope="col">{% translate "الشهر" %}</th><td>{{ report.period_month|default:"—" }}</td></tr>
-    <tr><th scope="col">{% translate "المهمة" %}</th><td>{{ report.engagement_ref }}</td></tr>
-    <tr><th scope="col">{% translate "أُعدَّ بواسطة" %}</th><td>{{ report.created_by }}</td></tr>
-    <tr><th scope="col">{% translate "راجعه" %}</th><td>{{ report.reviewed_by|default:"—" }}</td></tr>
-    <tr><th scope="col">{% translate "اعتمده" %}</th><td>{{ report.approved_by|default:"—" }}</td></tr>
-    <tr><th scope="col">{% translate "تاريخ الإصدار" %}</th><td>{{ report.issued_at|date:"Y/m/d H:i"|default:"—"|bdi }}</td></tr>
+    <tr><th scope="row">{% translate "النوع" %}</th><td>{{ report.get_report_type_display }}</td></tr>
+    <tr><th scope="row">{% translate "السنة" %}</th><td>{{ report.period_year }}</td></tr>
+    <tr><th scope="row">{% translate "الفصل" %}</th><td>{{ report.get_period_quarter_display|default:"—" }}</td></tr>
+    <tr><th scope="row">{% translate "الشهر" %}</th><td>{{ report.period_month|default:"—" }}</td></tr>
+    <tr><th scope="row">{% translate "المهمة" %}</th><td>{{ report.engagement_ref }}</td></tr>
+    <tr><th scope="row">{% translate "أُعدَّ بواسطة" %}</th><td>{{ report.created_by }}</td></tr>
+    <tr><th scope="row">{% translate "راجعه" %}</th><td>{{ report.reviewed_by|default:"—" }}</td></tr>
+    <tr><th scope="row">{% translate "اعتمده" %}</th><td>{{ report.approved_by|default:"—" }}</td></tr>
+    <tr><th scope="row">{% translate "تاريخ الإصدار" %}</th><td>{{ report.issued_at|date:"Y/m/d H:i"|default:"—"|bdi }}</td></tr>
   </tbody>
 </table>
 </section>

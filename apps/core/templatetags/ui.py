@@ -2,6 +2,7 @@
 from django import template
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
+from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 
 register = template.Library()
@@ -69,6 +70,22 @@ def risk_badge(level):
 def bdi(value):
     """عزل اتجاه التواريخ والأرقام (UI-006): {{ x|date:"Y/m/d"|bdi }}."""
     return format_html("<bdi>{}</bdi>", value)
+
+
+@register.filter
+def display_name(obj):
+    """{{ obj|display_name }} — الاسم ثنائي اللغة وفق اللغة النشطة.
+
+    يقرأ name_en/title_en في الإنجليزية مع الرجوع إلى العربي عند غيابه،
+    ويقبل أي نموذج يحمل حقول الاسم الثنائية.
+    """
+    if obj is None:
+        return ""
+    en = getattr(obj, "name_en", "") or getattr(obj, "title_en", "")
+    ar = getattr(obj, "name_ar", "") or getattr(obj, "title_ar", "")
+    if (get_language() or "").startswith("en") and en:
+        return en
+    return ar or en or ""
 
 
 @register.simple_tag
