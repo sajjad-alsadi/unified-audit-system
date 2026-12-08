@@ -4,8 +4,10 @@ from pathlib import Path
 
 import polib
 
+from django.template.base import Lexer, TokenType
 from django.test import TestCase
 from django.utils import translation
+from django.utils.translation import trim_whitespace
 
 from apps.accounts.forms import LoginForm
 from apps.accounts.models import Division
@@ -39,12 +41,30 @@ def translatable_strings_in_python():
     return strings
 
 
+def blocktranslate_msgid(tag_options, content):
+    """يُعيد إنتاج msgid كما يبنيها وسم blocktranslate في Django نفسه."""
+    tokens = [t for t in Lexer(content).tokenize() if t.token_type in (TokenType.TEXT, TokenType.VAR)]
+    msg = "".join(
+        t.contents.replace("%", "%%") if t.token_type == TokenType.TEXT else "%%(%s)s" % t.contents
+        for t in tokens
+    )
+    if "trimmed" in tag_options.split():
+        msg = trim_whitespace(msg)
+    return msg
+
+
 def translatable_strings_in_templates():
     strings = []
+    blocktranslate_pattern = re.compile(
+        r"{%\s*block(?:translate|trans)\b([^%]*)%}(.*?){%\s*endblock(?:translate|trans)\s*%}",
+        re.DOTALL,
+    )
     for path in sorted((REPO_ROOT / "templates").rglob("*.html")):
         source = path.read_text(encoding="utf-8")
-        for match in re.finditer(r"{%\s*translate\s+(['\"])(.*?)\1", source):
+        for match in re.finditer(r"{%\s*trans(?:late)?\s+(['\"])(.*?)\1", source):
             strings.append((path.name, match.group(2)))
+        for match in blocktranslate_pattern.finditer(source):
+            strings.append((path.name, blocktranslate_msgid(match.group(1), match.group(2))))
     return strings
 
 
