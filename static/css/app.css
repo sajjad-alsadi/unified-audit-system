@@ -301,7 +301,7 @@ blockquote{border-inline-start:4px solid var(--color-accent);margin-inline:0;pad
 .uas-pw-toggle[aria-pressed="true"]{color:var(--color-primary-strong)}
 .uas-pw-toggle:focus-visible{outline:0;box-shadow:0 0 0 3px var(--ring)}
 .uas-caps{margin:.35rem 0 0;color:var(--color-warning);font-size:.85rem;font-weight:500}
-.field .uas-otp{display:flex;gap:.5rem;margin-top:.35rem;flex-wrap:nowrap}
+.field .uas-otp{display:flex;flex-direction:row;gap:.5rem;margin-top:.35rem;flex-wrap:nowrap}
 .field .uas-otp input.uas-otp__box{width:2.75rem;height:3rem;padding:0;text-align:center;font-size:1.25rem;font-weight:700;flex:0 0 2.75rem}
 .field .uas-otp--code input.uas-otp__box{width:2.25rem;height:2.75rem;font-size:1.1rem;flex-basis:2.25rem}
 .field .uas-otp .uas-otp__dash{align-self:center;width:.75rem;text-align:center;color:var(--muted-foreground);font-weight:700;flex:0 0 auto}
