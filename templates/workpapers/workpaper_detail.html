@@ -53,7 +53,7 @@
 
 <h2>{% translate "الأدلة المرفقة" %}</h2>
 {% if user.id == workpaper.prepared_by_id and workpaper.status != "reviewed" %}
-<p class="alert alert-error">{% translate "تنبيه: لا تُرفع أرقام بطاقات كاملة؛ قنِّع أي رقم قبل الرفع (أول 6 وآخر 4 أرقام فقط) (§12.4)." %}</p>
+<p class="alert alert-error">{% translate "تنبيه: لا تُرفع أرقام بطاقات كاملة؛ قنِّع أي رقم قبل الرفع (أول 6 وآخر 4 أرقام فقط)." %}</p>
 <form method="post" action="{% url 'workpapers:evidence_upload' workpaper.pk %}" enctype="multipart/form-data">
   {% csrf_token %}
   {{ evidence_form.non_field_errors }}{% for f in evidence_form %}{% field f %}{% endfor %}

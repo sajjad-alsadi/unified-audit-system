@@ -12,7 +12,7 @@ class ManagementResponseForm(forms.ModelForm):
         fields = ["stance", "objection_justification", "processing_plan", "target_date"]
         labels = {
             "stance": _("الموقف من الملاحظة"),
-            "objection_justification": _("مبررات الاعتراض (إلزامية عند الاعتراض — §2.4)"),
+            "objection_justification": _("مبررات الاعتراض (إلزامية عند الاعتراض)"),
             "processing_plan": _("خطة المعالجة (إلزامية عند الموافقة)"),
             "target_date": _("التاريخ المستهدف للإنجاز (إلزامي عند الموافقة)"),
         }
@@ -53,7 +53,7 @@ class ResponseReviewForm(forms.Form):
         decision = cleaned.get("decision")
         comment = cleaned.get("comment") or ""
         if decision == ReviewDecision.CLARIFICATION_REQUESTED and not comment:
-            self.add_error("comment", _("سبب طلب الاستيضاح إلزامي مسجَّل (§2.4)."))
+            self.add_error("comment", _("سبب طلب الاستيضاح إلزامي مسجَّل."))
         return cleaned
 
 

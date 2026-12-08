@@ -140,7 +140,7 @@ class PeriodicReport(models.Model):
             old_state = type(self).objects.filter(pk=self.pk).values_list("state", flat=True).first()
             if old_state is not None and old_state != self.state:
                 if self.state not in STATE_TRANSITIONS.get(old_state, set()):
-                    raise ValidationError(_("انتقال حالة التقرير غير مسموح وفق مسار §4.17."))
+                    raise ValidationError(_("انتقال حالة التقرير غير مسموح وفق المسار المعتمد."))
         super().save(*args, **kwargs)
 
     @property

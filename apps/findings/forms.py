@@ -49,13 +49,13 @@ class FindingReturnForm(forms.Form):
 
 class FindingSendForm(forms.Form):
     deadline_days = forms.IntegerField(
-        label=_("مدة مهلة الرد بالأيام (الافتراضية 3 أيام — §2.3)"),
+        label=_("مدة مهلة الرد بالأيام (الافتراضية 3 أيام)"),
         min_value=3,
         initial=3,
         required=False,
     )
     deadline_reason = forms.CharField(
-        label=_("سبب تخصيص مهلة أطول من الافتراضية (إلزامي عند التخصيص — §2.3)"),
+        label=_("سبب تخصيص مهلة أطول من الافتراضية (إلزامي عند التخصيص)"),
         max_length=300,
         required=False,
         widget=forms.Textarea(attrs={"rows": 2}),
@@ -67,7 +67,7 @@ class FindingSendForm(forms.Form):
         reason = (cleaned.get("deadline_reason") or "").strip()
         if days > 3 and not reason:
             raise forms.ValidationError(
-                _("سبب تخصيص مهلة أطول من الافتراضية إلزامي مسجَّل (§2.3).")
+                _("سبب تخصيص مهلة أطول من الافتراضية إلزامي مسجَّل.")
             )
         return cleaned
 
@@ -78,7 +78,7 @@ class DeadlineExtendForm(forms.Form):
         min_value=1,
     )
     reason = forms.CharField(
-        label=_("سبب تمديد مهلة الرد (إلزامي — §2.8)"),
+        label=_("سبب تمديد مهلة الرد (إلزامي)"),
         max_length=300,
         widget=forms.Textarea(attrs={"rows": 2}),
     )
@@ -102,7 +102,7 @@ class FindingMaterialityForm(forms.Form):
         required=False,
     )
     materiality_override_reason = forms.CharField(
-        label=_("سبب وسم الجوهرية اليدوي (إلزامي — D20)"),
+        label=_("سبب وسم الجوهرية اليدوي (إلزامي)"),
         max_length=300,
         widget=forms.Textarea(attrs={"rows": 2}),
     )
@@ -114,7 +114,7 @@ class ToleranceBreachForm(forms.Form):
         required=False,
     )
     reason = forms.CharField(
-        label=_("سبب قرار تجاوز حد التحمّل (إلزامي — §4.6)"),
+        label=_("سبب قرار تجاوز حد التحمّل (إلزامي)"),
         max_length=300,
         widget=forms.Textarea(attrs={"rows": 2}),
     )
