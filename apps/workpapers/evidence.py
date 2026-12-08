@@ -61,20 +61,28 @@ def compute_sha256(file_object):
     return digest.hexdigest()
 
 
-def validate_upload(workpaper, uploaded_file, pan_attestation):
+def validate_file_common(
+    uploaded_file,
+    *,
+    max_size_bytes,
+    size_error,
+    extension_error,
+    magic_error,
+    pan_text_error,
+    pan_name_error,
+):
+    """خط التحقق المشترك: الحجم، الامتداد، التوقيع الرقمي، ومسح PAN في النص واسم الملف."""
     original_filename = uploaded_file.name or ""
     extension = original_filename[original_filename.rfind("."):].lower() if "." in original_filename else ""
-    if not pan_attestation:
-        raise ValidationError(_("يجب الإقرار بخلو الملف من أرقام البطاقات الكاملة قبل الرفع."))
-    if uploaded_file.size > MAX_FILE_SIZE_BYTES:
-        raise ValidationError(_("حجم الملف يتجاوز الحد الأقصى المسموح."))
+    if uploaded_file.size > max_size_bytes:
+        raise ValidationError(size_error)
     if extension not in ALLOWED_EXTENSIONS:
-        raise ValidationError(_("نوع الملف غير مسموح."))
+        raise ValidationError(extension_error)
     head = uploaded_file.read(8)
     uploaded_file.seek(0)
     signature = MAGIC_SIGNATURES.get(extension)
     if signature is not None and not head.startswith(signature):
-        raise ValidationError(_("محتوى الملف لا يطابق نوعه المعلن."))
+        raise ValidationError(magic_error)
     if extension in TEXT_EXTENSIONS:
         try:
             text = uploaded_file.read().decode("utf-8", errors="ignore")
@@ -82,12 +90,26 @@ def validate_upload(workpaper, uploaded_file, pan_attestation):
             text = ""
         uploaded_file.seek(0)
         if contains_pan(text):
-            raise ValidationError(_("لا يُرفع ملف يحتوي أرقام بطاقات كاملة؛ يُقنَّع الرقم قبل الرفع."))
+            raise ValidationError(pan_text_error)
     if contains_pan(original_filename):
-        raise ValidationError(_("اسم الملف يحتوي رقماً كاملاً لبطاقة؛ يُعاد التسمية قبل الرفع."))
+        raise ValidationError(pan_name_error)
     return {
         "original_filename": original_filename,
         "content_type": uploaded_file.content_type or "",
         "size_bytes": uploaded_file.size,
         "sha256": compute_sha256(uploaded_file),
     }
+
+
+def validate_upload(workpaper, uploaded_file, pan_attestation):
+    if not pan_attestation:
+        raise ValidationError(_("يجب الإقرار بخلو الملف من أرقام البطاقات الكاملة قبل الرفع."))
+    return validate_file_common(
+        uploaded_file,
+        max_size_bytes=MAX_FILE_SIZE_BYTES,
+        size_error=_("حجم الملف يتجاوز الحد الأقصى المسموح."),
+        extension_error=_("نوع الملف غير مسموح."),
+        magic_error=_("محتوى الملف لا يطابق نوعه المعلن."),
+        pan_text_error=_("لا يُرفع ملف يحتوي أرقام بطاقات كاملة؛ يُقنَّع الرقم قبل الرفع."),
+        pan_name_error=_("اسم الملف يحتوي رقمًا كاملًا لبطاقة؛ يُعاد التسمية قبل الرفع."),
+    )

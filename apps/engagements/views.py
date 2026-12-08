@@ -234,7 +234,11 @@ def engagement_create(request):
         engagement.created_by = request.user
         engagement.updated_by = request.user
         try:
-            engagement.save()
+            with transaction.atomic():
+                engagement.sequence = next_sequence(engagement.engagement_year)
+                engagement.save()
+        except IntegrityError:
+            form.add_error(None, _("تم إنشاء مهمة أخرى في اللحظة ذاتها؛ أعد المحاولة."))
         except ValidationError as error:
             form.add_error(None, error)
         else:

@@ -4,6 +4,7 @@ import uuid
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -256,11 +257,12 @@ class RiskAssessment(models.Model):
                 self.proposed_appetite = result.proposed_appetite
             super().save(*args, **kwargs)
             return
-        old = RiskAssessment.objects.get(pk=self.pk)
-        changed = [field for field in self.CONTENT_FIELDS if getattr(old, field) != getattr(self, field)]
-        if changed:
-            raise ValidationError(_("التقييم المحفوظ لا يقبل التعديل؛ أنشئ تقييماً جديداً."))
-        super().save(*args, **kwargs)
+        with transaction.atomic():
+            old = RiskAssessment.objects.select_for_update().get(pk=self.pk)
+            changed = [field for field in self.CONTENT_FIELDS if getattr(old, field) != getattr(self, field)]
+            if changed:
+                raise ValidationError(_("التقييم المحفوظ لا يقبل التعديل؛ أنشئ تقييماً جديداً."))
+            super().save(*args, **kwargs)
 
     def approve(self, user):
         if self.approved_at is not None:
