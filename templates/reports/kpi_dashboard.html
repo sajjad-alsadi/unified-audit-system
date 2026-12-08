@@ -5,13 +5,13 @@
 {% translate "لوحة المؤشرات" as page_title %}
 {% translate "النظام" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
-<p>{% translate "المؤشرات الرقابية الأربعة وفق حدود POL-RM02، ومؤشرات الأداء الخمسة المعروضة ربع سنوياً." %}</p>
+<p>{% translate "المؤشرات الرقابية الأربعة وفق حدودها المعتمدة، ومؤشرات الأداء الخمسة المعروضة ربع سنوياً." %}</p>
 <p>
   {% for y in year_options %}<a class="btn" href="?year={{ y }}{% if selected_quarter %}&amp;quarter={{ selected_quarter }}{% endif %}">{{ y }}</a>{% endfor %}
   <a class="btn" href="?year={{ selected_year }}">{% translate "كل الأرباع" %}</a>
   {% for value, label in quarter_options %}<a class="btn" href="?year={{ selected_year }}&amp;quarter={{ value }}">{{ label }}</a>{% endfor %}
 </p>
-<h2>{% translate "المؤشرات الرقابية (POL-RM02)" %}</h2>
+<h2>{% translate "المؤشرات الرقابية" %}</h2>
 <div class="uas-kpis">
   {% for card in regulatory_cards %}
   {% include "components/kpi_card.html" with label=card.label value=card.value hint=card.hint tone=card.tone icon=card.icon %}

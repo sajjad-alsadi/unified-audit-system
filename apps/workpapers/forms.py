@@ -7,7 +7,7 @@ from apps.workpapers.models import Workpaper
 class EvidenceUploadForm(forms.Form):
     file = forms.FileField(label=_("ملف الدليل (إلزامي)"))
     pan_attestation = forms.BooleanField(
-        label=_("أُقرّ بأن الملف واسمه خاليان من أرقام البطاقات الكاملة وقد قُنِّعت أي أرقام (أول 6 وآخر 4 أرقام فقط) (B11)."),
+        label=_("أُقرّ بأن الملف واسمه خاليان من أرقام البطاقات الكاملة وقد قُنِّعت أي أرقام (أول 6 وآخر 4 أرقام فقط)."),
         required=True,
     )
 

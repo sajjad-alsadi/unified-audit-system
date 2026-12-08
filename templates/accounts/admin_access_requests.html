@@ -62,10 +62,14 @@
         </form>
       {% endif %}
     {% elif row.status == "approved" %}
+      {% if row.approved_by_id != request.user.id %}
       <form method="post" action="{% url 'accounts:admin_access_request_execute' row.id %}">
         {% csrf_token %}
         <button class="btn" data-variant="primary" data-size="sm">{% translate "تنفيذ" %}</button>
       </form>
+      {% else %}
+        <span class="hint">{% translate "بانتظار التنفيذ من جهة أخرى." %}</span>
+      {% endif %}
     {% else %}
       <span aria-hidden="true">—</span>
     {% endif %}

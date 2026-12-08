@@ -316,7 +316,7 @@ class WorkProgram(models.Model):
 
     def clean(self):
         if self.status == ProgramStatus.APPROVED and not (self.approved_by and self.approved_at):
-            raise ValidationError(_("لا يُعتمد برنامج العمل دون تسجيل المعتمِد والتاريخ والوقت (س4.12)."))
+            raise ValidationError(_("لا يُعتمد برنامج العمل دون تسجيل المعتمِد والتاريخ والوقت."))
 
     def save(self, *args, **kwargs):
         if self._state.adding:

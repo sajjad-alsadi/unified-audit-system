@@ -107,7 +107,7 @@
 {% endif %}
 <form method="post" action="{% url 'reports:report_distribute' report.pk %}" class="card">
   {% csrf_token %}
-  <h2>{% translate "تسجيل توزيع جديد (D23)" %}</h2>
+  <h2>{% translate "تسجيل توزيع جديد" %}</h2>
   <label>{% translate "الجهة المستلمة" %}
     <select name="recipient_entity">
       {% for value, label in recipient_entity_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}

@@ -108,7 +108,7 @@ class Workpaper(models.Model):
         if self.status == Status.RETURNED_FOR_REVISION and not self.return_reason.strip():
             errors["return_reason"] = _("سبب إعادة الورقة للتعديل إلزامي.")
         if self.status == Status.REVIEWED and not self.reviewed_by_id:
-            errors["reviewed_by"] = _("لا تُراجَع ورقة العمل دون تسجيل المراجِع والتاريخ والوقت (س4.12).")
+            errors["reviewed_by"] = _("لا تُراجَع ورقة العمل دون تسجيل المراجِع والتاريخ والوقت.")
         if errors:
             raise ValidationError(errors)
 
@@ -130,7 +130,7 @@ class Workpaper(models.Model):
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        raise ValidationError(_("لا حذف نهائي لأوراق العمل؛ الإلغاء منطقي فقط (PRD 4.3)."))
+        raise ValidationError(_("لا حذف نهائي لأوراق العمل؛ الإلغاء منطقي فقط."))
 
     def archive(self, user):
         if self.is_deleted:
@@ -196,7 +196,7 @@ class EvidenceFile(models.Model):
         if self.size_bytes is None or self.size_bytes <= 0:
             errors["size_bytes"] = _("حجم الدليل يجب أن يكون رقماً موجباً.")
         if not self.pan_attestation:
-            errors["pan_attestation"] = _("إقرار الرافع بخلو الملف من أرقام البطاقات الكاملة إلزامي (B11).")
+            errors["pan_attestation"] = _("إقرار الرافع بخلو الملف من أرقام البطاقات الكاملة إلزامي.")
         if errors:
             raise ValidationError(errors)
 
@@ -205,7 +205,7 @@ class EvidenceFile(models.Model):
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        raise ValidationError(_("لا حذف نهائي للأدلة؛ السحب منطقي فقط (PRD 4.3)."))
+        raise ValidationError(_("لا حذف نهائي للأدلة؛ السحب منطقي فقط."))
 
     def withdraw(self, user):
         if self.is_deleted:

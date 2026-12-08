@@ -64,16 +64,30 @@ class AdminTemplatesTests(BaseUserTestCase):
 
     def test_approved_request_shows_execute_action(self):
         requester = make_user("requester_user", "sysadmin")
+        approver = make_user("approver_user", "sysadmin")
         row = AccessRequest.objects.create(
             request_type=AccessRequest.TYPE_CREATE_ACCOUNT,
             target_username="approved_person",
             requested_by=requester,
             status=AccessRequest.STATUS_APPROVED,
-            approved_by=self.head,
+            approved_by=approver,
         )
         response = self.client.get(reverse("accounts:admin_access_requests"))
         self.assertContains(response, reverse("accounts:admin_access_request_execute", args=[row.id]))
         self.assertNotContains(response, reverse("accounts:admin_access_request_decide", args=[row.id]))
+
+    def test_approved_request_hides_execute_from_approver(self):
+        requester = make_user("requester_user", "sysadmin")
+        row = AccessRequest.objects.create(
+            request_type=AccessRequest.TYPE_CREATE_ACCOUNT,
+            target_username="approver_person",
+            requested_by=requester,
+            status=AccessRequest.STATUS_APPROVED,
+            approved_by=self.head,
+        )
+        response = self.client.get(reverse("accounts:admin_access_requests"))
+        self.assertNotContains(response, reverse("accounts:admin_access_request_execute", args=[row.id]))
+        self.assertContains(response, "بانتظار التنفيذ من جهة أخرى.")
 
     def test_roles_page_renders_matrix_matching_grants(self):
         response = self.client.get(reverse("accounts:admin_roles"))

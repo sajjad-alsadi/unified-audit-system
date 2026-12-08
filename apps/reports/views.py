@@ -503,7 +503,7 @@ def report_distribute(request, pk):
             report_id=str(report.pk),
             recipient_entity=recipient_entity,
         )
-    messages.success(request, _("سُجِّل التوزيع وفقًا لـ D23 — بدون إرسال بريدي."))
+    messages.success(request, _("سُجِّل التوزيع — بدون إرسال بريدي."))
     return redirect("reports:distribution_password", pk=distribution.pk)
 
 

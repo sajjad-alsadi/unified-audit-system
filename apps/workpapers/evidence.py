@@ -65,7 +65,7 @@ def validate_upload(workpaper, uploaded_file, pan_attestation):
     original_filename = uploaded_file.name or ""
     extension = original_filename[original_filename.rfind("."):].lower() if "." in original_filename else ""
     if not pan_attestation:
-        raise ValidationError(_("يجب الإقرار بخلو الملف من أرقام البطاقات الكاملة قبل الرفع (B11)."))
+        raise ValidationError(_("يجب الإقرار بخلو الملف من أرقام البطاقات الكاملة قبل الرفع."))
     if uploaded_file.size > MAX_FILE_SIZE_BYTES:
         raise ValidationError(_("حجم الملف يتجاوز الحد الأقصى المسموح."))
     if extension not in ALLOWED_EXTENSIONS:
@@ -82,9 +82,9 @@ def validate_upload(workpaper, uploaded_file, pan_attestation):
             text = ""
         uploaded_file.seek(0)
         if contains_pan(text):
-            raise ValidationError(_("لا يُرفع ملف يحتوي أرقام بطاقات كاملة؛ يُقنَّع الرقم قبل الرفع (س12.4)."))
+            raise ValidationError(_("لا يُرفع ملف يحتوي أرقام بطاقات كاملة؛ يُقنَّع الرقم قبل الرفع."))
     if contains_pan(original_filename):
-        raise ValidationError(_("اسم الملف يحتوي رقماً كاملاً لبطاقة؛ يُعاد التسمية قبل الرفع (س12.4)."))
+        raise ValidationError(_("اسم الملف يحتوي رقماً كاملاً لبطاقة؛ يُعاد التسمية قبل الرفع."))
     return {
         "original_filename": original_filename,
         "content_type": uploaded_file.content_type or "",

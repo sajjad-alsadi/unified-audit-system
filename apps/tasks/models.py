@@ -100,7 +100,7 @@ class Task(models.Model):
         if not self.title_ar.strip():
             errors["title_ar"] = _("العنوان العربي إلزامي.")
         if self.due_date is None:
-            errors["due_date"] = _("تاريخ الاستحقاق إلزامي (G2).")
+            errors["due_date"] = _("تاريخ الاستحقاق إلزامي.")
         if self.status == Status.BLOCKED and not self.blocked_reason.strip():
             errors["blocked_reason"] = _("سبب الحجب إلزامي.")
         if self.status == Status.CANCELLED and not self.cancelled_reason.strip():
