@@ -24,14 +24,14 @@ class TotpForm(forms.Form):
     code = forms.CharField(
         label=_("رمز المصادقة"),
         max_length=12,
-        widget=forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "one-time-code"}),
+        widget=forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "one-time-code", "autofocus": "autofocus"}),
     )
 
 
 class RecoveryCodeForm(forms.Form):
     code = forms.CharField(
         label=_("رمز الاسترداد"), max_length=12,
-        widget=forms.TextInput(attrs={"autocomplete": "one-time-code"}),
+        widget=forms.TextInput(attrs={"autocomplete": "one-time-code", "autofocus": "autofocus"}),
     )
 
 

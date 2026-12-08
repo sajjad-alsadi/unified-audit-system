@@ -141,7 +141,7 @@ def login_totp(request):
     if request.method == "POST" and form.is_valid():
         if user.is_totp_blocked():
             record("totp_blocked", actor=user, ip=client_ip(request), result="failed")
-            form.add_error(None, _("تم تجاوز عدد المحاولات. أعد المحاولة بعد 15 دقيقة."))
+            form.add_error(None, _("تم تجاوز عدد المحاولات. أعد المحاولة بعد %(minutes)s دقيقة.") % {"minutes": settings.TOTP_BLOCK_MINUTES})
         elif totp_service.verify_code(user.mfa_secret_plaintext, form.cleaned_data["code"]):
             user.totp_failed_count = 0
             user.save(update_fields=["totp_failed_count"])
@@ -155,6 +155,9 @@ def login_totp(request):
             user.save(update_fields=["totp_failed_count", "totp_blocked_until"])
             record("login_failed", actor=user, ip=client_ip(request), result="failed", step="totp")
             form.add_error(None, GENERIC_TOTP_ERROR)
+            remaining = settings.TOTP_MAX_ATTEMPTS - user.totp_failed_count
+            if remaining > 0 and not user.is_totp_blocked():
+                form.add_error(None, _("المحاولات المتبقية: %(n)s.") % {"n": remaining})
     return render(request, "accounts/login_totp.html", {"form": form})
 
 
@@ -346,7 +349,7 @@ def forgot_password(request):
                 )
             except Exception:
                 pass
-    return render(request, "accounts/forgot.html", {"form": form, "done": request.method == "POST" and not form.errors, "generic": generic})
+    return render(request, "accounts/forgot.html", {"form": form, "done": request.method == "POST" and not form.errors, "generic": generic, "reset_minutes": settings.PASSWORD_RESET_TOKEN_MINUTES})
 
 
 def password_reset(request, token):
@@ -368,7 +371,7 @@ def password_reset(request, token):
             reset.consume()
             UserSession.invalidate_user_sessions(user, UserSession.REASON_PASSWORD_CHANGE)
         record("password_reset_completed", actor=user, ip=client_ip(request))
-        messages.success(request, _("تم تغيير كلمة المرور. يمكنك الدخول الآن."))
+        messages.success(request, _("تم ضبط كلمة المرور. يمكنك الدخول الآن."))
         return redirect("accounts:login")
     return render(request, "accounts/reset.html", {"form": form})
 
