@@ -61,6 +61,7 @@
 | مؤشر تحميل | `components/spinner.html` (`text`، `htmx=1` ليُخفى تلقائيًا كـ `htmx-indicator`) |
 | حالة الانتظار | تلقائية في `app.js`: أي نموذج `enctype="multipart/form-data"` أو يحمل `data-loading` — عند الإرسال يُعطَّل زر الإرسال ويُضاف `.uas-btn-spinner` داخله (حلقة دوّارة بلون الزر، تحترم reduced-motion). لا تُفعَّل قبل تأكيد `data-confirm` |
 | تنبيه لحظي | `components/toast.html` (`text`، `variant`: info/success/warning/error) — يختفي بعد 5 ثوانٍ |
+| مُدخل الرمز (OTP) | `.uas-otp` في صفحة TOTP: 6 مربعات `.uas-otp__box` تحمل `data-otp-box` داخل حاوية `dir="ltr"` + `data-otp` (مخفية حتى تفعيل `app.js`)، وحقل خفي `name="code"` يُزامَن إليه الرمز المُدمج — تقدّم تلقائي، لصق، أسهم، Backspace، وبديل `<noscript>` بحقل نص واحد |
 | ترقيم الصفحات | `components/pager.html` (`page_obj`، `qs` اختياري لسلسلة الاستعلام) — بدل الترقيم اليدوي |
 | تبديل المظهر | زر `#theme-toggle` في `base.html` مع `static/js/app.js` (يضبط `data-theme` والكلاس `dark` ويحفظ الاختيار) |
 | طباعة | `@media print` في نهاية `app.css`: إخفاء الترويسة الجانبية والتذييل وأزرار الأوامر وspinner، عمود واحد بلا حشوات، منع قطع البطاقات `break-inside:avoid`، وألوان من المتغيرات فقط (لا hex) |

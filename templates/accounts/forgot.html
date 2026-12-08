@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base_auth.html" %}
 {% load i18n %}
 {% block title %}{% translate "نسيت كلمة المرور" %}{% endblock %}
 {% block content %}
@@ -11,6 +11,7 @@
     <div class="field">{{ form.username.label_tag }} {{ form.username }} {{ form.username.errors }}</div>
     <button type="submit" class="btn">{% translate "إرسال رابط إعادة الضبط" %}</button>
   </form>
-  <p><a href="{% url 'accounts:login' %}">{% translate "رجوع لتسجيل الدخول" %}</a></p>
+  <p class="uas-hint">{% blocktranslate with minutes=reset_minutes %}الرابط صالح لمدة {{ minutes }} دقيقة. إن لم يصلك الرابط، تواصل مع مدير النظام.{% endblocktranslate %}</p>
+  <div class="uas-links"><a href="{% url 'accounts:login' %}">{% translate "رجوع لتسجيل الدخول" %}</a></div>
 </div>
 {% endblock %}

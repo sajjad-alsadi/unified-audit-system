@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base_auth.html" %}
 {% load i18n %}
 {% block title %}{% translate "رمز المصادقة الثنائية" %}{% endblock %}
 {% block content %}
@@ -8,9 +8,20 @@
   <form method="post">
     {% csrf_token %}
     {% if form.non_field_errors %}<div class="alert alert-error uas-auth__error" role="alert" tabindex="-1" data-focus-error>{{ form.non_field_errors }}</div>{% endif %}
-    <div class="field">{{ form.code.label_tag }} {{ form.code }} {{ form.code.errors }}</div>
+    <div class="field">
+      {{ form.code.label_tag }}
+      <div class="uas-otp" dir="ltr" role="group" aria-label="{% translate 'رمز المصادقة الثنائية' %}" data-otp hidden>
+        <input type="hidden" name="code" id="id_code" maxlength="12" value="{{ form.code.value|default:'' }}">
+        {% for _ in "123456" %}<input class="uas-otp__box" type="text" data-otp-box inputmode="numeric" maxlength="1" pattern="[0-9]*" {% if forloop.first %}autocomplete="one-time-code"{% endif %} aria-label="{% blocktranslate with num=forloop.counter %}الرقم {{ num }} من 6{% endblocktranslate %}">{% endfor %}
+      </div>
+      <noscript>{{ form.code }}</noscript>
+      {{ form.code.errors }}
+    </div>
     <button type="submit" class="btn">{% translate "تحقق" %}</button>
   </form>
-  <p><a href="{% url 'accounts:login_recovery' %}">{% translate "استخدام رمز استرداد" %}</a></p>
+  <div class="uas-links">
+    <a href="{% url 'accounts:login_recovery' %}">{% translate "استخدام رمز استرداد" %}</a>
+    <a href="{% url 'accounts:login' %}">{% translate "إلغاء والدخول بحساب آخر" %}</a>
+  </div>
 </div>
 {% endblock %}

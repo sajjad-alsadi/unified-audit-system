@@ -995,14 +995,38 @@ msgstr "New risk assessment"
 msgid "تم تجاوز عدد الطلبات المسموح. أعد المحاولة لاحقاً."
 msgstr "Too many requests. Please try again later."
 
-msgid "تم تجاوز عدد المحاولات. أعد المحاولة بعد 15 دقيقة."
-msgstr "Too many attempts. Please try again in 15 minutes."
+msgid "تم تجاوز عدد المحاولات. أعد المحاولة بعد %(minutes)s دقيقة."
+msgstr "Too many attempts. Please try again in %(minutes)s minutes."
 
 msgid "تم تغيير كلمة المرور بنجاح."
 msgstr "The password was changed successfully."
 
-msgid "تم تغيير كلمة المرور. يمكنك الدخول الآن."
-msgstr "The password was changed. You can sign in now."
+msgid "تم ضبط كلمة المرور. يمكنك الدخول الآن."
+msgstr "The password was set. You can sign in now."
+
+msgid "إلغاء والدخول بحساب آخر"
+msgstr "Cancel and sign in with another account"
+
+msgid "استخدام تطبيق المصادقة بدلًا من ذلك"
+msgstr "Use the authenticator app instead"
+
+msgid "رمز الاسترداد أحد الأكواد التي ظهرت لك عند تفعيل المصادقة الثنائية. إن فقدتها، تواصل مع مدير النظام لإعادة تعيين المصادقة الثنائية لحسابك."
+msgstr "A recovery code is one of the codes shown when two-factor authentication was enabled. If you lost them, contact the system administrator to reset two-factor authentication for your account."
+
+msgid "الرابط صالح لمدة %(minutes)s دقيقة. إن لم يصلك الرابط، تواصل مع مدير النظام."
+msgstr "The link is valid for %(minutes)s minutes. If you did not receive it, contact the system administrator."
+
+msgid "12 محرفًا فأكثر، وتشمل أحرفًا كبيرة وصغيرة وأرقامًا ورمزًا خاصًا."
+msgstr "At least 12 characters, including uppercase and lowercase letters, numbers, and a special symbol."
+
+msgid "الرقم %(num)s من 6"
+msgstr "Digit %(num)s of 6"
+
+msgid "المحرف %(num)s من 8"
+msgstr "Character %(num)s of 8"
+
+msgid "المحاولات المتبقية: %(n)s."
+msgstr "%(n)s attempts remaining."
 
 msgid ""
 "تنبيه سياسة الاستخدام الآمن: يُحظر مشاركة حسابك، ويجب الإبلاغ عن أي اشتباه "

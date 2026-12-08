@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base_auth.html" %}
 {% load i18n %}
 {% block title %}{% translate "إعادة ضبط كلمة المرور" %}{% endblock %}
 {% block content %}
@@ -7,8 +7,25 @@
   <form method="post">
     {% csrf_token %}
     {{ form.non_field_errors }}
-    <div class="field">{{ form.new_password1.label_tag }} {{ form.new_password1 }} {{ form.new_password1.errors }}</div>
-    <div class="field">{{ form.new_password2.label_tag }} {{ form.new_password2 }} {{ form.new_password2.errors }}</div>
+    <div class="field">
+      {{ form.new_password1.label_tag }}
+      <p class="uas-hint">{% translate "12 محرفًا فأكثر، وتشمل أحرفًا كبيرة وصغيرة وأرقامًا ورمزًا خاصًا." %}</p>
+      <div class="uas-pw">
+        {{ form.new_password1 }}
+        <button type="button" class="uas-pw-toggle" data-pw-toggle aria-pressed="false" aria-label="{% translate "إظهار كلمة المرور" %}" data-label-show="{% translate "إظهار كلمة المرور" %}" data-label-hide="{% translate "إخفاء كلمة المرور" %}">{% include "components/icon.html" with name="eye" %}</button>
+      </div>
+      <p class="uas-caps" hidden aria-live="polite">{% translate "مفتاح Caps Lock مُشغَّل." %}</p>
+      {{ form.new_password1.errors }}
+    </div>
+    <div class="field">
+      {{ form.new_password2.label_tag }}
+      <div class="uas-pw">
+        {{ form.new_password2 }}
+        <button type="button" class="uas-pw-toggle" data-pw-toggle aria-pressed="false" aria-label="{% translate "إظهار كلمة المرور" %}" data-label-show="{% translate "إظهار كلمة المرور" %}" data-label-hide="{% translate "إخفاء كلمة المرور" %}">{% include "components/icon.html" with name="eye" %}</button>
+      </div>
+      <p class="uas-caps" hidden aria-live="polite">{% translate "مفتاح Caps Lock مُشغَّل." %}</p>
+      {{ form.new_password2.errors }}
+    </div>
     <button type="submit" class="btn">{% translate "ضبط كلمة المرور" %}</button>
   </form>
 </div>

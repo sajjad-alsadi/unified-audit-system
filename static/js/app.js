@@ -102,4 +102,72 @@
     var label = show ? btn.getAttribute("data-label-hide") : btn.getAttribute("data-label-show");
     if (label) btn.setAttribute("aria-label", label);
   });
+
+  Array.prototype.slice.call(document.querySelectorAll("[data-otp]")).forEach(function (otpGroup) {
+    otpGroup.hidden = false;
+    var otpBoxes = Array.prototype.slice.call(otpGroup.querySelectorAll("[data-otp-box]"));
+    var otpValue = otpGroup.querySelector("input[type=hidden]");
+    var otpForm = otpGroup.closest("form");
+    var otpSubmitted = false;
+    var otpChars = function (text) {
+      var s = String(text || "").toUpperCase();
+      return otpGroup.hasAttribute("data-otp-letters") ? s.replace(/[^0-9A-Z]/g, "") : s.replace(/\D/g, "");
+    };
+    var otpSync = function () {
+      if (!otpValue) return;
+      var v = otpBoxes.map(function (b) { return b.value; }).join("");
+      if (otpGroup.hasAttribute("data-otp-hyphen") && v.length > 4) v = v.slice(0, 4) + "-" + v.slice(4);
+      otpValue.value = v;
+    };
+    var otpSubmit = function () {
+      if (otpSubmitted || !otpForm || otpBoxes.some(function (b) { return !b.value; })) return;
+      otpSubmitted = true;
+      if (otpForm.requestSubmit) otpForm.requestSubmit();
+      else otpForm.submit();
+    };
+    var otpFill = function (text, skipSubmit) {
+      var chars = otpChars(text).slice(0, otpBoxes.length);
+      otpBoxes.forEach(function (b, i) { b.value = chars[i] || ""; });
+      var last = Math.min(chars.length, otpBoxes.length) - 1;
+      otpBoxes[last < 0 ? 0 : last].focus();
+      otpSync();
+      if (!skipSubmit) otpSubmit();
+    };
+    otpBoxes.forEach(function (box, idx) {
+      box.addEventListener("input", function () {
+        var v = otpChars(box.value);
+        box.value = v.slice(-1);
+        if (box.value && idx < otpBoxes.length - 1) otpBoxes[idx + 1].focus();
+        otpSync();
+        otpSubmit();
+      });
+      box.addEventListener("keydown", function (e) {
+        if (e.key === "-" && otpGroup.hasAttribute("data-otp-hyphen") && idx < otpBoxes.length - 1) {
+          e.preventDefault();
+          otpBoxes[idx + 1].focus();
+        } else if (e.key === "Backspace" && !box.value && idx > 0) {
+          e.preventDefault();
+          otpBoxes[idx - 1].focus();
+          otpBoxes[idx - 1].value = "";
+          otpSync();
+        } else if (e.key === "ArrowLeft" && idx > 0) {
+          e.preventDefault();
+          otpBoxes[idx - 1].focus();
+        } else if (e.key === "ArrowRight" && idx < otpBoxes.length - 1) {
+          e.preventDefault();
+          otpBoxes[idx + 1].focus();
+        }
+      });
+      box.addEventListener("paste", function (e) {
+        var text = e.clipboardData && e.clipboardData.getData ? e.clipboardData.getData("text") : "";
+        if (!text || !/[0-9a-z]/i.test(text)) return;
+        e.preventDefault();
+        otpFill(text);
+      });
+    });
+    if (otpValue && otpValue.value) otpFill(otpValue.value, true);
+    else otpBoxes[0].focus();
+    var otpLabel = otpValue && document.querySelector('label[for="' + otpValue.id + '"]');
+    if (otpLabel) otpLabel.addEventListener("click", function () { otpBoxes[0].focus(); });
+  });
 })();
