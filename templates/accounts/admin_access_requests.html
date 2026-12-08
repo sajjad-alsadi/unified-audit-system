@@ -46,7 +46,7 @@
   <td data-label="{% translate 'اسم المستخدم المستهدف' %}">{{ row.target_username }}</td>
   <td data-label="{% translate 'المرجع' %}">{{ row.reference|default:"—" }}</td>
   <td data-label="{% translate 'الحالة' %}">{% status_badge row.status row.get_status_display %}</td>
-  <td data-label="{% translate 'الْمُنشئ' %}">{{ row.requested_by.username|default:"—" }}</td>
+  <td data-label="{% translate 'المُنشئ' %}">{{ row.requested_by.username|default:"—" }}</td>
   <td data-label="{% translate 'المعتمد' %}">{{ row.approved_by.username|default:"—" }}</td>
   <td data-label="{% translate 'المنفِّذ' %}">{{ row.executed_by.username|default:"—" }}</td>
   <td data-label="{% translate 'تاريخ الإنشاء' %}">{{ row.created_at|date:"Y/m/d"|bdi }}</td>

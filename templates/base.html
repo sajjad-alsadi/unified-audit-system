@@ -47,7 +47,7 @@
     </div>
     <a class="uas-nav__link" href="{% url 'accounts:profile' %}">{% include "components/icon.html" with name="user-round" %}<span class="uas-nav__label">{% translate "الملف الشخصي" %}</span></a>
     <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit" class="uas-nav__link">{% include "components/icon.html" with name="log-out" flip="1" %}<span class="uas-nav__label">{% translate "خروج" %}</span></button></form>
-    <button type="button" class="uas-nav__link uas-nav__toggle" id="nav-toggle" aria-expanded="true" aria-label="{% translate 'طيّ الشريط الجانبي' %}">{% include "components/icon.html" with name="chevron-left" flip="1" %}</button>
+    <button type="button" class="uas-nav__link uas-nav__toggle" id="nav-toggle" aria-expanded="true" aria-label="{% translate 'طي الشريط الجانبي' %}">{% include "components/icon.html" with name="chevron-left" flip="1" %}</button>
   </nav>
   <main id="main" class="uas-main">
 {% endwith %}

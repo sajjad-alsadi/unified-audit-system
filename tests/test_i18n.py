@@ -1,3 +1,9 @@
+import ast
+import re
+from pathlib import Path
+
+import polib
+
 from django.test import TestCase
 from django.utils import translation
 
@@ -9,6 +15,51 @@ from tests.base import BaseUserTestCase
 from tests.base import enable_mfa
 from tests.base import make_user
 from tests.base import totp_now
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+CATALOG_PATH = REPO_ROOT / "locale" / "en" / "LC_MESSAGES" / "django.po"
+TRANSLATION_CALL_NAMES = {"gettext", "gettext_lazy", "ugettext", "ugettext_lazy", "_"}
+
+
+def translatable_strings_in_python():
+    strings = []
+    for path in sorted((REPO_ROOT / "apps").rglob("*.py")):
+        if "migrations" in path.parts:
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            name = getattr(node.func, "id", None) or getattr(node.func, "attr", None)
+            if name not in TRANSLATION_CALL_NAMES:
+                continue
+            for arg in node.args:
+                if isinstance(arg, ast.Constant) and isinstance(arg.value, str) and arg.value.strip():
+                    strings.append(arg.value)
+    return strings
+
+
+def translatable_strings_in_templates():
+    strings = []
+    for path in sorted((REPO_ROOT / "templates").rglob("*.html")):
+        source = path.read_text(encoding="utf-8")
+        for match in re.finditer(r"{%\s*translate\s+(['\"])(.*?)\1", source):
+            strings.append((path.name, match.group(2)))
+    return strings
+
+
+class CatalogCoverageTests(TestCase):
+    """حارس فجوات الترجمة: كل نص مُترجَم في الكود يجب أن يكون في الكتالوج."""
+
+    def test_catalog_covers_every_translatable_string(self):
+        catalog = {entry.msgid for entry in polib.pofile(str(CATALOG_PATH))}
+        missing = [s for s in translatable_strings_in_python() if s not in catalog]
+        missing += [f"{name}: {s}" for name, s in translatable_strings_in_templates() if s not in catalog]
+        self.assertEqual(missing, [])
+
+    def test_catalog_has_no_empty_translations(self):
+        empty = [entry.msgid for entry in polib.pofile(str(CATALOG_PATH)) if not entry.msgstr.strip()]
+        self.assertEqual(empty, [])
 
 
 class I18nTests(BaseUserTestCase):
