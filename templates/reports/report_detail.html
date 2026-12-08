@@ -19,7 +19,7 @@
     <tr><th scope="col">{% translate "أُعدَّ بواسطة" %}</th><td>{{ report.created_by }}</td></tr>
     <tr><th scope="col">{% translate "راجعه" %}</th><td>{{ report.reviewed_by|default:"—" }}</td></tr>
     <tr><th scope="col">{% translate "اعتمده" %}</th><td>{{ report.approved_by|default:"—" }}</td></tr>
-    <tr><th scope="col">{% translate "تاريخ الإصدار" %}</th><td>{{ report.issued_at|date:"Y-m-d H:i"|default:"—" }}</td></tr>
+    <tr><th scope="col">{% translate "تاريخ الإصدار" %}</th><td>{{ report.issued_at|date:"Y/m/d H:i"|default:"—"|bdi }}</td></tr>
   </tbody>
 </table>
 </section>
@@ -91,7 +91,7 @@
     {% for distribution in distributions %}
     <tr>
       <td>{{ distribution.get_recipient_entity_display }}</td>
-      <td>{{ distribution.distributed_on|date:"Y-m-d" }}</td>
+      <td>{{ distribution.distributed_on|date:"Y/m/d"|bdi }}</td>
       <td>{{ distribution.channel }}</td>
       <td>{{ distribution.version.version_no }}</td>
       <td>

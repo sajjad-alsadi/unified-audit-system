@@ -47,7 +47,7 @@
       <td data-label="{{ h_repeat }}">
         {% if finding.is_repeat %}{% translate "نعم — عن" %} <a href="{% url 'findings:finding_detail' finding.previous_finding.pk %}">{{ finding.previous_finding.finding_number }}</a>{% else %}{% translate "لا" %}{% endif %}
       </td>
-      <td data-label="{{ h_due }}">{{ finding.closure_due_date|date:"Y-m-d"|default:"—" }}</td>
+      <td data-label="{{ h_due }}">{{ finding.closure_due_date|date:"Y/m/d"|default:"—"|bdi }}</td>
       <td data-label="{{ h_overdue }}">{% if finding.is_overdue %}{% translate "نعم" %}{% else %}{% translate "لا" %}{% endif %}</td>
       <td data-label="{{ h_status }}">{% status_badge finding.status finding.get_status_display %}</td>
     </tr>

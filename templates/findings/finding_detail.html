@@ -166,10 +166,10 @@
     <tbody>
       {% for round_item in rounds %}
       <tr>
-        <td>{{ round_item.round_number }}</td>
+        <td class="uas-num">{{ round_item.round_number }}</td>
         <td>{% status_badge round_item.status round_item.get_status_display %}</td>
         <td>{{ round_item.progress_notes }}</td>
-        <td>{{ round_item.target_date|date:"Y-m-d"|default:"—" }}</td>
+        <td>{{ round_item.target_date|date:"Y/m/d"|default:"—"|bdi }}</td>
         <td>
           {% if can_update_followup and can_add_rounds %}
           <form method="post" action="{% url 'findings:followup_round_cancel' round_item.pk %}" data-confirm="{% translate 'هل تريد إلغاء جولة المتابعة هذه؟' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "إلغاء الجولة" %}</button></form>

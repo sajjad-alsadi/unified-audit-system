@@ -11,8 +11,6 @@
 | 2 | `static/css/tokens.css` | **المصدر الوحيد** للألوان والخط والأبعاد، ويربط متغيرات Basecoat بالهوية |
 | 3 | `static/css/app.css` | الهيكل والمكونات الخاصة بالتطبيق (`uas-*`) + طبقة توافق قديمة في آخره |
 
-`static/css/base.css` لا يُشار إليه من أي قالب (لا ورود له في `templates/`)، ويبدو بقايا قديمة. يُراجع حذفه ضمن PR مستقل.
-
 ## 2. الألوان
 
 **الهوية** (PRD 10.3)
@@ -56,11 +54,11 @@
 | المكوّن | الملف / الصنف | ملاحظات |
 |---|---|---|
 | رأس الصفحة | `components/page_header.html` | `h1` + عنوان فرعي + زر رئيسي اختياري (`data-variant="primary"`) |
-| بطاقة مؤشر | `components/kpi_card.html` · `.uas-kpi` | تسمية، قيمة `2rem`، شريط تقدم `<progress>` بسُمك `.4rem`، `tone="danger"` يلوّن القيمة |
+| بطاقة مؤشر | `components/kpi_card.html` · `.uas-kpi` | تسمية، قيمة `2rem`، شريط تقدم `<progress>` بسُمك `.45rem`، `tone="danger"` يلوّن القيمة |
 | تنبيه | `components/alert.html` · `.alert-{info,success,warning,error}` | حد + خلفية + نص من نفس عائلة الحالة |
 | أيقونة | `components/_icons.html` + `components/icon.html` · `.uas-icon` | sprite Lucide (ISC، `static/vendor/lucide/LICENSE-lucide.md`)؛ الاستهلاك: `{% include "components/icon.html" with name="bell" %}`، و`flip="1"` للأيقونات الاتجاهية التي تنعكس في RTL (بصري.10.1)؛ لا يُكتب `<use href="#i-">` يدويًا — حارس `tests/test_icons.py` |
 | حالة فارغة | `components/empty_state.html` · `.uas-empty` | أيقونة الشعار + نص مترجم، توسيط، `padding 2.5rem` |
-| درجة الخطر | `{% risk_badge %}` · `.uas-risk--*` | حبة `border-radius:999px`، `.8rem/700` |
+| درجة الخطر | `{% risk_badge %}` · `.uas-risk--*` | شارة `border-radius:.35rem` ([ق])، `.8rem/700` |
 | شارة حالة | `{% status_badge %}` · `.badge[data-variant]` | `primary` للنشط/المعتمد، `outline` للمنتظر/المرسل، `secondary` للمسودة/المغلق، `destructive` للمرفوض/المعاد |
 | جدول | `.card > .uas-tablewrap > table.table` | تمرير أفقي، تمييز الصف عند المرور بـ `tint`، `th` بمحاذاة `start` |
 | مرشحات | `.uas-filters` | صف مرن، حقل `12–18rem` |

@@ -1,4 +1,5 @@
 {% load i18n %}
+{% load ui %}
 <section class="uas-alerts">
   {% for a in alerts %}
   <a class="uas-alert" href="{{ a.url }}">
@@ -16,7 +17,7 @@
       </b>
       <p>{{ a.title }}</p>
     </span>
-    <time>{{ a.date|date:"Y/m/d" }}</time>
+    <time>{{ a.date|date:"Y/m/d"|bdi }}</time>
   </a>
   {% empty %}
   <p class="uas-hint">{% translate "لا تنبيهات حالية." %}</p>

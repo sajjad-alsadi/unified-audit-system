@@ -1,8 +1,6 @@
 {
  "external_url": {},
- "hardcoded_arabic": {
-  "templates/universe/entity_detail.html": 1
- },
+ "hardcoded_arabic": {},
  "hex_color": {},
  "inline_style": {},
  "no_extends": {},

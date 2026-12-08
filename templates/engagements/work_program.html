@@ -12,7 +12,7 @@
 <p>{% translate "الحالة" %}:
 {% if program %}
 {% status_badge program.status program.get_status_display %}
-{% if program.approved_by %} — {% translate "اعتمده" %}: {{ program.approved_by.full_name }} ({{ program.approved_at|date:"Y/m/d H:i" }}){% endif %}
+{% if program.approved_by %} — {% translate "اعتمده" %}: {{ program.approved_by.full_name }} ({{ program.approved_at|date:"Y/m/d H:i"|bdi }}){% endif %}
 {% else %}
 <strong>{% translate "لم يُنشأ بعد" %}</strong>
 {% endif %}

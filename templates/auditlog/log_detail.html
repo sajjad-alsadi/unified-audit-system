@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 {% load i18n %}
 {% block title %}{% translate "تفاصيل حدث التدقيق" %}{% endblock %}
 {% block content %}
@@ -7,7 +8,7 @@
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
 <div class="card">
   <p><strong>{% translate "الحدث" %}:</strong> {{ event.label }} <code>{{ event.event_code }}</code></p>
-  <p><strong>{% translate "الطابع الزمني" %}:</strong> {{ event.created_at|date:"Y/m/d H:i:s" }}</p>
+  <p><strong>{% translate "الطابع الزمني" %}:</strong> {{ event.created_at|date:"Y/m/d H:i:s"|bdi }}</p>
   <p><strong>{% translate "المستخدم" %}:</strong> {{ event.username_snapshot }}</p>
   <p><strong>IP:</strong> {{ event.ip_address|default:"—" }}</p>
   <p><strong>{% translate "نوع الكائن" %}:</strong> {{ event.object_type|default:"—" }}</p>

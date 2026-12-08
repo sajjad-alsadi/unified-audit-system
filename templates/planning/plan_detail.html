@@ -20,9 +20,9 @@
 
 <dl class="uas-dl">
   <dt>{% translate "الاعتماد الداخلي" %}</dt>
-  <dd>{{ plan.internal_approved_at|date:"Y/m/d"|default:"—" }}{% if plan.internal_approved_by %} — {{ plan.internal_approved_by.full_name }}{% endif %}</dd>
+  <dd>{{ plan.internal_approved_at|date:"Y/m/d"|default:"—"|bdi }}{% if plan.internal_approved_by %} — {{ plan.internal_approved_by.full_name }}{% endif %}</dd>
   <dt>{% translate "قرار الإدارة العليا" %}</dt>
-  <dd>{{ plan.external_decision_date|date:"Y/m/d"|default:"—" }}{% if plan.external_decision_ref %} — {{ plan.external_decision_ref }}{% endif %}</dd>
+  <dd>{{ plan.external_decision_date|date:"Y/m/d"|default:"—"|bdi }}{% if plan.external_decision_ref %} — {{ plan.external_decision_ref }}{% endif %}</dd>
   <dt>{% translate "إجمالي الساعات المخططة" %}</dt>
   <dd>{{ total_hours }}</dd>
 </dl>
@@ -93,7 +93,7 @@
   <td>{{ change.reason }}</td>
   <td>{{ change.discussion_ref|default:"—" }}</td>
   <td>{{ change.changed_by.username|default:"—" }}</td>
-  <td>{{ change.changed_at|date:"Y/m/d" }}</td>
+  <td>{{ change.changed_at|date:"Y/m/d"|bdi }}</td>
 </tr>
 {% endfor %}
 </table>

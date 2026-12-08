@@ -26,7 +26,7 @@
       <td data-label="{% translate 'العنوان' %}">{{ finding.title_ar }}</td>
       <td data-label="{% translate 'الدرجة' %}">{% risk_badge finding.severity %}</td>
       <td data-label="{% translate 'الحالة' %}">{% status_badge finding.status finding.get_status_display %}</td>
-      <td data-label="{% translate 'مهلة الرد' %}">{{ finding.response_deadline|date:"Y/m/d H:i" }}</td>
+      <td data-label="{% translate 'مهلة الرد' %}">{{ finding.response_deadline|date:"Y/m/d H:i"|bdi }}</td>
       <td data-label="{% translate 'حالة الرد' %}">
         {% with latest=finding.management_responses.all|first %}
         {% if not latest %}&mdash;{% elif not latest.review_decision %}{% translate "بانتظار مراجعة المدقق" %}{% else %}{{ latest.get_review_decision_display }}{% endif %}

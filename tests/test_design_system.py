@@ -88,6 +88,13 @@ def collect():
         is_page = "components" not in p.parts and not p.name.startswith("_") and name not in SHARED
         if is_page and "{% extends" not in t:
             add("no_extends", p, 1)
+    # قوالب PDF المُصدَّرة (PRD 10.5): هوية نموذج الشركة مستقلة — يُسمح فيها بـ hex
+    # (#00CED1 للعناوين + درجات الخطورة + Noto Naskh Arabic) وstyle داخلي، ويُفحص
+    # فقط منع الموارد الخارجية (لا CDN).
+    for p in (ROOT / "templates_pdf").rglob("*.html"):
+        t = p.read_text(encoding="utf-8")
+        ext = re.findall(r"""(?:src|href|action)\s*=\s*["']https?://[^"']*""", t) + re.findall(r"url\(\s*[\"']?https?://", t)
+        add("external_url", p, len([e for e in ext if "w3.org" not in e]))
     for p in (APP_CSS,):  # app.css لا يحوي أي لون hex؛ القيم في tokens.css
         add("hex_color", p, len(re.findall(r"#[0-9a-fA-F]{3,8}\b", p.read_text(encoding="utf-8"))))
     return res

@@ -41,7 +41,7 @@
     <tbody>
       {% for holiday in holidays %}
       <tr>
-        <td>{{ holiday.date|date:"Y/m/d" }}</td>
+        <td>{{ holiday.date|date:"Y/m/d"|bdi }}</td>
         <td>{{ holiday.name_ar }}</td>
         <td>
           <form method="post" action="{% url 'app_settings:holiday_delete' holiday.pk %}" data-confirm="{% translate 'هل تريد حذف هذه الإجازة؟' %}">

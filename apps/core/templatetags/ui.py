@@ -65,6 +65,12 @@ def risk_badge(level):
     return format_html('<span class="uas-risk uas-risk--{}">{}</span>', level.replace("_", "-"), label)
 
 
+@register.filter
+def bdi(value):
+    """عزل اتجاه التواريخ والأرقام (UI-006): {{ x|date:"Y/m/d"|bdi }}."""
+    return format_html("<bdi>{}</bdi>", value)
+
+
 @register.simple_tag
 def status_badge(value, label):
     """{% status_badge obj.status obj.get_status_display %}."""

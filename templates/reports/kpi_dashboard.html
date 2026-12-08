@@ -36,7 +36,7 @@
     <thead><tr><th scope="col">{% translate "نوع المعاملة" %}</th><th scope="col">{% translate "الإجمالي" %}</th><th scope="col">{% translate "مقبولة" %}</th><th scope="col">{% translate "أُعيدت لاستيفاء" %}</th><th scope="col">{% translate "مخالفة" %}</th></tr></thead>
     <tbody>
       {% for row in periodic_summary.by_type %}
-      <tr><td>{{ row.label }}</td><td>{{ row.total }}</td><td>{{ row.accepted }}</td><td>{{ row.returned }}</td><td>{{ row.violation }}</td></tr>
+      <tr><td>{{ row.label }}</td><td class="uas-num">{{ row.total }}</td><td class="uas-num">{{ row.accepted }}</td><td class="uas-num">{{ row.returned }}</td><td class="uas-num">{{ row.violation }}</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -50,7 +50,7 @@
     <thead><tr><th scope="col">{% translate "الشعبة" %}</th><th scope="col">{% translate "الإجمالي" %}</th><th scope="col">{% translate "مخالفة" %}</th></tr></thead>
     <tbody>
       {% for row in periodic_summary.by_entity %}
-      <tr><td>{{ row.entity__name_ar }}</td><td>{{ row.total }}</td><td>{{ row.violation }}</td></tr>
+      <tr><td>{{ row.entity__name_ar }}</td><td class="uas-num">{{ row.total }}</td><td class="uas-num">{{ row.violation }}</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -67,7 +67,7 @@
     <thead><tr><th scope="col">{% translate "المدقق" %}</th><th scope="col">{% translate "الإجمالي" %}</th><th scope="col">{% translate "مخالفة" %}</th></tr></thead>
     <tbody>
       {% for row in periodic_summary.by_auditor %}
-      <tr><td>{{ row.auditor__full_name }}</td><td>{{ row.total }}</td><td>{{ row.violation }}</td></tr>
+      <tr><td>{{ row.auditor__full_name }}</td><td class="uas-num">{{ row.total }}</td><td class="uas-num">{{ row.violation }}</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -83,7 +83,7 @@
     <thead><tr><th scope="col">{% translate "الشهر" %}</th><th scope="col">{% translate "القيود" %}</th></tr></thead>
     <tbody>
       {% for row in periodic_summary.monthly %}
-      <tr><td>{{ row.month }}</td><td>{{ row.count }}</td></tr>
+      <tr><td>{{ row.month }}</td><td class="uas-num">{{ row.count }}</td></tr>
       {% endfor %}
     </tbody>
   </table>
