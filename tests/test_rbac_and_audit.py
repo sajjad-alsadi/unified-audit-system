@@ -125,6 +125,49 @@ class RbacTests(BaseUserTestCase):
         )
         self.assertFalse(User.objects.filter(username="ghost_user").exists())
 
+    def test_two_admin_deployment_completes_request(self):
+        from apps.accounts.models import AccessRequest
+
+        make_user("requester_admin", "sysadmin")
+        make_user("approver_admin", "sysadmin")
+
+        self.client.logout()
+        _login(self.client, "requester_admin")
+        self.client.post(
+            reverse("accounts:admin_access_requests"),
+            {"request_type": "create_account", "target_username": "two_admin_user", "reference": "REF-TWO"},
+        )
+        row = AccessRequest.objects.latest("created_at")
+
+        self.client.logout()
+        _login(self.client, "approver_admin")
+        self.client.post(reverse("accounts:admin_access_request_decide", args=[row.id]), {"decision": "approve"})
+        row.refresh_from_db()
+        self.assertEqual(row.status, AccessRequest.STATUS_APPROVED)
+
+        self.client.logout()
+        _login(self.client, "requester_admin")
+        self.client.post(reverse("accounts:admin_access_request_execute", args=[row.id]))
+        row.refresh_from_db()
+        self.assertEqual(row.status, AccessRequest.STATUS_EXECUTED)
+
+        response = self.client.post(
+            reverse("accounts:admin_user_create"),
+            {
+                "username": "two_admin_user",
+                "email": "two_admin_user@alsaqi.iq",
+                "full_name": "مستخدم جديد",
+                "role": 1,
+                "division": "",
+                "temporary_password": TEST_PASSWORD,
+            },
+        )
+        self.assertRedirects(response, reverse("accounts:admin_users"))
+        self.assertTrue(User.objects.filter(username="two_admin_user").exists())
+        row.refresh_from_db()
+        self.assertEqual(row.executed_by, User.objects.get(username="requester_admin"))
+        self.assertEqual(row.approved_by, User.objects.get(username="approver_admin"))
+
     def test_email_domain_enforced(self):
         from django.core.exceptions import ValidationError
 

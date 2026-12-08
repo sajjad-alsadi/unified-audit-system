@@ -405,7 +405,7 @@ def admin_user_create(request):
             target_username=target,
             request_type=AccessRequest.TYPE_CREATE_ACCOUNT,
             status=AccessRequest.STATUS_EXECUTED,
-        ).exclude(executed_by=request.user).first()
+        ).first()
         if request_row is None or not request_row.approved_by or request_row.approved_by.id == request.user.id:
             form.add_error(None, _("لا يوجد طلب معتمد من جهة أخرى لهذا المستخدم؛ لا حساب بلا طلب موافق عليه."))
         else:
