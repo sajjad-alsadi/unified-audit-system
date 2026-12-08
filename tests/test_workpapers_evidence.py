@@ -1,4 +1,7 @@
 import hashlib
+import io
+
+import pikepdf
 
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -146,6 +149,38 @@ class EvidenceFileTests(BaseUserTestCase):
         uploaded = self._file(content=b"%PDF-1.7 body", name="report.pdf", content_type="application/pdf")
         fields = validate_upload(self.workpaper, uploaded, pan_attestation=True)
         self.assertEqual(fields["size_bytes"], len(b"%PDF-1.7 body"))
+
+def _pdf_bytes(text):
+    pdf = pikepdf.new()
+    page = pdf.add_blank_page(page_size=(612, 792))
+    page.Resources = pikepdf.Dictionary(
+        Font=pikepdf.Dictionary(
+            F1=pikepdf.Dictionary(Type=pikepdf.Name.Font, Subtype=pikepdf.Name.Type1, BaseFont=pikepdf.Name.Helvetica)
+        )
+    )
+    page.Contents = pikepdf.Stream(pdf, f"BT /F1 12 Tf 72 720 Td ({text}) Tj ET".encode())
+    buffer = io.BytesIO()
+    pdf.save(buffer)
+    return buffer.getvalue()
+
+
+    def test_pan_inside_pdf_content_rejected(self):
+        uploaded = self._file(
+            content=_pdf_bytes("CARD 4111 1111 1111 1111"),
+            name="statement.pdf",
+            content_type="application/pdf",
+        )
+        with self.assertRaises(ValidationError):
+            validate_upload(self.workpaper, uploaded, pan_attestation=True)
+
+    def test_clean_pdf_content_accepted(self):
+        uploaded = self._file(
+            content=_pdf_bytes("Invoice total 150000 IQD"),
+            name="report.pdf",
+            content_type="application/pdf",
+        )
+        fields = validate_upload(self.workpaper, uploaded, pan_attestation=True)
+        self.assertEqual(fields["original_filename"], "report.pdf")
 
     def test_pan_in_text_file_rejected(self):
         uploaded = self._file(

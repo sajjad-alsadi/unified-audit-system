@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% load ui %}
+
+{% block title %}{% translate "نتائج البحث" %}{% endblock %}
+{% block content %}
+{% translate "نتائج البحث" as page_title %}
+{% translate "النظام" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
+{% if query %}
+<p class="uas-search__summary">{% translate "نتائج البحث عن:" %} <b>{{ query }}</b></p>
+{% for group in groups %}
+<section class="uas-search__group">
+  <h2>{{ group.title }}</h2>
+  <div class="card"><div class="uas-tablewrap"><table class="table">
+    <tbody>
+      {% for row in group.rows %}
+      <tr>
+        {% if row.engagement_number %}
+        <td data-label="{% translate 'المهمة' %}"><a href="{% url 'engagements:engagement_detail' row.pk %}">{{ row.engagement_number }}</a></td>
+        <td data-label="{% translate 'العنوان' %}">{{ row.title_ar }}</td>
+        {% elif row.code and row.name_ar %}
+        <td data-label="{% translate 'الكيان' %}"><a href="{% url 'universe:entity_detail' row.pk %}">{{ row.code }}</a></td>
+        <td data-label="{% translate 'الاسم' %}">{{ row|display_name }}</td>
+        {% elif row.finding_number %}
+        <td data-label="{% translate 'الملاحظة' %}"><a href="{% url 'findings:finding_detail' row.pk %}">{{ row.finding_number }}</a></td>
+        <td data-label="{% translate 'العنوان' %}">{{ row.title_ar }}</td>
+        {% else %}
+        <td data-label="{% translate 'ورقة العمل' %}"><a href="{% url 'workpapers:workpaper_detail' row.pk %}">{{ row.title_ar }}</a></td>
+        <td data-label="{% translate 'الحالة' %}">{% status_badge row.status row.get_status_display %}</td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div></div>
+</section>
+{% empty %}
+{% translate "لا توجد نتائج مطابقة." as no_results %}
+{% include "components/empty_state.html" with message=no_results %}
+{% endfor %}
+{% else %}
+<form method="get" action="{% url 'core:search' %}" class="uas-search__landing">
+  <label for="search-q">{% translate "ابحث في المهام والكيانات والملاحظات وأوراق العمل" %}</label>
+  <input id="search-q" class="input" type="search" name="q" autofocus>
+  <button type="submit" class="btn" data-variant="primary">{% translate "بحث" %}</button>
+</form>
+{% endif %}
+{% endblock %}

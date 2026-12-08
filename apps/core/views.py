@@ -1,9 +1,12 @@
 from django.conf import settings
+from django.contrib.auth.decorators import login_required
+from django.db.models import Q
 from django.http import Http404
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.template.loader import render_to_string
 
+from apps.accounts.permissions import require_permission
 from apps.core.dashboard import dashboard_context
 
 
@@ -44,3 +47,46 @@ def design_gallery(request):
 
     gallery_page = Paginator(list(range(23)), 10).get_page(2)
     return render(request, "core/design_gallery.html", {"gallery_page": gallery_page})
+
+
+@login_required
+@require_permission("dashboard.view")
+def global_search(request):
+    query = request.GET.get("q", "").strip()
+    groups = []
+    if query:
+        from apps.engagements.models import Engagement
+        from apps.findings.views import visible_findings
+        from apps.universe.models import AuditableEntity
+        from apps.workpapers.views import visible_workpapers
+
+        if request.user.has_permission("engagement.view_all"):
+            engagements = (
+                Engagement.objects.filter(is_deleted=False)
+                .filter(
+                    Q(title_ar__icontains=query)
+                    | Q(title_en__icontains=query)
+                    | Q(engagement_number__icontains=query)
+                )
+                .select_related("linked_entity")[:8]
+            )
+            if engagements:
+                groups.append({"title": str(_("مهام التدقيق")), "rows": engagements})
+        if request.user.has_permission("universe.view"):
+            entities = (
+                AuditableEntity.objects.filter(is_deleted=False)
+                .filter(Q(name_ar__icontains=query) | Q(name_en__icontains=query) | Q(code__icontains=query))[:8]
+            )
+            if entities:
+                groups.append({"title": str(_("الكيانات التدقيقة")), "rows": entities})
+        findings = (
+            visible_findings(request.user)
+            .filter(Q(title_ar__icontains=query) | Q(finding_number__icontains=query))
+            .select_related("engagement")[:8]
+        )
+        if findings:
+            groups.append({"title": str(_("الملاحظات")), "rows": findings})
+        workpapers = visible_workpapers(request.user).filter(title_ar__icontains=query)[:8]
+        if workpapers:
+            groups.append({"title": str(_("أوراق العمل")), "rows": workpapers})
+    return render(request, "core/search_results.html", {"query": query, "groups": groups})

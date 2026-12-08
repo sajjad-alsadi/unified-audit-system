@@ -1,4 +1,5 @@
 import hashlib
+import io
 import re
 
 from django.core.exceptions import ValidationError
@@ -27,6 +28,7 @@ MAGIC_SIGNATURES = {
 }
 
 TEXT_EXTENSIONS = {".txt", ".csv"}
+PDF_EXTENSION = ".pdf"
 
 PAN_CANDIDATE_RE = re.compile(r"\d(?:[ -]?\d){12,18}")
 SEPARATORS_RE = re.compile(r"[ -]")
@@ -51,6 +53,21 @@ def contains_pan(text):
         if 13 <= len(digits) <= 19 and luhn_valid(digits):
             return True
     return False
+
+
+def extract_pdf_text(uploaded_file):
+    """يستخرج نص ملف PDF لمسح أرقام البطاقات؛ يفشل بأمان إلى نص فارغ."""
+    try:
+        from pypdf import PdfReader
+    except ImportError:
+        return ""
+    try:
+        reader = PdfReader(io.BytesIO(uploaded_file.read()))
+        return "\n".join((page.extract_text() or "") for page in reader.pages)
+    except Exception:
+        return ""
+    finally:
+        uploaded_file.seek(0)
 
 
 def compute_sha256(file_object):
@@ -91,6 +108,8 @@ def validate_file_common(
         uploaded_file.seek(0)
         if contains_pan(text):
             raise ValidationError(pan_text_error)
+    if extension == PDF_EXTENSION and contains_pan(extract_pdf_text(uploaded_file)):
+        raise ValidationError(pan_text_error)
     if contains_pan(original_filename):
         raise ValidationError(pan_name_error)
     return {
