@@ -118,6 +118,12 @@ class DesignGuardrailTests(SimpleTestCase):
             self.assertTrue((ROOT / "static" / f).exists(), f"أصل مفقود: {f}")
         self.assertNotRegex(BASECOAT.read_text(encoding="utf-8"), r"url\(\s*[\"']?https?://")
 
+    def test_otp_group_keeps_row_direction(self):
+        # قاعدة Basecoat الطبقية `.field > [role=group]` تفرض flex-direction:column؛
+        # قاعدتنا غير الطبقية يجب أن تعلن row صراحة وإلا ترتصّ مربعات OTP عموديًا.
+        css = APP_CSS.read_text(encoding="utf-8")
+        self.assertRegex(css, r"\.field \.uas-otp\{[^}]*flex-direction:row")
+
     def test_no_new_design_violations(self):
         current = collect()
         if os.environ.get("UPDATE_DESIGN_BASELINE"):
