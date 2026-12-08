@@ -33,6 +33,13 @@
 - [x] إضافة مداخل `.po` الجديدة يدويًا ثم `python scripts/po_tools.py compile locale/en/LC_MESSAGES/django.po`.
 - [x] سطر مكوّن `uas-otp` في `DESIGN.md` و`docs/design-system.md`.
 
+## NEW-2 — مربّعات رمز الاسترداد + الإرسال التلقائي (طلب المالك 2026-12-08)
+
+- [x] `login_recovery.html`: 8 مربعات + شرطة فاصلة + `data-otp-letters`/`data-otp-hyphen` + بديل `<noscript>`.
+- [x] `app.js`: تعميم الوحدة على مجموعات متعددة، تصفية محارف مع أحرف كبيرة، دمج بالشرطة، تخطّي "-"، إرسال تلقائي عند الاكتمال (`requestSubmit`) بلا إرسال عند التعبئة الأولية.
+- [x] `app.css`: أصناف `uas-otp--code` و`uas-otp__dash`.
+- [x] الترجمة «المحرف n من 8» وترجمة `.mo`.
+
 ## المرحلة 6 — التحقق والتسليم
 
 - [x] `python manage.py test tests` (خاصة `test_mfa_totp` و`test_login_lockout` و`test_design_system` و`test_icons`).

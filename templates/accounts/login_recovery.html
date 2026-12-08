@@ -8,7 +8,15 @@
   <form method="post">
     {% csrf_token %}
     {% if form.non_field_errors %}<div class="alert alert-error uas-auth__error" role="alert" tabindex="-1" data-focus-error>{{ form.non_field_errors }}</div>{% endif %}
-    <div class="field">{{ form.code.label_tag }} {{ form.code }} {{ form.code.errors }}</div>
+    <div class="field">
+      {{ form.code.label_tag }}
+      <div class="uas-otp uas-otp--code" dir="ltr" role="group" aria-label="{% translate 'رمز الاسترداد' %}" data-otp data-otp-letters data-otp-hyphen hidden>
+        <input type="hidden" name="code" id="id_code" maxlength="12" value="{{ form.code.value|default:'' }}">
+        {% for _ in "12345678" %}{% if forloop.counter == 5 %}<span class="uas-otp__dash" aria-hidden="true">-</span>{% endif %}<input class="uas-otp__box" type="text" data-otp-box maxlength="1" pattern="[A-Za-z0-9]" autocapitalize="characters" spellcheck="false" {% if forloop.first %}autocomplete="one-time-code"{% endif %} aria-label="{% blocktranslate with num=forloop.counter %}المحرف {{ num }} من 8{% endblocktranslate %}">{% endfor %}
+      </div>
+      <noscript>{{ form.code }}</noscript>
+      {{ form.code.errors }}
+    </div>
     <button type="submit" class="btn">{% translate "تحقق" %}</button>
   </form>
   <div class="uas-links">

@@ -1022,6 +1022,9 @@ msgstr "At least 12 characters, including uppercase and lowercase letters, numbe
 msgid "الرقم %(num)s من 6"
 msgstr "Digit %(num)s of 6"
 
+msgid "المحرف %(num)s من 8"
+msgstr "Character %(num)s of 8"
+
 msgid "المحاولات المتبقية: %(n)s."
 msgstr "%(n)s attempts remaining."
 
