@@ -76,7 +76,7 @@
 {% endif %}
 {% if responses_list %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table">
+<table class="table"><caption class="sr-only">{% translate "إرسالات الملاحظة" %}</caption>
   <thead>
     <tr><th scope="col">{% translate "النسخة" %}</th><th scope="col">{% translate "الموقف" %}</th><th scope="col">{% translate "تاريخ التقديم" %}</th><th scope="col">{% translate "قرار المراجعة" %}</th><th scope="col">{% translate "تعليق المدقق" %}</th></tr>
   </thead>
@@ -114,7 +114,7 @@
 {% endif %}
 {% if recommendations %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table">
+<table class="table"><caption class="sr-only">{% translate "التوصيات" %}</caption>
   <thead>
     <tr><th scope="col">{% translate "العنوان" %}</th><th scope="col">{% translate "النص" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col"></th></tr>
   </thead>
@@ -159,7 +159,7 @@
   <h3>{{ recommendation.title_ar }}</h3>
   {% if rounds %}
   <div class="card"><section class="uas-tablewrap">
-<table class="table">
+<table class="table"><caption class="sr-only">{% translate "جولات المتابعة" %}</caption>
     <thead>
       <tr><th scope="col">{% translate "الجولة" %}</th><th scope="col">{% translate "الموقف" %}</th><th scope="col">{% translate "ملاحظات التقدم" %}</th><th scope="col">{% translate "التاريخ المستهدف" %}</th><th scope="col"></th></tr>
     </thead>

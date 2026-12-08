@@ -32,7 +32,7 @@
 <div class="card">
   <h3>{% translate "التوزيع حسب نوع المعاملة" %}</h3>
   <section class="uas-tablewrap">
-<table class="table">
+<table class="table"><caption class="sr-only">{% translate "مؤشرات المعاملات حسب النوع" %}</caption>
     <thead><tr><th scope="col">{% translate "نوع المعاملة" %}</th><th scope="col">{% translate "الإجمالي" %}</th><th scope="col">{% translate "مقبولة" %}</th><th scope="col">{% translate "أُعيدت لاستيفاء" %}</th><th scope="col">{% translate "مخالفة" %}</th></tr></thead>
     <tbody>
       {% for row in periodic_summary.by_type %}
@@ -46,7 +46,7 @@
   <h3>{% translate "التوزيع حسب الشعبة" %}</h3>
   {% if periodic_summary.by_entity %}
   <section class="uas-tablewrap">
-<table class="table">
+<table class="table"><caption class="sr-only">{% translate "المخالفات حسب الشعبة" %}</caption>
     <thead><tr><th scope="col">{% translate "الشعبة" %}</th><th scope="col">{% translate "الإجمالي" %}</th><th scope="col">{% translate "مخالفة" %}</th></tr></thead>
     <tbody>
       {% for row in periodic_summary.by_entity %}
@@ -63,7 +63,7 @@
   <h3>{% translate "التوزيع حسب المدقق" %}</h3>
   {% if periodic_summary.by_auditor %}
   <section class="uas-tablewrap">
-<table class="table">
+<table class="table"><caption class="sr-only">{% translate "المخالفات حسب المدقق" %}</caption>
     <thead><tr><th scope="col">{% translate "المدقق" %}</th><th scope="col">{% translate "الإجمالي" %}</th><th scope="col">{% translate "مخالفة" %}</th></tr></thead>
     <tbody>
       {% for row in periodic_summary.by_auditor %}
@@ -79,7 +79,7 @@
 <div class="card">
   <h3>{% translate "الاتجاه الشهري" %}</h3>
   <section class="uas-tablewrap">
-<table class="table">
+<table class="table"><caption class="sr-only">{% translate "القيود الشهرية" %}</caption>
     <thead><tr><th scope="col">{% translate "الشهر" %}</th><th scope="col">{% translate "القيود" %}</th></tr></thead>
     <tbody>
       {% for row in periodic_summary.monthly %}

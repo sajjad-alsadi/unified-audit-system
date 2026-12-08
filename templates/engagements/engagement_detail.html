@@ -59,7 +59,7 @@
 <h2>{% translate "فريق المهمة" %}</h2>
 {% if members %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table">
+<table class="table"><caption class="sr-only">{% translate "فريق المهمة" %}</caption>
 <thead><tr><th scope="col">{% translate "العضو" %}</th><th scope="col">{% translate "الدور في القسم" %}</th><th scope="col">{% translate "الدور في الفريق" %}</th><th scope="col">{% translate "تاريخ الإسناد" %}</th><th scope="col"></th></tr></thead>
 {% for member in members %}
 <tr>
@@ -93,7 +93,7 @@
 {% endif %}
 {% if declarations %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table">
+<table class="table"><caption class="sr-only">{% translate "قرارات إزالة الأعضاء" %}</caption>
 <thead><tr><th scope="col">{% translate "العضو" %}</th><th scope="col">{% translate "تاريخ الإقرار" %}</th></tr></thead>
 {% for declaration in declarations %}
 <tr><td>{{ declaration.member.user.full_name }}</td><td>{{ declaration.declared_at|date:"Y/m/d"|bdi }}</td></tr>
@@ -107,7 +107,7 @@
 <h2>{% translate "المهام الفرعية" %}</h2>
 {% if tasks %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table">
+<table class="table"><caption class="sr-only">{% translate "المهام الفرعية" %}</caption>
 <thead><tr><th scope="col">{% translate "المهمة" %}</th><th scope="col">{% translate "المسؤول" %}</th><th scope="col">{% translate "الاستحقاق" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "الساعات (مخططة/فعلية)" %}</th><th scope="col"></th></tr></thead>
 {% for task in tasks %}
 <tr>
@@ -169,7 +169,7 @@
 </p>
 {% if workpaper_rows %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table">
+<table class="table"><caption class="sr-only">{% translate "أوراق العمل" %}</caption>
 <thead><tr><th scope="col">#</th><th scope="col">{% translate "الإجراء" %}</th><th scope="col">{% translate "ورقة العمل" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "المُعِد" %}</th><th scope="col">{% translate "عدد الأدلة" %}</th><th scope="col"></th></tr></thead>
 {% for row in workpaper_rows %}
 <tr>
@@ -224,7 +224,7 @@
 </p>
 {% if findings_rows %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table">
+<table class="table"><caption class="sr-only">{% translate "الملاحظات" %}</caption>
 <thead><tr><th scope="col">#</th><th scope="col">{% translate "العنوان" %}</th><th scope="col">{% translate "النوع" %}</th><th scope="col">{% translate "درجة الخطورة" %}</th><th scope="col">{% translate "جوهري" %}</th><th scope="col">{% translate "الحجز الرقابي" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "عدد التوصيات" %}</th><th scope="col">{% translate "الكاتب" %}</th></tr></thead>
 {% for finding in findings_rows %}
 <tr>

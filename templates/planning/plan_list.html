@@ -14,7 +14,7 @@
 {% endif %}
 {% if plans %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table uas-cards">
+<table class="table uas-cards"><caption class="sr-only">{% translate "الخطة السنوية" %}</caption>
 <thead><tr>{% sort_header "year" h_year %}{% sort_header "title" h_title %}{% sort_header "status" h_status %}{% sort_header "internal" h_internal %}{% sort_header "external" h_external %}</tr></thead>
 <tbody>
 {% for plan in page_obj.object_list %}

@@ -142,6 +142,42 @@ class DesignGuardrailTests(SimpleTestCase):
         self.assertFalse(better, "انخفضت المخالفات؛ حدّث الحد الأقصى بتشغيل UPDATE_DESIGN_BASELINE=1:\n" + "\n".join(sorted(better)))
 
 
+A11Y_EXEMPT = {"core/design_gallery.html"}  # صفحة مطوّرين مرجعية خارج قاعدة الوصولية
+
+
+class A11yGuardrailTests(SimpleTestCase):
+    """حارس وصولية الجداول والتنبيهات (docs/design-system.md): th scope + caption sr-only + إعلان الأخطاء بحيوية."""
+
+    def test_data_tables_have_scope_on_th(self):
+        violations = []
+        for p in template_files():
+            if p.name == "design_gallery.html":
+                continue
+            t = p.read_text(encoding="utf-8")
+            for m in re.finditer(r"<th(?![a-z])[^>]*>", t):
+                if "scope=" not in m.group(0):
+                    violations.append(f"{rel(p)}:{t[:m.start()].count(chr(10)) + 1}")
+        self.assertEqual(violations, [], "رؤوس جداول بلا scope:\n" + "\n".join(violations))
+
+    def test_data_tables_have_sr_only_caption(self):
+        violations = []
+        for p in template_files():
+            if p.name == "design_gallery.html":
+                continue
+            t = p.read_text(encoding="utf-8")
+            for m in re.finditer(r"<table\b[^>]*>(.*?)</table>", t, re.S):
+                seg = m.group(1)
+                if "<thead" in seg and "<caption" not in seg:
+                    violations.append(f"{rel(p)}:{t[:m.start()].count(chr(10)) + 1}")
+        self.assertEqual(violations, [], "جداول بلا caption:\n" + "\n".join(violations))
+
+    def test_error_toast_announces_assertively(self):
+        t = (ROOT / "templates/components/toast.html").read_text(encoding="utf-8")
+        self.assertIn('variant == "error"', t)
+        self.assertIn('role="alert"', t)
+        self.assertIn('aria-live="polite"', t)
+
+
 class DesignRenderTests(TestCase):
     def test_login_uses_design_system_assets(self):
         r = self.client.get("/login/")

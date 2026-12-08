@@ -47,7 +47,7 @@
 <h3>{{ group.label }} ({{ group.hours }})</h3>
 {% if group.items %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table">
+<table class="table"><caption class="sr-only">{% translate "بنود الخطة" %}</caption>
 <thead><tr><th scope="col">#</th><th scope="col">{% translate "النشاط" %}</th><th scope="col">{% translate "الجهة" %}</th><th scope="col">{% translate "النوع" %}</th><th scope="col">{% translate "الأسلوب" %}</th><th scope="col">{% translate "المرجعية" %}</th><th scope="col">{% translate "الساعات" %}</th><th scope="col"></th></tr></thead>
 {% for item in group.items %}
 <tr>
@@ -84,7 +84,7 @@
 <h2>{% translate "سجل تعديلات الملحق التشغيلي" %}</h2>
 {% if changes %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table">
+<table class="table"><caption class="sr-only">{% translate "تعديلات الخطة" %}</caption>
 <thead><tr><th scope="col">{% translate "النوع" %}</th><th scope="col">{% translate "البند" %}</th><th scope="col">{% translate "السبب" %}</th><th scope="col">{% translate "مرجع المناقشة" %}</th><th scope="col">{% translate "بواسطة" %}</th><th scope="col">{% translate "التاريخ" %}</th></tr></thead>
 {% for change in changes %}
 <tr>
