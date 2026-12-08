@@ -8,6 +8,7 @@ urlpatterns = [
     path("", views.engagement_list, name="engagement_list"),
     path("new/", views.engagement_create, name="engagement_create"),
     path("<uuid:pk>/", views.engagement_detail, name="engagement_detail"),
+    path("<uuid:pk>/bundle/", views.engagement_bundle, name="engagement_bundle"),
     path("<uuid:pk>/edit/", views.engagement_edit, name="engagement_edit"),
     path("<uuid:pk>/members/assign/", views.member_assign, name="member_assign"),
     path("<uuid:pk>/members/<uuid:member_pk>/remove/", views.member_remove, name="member_remove"),

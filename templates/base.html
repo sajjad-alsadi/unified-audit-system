@@ -59,6 +59,15 @@
   <img class="uas-auth__logo" src="{% static 'img/logo-full.png' %}" decoding="async" alt="{% translate 'شركة الساقي لخدمات الدفع الإلكتروني' %}">
 {% endif %}
 {% if messages %}{% for message in messages %}{% include "components/toast.html" with text=message variant=message.tags %}{% endfor %}{% endif %}
+{% if password_expiry_days_left is not None %}
+<div class="alert alert-warning" role="status">
+  {% if password_expiry_days_left <= 0 %}
+  {% translate "انتهت صلاحية كلمة المرور؛ غيّرها الآن." %} <a class="linklike" href="{% url 'accounts:password_change' %}">{% translate "تغيير كلمة المرور" %}</a>
+  {% else %}
+  {% blocktranslate trimmed with days=password_expiry_days_left %}تنتهي صلاحية كلمة مرورك خلال {{ days }} يومًا؛ يُنصح بتغييرها.{% endblocktranslate %} <a class="linklike" href="{% url 'accounts:password_change' %}">{% translate "تغيير كلمة المرور" %}</a>
+  {% endif %}
+</div>
+{% endif %}
 {% include "components/confirm.html" %}
 {% block content %}{% endblock %}
 {% if request.user.is_authenticated %}</main></div>{% else %}</div></main>{% endif %}

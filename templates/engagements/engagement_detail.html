@@ -9,6 +9,10 @@
 <p><a class="linklike" href="{% url 'engagements:engagement_list' %}">{% translate "العودة إلى قائمة مهام التدقيق" %}</a></p>
 {% if engagement.is_unscheduled %}<p><span class="badge">{% translate "غير مجدولة" %}</span>{% if engagement.commission_ref %} — {% translate "مرجع التكليف" %}: {{ engagement.commission_ref }}{% endif %}</p>{% endif %}
 <p>{% translate "الحالة" %}: {% status_badge engagement.status engagement.get_status_display %}</p>
+<p>
+{% has_permission request.user 'auditlog.view' as can_audit %}{% if can_audit %}<a class="btn" data-size="sm" href="{% url 'auditlog:object_history' 'Engagement' engagement.pk %}">{% translate "سجل التغييرات" %}</a>{% endif %}
+<a class="btn" data-size="sm" href="{% url 'engagements:engagement_bundle' engagement.pk %}" data-loading="1">{% translate "تصدير حزمة الأدلة" %}</a>
+</p>
 
 <p>
 {% if can_manage and engagement.status == 'planned' %}

@@ -95,6 +95,22 @@ def log_detail(request, pk):
 
 @login_required
 @require_permission("auditlog.view")
+def object_history(request, object_type, object_id):
+    events = (
+        AuditEvent.objects.filter(object_type=object_type, object_id=object_id)
+        .order_by("-created_at")[:200]
+    )
+    for event in events:
+        event.label = event_label(event.event_code)
+    return render(
+        request,
+        "auditlog/object_history.html",
+        {"object_type": object_type, "object_id": object_id, "events": events},
+    )
+
+
+@login_required
+@require_permission("auditlog.view")
 def log_export(request):
     events = _filtered_events(request)[:MAX_EXPORT_ROWS]
     workbook = openpyxl.Workbook()

@@ -159,6 +159,25 @@ docker compose exec app python manage.py notifications_scan
 
 متغير البيئة `NOTIFICATIONS_BASE_URL` (اختياري) يحدّد العنوان الأساسي للروابط الداخلية في بريد التنبيهات؛ في حالته يُشتق من أول قيمة في `ALLOWED_HOSTS`.
 
+### 3.7 النسخ الاحتياطي المجدول (PRD 8.1)
+
+يوفّر المستودع سكربت نسخ احتياطي يومي مع سياسة احتفاظ:
+
+```bash
+sudo /srv/unified-audit-system/scripts/backup.sh
+```
+
+المتغيرات: `COMPOSE_FILE`، `BACKUP_DIR` (الافتراضي `/var/backups/unified-audit-system`)، `RETENTION_DAYS` (الافتراضي 14).
+
+مثال جدولة cron يوميًا عند الساعة 02:30:
+
+```cron
+30 2 * * * POSTGRES_USER=audit_app POSTGRES_DB=audit_system /srv/unified-audit-system/scripts/backup.sh >> /var/log/uas-backup.log 2>&1
+```
+
+اختبر الاستعادة دوريًا في بيئة معزولة:
+`gunzip -c uas-YYYYMMDD-HHMMSS.sql.gz | docker compose exec -T db psql -U $POSTGRES_USER $POSTGRES_DB`.
+
 ---
 
 ## 4. تحديث الإصدار (إدارة التغيير — PRD 13.3)

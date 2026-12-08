@@ -74,7 +74,12 @@ python scripts/po_tools.py compile locale/en/LC_MESSAGES/django.po
 > المدير الأول يُنشأ بأمر `seed_first_admin` (متغيرات `FIRST_ADMIN_*` في `.env.example`) — انظر [`docs/deployment.md`](docs/deployment.md).
 > سكربت `scripts/po_tools.py` (بايثون خالص) بديل أدوات GNU gettext غير المتوفرة على الخادم المحجوب.
 
-## هيكل المشروع المقترح (PRD 7.3)
+## الجدولة التشغيلية (cron على المضيف)
+
+- مسح التنبيهات اليومي: `15 7 * * *` — التفاصيل في `docs/deployment.md` (قسم 3.6).
+- النسخ الاحتياطي اليومي: `30 2 * * *` عبر `scripts/backup.sh` — التفاصيل في `docs/deployment.md` (قسم 3.7).
+
+# هيكل المشروع المقترح (PRD 7.3)
 
 ```
 audit_system/
