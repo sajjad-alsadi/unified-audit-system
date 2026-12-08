@@ -51,7 +51,7 @@ def base_url():
     host = settings.ALLOWED_HOSTS[0] if settings.ALLOWED_HOSTS else "localhost"
     if host in {"*", ""}:
         host = "localhost"
-    return f"http://{host}"
+    return f"https://{host}"
 
 
 def target_url(notification):

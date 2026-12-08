@@ -6,6 +6,9 @@
 {% translate "سجل الأعمال الرقابية الدورية" as page_title %}
 {% translate "النظام" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
+{% if filter_error %}
+{% include "components/alert.html" with tone="error" text=filter_error %}
+{% endif %}
 <p>
   {% if can_write %}<a class="btn" href="{% url 'periodic_review:create' %}">{% translate "إضافة قيد" %}</a>{% endif %}
   <a class="btn" href="{% url 'periodic_review:export' %}{% if querystring %}?{{ querystring }}{% endif %}">{% translate "تصدير Excel" %}</a>

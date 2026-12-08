@@ -77,6 +77,7 @@ EVENT_LABELS = {
     "task_status_changed": _("تغيير حالة مهمة"),
     "task_updated": _("تحديث مهمة"),
     "totp_blocked": _("حجب رمز تحقق بخطوتين"),
+    "recovery_codes_blocked": _("حجب إعادة توليد رموز الاسترداد"),
     "user_created": _("إنشاء مستخدم"),
     "user_deactivated": _("تعطيل مستخدم"),
     "work_program_approved": _("اعتماد برنامج عمل"),
