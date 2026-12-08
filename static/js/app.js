@@ -102,4 +102,53 @@
     var label = show ? btn.getAttribute("data-label-hide") : btn.getAttribute("data-label-show");
     if (label) btn.setAttribute("aria-label", label);
   });
+
+  var otpGroup = document.querySelector("[data-otp]");
+  if (otpGroup) {
+    otpGroup.hidden = false;
+    var otpBoxes = Array.prototype.slice.call(otpGroup.querySelectorAll("[data-otp-box]"));
+    var otpValue = otpGroup.querySelector("input[type=hidden]");
+    var otpSync = function () {
+      if (otpValue) otpValue.value = otpBoxes.map(function (b) { return b.value; }).join("");
+    };
+    var otpFill = function (text) {
+      var digits = String(text || "").replace(/\D/g, "").slice(0, otpBoxes.length);
+      otpBoxes.forEach(function (b, i) { b.value = digits[i] || ""; });
+      var last = Math.min(digits.length, otpBoxes.length) - 1;
+      otpBoxes[last < 0 ? 0 : last].focus();
+      otpSync();
+    };
+    otpBoxes.forEach(function (box, idx) {
+      box.addEventListener("input", function () {
+        var v = box.value.replace(/\D/g, "");
+        box.value = v.slice(-1);
+        if (box.value && idx < otpBoxes.length - 1) otpBoxes[idx + 1].focus();
+        otpSync();
+      });
+      box.addEventListener("keydown", function (e) {
+        if (e.key === "Backspace" && !box.value && idx > 0) {
+          e.preventDefault();
+          otpBoxes[idx - 1].focus();
+          otpBoxes[idx - 1].value = "";
+          otpSync();
+        } else if (e.key === "ArrowLeft" && idx > 0) {
+          e.preventDefault();
+          otpBoxes[idx - 1].focus();
+        } else if (e.key === "ArrowRight" && idx < otpBoxes.length - 1) {
+          e.preventDefault();
+          otpBoxes[idx + 1].focus();
+        }
+      });
+      box.addEventListener("paste", function (e) {
+        var text = e.clipboardData && e.clipboardData.getData ? e.clipboardData.getData("text") : "";
+        if (!text || !/\d/.test(text)) return;
+        e.preventDefault();
+        otpFill(text);
+      });
+    });
+    if (otpValue && otpValue.value) otpFill(otpValue.value);
+    else otpBoxes[0].focus();
+    var otpLabel = otpValue && document.querySelector('label[for="' + otpValue.id + '"]');
+    if (otpLabel) otpLabel.addEventListener("click", function () { otpBoxes[0].focus(); });
+  }
 })();
