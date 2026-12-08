@@ -28,7 +28,7 @@
       <td>{{ row.year }}</td>
       <td>{{ row.entity.name_ar }}</td>
       <td>{{ row.lead_supervisor.full_name }}</td>
-      <td>{% for member in row.members %}{{ member.full_name }}{% if not forloop.last %}{% translate "، " %}{% endif %}{% endfor %}</td>
+      <td>{% for member in row.members %}{{ member.full_name }}{% if not forloop.last %}{% translate "،" %} {% endif %}{% endfor %}</td>
     </tr>
     {% endfor %}
   </tbody>

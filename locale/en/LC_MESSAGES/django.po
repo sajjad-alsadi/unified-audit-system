@@ -297,7 +297,7 @@ msgstr "Likelihood of occurrence"
 msgid "اختر عضواً من منتسبي القسم ودوره في الفريق."
 msgstr "Choose a member from department staff and their team role."
 
-msgid "استأنف تنفيذ المهمة الفرعية."
+msgid "استؤنف تنفيذ المهمة الفرعية."
 msgstr "The sub-task execution was resumed."
 
 msgid "استئناف"
@@ -1113,7 +1113,7 @@ msgstr "Save assessment"
 msgid "حُجبت المهمة الفرعية بسبب مسجَّل."
 msgstr "The sub-task was blocked with a recorded reason."
 
-msgid "حُدِِّثت المهمة الفرعية."
+msgid "حُدِّثت المهمة الفرعية."
 msgstr "The sub-task was updated."
 
 msgid "حُدِّث الكيان."
@@ -4398,7 +4398,7 @@ msgstr "Awaiting execution by another user."
 msgid "تعليم كملحوظة متكررة"
 msgstr "Mark as repeat"
 
-msgid "اعْتمدت الملاحظة من ذي صلاحية الاعتماد غير الكاتب (فصل المهام)."
+msgid "اعتُمدت الملاحظة من ذي صلاحية الاعتماد غير الكاتب (فصل المهام)."
 msgstr ""
 "Finding approved by a user with approval permission other than the author "
 "(segregation of duties)."
@@ -4477,3 +4477,30 @@ msgstr "Risk assessments"
 
 msgid "ملفات ورقة العمل"
 msgstr "Workpaper files"
+
+msgid "حذف عطلة رسمية"
+msgstr "Delete official holiday"
+
+msgid "تحديث الإعدادات"
+msgstr "Settings updated"
+
+msgid "لا يمكن حذف بند الخطة لأنه مرتبط بمهمة تدقيق غير ملغاة."
+msgstr "A plan item linked to an active audit engagement cannot be deleted."
+
+msgid "PDF + Excel"
+msgstr "PDF + Excel"
+
+msgid "PDF"
+msgstr "PDF"
+
+msgid "ملاحظات ومخاطر وتوصيات + مؤشرات"
+msgstr "Findings, risks, and recommendations + KPIs"
+
+msgid "engagements/findings"
+msgstr "engagements/findings"
+
+msgid "engagements/findings/followup"
+msgstr "engagements/findings/followup"
+
+msgid "اعتُمدت ورقة العمل وسُجِّلت المراجعة."
+msgstr "The workpaper was approved and the review was recorded."

@@ -429,7 +429,7 @@ class Finding(models.Model):
             ):
                 raise ValidationError(
                     _(
-                        "لا إغلاق لملاحظة قيد المعالجة قبل جولة متابعة موثقة لكل توصية غير ملغاة (D17)."
+                        "لا إغلاق لملاحظة قيد المعالجة قبل جولة متابعة موثقة لكل توصية غير ملغاة."
                     )
                 )
             if self.status == Status.CLOSED and (
