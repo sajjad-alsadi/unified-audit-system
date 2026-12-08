@@ -82,6 +82,33 @@ class RbacTests(BaseUserTestCase):
         self.assertEqual(row.status, AccessRequest.STATUS_PENDING)
         self.assertEqual(row.approved_by, None)
 
+    def test_approver_cannot_execute_access_request(self):
+        from apps.accounts.models import AccessRequest
+
+        requester = make_user("requester_admin", "sysadmin")
+        approver = make_user("approver_admin", "sysadmin")
+        row = AccessRequest.objects.create(
+            request_type=AccessRequest.TYPE_CREATE_ACCOUNT,
+            target_username="sod_person",
+            reference="REF-SOD",
+            requested_by=requester,
+            status=AccessRequest.STATUS_APPROVED,
+            approved_by=approver,
+        )
+        self.client.logout()
+        _login(self.client, "approver_admin")
+        response = self.client.post(reverse("accounts:admin_access_request_execute", args=[row.id]))
+        row.refresh_from_db()
+        self.assertEqual(row.status, AccessRequest.STATUS_APPROVED)
+        self.assertEqual(row.executed_by, None)
+
+        self.client.logout()
+        _login(self.client, "requester_admin")
+        self.client.post(reverse("accounts:admin_access_request_execute", args=[row.id]))
+        row.refresh_from_db()
+        self.assertEqual(row.status, AccessRequest.STATUS_EXECUTED)
+        self.assertEqual(row.executed_by, requester)
+
     def test_no_account_without_approved_request(self):
         make_user("app_admin", "sysadmin")
         _login(self.client, "app_admin")

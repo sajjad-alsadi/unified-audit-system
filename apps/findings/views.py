@@ -86,7 +86,7 @@ def _detail_url(finding):
 
 def _reject_no_write(request, engagement):
     if not _can_write(request.user, engagement):
-        messages.error(request, _("كتابة الملاحظات والتوصيات لفريق المهمة المُسند ضمن نطاقه حصراً (§9.3)."))
+        messages.error(request, _("كتابة الملاحظات والتوصيات لفريق المهمة المُسند ضمن نطاقه حصراً."))
         return True
     return False
 
@@ -100,7 +100,7 @@ def _reject_terminal(request, engagement):
 
 def _reject_writer(request, finding):
     if finding.prepared_by_id == request.user.id:
-        messages.error(request, _("لا يستطيع أحد اعتماد عمل أنجزه بنفسه (فصل المهام §9.3)."))
+        messages.error(request, _("لا يستطيع أحد اعتماد عمل أنجزه بنفسه (فصل المهام)."))
         return True
     return False
 
@@ -334,7 +334,7 @@ def finding_approve(request, pk):
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return _detail_url(finding)
     _notify_critical_alert(finding)
-    messages.success(request, _("اعتُمدت الملاحظة من ذي finding.approve غير الكاتب (فصل المهام §9.3)."))
+    messages.success(request, _("اعتُمدت الملاحظة من ذي صلاحية الاعتماد غير الكاتب (فصل المهام)."))
     return _detail_url(finding)
 
 
@@ -349,7 +349,7 @@ def finding_return(request, pk):
         return _detail_url(finding)
     form = FindingReturnForm(request.POST)
     if not form.is_valid():
-        messages.error(request, _("سبب إعادة الملاحظة للتعديل إلزامي (نمط §9.6)."))
+        messages.error(request, _("سبب إعادة الملاحظة للتعديل إلزامي."))
         return _detail_url(finding)
     old_status = finding.status
     finding.status = Status.DRAFT
@@ -480,16 +480,16 @@ def recommendation_archive(request, pk, recommendation_pk):
 def finding_materiality(request, pk):
     finding = _get_visible_finding(request, pk)
     if finding.severity in MATERIAL_SEVERITIES:
-        messages.error(request, _("الجوهرية تلقائية لدرجتي «حرج» و«عالٍ» (D20)."))
+        messages.error(request, _("الجوهرية تلقائية لدرجتي «حرج» و«عالٍ»."))
         return _detail_url(finding)
     form = FindingMaterialityForm(request.POST)
     if not form.is_valid():
-        messages.error(request, _("سبب وسم الجوهرية اليدوي إلزامي مسجَّل (D20)."))
+        messages.error(request, _("سبب وسم الجوهرية اليدوي إلزامي مسجَّل."))
         return _detail_url(finding)
     material = form.cleaned_data["is_material"]
     reason = form.cleaned_data["materiality_override_reason"].strip()
     if material and not reason:
-        messages.error(request, _("سبب وسم الجوهرية اليدوي إلزامي مسجَّل (D20)."))
+        messages.error(request, _("سبب وسم الجوهرية اليدوي إلزامي مسجَّل."))
         return _detail_url(finding)
     finding.is_material = material
     finding.materiality_override_reason = reason if material else ""
@@ -507,7 +507,7 @@ def finding_materiality(request, pk):
         material=finding.is_material,
         reason=finding.materiality_override_reason,
     )
-    messages.success(request, _("سُجِّل قرار الجوهرية اليدوي (D20)."))
+    messages.success(request, _("سُجِّل قرار الجوهرية اليدوي."))
     return _detail_url(finding)
 
 
@@ -517,7 +517,7 @@ def finding_tolerance(request, pk):
     finding = _get_visible_finding(request, pk)
     form = ToleranceBreachForm(request.POST)
     if not form.is_valid():
-        messages.error(request, _("سبب قرار تجاوز حد التحمّل إلزامي مسجَّل (§4.6)."))
+        messages.error(request, _("سبب قرار تجاوز حد التحمّل إلزامي مسجَّل."))
         return _detail_url(finding)
     breach = form.cleaned_data["tolerance_breach"]
     if breach == finding.tolerance_breach:
@@ -543,7 +543,7 @@ def finding_tolerance(request, pk):
     )
     if breach:
         _notify_critical_alert(finding)
-    messages.success(request, _("سُجِّل قرار تجاوز حد التحمّل (§4.6)."))
+    messages.success(request, _("سُجِّل قرار تجاوز حد التحمّل."))
     return _detail_url(finding)
 
 
@@ -563,7 +563,7 @@ def finding_hold_lift(request, pk):
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return _detail_url(finding)
     _record(request, "finding_regulatory_hold_lifted", finding)
-    messages.success(request, _("رُفع الحجز الرقابي بقرار مدير القسم المسجَّل (§8.2)."))
+    messages.success(request, _("رُفع الحجز الرقابي بقرار مدير القسم المسجَّل."))
     return _detail_url(finding)
 
 
@@ -620,7 +620,7 @@ def finding_send_to_auditee(request, pk):
         target_id=finding.id,
         reference=finding.finding_number,
     )
-    messages.success(request, _("أُرسلت الملاحظة رسمياً لعميل التدقيق بمهلة رد مسجَّلة (§2.3)."))
+    messages.success(request, _("أُرسلت الملاحظة رسمياً لعميل التدقيق بمهلة رد مسجَّلة."))
     return _detail_url(finding)
 
 
@@ -632,11 +632,11 @@ def finding_extend_deadline(request, pk):
         Status.SENT_TO_AUDITEE,
         Status.AWAITING_RESPONSE,
     }:
-        messages.error(request, _("تمديد مهلة الرد للملاحظة المرسلة لعميل التدقيق وحدها (§2.8)."))
+        messages.error(request, _("تمديد مهلة الرد للملاحظة المرسلة لعميل التدقيق وحدها."))
         return _detail_url(finding)
     form = DeadlineExtendForm(request.POST)
     if not form.is_valid():
-        messages.error(request, _("سبب تمديد مهلة الرد إلزامي مسجَّل (§2.8)."))
+        messages.error(request, _("سبب تمديد مهلة الرد إلزامي مسجَّل."))
         return _detail_url(finding)
     old_deadline = finding.response_deadline
     finding.response_deadline = timezone.now() + timedelta(days=form.cleaned_data["deadline_days"])
@@ -654,7 +654,7 @@ def finding_extend_deadline(request, pk):
         new_deadline=finding.response_deadline.isoformat(),
         reason=finding.response_deadline_reason,
     )
-    messages.success(request, _("مُدِّدت مهلة الرد بقرار مسؤول الشعبة المسجَّل (§2.8)."))
+    messages.success(request, _("مُدِّدت مهلة الرد بقرار مسؤول الشعبة المسجَّل."))
     return _detail_url(finding)
 
 
@@ -729,7 +729,7 @@ def _reject_no_followup_write(request, finding):
     if not _can_write(request.user, finding.engagement):
         messages.error(
             request,
-            _("متابعة الملاحظات من صلاحيات فريق المهمة المُسند ضِمن نطاقه حصراً (§9.3)."),
+            _("متابعة الملاحظات من صلاحيات فريق المهمة المُسند ضِمن نطاقه حصراً."),
         )
         return True
     return False

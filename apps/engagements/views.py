@@ -590,7 +590,7 @@ def procedure_edit(request, pk, procedure_pk):
     reason = (request.POST.get("change_reason") or "").strip()
     is_approved = procedure.work_program.status == ProgramStatus.APPROVED
     if is_approved and not reason:
-        messages.error(request, _("تعديل إجراء بعد الاعتماد يتطلب سبباً موثَّقاً (س9.6)."))
+        messages.error(request, _("تعديل إجراء بعد الاعتماد يتطلب سبباً موثَّقاً."))
         return _procedure_context(engagement.pk)
     try:
         updated = form.save(commit=False)
@@ -634,7 +634,7 @@ def procedure_remove(request, pk, procedure_pk):
     if _reject_terminal(request, engagement):
         return _procedure_context(engagement.pk)
     if procedure.work_program.status == ProgramStatus.APPROVED:
-        messages.error(request, _("لا يُحذف إجراء بعد الاعتماد؛ يُعدَّل توثيقاً بالسبب (س9.6)."))
+        messages.error(request, _("لا يُحذف إجراء بعد الاعتماد؛ يُعدَّل توثيقاً بالسبب."))
         return _procedure_context(engagement.pk)
     sequence = procedure.sequence
     procedure.delete()
@@ -685,5 +685,5 @@ def work_program_approve(request, pk):
         engagement_number=engagement.engagement_number,
         approved_at=program.approved_at.isoformat(),
     )
-    messages.success(request, _("اعتُمد برنامج العمل بالتاريخ والوقت ومعرّف المعتمد (س4.12)."))
+    messages.success(request, _("اعتُمد برنامج العمل بالتاريخ والوقت ومعرّف المعتمد."))
     return _procedure_context(engagement.pk)

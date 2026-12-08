@@ -18,15 +18,15 @@ def validate_response_attachment(uploaded_file):
     )
     if uploaded_file.size > MAX_ATTACHMENT_BYTES:
         raise ValidationError(
-            _("حجم مرفق الرد يتجاوز الحد الأقصى 10MB (§11.1).")
+            _("حجم مرفق الرد يتجاوز الحد الأقصى 10MB.")
         )
     if extension not in ALLOWED_EXTENSIONS:
-        raise ValidationError(_("نوع مرفق الرد غير مسموح (§11.1)."))
+        raise ValidationError(_("نوع مرفق الرد غير مسموح."))
     head = uploaded_file.read(8)
     uploaded_file.seek(0)
     signature = MAGIC_SIGNATURES.get(extension)
     if signature is not None and not head.startswith(signature):
-        raise ValidationError(_("محتوى مرفق الرد لا يطابق نوعه المعلن (B5)."))
+        raise ValidationError(_("محتوى مرفق الرد لا يطابق نوعه المعلن."))
     if extension in TEXT_EXTENSIONS:
         try:
             text = uploaded_file.read().decode("utf-8", errors="ignore")
@@ -35,11 +35,11 @@ def validate_response_attachment(uploaded_file):
         uploaded_file.seek(0)
         if contains_pan(text):
             raise ValidationError(
-                _("لا يُرفع مرفق يحتوي أرقام بطاقات كاملة؛ يُقنَّع الرقم قبل الرفع (B11 و§12.4).")
+                _("لا يُرفع مرفق يحتوي أرقام بطاقات كاملة؛ يُقنَّع الرقم قبل الرفع.")
             )
     if contains_pan(original_filename):
         raise ValidationError(
-            _("اسم الملف يحتوي رقماً كاملاً لبطاقة؛ يُعاد التسمية قبل الرفع (§12.4).")
+            _("اسم الملف يحتوي رقماً كاملاً لبطاقة؛ يُعاد التسمية قبل الرفع.")
         )
     return {
         "original_name": original_filename,

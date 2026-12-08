@@ -407,7 +407,7 @@ def admin_user_create(request):
             status=AccessRequest.STATUS_EXECUTED,
         ).exclude(executed_by=request.user).first()
         if request_row is None or not request_row.approved_by or request_row.approved_by.id == request.user.id:
-            form.add_error(None, _("لا يوجد طلب معتمد من جهة أخرى لهذا المستخدم (A15: لا حساب بلا طلب موافق عليه)."))
+            form.add_error(None, _("لا يوجد طلب معتمد من جهة أخرى لهذا المستخدم؛ لا حساب بلا طلب موافق عليه."))
         else:
             with transaction.atomic():
                 user = User(
@@ -552,6 +552,9 @@ def admin_access_request_execute(request, request_id):
     row = get_object_or_404(AccessRequest, id=request_id)
     if row.status != AccessRequest.STATUS_APPROVED:
         messages.error(request, _("لا يُنفَّذ الطلب إلا بعد اعتماده."))
+        return redirect("accounts:admin_access_requests")
+    if row.approved_by and row.approved_by.id == request.user.id:
+        messages.error(request, _("لا يجوز لمن اعتمد الطلب أن ينفّذه (فصل المهام)."))
         return redirect("accounts:admin_access_requests")
     row.status = AccessRequest.STATUS_EXECUTED
     row.executed_by = request.user

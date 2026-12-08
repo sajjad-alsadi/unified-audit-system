@@ -186,7 +186,7 @@ class ManagementResponse(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValidationError(
-            _("لا حذف نهائي لنسخ الردود؛ الإلغاء منطقي فقط (PRD 4.3).")
+            _("لا حذف نهائي لنسخ الردود؛ الإلغاء منطقي فقط.")
         )
 
     def cancel(self, user):
@@ -264,7 +264,7 @@ class ResponseAttachment(models.Model):
             requested = set(update_fields) if update_fields is not None else None
             if requested is None or not requested <= MUTABLE_FIELDS:
                 raise ValidationError(
-                    _("مرفقات الأدلة غير قابلة للتعديل بعد الحفظ (B5).")
+                    _("مرفقات الأدلة غير قابلة للتعديل بعد الحفظ.")
                 )
         if self.size_bytes <= 0 or self.size_bytes > MAX_ATTACHMENT_BYTES:
             raise ValidationError(
@@ -275,7 +275,7 @@ class ResponseAttachment(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValidationError(
-            _("لا حذف نهائي لمرفقات الأدلة؛ الإلغاء منطقي فقط (PRD 4.3).")
+            _("لا حذف نهائي لمرفقات الأدلة؛ الإلغاء منطقي فقط.")
         )
 
     def archive(self, user):

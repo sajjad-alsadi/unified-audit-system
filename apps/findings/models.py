@@ -451,7 +451,7 @@ class Finding(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValidationError(
-            _("لا حذف نهائي للملاحظات؛ الإلغاء منطقي فقط (PRD 4.3).")
+            _("لا حذف نهائي للملاحظات؛ الإلغاء منطقي فقط.")
         )
 
     def archive(self, user):
@@ -517,7 +517,7 @@ class Recommendation(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValidationError(
-            _("لا حذف نهائي للتوصيات؛ الإلغاء منطقي فقط (PRD 4.3).")
+            _("لا حذف نهائي للتوصيات؛ الإلغاء منطقي فقط.")
         )
 
     def archive(self, user):
@@ -627,7 +627,7 @@ class FollowupRound(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValidationError(
-            _("لا حذف نهائي لجولات المتابعة؛ الإلغاء منطقي فقط (PRD 4.3).")
+            _("لا حذف نهائي لجولات المتابعة؛ الإلغاء منطقي فقط.")
         )
 
     def cancel(self, user):

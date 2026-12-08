@@ -30,7 +30,7 @@ CATALOG = {
     ReportType.QUARTERLY: {
         "periodicity": CatalogPeriodicity.QUARTERLY,
         "recipient": _("المدير المفوَّض"),
-        "source": _("ملاحظات ومخاطر وتوصيات + مؤشرات §4.7"),
+        "source": _("ملاحظات ومخاطر وتوصيات + مؤشرات"),
         "format": CatalogFormat.PDF_EXCEL,
     },
     ReportType.COMPLIANCE_SEMIANNUAL: {
@@ -72,7 +72,7 @@ CATALOG = {
     ReportType.ROLE_EXCHANGE: {
         "periodicity": CatalogPeriodicity.ANNUAL,
         "recipient": _("داخل القسم"),
-        "source": _("engagements (تاريخ التدقيق D21)"),
+        "source": _("engagements (تاريخ التدقيق)"),
         "format": CatalogFormat.SCREEN_EXCEL,
     },
 }

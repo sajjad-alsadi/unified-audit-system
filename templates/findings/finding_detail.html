@@ -150,7 +150,7 @@
   <form method="post" action="{% url 'findings:finding_repeat_set' finding.pk %}">
     {% csrf_token %}
     <div class="uas-command-form">{{ repeat_form.as_p }}</div>
-    <button type="submit" class="btn">{% translate "تعليم كملاحظة متكررة (D17)" %}</button>
+    <button type="submit" class="btn">{% translate "تعليم كملاحظة متكررة" %}</button>
   </form>
   {% endif %}
 </div>

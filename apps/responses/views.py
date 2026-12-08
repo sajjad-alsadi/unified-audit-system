@@ -151,7 +151,7 @@ def response_create(request, finding_pk):
     if _reject_terminal_engagement(request, engagement):
         return _auditee_response_url(finding)
     if request.method == "POST" and finding.status == Status.SENT_TO_AUDITEE:
-        messages.error(request, _("لا يُقدَّم الرد قبل الانتقال إلى حالة «بانتظار الرد» (§2.4)."))
+        messages.error(request, _("لا يُقدَّم الرد قبل الانتقال إلى حالة «بانتظار الرد»."))
         return _auditee_response_url(finding)
     if request.method == "GET" and finding.status == Status.SENT_TO_AUDITEE:
         old_status = finding.status
@@ -190,7 +190,7 @@ def response_create(request, finding_pk):
             )
             messages.success(
                 request,
-                _("قُدِّم رد الإدارة بنسخة مرقمة غير قابلة للتعديل مع لقطة المهلة الفعلية (§2.1 و§2.4)."),
+                _("قُدِّم رد الإدارة بنسخة مرقمة غير قابلة للتعديل مع لقطة المهلة الفعلية."),
             )
             if request.user.role and request.user.role.code == "auditee":
                 return _auditee_response_url(finding)
@@ -214,10 +214,10 @@ def response_cancel(request, pk):
         messages.error(request, _("لا يُلغى الرد بعد تسجيل قرار مراجعته (4.2.1-5)."))
         return _auditee_response_url(finding)
     if finding.status not in {Status.AWAITING_RESPONSE, Status.RESPONDED}:
-        messages.error(request, _("لا يُلغى الرد إلا في نافذة الرد قبل مراجعة المدقق (§3.1-6)."))
+        messages.error(request, _("لا يُلغى الرد إلا في نافذة الرد قبل مراجعة المدقق."))
         return _auditee_response_url(finding)
     if finding.response_deadline is not None and finding.response_deadline <= timezone.now():
-        messages.error(request, _("انقضت مهلة الرد ولا يُلغى الرد بعدها (§3.1-6)."))
+        messages.error(request, _("انقضت مهلة الرد ولا يُلغى الرد بعدها."))
         return _auditee_response_url(finding)
     version = response.version
     old_status = finding.status
@@ -240,7 +240,7 @@ def response_cancel(request, pk):
     )
     messages.success(
         request,
-        _("أُلغي رد الإدارة إلغاءً منطقياً مسجَّلاً في السجل دون حذف النسخة (PRD 4.3 و§3.1-6)."),
+        _("أُلغي رد الإدارة إلغاءً منطقياً مسجَّلاً في السجل دون حذف النسخة."),
     )
     return _auditee_response_url(finding)
 
@@ -259,7 +259,7 @@ def response_review(request, pk):
     if _reject_terminal_engagement(request, engagement):
         return redirect("findings:finding_detail", finding.pk)
     if finding.status != Status.RESPONDED:
-        messages.error(request, _("تُراجَع الردود على الملاحظة في حالة «تم الرد» وحدها (§2.4)."))
+        messages.error(request, _("تُراجَع الردود على الملاحظة في حالة «تم الرد» وحدها."))
         return redirect("findings:finding_detail", finding.pk)
     if response.review_decision is not None:
         messages.error(request, _("سجل المراجعة يُكتب مرة واحدة ولا يُعَدَّل (4.2.1-5)."))
@@ -279,15 +279,15 @@ def response_review(request, pk):
     if decision == ReviewDecision.ACCEPTED:
         finding.status = Status.IN_TREATMENT
         event_code = "response_accepted"
-        message = _("قُبل رد الإدارة وانتقلت الملاحظة إلى «قيد المعالجة» (§2.4).")
+        message = _("قُبل رد الإدارة وانتقلت الملاحظة إلى «قيد المعالجة».")
     elif decision == ReviewDecision.CLARIFICATION_REQUESTED:
         finding.status = Status.AWAITING_RESPONSE
         event_code = "response_clarification_requested"
-        message = _("طُلب استيضاح الرد وعادت الملاحظة إلى «بانتظار الرد» مع فتح نسخة جديدة (§2.4).")
+        message = _("طُلب استيضاح الرد وعادت الملاحظة إلى «بانتظار الرد» مع فتح نسخة جديدة.")
     else:
         finding.status = Status.CLOSED
         event_code = "response_objection_kept"
-        message = _("أُبقيت الملاحظة مع تسجيل اعتراض الكيان وأُغلقت (§2.4).")
+        message = _("أُبقيت الملاحظة مع تسجيل اعتراض الكيان وأُغلقت.")
     finding.save()
     _record(
         request,
@@ -356,11 +356,11 @@ def attachment_upload(request, response_pk):
     if _reject_terminal_engagement(request, finding.engagement):
         return redirect("responses:response_detail", response.pk)
     if finding.status not in {Status.AWAITING_RESPONSE, Status.RESPONDED}:
-        messages.error(request, _("تُرفق الأدلة على الرد قبل تسجيل قرار المراجعة وحده (§2.5)."))
+        messages.error(request, _("تُرفق الأدلة على الرد قبل تسجيل قرار المراجعة وحده."))
         return redirect("responses:response_detail", response.pk)
     form = ResponseAttachmentForm(request.POST, request.FILES)
     if not form.is_valid():
-        messages.error(request, _("يرجى اختيار ملف دليل صالح للرفع (§11.1)."))
+        messages.error(request, _("يرجى اختيار ملف دليل صالح للرفع."))
         return redirect("responses:response_detail", response.pk)
     uploaded_file = form.cleaned_data["file"]
     try:
@@ -393,7 +393,7 @@ def attachment_upload(request, response_pk):
         size_bytes=attachment.size_bytes,
         sha256=attachment.sha256,
     )
-    messages.success(request, _("رُفع دليل المعالجة ببصمة SHA-256 ومسار غير قابل للتخمين (B5 و§11.1)."))
+    messages.success(request, _("رُفع دليل المعالجة ببصمة SHA-256 ومسار غير قابل للتخمين."))
     return redirect("responses:response_detail", response.pk)
 
 
@@ -413,7 +413,7 @@ def attachment_delete(request, pk):
     if _reject_terminal_engagement(request, finding.engagement):
         return redirect("responses:response_detail", response.pk)
     if response.review_decision is not None:
-        messages.error(request, _("لا يُلغى مرفق بعد تسجيل قرار مراجعة الرد (§2.5)."))
+        messages.error(request, _("لا يُلغى مرفق بعد تسجيل قرار مراجعة الرد."))
         return redirect("responses:response_detail", response.pk)
     try:
         attachment.archive(request.user)
@@ -431,5 +431,5 @@ def attachment_delete(request, pk):
         response_id=str(response.id),
         original_name=attachment.original_name,
     )
-    messages.success(request, _("أُلغي المرفق إلغاءً منطقياً مسجَّلاً في السجل (PRD 4.3)."))
+    messages.success(request, _("أُلغي المرفق إلغاءً منطقياً مسجَّلاً في السجل."))
     return redirect("responses:response_detail", response.pk)

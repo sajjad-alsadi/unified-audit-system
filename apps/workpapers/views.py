@@ -80,7 +80,7 @@ def _reject_preparer(request, workpaper):
 
 def _reject_not_member(request, engagement):
     if not engagement.members.filter(user=request.user).exists():
-        messages.error(request, _("إنشاء أوراق العمل وأدلتها لفريق المهمة المُسند حصراً (س9.3)."))
+        messages.error(request, _("إنشاء أوراق العمل وأدلتها لفريق المهمة المُسند حصراً."))
         return True
     return False
 
@@ -189,7 +189,7 @@ def evidence_upload(request, pk):
         return _detail_url(workpaper)
     form = EvidenceUploadForm(request.POST, request.FILES)
     if not form.is_valid():
-        messages.error(request, _("\u062a\u0639\u0630\u0651\u0631\u062a \u0642\u0631\u0627\u0621\u0629 \u0645\u0644\u0641 \u0627\u0644\u062f\u0644\u064a\u0644 \u0623\u0648 \u0627\u0644\u0625\u0642\u0631\u0627\u0631 \u0627\u0644\u0625\u0644\u0632\u0627\u0645\u064a (B11)."))
+        messages.error(request, _("\u062a\u0639\u0630\u0651\u0631\u062a \u0642\u0631\u0627\u0621\u0629 \u0645\u0644\u0641 \u0627\u0644\u062f\u0644\u064a\u0644 \u0623\u0648 \u0627\u0644\u0625\u0642\u0631\u0627\u0631 \u0627\u0644\u0625\u0644\u0632\u0627\u0645\u064a."))
         return _detail_url(workpaper)
     try:
         metadata = validate_upload(workpaper, request.FILES["file"], form.cleaned_data["pan_attestation"])
@@ -204,7 +204,7 @@ def evidence_upload(request, pk):
             result=AuditEvent.RESULT_FAILED,
             reason="validation_rejected",
         )
-        messages.error(request, _("\u0631\u064f\u0641\u0636 \u0631\u0641\u0639 \u0627\u0644\u062f\u0644\u064a\u0644 \u0644\u0645\u062e\u0627\u0644\u0641\u0629 \u0642\u0648\u0627\u0639\u062f \u0627\u0644\u0631\u0641\u0639 (B3)."))
+        messages.error(request, _("\u0631\u064f\u0641\u0636 \u0631\u0641\u0639 \u0627\u0644\u062f\u0644\u064a\u0644 \u0644\u0645\u062e\u0627\u0644\u0641\u0629 \u0642\u0648\u0627\u0639\u062f \u0627\u0644\u0631\u0641\u0639."))
         return _detail_url(workpaper)
     evidence = EvidenceFile(
         workpaper=workpaper,
@@ -232,7 +232,7 @@ def evidence_upload(request, pk):
         size_bytes=evidence.size_bytes,
         sha256=evidence.sha256,
     )
-    messages.success(request, _("\u0631\u064f\u0641\u0639 \u0627\u0644\u062f\u0644\u064a\u0644 \u0648\u0633\u064f\u062c\u0650\u0651\u0644\u062a \u0628\u0635\u0645\u062a\u0647 (8.2)."))
+    messages.success(request, _("\u0631\u064f\u0641\u0639 \u0627\u0644\u062f\u0644\u064a\u0644 \u0648\u0633\u064f\u062c\u0650\u0651\u0644\u062a \u0628\u0635\u0645\u062a\u0647."))
     return _detail_url(workpaper)
 
 
@@ -356,7 +356,7 @@ def workpaper_review(request, pk):
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return _detail_url(workpaper)
-    messages.success(request, _("اعتُمدت ورقة العمل وسُجِّلت المراجعة (الميثاق عاشراً-7)."))
+    messages.success(request, _("اعتُمدت ورقة العمل وسُجِّلت المراجعة."))
     return _detail_url(workpaper)
 
 
@@ -371,7 +371,7 @@ def workpaper_return(request, pk):
         return _detail_url(workpaper)
     form = WorkpaperReturnForm(request.POST)
     if not form.is_valid():
-        messages.error(request, _("سبب إعادة الورقة للتعديل إلزامي (نمط س9.6)."))
+        messages.error(request, _("سبب إعادة الورقة للتعديل إلزامي."))
         return _detail_url(workpaper)
     old_status = workpaper.status
     workpaper.status = Status.RETURNED_FOR_REVISION
