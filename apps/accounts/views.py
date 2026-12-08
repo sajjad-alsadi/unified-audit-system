@@ -294,7 +294,7 @@ def password_change(request):
     form = PasswordChangeForm(request.POST or None, user=request.user)
     if request.method == "POST" and form.is_valid():
         _apply_password_change(request, request.user, form.cleaned_data["new_password1"], forced=False)
-        return redirect("profile")
+        return redirect("accounts:profile")
     return render(request, "accounts/password_change.html", {"form": form})
 
 
@@ -345,10 +345,10 @@ def forgot_password(request):
                     % {"minutes": settings.PASSWORD_RESET_TOKEN_MINUTES, "link": reset_path},
                     from_email=settings.DEFAULT_FROM_EMAIL,
                     recipient_list=[user.email],
-                    fail_silently=True,
+                    fail_silently=False,
                 )
-            except Exception:
-                pass
+            except Exception as exc:
+                record("email_send_failed", actor=user, ip=ip, object_type="User", object_id=user.id, target=user.email, result=AuditEvent.RESULT_FAILED, error=str(exc))
     return render(request, "accounts/forgot.html", {"form": form, "done": request.method == "POST" and not form.errors, "generic": generic, "reset_minutes": settings.PASSWORD_RESET_TOKEN_MINUTES})
 
 
@@ -541,7 +541,7 @@ def admin_access_request_decide(request, request_id):
         row.approved_by = request.user
         row.approved_at = timezone.now()
         record("access_request_rejected", actor=request.user, ip=client_ip(request), object_type="AccessRequest", object_id=row.id, target=row.target_username)
-        messages.success(request, _("رُفض الطلب."))
+        messages.info(request, _("رُفض الطلب."))
     row.save()
     return redirect("accounts:admin_access_requests")
 

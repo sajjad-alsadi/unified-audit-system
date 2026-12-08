@@ -168,6 +168,28 @@ class RbacTests(BaseUserTestCase):
         self.assertEqual(row.executed_by, User.objects.get(username="requester_admin"))
         self.assertEqual(row.approved_by, User.objects.get(username="approver_admin"))
 
+    def test_rejection_message_uses_info_level(self):
+        from django.contrib.messages import get_messages
+
+        from apps.accounts.models import AccessRequest
+
+        requester = make_user("reject_requester", "sysadmin")
+        approver = make_user("reject_approver", "sysadmin")
+        row = AccessRequest.objects.create(
+            request_type=AccessRequest.TYPE_CREATE_ACCOUNT,
+            target_username="reject_person",
+            reference="REF-REJ",
+            requested_by=requester,
+        )
+        self.client.logout()
+        _login(self.client, "reject_approver")
+        response = self.client.post(reverse("accounts:admin_access_request_decide", args=[row.id]), {"decision": "reject"})
+        row.refresh_from_db()
+        self.assertEqual(row.status, AccessRequest.STATUS_REJECTED)
+        levels = [m.level_tag for m in get_messages(response.wsgi_request)]
+        self.assertIn("info", levels)
+        self.assertNotIn("success", levels)
+
     def test_email_domain_enforced(self):
         from django.core.exceptions import ValidationError
 

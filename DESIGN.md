@@ -19,7 +19,7 @@
 |---|---|---|
 | `--color-primary` | `#127d8e` | زر رئيسي، عنصر القائمة النشط، حلقة التركيز، تعبئة شريط التقدم |
 | `--color-primary-strong` | `#0e6573` | عناوين `h1`، قيم المؤشرات، الروابط (تباين 6.71) |
-| `--color-accent` | `#5bc2d1` | `--ring`، حدود بطاقات Kanban، حد التنبيه المعلوماتي. لا نص عليه |
+| `--color-accent` | `#5bc2d1` | حدود بطاقات Kanban، حد التنبيه المعلوماتي. لا نص عليه |
 | `--color-on-accent` | `#0b3b44` | النص فوق اللون الثانوي |
 | `--color-tint` | `#e8f6f8` | تمرير الصفوف والقائمة، خلفية لوحة الدخول، أعمدة Kanban، مرشحات |
 | `--color-text` | `#1f2933` | النص الأساسي |
@@ -29,7 +29,7 @@
 
 **درجات الخطر** (PRD 4.2.2، تُستعمل عبر `{% risk_badge %}` فقط): حرج `#EE0000` (نص أبيض) · عالي `#FFC000` · متوسط `#FFFF00` · منخفض `#92D050` · منخفض جداً `#00B050` (نص `#1f2933` على الأربع الأخيرة). اسم الدرجة نص داخل الشارة دائماً.
 
-**ربط Basecoat**: `--primary`، `--primary-foreground #ffffff`، `--accent` ← tint، `--accent-foreground` ← primary-strong، `--ring` ← accent، `--destructive` ← danger، `--background/--card/--foreground`.
+**ربط Basecoat**: `--primary`، `--primary-foreground #ffffff`، `--accent` ← tint، `--accent-foreground` ← primary-strong، `--ring` ← الـ primary بشفافية (.30 فاتح / .35 داكن)، `--destructive` ← danger، `--background/--card/--foreground`.
 
 **الوضع الداكن** (تعديل PRD 0.7): كتلة `[data-theme="dark"]` في `tokens.css` تُعرّف قيمًا جديدة بأسماء `--dark-*` (مثل `--dark-bg #0d161b`، `--dark-card #132026`، `--dark-text #dce7eb`) ثم تُعيد ربط `--color-*` ومتغيرات Basecoat (`--background`، `--card`، `--primary`…) إليها عبر `var()` — دون تعديل أي قيمة فاتحة. قيم الوضع الفاتح ودرجات الخطورة ثابتة على قيم PRD. التفعيل: زر `#theme-toggle` في `base.html` عبر `app.js`، مع حفظ الاختيار في `localStorage` (`uas-theme`) وسكربت ما قبل الرسم في `<head>` (ومع `base_auth.html`) يمنع الوميض ويرجع إلى `prefers-color-scheme`.
 

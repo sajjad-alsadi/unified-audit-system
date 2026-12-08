@@ -17,6 +17,7 @@ EVENT_LABELS = {
     "engagement_member_unassigned": _("سحب عضو من مهمة التدقيق"),
     "engagement_status_changed": _("تغيير حالة مهمة التدقيق"),
     "engagement_updated": _("تحديث مهمة التدقيق"),
+    "email_send_failed": _("فشل إرسال بريد إلكتروني"),
     "entity_created": _("إنشاء كيان"),
     "entity_deactivated": _("تعطيل كيان"),
     "entity_deleted": _("حذف كيان"),

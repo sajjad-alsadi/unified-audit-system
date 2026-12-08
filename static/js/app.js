@@ -125,11 +125,13 @@
       if (otpForm.requestSubmit) otpForm.requestSubmit();
       else otpForm.submit();
     };
-    var otpFill = function (text, skipSubmit) {
+    var otpFill = function (text, skipSubmit, focusLast) {
       var chars = otpChars(text).slice(0, otpBoxes.length);
       otpBoxes.forEach(function (b, i) { b.value = chars[i] || ""; });
-      var last = Math.min(chars.length, otpBoxes.length) - 1;
-      otpBoxes[last < 0 ? 0 : last].focus();
+      if (focusLast !== false) {
+        var last = Math.min(chars.length, otpBoxes.length) - 1;
+        otpBoxes[last < 0 ? 0 : last].focus();
+      }
       otpSync();
       if (!skipSubmit) otpSubmit();
     };
@@ -165,8 +167,7 @@
         otpFill(text);
       });
     });
-    if (otpValue && otpValue.value) otpFill(otpValue.value, true);
-    else otpBoxes[0].focus();
+    if (otpValue && otpValue.value) otpFill(otpValue.value, true, false);
     var otpLabel = otpValue && document.querySelector('label[for="' + otpValue.id + '"]');
     if (otpLabel) otpLabel.addEventListener("click", function () { otpBoxes[0].focus(); });
   });
