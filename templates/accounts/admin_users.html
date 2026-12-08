@@ -10,7 +10,7 @@
 <a class="btn" href="{% url 'accounts:admin_access_requests' %}">{% translate "طلبات الصلاحية" %}</a>
 <a class="btn" href="{% url 'accounts:admin_roles' %}">{% translate "الأدوار والصلاحيات" %}</a></p>
 <div class="card"><section class="uas-tablewrap">
-<table class="table uas-cards">
+<table class="table uas-cards"><caption class="sr-only">{% translate "قائمة المستخدمين" %}</caption>
 <thead><tr>{% sort_header "username" h_username %}{% sort_header "name" h_name %}<th scope="col">{% translate "الدور" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "المصادقة الثنائية" %}</th><th scope="col">{% translate "إجراءات" %}</th></tr></thead>
 {% for user in users %}
 <tr>

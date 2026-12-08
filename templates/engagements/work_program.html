@@ -30,7 +30,7 @@
 <h2>{% translate "الإجراءات" %}</h2>
 {% if procedures %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table uas-cards">
+<table class="table uas-cards"><caption class="sr-only">{% translate "إجراءات برنامج العمل" %}</caption>
 <thead><tr><th scope="col">#</th><th scope="col">{% translate "الوصف" %}</th><th scope="col"></th></tr></thead>
 {% for procedure in procedures %}
 <tr>
