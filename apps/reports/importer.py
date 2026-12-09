@@ -254,7 +254,6 @@ def preview_batch(file_or_path, created_by, actor_ip=None):
         batch.source_file.save(f"import_{batch.pk}{suffix}", File(file_or_path), save=False)
         batch.save(update_fields=["source_file"])
     elif hasattr(file_or_path, "read"):
-        file_or_path.seek(0)
         batch.source_file.save(f"import_{batch.pk}{suffix}", File(BytesIO(file_or_path.read())), save=False)
         batch.save(update_fields=["source_file"])
     else:

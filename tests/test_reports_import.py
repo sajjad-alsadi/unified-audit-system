@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+from django.utils import translation
 
 from apps.auditlog.models import AuditEvent
 from apps.engagements.models import Engagement
@@ -161,6 +162,240 @@ class ReportImportBase(TestCase):
         handle.close()
         with self.assertRaises(ValidationError):
             importer.parse_file(Path(handle.name))
+
+
+class ImporterCoverageTests(ReportImportBase):
+    def _xlsx_path(self, rows, include_header=True, extra_columns=()):
+        import openpyxl
+
+        workbook = openpyxl.Workbook()
+        sheet = workbook.active
+        if include_header:
+            sheet.append([label for _, label in importer.TEMPLATE_COLUMNS] + list(extra_columns))
+        for row in rows:
+            sheet.append(row)
+        path = Path(tempfile.mkdtemp()) / "rows.xlsx"
+        workbook.save(path)
+        return path
+
+    def _xlsx_bytes(self, rows, include_header=True):
+        path = self._xlsx_path(rows, include_header=include_header)
+        content = path.read_bytes()
+        path.unlink()
+        return content
+
+    def _draft_row(self, finding_number="2"):
+        return [
+            self.engagement.engagement_number,
+            finding_number,
+            "ملاحظة مسودة",
+            "الواقع",
+            "السبب",
+            "الأثر",
+            "التوصية",
+            "design_deficiency",
+            "possible",
+            "medium",
+            "internal_audit",
+            "infosec",
+            "draft",
+            "2025-03-01",
+            "",
+            "no",
+        ]
+
+    def _row_by_dict(self, base, **overrides):
+        row = list(base)
+        keys = [key for key, _ in importer.TEMPLATE_COLUMNS]
+        for key, value in overrides.items():
+            row[keys.index(key)] = value
+        return row
+
+    def test_xlsx_template_generation(self):
+        out = Path(tempfile.mkdtemp()) / "template.xlsx"
+        importer.write_template(out, "xlsx")
+        import openpyxl
+
+        sheet = openpyxl.load_workbook(out).active
+        self.assertEqual(len(list(sheet.iter_rows(values_only=True))[0]), len(importer.TEMPLATE_COLUMNS))
+
+    def test_xlsx_valid_file_roundtrip(self):
+        path = self._xlsx_path([self._valid_row(), self._draft_row()])
+        try:
+            batch, parsed = importer.preview_batch(path, self.head)
+        finally:
+            path.unlink()
+        self.assertEqual((batch.rows_total, batch.rows_ok, batch.rows_failed), (2, 2, 0))
+        created, updated = importer.commit_batch(batch, self.head)
+        self.assertEqual((created, updated), (2, 0))
+        finding = Finding.objects.get(engagement=self.engagement, finding_number="2")
+        self.assertEqual(finding.status, "draft")
+        self.assertIsNone(finding.closed_at)
+        self.assertEqual(timezone.localtime(finding.opened_at).date(), date(2025, 3, 1))
+
+    def test_xlsx_empty_workbook_returns_no_rows(self):
+        path = self._xlsx_path([], include_header=False)
+        try:
+            self.assertEqual(importer.parse_file(path), [])
+        finally:
+            path.unlink()
+        content = self._xlsx_bytes([], include_header=False)
+        from io import BytesIO
+
+        self.assertEqual(importer.parse_file(BytesIO(content)), [])
+        self.assertEqual(Finding.objects.count(), 0)
+
+    def test_xlsx_via_file_object_and_no_seek_object(self):
+        from io import BytesIO
+
+        content = self._xlsx_bytes([self._valid_row()])
+        batch, parsed = importer.preview_batch(BytesIO(content), self.head)
+        self.assertEqual(batch.rows_ok, 1)
+        self.assertTrue(batch.source_file)
+
+        class NoSeekFile:
+            name = "rows.xlsx"
+
+            def __init__(self, data):
+                self._data = data
+
+            def read(self):
+                return self._data
+
+        batch2, _ = importer.preview_batch(NoSeekFile(content), self.head)
+        self.assertEqual(batch2.rows_ok, 1)
+        self.assertTrue(batch2.source_file)
+
+    def test_csv_via_open_file_object(self):
+        path = _csv_path([self._valid_row()])
+        try:
+            with open(path, "rb") as handle:
+                batch, parsed = importer.preview_batch(handle, self.head)
+        finally:
+            path.unlink()
+        self.assertEqual(batch.rows_ok, 1)
+
+    def test_parse_date_variants(self):
+        from datetime import datetime
+
+        self.assertIsNone(importer._parse_date(None))
+        self.assertIsNone(importer._parse_date(""))
+        self.assertEqual(importer._parse_date(datetime(2025, 2, 1, 10, 30)), date(2025, 2, 1))
+        self.assertEqual(importer._parse_date(date(2025, 2, 1)), date(2025, 2, 1))
+        self.assertEqual(importer._parse_date(" 2025-02-01 "), date(2025, 2, 1))
+        with self.assertRaises(ValueError):
+            importer._parse_date("01/02/2025")
+
+    def _assert_ar_messages(self, parsed, messages):
+        with translation.override("ar"):
+            errors = " ".join(parsed[0]["errors"])
+        for message in messages:
+            self.assertIn(message, errors)
+
+    def test_row_validation_rejection_messages(self):
+        base = self._valid_row()
+        bad = self._row_by_dict(
+            base,
+            engagement_number="",
+            finding_number="",
+            title_ar="",
+            finding_type="unknown_type",
+            likelihood="unknown_likelihood",
+            impact="unknown_impact",
+            source="unknown_source",
+            risk_category="unknown_category",
+            status="unknown_status",
+            opened_at="",
+            closed_at="2025/13/45",
+            is_repeat="maybe",
+        )
+        path = _csv_path([bad])
+        try:
+            parsed = importer.parse_file(path)
+        finally:
+            path.unlink()
+        self._assert_ar_messages(
+            parsed,
+            (
+                "رقم المهمة مطلوب",
+                "رقم الملاحظة مطلوب",
+                "عنوان الملاحظة مطلوب",
+                "نوع الملاحظة غير معروف",
+                "الاحتمالية غير معروفة",
+                "الأثر غير معروف",
+                "المصدر غير معروف",
+                "فئة الخطر غير معروفة",
+                "الحالة غير معروفة",
+                "تاريخ الفتح مطلوب",
+                "تاريخ الإغلاق غير صالح",
+                "حقل المتكررة يقبل yes/no فقط",
+            ),
+        )
+
+    def test_closed_finding_requires_closed_date(self):
+        base = self._valid_row()
+        row = self._row_by_dict(base, closed_at="")
+        path = _csv_path([row])
+        try:
+            parsed = importer.parse_file(path)
+        finally:
+            path.unlink()
+        self._assert_ar_messages(parsed, ("تاريخ الإغلاق مطلوب للملاحظة المغلقة",))
+
+    def test_extra_column_is_ignored(self):
+        path = self._xlsx_path([self._valid_row()], extra_columns=("عمود إضافي",))
+        try:
+            batch, parsed = importer.preview_batch(path, self.head)
+        finally:
+            path.unlink()
+        self.assertEqual(batch.rows_ok, 1)
+        self.assertEqual(parsed[0]["data"]["finding_number"], "1")
+
+    def test_commit_with_failed_rows_raises(self):
+        path = _csv_path([self._row_by_dict(self._valid_row(), finding_type="unknown_type")])
+        try:
+            batch, _ = importer.preview_batch(path, self.head)
+        finally:
+            path.unlink()
+        self.assertEqual(batch.rows_failed, 1)
+        with self.assertRaises(ValidationError):
+            importer.commit_batch(batch, self.head)
+
+    def test_commit_unpreviewed_batch_raises(self):
+        batch = ReportImportBatch.objects.create(created_by=self.head, state=ImportState.REJECTED)
+        with self.assertRaises(ValidationError):
+            importer.commit_batch(batch, self.head)
+
+    def test_commit_approved_finding_sets_approver_and_idempotent_update(self):
+        row = self._row_by_dict(self._valid_row(), status="approved")
+        path = _csv_path([row])
+        try:
+            batch, _ = importer.preview_batch(path, self.head)
+        finally:
+            path.unlink()
+        created, updated = importer.commit_batch(batch, self.head)
+        self.assertEqual((created, updated), (1, 0))
+        finding = Finding.objects.get(engagement=self.engagement, finding_number="1")
+        self.assertEqual(finding.status, "approved")
+        self.assertEqual(finding.approved_by, self.head)
+        self.assertIsNotNone(finding.approved_at)
+
+        batch.state = ImportState.PREVIEWED
+        batch.save(update_fields=["state"])
+        created2, updated2 = importer.commit_batch(batch, self.head)
+        self.assertEqual((created2, updated2), (0, 1))
+
+    def test_duplicate_identifiers_create_then_update(self):
+        path = _csv_path([self._valid_row(), self._row_by_dict(self._valid_row(), statement="الواقع المعدّل")])
+        try:
+            batch, parsed = importer.preview_batch(path, self.head)
+        finally:
+            path.unlink()
+        self.assertEqual(len(parsed), 2)
+        created, updated = importer.commit_batch(batch, self.head)
+        self.assertEqual((created, updated), (1, 1))
+        self.assertEqual(Finding.objects.filter(engagement=self.engagement, finding_number="1").count(), 1)
+        self.assertEqual(Finding.objects.get(engagement=self.engagement, finding_number="1").statement, "الواقع المعدّل")
 
 
 def _login_client(client, username):
