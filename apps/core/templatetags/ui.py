@@ -19,6 +19,9 @@ RISK_LABELS = {
 # شكل شارة الحالة (variant في Basecoat). القيم غير المعرّفة تظهر بالشكل الثانوي.
 STATUS_VARIANTS = {
     "draft": "secondary",
+    "locked": "warning",
+    "inactive": "secondary",
+    "active": "primary",
     "internally_approved": "outline",
     "effective": "primary",
     "archived": "secondary",
@@ -103,6 +106,15 @@ def display_name(obj):
     if (get_language() or "").startswith("en") and en:
         return en
     return ar or en or ""
+
+
+@register.filter
+def lookup(mapping, key):
+    """{{ status_labels|lookup:row.status }} — قراءة قيمة من قاموس بمفتاح متغيّر."""
+    try:
+        return mapping.get(key, "")
+    except AttributeError:
+        return ""
 
 
 @register.simple_tag

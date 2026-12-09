@@ -6,7 +6,7 @@
 {% translate "النظام" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table"><caption class="sr-only">{% translate "مصفوفة الأدوار والصلاحيات" %}</caption>
+<table class="table uas-cards"><caption class="sr-only">{% translate "مصفوفة الأدوار والصلاحيات" %}</caption>
 <thead>
 <tr>
   <th scope="col">{% translate "الصلاحية" %}</th>
@@ -16,9 +16,9 @@
 <tbody>
 {% for row in rows %}
 <tr>
-  <td>{% if LANGUAGE_CODE == "en" %}{{ row.permission.name_en|default:row.permission.name_ar }}{% else %}{{ row.permission.name_ar }}{% endif %} <code>{{ row.permission.code }}</code></td>
+  <td data-label="{% translate "الصلاحية" %}">{% if LANGUAGE_CODE == "en" %}{{ row.permission.name_en|default:row.permission.name_ar }}{% else %}{{ row.permission.name_ar }}{% endif %} <code>{{ row.permission.code }}</code></td>
   {% for cell in row.cells %}
-  <td>{% if cell.granted %}<span role="img" aria-label="{% translate 'ممنوحة' %}">✓</span>{% else %}<span role="img" aria-label="{% translate 'غير ممنوحة' %}">—</span>{% endif %}</td>
+  <td data-label="{% if LANGUAGE_CODE == "en" %}{{ cell.role.name_en|default:cell.role.name_ar }}{% else %}{{ cell.role.name_ar }}{% endif %}">{% if cell.granted %}<span role="img" aria-label="{% translate 'ممنوحة' %}">✓</span>{% else %}<span role="img" aria-label="{% translate 'غير ممنوحة' %}">—</span>{% endif %}</td>
   {% endfor %}
 </tr>
 {% endfor %}

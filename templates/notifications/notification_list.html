@@ -6,10 +6,10 @@
 {% translate "النظام" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% translate "وقت التوليد" as h_created %}{% translate "حالة القراءة" as h_read %}
-<p>
+<div class="uas-tabs" role="group" aria-label="{% translate 'تصفية الإشعارات' %}">
   <a class="btn" href="{% url 'notifications:list' %}?show=unread"{% if show == "unread" %} aria-current="true"{% endif %}>{% translate "غير المقروءة" %}</a>
   <a class="btn" href="{% url 'notifications:list' %}?show=all"{% if show == "all" %} aria-current="true"{% endif %}>{% translate "الكل" %}</a>
-</p>
+</div>
 {% if rows %}
 <form method="post" action="{% url 'notifications:read_all' %}" data-confirm="{% translate 'هل تريد تعليم جميع الإشعارات كمقروءة؟' %}">{% csrf_token %}
 <button type="submit" class="btn">{% translate "تعليم الكل كمقروء" %}</button>

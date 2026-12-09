@@ -28,7 +28,7 @@
       <td data-label="{{ h_event }}">{{ event.label }}</td>
       <td data-label="{{ h_user }}">{{ event.username_snapshot }}</td>
       <td data-label="IP">{{ event.ip_address|default:"—" }}</td>
-      <td data-label="{{ h_object }}">{{ event.object_type|default:"—" }}</td>
+      <td data-label="{{ h_object }}"><code>{{ event.object_type|default:"—"|bdi }}</code></td>
       <td data-label="{% translate 'المعرّف' %}">{{ event.object_id|default:"—" }}</td>
       <td data-label="{{ h_result }}">{{ event.get_result_display }}</td>
       <td><a class="btn" href="{% url 'auditlog:detail' event.pk %}">{% translate "عرض" %}</a></td>

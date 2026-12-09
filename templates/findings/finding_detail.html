@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% load i18n account_tags ui %}
-{% block title %}{{ finding.finding_number }} — {{ finding|display_name }}{% endblock %}
+{% block title %}{{ finding.finding_number|bdi }} — {{ finding|display_name }}{% endblock %}
 {% block content %}
 {% with t=finding|display_name %}{% with page_title=finding.finding_number|add:" — "|add:t %}
 {% translate "النظام" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% endwith %}{% endwith %}
-<p>{{ engagement.engagement_number }} — {{ engagement|display_name }}</p>
-{% has_permission request.user 'auditlog.view' as can_audit %}{% if can_audit %}<p><a class="btn" data-size="sm" href="{% url 'auditlog:object_history' 'Finding' finding.pk %}">{% translate "سجل التغييرات" %}</a></p>{% endif %}
+<p>{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }}</p>
+{% has_permission request.user 'auditlog.view' as can_audit %}{% if can_audit %}<div class="uas-actions"><a class="btn" data-size="sm" href="{% url 'auditlog:object_history' 'Finding' finding.pk %}">{% translate "سجل التغييرات" %}</a></div>{% endif %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table">
   <caption class="sr-only">{% translate "بيانات الملاحظة" %}</caption>
@@ -78,18 +78,18 @@
 {% endif %}
 {% if responses_list %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table"><caption class="sr-only">{% translate "إرسالات الملاحظة" %}</caption>
+<table class="table uas-cards"><caption class="sr-only">{% translate "إرسالات الملاحظة" %}</caption>
   <thead>
     <tr><th scope="col">{% translate "النسخة" %}</th><th scope="col">{% translate "الموقف" %}</th><th scope="col">{% translate "تاريخ التقديم" %}</th><th scope="col">{% translate "قرار المراجعة" %}</th><th scope="col">{% translate "تعليق المدقق" %}</th></tr>
   </thead>
   <tbody>
     {% for response in responses_list %}
     <tr>
-      <td><a href="{% url 'responses:response_detail' response.pk %}">v{{ response.version }}</a></td>
-      <td>{{ response.get_stance_display }}</td>
-      <td>{{ response.submitted_at|date:"Y/m/d H:i"|bdi }}</td>
-      <td>{% if response.review_decision %}{{ response.get_review_decision_display }}{% else %}—{% endif %}</td>
-      <td>{{ response.auditor_comment }}</td>
+      <td data-label="{% translate "النسخة" %}"><a href="{% url 'responses:response_detail' response.pk %}">v{{ response.version|bdi }}</a></td>
+      <td data-label="{% translate "الموقف" %}">{{ response.get_stance_display }}</td>
+      <td data-label="{% translate "تاريخ التقديم" %}">{{ response.submitted_at|date:"Y/m/d H:i"|bdi }}</td>
+      <td data-label="{% translate "قرار المراجعة" %}">{% if response.review_decision %}{{ response.get_review_decision_display }}{% else %}—{% endif %}</td>
+      <td data-label="{% translate "تعليق المدقق" %}">{{ response.auditor_comment }}</td>
     </tr>
     {% endfor %}
   </tbody>

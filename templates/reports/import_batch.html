@@ -16,10 +16,10 @@
   </form>
 </div>
 {% else %}
-<p><a class="btn" href="{% url 'reports:import_dashboard' %}">{% translate "عودة إلى لوحة الترحيل" %}</a></p>
+<div class="uas-actions"><a class="btn" href="{% url 'reports:import_dashboard' %}">{% translate "عودة إلى لوحة الترحيل" %}</a></div>
 {% endif %}
 <section class="uas-tablewrap">
-<table class="table"><caption class="sr-only">{% translate "صفوف الدفعة المستوردة" %}</caption>
+<table class="table uas-cards"><caption class="sr-only">{% translate "صفوف الدفعة المستوردة" %}</caption>
   <thead>
     <tr>
       <th scope="col">{% translate "الصف" %}</th>
@@ -32,11 +32,11 @@
   <tbody>
     {% for row in page_obj.object_list %}
     <tr>
-      <td>{{ row.row_index }}</td>
-      <td>{{ row.source_key }}</td>
-      <td>{{ row.data.title_ar }}</td>
-      <td>{{ row.data.status }}</td>
-      <td>
+      <td data-label="{% translate 'الصف' %}">{{ row.row_index|bdi }}</td>
+      <td data-label="{% translate 'المفتاح (رقم المهمة/رقم الملاحظة)' %}">{{ row.source_key|bdi }}</td>
+      <td data-label="{% translate 'العنوان' %}">{{ row.data.title_ar }}</td>
+      <td data-label="{% translate 'الحالة' %}">{% status_badge row.data.status status_labels|lookup:row.data.status %}</td>
+      <td data-label="{% translate 'الأخطاء' %}">
         {% if row.errors %}
           {% for error in row.errors %}{{ error }}{% if not forloop.last %}{% translate "؛" %} {% endif %}{% endfor %}
         {% else %}

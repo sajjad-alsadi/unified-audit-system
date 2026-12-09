@@ -14,7 +14,8 @@
   {% csrf_token %}
   {{ form.non_field_errors }}
   {% for f in form %}{% field f %}{% endfor %}
-  <button type="submit" class="btn">{% translate "إنشاء" %}</button>
+  <button type="submit" class="btn" data-variant="primary">{% translate "إنشاء" %}</button>
+  <a class="btn" data-variant="outline" href="{% url 'accounts:admin_users' %}">{% translate "إلغاء" %}</a>
 </form>
 <p class="hint">{% translate "تُسلَّم بيانات الدخول بقناتين مختلفتين، وتُلزم كلمة المرور المؤقتة بالتغيير عند أول دخول." %}</p>
 </div>

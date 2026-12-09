@@ -38,5 +38,5 @@
 {% else %}
 <p>{% translate "لا مهام في السنوات السابقة." %}</p>
 {% endif %}
-<p><a class="btn" href="{% url 'reports:list' %}">{% translate "عودة إلى القائمة" %}</a></p>
+<div class="uas-actions"><a class="btn" href="{% url 'reports:list' %}">{% translate "عودة إلى القائمة" %}</a></div>
 {% endblock %}

@@ -103,6 +103,47 @@
     if (label) btn.setAttribute("aria-label", label);
   });
 
+  /* زر البحث المصغّر على الشاشات الصغيرة: يفتح حقل البحث وينقله إليه */
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-search-focus]");
+    if (!btn) return;
+    var input = btn.parentElement.querySelector("input[name=q]");
+    if (input) input.focus();
+  });
+
+  /* مؤشر قوة كلمة المرور: يُنشأ تلقائيًا لحقول كلمات المرور الجديدة */
+  (function () {
+    var LEVELS = (document.body.getAttribute("data-pw-labels") || "ضعيفة جداً,ضعيفة,متوسطة,قوية,قوية جداً").split(",");
+    function score(value) {
+      var s = 0;
+      if (value.length >= 8) s++;
+      if (value.length >= 12) s++;
+      if (/[a-z]/.test(value) && /[A-Z]/.test(value)) s++;
+      if (/[0-9]/.test(value)) s++;
+      if (/[^A-Za-z0-9]/.test(value)) s++;
+      return Math.min(4, Math.max(0, s - (value.length >= 8 ? 1 : 4)));
+    }
+    Array.prototype.slice.call(document.querySelectorAll("input[type=password]")).forEach(function (input) {
+      if (!/password1|new_password/.test(input.name || "")) return;
+      var meter = document.createElement("div");
+      meter.className = "uas-pw-meter";
+      meter.setAttribute("aria-hidden", "true");
+      meter.innerHTML = "<span></span><span></span><span></span><span></span>";
+      var label = document.createElement("p");
+      label.className = "uas-pw-meter__label";
+      var form = input.closest(".field") || input.parentElement;
+      form.appendChild(meter);
+      form.appendChild(label);
+      var update = function () {
+        var level = score(input.value);
+        meter.setAttribute("data-level", String(level));
+        label.textContent = input.value ? LEVELS[level] : "";
+      };
+      input.addEventListener("input", update);
+      update();
+    });
+  })();
+
   Array.prototype.slice.call(document.querySelectorAll("[data-otp]")).forEach(function (otpGroup) {
     otpGroup.hidden = false;
     var otpBoxes = Array.prototype.slice.call(otpGroup.querySelectorAll("[data-otp-box]"));

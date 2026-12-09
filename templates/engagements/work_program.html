@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load i18n ui %}
-{% block title %}{{ engagement.engagement_number }} — {% translate "برنامج العمل" %}{% endblock %}
+{% block title %}{{ engagement.engagement_number|bdi }} — {% translate "برنامج العمل" %}{% endblock %}
 {% block content %}
 {% translate "برنامج العمل" as wp_base %}
 {% with page_title=wp_base|add:" — "|add:engagement.engagement_number %}
@@ -8,7 +8,7 @@
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% endwith %}
 
-<p><a href="{% url 'engagements:engagement_detail' engagement.pk %}">← {% translate "عودة إلى المهمة" %}</a></p>
+<div class="uas-actions"><a class="linklike" href="{% url 'engagements:engagement_detail' engagement.pk %}">{% translate "عودة إلى المهمة" %}</a></div>
 <p>{% translate "الحالة" %}:
 {% if program %}
 {% status_badge program.status program.get_status_display %}
@@ -34,7 +34,7 @@
 <thead><tr><th scope="col">#</th><th scope="col">{% translate "الوصف" %}</th><th scope="col"></th></tr></thead>
 {% for procedure in procedures %}
 <tr>
-  <td data-label="#">{{ procedure.sequence }}</td>
+  <td data-label="{% translate 'الرقم' %}">{{ procedure.sequence }}</td>
   <td data-label="{% translate 'الوصف' %}">{{ procedure.description }}</td>
   <td>
     {% if can_manage and is_draft %}

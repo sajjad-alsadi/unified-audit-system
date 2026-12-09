@@ -7,11 +7,11 @@
 {% translate "عالم التدقيق" as page_title %}
 {% translate "التدقيق" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
-<p>
+<div class="uas-actions">
 {% if can_manage %}
-<a class="btn" href="{% url 'universe:entity_create' %}">{% translate "كيان جديد" %}</a>
+<a class="btn" data-variant="primary" href="{% url 'universe:entity_create' %}">{% translate "كيان جديد" %}</a>
 {% endif %}
-</p>
+</div>
 {% url 'universe:entity_list' as entity_list_url %}
 {% filters action_url=entity_list_url hx_get=entity_list_url hx_target="#entity-results" %}
   <label>{% translate "النوع" %}

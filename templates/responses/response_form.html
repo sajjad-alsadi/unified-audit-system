@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% load i18n ui %}
-{% block title %}{% translate "تقديم رد الإدارة" %} — {{ finding.finding_number }}{% endblock %}
+{% block title %}{% translate "تقديم رد الإدارة" %} — {{ finding.finding_number|bdi }}{% endblock %}
 {% block content %}
 {% translate "تقديم رد الإدارة" as page_title %}
 {% translate "النظام" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
-<p>{{ finding.finding_number }} — {{ finding|display_name }}</p>
-<p>{{ engagement.engagement_number }} — {{ engagement|display_name }}</p>
+<p>{{ finding.finding_number|bdi }} — {{ finding|display_name }}</p>
+<p>{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }}</p>
 <div class="card"><section class="uas-tablewrap">
 <table class="table">
   <caption class="sr-only">{% translate "بيانات الملاحظة" %}</caption>
@@ -23,6 +23,7 @@
   {% csrf_token %}
   {{ form.non_field_errors }}
 {% for f in form %}{% field f %}{% endfor %}
-  <button type="submit" class="btn">{% translate "تقديم الرد بنسخة مرقمة" %}</button>
+  <button type="submit" class="btn" data-variant="primary">{% translate "تقديم الرد بنسخة مرقمة" %}</button>
+  <a class="btn" data-variant="outline" href="{% url 'responses:auditee_finding_detail' finding.pk %}">{% translate "إلغاء" %}</a>
 </form>
 {% endblock %}

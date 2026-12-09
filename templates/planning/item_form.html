@@ -24,7 +24,8 @@
   {{ change_form.non_field_errors }}
 {% for f in change_form %}{% field f %}{% endfor %}
   {% endif %}
-  <button type="submit" class="btn">{% translate "حفظ" %}</button>
+  <button type="submit" class="btn" data-variant="primary">{% translate "حفظ" %}</button>
+  <a class="btn" data-variant="outline" href="{% url 'planning:plan_detail' plan.pk %}">{% translate "إلغاء" %}</a>
   <a class="btn" href="{% url 'planning:plan_detail' plan.pk %}">{% translate "إلغاء" %}</a>
 </form>
 {% endblock %}

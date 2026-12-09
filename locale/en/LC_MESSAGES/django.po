@@ -4640,3 +4640,22 @@ msgstr "Note"
 
 msgid "مُعادة للاستكمال"
 msgstr "Returned for completion"
+
+
+msgid "تسجيل الخروج"
+msgstr "Sign out"
+
+msgid "تصفية الإشعارات"
+msgstr "Notification filters"
+
+msgid "رمز QR لإعداد المصادقة الثنائية في تطبيق المصادقة"
+msgstr "QR code for enrolling two-factor authentication in your authenticator app"
+
+msgid "لا توجد أحداث مسجلة لهذا الكائن."
+msgstr "No events recorded for this object."
+
+msgid "نمط العرض"
+msgstr "Display mode"
+
+msgid "ضعيفة جداً,ضعيفة,متوسطة,قوية,قوية جداً"
+msgstr "Very weak,Weak,Medium,Strong,Very strong"

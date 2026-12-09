@@ -5,7 +5,7 @@
 {% if finding %}{% translate "تعديل الملاحظة" as page_title %}{% else %}{% translate "ملاحظة جديدة" as page_title %}{% endif %}
 {% translate "النظام" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
-<p>{{ engagement.engagement_number }} — {{ engagement|display_name }}</p>
+<p>{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }}</p>
 {% if form.errors %}
 <div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
 {% endif %}
@@ -13,6 +13,7 @@
   {% csrf_token %}
   {{ form.non_field_errors }}
 {% for f in form %}{% field f %}{% endfor %}
-  <button type="submit" class="btn">{% if finding %}{% translate "حفظ التعديلات" %}{% else %}{% translate "إنشاء الملاحظة" %}{% endif %}</button>
+  <button type="submit" class="btn" data-variant="primary">{% if finding %}{% translate "حفظ التعديلات" %}{% else %}{% translate "إنشاء الملاحظة" %}{% endif %}</button>
+  <a class="btn" data-variant="outline" href="{% url 'engagements:engagement_detail' engagement.pk %}">{% translate "إلغاء" %}</a>
 </form>
 {% endblock %}

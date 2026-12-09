@@ -15,7 +15,8 @@
   {% csrf_token %}
   {{ form.non_field_errors }}
 {% for f in form %}{% field f %}{% endfor %}
-  <button type="submit" class="btn">{% translate "حفظ التقييم" %}</button>
+  <button type="submit" class="btn" data-variant="primary">{% translate "حفظ التقييم" %}</button>
+  <a class="btn" data-variant="outline" href="{% url 'universe:entity_detail' entity.pk %}">{% translate "إلغاء" %}</a>
   <a class="btn" href="{% url 'universe:entity_detail' entity.pk %}">{% translate "إلغاء" %}</a>
 </form>
 {% if preview %}

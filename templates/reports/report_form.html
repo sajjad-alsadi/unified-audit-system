@@ -6,10 +6,9 @@
 {% translate "النظام" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% if errors %}
-<div class="card">
-  {% for field, error in errors.items %}
-  <p>{{ error }}</p>
-  {% endfor %}
+<div class="alert alert-error" role="alert">
+  {% translate "يرجى تصحيح الأخطاء أدناه." %}
+  <ul class="errorlist">{% for field, error in errors.items %}<li>{{ error }}</li>{% endfor %}</ul>
 </div>
 {% endif %}
 <div class="card">
@@ -49,7 +48,7 @@
     <select name="engagement" id="id_engagement">
       <option value="">—</option>
       {% for engagement in engagements %}
-      <option value="{{ engagement.pk }}">{{ engagement.engagement_number }} — {{ engagement|display_name }}</option>
+      <option value="{{ engagement.pk }}">{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }}</option>
       {% endfor %}
     </select>
     {% if errors.engagement %}<ul class="errorlist" role="alert"><li>{{ errors.engagement }}</li></ul>{% endif %}

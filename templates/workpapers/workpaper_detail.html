@@ -4,7 +4,7 @@
 {% block content %}
 {% translate "التدقيق" as crumb %}
 {% include "components/page_header.html" with title=workpaper|display_name crumb=crumb %}
-<p>{{ engagement.engagement_number }} — {{ engagement|display_name }} — {% translate "الإجراء" %} {{ workpaper.procedure.sequence }}</p>
+<p>{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }} — {% translate "الإجراء" %} {{ workpaper.procedure.sequence|bdi }}</p>
 <div class="card"><section class="uas-tablewrap">
 <table class="table">
   <tbody>

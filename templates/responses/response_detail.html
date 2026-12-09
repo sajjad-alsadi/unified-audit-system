@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n %}
 {% load ui %}
-{% block title %}{% translate "رد الإدارة" %} v{{ response.version }} — {{ finding.finding_number }}{% endblock %}
+{% block title %}{% translate "رد الإدارة" %} v{{ response.version }} — {{ finding.finding_number|bdi }}{% endblock %}
 {% block content %}
 {% translate "رد الإدارة" as rd_base %}
 {% with rd_version=response.version|stringformat:"s" %}{% with page_title=rd_base|add:" v"|add:rd_version|add:" — "|add:finding.finding_number %}
@@ -10,7 +10,7 @@
 {% endwith %}{% endwith %}
 
 <p>{{ finding|display_name }}</p>
-<p>{{ engagement.engagement_number }} — {{ engagement|display_name }}</p>
+<p>{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }}</p>
 <div class="card"><section class="uas-tablewrap">
 <table class="table">
   <caption class="sr-only">{% translate "بيانات الرد" %}</caption>
