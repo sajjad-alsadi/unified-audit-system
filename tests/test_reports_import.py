@@ -4,6 +4,7 @@ from datetime import date
 from pathlib import Path
 
 from django.core.exceptions import ValidationError
+from django.core.management.base import CommandError
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -79,6 +80,13 @@ class ReportImportBase(TestCase):
             created_by=self.head,
             updated_by=self.head,
         )
+
+    def _row_by_dict(self, base, **overrides):
+        row = list(base)
+        keys = [key for key, _ in importer.TEMPLATE_COLUMNS]
+        for key, value in overrides.items():
+            row[keys.index(key)] = value
+        return row
 
     def _valid_row(self):
         return [
@@ -204,13 +212,6 @@ class ImporterCoverageTests(ReportImportBase):
             "no",
         ]
 
-    def _row_by_dict(self, base, **overrides):
-        row = list(base)
-        keys = [key for key, _ in importer.TEMPLATE_COLUMNS]
-        for key, value in overrides.items():
-            row[keys.index(key)] = value
-        return row
-
     def test_xlsx_template_generation(self):
         out = Path(tempfile.mkdtemp()) / "template.xlsx"
         importer.write_template(out, "xlsx")
@@ -287,8 +288,7 @@ class ImporterCoverageTests(ReportImportBase):
             importer._parse_date("01/02/2025")
 
     def _assert_ar_messages(self, parsed, messages):
-        with translation.override("ar"):
-            errors = " ".join(parsed[0]["errors"])
+        errors = " ".join(parsed[0]["errors"])
         for message in messages:
             self.assertIn(message, errors)
 
@@ -311,7 +311,8 @@ class ImporterCoverageTests(ReportImportBase):
         )
         path = _csv_path([bad])
         try:
-            parsed = importer.parse_file(path)
+            with translation.override("ar"):
+                parsed = importer.parse_file(path)
         finally:
             path.unlink()
         self._assert_ar_messages(
@@ -337,7 +338,8 @@ class ImporterCoverageTests(ReportImportBase):
         row = self._row_by_dict(base, closed_at="")
         path = _csv_path([row])
         try:
-            parsed = importer.parse_file(path)
+            with translation.override("ar"):
+                parsed = importer.parse_file(path)
         finally:
             path.unlink()
         self._assert_ar_messages(parsed, ("تاريخ الإغلاق مطلوب للملاحظة المغلقة",))
@@ -396,6 +398,89 @@ class ImporterCoverageTests(ReportImportBase):
         self.assertEqual((created, updated), (1, 1))
         self.assertEqual(Finding.objects.filter(engagement=self.engagement, finding_number="1").count(), 1)
         self.assertEqual(Finding.objects.get(engagement=self.engagement, finding_number="1").statement, "الواقع المعدّل")
+
+
+class ImportFindingsExcelCommandTests(ReportImportBase):
+    def _call(self, *args):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        out = StringIO()
+        call_command("import_findings_excel", *args, stdout=out)
+        return out.getvalue()
+
+    def test_no_mode_raises(self):
+        with self.assertRaises(CommandError):
+            self._call()
+
+    def test_template_requires_out(self):
+        with self.assertRaises(CommandError):
+            self._call("--template", "csv")
+
+    def test_template_csv_and_xlsx(self):
+        out_dir = Path(tempfile.mkdtemp())
+        csv_out = self._call("--template", "csv", "--out", str(out_dir / "t.csv"))
+        self.assertIn("تم توليد القالب", csv_out)
+        xlsx_out = self._call("--template", "xlsx", "--out", str(out_dir / "t.xlsx"))
+        self.assertIn("تم توليد القالب", xlsx_out)
+        self.assertTrue((out_dir / "t.csv").exists())
+        self.assertTrue((out_dir / "t.xlsx").exists())
+
+    def test_preview_requires_user(self):
+        with self.assertRaises(CommandError):
+            self._call("--preview", "whatever.csv")
+
+    def test_preview_unknown_user_raises(self):
+        path = _csv_path([self._valid_row()])
+        try:
+            with self.assertRaises(CommandError):
+                self._call("--preview", str(path), "--user", "ghost")
+        finally:
+            path.unlink()
+
+    def test_preview_reports_rows_and_batch_id(self):
+        path = _csv_path([self._valid_row(), self._row_by_dict(self._valid_row(), finding_type="bad")])
+        try:
+            output = self._call("--preview", str(path), "--user", self.head.username)
+        finally:
+            path.unlink()
+        self.assertIn("الصفوف: 2", output)
+        self.assertIn("فاشلة: 1", output)
+        self.assertIn("صف 2", output)
+        self.assertIn("نوع الملاحظة غير معروف", output)
+        batch = ReportImportBatch.objects.latest("pk")
+        self.assertIn(str(batch.pk), output)
+        self.assertEqual(batch.state, ImportState.PREVIEWED)
+
+    def test_commit_requires_user_and_existing_batch(self):
+        with self.assertRaises(CommandError):
+            self._call("--commit", "1")
+        with self.assertRaises(CommandError):
+            self._call("--commit", "999999", "--user", self.head.username)
+
+    def test_commit_via_command_creates_findings(self):
+        path = _csv_path([self._valid_row()])
+        try:
+            self._call("--preview", str(path), "--user", self.head.username)
+        finally:
+            path.unlink()
+        batch = ReportImportBatch.objects.latest("pk")
+        output = self._call("--commit", str(batch.pk), "--user", self.head.username)
+        self.assertIn("أُنشئ 1", output)
+        self.assertTrue(Finding.objects.filter(engagement=self.engagement, finding_number="1").exists())
+
+    def test_reject_via_command(self):
+        path = _csv_path([self._valid_row()])
+        try:
+            self._call("--preview", str(path), "--user", self.head.username)
+        finally:
+            path.unlink()
+        batch = ReportImportBatch.objects.latest("pk")
+        output = self._call("--reject", str(batch.pk), "--user", self.head.username)
+        self.assertIn("رُفِضت الدفعة", output)
+        batch.refresh_from_db()
+        self.assertEqual(batch.state, ImportState.REJECTED)
 
 
 def _login_client(client, username):

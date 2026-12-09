@@ -1,8 +1,17 @@
+from uuid import UUID
+
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.reports import importer
 from apps.reports.models import ImportState
 from apps.reports.models import ReportImportBatch
+
+
+def _batch_or_error(batch_id):
+    try:
+        return ReportImportBatch.objects.filter(pk=UUID(str(batch_id))).first()
+    except ValueError:
+        raise CommandError("الدفع غير موجود.")
 
 
 class Command(BaseCommand):
@@ -36,8 +45,8 @@ class Command(BaseCommand):
             with open(options["preview"], "rb") as handle:
                 class Named:
                     name = options["preview"]
-                    def read(self):
-                        return handle.read()
+                    def read(self, size=-1):
+                        return handle.read(size)
                     def seek(self, pos):
                         return None
                 batch, parsed = importer.preview_batch(Named(), user)
@@ -50,7 +59,7 @@ class Command(BaseCommand):
         if options["commit"]:
             if user is None:
                 raise CommandError("--user مطلوب للالتزام")
-            batch = ReportImportBatch.objects.filter(pk=options["commit"]).first()
+            batch = _batch_or_error(options["commit"])
             if batch is None:
                 raise CommandError("الدفع غير موجود.")
             created, updated = importer.commit_batch(batch, user)
@@ -59,7 +68,7 @@ class Command(BaseCommand):
         if options["reject"]:
             if user is None:
                 raise CommandError("--user مطلوب للرفض")
-            batch = ReportImportBatch.objects.filter(pk=options["reject"]).first()
+            batch = _batch_or_error(options["reject"])
             if batch is None:
                 raise CommandError("الدفع غير موجود.")
             importer.reject_batch(batch, user)
