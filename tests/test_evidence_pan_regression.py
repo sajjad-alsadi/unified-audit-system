@@ -109,6 +109,12 @@ class PanEncodingRegressionTests(BaseUserTestCase):
         with self.assertRaises(ValidationError):
             _validate(uploaded)
 
+    def test_pan_as_xml_numeric_references_in_docx_rejected(self):
+        body = "".join(f"&#{ord(ch)};" for ch in PAN_PLAIN)
+        uploaded = _make_ooxml("statement.docx", [("word/document.xml", _docx_xml(body))])
+        with self.assertRaises(ValidationError):
+            _validate(uploaded)
+
 
 class OoxmlPanRegressionTests(BaseUserTestCase):
     def test_pan_in_docx_body_rejected(self):

@@ -1,4 +1,5 @@
 import hashlib
+import html
 import io
 import re
 import zipfile
@@ -99,6 +100,7 @@ def extract_ooxml_text(uploaded_file):
                     raise OoxmlScanFailed("OOXML part exceeds scan limit")
                 total += len(data)
                 part_text = XML_TAG_RE.sub(" ", data.decode("utf-8", errors="ignore"))
+                part_text = html.unescape(part_text)
                 parts.append(XML_SPACE_RE.sub(" ", part_text))
     except (zipfile.BadZipFile, NotImplementedError) as error:
         raise OoxmlScanFailed("invalid OOXML archive") from error

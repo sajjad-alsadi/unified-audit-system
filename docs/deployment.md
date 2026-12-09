@@ -167,7 +167,7 @@ docker compose exec app python manage.py notifications_scan
 sudo /srv/unified-audit-system/scripts/backup.sh
 ```
 
-المتغيرات: `COMPOSE_FILE`، `BACKUP_DIR` (الافتراضي `/var/backups/unified-audit-system`)، `MEDIA_DIR` (الافتراضي `/srv/unified-audit-system/media`)، `RETENTION_DAYS` (الافتراضي 14).
+المتغيرات: `COMPOSE_FILE`، `BACKUP_DIR` (الافتراضي `/var/backups/unified-audit-system`)، `RETENTION_DAYS` (الافتراضي 14). أرشفة الأدلة تتم من داخل حاوية `web` (`/app/media`) فتعمل مع وحدة Docker المسمّاة `media` دون مسار على المضيف؛ وتعذّر الوصول إليها يوقف النسخ الاحتياطي بخطأ بدل تخطّيها بصمت.
 
 النسخة مشفرة افتراضيًا بـ AES-256 (`openssl enc -pbkdf2`) وتُنشأ بأذونات `600` (ومجلد النسخ `700`)؛ اضبط `BACKUP_PASSPHRASE` بجملة سر طويلة عشوائية، ولا تعطّل التشفير بـ `BACKUP_ENCRYPT=0` إلا إذا كانت وسيطة التخزين مشفرة بذاتها. عند فشل `pg_dump` يتوقف السكربت بخطأ قبل التدوير ولا تُحذف النسخ القديمة.
 

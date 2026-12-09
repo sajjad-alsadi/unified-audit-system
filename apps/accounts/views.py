@@ -144,14 +144,16 @@ def login_totp(request):
             record("totp_blocked", actor=user, ip=client_ip(request), result="failed")
             form.add_error(None, _("تم تجاوز عدد المحاولات. أعد المحاولة بعد %(minutes)s دقيقة.") % {"minutes": settings.TOTP_BLOCK_MINUTES})
         elif (step := totp_service.verify_code_step(user.mfa_secret_plaintext, form.cleaned_data["code"])) is not None:
-            if user.totp_last_timestep is not None and step <= user.totp_last_timestep:
-                record("totp_replay", actor=user, ip=client_ip(request), result="failed")
-                form.add_error(None, GENERIC_TOTP_ERROR)
-            else:
-                user.totp_failed_count = 0
-                user.totp_last_timestep = step
-                user.save(update_fields=["totp_failed_count", "totp_last_timestep"])
-                return _complete_login(request, user)
+            with transaction.atomic():
+                locked = User.objects.select_for_update().get(pk=user.pk)
+                if locked.totp_last_timestep is not None and step <= locked.totp_last_timestep:
+                    record("totp_replay", actor=locked, ip=client_ip(request), result="failed")
+                    form.add_error(None, GENERIC_TOTP_ERROR)
+                else:
+                    locked.totp_failed_count = 0
+                    locked.totp_last_timestep = step
+                    locked.save(update_fields=["totp_failed_count", "totp_last_timestep"])
+                    return _complete_login(request, locked)
         else:
             user.totp_failed_count += 1
             if user.totp_failed_count >= settings.TOTP_MAX_ATTEMPTS:

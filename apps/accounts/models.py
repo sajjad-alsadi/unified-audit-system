@@ -187,13 +187,10 @@ class RecoveryCode(models.Model):
             cls.objects.create(user=user, code_hash=make_password(code))
 
     def check_and_consume(self, raw_code: str) -> bool:
-        if self.used_at is not None:
+        if not check_password(raw_code.strip().upper(), self.code_hash):
             return False
-        if check_password(raw_code.strip().upper(), self.code_hash):
-            self.used_at = timezone.now()
-            self.save(update_fields=["used_at"])
-            return True
-        return False
+        updated = type(self).objects.filter(pk=self.pk, used_at__isnull=True).update(used_at=timezone.now())
+        return updated == 1
 
 
 def hash_reset_token(raw_token: str) -> str:

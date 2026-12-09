@@ -7,6 +7,7 @@
 #   RESTORE_IMAGE      صورة PostgreSQL المعزولة (افتراضي postgres:16-alpine — نفس صورة الإنتاج)
 #   RESTORE_DB         اسم القاعدة داخل الحاوية المؤقتة (افتراضي audit_system)
 #   BACKUP_PASSPHRASE  كلمة سر فك التشفير؛ إلزامية للنسخ المشفرة
+#   RESTORE_OWNER      دور مالك الكائنات في النسخة (افتراضي audit_app) يُنشأ قبل الاستيراد
 #   RTO_MAX_SECONDS    الحد الأقصى المقبول لزمن الاستعادة (افتراضي 14400 = 4 ساعات وفق PRD 11)
 set -eu
 umask 077
@@ -14,6 +15,7 @@ umask 077
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/unified-audit-system}"
 RESTORE_IMAGE="${RESTORE_IMAGE:-postgres:16-alpine}"
 RESTORE_DB="${RESTORE_DB:-audit_system}"
+RESTORE_OWNER="${RESTORE_OWNER:-audit_app}"
 RTO_MAX_SECONDS="${RTO_MAX_SECONDS:-14400}"
 CONTAINER="uas-restore-test-$$"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/uas-restore-test.XXXXXX")"
@@ -76,6 +78,10 @@ while [ "$i" -lt 60 ]; do
   sleep 1
 done
 [ "$READY" = "1" ] || fail "لم تصبح حاوية الاستعادة جاهزة خلال 60 ثانية"
+
+# pg_dump يُصدر أوامر ALTER ... OWNER TO لمالك الكائنات؛ يُنشأ الدور قبل الاستيراد حتى لا يفشل ON_ERROR_STOP.
+docker exec "$CONTAINER" psql -U restore_test -d "$RESTORE_DB" \
+  -c "CREATE ROLE \"$RESTORE_OWNER\" NOLOGIN;" >/dev/null 2>&1 || true
 
 gunzip -c "$WORK/restore.sql.gz" | \
   docker exec -i "$CONTAINER" psql -v ON_ERROR_STOP=1 -U restore_test -d "$RESTORE_DB" > "$WORK/psql.log" 2>&1 \

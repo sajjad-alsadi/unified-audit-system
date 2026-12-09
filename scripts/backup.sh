@@ -5,7 +5,6 @@
 # متغيرات البيئة:
 #   COMPOSE_FILE       مسار ملف docker-compose (افتراضي /srv/unified-audit-system/docker-compose.yml)
 #   BACKUP_DIR         مجلد النسخ (افتراضي /var/backups/unified-audit-system)
-#   MEDIA_DIR          مجلد الأدلة المرفوعة (افتراضي /srv/unified-audit-system/media)
 #   RETENTION_DAYS      مدة الاحتفاظ بالأيام (افتراضي 14)
 #   POSTGRES_USER/POSTGRES_DB  بيانات الاتصال داخل حاوية db
 #   BACKUP_PASSPHRASE   كلمة سر التشفير؛ إلزامية ما لم يُعطَّل التشفير بـ BACKUP_ENCRYPT=0
@@ -25,7 +24,12 @@ GZ_FILE="$BACKUP_DIR/uas-$STAMP.sql.gz"
 MEDIA_FILE="$BACKUP_DIR/uas-$STAMP.media.tar.gz"
 HASH_FILE="$BACKUP_DIR/uas-$STAMP.sha256"
 
-cleanup() { rm -f "$DUMP_PART" "$MEDIA_PART" "$GZ_FILE" "$MEDIA_FILE"; }
+cleanup() {
+  rm -f "$DUMP_PART" "$MEDIA_PART" "$GZ_FILE.enc" "$MEDIA_FILE.enc"
+  if [ "$BACKUP_ENCRYPT" = "1" ]; then
+    rm -f "$GZ_FILE" "$MEDIA_FILE"
+  fi
+}
 trap cleanup EXIT HUP INT TERM
 
 mkdir -p "$BACKUP_DIR"
@@ -38,11 +42,15 @@ docker compose -f "$COMPOSE_FILE" exec -T db \
 gzip -c "$DUMP_PART" > "$GZ_FILE"
 rm -f "$DUMP_PART"
 
-if [ -d "$MEDIA_DIR" ] && [ -n "$(ls -A "$MEDIA_DIR" 2>/dev/null)" ]; then
-  tar -C "$(dirname "$MEDIA_DIR")" -cf "$MEDIA_PART" "$(basename "$MEDIA_DIR")"
-  gzip -c "$MEDIA_PART" > "$MEDIA_FILE"
-  rm -f "$MEDIA_PART"
+# أرشفة الأدلة من داخل حاوية web حتى تعمل مع وحدة Docker المسماة media لا مسار المضيف؛
+# تعذّر الوصول يوقف النسخ بدل تخطّي أدلة المعالجة بصمت.
+if ! docker compose -f "$COMPOSE_FILE" exec -T web test -d /app/media; then
+  echo "تعذّر الوصول إلى مجلد الأدلة /app/media داخل حاوية web — توقّف النسخ الاحتياطي." >&2
+  exit 1
 fi
+docker compose -f "$COMPOSE_FILE" exec -T web tar -C /app -cf "$MEDIA_PART" media
+gzip -c "$MEDIA_PART" > "$MEDIA_FILE"
+rm -f "$MEDIA_PART"
 
 if [ "$BACKUP_ENCRYPT" = "1" ]; then
   : "${BACKUP_PASSPHRASE:?يجب ضبط BACKUP_PASSPHRASE لتشفير النسخة الاحتياطية، أو BACKUP_ENCRYPT=0 لتعطيل التشفير عمداً.}"
