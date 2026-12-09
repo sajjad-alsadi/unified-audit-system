@@ -116,3 +116,38 @@ class MfaTotpTests(BaseUserTestCase):
         enable_mfa(user)
         raw = UserModel.objects.get(pk=user.pk).mfa_secret_encrypted
         self.assertNotIn(user.mfa_secret_plaintext.encode(), bytes(raw))
+
+
+class TotpServiceUnitTests(BaseUserTestCase):
+    def test_verify_code_step_rejects_empty_or_nondigit_codes(self):
+        from apps.accounts import totp as totp_service
+
+        secret = totp_service.generate_secret()
+        self.assertIsNone(totp_service.verify_code_step("", "123456"))
+        self.assertIsNone(totp_service.verify_code_step(secret, ""))
+        self.assertIsNone(totp_service.verify_code_step(secret, "12a456"))
+        self.assertIsNone(totp_service.verify_code_step(secret, "  "))
+        self.assertIsNone(totp_service.verify_code_step(secret, "000000"))
+
+    def test_provisioning_uri_contains_issuer_and_account(self):
+        from urllib.parse import parse_qs, quote, urlparse
+
+        from apps.accounts import totp as totp_service
+
+        user = make_user("uri_user")
+        enable_mfa(user)
+        uri = totp_service.provisioning_uri(user)
+        parsed = urlparse(uri)
+        self.assertEqual(parsed.scheme, "otpauth")
+        self.assertIn(quote(user.email), uri)
+        self.assertEqual(parse_qs(parsed.query)["issuer"][0], "نظام التدقيق الموحّد")
+
+    def test_qr_svg_data_uri_is_base64_svg(self):
+        import base64
+
+        from apps.accounts import totp as totp_service
+
+        data_uri = totp_service.qr_svg_data_uri("otpauth://totp/x")
+        self.assertTrue(data_uri.startswith("data:image/svg+xml;base64,"))
+        payload = base64.b64decode(data_uri.split(",", 1)[1])
+        self.assertIn(b"<svg", payload)

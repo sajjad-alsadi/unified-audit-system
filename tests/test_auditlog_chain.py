@@ -135,3 +135,44 @@ class AuditChainTests(BaseUserTestCase):
                         "BEFORE UPDATE OR DELETE ON auditlog_auditevent "
                         "FOR EACH ROW EXECUTE FUNCTION auditlog_audit_event_append_only();"
                     )
+
+
+class EntryHashUnitTests(BaseUserTestCase):
+    def test_compute_entry_hash_handles_naive_created_at(self):
+        from datetime import datetime, timezone as dt_timezone
+
+        from apps.auditlog.service import compute_entry_hash
+        from apps.auditlog.service import GENESIS_HASH
+
+        event = AuditEvent(
+            id=uuid.uuid4(),
+            event_code="unit_test_event",
+            username_snapshot="naive_user",
+            object_type="tests.AuditEvent",
+            object_id="",
+            result=AuditEvent.RESULT_SUCCESS,
+            detail={"k": "v"},
+            prev_hash=GENESIS_HASH,
+            created_at=datetime(2026, 12, 9, 12, 0, 0),
+        )
+        naive_hash = compute_entry_hash(event)
+        event.created_at = datetime(2026, 12, 9, 12, 0, 0, tzinfo=dt_timezone.utc)
+        self.assertEqual(compute_entry_hash(event), naive_hash)
+
+    def test_entry_hash_changes_with_prev_hash(self):
+        from apps.auditlog.service import compute_entry_hash
+
+        event = AuditEvent(
+            id=uuid.uuid4(),
+            event_code="unit_test_event",
+            username_snapshot="user",
+            object_type="tests.AuditEvent",
+            object_id="",
+            result=AuditEvent.RESULT_SUCCESS,
+            detail={},
+            prev_hash="a" * 64,
+            created_at=timezone.now(),
+        )
+        base_hash = compute_entry_hash(event)
+        event.prev_hash = "b" * 64
+        self.assertNotEqual(compute_entry_hash(event), base_hash)

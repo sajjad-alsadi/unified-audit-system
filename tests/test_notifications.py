@@ -21,6 +21,8 @@ from apps.findings.models import Recommendation
 from apps.findings.models import RiskCategory
 from apps.findings.models import Source
 from apps.findings.models import Status
+from django.conf import settings
+
 from apps.notifications.models import Event
 from apps.notifications.models import Notification
 from apps.notifications.scan import run_scan
@@ -531,3 +533,59 @@ class NotificationViewTests(NotificationsSetup):
         _login(self.client, "client1")
         response = self.client.get("/en/notifications/")
         self.assertEqual(response.status_code, 200)
+
+
+class NotificationServiceUnitTests(NotificationsSetup):
+    def _notification(self, target_type="", target_id=""):
+        return Notification(
+            event_code=Event.SECURITY_ALERT,
+            recipient=self.head,
+            target_type=target_type,
+            target_id=target_id,
+        )
+
+    def test_reference_for_unknown_type_or_missing_target_is_empty(self):
+        from apps.notifications.service import reference_for
+
+        self.assertEqual(reference_for(self._notification()), "")
+        self.assertEqual(reference_for(self._notification("finding", "")), "")
+        self.assertEqual(reference_for(self._notification("unknown", "xyz")), "")
+        self.assertEqual(reference_for(self._notification("finding", "00000000-0000-0000-0000-000000000000")), "")
+
+    def test_reference_for_task_and_user(self):
+        from apps.notifications.service import reference_for
+
+        self.assertEqual(reference_for(self._notification("user", self.head.pk)), self.head.username)
+
+    def test_base_url_prefers_setting_and_strips_trailing_slash(self):
+        from django.test import override_settings
+
+        from apps.notifications.service import base_url
+
+        self.assertEqual(base_url(), f"https://{settings.ALLOWED_HOSTS[0]}")
+        with override_settings(NOTIFICATIONS_BASE_URL="https://uas.internal/"):
+            self.assertEqual(base_url(), "https://uas.internal")
+        with override_settings(NOTIFICATIONS_BASE_URL="", ALLOWED_HOSTS=["*"]):
+            self.assertEqual(base_url(), "https://localhost")
+        with override_settings(NOTIFICATIONS_BASE_URL="", ALLOWED_HOSTS=[]):
+            self.assertEqual(base_url(), "https://localhost")
+
+    def test_target_url_unresolvable_id_is_empty(self):
+        self.assertEqual(target_url(self._notification("finding", "not-a-uuid")), "")
+        self.assertEqual(target_url(self._notification("unknown", "x")), "")
+
+    def test_notify_security_narrows_to_division_heads(self):
+        from apps.accounts.models import User
+
+        User.objects.filter(pk=self.head.pk).update(division="financial_audit")
+        auditor_head = make_user("sec_head2", "head")
+        User.objects.filter(pk=auditor_head.pk).update(division="it_audit")
+        target = make_user("sec_target", "auditor", division="financial_audit")
+
+        created = notify_security(target_user=target, reference="SEC-1")
+        recipients = {n.recipient.username for n in created}
+        self.assertIn("chief", recipients)
+        self.assertNotIn("sec_head2", recipients)
+
+        created_all = notify_security(target_user=make_user("sec_target2", "auditor"))
+        self.assertGreaterEqual(len(created_all), 2)
