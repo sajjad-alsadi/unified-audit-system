@@ -13,6 +13,7 @@
   {% csrf_token %}
   {{ form.non_field_errors }}
 {% for f in form %}{% field f %}{% endfor %}
-  <button type="submit" class="btn">{% if task %}{% translate "حفظ التعديلات" %}{% else %}{% translate "إسناد المهمة" %}{% endif %}</button>
+  <button type="submit" class="btn" data-variant="primary">{% if task %}{% translate "حفظ التعديلات" %}{% else %}{% translate "إسناد المهمة" %}{% endif %}</button>
+  <a class="btn" data-variant="outline" href="{% url 'tasks:my_tasks' %}">{% translate "إلغاء" %}</a>
 </form>
 {% endblock %}

@@ -15,6 +15,7 @@
   {% csrf_token %}
   {{ form.non_field_errors }}
 {% for f in form %}{% field f %}{% endfor %}
-  <button type="submit" class="btn">{% if kind == 'edit' %}{% translate "حفظ التعديلات" %}{% else %}{% translate "إنشاء المهمة" %}{% endif %}</button>
+  <button type="submit" class="btn" data-variant="primary">{% if kind == 'edit' %}{% translate "حفظ التعديلات" %}{% else %}{% translate "إنشاء المهمة" %}{% endif %}</button>
+  <a class="btn" data-variant="outline" href="{% url 'engagements:engagement_list' %}">{% translate "إلغاء" %}</a>
 </form>
 {% endblock %}

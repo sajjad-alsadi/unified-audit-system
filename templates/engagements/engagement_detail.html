@@ -63,14 +63,14 @@
 <h2>{% translate "فريق المهمة" %}</h2>
 {% if members %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table"><caption class="sr-only">{% translate "فريق المهمة" %}</caption>
+<table class="table uas-cards"><caption class="sr-only">{% translate "فريق المهمة" %}</caption>
 <thead><tr><th scope="col">{% translate "العضو" %}</th><th scope="col">{% translate "الدور في القسم" %}</th><th scope="col">{% translate "الدور في الفريق" %}</th><th scope="col">{% translate "تاريخ الإسناد" %}</th><th scope="col"></th></tr></thead>
 {% for member in members %}
 <tr>
-  <td>{{ member.user.full_name }}</td>
-  <td>{{ member.user.role.name_ar }}</td>
-  <td>{{ member.get_role_in_team_display }}</td>
-  <td>{{ member.assigned_at|date:"Y/m/d"|bdi }}</td>
+  <td data-label="{% translate "العضو" %}">{{ member.user.full_name }}</td>
+  <td data-label="{% translate "الدور في القسم" %}">{{ member.user.role.name_ar }}</td>
+  <td data-label="{% translate "الدور في الفريق" %}">{{ member.get_role_in_team_display }}</td>
+  <td data-label="{% translate "تاريخ الإسناد" %}">{{ member.assigned_at|date:"Y/m/d"|bdi }}</td>
   <td>
     {% if can_manage and engagement.status == 'planned' or can_manage and engagement.status == 'in_progress' %}
     <form method="post" action="{% url 'engagements:member_remove' engagement.pk member.pk %}" class="inline" data-confirm="{% translate 'هل تريد سحب هذا العضو من فريق المهمة؟' %}">{% csrf_token %}<button type="submit" class="btn" data-size="sm" data-variant="destructive">{% translate "سحب" %}</button></form>
@@ -97,10 +97,10 @@
 {% endif %}
 {% if declarations %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table"><caption class="sr-only">{% translate "قرارات إزالة الأعضاء" %}</caption>
+<table class="table uas-cards"><caption class="sr-only">{% translate "قرارات إزالة الأعضاء" %}</caption>
 <thead><tr><th scope="col">{% translate "العضو" %}</th><th scope="col">{% translate "تاريخ الإقرار" %}</th></tr></thead>
 {% for declaration in declarations %}
-<tr><td>{{ declaration.member.user.full_name }}</td><td>{{ declaration.declared_at|date:"Y/m/d"|bdi }}</td></tr>
+<tr><td data-label="{% translate "العضو" %}">{{ declaration.member.user.full_name }}</td><td data-label="{% translate "تاريخ الإقرار" %}">{{ declaration.declared_at|date:"Y/m/d"|bdi }}</td></tr>
 {% endfor %}
 </table>
 </section></div>
@@ -111,15 +111,15 @@
 <h2>{% translate "المهام الفرعية" %}</h2>
 {% if tasks %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table"><caption class="sr-only">{% translate "المهام الفرعية" %}</caption>
+<table class="table uas-cards"><caption class="sr-only">{% translate "المهام الفرعية" %}</caption>
 <thead><tr><th scope="col">{% translate "المهمة" %}</th><th scope="col">{% translate "المسؤول" %}</th><th scope="col">{% translate "الاستحقاق" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "الساعات (مخططة/فعلية)" %}</th><th scope="col"></th></tr></thead>
 {% for task in tasks %}
 <tr>
-  <td>{{ task.title_ar }}{% if task.blocked_reason %}<br><small>{% translate "سبب الحجب" %}: {{ task.blocked_reason }}</small>{% endif %}{% if task.reopen_reason %}<br><small>{% translate "سبب إعادة الفتح" %}: {{ task.reopen_reason }}</small>{% endif %}</td>
-  <td>{{ task.assignee.full_name }}</td>
-  <td>{{ task.due_date|date:"Y/m/d"|bdi }}</td>
-  <td>{% status_badge task.status task.get_status_display %}{% if task.is_overdue %} <span class="badge">{% translate "متأخرة" %}</span>{% endif %}</td>
-  <td>{{ task.planned_hours|default:"—" }} / {{ task.actual_hours|default:"—" }}</td>
+  <td data-label="{% translate "المهمة" %}">{{ task.title_ar }}{% if task.blocked_reason %}<br><small>{% translate "سبب الحجب" %}: {{ task.blocked_reason }}</small>{% endif %}{% if task.reopen_reason %}<br><small>{% translate "سبب إعادة الفتح" %}: {{ task.reopen_reason }}</small>{% endif %}</td>
+  <td data-label="{% translate "المسؤول" %}">{{ task.assignee.full_name }}</td>
+  <td data-label="{% translate "الاستحقاق" %}">{{ task.due_date|date:"Y/m/d"|bdi }}</td>
+  <td data-label="{% translate "الحالة" %}">{% status_badge task.status task.get_status_display %}{% if task.is_overdue %} <span class="badge">{% translate "متأخرة" %}</span>{% endif %}</td>
+  <td data-label="{% translate "الساعات (مخططة/فعلية)" %}">{{ task.planned_hours|default:"—" }} / {{ task.actual_hours|default:"—" }}</td>
   <td>
     {% if user.id == task.assignee_id and task.status == 'assigned' %}
     <form method="post" action="{% url 'tasks:task_start' task.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "بدء التنفيذ" %}</button></form>
@@ -173,17 +173,17 @@
 </p>
 {% if workpaper_rows %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table"><caption class="sr-only">{% translate "أوراق العمل" %}</caption>
+<table class="table uas-cards"><caption class="sr-only">{% translate "أوراق العمل" %}</caption>
 <thead><tr><th scope="col">#</th><th scope="col">{% translate "الإجراء" %}</th><th scope="col">{% translate "ورقة العمل" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "المُعِد" %}</th><th scope="col">{% translate "عدد الأدلة" %}</th><th scope="col"></th></tr></thead>
 {% for row in workpaper_rows %}
 <tr>
-  <td>{{ row.procedure.sequence }}</td>
-  <td>{{ row.procedure.description }}</td>
+  <td data-label="{% translate "الرقم" %}">{{ row.procedure.sequence }}</td>
+  <td data-label="{% translate "الإجراء" %}">{{ row.procedure.description }}</td>
   {% if row.paper %}
-  <td><a class="linklike" href="{% url 'workpapers:workpaper_detail' row.paper.pk %}">{{ row.paper.title_ar }}</a></td>
-  <td>{% status_badge row.paper.status row.paper.get_status_display %}</td>
-  <td>{{ row.paper.prepared_by.full_name }}</td>
-  <td class="uas-num">{{ row.paper.evidence_count }}</td>
+  <td data-label="{% translate "ورقة العمل" %}"><a class="linklike" href="{% url 'workpapers:workpaper_detail' row.paper.pk %}">{{ row.paper.title_ar }}</a></td>
+  <td data-label="{% translate "الحالة" %}">{% status_badge row.paper.status row.paper.get_status_display %}</td>
+  <td data-label="{% translate "المُعِد" %}">{{ row.paper.prepared_by.full_name }}</td>
+  <td class="uas-num" data-label="{% translate "عدد الأدلة" %}">{{ row.paper.evidence_count }}</td>
   <td>
     {% if user.id == row.paper.prepared_by_id and row.paper.status == 'draft' %}
     <form method="post" action="{% url 'workpapers:workpaper_submit' row.paper.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "تقديم للمراجعة" %}</button></form>
@@ -205,10 +205,10 @@
     {% endif %}
   </td>
   {% else %}
-  <td>—</td>
-  <td>—</td>
-  <td>—</td>
-  <td>0</td>
+  <td data-label="{% translate "ورقة العمل" %}">—</td>
+  <td data-label="{% translate "الحالة" %}">—</td>
+  <td data-label="{% translate "المُعِد" %}">—</td>
+  <td class="uas-num" data-label="{% translate "عدد الأدلة" %}">0</td>
   <td>{% if can_create_workpaper %}<a class="btn" href="{% url 'workpapers:workpaper_create' row.procedure.pk %}">{% translate "ورقة عمل جديدة" %}</a>{% endif %}</td>
   {% endif %}
 </tr>
@@ -228,19 +228,19 @@
 </p>
 {% if findings_rows %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table"><caption class="sr-only">{% translate "الملاحظات" %}</caption>
+<table class="table uas-cards"><caption class="sr-only">{% translate "الملاحظات" %}</caption>
 <thead><tr><th scope="col">#</th><th scope="col">{% translate "العنوان" %}</th><th scope="col">{% translate "النوع" %}</th><th scope="col">{% translate "درجة الخطورة" %}</th><th scope="col">{% translate "جوهري" %}</th><th scope="col">{% translate "الحجز الرقابي" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "عدد التوصيات" %}</th><th scope="col">{% translate "الكاتب" %}</th></tr></thead>
 {% for finding in findings_rows %}
 <tr>
-  <td><a class="linklike" href="{% url 'findings:finding_detail' finding.pk %}">{{ finding.finding_number|bdi }}</a></td>
-  <td>{{ finding.title_ar }}</td>
-  <td>{{ finding.get_finding_type_display }}</td>
-  <td>{% risk_badge finding.severity %}</td>
-  <td>{% if finding.is_material %}{% translate "نعم" %}{% else %}—{% endif %}</td>
-  <td>{% if finding.regulatory_hold %}{% translate "محجوز رقابياً" %}{% else %}—{% endif %}</td>
-  <td>{% status_badge finding.status finding.get_status_display %}</td>
-  <td class="uas-num">{{ finding.recommendation_count }}</td>
-  <td>{{ finding.prepared_by.full_name }}</td>
+  <td data-label="{% translate "الرقم" %}"><a class="linklike" href="{% url 'findings:finding_detail' finding.pk %}">{{ finding.finding_number|bdi }}</a></td>
+  <td data-label="{% translate "العنوان" %}">{{ finding.title_ar }}</td>
+  <td data-label="{% translate "النوع" %}">{{ finding.get_finding_type_display }}</td>
+  <td data-label="{% translate "درجة الخطورة" %}">{% risk_badge finding.severity %}</td>
+  <td data-label="{% translate "جوهري" %}">{% if finding.is_material %}{% translate "نعم" %}{% else %}—{% endif %}</td>
+  <td data-label="{% translate "الحجز الرقابي" %}">{% if finding.regulatory_hold %}{% translate "محجوز رقابياً" %}{% else %}—{% endif %}</td>
+  <td data-label="{% translate "الحالة" %}">{% status_badge finding.status finding.get_status_display %}</td>
+  <td class="uas-num" data-label="{% translate "عدد التوصيات" %}">{{ finding.recommendation_count }}</td>
+  <td data-label="{% translate "الكاتب" %}">{{ finding.prepared_by.full_name }}</td>
 </tr>
 {% endfor %}
 </table>

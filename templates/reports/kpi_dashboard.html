@@ -6,12 +6,12 @@
 {% translate "النظام" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
 <p>{% translate "المؤشرات الرقابية الأربعة وفق حدودها المعتمدة، ومؤشرات الأداء الخمسة المعروضة ربع سنوياً." %}</p>
-<p>
-  <a class="btn" href="{% url 'reports:kpi_export' %}?year={{ selected_year }}{% if selected_quarter %}&amp;quarter={{ selected_quarter }}{% endif %}">{% translate "تصدير XLSX" %}</a>
+<div class="uas-actions"><a class="btn" data-variant="primary" href="{% url 'reports:kpi_export' %}?year={{ selected_year }}{% if selected_quarter %}&amp;quarter={{ selected_quarter }}{% endif %}">{% translate "تصدير XLSX" %}</a></div>
+<div class="uas-tabs">
   {% for y in year_options %}<a class="btn" href="?year={{ y }}{% if selected_quarter %}&amp;quarter={{ selected_quarter }}{% endif %}"{% if y == selected_year and not selected_quarter %} aria-current="true"{% endif %}>{{ y }}</a>{% endfor %}
   <a class="btn" href="?year={{ selected_year }}"{% if not selected_quarter %} aria-current="true"{% endif %}>{% translate "كل الأرباع" %}</a>
   {% for value, label in quarter_options %}<a class="btn" href="?year={{ selected_year }}&amp;quarter={{ value }}"{% if value == selected_quarter %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
-</p>
+</div>
 <h2>{% translate "المؤشرات الرقابية" %}</h2>
 <div class="uas-kpis">
   {% for card in regulatory_cards %}
@@ -30,8 +30,7 @@
   {% include "components/kpi_card.html" with label=card.label value=card.value icon=card.icon %}
   {% endfor %}
 </div>
-<div class="card">
-  <h3>{% translate "التوزيع حسب نوع المعاملة" %}</h3>
+<div class="card"><header><h2>{% translate "التوزيع حسب نوع المعاملة" %}</h2></header>
   <section class="uas-tablewrap">
 <table class="table"><caption class="sr-only">{% translate "مؤشرات المعاملات حسب النوع" %}</caption>
     <thead><tr><th scope="col">{% translate "نوع المعاملة" %}</th><th scope="col">{% translate "الإجمالي" %}</th><th scope="col">{% translate "مقبولة" %}</th><th scope="col">{% translate "أُعيدت لاستيفاء" %}</th><th scope="col">{% translate "مخالفة" %}</th></tr></thead>
@@ -43,8 +42,7 @@
   </table>
 </section>
 </div>
-<div class="card">
-  <h3>{% translate "التوزيع حسب الشعبة" %}</h3>
+<div class="card"><header><h2>{% translate "التوزيع حسب الشعبة" %}</h2></header>
   {% if periodic_summary.by_entity %}
   <section class="uas-tablewrap">
 <table class="table"><caption class="sr-only">{% translate "المخالفات حسب الشعبة" %}</caption>
@@ -60,8 +58,7 @@
   <p>{% translate "لا قيود ضمن هذه التصفية." %}</p>
   {% endif %}
 </div>
-<div class="card">
-  <h3>{% translate "التوزيع حسب المدقق" %}</h3>
+<div class="card"><header><h2>{% translate "التوزيع حسب المدقق" %}</h2></header>
   {% if periodic_summary.by_auditor %}
   <section class="uas-tablewrap">
 <table class="table"><caption class="sr-only">{% translate "المخالفات حسب المدقق" %}</caption>
@@ -77,8 +74,7 @@
   <p>{% translate "لا قيود ضمن هذه التصفية." %}</p>
   {% endif %}
 </div>
-<div class="card">
-  <h3>{% translate "الاتجاه الشهري" %}</h3>
+<div class="card"><header><h2>{% translate "الاتجاه الشهري" %}</h2></header>
   <section class="uas-tablewrap">
 <table class="table"><caption class="sr-only">{% translate "القيود الشهرية" %}</caption>
     <thead><tr><th scope="col">{% translate "الشهر" %}</th><th scope="col">{% translate "القيود" %}</th></tr></thead>

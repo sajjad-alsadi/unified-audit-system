@@ -20,6 +20,7 @@ from apps.accounts.permissions import require_permission
 from apps.core.pagination import paginate
 from apps.core.sorting import apply_sort
 from apps.reports import distribution as distribution_service
+from apps.findings.models import Status
 from apps.reports import importer as importer_service
 from apps.reports import pdf as pdf_service
 from apps.auditlog.service import record
@@ -739,7 +740,8 @@ def import_batch(request, pk):
     batch = get_object_or_404(ReportImportBatch, pk=pk)
     rows = importer_service.rows_from_batch(batch)
     page, querystring = paginate(request, rows)
-    return render(request, "reports/import_batch.html", {"batch": batch, "page_obj": page, "querystring": querystring})
+    status_labels = {value: str(label) for value, label in Status.choices}
+    return render(request, "reports/import_batch.html", {"batch": batch, "page_obj": page, "querystring": querystring, "status_labels": status_labels})
 
 
 @login_required

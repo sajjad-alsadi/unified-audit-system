@@ -78,18 +78,18 @@
 {% endif %}
 {% if responses_list %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table"><caption class="sr-only">{% translate "إرسالات الملاحظة" %}</caption>
+<table class="table uas-cards"><caption class="sr-only">{% translate "إرسالات الملاحظة" %}</caption>
   <thead>
     <tr><th scope="col">{% translate "النسخة" %}</th><th scope="col">{% translate "الموقف" %}</th><th scope="col">{% translate "تاريخ التقديم" %}</th><th scope="col">{% translate "قرار المراجعة" %}</th><th scope="col">{% translate "تعليق المدقق" %}</th></tr>
   </thead>
   <tbody>
     {% for response in responses_list %}
     <tr>
-      <td><a href="{% url 'responses:response_detail' response.pk %}">v{{ response.version|bdi }}</a></td>
-      <td>{{ response.get_stance_display }}</td>
-      <td>{{ response.submitted_at|date:"Y/m/d H:i"|bdi }}</td>
-      <td>{% if response.review_decision %}{{ response.get_review_decision_display }}{% else %}—{% endif %}</td>
-      <td>{{ response.auditor_comment }}</td>
+      <td data-label="{% translate "النسخة" %}"><a href="{% url 'responses:response_detail' response.pk %}">v{{ response.version|bdi }}</a></td>
+      <td data-label="{% translate "الموقف" %}">{{ response.get_stance_display }}</td>
+      <td data-label="{% translate "تاريخ التقديم" %}">{{ response.submitted_at|date:"Y/m/d H:i"|bdi }}</td>
+      <td data-label="{% translate "قرار المراجعة" %}">{% if response.review_decision %}{{ response.get_review_decision_display }}{% else %}—{% endif %}</td>
+      <td data-label="{% translate "تعليق المدقق" %}">{{ response.auditor_comment }}</td>
     </tr>
     {% endfor %}
   </tbody>

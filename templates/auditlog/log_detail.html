@@ -18,7 +18,7 @@
 <h2>{% translate "التفاصيل" %}</h2>
 {% if event.detail %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table"><caption class="sr-only">{% translate "تفاصيل حقول الحدث" %}</caption>
+<table class="table uas-cards"><caption class="sr-only">{% translate "تفاصيل حقول الحدث" %}</caption>
   <thead>
     <tr>
       <th scope="col">{% translate "الحقل" %}</th>
@@ -28,8 +28,8 @@
   <tbody>
     {% for key, value in event.detail.items %}
     <tr>
-      <td>{{ key }}</td>
-      <td>{{ value }}</td>
+      <td data-label="{% translate "الحقل" %}">{{ key }}</td>
+      <td data-label="{% translate "القيمة" %}">{{ value }}</td>
     </tr>
     {% endfor %}
   </tbody>

@@ -12,6 +12,7 @@
   {% csrf_token %}
   {{ form.non_field_errors }}
 {% for f in form %}{% field f %}{% endfor %}
-  <button type="submit" class="btn">{% if review %}{% translate "حفظ التعديلات" %}{% else %}{% translate "إنشاء القيد" %}{% endif %}</button>
+  <button type="submit" class="btn" data-variant="primary">{% if review %}{% translate "حفظ التعديلات" %}{% else %}{% translate "إنشاء القيد" %}{% endif %}</button>
+  <a class="btn" data-variant="outline" href="{% url 'periodic_review:list' %}">{% translate "إلغاء" %}</a>
 </form>
 {% endblock %}

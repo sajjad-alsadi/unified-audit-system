@@ -30,6 +30,7 @@
     {% if errors.body %}<ul class="errorlist" role="alert"><li>{{ errors.body }}</li></ul>{% endif %}
   </div>
   <button type="submit" class="btn" data-variant="primary">{% translate "إضافة إصدار" %}</button>
+  <a class="btn" data-variant="outline" href="{% url 'reports:text_list' %}">{% translate "إلغاء" %}</a>
 </form>
 </div>
 <h2>{% translate "الإصدارات السابقة" %}</h2>
