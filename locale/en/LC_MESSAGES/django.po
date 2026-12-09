@@ -4594,6 +4594,11 @@ msgstr ""
 "The PDF content could not be scanned to verify it is free of full card "
 "numbers; the file was rejected."
 
+msgid "تعذر فحص محتوى ملف المستند أو الجدول لإثبات خلوه من أرقام البطاقات؛ يُرفض الملف."
+msgstr ""
+"The document or spreadsheet content could not be scanned to verify it is free "
+"of full card numbers; the file was rejected."
+
 msgid "الخطة"
 msgstr "Plan"
 msgid "المهام"
