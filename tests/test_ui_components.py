@@ -171,13 +171,13 @@ class TableAndTokenAdditionsTest(TestCase):
 
 class FormsAndAccessibilityTest(TestCase):
     LIST_TEMPLATES = [
-        "templates/periodic_review/review_list.html",
-        "templates/auditlog/log_list.html",
+        "templates/periodic_review/_review_results.html",
+        "templates/auditlog/_log_results.html",
         "templates/engagements/engagement_list.html",
         "templates/notifications/notification_list.html",
         "templates/reports/report_list.html",
         "templates/findings/followup_list.html",
-        "templates/universe/entity_list.html",
+        "templates/universe/_entity_results.html",
         "templates/tasks/_my_results.html",
         "templates/responses/my_findings.html",
         "templates/reports/text_list.html",
@@ -292,7 +292,7 @@ class ListsAndSortingTest(TestCase):
         self.assertNotIn("aria-sort", html)
 
     def test_log_list_uses_sort_headers(self):
-        src = (ROOT / "templates/auditlog/log_list.html").read_text(encoding="utf-8")
+        src = (ROOT / "templates/auditlog/_log_results.html").read_text(encoding="utf-8")
         self.assertIn('{% sort_header "created_at"', src)
 
     def test_followup_list_uses_sort_headers(self):
@@ -626,14 +626,14 @@ class MobileCardsAndTreeTest(TestCase):
 
     def test_sort_headers_in_list_templates(self):
         for path, min_sorts in (
-            ("templates/auditlog/log_list.html", 5),
+            ("templates/auditlog/_log_results.html", 5),
             ("templates/findings/followup_list.html", 2),
             ("templates/engagements/engagement_list.html", 6),
             ("templates/planning/plan_list.html", 5),
             ("templates/reports/report_list.html", 3),
             ("templates/reports/text_list.html", 2),
             ("templates/notifications/notification_list.html", 2),
-            ("templates/periodic_review/review_list.html", 4),
+            ("templates/periodic_review/_review_results.html", 4),
             ("templates/accounts/admin_users.html", 2),
         ):
             src = (ROOT / path).read_text(encoding="utf-8")
@@ -657,12 +657,12 @@ class MobileCardsAndTreeTest(TestCase):
             ("templates/accounts/admin_users.html", 1, 5),
             ("templates/engagements/engagement_list.html", 1, 7),
             ("templates/notifications/notification_list.html", 1, 4),
-            ("templates/periodic_review/review_list.html", 1, 7),
+            ("templates/periodic_review/_review_results.html", 1, 7),
             ("templates/planning/plan_list.html", 1, 5),
             ("templates/reports/report_list.html", 2, 12),
             ("templates/reports/text_list.html", 1, 4),
             ("templates/responses/my_findings.html", 1, 6),
-            ("templates/auditlog/log_list.html", 1, 7),
+            ("templates/auditlog/_log_results.html", 1, 7),
             ("templates/engagements/work_program.html", 1, 2),
         ):
             src = (ROOT / path).read_text(encoding="utf-8")
@@ -670,7 +670,7 @@ class MobileCardsAndTreeTest(TestCase):
             self.assertGreaterEqual(src.count("data-label="), min_labels, path)
 
     def test_entity_tree_uses_data_depth_without_inline_style(self):
-        src = (ROOT / "templates/universe/entity_list.html").read_text(encoding="utf-8")
+        src = (ROOT / "templates/universe/_entity_results.html").read_text(encoding="utf-8")
         self.assertIn('class="table uas-tree"', src)
         self.assertIn('data-depth="{{ depth }}"', src)
         self.assertNotIn("style=", src)
@@ -679,8 +679,8 @@ class MobileCardsAndTreeTest(TestCase):
             self.assertIn(f'[data-depth="{depth}"]{{padding-inline-start:{20 * depth}px}}', css)
 
     def test_entity_list_includes_pager(self):
-        src = (ROOT / "templates/universe/entity_list.html").read_text(encoding="utf-8")
-        self.assertIn('{% include "components/pager.html" with page_obj=page_obj qs=querystring %}', src)
+        src = (ROOT / "templates/universe/_entity_results.html").read_text(encoding="utf-8")
+        self.assertIn('{% include "components/pager.html" with page_obj=page_obj qs=querystring hx_target="#entity-results" %}', src)
 
 
 class FieldLayerCompletionTest(TestCase):
