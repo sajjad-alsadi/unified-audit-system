@@ -125,7 +125,7 @@ class AuditChainTests(BaseUserTestCase):
                 with connection.cursor() as cursor:
                     cursor.execute(
                         "CREATE OR REPLACE FUNCTION auditlog_audit_event_append_only() RETURNS trigger AS $$ "
-                        "BEGIN RAISE EXCEPTION 'audit_log is append-only: %% blocked', TG_OP; END; "
+                        "BEGIN RAISE EXCEPTION 'audit_log is append-only: % blocked', TG_OP; END; "
                         "$$ LANGUAGE plpgsql;"
                     )
                     cursor.execute(

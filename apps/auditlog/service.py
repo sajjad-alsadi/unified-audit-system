@@ -15,7 +15,7 @@ AUDIT_CHAIN_LOCK_KEY = zlib.crc32(b"auditlog_audit_chain")
 APPEND_ONLY_FUNCTION_SQL = """
 CREATE OR REPLACE FUNCTION auditlog_audit_event_append_only() RETURNS trigger AS $$
 BEGIN
-    RAISE EXCEPTION 'audit_log is append-only: %% blocked', TG_OP;
+    RAISE EXCEPTION 'audit_log is append-only: % blocked', TG_OP;
 END;
 $$ LANGUAGE plpgsql;
 """
