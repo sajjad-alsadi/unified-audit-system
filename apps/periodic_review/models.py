@@ -65,7 +65,7 @@ class PeriodicReview(models.Model):
         ordering = ["-transaction_date", "-created_at"]
         constraints = [
             models.CheckConstraint(
-                check=Q(finding__isnull=True) | Q(result=Result.VIOLATION),
+                condition=Q(finding__isnull=True) | Q(result=Result.VIOLATION),
                 name="periodic_review_finding_only_violation",
             ),
         ]

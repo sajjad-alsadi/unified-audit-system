@@ -1,0 +1,4 @@
+# أدوات التطوير فقط (لا تُثبَّت في الإنتاج) — الملف المثبَّت requirements-dev.txt يُولَّد منه بـ pip-compile
+# (انظر CONTRIBUTING.md §الاعتماديات)
+mypy==2.4.1
+django-stubs==6.1.3
