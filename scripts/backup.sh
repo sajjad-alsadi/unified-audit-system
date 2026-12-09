@@ -43,12 +43,13 @@ gzip -c "$DUMP_PART" > "$GZ_FILE"
 rm -f "$DUMP_PART"
 
 # أرشفة الأدلة من داخل حاوية web حتى تعمل مع وحدة Docker المسماة media لا مسار المضيف؛
+# يُخرَج الأرشيف عبر stdout إلى ملف على المضيف لأن BACKUP_DIR غير مركّب داخل الحاوية.
 # تعذّر الوصول يوقف النسخ بدل تخطّي أدلة المعالجة بصمت.
 if ! docker compose -f "$COMPOSE_FILE" exec -T web test -d /app/media; then
   echo "تعذّر الوصول إلى مجلد الأدلة /app/media داخل حاوية web — توقّف النسخ الاحتياطي." >&2
   exit 1
 fi
-docker compose -f "$COMPOSE_FILE" exec -T web tar -C /app -cf "$MEDIA_PART" media
+docker compose -f "$COMPOSE_FILE" exec -T web tar -C /app -cf - media > "$MEDIA_PART"
 gzip -c "$MEDIA_PART" > "$MEDIA_FILE"
 rm -f "$MEDIA_PART"
 

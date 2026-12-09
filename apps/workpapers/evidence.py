@@ -38,6 +38,8 @@ OOXML_MAX_TOTAL_BYTES = 64 * 1024 * 1024
 TEXT_DECODE_ENCODINGS = ("utf-8-sig", "cp1256", "latin-1")
 UTF_16_BOMS = (b"\xff\xfe", b"\xfe\xff")
 XML_TAG_RE = re.compile(r"<[^>]*>")
+XML_ATTR_VALUE_RE = re.compile(r"""=\s*("[^"]*"|'[^']*')""")
+XML_DECL_ENCODING_RE = re.compile(rb"""<\?xml[^>]*encoding=["']([A-Za-z0-9._-]+)["']""")
 XML_SPACE_RE = re.compile(r" +")
 
 PAN_CANDIDATE_RE = re.compile(r"\d(?:[ -]?\d){12,18}")
@@ -84,6 +86,36 @@ def decode_text_bytes(raw):
     return raw.decode("latin-1", errors="ignore").replace("\x00", "")
 
 
+def _utf16_bomless_variant(data):
+    if data[1::2].count(0) >= data[0::2].count(0):
+        return "utf-16-le"
+    return "utf-16-be"
+
+
+def decode_xml_part(data):
+    """يفك ترميز جزء XML وفق BOM أو ترميزه المصرَّح به، مع تحييد البايتات الصفرية."""
+    if data.startswith(UTF_16_BOMS):
+        return data.decode("utf-16").replace("\x00", "")
+    declared = XML_DECL_ENCODING_RE.search(data[:256])
+    if declared:
+        encoding = declared.group(1).decode("ascii")
+        normalized = encoding.lower().replace("_", "-")
+        if normalized == "utf-16":
+            return data.decode(_utf16_bomless_variant(data)).replace("\x00", "")
+        try:
+            return data.decode(encoding).replace("\x00", "")
+        except (UnicodeDecodeError, LookupError):
+            pass
+    return decode_text_bytes(data)
+
+
+def _tag_with_attribute_values(match):
+    values = XML_ATTR_VALUE_RE.findall(match.group())
+    if not values:
+        return " "
+    return " " + " ".join(values) + " "
+
+
 def extract_ooxml_text(uploaded_file):
     """يستخرج نص أجزاء XML من أرشيف docx/xlsx من الذاكرة بسقف حجم لمنع zip-bomb."""
     uploaded_file.seek(0)
@@ -99,7 +131,7 @@ def extract_ooxml_text(uploaded_file):
                 if len(data) > OOXML_MAX_PART_BYTES or total + len(data) > OOXML_MAX_TOTAL_BYTES:
                     raise OoxmlScanFailed("OOXML part exceeds scan limit")
                 total += len(data)
-                part_text = XML_TAG_RE.sub(" ", data.decode("utf-8", errors="ignore"))
+                part_text = XML_TAG_RE.sub(_tag_with_attribute_values, decode_xml_part(data))
                 part_text = html.unescape(part_text)
                 parts.append(XML_SPACE_RE.sub(" ", part_text))
     except (zipfile.BadZipFile, NotImplementedError) as error:

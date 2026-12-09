@@ -115,6 +115,50 @@ class PanEncodingRegressionTests(BaseUserTestCase):
         with self.assertRaises(ValidationError):
             _validate(uploaded)
 
+    def _docx_xml_encoded(self, body, encoding):
+        xml = (
+            '<?xml version="1.0" encoding="UTF-16" standalone="yes"?>'
+            '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            f"<w:body><w:p><w:r><w:t>{body}</w:t></w:r></w:p></w:body></w:document>"
+        )
+        return xml.encode(encoding)
+
+    def test_pan_in_utf16_bom_docx_rejected(self):
+        uploaded = _make_ooxml("statement.docx", [("word/document.xml", self._docx_xml_encoded(PAN_PLAIN, "utf-16"))])
+        with self.assertRaises(ValidationError):
+            _validate(uploaded)
+
+    def test_pan_in_bomless_utf16_le_docx_rejected(self):
+        uploaded = _make_ooxml("statement.docx", [("word/document.xml", self._docx_xml_encoded(PAN_PLAIN, "utf-16-le"))])
+        with self.assertRaises(ValidationError):
+            _validate(uploaded)
+
+    def test_pan_in_bomless_utf16_be_docx_rejected(self):
+        uploaded = _make_ooxml("statement.docx", [("word/document.xml", self._docx_xml_encoded(PAN_PLAIN, "utf-16-be"))])
+        with self.assertRaises(ValidationError):
+            _validate(uploaded)
+
+    def test_pan_in_docx_attribute_value_rejected(self):
+        xml = (
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            f'<w:body><w:p><w:r><w:t w:desc="{PAN}"/></w:r></w:p></w:body></w:document>'
+        ).encode()
+        uploaded = _make_ooxml("statement.docx", [("word/document.xml", xml)])
+        with self.assertRaises(ValidationError):
+            _validate(uploaded)
+
+    def test_pan_as_numeric_references_in_docx_attribute_rejected(self):
+        refs = "".join(f"&#{ord(ch)};" for ch in PAN_PLAIN)
+        xml = (
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            f'<w:body><w:p><w:r><w:t w:desc="{refs}"/></w:r></w:p></w:body></w:document>'
+        ).encode()
+        uploaded = _make_ooxml("statement.docx", [("word/document.xml", xml)])
+        with self.assertRaises(ValidationError):
+            _validate(uploaded)
+
 
 class OoxmlPanRegressionTests(BaseUserTestCase):
     def test_pan_in_docx_body_rejected(self):
