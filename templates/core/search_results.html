@@ -18,16 +18,16 @@
       {% for row in group.rows %}
       <tr>
         {% if group.kind == "engagement" %}
-        <td data-label="{% translate 'المهمة' %}"><a href="{% url 'engagements:engagement_detail' row.pk %}">{{ row.engagement_number }}</a></td>
+        <td data-label="{% translate 'المهمة' %}"><a href="{% url 'engagements:engagement_detail' row.pk %}">{{ row.engagement_number|bdi }}</a></td>
         <td data-label="{% translate 'العنوان' %}">{{ row.title_ar }}</td>
         {% elif group.kind == "entity" %}
         <td data-label="{% translate 'الكيان' %}"><a href="{% url 'universe:entity_detail' row.pk %}">{{ row.code }}</a></td>
         <td data-label="{% translate 'الاسم' %}">{{ row|display_name }}</td>
         {% elif group.kind == "finding" %}
-        <td data-label="{% translate 'الملاحظة' %}"><a href="{% url 'findings:finding_detail' row.pk %}">{{ row.finding_number }}</a></td>
+        <td data-label="{% translate 'الملاحظة' %}"><a href="{% url 'findings:finding_detail' row.pk %}">{{ row.finding_number|bdi }}</a></td>
         <td data-label="{% translate 'العنوان' %}">{{ row.title_ar }}</td>
         {% elif group.kind == "task" %}
-        <td data-label="{% translate 'المهمة' %}"><a href="{% url 'engagements:engagement_detail' row.engagement.pk %}">{{ row.engagement.engagement_number }}</a></td>
+        <td data-label="{% translate 'المهمة' %}"><a href="{% url 'engagements:engagement_detail' row.engagement.pk %}">{{ row.engagement.engagement_number|bdi }}</a></td>
         <td data-label="{% translate 'العنوان' %}">{{ row|display_name }}</td>
         <td data-label="{% translate 'الحالة' %}">{% status_badge row.status row.get_status_display %}</td>
         {% elif group.kind == "plan" %}

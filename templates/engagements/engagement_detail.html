@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load i18n account_tags ui %}
-{% block title %}{{ engagement.engagement_number }} — {% translate "مهمة تدقيق" %}{% endblock %}
+{% block title %}{{ engagement.engagement_number|bdi }} — {% translate "مهمة تدقيق" %}{% endblock %}
 {% block content %}
 {% with page_title=engagement.engagement_number|add:" — "|add:engagement.title_ar %}
 {% translate "التدقيق" as crumb %}
@@ -9,10 +9,10 @@
 <p><a class="linklike" href="{% url 'engagements:engagement_list' %}">{% translate "العودة إلى قائمة مهام التدقيق" %}</a></p>
 {% if engagement.is_unscheduled %}<p><span class="badge">{% translate "غير مجدولة" %}</span>{% if engagement.commission_ref %} — {% translate "مرجع التكليف" %}: {{ engagement.commission_ref }}{% endif %}</p>{% endif %}
 <p>{% translate "الحالة" %}: {% status_badge engagement.status engagement.get_status_display %}</p>
-<p>
+<div class="uas-actions">
 {% has_permission request.user 'auditlog.view' as can_audit %}{% if can_audit %}<a class="btn" data-size="sm" href="{% url 'auditlog:object_history' 'Engagement' engagement.pk %}">{% translate "سجل التغييرات" %}</a>{% endif %}
 <a class="btn" data-size="sm" href="{% url 'engagements:engagement_bundle' engagement.pk %}" data-loading="1">{% translate "تصدير حزمة الأدلة" %}</a>
-</p>
+</div>
 
 <p>
 {% if can_manage and engagement.status == 'planned' %}
@@ -232,7 +232,7 @@
 <thead><tr><th scope="col">#</th><th scope="col">{% translate "العنوان" %}</th><th scope="col">{% translate "النوع" %}</th><th scope="col">{% translate "درجة الخطورة" %}</th><th scope="col">{% translate "جوهري" %}</th><th scope="col">{% translate "الحجز الرقابي" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "عدد التوصيات" %}</th><th scope="col">{% translate "الكاتب" %}</th></tr></thead>
 {% for finding in findings_rows %}
 <tr>
-  <td><a class="linklike" href="{% url 'findings:finding_detail' finding.pk %}">{{ finding.finding_number }}</a></td>
+  <td><a class="linklike" href="{% url 'findings:finding_detail' finding.pk %}">{{ finding.finding_number|bdi }}</a></td>
   <td>{{ finding.title_ar }}</td>
   <td>{{ finding.get_finding_type_display }}</td>
   <td>{% risk_badge finding.severity %}</td>

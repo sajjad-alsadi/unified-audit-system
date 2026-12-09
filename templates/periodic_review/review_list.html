@@ -9,10 +9,10 @@
 {% if filter_error %}
 {% include "components/alert.html" with tone="error" text=filter_error %}
 {% endif %}
-<p>
-  {% if can_write %}<a class="btn" href="{% url 'periodic_review:create' %}">{% translate "إضافة قيد" %}</a>{% endif %}
+<div class="uas-actions">
+  {% if can_write %}<a class="btn" data-variant="primary" href="{% url 'periodic_review:create' %}">{% translate "إضافة قيد" %}</a>{% endif %}
   <a class="btn" href="{% url 'periodic_review:export' %}{% if querystring %}?{{ querystring }}{% endif %}">{% translate "تصدير Excel" %}</a>
-</p>
+</div>
 {% url 'periodic_review:list' as review_list_url %}
 {% filters action_url=review_list_url hx_get=review_list_url hx_target="#review-results" %}
   <label>{% translate "نوع المعاملة" %}

@@ -11,7 +11,7 @@
   <p><strong>{% translate "الطابع الزمني" %}:</strong> {{ event.created_at|date:"Y/m/d H:i:s"|bdi }}</p>
   <p><strong>{% translate "المستخدم" %}:</strong> {{ event.username_snapshot }}</p>
   <p><strong>IP:</strong> {{ event.ip_address|default:"—" }}</p>
-  <p><strong>{% translate "نوع الكائن" %}:</strong> {{ event.object_type|default:"—" }}</p>
+  <p><strong>{% translate "نوع الكائن" %}:</strong> <code>{{ event.object_type|default:"—"|bdi }}</code></p>
   <p><strong>{% translate "المعرّف" %}:</strong> {{ event.object_id|default:"—" }}</p>
   <p><strong>{% translate "النتيجة" %}:</strong> {{ event.get_result_display }}</p>
 </div>
@@ -38,5 +38,5 @@
 {% else %}
 <p>{% translate "لا تفاصيل إضافية لهذا الحدث." %}</p>
 {% endif %}
-<p><a class="btn" href="{% url 'auditlog:list' %}">{% translate "عودة إلى القائمة" %}</a></p>
+<div class="uas-actions"><a class="btn" href="{% url 'auditlog:list' %}">{% translate "عودة إلى القائمة" %}</a></div>
 {% endblock %}

@@ -6,30 +6,27 @@
 {% translate "مهامي" as page_title %}
 {% translate "التدقيق" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
-<p>
-  {% if base_qs %}{% if view == 'board' %}<a href="?{{ base_qs }}&amp;view=list">{% translate "عرض القائمة" %}</a>{% else %}<a href="?{{ base_qs }}&amp;view=board">{% translate "عرض اللوحة (Kanban)" %}</a>{% endif %}{% else %}{% if view == 'board' %}<a href="?view=list">{% translate "عرض القائمة" %}</a>{% else %}<a href="?view=board">{% translate "عرض اللوحة (Kanban)" %}</a>{% endif %}{% endif %}
-</p>
+<div class="uas-tabs" role="group" aria-label="{% translate 'نمط العرض' %}">
+  {% if base_qs %}{% if view == 'board' %}<a class="btn" data-size="sm" href="?{{ base_qs }}&amp;view=list">{% translate "عرض القائمة" %}</a><a class="btn" data-size="sm" aria-current="true" href="?{{ base_qs }}&amp;view=board">{% translate "عرض اللوحة (Kanban)" %}</a>{% else %}<a class="btn" data-size="sm" aria-current="true" href="?{{ base_qs }}&amp;view=list">{% translate "عرض القائمة" %}</a><a class="btn" data-size="sm" href="?{{ base_qs }}&amp;view=board">{% translate "عرض اللوحة (Kanban)" %}</a>{% endif %}{% else %}{% if view == 'board' %}<a class="btn" data-size="sm" href="?view=list">{% translate "عرض القائمة" %}</a><a class="btn" data-size="sm" aria-current="true" href="?view=board">{% translate "عرض اللوحة (Kanban)" %}</a>{% else %}<a class="btn" data-size="sm" aria-current="true" href="?view=list">{% translate "عرض القائمة" %}</a><a class="btn" data-size="sm" href="?view=board">{% translate "عرض اللوحة (Kanban)" %}</a>{% endif %}{% endif %}
+</div>
 {% url 'tasks:my_tasks' as tasks_url %}
 {% filters action_url=tasks_url hx_get=tasks_url hx_target="#tasks-results" %}
   <input type="hidden" name="view" value="{{ view }}">
-  <p>
-    <label for="id_status">{% translate "الحالة" %}</label>
+  <label for="id_status">{% translate "الحالة" %}
     <select name="status" id="id_status">
       <option value="">{% translate "كل الحالات" %}</option>
       {% for s in statuses %}<option value="{{ s.value }}" {% if status_filter == s.value %}selected{% endif %}>{{ s.label }}</option>{% endfor %}
     </select>
-  </p>
-  <p>
-    <label for="id_engagement">{% translate "مهمة التدقيق" %}</label>
+  </label>
+  <label for="id_engagement">{% translate "مهمة التدقيق" %}
     <select name="engagement" id="id_engagement">
       <option value="">{% translate "كل مهام التدقيق" %}</option>
-      {% for e in engagements %}<option value="{{ e.pk }}" {% if engagement_filter == e.pk|stringformat:"s" %}selected{% endif %}>{{ e.engagement_number }} — {{ e|display_name }}</option>{% endfor %}
+      {% for e in engagements %}<option value="{{ e.pk }}" {% if engagement_filter == e.pk|stringformat:"s" %}selected{% endif %}>{{ e.engagement_number|bdi }} — {{ e|display_name }}</option>{% endfor %}
     </select>
-  </p>
-  <p>
-    <label><input type="checkbox" name="overdue" value="1" {% if overdue_filter == '1' %}checked{% endif %}> {% translate "المتأخرة فقط" %}</label>
-  </p>
-  <p><button type="submit" class="btn">{% translate "تصفية" %}</button></p>
+  </label>
+  <label class="uas-check"><input type="checkbox" name="overdue" value="1" {% if overdue_filter == '1' %}checked{% endif %}> {% translate "المتأخرة فقط" %}</label>
+  <button type="submit" class="btn">{% translate "تطبيق" %}</button>
+  <a class="btn" href="{% url 'tasks:my_tasks' %}">{% translate "تصفير" %}</a>
 {% endfilters %}
 
 <div id="tasks-results">{% include "tasks/_my_results.html" %}</div>

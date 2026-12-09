@@ -6,9 +6,9 @@
 {% translate "النظام" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% translate "اسم المستخدم" as h_username %}{% translate "الاسم" as h_name %}
-<p><a class="btn" href="{% url 'accounts:admin_user_create' %}">{% translate "إنشاء مستخدم" %}</a>
+<div class="uas-actions"><a class="btn" data-variant="primary" href="{% url 'accounts:admin_user_create' %}">{% translate "إنشاء مستخدم" %}</a>
 <a class="btn" href="{% url 'accounts:admin_access_requests' %}">{% translate "طلبات الصلاحية" %}</a>
-<a class="btn" href="{% url 'accounts:admin_roles' %}">{% translate "الأدوار والصلاحيات" %}</a></p>
+<a class="btn" href="{% url 'accounts:admin_roles' %}">{% translate "الأدوار والصلاحيات" %}</a></div>
 {% if users %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards"><caption class="sr-only">{% translate "قائمة المستخدمين" %}</caption>

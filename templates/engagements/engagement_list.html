@@ -7,12 +7,12 @@
 {% translate "التدقيق" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% translate "الرقم" as h_number %}{% translate "العنوان" as h_title %}{% translate "السنة" as h_year %}{% translate "الربع" as h_quarter %}{% translate "الشعبة" as h_division %}{% translate "الحالة" as h_status %}
-<p>
+<div class="uas-actions">
 {% if can_manage %}
-<a class="btn" href="{% url 'engagements:engagement_create' %}?kind=scheduled">{% translate "مهمة من الخطة" %}</a>
+<a class="btn" data-variant="primary" href="{% url 'engagements:engagement_create' %}?kind=scheduled">{% translate "مهمة من الخطة" %}</a>
 <a class="btn" href="{% url 'engagements:engagement_create' %}?kind=unscheduled">{% translate "مهمة غير مجدولة (تكليف)" %}</a>
 {% endif %}
-</p>
+</div>
 {% if page_obj.object_list %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards">
@@ -20,7 +20,7 @@
 <thead><tr>{% sort_header "number" h_number %}{% sort_header "title" h_title %}{% sort_header "year" h_year %}{% sort_header "quarter" h_quarter %}{% sort_header "division" h_division %}{% sort_header "status" h_status %}<th scope="col">{% translate "النوع" %}</th></tr></thead>
 {% for engagement in page_obj.object_list %}
 <tr>
-  <td data-label="{% translate 'الرقم' %}"><a href="{% url 'engagements:engagement_detail' engagement.pk %}">{{ engagement.engagement_number }}</a></td>
+  <td data-label="{% translate 'الرقم' %}"><a href="{% url 'engagements:engagement_detail' engagement.pk %}">{{ engagement.engagement_number|bdi }}</a></td>
   <td data-label="{% translate 'العنوان' %}">{{ engagement|display_name }}</td>
   <td data-label="{% translate 'السنة' %}">{{ engagement.engagement_year }}</td>
   <td data-label="{% translate 'الربع' %}">{{ engagement.quarter }}</td>

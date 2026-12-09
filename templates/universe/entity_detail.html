@@ -34,7 +34,7 @@
 {% if assessments %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table"><caption class="sr-only">{% translate "تقييمات المخاطر" %}</caption>
-<thead><tr><th scope="row">{% translate "تاريخ التقييم" %}</th><th scope="col">{% translate "الأثر" %}</th><th scope="col">{% translate "الاحتمال" %}</th><th scope="col">{% translate "مستوى الخطر" %}</th><th scope="col">{% translate "الأولوية" %}</th><th scope="col">{% translate "التكرار" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "السبب والمعايير" %}</th></tr></thead>
+<thead><tr><th scope="col">{% translate "تاريخ التقييم" %}</th><th scope="col">{% translate "الأثر" %}</th><th scope="col">{% translate "الاحتمال" %}</th><th scope="col">{% translate "مستوى الخطر" %}</th><th scope="col">{% translate "الأولوية" %}</th><th scope="col">{% translate "التكرار" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "السبب والمعايير" %}</th></tr></thead>
 <tbody>
 {% for assessment in assessments %}
 <tr>

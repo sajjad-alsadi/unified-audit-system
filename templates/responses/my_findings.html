@@ -22,7 +22,7 @@
   <tbody>
     {% for finding in findings %}
     <tr>
-      <td data-label="{% translate 'الرقم' %}"><a href="{% url 'responses:auditee_finding_detail' finding.pk %}">{{ finding.finding_number }}</a></td>
+      <td data-label="{% translate 'الرقم' %}"><a href="{% url 'responses:auditee_finding_detail' finding.pk %}">{{ finding.finding_number|bdi }}</a></td>
       <td data-label="{% translate 'العنوان' %}">{{ finding|display_name }}</td>
       <td data-label="{% translate 'الدرجة' %}">{% risk_badge finding.severity %}</td>
       <td data-label="{% translate 'الحالة' %}">{% status_badge finding.status finding.get_status_display %}</td>

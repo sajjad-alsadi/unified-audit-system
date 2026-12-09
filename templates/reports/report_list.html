@@ -6,13 +6,13 @@
 {% translate "النظام" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% translate "الرقم" as h_number %}{% translate "النوع" as h_type %}{% translate "السنة" as h_year %}
-<p>
+<div class="uas-actions">
   <a class="btn" data-variant="primary" href="{% url 'reports:report_create' %}">{% translate "إنشاء تقرير" %}</a>
   <a class="btn" href="{% url 'reports:kpi_dashboard' %}">{% translate "لوحة المؤشرات" %}</a>
   <a class="btn" href="{% url 'reports:role_exchange' %}">{% translate "تقرير تبادل الأدوار" %}</a>
   <a class="btn" href="{% url 'reports:text_list' %}">{% translate "النصوص الثابتة" %}</a>
   <a class="btn" href="{% url 'reports:import_dashboard' %}">{% translate "ترحيل Excel" %}</a>
-</p>
+</div>
 <h2>{% translate "كتالوج التقارير" %}</h2>
 <div class="card">
 <section class="uas-tablewrap uas-tablewrap--sticky uas-tablewrap--pin">

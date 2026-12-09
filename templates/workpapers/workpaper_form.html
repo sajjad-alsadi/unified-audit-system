@@ -5,7 +5,7 @@
 {% translate "التدقيق" as crumb %}
 {% if workpaper %}{% translate "تعديل ورقة العمل" as page_title %}{% else %}{% translate "ورقة عمل جديدة" as page_title %}{% endif %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
-<p>{{ engagement.engagement_number }} — {{ engagement|display_name }} — {% translate "الإجراء" %} {{ procedure.sequence }}</p>
+<p>{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }} — {% translate "الإجراء" %} {{ procedure.sequence }}</p>
 {% if form.errors %}
 <div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
 {% endif %}

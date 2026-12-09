@@ -1,7 +1,7 @@
 {% load i18n %}
 {% translate "تنفيذ الخطة السنوية" as l_plan %}
 {% translate "بند مغطى بمهام من إجمالي بنود الخطط الفعّالة" as h_plan %}
-{% include "components/kpi_card.html" with label=l_plan value=plan_value percent=plan_percent hint=h_plan icon="calendar-days" %}
+{% include "components/kpi_card.html" with label=l_plan value=plan_value|bdi percent=plan_percent hint=h_plan icon="calendar-days" %}
 {% translate "مهام قيد التنفيذ" as l_ip %}
 {% include "components/kpi_card.html" with label=l_ip value=eng_in_progress icon="clipboard-check" %}
 {% translate "مهام قيد المراجعة" as l_ur %}
