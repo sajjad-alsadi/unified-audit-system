@@ -2,6 +2,7 @@ from datetime import date
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.db.models import Q
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
@@ -87,6 +88,11 @@ def _can_write(user, engagement):
 
 def _detail_url(finding):
     return redirect("findings:finding_detail", finding.pk)
+
+
+def _locked_finding(finding):
+    """يعيد نسخة الملاحظة مقفلة صفّياً داخل معاملة جارية لإعادة فحص الانتقال قبل الحفظ."""
+    return Finding.objects.select_for_update().get(pk=finding.pk)
 
 
 def _reject_no_write(request, engagement):
@@ -324,68 +330,74 @@ def finding_submit(request, pk):
 @require_permission("finding.approve")
 def finding_approve(request, pk):
     finding = _get_visible_finding(request, pk)
-    if _reject_writer(request, finding):
+    with transaction.atomic():
+        finding = _locked_finding(finding)
+        if _reject_writer(request, finding):
+            return _detail_url(finding)
+        if finding.is_deleted or finding.status != Status.DRAFT:
+            messages.error(request, _("الاعتماد من المسودة وحدها."))
+            return _detail_url(finding)
+        old_status = finding.status
+        finding.status = Status.APPROVED
+        finding.approved_by = request.user
+        finding.approved_at = timezone.now()
+        try:
+            _save_transition(request, finding, event_code="finding_approved", from_status=old_status)
+        except ValidationError as error:
+            messages.error(request, "; ".join(str(message) for message in error.messages))
+            return _detail_url(finding)
+        _notify_critical_alert(finding)
+        messages.success(request, _("اعتُمدت الملاحظة من ذي صلاحية الاعتماد غير الكاتب (فصل المهام)."))
         return _detail_url(finding)
-    if finding.is_deleted or finding.status != Status.DRAFT:
-        messages.error(request, _("الاعتماد من المسودة وحدها."))
-        return _detail_url(finding)
-    old_status = finding.status
-    finding.status = Status.APPROVED
-    finding.approved_by = request.user
-    finding.approved_at = timezone.now()
-    try:
-        _save_transition(request, finding, event_code="finding_approved", from_status=old_status)
-    except ValidationError as error:
-        messages.error(request, "; ".join(str(message) for message in error.messages))
-        return _detail_url(finding)
-    _notify_critical_alert(finding)
-    messages.success(request, _("اعتُمدت الملاحظة من ذي صلاحية الاعتماد غير الكاتب (فصل المهام)."))
-    return _detail_url(finding)
 
 
 @require_POST
 @require_permission("finding.approve")
 def finding_return(request, pk):
     finding = _get_visible_finding(request, pk)
-    if _reject_writer(request, finding):
+    with transaction.atomic():
+        finding = _locked_finding(finding)
+        if _reject_writer(request, finding):
+            return _detail_url(finding)
+        if finding.is_deleted or finding.status != Status.APPROVED:
+            messages.error(request, _("تُعاد للتعديل الملاحظة المعتمدة حصراً."))
+            return _detail_url(finding)
+        form = FindingReturnForm(request.POST)
+        if not form.is_valid():
+            messages.error(request, _("سبب إعادة الملاحظة للتعديل إلزامي."))
+            return _detail_url(finding)
+        old_status = finding.status
+        finding.status = Status.DRAFT
+        finding.return_reason = form.cleaned_data["return_reason"]
+        try:
+            _save_transition(
+                request,
+                finding,
+                event_code="finding_returned",
+                from_status=old_status,
+                reason=finding.return_reason,
+            )
+        except ValidationError as error:
+            messages.error(request, "; ".join(str(message) for message in error.messages))
+            return _detail_url(finding)
+        messages.success(request, _("أُعيدت الملاحظة للتعديل بسبب مُسجَّل."))
         return _detail_url(finding)
-    if finding.is_deleted or finding.status != Status.APPROVED:
-        messages.error(request, _("تُعاد للتعديل الملاحظة المعتمدة حصراً."))
-        return _detail_url(finding)
-    form = FindingReturnForm(request.POST)
-    if not form.is_valid():
-        messages.error(request, _("سبب إعادة الملاحظة للتعديل إلزامي."))
-        return _detail_url(finding)
-    old_status = finding.status
-    finding.status = Status.DRAFT
-    finding.return_reason = form.cleaned_data["return_reason"]
-    try:
-        _save_transition(
-            request,
-            finding,
-            event_code="finding_returned",
-            from_status=old_status,
-            reason=finding.return_reason,
-        )
-    except ValidationError as error:
-        messages.error(request, "; ".join(str(message) for message in error.messages))
-        return _detail_url(finding)
-    messages.success(request, _("أُعيدت الملاحظة للتعديل بسبب مُسجَّل."))
-    return _detail_url(finding)
 
 
 @require_POST
 @require_permission("finding.write")
 def finding_archive(request, pk):
     finding = _get_visible_finding(request, pk)
-    try:
-        finding.archive(request.user)
-    except ValidationError as error:
-        messages.error(request, "; ".join(str(message) for message in error.messages))
+    with transaction.atomic():
+        finding = _locked_finding(finding)
+        try:
+            finding.archive(request.user)
+        except ValidationError as error:
+            messages.error(request, "; ".join(str(message) for message in error.messages))
+            return _detail_url(finding)
+        _record(request, "finding_archived", finding)
+        messages.success(request, _("أُلغيت الملاحظة إلغاءً منطقياً من الكاتب في المسودة."))
         return _detail_url(finding)
-    _record(request, "finding_archived", finding)
-    messages.success(request, _("أُلغيت الملاحظة إلغاءً منطقياً من الكاتب في المسودة."))
-    return _detail_url(finding)
 
 
 @require_POST
@@ -576,57 +588,59 @@ def finding_hold_lift(request, pk):
 @require_permission("finding.send_to_auditee")
 def finding_send_to_auditee(request, pk):
     finding = _get_visible_finding(request, pk)
-    engagement = finding.engagement
-    if _reject_terminal(request, engagement):
-        return _detail_url(finding)
-    if finding.is_deleted or finding.status != Status.APPROVED:
-        messages.error(request, _("الإرسال الرسمي لعميل التدقيق من الملاحظة المعتمدة وحدها."))
-        return _detail_url(finding)
-    form = FindingSendForm(request.POST)
-    if not form.is_valid():
-        messages.error(request, "; ".join(form.non_field_errors() or [str(form.errors)]))
-        return _detail_url(finding)
-    days = form.cleaned_data.get("deadline_days") or 3
-    reason = (form.cleaned_data.get("deadline_reason") or "").strip()
-    old_status = finding.status
-    finding.status = Status.SENT_TO_AUDITEE
-    finding.sent_to_auditee_at = timezone.now()
-    finding.response_deadline = working_deadline(timezone.now(), days)
-    finding.response_deadline_reason = reason if days > 3 else ""
-    try:
-        _save_transition(
-            request,
-            finding,
-            event_code="finding_sent_to_auditee",
-            from_status=old_status,
-            entity=finding.engagement.linked_entity.name_ar,
-            deadline=finding.response_deadline.isoformat(),
-            reason=finding.response_deadline_reason,
-            recipients=list(
-                User.objects.filter(
-                    entity=finding.engagement.linked_entity,
-                    role__code="auditee",
-                    is_active=True,
-                ).values_list("username", flat=True)
+    with transaction.atomic():
+        finding = _locked_finding(finding)
+        engagement = finding.engagement
+        if _reject_terminal(request, engagement):
+            return _detail_url(finding)
+        if finding.is_deleted or finding.status != Status.APPROVED:
+            messages.error(request, _("الإرسال الرسمي لعميل التدقيق من الملاحظة المعتمدة وحدها."))
+            return _detail_url(finding)
+        form = FindingSendForm(request.POST)
+        if not form.is_valid():
+            messages.error(request, "; ".join(form.non_field_errors() or [str(form.errors)]))
+            return _detail_url(finding)
+        days = form.cleaned_data.get("deadline_days") or 3
+        reason = (form.cleaned_data.get("deadline_reason") or "").strip()
+        old_status = finding.status
+        finding.status = Status.SENT_TO_AUDITEE
+        finding.sent_to_auditee_at = timezone.now()
+        finding.response_deadline = working_deadline(timezone.now(), days)
+        finding.response_deadline_reason = reason if days > 3 else ""
+        try:
+            _save_transition(
+                request,
+                finding,
+                event_code="finding_sent_to_auditee",
+                from_status=old_status,
+                entity=finding.engagement.linked_entity.name_ar,
+                deadline=finding.response_deadline.isoformat(),
+                reason=finding.response_deadline_reason,
+                recipients=list(
+                    User.objects.filter(
+                        entity=finding.engagement.linked_entity,
+                        role__code="auditee",
+                        is_active=True,
+                    ).values_list("username", flat=True)
+                ),
+            )
+        except ValidationError as error:
+            messages.error(request, "; ".join(str(message) for message in error.messages))
+            return _detail_url(finding)
+        notify(
+            Event.RESPONSE_STARTED,
+            recipients=User.objects.filter(
+                entity=finding.engagement.linked_entity,
+                role__code="auditee",
+                is_active=True,
+                is_deleted=False,
             ),
+            target_type="finding",
+            target_id=finding.id,
+            reference=finding.finding_number,
         )
-    except ValidationError as error:
-        messages.error(request, "; ".join(str(message) for message in error.messages))
+        messages.success(request, _("أُرسلت الملاحظة رسمياً لعميل التدقيق بمهلة رد مسجَّلة."))
         return _detail_url(finding)
-    notify(
-        Event.RESPONSE_STARTED,
-        recipients=User.objects.filter(
-            entity=finding.engagement.linked_entity,
-            role__code="auditee",
-            is_active=True,
-            is_deleted=False,
-        ),
-        target_type="finding",
-        target_id=finding.id,
-        reference=finding.finding_number,
-    )
-    messages.success(request, _("أُرسلت الملاحظة رسمياً لعميل التدقيق بمهلة رد مسجَّلة."))
-    return _detail_url(finding)
 
 
 @require_POST

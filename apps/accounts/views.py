@@ -143,10 +143,15 @@ def login_totp(request):
         if user.is_totp_blocked():
             record("totp_blocked", actor=user, ip=client_ip(request), result="failed")
             form.add_error(None, _("تم تجاوز عدد المحاولات. أعد المحاولة بعد %(minutes)s دقيقة.") % {"minutes": settings.TOTP_BLOCK_MINUTES})
-        elif totp_service.verify_code(user.mfa_secret_plaintext, form.cleaned_data["code"]):
-            user.totp_failed_count = 0
-            user.save(update_fields=["totp_failed_count"])
-            return _complete_login(request, user)
+        elif (step := totp_service.verify_code_step(user.mfa_secret_plaintext, form.cleaned_data["code"])) is not None:
+            if user.totp_last_timestep is not None and step <= user.totp_last_timestep:
+                record("totp_replay", actor=user, ip=client_ip(request), result="failed")
+                form.add_error(None, GENERIC_TOTP_ERROR)
+            else:
+                user.totp_failed_count = 0
+                user.totp_last_timestep = step
+                user.save(update_fields=["totp_failed_count", "totp_last_timestep"])
+                return _complete_login(request, user)
         else:
             user.totp_failed_count += 1
             if user.totp_failed_count >= settings.TOTP_MAX_ATTEMPTS:
@@ -226,11 +231,13 @@ def mfa_setup(request):
     form = TotpForm(request.POST or None)
     codes = None
     if request.method == "POST" and form.is_valid():
-        if totp_service.verify_code(user.mfa_secret_plaintext, form.cleaned_data["code"]):
+        step = totp_service.verify_code_step(user.mfa_secret_plaintext, form.cleaned_data["code"])
+        if step is not None:
             user.mfa_enabled_at = timezone.now()
             user.totp_failed_count = 0
             user.totp_blocked_until = None
-            user.save(update_fields=["mfa_enabled_at", "totp_failed_count", "totp_blocked_until"])
+            user.totp_last_timestep = step
+            user.save(update_fields=["mfa_enabled_at", "totp_failed_count", "totp_blocked_until", "totp_last_timestep"])
             plain_codes = totp_service.new_recovery_codes()
             RecoveryCode.rotate_for(user, plain_codes)
             record("mfa_enrolled", actor=user, ip=client_ip(request))

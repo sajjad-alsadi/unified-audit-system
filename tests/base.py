@@ -42,6 +42,8 @@ def enable_mfa(user):
 
 
 def totp_now(user):
+    """يحاكي نافذة زمن جديدة لكل تسجيل دخول اختباري بمسح أثر الرمز المستهلك سابقاً."""
+    User.objects.filter(pk=user.pk).update(totp_last_timestep=None)
     return pyotp.TOTP(user.mfa_secret_plaintext).now()
 
 

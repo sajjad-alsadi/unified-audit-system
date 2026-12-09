@@ -92,6 +92,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     mfa_enabled_at = models.DateTimeField(null=True, blank=True, editable=False)
     totp_failed_count = models.PositiveSmallIntegerField(default=0, editable=False)
     totp_blocked_until = models.DateTimeField(null=True, blank=True, editable=False)
+    totp_last_timestep = models.BigIntegerField(null=True, blank=True, editable=False)
     recovery_failed_count = models.PositiveSmallIntegerField(default=0, editable=False)
     recovery_blocked_until = models.DateTimeField(null=True, blank=True, editable=False)
     failed_login_count = models.PositiveSmallIntegerField(default=0, editable=False)

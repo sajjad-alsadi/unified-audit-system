@@ -2,7 +2,9 @@ import hashlib
 import io
 import shutil
 import tempfile
+import zipfile
 
+import openpyxl
 import pikepdf
 
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -49,14 +51,47 @@ def _real_pdf_bytes():
     return buffer.getvalue()
 
 
+def _real_docx_bytes():
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr(
+            "[Content_Types].xml",
+            '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            '<Default Extension="xml" ContentType="application/xml"/>'
+            '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
+            "</Types>",
+        )
+        archive.writestr(
+            "_rels/.rels",
+            '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>'
+            "</Relationships>",
+        )
+        archive.writestr(
+            "word/document.xml",
+            '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            "<w:body><w:p><w:r><w:t>نتائج فحص عينة الأدلة</w:t></w:r></w:p></w:body></w:document>",
+        )
+    return buffer.getvalue()
+
+
+def _real_xlsx_bytes():
+    workbook = openpyxl.Workbook()
+    workbook.active["A1"] = "نتيجة فحص عينة الأدلة"
+    buffer = io.BytesIO()
+    workbook.save(buffer)
+    return buffer.getvalue()
+
+
 def _sample_files():
     return {
         "pdf.pdf": (_real_pdf_bytes(), "application/pdf"),
         "png.png": (b"\x89PNG\r\n\x1a\n" + b"data", "image/png"),
         "jpg.jpg": (b"\xff\xd8\xff\xe0" + b"data", "image/jpeg"),
         "jpeg.jpeg": (b"\xff\xd8\xff\xe0" + b"data", "image/jpeg"),
-        "docx.docx": (b"PK\x03\x04" + b"data", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
-        "xlsx.xlsx": (b"PK\x03\x04" + b"data", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+        "docx.docx": (_real_docx_bytes(), "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+        "xlsx.xlsx": (_real_xlsx_bytes(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
         "txt.txt": (b"plain evidence content", "text/plain"),
         "csv.csv": (b"col1,col2\n1,2", "text/csv"),
     }

@@ -1,4 +1,13 @@
+import threading
+import time
+
+from django.db import connection
+from django.db import transaction
+from django.test import TransactionTestCase
 from django.urls import reverse
+from django.utils import timezone
+
+from apps.auditlog.service import record
 
 from apps.accounts.management.commands.seed_roles import Command as SeedRoles
 from apps.accounts.models import User
@@ -37,9 +46,8 @@ def _login(client, username):
     client.post(reverse("accounts:login_totp"), {"code": totp_now(user)})
 
 
-class FindingViewTests(BaseUserTestCase):
+class FindingFixtureMixin:
     def setUp(self):
-        super().setUp()
         SeedRoles().handle()
         self.head = make_user("chief", "head")
         self.supervisor = make_user("planner", "supervisor")
@@ -129,6 +137,8 @@ class FindingViewTests(BaseUserTestCase):
         finding.refresh_from_db()
         return finding
 
+
+class FindingViewTests(FindingFixtureMixin, BaseUserTestCase):
     def test_member_creates_draft_with_audit_log(self):
         finding = self._create_finding()
         self.assertEqual(finding.status, Status.DRAFT)
@@ -539,3 +549,53 @@ class EngagementFindingsTabTests(FindingViewTests):
     def test_no_access_for_sysadmin(self):
         _login(self.client, "sysadmin1")
         self.assertEqual(self._detail().status_code, 403)
+
+
+class FindingConcurrencyTests(FindingFixtureMixin, TransactionTestCase):
+    def test_double_approve_records_single_event(self):
+        finding = self._create_finding()
+        Recommendation.objects.create(finding=finding, title_ar="تحديث المصفوفة", text_ar="يُوصى بتحديث المصفوفة سنوياً.")
+        approver = User.objects.get(username="planner")
+
+        if connection.vendor != "sqlite":
+            started = threading.Event()
+
+            def lock_and_approve():
+                try:
+                    with transaction.atomic():
+                        locked = Finding.objects.select_for_update().get(pk=finding.pk)
+                        locked.status = Status.APPROVED
+                        locked.approved_by = approver
+                        locked.approved_at = timezone.now()
+                        locked.save(update_fields=["status", "approved_by", "approved_at"])
+                        record(
+                            "finding_approved",
+                            actor=approver,
+                            object_type="Finding",
+                            object_id=locked.pk,
+                        )
+                        started.set()
+                        time.sleep(1.0)
+                finally:
+                    connection.close()
+
+            thread = threading.Thread(target=lock_and_approve)
+            thread.start()
+            self.assertTrue(started.wait(5))
+
+        _login(self.client, "chief")
+        self.client.post(reverse("findings:finding_approve", args=[finding.pk]))
+        self.client.post(reverse("findings:finding_approve", args=[finding.pk]))
+        if connection.vendor != "sqlite":
+            thread.join(10)
+
+        finding.refresh_from_db()
+        final_approver = "planner" if connection.vendor != "sqlite" else "chief"
+        self.assertEqual(finding.status, Status.APPROVED)
+        self.assertEqual(finding.approved_by.username, final_approver)
+        events = AuditEvent.objects.filter(
+            event_code="finding_approved",
+            object_id=str(finding.pk),
+            username_snapshot=final_approver,
+        )
+        self.assertEqual(events.count(), 1)

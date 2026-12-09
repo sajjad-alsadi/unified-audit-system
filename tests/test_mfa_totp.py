@@ -1,3 +1,5 @@
+import time
+
 import pyotp
 
 from django.urls import reverse
@@ -10,6 +12,13 @@ from tests.base import BaseUserTestCase
 from tests.base import enable_mfa
 from tests.base import make_user
 from tests.base import totp_now
+
+
+def totp_step_code(user, offset):
+    secret = user.mfa_secret_plaintext
+    totp = pyotp.TOTP(secret)
+    current = int(time.time() // totp.interval)
+    return totp.at((current + offset) * totp.interval)
 
 
 class MfaTotpTests(BaseUserTestCase):
@@ -68,12 +77,37 @@ class MfaTotpTests(BaseUserTestCase):
         enable_mfa(user)
         client_b = self.client_class()
         self._login_password("one_session")
-        self.client.post(reverse("accounts:login_totp"), {"code": totp_now(user)})
+        self.client.post(reverse("accounts:login_totp"), {"code": totp_step_code(user, 0)})
         key_a = self.client.session.session_key
         client_b.post(reverse("accounts:login"), {"username": "one_session", "password": TEST_PASSWORD})
-        client_b.post(reverse("accounts:login_totp"), {"code": totp_now(user)})
+        client_b.post(reverse("accounts:login_totp"), {"code": totp_step_code(user, 1)})
         row = UserSession.objects.get(session_key=key_a)
         self.assertEqual(row.invalidated_reason, UserSession.REASON_NEW_LOGIN)
+
+    def test_totp_code_replay_rejected(self):
+        user = make_user("replay_user")
+        enable_mfa(user)
+        self._login_password("replay_user")
+        code = totp_step_code(user, 0)
+        self.client.post(reverse("accounts:login_totp"), {"code": code})
+        self.assertIn("_auth_user_id", self.client.session)
+        self.client.logout()
+        self._login_password("replay_user")
+        self.client.post(reverse("accounts:login_totp"), {"code": code})
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertIn("pending_user_id", self.client.session)
+        self.assertInAuditLog("totp_replay", username="replay_user", result="failed")
+
+    def test_consecutive_logins_with_next_step_codes_succeed(self):
+        user = make_user("steps_user")
+        enable_mfa(user)
+        self._login_password("steps_user")
+        self.client.post(reverse("accounts:login_totp"), {"code": totp_step_code(user, 0)})
+        self.assertIn("_auth_user_id", self.client.session)
+        self.client.logout()
+        self._login_password("steps_user")
+        self.client.post(reverse("accounts:login_totp"), {"code": totp_step_code(user, 1)})
+        self.assertIn("_auth_user_id", self.client.session)
 
     def test_mfa_secret_encrypted_at_rest(self):
         from apps.accounts.models import User as UserModel
