@@ -64,25 +64,24 @@ def log_list(request):
     page = Paginator(events, PAGE_SIZE).get_page(request.GET.get("page"))
     for event in page.object_list:
         event.label = event_label(event.event_code)
-    return render(
-        request,
-        "auditlog/log_list.html",
-        {
-            "page_obj": page,
-            "event_code_choices": (
-                AuditEvent.objects.values_list("event_code", flat=True).distinct().order_by("event_code")
-            ),
-            "object_type_choices": (
-                AuditEvent.objects.exclude(object_type="")
-                .values_list("object_type", flat=True)
-                .distinct()
-                .order_by("object_type")
-            ),
-            "result_choices": AuditEvent.RESULT_CHOICES,
-            "filter_error": _date_filter_error(request),
-            "querystring": _querystring(request),
-        },
-    )
+    context = {
+        "page_obj": page,
+        "event_code_choices": (
+            AuditEvent.objects.values_list("event_code", flat=True).distinct().order_by("event_code")
+        ),
+        "object_type_choices": (
+            AuditEvent.objects.exclude(object_type="")
+            .values_list("object_type", flat=True)
+            .distinct()
+            .order_by("object_type")
+        ),
+        "result_choices": AuditEvent.RESULT_CHOICES,
+        "filter_error": _date_filter_error(request),
+        "querystring": _querystring(request),
+    }
+    if request.headers.get("HX-Request"):
+        return render(request, "auditlog/_log_results.html", context)
+    return render(request, "auditlog/log_list.html", context)
 
 
 @login_required

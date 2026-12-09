@@ -1,0 +1,24 @@
+{% load i18n ui %}
+{# نتيجة قائمة الكيانات: تُستخدم كاملةً وداخل مقايضة HTMX #}
+{% include "components/spinner.html" with htmx=1 %}
+{% if rows %}
+<div class="card"><section class="uas-tablewrap">
+<table class="table uas-tree">
+<caption class="sr-only">{% translate "عالم التدقيق" %}</caption>
+<thead><tr><th scope="col">{% translate "الرمز" %}</th><th scope="col">{% translate "الاسم" %}</th><th scope="col">{% translate "النوع" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "آخر تدقيق" %}</th><th scope="col">{% translate "التدقيق المستحق التالي" %}</th></tr></thead>
+{% for entity, depth in rows %}
+<tr>
+  <td>{{ entity.code }}</td>
+  <td data-depth="{{ depth }}"><a href="{% url 'universe:entity_detail' entity.pk %}">{{ entity|display_name }}</a></td>
+  <td>{{ entity.get_entity_type_display }}</td>
+  <td>{% if entity.is_active %}{% translate "نشط" %}{% else %}{% translate "مُعطَل" %}{% endif %}</td>
+  <td>{{ entity.last_audit_date|date:"Y/m/d"|default:"—"|bdi }}</td>
+  <td>{{ entity.next_due_date|date:"Y/m/d"|default:"—"|bdi }}</td>
+</tr>
+{% endfor %}
+</table>
+</section></div>
+{% include "components/pager.html" with page_obj=page_obj qs=querystring hx_target="#entity-results" %}
+{% else %}
+{% translate "لا توجد كيانات مطابقة." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
+{% endif %}

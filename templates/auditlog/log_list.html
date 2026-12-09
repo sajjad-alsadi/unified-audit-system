@@ -7,14 +7,11 @@
 {% translate "سجل تدقيق النظام" as page_title %}
 {% translate "النظام" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
-{% if filter_error %}
-{% include "components/alert.html" with tone="error" text=filter_error %}
-{% endif %}
 <p>
   <a class="btn" href="{% url 'auditlog:export' %}{% if querystring %}?{{ querystring }}{% endif %}">{% translate "تصدير Excel" %}</a>
 </p>
 {% url 'auditlog:list' as audit_list_url %}
-{% filters action_url=audit_list_url %}
+{% filters action_url=audit_list_url hx_get=audit_list_url hx_target="#log-results" %}
   <label>{% translate "الحدث" %}
     <select name="event_code">
       <option value="">{% translate "الكل" %}</option>
@@ -45,40 +42,5 @@
   <button type="submit" class="btn">{% translate "تطبيق" %}</button>
   <a class="btn" href="{% url 'auditlog:list' %}">{% translate "تصفير" %}</a>
 {% endfilters %}
-{% if page_obj.object_list %}
-<section class="uas-tablewrap uas-tablewrap--sticky uas-tablewrap--pin">
-<table class="table uas-cards">
-<caption class="sr-only">{% translate "سجل تدقيق النظام" %}</caption>
-  <thead>
-    <tr>
-      {% sort_header "created_at" h_created %}
-      {% sort_header "event_code" h_event %}
-      {% sort_header "username_snapshot" h_user %}
-      <th scope="col">IP</th>
-      {% sort_header "object_type" h_object %}
-      <th scope="col">{% translate "المعرّف" %}</th>
-      {% sort_header "result" h_result %}
-      <th scope="col">{% translate "التفاصيل" %}</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for event in page_obj.object_list %}
-    <tr>
-      <td data-label="{{ h_created }}">{{ event.created_at|date:"Y/m/d H:i"|bdi }}</td>
-      <td data-label="{{ h_event }}">{{ event.label }}</td>
-      <td data-label="{{ h_user }}">{{ event.username_snapshot }}</td>
-      <td data-label="IP">{{ event.ip_address|default:"—" }}</td>
-      <td data-label="{{ h_object }}">{{ event.object_type|default:"—" }}</td>
-      <td data-label="{% translate 'المعرّف' %}">{{ event.object_id|default:"—" }}</td>
-      <td data-label="{{ h_result }}">{{ event.get_result_display }}</td>
-      <td><a class="btn" href="{% url 'auditlog:detail' event.pk %}">{% translate "عرض" %}</a></td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
-</section>
-{% include "components/pager.html" with page_obj=page_obj qs=querystring %}
-{% else %}
-{% translate "لا أحداث ضمن هذه التصفية." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
-{% endif %}
+<div id="log-results">{% include "auditlog/_log_results.html" %}</div>
 {% endblock %}

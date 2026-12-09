@@ -14,8 +14,7 @@
   <a class="btn" href="{% url 'periodic_review:export' %}{% if querystring %}?{{ querystring }}{% endif %}">{% translate "تصدير Excel" %}</a>
 </p>
 {% url 'periodic_review:list' as review_list_url %}
-{% translate "تاريخ العملية" as h_date %}{% translate "نوع المعاملة" as h_type %}{% translate "النتيجة" as h_result %}{% translate "آخر تعديل" as h_updated %}
-{% filters action_url=review_list_url %}
+{% filters action_url=review_list_url hx_get=review_list_url hx_target="#review-results" %}
   <label>{% translate "نوع المعاملة" %}
     <select name="type">
       <option value="">{% translate "الكل" %}</option>
@@ -53,40 +52,5 @@
   <button type="submit" class="btn">{% translate "تطبيق" %}</button>
   <a class="btn" href="{% url 'periodic_review:list' %}">{% translate "تصفير" %}</a>
 {% endfilters %}
-{% if page_obj.object_list %}
-<section class="uas-tablewrap uas-tablewrap--sticky">
-<table class="table uas-cards">
-<caption class="sr-only">{% translate "سجل الأعمال الرقابية الدورية" %}</caption>
-  <thead>
-    <tr>
-      {% sort_header "date" h_date %}
-      {% sort_header "type" h_type %}
-      <th scope="col">{% translate "الشعبة" %}</th>
-      <th scope="col">{% translate "المدقق" %}</th>
-      {% sort_header "result" h_result %}
-      <th scope="col">{% translate "ملاحظة مرتبطة" %}</th>
-      {% sort_header "updated" h_updated %}
-      {% if can_write %}<th scope="col">{% translate "إجراء" %}</th>{% endif %}
-    </tr>
-  </thead>
-  <tbody>
-    {% for review in page_obj.object_list %}
-    <tr>
-      <td data-label="{% translate 'تاريخ العملية' %}">{{ review.transaction_date|date:"Y/m/d"|bdi }}</td>
-      <td data-label="{% translate 'نوع المعاملة' %}">{{ review.get_transaction_type_display }}</td>
-      <td data-label="{% translate 'الشعبة' %}">{{ review.entity|display_name }}</td>
-      <td data-label="{% translate 'المدقق' %}">{{ review.auditor.full_name }}</td>
-      <td data-label="{% translate 'النتيجة' %}">{{ review.get_result_display }}</td>
-      <td data-label="{% translate 'ملاحظة مرتبطة' %}">{% if review.finding %}<a href="{% url 'findings:finding_detail' review.finding.pk %}">{{ review.finding|display_name }}</a>{% else %}—{% endif %}</td>
-      <td data-label="{% translate 'آخر تعديل' %}">{{ review.updated_at|date:"Y/m/d H:i"|bdi }}</td>
-      {% if can_write %}<td><a class="btn" href="{% url 'periodic_review:edit' review.pk %}">{% translate "تعديل" %}</a></td>{% endif %}
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
-</section>
-{% include "components/pager.html" with page_obj=page_obj qs=querystring %}
-{% else %}
-{% translate "لا قيود ضمن هذه التصفية." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
-{% endif %}
+<div id="review-results">{% include "periodic_review/_review_results.html" %}</div>
 {% endblock %}
