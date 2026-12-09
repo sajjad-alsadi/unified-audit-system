@@ -18,6 +18,7 @@ from apps.settings_i18n.forms import SystemSettingsForm
 from apps.settings_i18n.models import OfficialHoliday
 from apps.settings_i18n.models import SystemSettings
 from apps.settings_i18n.models import WORKING_WEEKDAYS
+from apps.settings_i18n.services import recompute_open_response_deadlines
 
 
 def _holiday_year(request):
@@ -92,6 +93,19 @@ def holiday_create(request):
                 date=holiday.date.isoformat(),
                 name=holiday.name_ar,
             )
+            for finding, old_deadline in recompute_open_response_deadlines(affected_date=holiday.date, added=True):
+                record(
+                    "response_deadline_recomputed",
+                    actor=request.user,
+                    ip=client_ip(request),
+                    object_type="Finding",
+                    object_id=str(finding.pk),
+                    trigger="holiday_created",
+                    holiday_date=holiday.date.isoformat(),
+                    finding_number=finding.finding_number,
+                    old_deadline=old_deadline.isoformat(),
+                    new_deadline=finding.response_deadline.isoformat(),
+                )
         messages.success(request, _("تمت إضافة العطلة الرسمية."))
     else:
         messages.error(request, _("تعذر حفظ العطلة الرسمية."))
@@ -115,5 +129,18 @@ def holiday_delete(request, pk):
             object_id=str(pk),
             date=date.isoformat(),
         )
+        for finding, old_deadline in recompute_open_response_deadlines(affected_date=date, added=False):
+            record(
+                "response_deadline_recomputed",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="Finding",
+                object_id=str(finding.pk),
+                trigger="holiday_deleted",
+                holiday_date=date.isoformat(),
+                finding_number=finding.finding_number,
+                old_deadline=old_deadline.isoformat(),
+                new_deadline=finding.response_deadline.isoformat(),
+            )
     messages.success(request, _("تم حذف العطلة الرسمية."))
     return HttpResponseRedirect(_holidays_url(year))

@@ -218,6 +218,50 @@ docker compose exec db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "UPDATE aud
 
 ---
 
+### 3.10 سلسلة تجزئة سجل التدقيق والفحص الأسبوعي (LOG-001)
+
+كل إدخال في سجل التدقيق يحمل `prev_hash` و`entry_hash` (SHA-256) مربوطاً بالإدخال السابق بدءاً من بذرة `0000…0`، فيكشف أي تعديل أو حذف أو إعادة ترتيب بعد وقوعه. يُنشأ الإدخال داخل معاملة واحدة مع قفل استشاري (`pg_advisory_xact_lock`) يمنع سباق تسلسل السلسلة عند التزامن.
+
+**الإجراء الأسبوعي الإلزامي (يوثَّق نتيجته في محضر المراجعة الأسبوعية):**
+
+```bash
+docker compose exec web python manage.py check_audit_chain
+# المتوقع: check_audit_chain: OK (N events verified)
+```
+
+- عند فشل الأمر (رمز خروج 1) مع «prev_hash does not match» أو «entry_hash mismatch»: يُعامل فوراً كحادثة أمنية محتملة (محاولة عبث بسجل التدقيق) — تُعزل النسخة الاحتياطية الأخيرة السليمة وتُصعَّد لمدير القسم ولجنة التدقيق وفق خطة الطوارئ.
+- لا تُستخدم أداة `backfill_audit_chain` في الإنتاج إلا بإدارة تغيير موثّقة وبعد عزل الحادثة، لأنها تُعيد بناء السلسلة وتُطمس أثر العبث في السلسلة (يبقى أثر العبث في النسخ الاحتياطية).
+- تُستكمل حماية الطبقة-الأولى (مُحفِّز append-only وسحب صلاحيات UPDATE/DELETE) وفق §3.9 أعلاه؛ فحص السلسلة طبقة كشف وليست بديلاً عن المنع.
+
+### 3.11 التثبيت المعزول عن الإنترنت (Air-gapped)
+
+النظام يجب ألا يعتمد على أي اتصال خارجي وقت التشغيل (لا CDN ولا خطوط خارجية ولا `pip install` وقت التشغيل). كل الاعتماديات تدخل البيئة المعزولة عبر الحزم المعتمدة:
+
+1. **الصور مثبّتة بالـdigest:** `docker-compose.yml` يثبّت صور PostgreSQL وNginx بوسم + digest (`postgres:16-alpine@sha256:…`، `nginx:1.27-alpine@sha256:…`) فلا تتغير الصورة خلف الوسم. أي ترقية للصور الأساسية يجري بإدارة تغيير مع digest جديد مُدقَّق بـTrivy أولاً.
+2. **نقل الصور:** من جهاز متصل مؤقت ومُراجَع:
+
+```bash
+docker compose build web
+docker save unified-audit-system-web:latest | gzip > uas-web-<version>.tar.gz
+docker pull postgres:16-alpine@sha256:5d522d0586817f1c679d9ae2c1952fc2989fefe65d48738982b48501c558f6ee
+docker pull nginx:1.27-alpine@sha256:62223d644fa234c3a1cc785ee14242ec47a77364226f1c811d2f669f96dc2ac8
+docker save postgres nginx | gzip > uas-base-images.tar.gz
+```
+
+ثم على الخادم المعزول: `docker load -i uas-*.tar.gz` قبل `docker compose up -d`.
+
+3. **حزم بايثون:** تُبنى wheelhouse محلياً وتُنقل كاملة:
+
+```bash
+pip download -r requirements.txt -d wheelhouse/
+# تُنقل wheelhouse/ مع الكود، ثم على الخادم المعزول:
+pip install --no-index --find-links=wheelhouse/ -r requirements.txt
+```
+
+4. **التحقق من عدم الاتصال:** لا توجد أي `pip install` أو سحب صور في نقطة التشغيل؛ فحص Trivy الدوري يجري في CI (خارج الشبكة المعزولة) على نفس الـdigests المستخدمة في الإنتاج، وتُنقل نتائجه مع حزمة الإصدار.
+
+---
+
 ## 4. تحديث الإصدار (إدارة التغيير — PRD 13.3)
 
 كل تحديث يمر بعملية إدارة التغيير المعتمدة (SES) مع توثيق UAT قبل النشر ولا يُنشر إصدار دونها:

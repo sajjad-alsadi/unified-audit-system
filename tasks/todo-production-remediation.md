@@ -19,12 +19,12 @@
 
 ## المرحلة 2: متوسط — خطة معتمدة بعد الإطلاق
 
-- [ ] **م8 (LOG-001a):** حقلا `prev_hash`/`entry_hash` على `AuditEvent` + هجرة nullable (بلا تغيير سلوك).
-- [ ] **م9 (LOG-001b):** حساب السلسلة في `apps/auditlog/service.py::record()` (sha256 داخل معاملة ذرّية) + هجرة backfill idempotent.
-- [ ] **م10 (LOG-001c):** أمر إدارة `check_audit_chain` يكشف التلاعب المباشر + اختبارات إيجابية/سلبية على PostgreSQL + توثيق الجدولة.
-- [ ] **م11 (REG-002):** إعادة احتساب `response_deadline` للملاحظات المفتوحة عند إنشاء/تعديل `OfficialHoliday`، بلا تضييق رجعي، مع تسجيل كل تعديل في سجل التدقيق.
+- [x] **م8 (LOG-001a):** حقلا `prev_hash`/`entry_hash` على `AuditEvent` + هجرة nullable (بلا تغيير سلوك).
+- [x] **م9 (LOG-001b):** حساب السلسلة في `apps/auditlog/service.py::record()` (sha256 داخل معاملة ذرّية) + هجرة backfill idempotent.
+- [x] **م10 (LOG-001c):** أمر إدارة `check_audit_chain` يكشف التلاعب المباشر + اختبارات إيجابية/سلبية على PostgreSQL + توثيق الجدولة.
+- [x] **م11 (REG-002):** إعادة احتساب `response_deadline` للملاحظات المفتوحة عند إنشاء/تعديل `OfficialHoliday`، بلا تضييق رجعي، مع تسجيل كل تعديل في سجل التدقيق.
 - [x] **م12 (SEC-003):** ملغاة بقرار المالك (لا ClamAV) — خطر متبقٍ مقبول مسجّل في الخطة.
-- [ ] **م13 (OPS-002):** تثبيت صور Docker بـ `image@sha256:digest` + خطوة trivy في CI + إجراء تحديث الصور air-gapped في `docs/deployment.md`.
+- [x] **م13 (OPS-002):** تثبيت صور Docker بـ `image@sha256:digest` + خطوة trivy في CI + إجراء تحديث الصور air-gapped في `docs/deployment.md`.
 
 ## نقطة فحص 2 (بعد م8–م13)
 - [ ] الحزمة خضراء؛ CI (tests + tests-postgres + pip-audit + trivy) أخضر؛ كسر السلسلة يُكتشف فعلياً على PostgreSQL.
