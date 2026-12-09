@@ -101,6 +101,7 @@ TEMPLATES = [
                 "apps.notifications.context_processors.unread_notifications",
                 "apps.core.context_processors.app_version",
                 "apps.accounts.context_processors.password_expiry",
+                "apps.accounts.context_processors.session_policy",
             ],
         },
     },

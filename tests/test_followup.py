@@ -1,7 +1,11 @@
+import io
+
 from datetime import date
 from datetime import timedelta
 
 from django.core.exceptions import ValidationError
+import openpyxl
+
 from django.urls import reverse
 from django.utils import timezone
 
@@ -771,3 +775,24 @@ class FollowupI18nTests(FollowupSetup):
         response = self.client.get("/findings/followup/")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "متابعة الملاحظات")
+
+
+class FollowupExportViewTests(FollowupSetup):
+    def test_export_requires_reports_view_all(self):
+        _login(self.client, "sysroot")
+        response = self.client.get(reverse("findings:followup_export"))
+        self.assertEqual(response.status_code, 403)
+
+    def test_export_contains_tab_findings(self):
+        self._to_in_treatment()
+        _login(self.client, "chief")
+        response = self.client.get(reverse("findings:followup_export"), {"tab": "under_followup"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response["Content-Type"],
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        workbook = openpyxl.load_workbook(io.BytesIO(b"".join(response.streaming_content)))
+        sheet = workbook.active
+        numbers = [row[0].value for row in sheet.iter_rows(min_row=2)]
+        self.assertIn(self.finding.finding_number, numbers)

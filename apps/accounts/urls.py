@@ -17,6 +17,7 @@ urlpatterns = [
     path("password/reset/<str:token>/", views.password_reset, name="password_reset"),
     path("policy-ack/", views.policy_ack, name="policy_ack"),
     path("profile/", views.profile, name="profile"),
+    path("session/keepalive/", views.session_keepalive, name="session_keepalive"),
     path("admin/users/", views.admin_users, name="admin_users"),
     path("admin/users/new/", views.admin_user_create, name="admin_user_create"),
     path("admin/users/<uuid:user_id>/unlock/", views.admin_user_unlock, name="admin_user_unlock"),

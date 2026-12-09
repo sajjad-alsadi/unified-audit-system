@@ -153,3 +153,32 @@ class ClientIpTests(BaseUserTestCase):
         with patch("apps.accounts.middleware.settings") as mock_settings:
             mock_settings.TRUSTED_PROXIES = (ipaddress.ip_network("172.28.0.0/24"),)
             self.assertEqual(client_ip(request), "172.28.0.5")
+
+
+class SessionKeepaliveTests(BaseUserTestCase):
+    def _login(self, username):
+        client = self.client
+        client.post(reverse("accounts:login"), {"username": username, "password": TEST_PASSWORD})
+        from apps.accounts.models import User as UserModel
+
+        user = UserModel.objects.get(username=username)
+        if not user.mfa_enabled:
+            enable_mfa(user)
+        client.post(reverse("accounts:login_totp"), {"code": totp_now(user)})
+        return user
+
+    def test_keepalive_updates_last_seen_and_reports_idle_limit(self):
+        make_user("keepalive_user")
+        self._login("keepalive_user")
+        row = UserSession.objects.get(session_key=self.client.session.session_key)
+        row.last_seen_at = timezone.now() - timedelta(minutes=10)
+        row.save(update_fields=["last_seen_at"])
+        response = self.client.get(reverse("accounts:session_keepalive"))
+        self.assertEqual(response.status_code, 200)
+        self.assertJSONEqual(response.content, {"authenticated": True, "idle_minutes": 15})
+        row.refresh_from_db()
+        self.assertLess((timezone.now() - row.last_seen_at).total_seconds(), 60)
+
+    def test_keepalive_requires_authentication(self):
+        response = self.client.get(reverse("accounts:session_keepalive"))
+        self.assertEqual(response.status_code, 401)

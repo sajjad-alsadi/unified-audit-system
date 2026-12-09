@@ -4608,3 +4608,35 @@ msgstr "Sequence"
 
 msgid "سبب التعديل"
 msgstr "Change reason"
+
+msgid "تصدير XLSX"
+msgstr "Export XLSX"
+
+msgid "بيانات الملاحظة"
+msgstr "Finding details"
+
+msgid "بيانات التقرير"
+msgstr "Report details"
+
+msgid "بيانات الرد"
+msgstr "Response details"
+
+msgid "ستنتهي جلستك قريبًا بسبب الخمول؛ احفظ عملك أو مدّد الجلسة."
+msgstr ""
+"Your session will expire soon due to inactivity; save your work or extend "
+"the session."
+
+msgid "انتهت جلستك بسبب الخمول. أعد تسجيل الدخول."
+msgstr "Your session expired due to inactivity. Please sign in again."
+
+msgid "تمديد الجلسة"
+msgstr "Extend session"
+
+msgid "المؤشر"
+msgstr "Indicator"
+
+msgid "ملاحظة"
+msgstr "Note"
+
+msgid "مُعادة للاستكمال"
+msgstr "Returned for completion"

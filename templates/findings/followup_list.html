@@ -7,6 +7,7 @@
 {% translate "النظام" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
 <p>
+  <a class="btn" href="{% url 'findings:followup_export' %}?tab={{ tab }}{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}">{% translate "تصدير XLSX" %}</a>
   <a class="btn" href="{% url 'findings:followup_list' %}?tab=under_followup{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}"{% if tab == "under_followup" %} aria-current="true"{% endif %}>{% translate "قيد المتابعة" %} ({{ counters.under_followup }})</a>
   <a class="btn" href="{% url 'findings:followup_list' %}?tab=overdue{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}"{% if tab == "overdue" %} aria-current="true"{% endif %}>{% translate "متأخرة عن موعد الإغلاق" %} ({{ counters.overdue }})</a>
   <a class="btn" href="{% url 'findings:followup_list' %}?tab=closed{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}"{% if tab == "closed" %} aria-current="true"{% endif %}>{% translate "مغلقة" %} ({{ counters.closed }})</a>

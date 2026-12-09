@@ -1,3 +1,7 @@
+import io
+
+import openpyxl
+
 from datetime import date
 from datetime import datetime
 from io import StringIO
@@ -313,3 +317,21 @@ class ReportTextsTests(ReportsBase):
     def test_texts_manage_permission_denied_for_supervisor(self):
         _login_client(self.client, "rep_sup")
         self.assertEqual(self.client.get(reverse("reports:text_list")).status_code, 403)
+
+
+class KpiExportTests(ReportsBase):
+    def test_export_requires_login(self):
+        response = self.client.get(reverse("reports:kpi_export"))
+        self.assertEqual(response.status_code, 302)
+
+    def test_viewer_exports_kpis_with_quarter_scope(self):
+        _login_client(self.client, "rep_view")
+        response = self.client.get(reverse("reports:kpi_export"), {"year": 2026, "quarter": "q1"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response["Content-Type"],
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        workbook = openpyxl.load_workbook(io.BytesIO(b"".join(response.streaming_content)))
+        sheet = workbook.active
+        self.assertEqual(sheet.cell(row=1, column=2).value, "2026 — الربع الأول")
