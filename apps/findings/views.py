@@ -681,7 +681,9 @@ FOLLOWUP_SORTS = {
 def followup_list(request):
     tabs, tab, entities, entity_param = _followup_tabs(request)
     findings = tabs[tab]
-    sort_key = FOLLOWUP_SORTS.get(request.GET.get("sort"), "due_date")
+    sort_key = request.GET.get("sort")
+    if sort_key not in FOLLOWUP_SORTS:
+        sort_key = "due_date"
     reverse = request.GET.get("dir") == "desc"
     rows = sorted(findings, key=FOLLOWUP_SORTS[sort_key], reverse=reverse)
     page, querystring = paginate(request, rows)
@@ -741,7 +743,9 @@ def _followup_tabs(request):
 @require_permission("reports.view_all")
 def followup_export(request):
     tabs, tab, _entities, _entity_param = _followup_tabs(request)
-    sort_key = FOLLOWUP_SORTS.get(request.GET.get("sort"), "due_date")
+    sort_key = request.GET.get("sort")
+    if sort_key not in FOLLOWUP_SORTS:
+        sort_key = "due_date"
     reverse_dir = request.GET.get("dir") == "desc"
     rows = sorted(tabs[tab], key=FOLLOWUP_SORTS[sort_key], reverse=reverse_dir)
     workbook = openpyxl.Workbook()

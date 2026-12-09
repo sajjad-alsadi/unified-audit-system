@@ -184,7 +184,7 @@
     }
   });
 
-  /* تنبيه انتهاء الجلسة الخاملة: العدّاد يطابق خمول الخادم (آخر طلب)، والتمديد يُصدر طلبًا فعليًا */
+  /* تنبيه انتهاء الجلسة الخاملة: العدّاد يطابق خمول الخادم (آخر طلب) — يُعاد ضبطه مع كل طلب HTMX ناجح، والتمديد يُصدر طلبًا فعليًا */
   (function () {
     var idleMinutes = parseInt(document.body.getAttribute("data-idle-minutes") || "0", 10);
     if (!idleMinutes) return;
@@ -210,6 +210,13 @@
       showBanner(expiredText, false);
       window.location.href = loginUrl;
     };
+    document.addEventListener("htmx:afterRequest", function (event) {
+      if (done) return;
+      var xhr = event.detail && event.detail.xhr;
+      if (!xhr || xhr.status >= 400) return;
+      startedAt = Date.now();
+      if (banner) banner.hidden = true;
+    });
     if (extendBtn) {
       extendBtn.addEventListener("click", function () {
         fetch(keepaliveUrl, { headers: { "Accept": "application/json" } }).then(function (response) {

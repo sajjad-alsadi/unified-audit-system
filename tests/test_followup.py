@@ -469,6 +469,25 @@ class FollowupListViewTests(FollowupSetup):
         response = self.client.get(reverse("findings:followup_list"))
         self.assertContains(response, self.finding.finding_number)
 
+    def test_export_link_preserves_sort_params(self):
+        self._to_in_treatment()
+        _login(self.client, "chief")
+        response = self.client.get(
+            reverse("findings:followup_list"), {"sort": "number", "dir": "desc"}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            "followup/export/?tab=under_followup&amp;sort=number&amp;dir=desc",
+        )
+
+    def test_export_link_omits_sort_params_when_absent(self):
+        self._to_in_treatment()
+        _login(self.client, "chief")
+        response = self.client.get(reverse("findings:followup_list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "&amp;sort=")
+
     def test_draft_findings_not_in_under_followup(self):
         _login(self.client, "chief")
         response = self.client.get(reverse("findings:followup_list"))
@@ -796,3 +815,18 @@ class FollowupExportViewTests(FollowupSetup):
         sheet = workbook.active
         numbers = [row[0].value for row in sheet.iter_rows(min_row=2)]
         self.assertIn(self.finding.finding_number, numbers)
+
+    def test_export_honors_sort_params(self):
+        self._to_in_treatment()
+        second = self.create_finding(title_ar="ملاحظة ثانية")
+        self.create_recommendation(second, title_ar="توصية ثانية")
+        self._to_in_treatment(second)
+        _login(self.client, "chief")
+        response = self.client.get(
+            reverse("findings:followup_export"),
+            {"tab": "under_followup", "sort": "number", "dir": "desc"},
+        )
+        self.assertEqual(response.status_code, 200)
+        workbook = openpyxl.load_workbook(io.BytesIO(b"".join(response.streaming_content)))
+        numbers = [row[0].value for row in workbook.active.iter_rows(min_row=2)]
+        self.assertEqual(numbers, sorted(numbers, reverse=True))
