@@ -9,6 +9,7 @@
 <p>{{ engagement.engagement_number }} — {{ engagement|display_name }}</p>
 <div class="card"><section class="uas-tablewrap">
 <table class="table">
+  <caption class="sr-only">{% translate "بيانات الملاحظة" %}</caption>
   <tbody>
     <tr><th scope="row">{% translate "الحالة" %}</th><td>{% status_badge finding.status finding.get_status_display %}</td></tr>
     <tr><th scope="row">{% translate "درجة الخطورة" %}</th><td>{% risk_badge finding.severity %}</td></tr>

@@ -7,11 +7,14 @@
 {% include "components/_assets.html" %}
 </head>
 <body>
+<a class="uas-skip" href="#main">{% translate "انتقل إلى المحتوى" %}</a>
+<main id="main">
 <div class="uas-error">
   <p class="uas-error__code">500</p>
   <h1>{% translate "خطأ في الخادم" %}</h1>
   <p>{% translate "حدث خطأ غير متوقع. حاول مجددًا، وإن تكرر الخطأ أبلغ مدير التطبيق." %}</p>
   <a class="btn" data-variant="primary" href="/">{% translate "العودة إلى لوحة المؤشرات" %}</a>
 </div>
+</main>
 </body>
 </html>

@@ -171,4 +171,74 @@
     var otpLabel = otpValue && document.querySelector('label[for="' + otpValue.id + '"]');
     if (otpLabel) otpLabel.addEventListener("click", function () { otpBoxes[0].focus(); });
   });
+
+  /* اختصار لوحة المفاتيح: زر "/" ينقل التركيز إلى حقل البحث الشامل */
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+    var t = e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+    var search = document.querySelector(".uas-search input[name='q']");
+    if (search) {
+      e.preventDefault();
+      search.focus();
+    }
+  });
+
+  /* تنبيه انتهاء الجلسة الخاملة: العدّاد يطابق خمول الخادم (آخر طلب) — يُعاد ضبطه مع كل طلب HTMX ناجح، والتمديد يُصدر طلبًا فعليًا */
+  (function () {
+    var idleMinutes = parseInt(document.body.getAttribute("data-idle-minutes") || "0", 10);
+    if (!idleMinutes) return;
+    var keepaliveUrl = document.body.getAttribute("data-session-keepalive");
+    var loginUrl = document.body.getAttribute("data-login-url");
+    var banner = document.getElementById("uas-session-banner");
+    var bannerText = document.getElementById("uas-session-banner-text");
+    var extendBtn = document.getElementById("uas-session-extend");
+    var warnText = document.body.getAttribute("data-session-warn") || "";
+    var expiredText = document.body.getAttribute("data-session-expired") || "";
+    var idleLimit = idleMinutes * 60000;
+    var warnAfter = Math.max(idleLimit - 120000, idleLimit / 2);
+    var startedAt = Date.now();
+    var done = false;
+    var showBanner = function (text, allowExtend) {
+      if (!banner || !bannerText) return;
+      bannerText.textContent = text;
+      if (extendBtn) extendBtn.hidden = !allowExtend;
+      banner.hidden = false;
+    };
+    var goLogin = function () {
+      done = true;
+      showBanner(expiredText, false);
+      window.location.href = loginUrl;
+    };
+    document.addEventListener("htmx:afterRequest", function (event) {
+      if (done) return;
+      var xhr = event.detail && event.detail.xhr;
+      if (!xhr || xhr.status >= 400) return;
+      startedAt = Date.now();
+      if (banner) banner.hidden = true;
+    });
+    if (extendBtn) {
+      extendBtn.addEventListener("click", function () {
+        fetch(keepaliveUrl, { headers: { "Accept": "application/json" } }).then(function (response) {
+          if (response.redirected || response.status === 401 || response.status === 403) {
+            goLogin();
+            return;
+          }
+          startedAt = Date.now();
+          if (banner) banner.hidden = true;
+        }).catch(function () {
+          showBanner(expiredText, false);
+        });
+      });
+    }
+    setInterval(function () {
+      if (done) return;
+      var idle = Date.now() - startedAt;
+      if (idle >= idleLimit) {
+        goLogin();
+      } else if (idle >= warnAfter) {
+        showBanner(warnText, true);
+      }
+    }, 15000);
+  })();
 })();

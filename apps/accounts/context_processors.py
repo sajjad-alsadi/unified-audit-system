@@ -14,3 +14,11 @@ def password_expiry(request):
     if days_left > 7:
         return {}
     return {"password_expiry_days_left": days_left}
+
+
+def session_policy(request):
+    """يُعلن حدّ الجلسة الخاملة لواجهة الجافاسكربت لتنبيه المستخدم قبل انتهائها."""
+    user = getattr(request, "user", None)
+    if user is None or not user.is_authenticated:
+        return {}
+    return {"idle_session_minutes": settings.IDLE_SESSION_MINUTES}

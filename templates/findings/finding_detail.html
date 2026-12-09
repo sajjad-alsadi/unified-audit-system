@@ -6,10 +6,11 @@
 {% translate "النظام" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% endwith %}{% endwith %}
-<p>{{ engagement.engagement_number }} — {{ engagement|display_name }}{% has_permission request.user 'auditlog.view' as can_audit %}{% if can_audit %}<p><a class="btn" data-size="sm" href="{% url 'auditlog:object_history' 'Finding' finding.pk %}">{% translate "سجل التغييرات" %}</a></p>{% endif %}
-</p>
+<p>{{ engagement.engagement_number }} — {{ engagement|display_name }}</p>
+{% has_permission request.user 'auditlog.view' as can_audit %}{% if can_audit %}<p><a class="btn" data-size="sm" href="{% url 'auditlog:object_history' 'Finding' finding.pk %}">{% translate "سجل التغييرات" %}</a></p>{% endif %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table">
+  <caption class="sr-only">{% translate "بيانات الملاحظة" %}</caption>
   <tbody>
     <tr><th scope="row">{% translate "الحالة" %}</th><td>{% status_badge finding.status finding.get_status_display %}</td></tr>
     <tr><th scope="row">{% translate "درجة الخطورة" %}</th><td>{% risk_badge finding.severity %}</td></tr>

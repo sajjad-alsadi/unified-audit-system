@@ -9,6 +9,7 @@ from django.contrib.auth import logout
 from django.contrib.auth.password_validation import validate_password
 from django.core.mail import send_mail
 from django.db import transaction
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
 from django.shortcuts import render
@@ -391,6 +392,12 @@ def profile(request):
     if not request.user.is_authenticated:
         return redirect("accounts:login")
     return render(request, "accounts/profile.html")
+
+
+def session_keepalive(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"authenticated": False}, status=401)
+    return JsonResponse({"authenticated": True, "idle_minutes": settings.IDLE_SESSION_MINUTES})
 
 
 USER_SORTS = {"username": "username", "name": "full_name"}

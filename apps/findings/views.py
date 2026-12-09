@@ -3,12 +3,16 @@ from datetime import date
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import Q
+from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
 from django.shortcuts import render
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
+
+import openpyxl
+from io import BytesIO
 
 from apps.accounts.middleware import client_ip
 from apps.accounts.models import User
@@ -675,6 +679,34 @@ FOLLOWUP_SORTS = {
 
 @require_permission("reports.view_all")
 def followup_list(request):
+    tabs, tab, entities, entity_param = _followup_tabs(request)
+    findings = tabs[tab]
+    sort_key = request.GET.get("sort")
+    if sort_key not in FOLLOWUP_SORTS:
+        sort_key = "due_date"
+    reverse = request.GET.get("dir") == "desc"
+    rows = sorted(findings, key=FOLLOWUP_SORTS[sort_key], reverse=reverse)
+    page, querystring = paginate(request, rows)
+    return render(
+        request,
+        "findings/followup_list.html",
+        {
+            "page_obj": page,
+            "querystring": querystring,
+            "tab": tab,
+            "counters": {
+                "under_followup": len(tabs["under_followup"]),
+                "overdue": len(tabs["overdue"]),
+                "closed": len(tabs["closed"]),
+                "repeat": len(tabs["repeat"]),
+            },
+            "entities": sorted(entities.values(), key=lambda entity: str(entity)),
+            "selected_entity": entity_param,
+        },
+    )
+
+
+def _followup_tabs(request):
     findings = list(
         visible_findings(request.user).select_related(
             "engagement", "engagement__linked_entity", "previous_finding"
@@ -702,30 +734,54 @@ def followup_list(request):
     tab = request.GET.get("tab", "under_followup")
     if tab not in tabs:
         tab = "under_followup"
-    sort_key = FOLLOWUP_SORTS.get(request.GET.get("sort"), "due_date")
-    reverse = request.GET.get("dir") == "desc"
-    rows = sorted(tabs[tab], key=FOLLOWUP_SORTS[sort_key], reverse=reverse)
-    page, querystring = paginate(request, rows)
     entities = {}
     for finding in findings:
         entities[str(finding.engagement.linked_entity_id)] = finding.engagement.linked_entity
-    return render(
-        request,
-        "findings/followup_list.html",
-        {
-            "page_obj": page,
-            "querystring": querystring,
-            "tab": tab,
-            "counters": {
-                "under_followup": len(under_followup),
-                "overdue": len(overdue),
-                "closed": len(closed),
-                "repeat": len(repeat),
-            },
-            "entities": sorted(entities.values(), key=lambda entity: str(entity)),
-            "selected_entity": entity_param,
-        },
+    return tabs, tab, entities, entity_param
+
+
+@require_permission("reports.view_all")
+def followup_export(request):
+    tabs, tab, _entities, _entity_param = _followup_tabs(request)
+    sort_key = request.GET.get("sort")
+    if sort_key not in FOLLOWUP_SORTS:
+        sort_key = "due_date"
+    reverse_dir = request.GET.get("dir") == "desc"
+    rows = sorted(tabs[tab], key=FOLLOWUP_SORTS[sort_key], reverse=reverse_dir)
+    workbook = openpyxl.Workbook()
+    sheet = workbook.active
+    sheet.title = str(_("متابعة الملاحظات"))
+    sheet.sheet_view.rightToLeft = True
+    sheet.append(
+        [
+            str(_("رقم الملاحظة")),
+            str(_("المهمة")),
+            str(_("الجهة")),
+            str(_("درجة الخطورة")),
+            str(_("التكرار")),
+            str(_("تاريخ استحقاق الإغلاق")),
+            str(_("متأخرة")),
+            str(_("الحالة")),
+        ]
     )
+    for finding in rows:
+        sheet.append(
+            [
+                finding.finding_number,
+                str(finding.engagement),
+                str(finding.engagement.linked_entity) if finding.engagement.linked_entity else "—",
+                finding.get_severity_display(),
+                str(_("نعم")) if finding.is_repeat else str(_("لا")),
+                finding.closure_due_date.isoformat() if finding.closure_due_date else "—",
+                str(_("نعم")) if finding.is_overdue else str(_("لا")),
+                finding.get_status_display(),
+            ]
+        )
+    buffer = BytesIO()
+    workbook.save(buffer)
+    buffer.seek(0)
+    filename = f"followup-{tab}-{timezone.localdate().isoformat()}.xlsx"
+    return FileResponse(buffer, as_attachment=True, filename=filename)
 
 
 def _reject_no_followup_write(request, finding):

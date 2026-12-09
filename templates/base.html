@@ -7,8 +7,14 @@
 {% include "components/_assets.html" %}
 <script>(function(){try{var t=localStorage.getItem("uas-theme");var d=t==="dark"||(!t&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);if(d){document.documentElement.setAttribute("data-theme","dark");document.documentElement.classList.add("dark")}}catch(e){}})();</script>
 </head>
-<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'{% if request.user.is_authenticated %} data-idle-minutes="{{ idle_session_minutes }}" data-session-keepalive="{% url 'accounts:session_keepalive' %}" data-login-url="{% url 'accounts:login' %}" data-session-warn="{% translate 'ستنتهي جلستك قريبًا بسبب الخمول؛ احفظ عملك أو مدّد الجلسة.' %}" data-session-expired="{% translate 'انتهت جلستك بسبب الخمول. أعد تسجيل الدخول.' %}"{% endif %}>
 <a class="uas-skip" href="#main">{% translate "انتقل إلى المحتوى" %}</a>
+{% if request.user.is_authenticated %}
+<div id="uas-session-banner" class="alert alert-warning uas-session-banner" role="alert" hidden>
+  <span id="uas-session-banner-text"></span>
+  <button type="button" class="btn" data-size="sm" id="uas-session-extend">{% translate "تمديد الجلسة" %}</button>
+</div>
+{% endif %}
 {% if request.user.is_authenticated %}
 {% include "components/_icons.html" %}
 {% with app=request.resolver_match.app_name url_name=request.resolver_match.url_name %}

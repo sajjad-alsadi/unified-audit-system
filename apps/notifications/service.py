@@ -1,8 +1,9 @@
 import logging
+import smtplib
 
 from django.conf import settings
 from django.core.mail import send_mail
-from django.urls import reverse
+from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -61,7 +62,7 @@ def target_url(notification):
             if notification.target_type in {"finding", "entity"}:
                 return reverse(url_name, args=[notification.target_id])
             return reverse(url_name)
-        except Exception:
+        except NoReverseMatch:
             logger.warning("notifications: failed to resolve target url %s", notification.target_type)
     return ""
 
@@ -92,7 +93,7 @@ def send_emails(notifications, *, reference=""):
                 recipient_list=[notification.recipient.email],
                 fail_silently=False,
             )
-        except Exception:
+        except (smtplib.SMTPException, OSError):
             logger.warning("notifications: email delivery failed for %s", notification.id, exc_info=True)
             continue
         notification.emailed_at = timezone.now()

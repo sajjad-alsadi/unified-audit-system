@@ -336,6 +336,8 @@ blockquote{border-inline-start:4px solid var(--color-accent);margin-inline:0;pad
 .uas-command-form{display:flex;flex-wrap:wrap;gap:.25rem 1rem;align-items:flex-start;margin:.5rem 0}
 .uas-command-form p{margin:0}
 .uas-command-form label{font-weight:500}
+.uas-session-banner{position:fixed;inset-inline-start:50%;transform:translateX(-50%);bottom:1rem;z-index:60;display:flex;gap:1rem;align-items:center;margin:0;box-shadow:var(--shadow-md)}
+.uas-session-banner[hidden]{display:none}
 
 @media print{
  .uas-nav,.uas-foot,.uas-topbar,.uas-skip,.uas-command-form,.uas-theme__icon,.htmx-indicator,.btn,.uas-pager{display:none!important}

@@ -26,4 +26,5 @@ urlpatterns = [
     path("import/<uuid:pk>/reject/", views.import_reject, name="import_reject"),
     path("texts/new/", views.text_create, name="text_create"),
     path("kpis/", views.kpi_dashboard, name="kpi_dashboard"),
+    path("kpis/export/", views.kpi_export, name="kpi_export"),
 ]
