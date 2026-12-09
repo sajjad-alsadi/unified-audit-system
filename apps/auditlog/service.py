@@ -57,7 +57,6 @@ def compute_entry_hash(event):
 def record(event_code, *, actor=None, username="", ip=None, object_type="", object_id="", result=AuditEvent.RESULT_SUCCESS, **detail):
     if actor is not None and not username:
         username = actor.get_username()
-    now = timezone.now()
     with transaction.atomic():
         if connection.vendor == "postgresql":
             with connection.cursor() as cursor:
@@ -73,8 +72,8 @@ def record(event_code, *, actor=None, username="", ip=None, object_type="", obje
             object_id=str(object_id) if object_id else "",
             result=result,
             detail=detail,
-            prev_hash=last.entry_hash if last else GENESIS_HASH,
-            created_at=now,
+            prev_hash=(last.entry_hash or GENESIS_HASH) if last else GENESIS_HASH,
+            created_at=timezone.now(),
         )
         event.entry_hash = compute_entry_hash(event)
         event.save()

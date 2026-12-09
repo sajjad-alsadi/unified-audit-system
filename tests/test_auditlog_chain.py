@@ -82,7 +82,9 @@ class AuditChainTests(BaseUserTestCase):
     def test_backfill_repairs_directly_created_events(self):
         user = make_user("chainauditor")
         AuditEvent.objects.create(id=uuid.uuid4(), event_code="raw", username_snapshot="x", detail={})
-        record("after_raw", actor=user)
+        after_raw = record("after_raw", actor=user)
+        self.assertEqual(after_raw.prev_hash, GENESIS_HASH)
+        self.assertEqual(after_raw.entry_hash, compute_entry_hash(after_raw))
         out = self._run_check()
         self.assertIn("chain broken", out)
         count = backfill_audit_chain()
