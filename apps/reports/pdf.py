@@ -3,10 +3,7 @@ from io import BytesIO
 from django.conf import settings
 from django.template.loader import render_to_string
 
-from apps.reports.models import ReportState
-from apps.reports.models import ReportTextVersion
-from apps.reports.models import ReportVersion
-from apps.reports.models import TextKey
+from apps.reports.models import ReportState, ReportTextVersion, ReportVersion, TextKey
 
 
 class PdfUnavailableError(Exception):
@@ -15,7 +12,7 @@ class PdfUnavailableError(Exception):
 
 def weasyprint_available():
     try:
-        import weasyprint
+        pass
     except Exception:
         return False
     return True

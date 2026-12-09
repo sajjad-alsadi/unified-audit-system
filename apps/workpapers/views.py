@@ -1,11 +1,8 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.db.models import Count
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.http import FileResponse
-from django.shortcuts import get_object_or_404
-from django.shortcuts import redirect
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
@@ -15,14 +12,18 @@ from apps.auditlog.models import AuditEvent
 from apps.auditlog.service import record
 from apps.engagements.models import WorkProgramProcedure
 from apps.workpapers.evidence import validate_upload
-from apps.workpapers.forms import EvidenceUploadForm
-from apps.workpapers.forms import WorkpaperForm
-from apps.workpapers.forms import WorkpaperReturnForm
-from apps.workpapers.forms import WorkpaperReviewForm
-from apps.workpapers.models import EvidenceFile
-from apps.workpapers.models import NON_TERMINAL_ENGAGEMENT_STATUSES
-from apps.workpapers.models import Status
-from apps.workpapers.models import Workpaper
+from apps.workpapers.forms import (
+    EvidenceUploadForm,
+    WorkpaperForm,
+    WorkpaperReturnForm,
+    WorkpaperReviewForm,
+)
+from apps.workpapers.models import (
+    NON_TERMINAL_ENGAGEMENT_STATUSES,
+    EvidenceFile,
+    Status,
+    Workpaper,
+)
 
 
 def _engagement(workpaper):
@@ -193,7 +194,7 @@ def evidence_upload(request, pk):
         return _detail_url(workpaper)
     try:
         metadata = validate_upload(workpaper, request.FILES["file"], form.cleaned_data["pan_attestation"])
-    except ValidationError as error:
+    except ValidationError:
         record(
             "evidence_uploaded",
             actor=request.user,

@@ -2,9 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import HttpResponseRedirect
-from django.shortcuts import get_object_or_404
-from django.shortcuts import redirect
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -13,11 +11,8 @@ from django.views.decorators.http import require_http_methods
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
-from apps.settings_i18n.forms import OfficialHolidayForm
-from apps.settings_i18n.forms import SystemSettingsForm
-from apps.settings_i18n.models import OfficialHoliday
-from apps.settings_i18n.models import SystemSettings
-from apps.settings_i18n.models import WORKING_WEEKDAYS
+from apps.settings_i18n.forms import OfficialHolidayForm, SystemSettingsForm
+from apps.settings_i18n.models import WORKING_WEEKDAYS, OfficialHoliday, SystemSettings
 from apps.settings_i18n.services import recompute_open_response_deadlines
 
 

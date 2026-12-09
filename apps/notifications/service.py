@@ -7,9 +7,7 @@ from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from apps.notifications.models import EMAIL_EVENTS
-from apps.notifications.models import Event
-from apps.notifications.models import Notification
+from apps.notifications.models import EMAIL_EVENTS, Event, Notification
 
 logger = logging.getLogger(__name__)
 

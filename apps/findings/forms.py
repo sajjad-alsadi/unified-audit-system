@@ -1,9 +1,7 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
-from apps.findings.models import Finding
-from apps.findings.models import FollowupRound
-from apps.findings.models import Recommendation
+from apps.findings.models import Finding, FollowupRound, Recommendation
 
 
 class FindingForm(forms.ModelForm):

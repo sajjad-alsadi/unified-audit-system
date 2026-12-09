@@ -1,12 +1,12 @@
 import ipaddress
 
+from django.conf import settings
 from django.contrib.auth import logout
 from django.shortcuts import redirect
 from django.utils import timezone
 
 from apps.accounts.models import UserSession
 from apps.auditlog.service import record
-from django.conf import settings
 
 ALLOWED_PREFIXES_WHEN_PENDING = (
     "/login",

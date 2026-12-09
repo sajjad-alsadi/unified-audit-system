@@ -1,8 +1,6 @@
 from django.core.management.base import BaseCommand
 
-from apps.accounts.models import Permission
-from apps.accounts.models import Role
-from apps.accounts.models import RolePermission
+from apps.accounts.models import Permission, Role, RolePermission
 
 ROLES = [
     ("head", "مدير القسم ومعاونه", "Head of Department"),

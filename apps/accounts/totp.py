@@ -7,7 +7,6 @@ import time
 import pyotp
 import qrcode
 import qrcode.image.svg
-
 from django.conf import settings
 
 

@@ -3,45 +3,45 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import authenticate
-from django.contrib.auth import login
-from django.contrib.auth import logout
+from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.password_validation import validate_password
 from django.core.mail import send_mail
 from django.db import transaction
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404
-from django.shortcuts import redirect
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _lazy
 from django.views.decorators.http import require_POST
 
 from apps.accounts import totp as totp_service
-from apps.core.sorting import apply_sort
-from apps.accounts.forms import AccessRequestForm
-from apps.accounts.forms import ForgotPasswordForm
-from apps.accounts.forms import LoginForm
-from apps.accounts.forms import PasswordChangeForm
-from apps.accounts.forms import RecoveryCodeForm
-from apps.accounts.forms import SetNewPasswordForm
-from apps.accounts.forms import TotpForm
-from apps.accounts.forms import UserCreateForm
+from apps.accounts.forms import (
+    AccessRequestForm,
+    ForgotPasswordForm,
+    LoginForm,
+    PasswordChangeForm,
+    RecoveryCodeForm,
+    SetNewPasswordForm,
+    TotpForm,
+    UserCreateForm,
+)
 from apps.accounts.middleware import client_ip
-from apps.accounts.models import AccessRequest
-from apps.accounts.models import hash_reset_token
-from apps.accounts.models import PasswordHistory
-from apps.accounts.models import PasswordResetToken
-from apps.accounts.models import Permission
-from apps.accounts.models import RecoveryCode
-from apps.accounts.models import Role
-from apps.accounts.models import RolePermission
-from apps.accounts.models import User
-from apps.accounts.models import UserSession
+from apps.accounts.models import (
+    AccessRequest,
+    PasswordHistory,
+    PasswordResetToken,
+    Permission,
+    RecoveryCode,
+    Role,
+    RolePermission,
+    User,
+    UserSession,
+    hash_reset_token,
+)
 from apps.accounts.permissions import require_permission
 from apps.auditlog.models import AuditEvent
 from apps.auditlog.service import record
+from apps.core.sorting import apply_sort
 from apps.notifications.service import notify_security
 
 GENERIC_LOGIN_ERROR = _lazy("اسم المستخدم أو كلمة المرور غير صحيح.")

@@ -1,8 +1,7 @@
 import secrets
 from io import BytesIO
 
-from apps.accounts.crypto import decrypt_secret
-from apps.accounts.crypto import encrypt_secret
+from apps.accounts.crypto import decrypt_secret, encrypt_secret
 from apps.reports.models import ReportDistribution
 
 

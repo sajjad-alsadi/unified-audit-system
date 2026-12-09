@@ -1,8 +1,6 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.shortcuts import get_object_or_404
-from django.shortcuts import redirect
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
@@ -11,14 +9,15 @@ from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
 from apps.core.pagination import paginate
-from apps.universe.forms import AuditableEntityForm
-from apps.universe.forms import RiskAssessmentForm
-from apps.universe.models import AuditPriority
-from apps.universe.models import AuditableEntity
-from apps.universe.models import EntityType
-from apps.universe.models import RiskAssessment
-from apps.universe.models import RiskAppetite
-from apps.universe.models import RiskLevel
+from apps.universe.forms import AuditableEntityForm, RiskAssessmentForm
+from apps.universe.models import (
+    AuditableEntity,
+    AuditPriority,
+    EntityType,
+    RiskAppetite,
+    RiskAssessment,
+    RiskLevel,
+)
 from apps.universe.priority import resolve_priority
 
 TRACKED_FIELDS = ("name_ar", "name_en", "entity_type", "parent_id", "description", "last_audit_date")

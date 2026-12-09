@@ -1,10 +1,7 @@
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Prefetch
-from django.core.exceptions import ValidationError
-from django.shortcuts import get_object_or_404
-from django.shortcuts import redirect
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
@@ -12,17 +9,15 @@ from django.views.decorators.http import require_POST
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
-from apps.findings.models import AUDITEE_FINDING_STATUSES
-from apps.findings.models import Finding
-from apps.findings.models import Status
+from apps.findings.models import AUDITEE_FINDING_STATUSES, Finding, Status
 from apps.findings.views import visible_findings
 from apps.responses.evidence import validate_response_attachment
-from apps.responses.forms import ManagementResponseForm
-from apps.responses.forms import ResponseAttachmentForm
-from apps.responses.forms import ResponseReviewForm
-from apps.responses.models import ManagementResponse
-from apps.responses.models import ResponseAttachment
-from apps.responses.models import ReviewDecision
+from apps.responses.forms import (
+    ManagementResponseForm,
+    ResponseAttachmentForm,
+    ResponseReviewForm,
+)
+from apps.responses.models import ManagementResponse, ResponseAttachment, ReviewDecision
 from apps.workpapers.models import NON_TERMINAL_ENGAGEMENT_STATUSES
 
 

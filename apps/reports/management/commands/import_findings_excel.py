@@ -3,7 +3,6 @@ from uuid import UUID
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.reports import importer
-from apps.reports.models import ImportState
 from apps.reports.models import ReportImportBatch
 
 

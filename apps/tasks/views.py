@@ -1,9 +1,6 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.http import QueryDict
-from django.shortcuts import get_object_or_404
-from django.shortcuts import redirect
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
@@ -12,16 +9,16 @@ from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
 from apps.core.pagination import paginate
-from apps.engagements.models import Engagement
-from apps.engagements.models import EngagementStatus
-from apps.tasks.forms import TaskBlockedForm
-from apps.tasks.forms import TaskCancelForm
-from apps.tasks.forms import TaskDoneForm
-from apps.tasks.forms import TaskEditForm
-from apps.tasks.forms import TaskForm
-from apps.tasks.forms import TaskReopenForm
-from apps.tasks.models import Status
-from apps.tasks.models import Task
+from apps.engagements.models import Engagement, EngagementStatus
+from apps.tasks.forms import (
+    TaskBlockedForm,
+    TaskCancelForm,
+    TaskDoneForm,
+    TaskEditForm,
+    TaskForm,
+    TaskReopenForm,
+)
+from apps.tasks.models import Status, Task
 
 
 def _detail_url(engagement):

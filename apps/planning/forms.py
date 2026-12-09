@@ -1,10 +1,7 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
-from apps.planning.models import AnnualPlan
-from apps.planning.models import ChangeType
-from apps.planning.models import MandatoryReference
-from apps.planning.models import PlanItem
+from apps.planning.models import AnnualPlan, ChangeType, MandatoryReference, PlanItem
 from apps.universe.models import AuditableEntity
 
 

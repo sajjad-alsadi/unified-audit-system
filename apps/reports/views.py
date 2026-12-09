@@ -1,45 +1,41 @@
 from datetime import date
+from io import BytesIO
 
+import openpyxl
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.http import FileResponse, HttpResponse
 from django.db import models, transaction
-from django.shortcuts import get_object_or_404
-from django.shortcuts import redirect
-from django.shortcuts import render
+from django.http import FileResponse, HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
-import openpyxl
-from io import BytesIO
-
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
+from apps.auditlog.service import record
 from apps.core.pagination import paginate
 from apps.core.sorting import apply_sort
-from apps.reports import distribution as distribution_service
+from apps.engagements.models import Engagement
 from apps.findings.models import Status
+from apps.planning.models import Quarter
+from apps.reports import distribution as distribution_service
 from apps.reports import importer as importer_service
 from apps.reports import pdf as pdf_service
-from apps.auditlog.service import record
-from apps.engagements.models import Engagement
-from apps.planning.models import Quarter
 from apps.reports.catalog import CATALOG
 from apps.reports.models import (
     STATE_TRANSITIONS,
     PeriodicReport,
-    ReportImportBatch,
+    RecipientEntity,
     ReportDistribution,
+    ReportImportBatch,
     ReportState,
     ReportTextVersion,
     ReportType,
-    RecipientEntity,
     TextKey,
 )
-from apps.reports.services import compute_kpis
-from apps.reports.services import compute_periodic_review_summary
+from apps.reports.services import compute_kpis, compute_periodic_review_summary
 
 REGULATORY_LABELS = {
     "regulatory_unprocessed": _("ملاحظات الجهة الرقابية غير المعالجة"),
