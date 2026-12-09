@@ -33,9 +33,6 @@ def verify_code_step(secret: str, code: str) -> int | None:
     return None
 
 
-def verify_code(secret: str, code: str) -> bool:
-    return verify_code_step(secret, code) is not None
-
 
 def qr_svg_data_uri(uri: str) -> str:
     img = qrcode.make(uri, image_factory=qrcode.image.svg.SvgPathImage, box_size=12)
