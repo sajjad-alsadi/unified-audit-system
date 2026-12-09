@@ -12,7 +12,7 @@ class PdfUnavailableError(Exception):
 
 def weasyprint_available():
     try:
-        pass
+        import weasyprint  # noqa: F401
     except Exception:
         return False
     return True
