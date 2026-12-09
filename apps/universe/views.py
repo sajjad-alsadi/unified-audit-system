@@ -69,18 +69,17 @@ def _visible_entities(request):
 def entity_list(request):
     entities = _visible_entities(request)
     page_obj, querystring = paginate(request, entities)
-    return render(
-        request,
-        "universe/entity_list.html",
-        {
-            "rows": _tree_rows(list(page_obj.object_list)),
-            "page_obj": page_obj,
-            "querystring": querystring,
-            "entity_type_choices": EntityType.choices,
-            "selected_type": request.GET.get("type", ""),
-            "query": request.GET.get("q", "").strip(),
-        },
-    )
+    context = {
+        "rows": _tree_rows(list(page_obj.object_list)),
+        "page_obj": page_obj,
+        "querystring": querystring,
+        "entity_type_choices": EntityType.choices,
+        "selected_type": request.GET.get("type", ""),
+        "query": request.GET.get("q", "").strip(),
+    }
+    if request.headers.get("HX-Request"):
+        return render(request, "universe/_entity_results.html", context)
+    return render(request, "universe/entity_list.html", context)
 
 
 @require_permission("universe.view")

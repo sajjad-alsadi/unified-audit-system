@@ -4580,8 +4580,8 @@ msgstr "Search results for:"
 msgid "لا توجد نتائج مطابقة."
 msgstr "No matching results."
 
-msgid "ابحث في المهام والكيانات والملاحظات وأوراق العمل"
-msgstr "Search engagements, entities, findings and workpapers"
+msgid "ابحث في المهام والكيانات والملاحظات وأوراق العمل والخطط والتقارير"
+msgstr "Search engagements, entities, findings, workpapers, plans, and reports"
 
 msgid "سجل التغييرات"
 msgstr "Change history"
@@ -4593,3 +4593,18 @@ msgid "تعذر فحص محتوى ملف PDF لإثبات خلوه من أرقا
 msgstr ""
 "The PDF content could not be scanned to verify it is free of full card "
 "numbers; the file was rejected."
+
+msgid "الخطة"
+msgstr "Plan"
+msgid "المهام"
+msgstr "Tasks"
+msgid "الخطط السنوية"
+msgstr "Annual plans"
+msgid "التقارير"
+msgstr "Reports"
+
+msgid "الترتيب"
+msgstr "Sequence"
+
+msgid "سبب التعديل"
+msgstr "Change reason"

@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -35,6 +35,7 @@ from apps.findings.models import Severity
 from apps.findings.models import Status
 from apps.notifications.models import Event
 from apps.notifications.service import notify
+from apps.settings_i18n.services import working_deadline
 from apps.responses.forms import ResponseReviewForm
 from apps.workpapers.models import Workpaper
 
@@ -586,7 +587,7 @@ def finding_send_to_auditee(request, pk):
     old_status = finding.status
     finding.status = Status.SENT_TO_AUDITEE
     finding.sent_to_auditee_at = timezone.now()
-    finding.response_deadline = timezone.now() + timedelta(days=days)
+    finding.response_deadline = working_deadline(timezone.now(), days)
     finding.response_deadline_reason = reason if days > 3 else ""
     try:
         _save_transition(
@@ -639,7 +640,9 @@ def finding_extend_deadline(request, pk):
         messages.error(request, _("سبب تمديد مهلة الرد إلزامي مسجَّل."))
         return _detail_url(finding)
     old_deadline = finding.response_deadline
-    finding.response_deadline = timezone.now() + timedelta(days=form.cleaned_data["deadline_days"])
+    finding.response_deadline = working_deadline(
+        timezone.now(), form.cleaned_data["deadline_days"]
+    )
     finding.response_deadline_reason = form.cleaned_data["reason"]
     try:
         finding.save()

@@ -42,8 +42,8 @@
       <summary class="linklike">{% translate "تعديل" %}</summary>
       <form method="post" action="{% url 'engagements:procedure_edit' engagement.pk procedure.pk %}">
         {% csrf_token %}
-        <input type="number" name="sequence" value="{{ procedure.sequence }}" min="1" required>
-        <textarea name="description" rows="2" required>{{ procedure.description }}</textarea>
+        <input type="number" name="sequence" value="{{ procedure.sequence }}" min="1" required aria-label="{% translate 'الترتيب' %}">
+        <textarea name="description" rows="2" required aria-label="{% translate 'الوصف' %}">{{ procedure.description }}</textarea>
         <button type="submit" class="btn">{% translate "حفظ" %}</button>
       </form>
     </details>
@@ -53,9 +53,9 @@
       <summary class="linklike">{% translate "تعديل موثَّق" %}</summary>
       <form method="post" action="{% url 'engagements:procedure_edit' engagement.pk procedure.pk %}">
         {% csrf_token %}
-        <input type="number" name="sequence" value="{{ procedure.sequence }}" min="1" required>
-        <textarea name="description" rows="2" required>{{ procedure.description }}</textarea>
-        <textarea name="change_reason" rows="2" placeholder="{% translate "سبب التعديل (إلزامي بعد الاعتماد)" %}" required></textarea>
+        <input type="number" name="sequence" value="{{ procedure.sequence }}" min="1" required aria-label="{% translate 'الترتيب' %}">
+        <textarea name="description" rows="2" required aria-label="{% translate 'الوصف' %}">{{ procedure.description }}</textarea>
+        <textarea name="change_reason" rows="2" placeholder="{% translate "سبب التعديل (إلزامي بعد الاعتماد)" %}" required aria-label="{% translate 'سبب التعديل' %}"></textarea>
         <button type="submit" class="btn">{% translate "حفظ التعديل الموثَّق" %}</button>
       </form>
     </details>

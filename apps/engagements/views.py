@@ -1,8 +1,11 @@
 from collections import Counter
-from io import BytesIO
-from io import StringIO
+import contextlib
 import csv
+import os
+import tempfile
 import zipfile
+
+from io import StringIO
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -709,6 +712,39 @@ def _csv_safe(value):
     return text
 
 
+def _write_bundle_archive(archive, workpapers):
+    metadata = StringIO()
+    writer = csv.writer(metadata)
+    writer.writerow(
+        [
+            str(_lazy("ورقة العمل")),
+            str(_lazy("الإجراء")),
+            str(_lazy("الحالة")),
+            str(_lazy("الدليل")),
+            str(_lazy("البصمة SHA-256")),
+            str(_lazy("الحجم بالبايت")),
+        ]
+    )
+    for workpaper in workpapers:
+        for evidence in workpaper.evidence_files.filter(is_deleted=False).order_by("uploaded_at"):
+            writer.writerow(
+                [
+                    _csv_safe(workpaper.title_ar),
+                    _csv_safe(workpaper.procedure.description),
+                    _csv_safe(workpaper.get_status_display()),
+                    _csv_safe(evidence.original_filename),
+                    evidence.sha256,
+                    evidence.size_bytes,
+                ]
+            )
+            folder = f"{workpaper.pk}/{evidence.pk}-{evidence.original_filename}"
+            with evidence.file.open("rb") as stored:
+                with archive.open(folder, "w") as target:
+                    for chunk in stored.chunks():
+                        target.write(chunk)
+    archive.writestr("index.csv", metadata.getvalue().encode("utf-8-sig"))
+
+
 @require_permission("engagement.view_all")
 def engagement_bundle(request, pk):
     engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
@@ -720,37 +756,19 @@ def engagement_bundle(request, pk):
         .select_related("procedure__work_program")
         .order_by("created_at")
     )
-    buffer = BytesIO()
-    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-        metadata = StringIO()
-        writer = csv.writer(metadata)
-        writer.writerow(
-            [
-                str(_lazy("ورقة العمل")),
-                str(_lazy("الإجراء")),
-                str(_lazy("الحالة")),
-                str(_lazy("الدليل")),
-                str(_lazy("البصمة SHA-256")),
-                str(_lazy("الحجم بالبايت")),
-            ]
-        )
-        for workpaper in workpapers:
-            for evidence in workpaper.evidence_files.filter(is_deleted=False).order_by("uploaded_at"):
-                writer.writerow(
-                    [
-                        _csv_safe(workpaper.title_ar),
-                        _csv_safe(workpaper.procedure.description),
-                        _csv_safe(workpaper.get_status_display()),
-                        _csv_safe(evidence.original_filename),
-                        evidence.sha256,
-                        evidence.size_bytes,
-                    ]
-                )
-                folder = f"{workpaper.pk}/{evidence.pk}-{evidence.original_filename}"
-                with evidence.file.open("rb") as stored:
-                    archive.writestr(folder, stored.read())
-        archive.writestr("index.csv", metadata.getvalue().encode("utf-8-sig"))
-    buffer.seek(0)
+    tmp = tempfile.NamedTemporaryFile(suffix=".zip", delete=False)
+    try:
+        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as archive:
+            _write_bundle_archive(archive, workpapers)
+    except Exception:
+        tmp.close()
+        with contextlib.suppress(OSError):
+            os.unlink(tmp.name)
+        raise
+    tmp.close()
+    archive_handle = open(tmp.name, "rb")
+    with contextlib.suppress(OSError):
+        os.unlink(tmp.name)
     record(
         "engagement_bundle_exported",
         actor=request.user,
@@ -761,5 +779,4 @@ def engagement_bundle(request, pk):
         workpaper_count=workpapers.count(),
     )
     filename = f"engagement-{engagement.engagement_number}.zip"
-    response = FileResponse(buffer, as_attachment=True, filename=filename)
-    return response
+    return FileResponse(archive_handle, as_attachment=True, filename=filename)

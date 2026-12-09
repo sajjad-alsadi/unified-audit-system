@@ -18,6 +18,7 @@ from apps.findings.models import Status
 from apps.planning.models import AnnualPlan
 from apps.planning.models import MandatoryReference
 from apps.planning.models import PlanItem
+from apps.settings_i18n.services import add_working_days
 from apps.universe.models import AuditableEntity
 
 from tests.base import TEST_PASSWORD
@@ -121,8 +122,8 @@ class FindingSendToAuditeeViewTests(FindingSendViewSetup):
         self.assertEqual(finding.status, Status.SENT_TO_AUDITEE)
         self.assertIsNotNone(finding.sent_to_auditee_at)
         self.assertIsNotNone(finding.response_deadline)
-        delta = finding.response_deadline - timezone.now()
-        self.assertAlmostEqual(delta.total_seconds(), 3 * 86400, delta=3600)
+        expected_date = add_working_days(timezone.localdate(), 3)
+        self.assertEqual(timezone.localdate(finding.response_deadline), expected_date)
         self.assertEqual(finding.response_deadline_reason, "")
 
     def test_head_send_approved_finding_success(self):
@@ -190,8 +191,8 @@ class FindingSendToAuditeeViewTests(FindingSendViewSetup):
         self.assertEqual(response.status_code, 302)
         finding.refresh_from_db()
         self.assertEqual(finding.status, Status.SENT_TO_AUDITEE)
-        delta = finding.response_deadline - timezone.now()
-        self.assertAlmostEqual(delta.total_seconds(), 5 * 86400, delta=3600)
+        expected_date = add_working_days(timezone.localdate(), 5)
+        self.assertEqual(timezone.localdate(finding.response_deadline), expected_date)
         self.assertEqual(finding.response_deadline_reason, "طلب إجراءات تصحيحية ممتدة.")
 
     def test_send_records_audit_event(self):
@@ -221,8 +222,8 @@ class FindingExtendDeadlineViewTests(FindingSendViewSetup):
         )
         self.assertEqual(response.status_code, 302)
         finding.refresh_from_db()
-        delta = finding.response_deadline - timezone.now()
-        self.assertAlmostEqual(delta.total_seconds(), 7 * 86400, delta=3600)
+        expected_date = add_working_days(timezone.localdate(), 7)
+        self.assertEqual(timezone.localdate(finding.response_deadline), expected_date)
         self.assertEqual(finding.response_deadline_reason, "حاجة لوقت إضافي لإعداد الرد.")
         self.assertEqual(finding.status, Status.SENT_TO_AUDITEE)
         self.assertInAuditLog("response_deadline_extended", username="planner")

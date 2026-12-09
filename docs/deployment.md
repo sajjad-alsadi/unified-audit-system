@@ -183,6 +183,28 @@ sudo /srv/unified-audit-system/scripts/backup.sh
 
 ---
 
+### 3.8 حصانة سجل التدقيق (PRD D4)
+
+حصانة سجل التدقيق طبقتان يجب توفّرهما معًا في الإنتاج:
+
+1. **مُحفِّز قاعدة البيانات (يُطبَّق آليًا):** ترحيل `apps/auditlog/migrations/0002_append_only.py` ينشئ على PostgreSQL مُحفِّز `audit_event_append_only` يرفض أي `UPDATE` أو `DELETE` على جدول `auditlog_auditevent` برفع استثناء. لا حاجة لأي إجراء يدوي؛ وتُتَجاهَل في بيئات غير PostgreSQL (التطوير على SQLite).
+2. **سحب صلاحيات دور التطبيق (إجراء نشر يدوي — إلزامي وفق PRD D4):** بعد أول نشر وتطبيق الترحيلات اسحب من دور قاعدة البيانات الذي يستخدمه التطبيق (`POSTGRES_USER`) صلاحيات التعديل والحذف على جدول سجل التدقيق، بحيث لا يعتمد الحماية على المُحفِّز وحده:
+
+```bash
+docker compose exec db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "REVOKE UPDATE, DELETE ON auditlog_auditevent FROM \"$POSTGRES_USER\";"
+```
+
+للتحقق من نجاح السحب يجب أن يُفشل التعديل برفض صلاحية:
+
+```bash
+docker compose exec db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "UPDATE auditlog_auditevent SET event_code = event_code WHERE false;"
+# المتوقع: ERROR: permission denied for table auditlog_auditevent
+```
+
+> ملاحظة: لا تُسحب الصلاحيات في بيئة التطوير على SQLite؛ وتُعاد عملية السحب بعد أي استعادة من نسخة احتياطية لأن `REVOKE` يُسجَّل داخل النسخة ولا يبقى ساريًا بعد استعادة الجدول من `pg_dump` استعادةً كاملة للصلاحيات الافتراضية.
+
+---
+
 ## 4. تحديث الإصدار (إدارة التغيير — PRD 13.3)
 
 كل تحديث يمر بعملية إدارة التغيير المعتمدة (SES) مع توثيق UAT قبل النشر ولا يُنشر إصدار دونها:
@@ -228,6 +250,7 @@ docker compose exec web python manage.py makemigrations --check --dry-run
 - [ ] سجل التدقيق يُظهر كل محاولة دخول بالوقت وعنوان IP **الحقيقي** للعميل (لا عنوان الحاوية الوسيطة).
 - [ ] الملفات الثابتة (الشعار، Tajawal، HTMX) تُحمَّل من الخادم دون أي طلب خارجي (PRD F4).
 - [ ] `docker compose exec web python manage.py check` نظيف.
+- [ ] صلاحيات `UPDATE`/`DELETE` مسحوبة من دور التطبيق على `auditlog_auditevent` وفق 3.8، والمُحفِّز `audit_event_append_only` موجود (PRD D4).
 - [ ] تجاوز عتبة الفشل من عنوان واحد (20/15 دقيقة افتراضيًا) يردّ ردًّا عامًا ويقيّد `login_throttled` في سجل التدقيق دون قفل الحسابات نفسها.
 
 ---

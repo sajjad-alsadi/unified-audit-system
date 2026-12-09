@@ -269,6 +269,7 @@ class ReportImportBatch(models.Model):
     rows_total = models.PositiveIntegerField(default=0)
     rows_ok = models.PositiveIntegerField(default=0)
     rows_failed = models.PositiveIntegerField(default=0)
+    parsed_rows = models.JSONField(default=list, blank=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,

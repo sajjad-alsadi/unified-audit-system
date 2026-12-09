@@ -195,6 +195,48 @@ def parse_file(file_or_path):
     return [_validate_row(raw_row, index) for index, raw_row in enumerate(raw_rows)]
 
 
+def _serialize_parsed(parsed):
+    rows = []
+    for item in parsed:
+        data = dict(item["data"])
+        for key in ("opened_at", "closed_at"):
+            if data.get(key) is not None:
+                data[key] = data[key].isoformat()
+        rows.append(
+            {
+                "row_index": item["row_index"],
+                "source_key": item["source_key"],
+                "engagement_number": item["engagement"].engagement_number if item["engagement"] else None,
+                "errors": item["errors"],
+                "data": data,
+            }
+        )
+    return rows
+
+
+def rows_from_batch(batch):
+    if batch.parsed_rows:
+        parsed = []
+        for row in batch.parsed_rows:
+            data = dict(row["data"])
+            for key in ("opened_at", "closed_at"):
+                if data.get(key):
+                    data[key] = _parse_date(data[key])
+            parsed.append(
+                {
+                    "row_index": row["row_index"],
+                    "source_key": row["source_key"],
+                    "engagement": Engagement.objects.filter(
+                        engagement_number=row["engagement_number"]
+                    ).first(),
+                    "errors": list(row["errors"]),
+                    "data": data,
+                }
+            )
+        return parsed
+    return parse_file(batch.source_file) if batch.source_file else []
+
+
 def preview_batch(file_or_path, created_by, actor_ip=None):
     parsed = parse_file(file_or_path)
     batch = ReportImportBatch.objects.create(
@@ -203,6 +245,7 @@ def preview_batch(file_or_path, created_by, actor_ip=None):
         rows_total=len(parsed),
         rows_ok=sum(1 for item in parsed if not item["errors"]),
         rows_failed=sum(1 for item in parsed if item["errors"]),
+        parsed_rows=_serialize_parsed(parsed),
     )
     name = str(getattr(file_or_path, "name", ""))
     suffix = pathlib.Path(name).suffix if name else ".csv"
@@ -236,7 +279,7 @@ def commit_batch(batch, committed_by, actor_ip=None):
         raise ValidationError(_("لا يمكن الالتزام إلا بدفعة مُعايَنة."))
     if batch.rows_failed:
         raise ValidationError(_("لا يمكن الالتزام بصفوف فاشلة — صحّح الملف ثم أعد المعاينة."))
-    parsed = parse_file(batch.source_file)
+    parsed = rows_from_batch(batch)
     created = 0
     updated = 0
     with transaction.atomic():

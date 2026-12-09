@@ -64,20 +64,19 @@ def review_list(request):
     reviews = _filtered_reviews(request)
     reviews = apply_sort(request, reviews, REVIEW_SORTS, ("-transaction_date", "-id"))
     page, querystring = paginate(request, reviews)
-    return render(
-        request,
-        "periodic_review/review_list.html",
-        {
-            "page_obj": page,
-            "can_write": request.user.has_permission("periodic_review.write"),
-            "transaction_type_choices": TransactionType.choices,
-            "result_choices": Result.choices,
-            "entity_choices": AuditableEntity.objects.filter(is_deleted=False),
-            "auditor_choices": PeriodicReview.objects.values("auditor_id", "auditor__full_name").distinct(),
-            "filter_error": _date_filter_error(request),
-            "querystring": querystring,
-        },
-    )
+    context = {
+        "page_obj": page,
+        "can_write": request.user.has_permission("periodic_review.write"),
+        "transaction_type_choices": TransactionType.choices,
+        "result_choices": Result.choices,
+        "entity_choices": AuditableEntity.objects.filter(is_deleted=False),
+        "auditor_choices": PeriodicReview.objects.values("auditor_id", "auditor__full_name").distinct(),
+        "filter_error": _date_filter_error(request),
+        "querystring": querystring,
+    }
+    if request.headers.get("HX-Request"):
+        return render(request, "periodic_review/_review_results.html", context)
+    return render(request, "periodic_review/review_list.html", context)
 
 
 @login_required
