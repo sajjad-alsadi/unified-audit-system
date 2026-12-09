@@ -318,3 +318,106 @@ class TaskViewTests(BaseUserTestCase):
         self.assertTemplateUsed(response, "tasks/_my_results.html")
         self.assertContains(response, 'class="uas-pager"')
         self.assertContains(response, 'hx-target="#tasks-results"')
+
+
+
+class TaskViewEdgeCaseTests(TaskViewTests):
+    def test_create_task_with_invalid_form_rerenders(self):
+        _login(self.client, "planner")
+        response = self.client.post(
+            reverse("tasks:task_create", args=[self.engagement.pk]), self._create_data(due_date="not-a-date")
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "id_due_date_error")
+        self.assertEqual(Task.objects.filter(title_ar="فحص سجلات الوصول").count(), 0)
+
+    def test_edit_task_updates_fields_and_audits(self):
+        _login(self.client, "planner")
+        response = self.client.get(reverse("tasks:task_edit", args=[self.task.pk]))
+        self.assertEqual(response.status_code, 200)
+        response = self.client.post(
+            reverse("tasks:task_edit", args=[self.task.pk]),
+            {"title_ar": "مراجعة مصفوفة الصلاحيات المعدّلة", "assignee": str(self.auditor.pk), "due_date": "2026-05-25", "planned_hours": "8"},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.title_ar, "مراجعة مصفوفة الصلاحيات المعدّلة")
+        self.assertEqual(self.task.due_date, date(2026, 5, 25))
+        self.assertInAuditLog("task_updated", username="planner")
+
+    def test_edit_task_with_invalid_form_rerenders(self):
+        _login(self.client, "planner")
+        response = self.client.post(
+            reverse("tasks:task_edit", args=[self.task.pk]),
+            {"title_ar": "", "assignee": str(self.auditor.pk), "due_date": "2026-05-25", "planned_hours": "8"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "id_title_ar_error")
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.title_ar, "مراجعة مصفوفة الصلاحيات")
+
+    def _set_status(self, **fields):
+        Task.objects.filter(pk=self.task.pk).update(**fields)
+        self.task.refresh_from_db()
+
+    def test_cancel_without_reason_is_refused(self):
+        _login(self.client, "planner")
+        response = self.client.post(reverse("tasks:task_cancel", args=[self.task.pk]), {})
+        self.assertEqual(response.status_code, 302)
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.status, Status.ASSIGNED)
+
+    def test_cancel_from_done_is_refused(self):
+        self._set_status(status=Status.DONE, actual_hours=5)
+        _login(self.client, "planner")
+        response = self.client.post(reverse("tasks:task_cancel", args=[self.task.pk]), {"cancelled_reason": "محاولة متأخرة"})
+        self.assertEqual(response.status_code, 302)
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.status, Status.DONE)
+
+    def test_reopen_without_reason_is_refused(self):
+        self._set_status(status=Status.DONE, actual_hours=5)
+        _login(self.client, "planner")
+        response = self.client.post(reverse("tasks:task_reopen", args=[self.task.pk]), {})
+        self.assertEqual(response.status_code, 302)
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.status, Status.DONE)
+
+    def test_start_from_done_without_reason_is_refused(self):
+        self._set_status(status=Status.DONE, actual_hours=5)
+        _login(self.client, "auditor1")
+        response = self.client.post(reverse("tasks:task_start", args=[self.task.pk]))
+        self.assertEqual(response.status_code, 302)
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.status, Status.DONE)
+
+    def test_resume_from_cancelled_is_refused(self):
+        self._set_status(status=Status.CANCELLED, cancelled_reason="انتهت المهمة التدقيقية")
+        _login(self.client, "auditor1")
+        response = self.client.post(reverse("tasks:task_resume", args=[self.task.pk]))
+        self.assertEqual(response.status_code, 302)
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.status, Status.CANCELLED)
+
+    def test_block_from_done_is_refused(self):
+        self._set_status(status=Status.DONE, actual_hours=5)
+        _login(self.client, "auditor1")
+        response = self.client.post(reverse("tasks:task_block", args=[self.task.pk]), {"blocked_reason": "محاولة متأخرة"})
+        self.assertEqual(response.status_code, 302)
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.status, Status.DONE)
+
+    def test_done_from_assigned_is_refused(self):
+        _login(self.client, "auditor1")
+        response = self.client.post(reverse("tasks:task_done", args=[self.task.pk]), {"actual_hours": "3"})
+        self.assertEqual(response.status_code, 302)
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.status, Status.ASSIGNED)
+
+    def test_done_without_hours_is_refused(self):
+        _login(self.client, "auditor1")
+        self.client.post(reverse("tasks:task_start", args=[self.task.pk]))
+        response = self.client.post(reverse("tasks:task_done", args=[self.task.pk]), {})
+        self.assertEqual(response.status_code, 302)
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.status, Status.IN_PROGRESS)
