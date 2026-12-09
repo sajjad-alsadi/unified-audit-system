@@ -58,6 +58,9 @@ def global_search(request):
     if query:
         from apps.engagements.models import Engagement
         from apps.findings.views import visible_findings
+        from apps.planning.models import AnnualPlan
+        from apps.reports.models import PeriodicReport
+        from apps.tasks.models import Task
         from apps.universe.models import AuditableEntity
         from apps.workpapers.views import visible_workpapers
 
@@ -72,7 +75,7 @@ def global_search(request):
                 .select_related("linked_entity")[:8]
             )
             if engagements:
-                groups.append({"title": str(_("مهام التدقيق")), "rows": engagements})
+                groups.append({"kind": "engagement", "title": str(_("مهام التدقيق")), "rows": engagements})
         if request.user.has_permission("universe.view"):
             entities = (
                 AuditableEntity.objects.filter(is_deleted=False)
@@ -86,8 +89,37 @@ def global_search(request):
             .select_related("engagement")[:8]
         )
         if findings:
-            groups.append({"title": str(_("الملاحظات")), "rows": findings})
+            groups.append({"kind": "finding", "title": str(_("الملاحظات")), "rows": findings})
         workpapers = visible_workpapers(request.user).filter(title_ar__icontains=query)[:8]
         if workpapers:
-            groups.append({"title": str(_("أوراق العمل")), "rows": workpapers})
+            groups.append({"kind": "workpaper", "title": str(_("أوراق العمل")), "rows": workpapers})
+        tasks = (
+            Task.objects.filter(
+                Q(assignee=request.user)
+                | Q(assigned_by=request.user)
+                | Q(engagement__members__user=request.user)
+            )
+            .filter(Q(title_ar__icontains=query) | Q(title_en__icontains=query))
+            .select_related("engagement")
+            .distinct()[:8]
+        )
+        if tasks:
+            groups.append({"kind": "task", "title": str(_("المهام")), "rows": tasks})
+        if request.user.has_permission("plan.view"):
+            if query.isdigit():
+                plans = AnnualPlan.objects.filter(
+                    Q(title_ar__icontains=query) | Q(year=int(query))
+                )
+            else:
+                plans = AnnualPlan.objects.filter(title_ar__icontains=query)
+            if plans:
+                groups.append({"kind": "plan", "title": str(_("الخطط السنوية")), "rows": plans[:8]})
+        if request.user.has_permission("reports.view_all"):
+            reports = PeriodicReport.objects.filter(period_year__icontains=query)
+            if query.isdigit():
+                reports = PeriodicReport.objects.filter(
+                    Q(period_year=int(query)) | Q(report_number=int(query))
+                )
+            if reports:
+                groups.append({"kind": "report", "title": str(_("التقارير")), "rows": reports.select_related("engagement")[:8]})
     return render(request, "core/search_results.html", {"query": query, "groups": groups})

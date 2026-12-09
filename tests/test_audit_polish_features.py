@@ -267,6 +267,7 @@ class GlobalSearchTests(BaseUserTestCase):
         super().setUp()
         SeedRoles().handle()
         self.head = make_user("chief", "head")
+        self.auditor = make_user("auditor1", "auditor")
         self.entity = AuditableEntity.objects.create(
             name_ar="قسم تقنية المعلومات", name_en="IT Department", code="IT", entity_type="department"
         )
@@ -300,6 +301,7 @@ class GlobalSearchTests(BaseUserTestCase):
             created_by=self.head,
             updated_by=self.head,
         )
+        EngagementMember.objects.create(engagement=self.engagement, user=self.auditor)
 
     def test_engagement_results_are_grouped(self):
         _login(self.client, "chief")
@@ -309,6 +311,50 @@ class GlobalSearchTests(BaseUserTestCase):
         self.assertTrue(groups)
         self.assertEqual(groups[0]["title"], "مهام التدقيق")
         self.assertIn(self.engagement, groups[0]["rows"])
+
+    def test_task_results_for_assignee(self):
+        from apps.tasks.models import Task
+
+        Task.objects.create(
+            engagement=self.engagement,
+            title_ar="إعداد مصفوفة الصلاحيات",
+            assignee=self.auditor,
+            assigned_by=self.head,
+            due_date=date(2026, 3, 1),
+        )
+        _login(self.client, "auditor1")
+        response = self.client.get(reverse("core:search"), {"q": "مصفوفة"})
+        self.assertEqual(response.status_code, 200)
+        groups = response.context["groups"]
+        self.assertEqual([g["kind"] for g in groups], ["task"])
+        self.assertIn("مصفوفة", str(groups[0]["rows"][0].title_ar))
+
+    def test_plan_results_by_year(self):
+        _login(self.client, "chief")
+        response = self.client.get(reverse("core:search"), {"q": "2026"})
+        self.assertEqual(response.status_code, 200)
+        groups = response.context["groups"]
+        self.assertEqual(groups[0]["kind"], "engagement")
+        kinds = [g["kind"] for g in groups]
+        self.assertIn("plan", kinds)
+
+    def test_report_results_by_number(self):
+        from apps.reports.models import PeriodicReport
+
+        report = PeriodicReport.objects.create(
+            report_type="quarterly",
+            engagement=self.engagement,
+            period_year=2026,
+            period_quarter="q2",
+            report_number=3,
+            created_by=self.head,
+        )
+        _login(self.client, "chief")
+        response = self.client.get(reverse("core:search"), {"q": "3"})
+        self.assertEqual(response.status_code, 200)
+        groups = response.context["groups"]
+        report_group = next(g for g in groups if g["kind"] == "report")
+        self.assertIn(report, report_group["rows"])
 
     def test_empty_query_has_no_groups(self):
         _login(self.client, "chief")

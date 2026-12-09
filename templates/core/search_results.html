@@ -16,15 +16,25 @@
     <tbody>
       {% for row in group.rows %}
       <tr>
-        {% if row.engagement_number %}
+        {% if group.kind == "engagement" %}
         <td data-label="{% translate 'المهمة' %}"><a href="{% url 'engagements:engagement_detail' row.pk %}">{{ row.engagement_number }}</a></td>
         <td data-label="{% translate 'العنوان' %}">{{ row.title_ar }}</td>
-        {% elif row.code and row.name_ar %}
+        {% elif group.kind == "entity" %}
         <td data-label="{% translate 'الكيان' %}"><a href="{% url 'universe:entity_detail' row.pk %}">{{ row.code }}</a></td>
         <td data-label="{% translate 'الاسم' %}">{{ row|display_name }}</td>
-        {% elif row.finding_number %}
+        {% elif group.kind == "finding" %}
         <td data-label="{% translate 'الملاحظة' %}"><a href="{% url 'findings:finding_detail' row.pk %}">{{ row.finding_number }}</a></td>
         <td data-label="{% translate 'العنوان' %}">{{ row.title_ar }}</td>
+        {% elif group.kind == "task" %}
+        <td data-label="{% translate 'المهمة' %}"><a href="{% url 'engagements:engagement_detail' row.engagement.pk %}">{{ row.engagement.engagement_number }}</a></td>
+        <td data-label="{% translate 'العنوان' %}">{{ row|display_name }}</td>
+        <td data-label="{% translate 'الحالة' %}">{% status_badge row.status row.get_status_display %}</td>
+        {% elif group.kind == "plan" %}
+        <td data-label="{% translate 'الخطة' %}"><a href="{% url 'planning:plan_detail' row.pk %}">{{ row.year }}</a></td>
+        <td data-label="{% translate 'العنوان' %}">{{ row.title_ar }}</td>
+        {% elif group.kind == "report" %}
+        <td data-label="{% translate 'التقرير' %}"><a href="{% url 'reports:report_detail' row.pk %}">{{ row }}</a></td>
+        <td data-label="{% translate 'الحالة' %}">{% status_badge row.state row.get_state_display %}</td>
         {% else %}
         <td data-label="{% translate 'ورقة العمل' %}"><a href="{% url 'workpapers:workpaper_detail' row.pk %}">{{ row.title_ar }}</a></td>
         <td data-label="{% translate 'الحالة' %}">{% status_badge row.status row.get_status_display %}</td>
@@ -40,7 +50,7 @@
 {% endfor %}
 {% else %}
 <form method="get" action="{% url 'core:search' %}" class="uas-search__landing">
-  <label for="search-q">{% translate "ابحث في المهام والكيانات والملاحظات وأوراق العمل" %}</label>
+  <label for="search-q">{% translate "ابحث في المهام والكيانات والملاحظات وأوراق العمل والخطط والتقارير" %}</label>
   <input id="search-q" class="input" type="search" name="q" autofocus>
   <button type="submit" class="btn" data-variant="primary">{% translate "بحث" %}</button>
 </form>
