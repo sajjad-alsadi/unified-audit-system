@@ -650,7 +650,7 @@ def import_upload(request):
 @require_permission("report.import_run")
 def import_batch(request, pk):
     batch = get_object_or_404(ReportImportBatch, pk=pk)
-    rows = importer_service.parse_file(batch.source_file) if batch.source_file else []
+    rows = importer_service.rows_from_batch(batch)
     return render(request, "reports/import_batch.html", {"batch": batch, "rows": rows})
 
 
