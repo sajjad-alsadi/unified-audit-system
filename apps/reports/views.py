@@ -575,7 +575,7 @@ def report_distribute(request, pk):
         messages.error(request, _("الجهة المستلمة وقناة التوزيع مطلوبتان."))
         return redirect("reports:report_detail", pk=report.pk)
     with transaction.atomic():
-        distribution, _ = distribution_service.create_distribution(
+        distribution, _password = distribution_service.create_distribution(
             version=version,
             recipient_entity=recipient_entity,
             distributed_on=distributed_on,

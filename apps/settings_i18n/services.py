@@ -64,7 +64,7 @@ def recompute_open_response_deadlines(*, affected_date, added):
         new_deadline_date = add_working_days(today, remaining)
         if new_deadline_date <= deadline_date:
             continue
-        finding.response_deadline = datetime.combine(new_deadline_date, deadline.timetz())
+        finding.response_deadline = datetime.combine(new_deadline_date, timezone.localtime(deadline).timetz())
         finding.save(update_fields=["response_deadline"])
         changed.append((finding, deadline))
     return changed

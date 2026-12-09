@@ -442,7 +442,8 @@ class ImportFindingsExcelCommandTests(ReportImportBase):
     def test_preview_reports_rows_and_batch_id(self):
         path = _csv_path([self._valid_row(), self._row_by_dict(self._valid_row(), finding_type="bad")])
         try:
-            output = self._call("--preview", str(path), "--user", self.head.username)
+            with translation.override("ar"):
+                output = self._call("--preview", str(path), "--user", self.head.username)
         finally:
             path.unlink()
         self.assertIn("الصفوف: 2", output)
