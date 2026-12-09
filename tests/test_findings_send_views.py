@@ -122,7 +122,7 @@ class FindingSendToAuditeeViewTests(FindingSendViewSetup):
         self.assertEqual(finding.status, Status.SENT_TO_AUDITEE)
         self.assertIsNotNone(finding.sent_to_auditee_at)
         self.assertIsNotNone(finding.response_deadline)
-        expected_date = add_working_days(timezone.now().date(), 3)
+        expected_date = add_working_days(timezone.localdate(), 3)
         self.assertEqual(timezone.localdate(finding.response_deadline), expected_date)
         self.assertEqual(finding.response_deadline_reason, "")
 
@@ -191,7 +191,7 @@ class FindingSendToAuditeeViewTests(FindingSendViewSetup):
         self.assertEqual(response.status_code, 302)
         finding.refresh_from_db()
         self.assertEqual(finding.status, Status.SENT_TO_AUDITEE)
-        expected_date = add_working_days(timezone.now().date(), 5)
+        expected_date = add_working_days(timezone.localdate(), 5)
         self.assertEqual(timezone.localdate(finding.response_deadline), expected_date)
         self.assertEqual(finding.response_deadline_reason, "طلب إجراءات تصحيحية ممتدة.")
 
@@ -222,7 +222,7 @@ class FindingExtendDeadlineViewTests(FindingSendViewSetup):
         )
         self.assertEqual(response.status_code, 302)
         finding.refresh_from_db()
-        expected_date = add_working_days(timezone.now().date(), 7)
+        expected_date = add_working_days(timezone.localdate(), 7)
         self.assertEqual(timezone.localdate(finding.response_deadline), expected_date)
         self.assertEqual(finding.response_deadline_reason, "حاجة لوقت إضافي لإعداد الرد.")
         self.assertEqual(finding.status, Status.SENT_TO_AUDITEE)

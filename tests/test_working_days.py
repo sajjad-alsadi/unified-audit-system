@@ -36,5 +36,12 @@ class WorkingDaysCalculatorTests(TestCase):
     def test_working_deadline_keeps_time_of_day(self):
         now = timezone.now()
         deadline = working_deadline(now, 3)
-        self.assertEqual(timezone.localdate(deadline), add_working_days(now.date(), 3))
+        self.assertEqual(timezone.localdate(deadline), add_working_days(timezone.localdate(), 3))
         self.assertIsNotNone(deadline.tzinfo)
+
+    def test_working_deadline_uses_local_date_not_utc(self):
+        from datetime import datetime, timezone as utc_timezone
+
+        now = datetime(2026, 1, 3, 21, 30, tzinfo=utc_timezone.utc)
+        deadline = working_deadline(now, 3)
+        self.assertEqual(timezone.localdate(deadline), date(2026, 1, 7))

@@ -82,7 +82,7 @@ def global_search(request):
                 .filter(Q(name_ar__icontains=query) | Q(name_en__icontains=query) | Q(code__icontains=query))[:8]
             )
             if entities:
-                groups.append({"title": str(_("الكيانات التدقيقة")), "rows": entities})
+                groups.append({"kind": "entity", "title": str(_("الكيانات التدقيقة")), "rows": entities})
         findings = (
             visible_findings(request.user)
             .filter(Q(title_ar__icontains=query) | Q(finding_number__icontains=query))

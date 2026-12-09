@@ -1,5 +1,7 @@
 from datetime import datetime, timedelta
 
+from django.utils import timezone
+
 from apps.settings_i18n.models import WORKING_WEEKDAYS, OfficialHoliday
 
 WORKING_WEEKDAY_NUMBERS = frozenset(value for value, _ in WORKING_WEEKDAYS)
@@ -24,5 +26,6 @@ def add_working_days(start_date, days):
 
 
 def working_deadline(now, days):
-    deadline_date = add_working_days(now.date(), days)
-    return datetime.combine(deadline_date, now.timetz())
+    local_now = timezone.localtime(now)
+    deadline_date = add_working_days(local_now.date(), days)
+    return datetime.combine(deadline_date, local_now.timetz())

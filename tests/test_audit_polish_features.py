@@ -312,6 +312,14 @@ class GlobalSearchTests(BaseUserTestCase):
         self.assertEqual(groups[0]["title"], "مهام التدقيق")
         self.assertIn(self.engagement, groups[0]["rows"])
 
+    def test_entity_results_have_entity_kind(self):
+        _login(self.client, "chief")
+        response = self.client.get(reverse("core:search"), {"q": "المعلومات"})
+        self.assertEqual(response.status_code, 200)
+        groups = response.context["groups"]
+        entity_group = next(g for g in groups if g["kind"] == "entity")
+        self.assertIn(self.entity, entity_group["rows"])
+
     def test_task_results_for_assignee(self):
         from apps.tasks.models import Task
 
