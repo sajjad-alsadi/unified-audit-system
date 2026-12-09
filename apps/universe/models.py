@@ -4,6 +4,7 @@ import uuid
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -88,7 +89,14 @@ class PriorityFactor(models.Model):
         return self.name_ar
 
 
+class NoBulkDeleteQuerySet(models.QuerySet):
+    def delete(self):
+        raise ValidationError(_("لا يمكن حذف الكيانات حذفًا جماعيًا؛ عطِّل الكيان بدلاً من ذلك."))
+
+
 class AuditableEntity(models.Model):
+    objects = NoBulkDeleteQuerySet.as_manager()
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     code = models.CharField(max_length=32, unique=True, blank=True)
     name_ar = models.CharField(max_length=200)
@@ -256,11 +264,12 @@ class RiskAssessment(models.Model):
                 self.proposed_appetite = result.proposed_appetite
             super().save(*args, **kwargs)
             return
-        old = RiskAssessment.objects.get(pk=self.pk)
-        changed = [field for field in self.CONTENT_FIELDS if getattr(old, field) != getattr(self, field)]
-        if changed:
-            raise ValidationError(_("التقييم المحفوظ لا يقبل التعديل؛ أنشئ تقييماً جديداً."))
-        super().save(*args, **kwargs)
+        with transaction.atomic():
+            old = RiskAssessment.objects.select_for_update().get(pk=self.pk)
+            changed = [field for field in self.CONTENT_FIELDS if getattr(old, field) != getattr(self, field)]
+            if changed:
+                raise ValidationError(_("التقييم المحفوظ لا يقبل التعديل؛ أنشئ تقييماً جديداً."))
+            super().save(*args, **kwargs)
 
     def approve(self, user):
         if self.approved_at is not None:

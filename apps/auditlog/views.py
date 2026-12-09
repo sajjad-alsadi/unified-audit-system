@@ -13,8 +13,10 @@ from django.utils.translation import gettext as _
 from apps.accounts.permissions import require_permission
 from apps.auditlog.labels import event_label
 from apps.auditlog.models import AuditEvent
+from apps.core.parsing import clean_date_range
 
 PAGE_SIZE = 50
+MAX_EXPORT_ROWS = 50000
 
 SORT_FIELDS = ("created_at", "event_code", "username_snapshot", "object_type", "result")
 
@@ -29,11 +31,17 @@ def _filtered_events(request):
         events = events.filter(object_type=request.GET["object_type"])
     if request.GET.get("result"):
         events = events.filter(result=request.GET["result"])
-    if request.GET.get("from"):
-        events = events.filter(created_at__date__gte=request.GET["from"])
-    if request.GET.get("to"):
-        events = events.filter(created_at__date__lte=request.GET["to"])
+    date_from, date_to, _error = clean_date_range(request)
+    if date_from:
+        events = events.filter(created_at__date__gte=date_from)
+    if date_to:
+        events = events.filter(created_at__date__lte=date_to)
     return events
+
+
+def _date_filter_error(request):
+    _from, _to, error = clean_date_range(request)
+    return error
 
 
 def _querystring(request):
@@ -71,6 +79,7 @@ def log_list(request):
                 .order_by("object_type")
             ),
             "result_choices": AuditEvent.RESULT_CHOICES,
+            "filter_error": _date_filter_error(request),
             "querystring": _querystring(request),
         },
     )
@@ -86,8 +95,24 @@ def log_detail(request, pk):
 
 @login_required
 @require_permission("auditlog.view")
+def object_history(request, object_type, object_id):
+    events = (
+        AuditEvent.objects.filter(object_type=object_type, object_id=object_id)
+        .order_by("-created_at")[:200]
+    )
+    for event in events:
+        event.label = event_label(event.event_code)
+    return render(
+        request,
+        "auditlog/object_history.html",
+        {"object_type": object_type, "object_id": object_id, "events": events},
+    )
+
+
+@login_required
+@require_permission("auditlog.view")
 def log_export(request):
-    events = _filtered_events(request)
+    events = _filtered_events(request)[:MAX_EXPORT_ROWS]
     workbook = openpyxl.Workbook()
     sheet = workbook.active
     sheet.title = str(_("سجل تدقيق النظام"))
@@ -104,7 +129,7 @@ def log_export(request):
             str(_("التفاصيل")),
         ]
     )
-    for event in events:
+    for event in events.iterator():
         sheet.append(
             [
                 timezone.localtime(event.created_at).strftime("%Y-%m-%d %H:%M:%S"),

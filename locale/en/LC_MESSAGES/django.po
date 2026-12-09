@@ -4528,3 +4528,68 @@ msgstr "Mark all notifications as read?"
 
 msgid "لا يوجد مستخدمون."
 msgstr "No users."
+
+msgid "تم تجاوز الحد المسموح للمحاولات؛ أعد المحاولة لاحقًا."
+msgstr "Too many attempts; try again later."
+
+msgid "حجب إعادة توليد رموز الاسترداد"
+msgstr "Recovery code regeneration blocked"
+
+msgid "تصدير حزمة ملفات مهمة تدقيق"
+msgstr "Engagement evidence bundle exported"
+
+msgid "قيمة التاريخ في المرشِّح غير صحيحة؛ تم تجاهل القيمة غير الصالحة."
+msgstr "The filter date value is invalid; the invalid value was ignored."
+
+msgid "الكيانات التدقيقة"
+msgstr "Auditable entities"
+
+msgid "تم إنشاء مهمة أخرى في اللحظة ذاتها؛ أعد المحاولة."
+msgstr "Another engagement was created at the same moment; please try again."
+
+msgid "اسم الملف يحتوي رقمًا كاملًا لبطاقة؛ يُعاد التسمية قبل الرفع."
+msgstr ""
+"File name contains a full card number; it will be renamed before upload."
+
+msgid "لا يمكن حذف الكيانات حذفًا جماعيًا؛ عطِّل الكيان بدلاً من ذلك."
+msgstr ""
+"Auditable entities cannot be bulk-deleted; deactivate the entity instead."
+
+msgid "سجل تغييرات الكائن"
+msgstr "Object change history"
+
+msgid "بحث في النظام…"
+msgstr "Search the system…"
+
+msgid "بحث شامل"
+msgstr "Global search"
+
+msgid "انتهت صلاحية كلمة المرور؛ غيّرها الآن."
+msgstr "Your password has expired; change it now."
+
+#, python-format
+msgid "تنتهي صلاحية كلمة مرورك خلال %(days)s يومًا؛ يُنصح بتغييرها."
+msgstr "Your password expires in %(days)s days; consider changing it."
+
+msgid "نتائج البحث"
+msgstr "Search results"
+
+msgid "نتائج البحث عن:"
+msgstr "Search results for:"
+
+msgid "لا توجد نتائج مطابقة."
+msgstr "No matching results."
+
+msgid "ابحث في المهام والكيانات والملاحظات وأوراق العمل"
+msgstr "Search engagements, entities, findings and workpapers"
+
+msgid "سجل التغييرات"
+msgstr "Change history"
+
+msgid "تصدير حزمة الأدلة"
+msgstr "Export evidence bundle"
+
+msgid "تعذر فحص محتوى ملف PDF لإثبات خلوه من أرقام البطاقات؛ يُرفض الملف."
+msgstr ""
+"The PDF content could not be scanned to verify it is free of full card "
+"numbers; the file was rejected."

@@ -100,6 +100,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "apps.notifications.context_processors.unread_notifications",
                 "apps.core.context_processors.app_version",
+                "apps.accounts.context_processors.password_expiry",
             ],
         },
     },
@@ -199,6 +200,8 @@ LOCKOUT_ATTEMPTS = 3
 LOCKOUT_MINUTES = 30
 TOTP_MAX_ATTEMPTS = 3
 TOTP_BLOCK_MINUTES = 15
+RECOVERY_MAX_ATTEMPTS = 3
+RECOVERY_BLOCK_MINUTES = 15
 RECOVERY_CODES_COUNT = 8
 PASSWORD_HISTORY_DEPTH = 4
 PASSWORD_EXPIRY_DAYS = 90

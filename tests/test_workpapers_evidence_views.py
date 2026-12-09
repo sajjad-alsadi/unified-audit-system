@@ -1,6 +1,9 @@
 import hashlib
+import io
 import shutil
 import tempfile
+
+import pikepdf
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
@@ -38,9 +41,17 @@ def _login(client, username):
     client.post(reverse("accounts:login_totp"), {"code": totp_now(user)})
 
 
+def _real_pdf_bytes():
+    pdf = pikepdf.new()
+    pdf.add_blank_page(page_size=(612, 792))
+    buffer = io.BytesIO()
+    pdf.save(buffer)
+    return buffer.getvalue()
+
+
 def _sample_files():
     return {
-        "pdf.pdf": (b"%PDF-1.4\n evidence", "application/pdf"),
+        "pdf.pdf": (_real_pdf_bytes(), "application/pdf"),
         "png.png": (b"\x89PNG\r\n\x1a\n" + b"data", "image/png"),
         "jpg.jpg": (b"\xff\xd8\xff\xe0" + b"data", "image/jpeg"),
         "jpeg.jpeg": (b"\xff\xd8\xff\xe0" + b"data", "image/jpeg"),

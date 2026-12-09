@@ -186,6 +186,14 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .uas-pager{display:flex;gap:.4rem;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:.85rem}
 .uas-pager__status{color:var(--muted-foreground);font-size:.85rem}
 .uas-pager .btn{min-width:2.25rem}
+.uas-pager__gap{color:var(--muted-foreground);padding:0 .15rem}
+.uas-pager .btn[aria-current="page"]{background:var(--color-tint);border-color:var(--color-primary);color:var(--color-primary-strong)}
+.uas-search{margin-inline-start:.75rem}
+.uas-search .input{width:13rem}
+.uas-search__summary{color:var(--muted-foreground);font-size:.9rem}
+.uas-search__group h2{font-size:1rem;color:var(--color-primary-strong);margin:1.25rem 0 .5rem}
+.uas-search__landing{display:flex;flex-direction:column;gap:.5rem;max-width:26rem}
+@media(max-width:640px){.uas-search{display:none}}
 
 /* ===== تبديل المظهر (الفاتح/الداكن) ===== */
 .uas-nav__theme{cursor:pointer}

@@ -34,6 +34,17 @@ jobs:
       - name: فحص الإعدادات
         run: python manage.py check
 
+      - name: التحقق من عدم وجود ترحيلات غير محفوظة
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: فحص جاهزية النشر
+        run: python manage.py check --deploy
+        env:
+          DEBUG: "0"
+          SECRET_KEY: ci-deploy-check-secret
+          ALLOWED_HOSTS: localhost
+          FIELD_ENCRYPTION_KEY: Y2ktZGVwbG95LWNoZWNrLWtleS0zMi1ieXRlcy1vayE=
+
       - name: تشغيل الاختبارات
         run: python manage.py test tests --verbosity 2
 
@@ -76,6 +87,17 @@ jobs:
 
       - name: فحص الإعدادات
         run: python manage.py check
+
+      - name: التحقق من عدم وجود ترحيلات غير محفوظة
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: فحص جاهزية النشر
+        run: python manage.py check --deploy
+        env:
+          DEBUG: "0"
+          SECRET_KEY: ci-deploy-check-secret
+          ALLOWED_HOSTS: localhost
+          FIELD_ENCRYPTION_KEY: Y2ktZGVwbG95LWNoZWNrLWtleS0zMi1ieXRlcy1vayE=
 
       - name: تشغيل الاختبارات على PostgreSQL
         run: python manage.py test tests --verbosity 2

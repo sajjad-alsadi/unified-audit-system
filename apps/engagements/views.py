@@ -1,14 +1,20 @@
 from collections import Counter
+from io import BytesIO
+from io import StringIO
+import csv
+import zipfile
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Count
 from django.db.models import Q
+from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
 from django.shortcuts import render
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _lazy
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
@@ -34,6 +40,8 @@ from apps.engagements.models import ProgramStatus
 from apps.engagements.models import WorkProgram
 from apps.engagements.models import WorkProgramProcedure
 from apps.engagements.models import next_sequence
+from apps.workpapers.models import EvidenceFile
+from apps.workpapers.models import Workpaper
 from apps.findings.models import Severity as FindingSeverity
 from apps.findings.models import Status as FindingStatus
 from apps.findings.views import _can_write
@@ -234,7 +242,11 @@ def engagement_create(request):
         engagement.created_by = request.user
         engagement.updated_by = request.user
         try:
-            engagement.save()
+            with transaction.atomic():
+                engagement.sequence = next_sequence(engagement.engagement_year)
+                engagement.save()
+        except IntegrityError:
+            form.add_error(None, _("تم إنشاء مهمة أخرى في اللحظة ذاتها؛ أعد المحاولة."))
         except ValidationError as error:
             form.add_error(None, error)
         else:
@@ -687,3 +699,67 @@ def work_program_approve(request, pk):
     )
     messages.success(request, _("اعتُمد برنامج العمل بالتاريخ والوقت ومعرّف المعتمد."))
     return _procedure_context(engagement.pk)
+
+
+def _csv_safe(value):
+    """يحيد الخلايا التي تبدأ بعلامات صيغ جداول البيانات قبل كتابتها في ملفات التصدير."""
+    text = str(value)
+    if text.startswith(("=", "+", "-", "@", "\t", "\r")):
+        return "'" + text
+    return text
+
+
+@require_permission("engagement.view_all")
+def engagement_bundle(request, pk):
+    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    workpapers = (
+        Workpaper.objects.filter(
+            procedure__work_program__engagement=engagement,
+            is_deleted=False,
+        )
+        .select_related("procedure__work_program")
+        .order_by("created_at")
+    )
+    buffer = BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        metadata = StringIO()
+        writer = csv.writer(metadata)
+        writer.writerow(
+            [
+                str(_lazy("ورقة العمل")),
+                str(_lazy("الإجراء")),
+                str(_lazy("الحالة")),
+                str(_lazy("الدليل")),
+                str(_lazy("البصمة SHA-256")),
+                str(_lazy("الحجم بالبايت")),
+            ]
+        )
+        for workpaper in workpapers:
+            for evidence in workpaper.evidence_files.filter(is_deleted=False).order_by("uploaded_at"):
+                writer.writerow(
+                    [
+                        _csv_safe(workpaper.title_ar),
+                        _csv_safe(workpaper.procedure.description),
+                        _csv_safe(workpaper.get_status_display()),
+                        _csv_safe(evidence.original_filename),
+                        evidence.sha256,
+                        evidence.size_bytes,
+                    ]
+                )
+                folder = f"{workpaper.pk}/{evidence.pk}-{evidence.original_filename}"
+                with evidence.file.open("rb") as stored:
+                    archive.writestr(folder, stored.read())
+        archive.writestr("index.csv", metadata.getvalue().encode("utf-8-sig"))
+    buffer.seek(0)
+    record(
+        "engagement_bundle_exported",
+        actor=request.user,
+        ip=client_ip(request),
+        object_type="Engagement",
+        object_id=engagement.id,
+        engagement_number=engagement.engagement_number,
+        workpaper_count=workpapers.count(),
+    )
+    filename = f"engagement-{engagement.engagement_number}.zip"
+    response = FileResponse(buffer, as_attachment=True, filename=filename)
+    return response

@@ -13,6 +13,7 @@ from django.utils.translation import gettext as _
 
 from apps.accounts.middleware import client_ip
 from apps.core.pagination import paginate
+from apps.core.parsing import clean_date_range
 from apps.core.sorting import apply_sort
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
@@ -23,6 +24,7 @@ from apps.periodic_review.models import TransactionType
 from apps.universe.models import AuditableEntity
 
 PAGE_SIZE = 20
+MAX_EXPORT_ROWS = 50000
 
 
 def _filtered_reviews(request):
@@ -35,11 +37,17 @@ def _filtered_reviews(request):
         reviews = reviews.filter(auditor_id=request.GET["auditor"])
     if request.GET.get("result"):
         reviews = reviews.filter(result=request.GET["result"])
-    if request.GET.get("from"):
-        reviews = reviews.filter(transaction_date__gte=request.GET["from"])
-    if request.GET.get("to"):
-        reviews = reviews.filter(transaction_date__lte=request.GET["to"])
+    date_from, date_to, _error = clean_date_range(request)
+    if date_from:
+        reviews = reviews.filter(transaction_date__gte=date_from)
+    if date_to:
+        reviews = reviews.filter(transaction_date__lte=date_to)
     return reviews
+
+
+def _date_filter_error(request):
+    _from, _to, error = clean_date_range(request)
+    return error
 
 
 REVIEW_SORTS = {
@@ -66,6 +74,7 @@ def review_list(request):
             "result_choices": Result.choices,
             "entity_choices": AuditableEntity.objects.filter(is_deleted=False),
             "auditor_choices": PeriodicReview.objects.values("auditor_id", "auditor__full_name").distinct(),
+            "filter_error": _date_filter_error(request),
             "querystring": querystring,
         },
     )
@@ -147,7 +156,7 @@ def review_edit(request, pk):
 @login_required
 @require_permission("dashboard.view")
 def review_export(request):
-    reviews = _filtered_reviews(request)
+    reviews = _filtered_reviews(request)[:MAX_EXPORT_ROWS]
     workbook = openpyxl.Workbook()
     sheet = workbook.active
     sheet.title = str(_("سجل الأعمال الرقابية الدورية"))

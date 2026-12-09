@@ -73,6 +73,23 @@ def bdi(value):
 
 
 @register.filter
+def page_window(paginator, current, span=2):
+    """أرقام صفحات للعرض حول الصفحة الحالية مع أول/آخر صفحة، والفجوات None."""
+    current = int(current)
+    total = paginator.num_pages
+    numbers = {1, total}
+    numbers.update(range(max(1, current - span), min(total, current + span) + 1))
+    result = []
+    previous = 0
+    for number in sorted(numbers):
+        if number - previous > 1:
+            result.append(None)
+        result.append(number)
+        previous = number
+    return result
+
+
+@register.filter
 def display_name(obj):
     """{{ obj|display_name }} — الاسم ثنائي اللغة وفق اللغة النشطة.
 

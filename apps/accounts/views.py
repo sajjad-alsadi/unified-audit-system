@@ -258,13 +258,24 @@ def mfa_recovery_codes(request):
         return redirect("accounts:login")
     codes = None
     if request.method == "POST":
-        password = request.POST.get("current_password", "")
-        if request.user.check_password(password):
+        user = request.user
+        if user.recovery_blocked_until and user.recovery_blocked_until > timezone.now():
+            messages.error(request, _("تم تجاوز الحد المسموح للمحاولات؛ أعد المحاولة لاحقًا."))
+        elif user.check_password(request.POST.get("current_password", "")):
+            user.recovery_failed_count = 0
+            user.recovery_blocked_until = None
+            user.save(update_fields=["recovery_failed_count", "recovery_blocked_until"])
             plain_codes = totp_service.new_recovery_codes()
-            RecoveryCode.rotate_for(request.user, plain_codes)
-            record("recovery_codes_generated", actor=request.user, ip=client_ip(request))
+            RecoveryCode.rotate_for(user, plain_codes)
+            record("recovery_codes_generated", actor=user, ip=client_ip(request))
             codes = plain_codes
         else:
+            user.recovery_failed_count += 1
+            if user.recovery_failed_count >= settings.RECOVERY_MAX_ATTEMPTS:
+                user.recovery_blocked_until = timezone.now() + timedelta(minutes=settings.RECOVERY_BLOCK_MINUTES)
+                user.recovery_failed_count = 0
+                record("recovery_codes_blocked", actor=user, ip=client_ip(request), result="failed")
+            user.save(update_fields=["recovery_failed_count", "recovery_blocked_until"])
             messages.error(request, _("كلمة المرور الحالية غير صحيحة."))
     return render(request, "accounts/recovery_codes.html", {"codes": codes, "new_codes": True})
 
@@ -515,7 +526,7 @@ def admin_access_requests(request):
             record("access_request_created", actor=request.user, ip=client_ip(request), object_type="AccessRequest", object_id=row.id, target=row.target_username)
             messages.success(request, _("سُجِّل الطلب وينتظر اعتماد جهة أخرى."))
             return redirect("accounts:admin_access_requests")
-    requests_list = AccessRequest.objects.select_related("requested_by", "approved_by", "executed_by").order_by("-created_at")[:100]
+    requests_list = AccessRequest.objects.select_related("requested_by", "approved_by", "rejected_by", "executed_by").order_by("-created_at")[:100]
     return render(request, "accounts/admin_access_requests.html", {"form": form, "requests_list": requests_list})
 
 
@@ -538,8 +549,8 @@ def admin_access_request_decide(request, request_id):
         messages.success(request, _("اعتُمد الطلب؛ نفّذ الإجراء المرتبط به لإتمامه."))
     else:
         row.status = AccessRequest.STATUS_REJECTED
-        row.approved_by = request.user
-        row.approved_at = timezone.now()
+        row.rejected_by = request.user
+        row.rejected_at = timezone.now()
         record("access_request_rejected", actor=request.user, ip=client_ip(request), object_type="AccessRequest", object_id=row.id, target=row.target_username)
         messages.info(request, _("رُفض الطلب."))
     row.save()

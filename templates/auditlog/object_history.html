@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load ui %}
+{% load i18n %}
+{% block title %}{% translate "سجل تغييرات الكائن" %}{% endblock %}
+{% block content %}
+{% translate "سجل تغييرات الكائن" as page_title %}
+{% translate "النظام" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
+<p>{{ object_type }} — <code>{{ object_id|bdi }}</code></p>
+<div class="card"><section class="uas-tablewrap">
+<table class="table">
+  <caption class="sr-only">{{ page_title }}</caption>
+  <thead>
+    <tr>
+      <th scope="col">{% translate "الطابع الزمني" %}</th>
+      <th scope="col">{% translate "الحدث" %}</th>
+      <th scope="col">{% translate "الفاعل" %}</th>
+      <th scope="col">{% translate "النتيجة" %}</th>
+      <th scope="col">IP</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for event in events %}
+    <tr>
+      <td data-label="{% translate 'الطابع الزمني' %}"><a href="{% url 'auditlog:detail' event.pk %}">{{ event.created_at|date:"Y/m/d H:i:s"|bdi }}</a></td>
+      <td data-label="{% translate 'الحدث' %}">{{ event.label }} <code>{{ event.event_code }}</code></td>
+      <td data-label="{% translate 'الفاعل' %}">{{ event.username_snapshot }}</td>
+      <td data-label="{% translate 'النتيجة' %}">{{ event.get_result_display }}</td>
+      <td data-label="IP">{{ event.ip_address|default:"—" }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5">{% include "components/empty_state.html" %}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</section></div>
+{% endblock %}

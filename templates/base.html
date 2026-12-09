@@ -17,6 +17,9 @@
     <nav class="uas-topbar__crumbs" aria-label="{% translate 'مسار التنقل' %}">
       {% if app and app != 'core' %}<a href="{% url 'core:dashboard' %}">{% translate "لوحة المؤشرات" %}</a><span class="uas-topbar__sep" aria-hidden="true">/</span><span aria-current="page">{% nav_label app url_name %}</span>{% else %}<span aria-current="page">{% translate "لوحة المؤشرات" %}</span>{% endif %}
     </nav>
+    <form class="uas-search" role="search" method="get" action="{% url 'core:search' %}">
+      <input class="input" type="search" name="q" value="{{ request.GET.q }}" placeholder="{% translate 'بحث في النظام…' %}" aria-label="{% translate 'بحث شامل' %}">
+    </form>
     <div class="uas-topbar__actions">
       {% get_current_language as LANG %}{% if LANG == 'ar' %}<a class="uas-topbar__btn" href="{% switch_language 'en' %}" lang="en">{% include "components/icon.html" with name="globe" %}<span>English</span></a>{% else %}<a class="uas-topbar__btn" href="{% switch_language 'ar' %}" lang="ar">{% include "components/icon.html" with name="globe" %}<span>العربية</span></a>{% endif %}
       <button type="button" class="uas-topbar__btn" id="theme-toggle" aria-label="{% translate 'تبديل المظهر' %}"><span class="uas-theme__icon uas-theme__icon--moon" aria-hidden="true">{% include "components/icon.html" with name="moon" %}</span><span class="uas-theme__icon uas-theme__icon--sun" aria-hidden="true">{% include "components/icon.html" with name="sun" %}</span></button>
@@ -56,6 +59,15 @@
   <img class="uas-auth__logo" src="{% static 'img/logo-full.png' %}" decoding="async" alt="{% translate 'شركة الساقي لخدمات الدفع الإلكتروني' %}">
 {% endif %}
 {% if messages %}{% for message in messages %}{% include "components/toast.html" with text=message variant=message.tags %}{% endfor %}{% endif %}
+{% if password_expiry_days_left is not None %}
+<div class="alert alert-warning" role="status">
+  {% if password_expiry_days_left <= 0 %}
+  {% translate "انتهت صلاحية كلمة المرور؛ غيّرها الآن." %} <a class="linklike" href="{% url 'accounts:password_change' %}">{% translate "تغيير كلمة المرور" %}</a>
+  {% else %}
+  {% blocktranslate trimmed with days=password_expiry_days_left %}تنتهي صلاحية كلمة مرورك خلال {{ days }} يومًا؛ يُنصح بتغييرها.{% endblocktranslate %} <a class="linklike" href="{% url 'accounts:password_change' %}">{% translate "تغيير كلمة المرور" %}</a>
+  {% endif %}
+</div>
+{% endif %}
 {% include "components/confirm.html" %}
 {% block content %}{% endblock %}
 {% if request.user.is_authenticated %}</main></div>{% else %}</div></main>{% endif %}
