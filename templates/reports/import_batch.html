@@ -30,7 +30,7 @@
     </tr>
   </thead>
   <tbody>
-    {% for row in rows %}
+    {% for row in page_obj.object_list %}
     <tr>
       <td>{{ row.row_index }}</td>
       <td>{{ row.source_key }}</td>
@@ -48,4 +48,5 @@
   </tbody>
 </table>
 </section>
+{% include "components/pager.html" with page_obj=page_obj qs=querystring %}
 {% endblock %}

@@ -13,6 +13,7 @@
 <p>{{ engagement.engagement_number }} — {{ engagement|display_name }}</p>
 <div class="card"><section class="uas-tablewrap">
 <table class="table">
+  <caption class="sr-only">{% translate "بيانات الرد" %}</caption>
   <tbody>
     <tr><th scope="row">{% translate "الموقف" %}</th><td>{{ response.get_stance_display }}</td></tr>
     {% if response.stance == "agree" %}

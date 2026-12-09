@@ -3,7 +3,7 @@ from datetime import date
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.http import HttpResponse
+from django.http import FileResponse, HttpResponse
 from django.db import models, transaction
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
@@ -11,6 +11,9 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
+
+import openpyxl
+from io import BytesIO
 
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
@@ -205,6 +208,90 @@ def kpi_dashboard(request):
             "quarter_options": Quarter.choices,
         },
     )
+
+
+@login_required
+@require_permission("reports.view_all")
+def kpi_export(request):
+    year = request.GET.get("year")
+    try:
+        year = int(year)
+    except (TypeError, ValueError):
+        year = timezone.localdate().year
+    quarter = request.GET.get("quarter")
+    if quarter not in Quarter.values:
+        quarter = None
+    kpis = compute_kpis(year=year, quarter=quarter)
+    periodic_summary = compute_periodic_review_summary(year, quarter)
+    sections = [
+        (str(_("المؤشرات الرقابية")), _regulatory_cards(kpis["regulatory"])),
+        (str(_("مؤشرات الأداء الربع سنوية")), _performance_cards(kpis["performance"])),
+        (
+            str(_("مؤشرات سجل الأعمال الرقابية الدورية")),
+            [
+                {"label": card["label"], "value": card["value"]}
+                for card in [
+                    {
+                        "label": PERIODIC_LABELS["total"],
+                        "value": periodic_summary["total"],
+                    },
+                    {
+                        "label": PERIODIC_LABELS["accepted"],
+                        "value": periodic_summary["accepted"],
+                    },
+                    {
+                        "label": PERIODIC_LABELS["returned"],
+                        "value": periodic_summary["returned"],
+                    },
+                    {
+                        "label": PERIODIC_LABELS["violation"],
+                        "value": periodic_summary["violation"],
+                    },
+                    {
+                        "label": PERIODIC_LABELS["violation_rate"],
+                        "value": (
+                            f"{periodic_summary['violation_rate']}%"
+                            if periodic_summary["violation_rate"] is not None
+                            else "—"
+                        ),
+                    },
+                ]
+            ],
+        ),
+    ]
+    workbook = openpyxl.Workbook()
+    sheet = workbook.active
+    sheet.title = str(_("لوحة المؤشرات"))
+    sheet.sheet_view.rightToLeft = True
+    if quarter:
+        scope = f"{year} — {dict(Quarter.choices)[quarter]}"
+    else:
+        scope = str(year)
+    sheet.append([str(_("لوحة المؤشرات")), scope])
+    sheet.append([])
+    for section_title, cards in sections:
+        sheet.append([section_title])
+        sheet.append([str(_("المؤشر")), str(_("القيمة")), str(_("ملاحظة"))])
+        for card in cards:
+            sheet.append([str(card["label"]), card["value"], card.get("hint") or ""])
+        sheet.append([])
+    sheet.append([str(_("التوزيع حسب نوع المعاملة"))])
+    sheet.append([str(_("النوع")), str(_("الإجمالي")), str(_("مقبولة")), str(_("مُعادة للاستكمال")), str(_("مخالفة"))])
+    for entry in periodic_summary["by_type"]:
+        sheet.append(
+            [
+                str(entry["label"]),
+                entry["total"],
+                entry["accepted"],
+                entry["returned"],
+                entry["violation"],
+            ]
+        )
+    buffer = BytesIO()
+    workbook.save(buffer)
+    buffer.seek(0)
+    filename = f"kpi-{timezone.localdate().isoformat()}.xlsx"
+    return FileResponse(buffer, as_attachment=True, filename=filename)
 
 
 REPORT_SORTS = {
@@ -651,7 +738,8 @@ def import_upload(request):
 def import_batch(request, pk):
     batch = get_object_or_404(ReportImportBatch, pk=pk)
     rows = importer_service.rows_from_batch(batch)
-    return render(request, "reports/import_batch.html", {"batch": batch, "rows": rows})
+    page, querystring = paginate(request, rows)
+    return render(request, "reports/import_batch.html", {"batch": batch, "page_obj": page, "querystring": querystring})
 
 
 @login_required

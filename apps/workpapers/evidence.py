@@ -108,7 +108,7 @@ def validate_file_common(
     if extension in TEXT_EXTENSIONS:
         try:
             text = uploaded_file.read().decode("utf-8", errors="ignore")
-        except Exception:
+        except (OSError, ValueError):
             text = ""
         uploaded_file.seek(0)
         if contains_pan(text):
