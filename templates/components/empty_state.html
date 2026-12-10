@@ -1,2 +1,3 @@
-{% load static %}{# حالة فارغة (F7). المعامل: text (مترجم) #}
-<div class="uas-empty"><img src="{% static 'img/logo-icon.png' %}" alt="" loading="lazy" decoding="async">{{ text }}</div>
+{% load static %}{# حالة فارغة (F7). المعاملات: text (مترجم)، action_url وaction_label اختياريان لزر «ابدأ بـ» لمن يملك الصلاحية #}
+{% load i18n %}
+<div class="uas-empty"><img src="{% static 'img/logo-icon.png' %}" alt="" loading="lazy" decoding="async">{{ text }}{% if action_url and action_label %}<p class="uas-empty__hint">{% translate "ابدأ بخطوتك الأولى:" %}</p><a class="btn" data-variant="primary" href="{{ action_url }}">{{ action_label }}</a>{% endif %}</div>
