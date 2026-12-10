@@ -27,7 +27,13 @@
 <div class="card"><header><h2>نموذج أمر مدمج</h2></header><section>
 <form method="post" class="uas-command-form">{% csrf_token %}<p><label for="gc1">الساعات الفعلية</label> <input id="gc1" type="number" class="input"></p><button type="submit" class="btn" data-size="sm">إنجاز</button></form>
 </section><p class="hint">صنف <code>uas-command-form</code> لنماذج الأوامر قصيرة الحقول داخل صفحات التفاصيل والجداول: الحقول والزر في صف واحد مرن، بديل العرض الرأسي المزخرف. نماذج الإدخال الكاملة تبقى على {% templatetag openblock %} field {% templatetag closeblock %}.</p></div>
-<div class="card">{% include "components/empty_state.html" with text="لا توجد بيانات بعد." %}</div>
+<div class="card"><header><h2>حالة فارغة</h2></header><section>
+{% include "components/empty_state.html" with text="لا توجد بيانات بعد." %}
+{% include "components/empty_state.html" with text="لم تُنشئ أي خطة سنوية بعد." hint="ابدأ بإنشاء أول خطة ثم أضف أهدافها." action_url="#" action_label="ابدأ بخطوتك الأولى" %}
+<p class="hint">empty_state.html يقبل text وhint اختياريًا، وعند تمرير action_url مع action_label يُضاف زر إرشادي يفتح أول خطوة عملية بدل ترك المستخدم أمام شاشة خاوية.</p></section></div>
+<div class="card"><header><h2>حقل تاريخ بالتقويم</h2></header><section>
+<div class="field"><label class="label" for="gdate">تاريخ النشر</label><input class="input" type="date" id="gdate">
+<p class="hint">اختر التاريخ من التقويم وليس الكتابة اليدوية: أي input type="date" يفتح منتقي التاريخ الأصلي للمتصفح مع دعم كامل للاتجاه من اليمين إلى اليسار. أضف سمة min بتاريخ اليوم عندما يجب ألا يسبق التاريخ اليوم (كما في تاريخ الإنجاز في نماذج الرد).</p></div></section></div>
 <div class="card"><header><h2>مؤشر التحميل</h2></header><section>
 {% include "components/spinner.html" %} {% include "components/spinner.html" with text="جارٍ الحفظ" %}</section></div>
 <div class="card"><header><h2>تنبيه لحظي (Toast)</h2></header><section>
