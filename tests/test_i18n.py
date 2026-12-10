@@ -4,6 +4,7 @@ from pathlib import Path
 
 import polib
 
+from django.conf import settings
 from django.template.base import Lexer, TokenType
 from django.test import TestCase
 from django.utils import translation
@@ -507,7 +508,9 @@ class I18nTests(BaseUserTestCase):
         self.assertContains(response, "Response status")
         self.assertNotContains(response, "ملاحظات جهتي")
         self.assertNotContains(response, "مهلة الرد")
-        detail = self.client.get(reverse("responses:auditee_finding_detail", args=[finding.pk]))
+        with translation.override("en"):
+            detail_url = reverse("responses:auditee_finding_detail", args=[finding.pk])
+        detail = self.client.get(detail_url)
         self.assertEqual(detail.status_code, 200)
         self.assertContains(detail, 'dir="ltr"')
         self.assertContains(detail, 'lang="en"')
@@ -517,3 +520,11 @@ class I18nTests(BaseUserTestCase):
         self.assertContains(detail, "Submit response as a numbered version")
         self.assertNotContains(detail, "ردود الإدارة")
         self.assertNotContains(detail, "تقديم رد الإدارة")
+
+    def test_thread_language_resets_after_english_request(self):
+        from django.urls import reverse
+
+        self.client.get("/en/login/")
+        self.assertEqual(translation.get_language(), settings.LANGUAGE_CODE)
+        self.assertEqual(reverse("accounts:login"), "/login/")
+        self.assertEqual(reverse("core:dashboard"), "/")
