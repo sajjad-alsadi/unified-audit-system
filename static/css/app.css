@@ -129,7 +129,7 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .card>.uas-tablewrap{border-radius:inherit}
 .uas-tablewrap table{font-size:.9rem}
 .uas-tablewrap table th{text-align:start;font-size:.78rem;font-weight:700;color:var(--muted-foreground);background:var(--color-surface-2);border-bottom:1px solid var(--border-soft);padding:.65rem 1rem;white-space:nowrap}
-.uas-tablewrap table td{padding:.7rem 1rem;border-bottom:1px solid var(--border-soft);vertical-align:middle}
+.uas-tablewrap table td{padding:.7rem 1rem;border-bottom:1px solid var(--border-soft);vertical-align:middle;overflow-wrap:break-word}
 .uas-tablewrap table tr:last-child td{border-bottom:0}
 .uas-tablewrap tbody tr{transition:background .12s ease-out}
 .uas-tablewrap tbody tr:hover{background:var(--color-surface-2)}
@@ -223,7 +223,8 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 :root:not([data-theme="dark"]) .uas-theme__icon--sun{display:none}
 
 /* ===== صفحات ما قبل الدخول: تقسيم لوحة علامة + نموذج ===== */
-.uas-auth{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);position:relative}
+body:has(>main.uas-auth){display:flex;flex-direction:column;min-height:100vh}
+.uas-auth{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);position:relative}
 .uas-auth__lang{position:absolute;top:.75rem;inset-inline-end:1rem;z-index:5}
 .uas-auth__lang a{color:var(--color-primary-strong);font-size:.85rem;font-weight:500;text-decoration:none;padding:.3rem .55rem;border-radius:var(--radius-sm)}
 .uas-auth__lang a:hover{background:var(--color-tint)}
@@ -243,7 +244,14 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .uas-auth__panel h2{margin:0;font-size:1.75rem}
 .uas-auth__panel p{margin:0;max-width:26rem;color:var(--color-surface)}
 .uas-links{display:flex;justify-content:space-between;font-size:.9rem;margin-top:.75rem}
+.uas-auth a{text-decoration:none}
+.uas-auth a:hover{color:var(--color-primary)}
+.uas-auth__foot{display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap;padding:.7rem 1.5rem;border-top:1px solid var(--border-soft);background:var(--color-surface);color:var(--muted-foreground);font-size:.8rem}
+.uas-auth__foot a{color:var(--color-primary-strong);font-weight:500}
+.uas-auth__foot a:hover{color:var(--color-primary)}
 .uas-foot{text-align:center;color:var(--muted-foreground);font-size:.85rem;padding:.75rem}
+.uas-foot a{color:var(--color-primary-strong);font-weight:500}
+.uas-foot a:hover{color:var(--color-primary)}
 
 /* ===== استجابة الشاشات وتكبير المتصفح (كل الأبعاد rem: تكبير 200% يعاد تدفقُّه تلقائيًا) ===== */
 @media(max-width:1100px){
@@ -294,7 +302,10 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .uas-dl{display:grid;grid-template-columns:max-content 1fr;gap:.3rem 1.25rem}
 .uas-dl dt{font-weight:700;color:var(--muted-foreground);font-size:.85rem}
 .uas-dl dd{margin:0}
-.field input:not([type=checkbox]):not([type=radio]),.field select,.field textarea,form p>input:not([type=checkbox]):not([type=radio]):not([type=submit]),form p>select,form p>textarea{width:100%;padding:.55rem .8rem;border:1px solid var(--input,var(--border));border-radius:var(--radius-md);font:inherit;background:var(--color-surface);color:var(--color-text);transition:border-color .15s ease-out,box-shadow .15s ease-out}
+.field input:not([type=checkbox]):not([type=radio]),.field select,.field textarea,form p>input:not([type=checkbox]):not([type=radio]):not([type=submit]),form p>select,form p>textarea{width:100%;padding:.55rem .8rem;padding-inline-end:2.25rem;border:1px solid var(--input,var(--border));border-radius:var(--radius-md);font:inherit;background:var(--color-surface);color:var(--color-text);transition:border-color .15s ease-out,box-shadow .15s ease-out}
+.field input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=number]),.field textarea,form p>input:not([type=checkbox]):not([type=radio]):not([type=submit]){padding-inline-end:.8rem}
+[dir="rtl"] select.field,[dir="rtl"] .field select,[dir="rtl"] form p>select,[dir="rtl"] .uas-filters select{background-position:center left .625rem}
+.uas-filters input,.uas-filters select{width:auto;padding-inline-end:2.25rem}
 .field input:focus-visible,.field select:focus-visible,.field textarea:focus-visible,form p>input:focus-visible,form p>select:focus-visible,form p>textarea:focus-visible{outline:0;border-color:var(--color-primary);box-shadow:0 0 0 3px var(--ring)}
 .uas-filters input,.uas-filters select{width:auto}
 ul.errorlist{list-style:none;margin:.25rem 0 0;padding:0;color:var(--color-danger);font-size:.9rem;font-weight:500}

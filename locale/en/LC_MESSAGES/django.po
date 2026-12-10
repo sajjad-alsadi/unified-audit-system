@@ -36,6 +36,12 @@ msgstr "Risk impact"
 msgid "أدخل رمز الأرقام الستة من تطبيق المصادقة."
 msgstr "Enter the six-digit code from your authenticator app."
 
+msgid "أدخل اسم المستخدم وكلمة المرور الخاصين بحسابك في النظام."
+msgstr "Enter your system account username and password."
+
+msgid "جميع الحقوق محفوظة لشركة الساقي"
+msgstr "All rights reserved to Alsaqi Company"
+
 msgid "أسلوب التدقيق"
 msgstr "Audit method"
 
