@@ -19,7 +19,8 @@ def dashboard(request):
         request,
         "core/dashboard.html",
         {
-            **dashboard_context(request.user),
+            **dashboard_context(request.user, request.GET.get("period", "all")),
+            "period": request.GET.get("period", "all"),
             "policy_notice_version": settings.POLICY_NOTICE_VERSION,
             "policy_notice_pending": request.user.policy_notice_version != settings.POLICY_NOTICE_VERSION,
         },

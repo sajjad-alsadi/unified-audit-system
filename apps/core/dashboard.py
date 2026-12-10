@@ -26,6 +26,7 @@ from apps.workpapers.models import Workpaper
 
 _TONE_ORDER = {"danger": 0, "warning": 1, "info": 2, "success": 3}
 _ALERTS_LIMIT = 5
+_PERIOD_DAYS = {"month": 30, "quarter": 90, "year": 365}
 
 
 def _tone(count):
@@ -269,7 +270,7 @@ def _limit(alerts):
     return alerts[:_ALERTS_LIMIT]
 
 
-def _widgets(user, role):
+def _widgets(user, role, period="all"):
     if role == "sysadmin":
         return {
             "chart_bars": _daily_bars(AuditEvent.objects.all()),
@@ -282,7 +283,19 @@ def _widgets(user, role):
         alerts = _auditor_alerts(user)
     else:
         alerts = _finding_alerts(findings, auditee=role == "auditee")
-    return {"chart_bars": _monthly_bars(findings), "alerts": _limit(alerts)}
+    context = {"chart_bars": _monthly_bars(findings), "alerts": _limit(alerts)}
+    if role != "auditee" and period in _PERIOD_DAYS:
+        start = timezone.localdate() - timezone.timedelta(days=_PERIOD_DAYS[period])
+        scoped = findings.filter(opened_at__date__gte=start)
+        context["period_label"] = {"month": _("آخر 30 يومًا"), "quarter": _("آخر 90 يومًا"), "year": _("آخر سنة")}[period]
+        context["period_findings"] = scoped.count()
+        context["period_critical"] = scoped.filter(severity=Severity.CRITICAL).count()
+        context["period_critical_tone"] = _tone(context["period_critical"])
+        if period == "month":
+            context["chart_bars"] = _daily_bars(findings, periods=14)
+        else:
+            context["chart_bars"] = _monthly_bars(findings, periods=3 if period == "quarter" else 12)
+    return context
 
 
 def _findings_overdue(queryset):
@@ -426,9 +439,9 @@ DASHBOARD_BY_ROLE = {
 }
 
 
-def dashboard_context(user):
+def dashboard_context(user, period="all"):
     """يرجع سياق بطاقات اللوحة المناسب لدور المستخدم (الافتراضي: عارض)."""
     role = user.role.code if user.role else "viewer"
     role_key = role if role in DASHBOARD_BY_ROLE else "viewer"
     builder = DASHBOARD_BY_ROLE.get(role, _viewer)
-    return {"role": role_key, **builder(user), **_widgets(user, role_key)}
+    return {"role": role_key, **builder(user), **_widgets(user, role_key, period)}
