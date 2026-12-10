@@ -81,8 +81,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    "apps.accounts.middleware.SessionPolicyMiddleware",
     "apps.accounts.middleware.LocaleResetMiddleware",
+    "apps.accounts.middleware.SessionPolicyMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"

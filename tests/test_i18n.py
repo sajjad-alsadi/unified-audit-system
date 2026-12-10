@@ -528,3 +528,20 @@ class I18nTests(BaseUserTestCase):
         self.assertEqual(translation.get_language(), settings.LANGUAGE_CODE)
         self.assertEqual(reverse("accounts:login"), "/login/")
         self.assertEqual(reverse("core:dashboard"), "/")
+
+    def test_thread_language_resets_when_session_policy_short_circuits(self):
+        from django.urls import reverse
+
+        from apps.accounts.models import User
+        from apps.accounts.models import UserSession
+
+        make_user("locale_orphan_user")
+        user = User.objects.get(username="locale_orphan_user")
+        enable_mfa(user)
+        self.client.post("/en/login/", {"username": "locale_orphan_user", "password": TEST_PASSWORD})
+        self.client.post("/en/login/totp/", {"code": totp_now(user)})
+        UserSession.objects.filter(user=user).delete()
+        response = self.client.get("/en/profile/")
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(translation.get_language(), settings.LANGUAGE_CODE)
+        self.assertEqual(reverse("accounts:login"), "/login/")
