@@ -35,9 +35,12 @@ def _login(client, username):
     client.post(reverse("accounts:login_totp"), {"code": totp_now(user)})
 
 
-class ResponseCycleSetup(BaseUserTestCase):
-    def setUp(self):
-        super().setUp()
+class ResponseCycleFixtureMixin:
+    """تركيبات دورة الردود مشتركة بين اختبارات TestCase واختبار التزامن TransactionTestCase
+    — الوراثة من TestCase مباشرة قبل TransactionTestCase تجعل معاملة الاختبار تلتف على
+    اتصال الرئيسي فلا يرى الخيط المتوازي البيانات (لهذا الخالص mixin هنا)."""
+
+    def _setup_cycle(self):
         SeedRoles().handle()
         self.head = make_user("chief", "head")
         self.supervisor = make_user("planner", "supervisor")
@@ -137,6 +140,12 @@ class ResponseCycleSetup(BaseUserTestCase):
             reverse("responses:response_create", args=[finding.pk]),
             self._respond_data(**extra),
         )
+
+
+class ResponseCycleSetup(ResponseCycleFixtureMixin, BaseUserTestCase):
+    def setUp(self):
+        super().setUp()
+        self._setup_cycle()
 
 
 class ResponseSubmissionViewTests(ResponseCycleSetup):
@@ -391,7 +400,10 @@ class ResponseDetailUITests(ResponseCycleSetup):
         self.assertContains(response, "v2")
 
 
-class ResponseConcurrencyTests(ResponseCycleSetup, TransactionTestCase):
+class ResponseConcurrencyTests(ResponseCycleFixtureMixin, TransactionTestCase):
+    def setUp(self):
+        self._setup_cycle()
+
     def test_double_review_records_single_decision(self):
         self._await()
         self._submit_response()
