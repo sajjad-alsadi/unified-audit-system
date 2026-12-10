@@ -4690,3 +4690,96 @@ msgstr "Matching tasks"
 
 msgid "بعد تقديم الرد يمكنك رفع أدلة المعالجة من صفحة الرد."
 msgstr "After submitting the response, you can upload treatment evidence from the response page."
+
+msgid "آخر 30 يومًا"
+msgstr "Last 30 days"
+
+msgid "آخر 90 يومًا"
+msgstr "Last 90 days"
+
+msgid "آخر سنة"
+msgstr "Last year"
+
+msgid "أزل العلامة عن أي نوع من التنبيهات تريد إسكاتَه داخل النظام."
+msgstr "Untick any notification type you want to mute in the system."
+
+msgid "ابدأ بخطوتك الأولى:"
+msgstr "Take your first step:"
+
+msgid "الفترة الزمنية"
+msgstr "Time period"
+
+msgid "تفضيلات التنبيهات"
+msgstr "Notification preferences"
+
+msgid "حركة الملاحظات المفتوحة خلال الأسبوعين الأخيرين"
+msgstr "Open findings movement over the last two weeks"
+
+msgid "حركة الملاحظات المفتوحة خلال الأشهر الاثني عشر الأخيرة"
+msgstr "Open findings movement over the last twelve months"
+
+msgid "حركة الملاحظات المفتوحة خلال الأشهر الثلاثة الأخيرة"
+msgstr "Open findings movement over the last three months"
+
+msgid "حفظ التفضيلات"
+msgstr "Save preferences"
+
+msgid "خطواتك التالية"
+msgstr "Your next steps"
+
+msgid "لا تُسكَت التنبيهات الأمنية."
+msgstr "Security notifications are never muted."
+
+msgid "مخطط أعمدة للملاحظات المفتوحة خلال الأسبوعين الأخيرين"
+msgstr "Bar chart of open findings over the last two weeks"
+
+msgid "مخطط أعمدة للملاحظات المفتوحة خلال الأشهر الاثني عشر الأخيرة"
+msgstr "Bar chart of open findings over the last twelve months"
+
+msgid "مخطط أعمدة للملاحظات المفتوحة خلال الأشهر الثلاثة الأخيرة"
+msgstr "Bar chart of open findings over the last three months"
+
+msgid "ملاحظات الفترة"
+msgstr "Period findings"
+
+msgid "مهمة تدقيق جديدة"
+msgstr "New audit engagement"
+
+msgid "أوراق عمل بانتظار مراجعتك"
+msgstr "Working papers awaiting your review"
+
+msgid "الجهة الأعلى"
+msgstr "Senior management"
+
+msgid "حُفظت تفضيلات التنبيهات."
+msgstr "Notification preferences saved."
+
+msgid "خطط سنوية بانتظار الاستكمال والاعتماد الداخلي"
+msgstr "Annual plans awaiting completion and internal approval"
+
+msgid "ردود معالجة بانتظار المتابعة"
+msgstr "Remediation responses awaiting follow-up"
+
+msgid "ملاحظات تنتظر رد جهتك"
+msgstr "Findings awaiting your entity's response"
+
+msgid "مهام مسندة إليك لم تُنجَز"
+msgstr "Engagements assigned to you that are not done"
+
+msgid "أحداث السجل خلال الأسبوعين الأخيرين"
+msgstr "Audit-log events over the last two weeks"
+
+msgid "مخطط أعمدة لأحداث سجل التدقيق خلال الأسبوعين الأخيرين"
+msgstr "Bar chart of audit-log events over the last two weeks"
+
+msgid "أحداث السجل خلال الأشهر الثلاثة الأخيرة"
+msgstr "Audit-log events over the last three months"
+
+msgid "مخطط أعمدة لأحداث سجل التدقيق خلال الأشهر الثلاثة الأخيرة"
+msgstr "Bar chart of audit-log events over the last three months"
+
+msgid "أحداث السجل خلال الأشهر الاثني عشر الأخيرة"
+msgstr "Audit-log events over the last twelve months"
+
+msgid "مخطط أعمدة لأحداث سجل التدقيق خلال الأشهر الاثني عشر الأخيرة"
+msgstr "Bar chart of audit-log events over the last twelve months"

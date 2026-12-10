@@ -13,6 +13,7 @@
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% endif %}
 {% if page_obj.object_list %}
+<div class="uas-actions"><a class="btn" href="{% url 'planning:plan_export' %}{% if request.GET.sort %}?sort={{ request.GET.sort|urlencode }}{% if request.GET.dir %}&amp;dir={{ request.GET.dir|urlencode }}{% endif %}{% endif %}">{% translate "تصدير XLSX" %}</a></div>
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards"><caption class="sr-only">{% translate "الخطة السنوية" %}</caption>
 <thead><tr>{% sort_header "year" h_year %}{% sort_header "title" h_title %}{% sort_header "status" h_status %}{% sort_header "internal" h_internal %}{% sort_header "external" h_external %}</tr></thead>
@@ -29,6 +30,6 @@
 </tbody></table></section></div>
 {% include "components/pager.html" with page_obj=page_obj qs=querystring %}
 {% else %}
-<div class="card">{% translate "لا توجد خطط سنوية بعد." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}</div>
+<div class="card">{% translate "لا توجد خطط سنوية بعد." as empty_text %}{% if can_manage %}{% url 'planning:plan_create' as empty_action_url %}{% translate "خطة سنوية جديدة" as empty_action_label %}{% include "components/empty_state.html" with text=empty_text action_url=empty_action_url action_label=empty_action_label %}{% else %}{% include "components/empty_state.html" with text=empty_text %}{% endif %}</div>
 {% endif %}
 {% endblock %}

@@ -1,6 +1,7 @@
 {% load i18n ui %}
 {# نتيجة قائمة الكيانات: تُستخدم كاملةً وداخل مقايضة HTMX #}
 {% include "components/spinner.html" with htmx=1 %}
+<div class="uas-actions"><a class="btn" href="{% url 'universe:entity_export' %}{% if querystring %}?{{ querystring }}{% endif %}">{% translate "تصدير XLSX" %}</a></div>
 {% if rows %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-tree">
@@ -20,5 +21,5 @@
 </section></div>
 {% include "components/pager.html" with page_obj=page_obj qs=querystring hx_target="#entity-results" %}
 {% else %}
-{% translate "لا توجد كيانات مطابقة." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
+{% translate "لا توجد كيانات مطابقة." as empty_text %}{% if can_manage and not query and not selected_type %}{% url 'universe:entity_create' as empty_action_url %}{% translate "كيان جديد" as empty_action_label %}{% include "components/empty_state.html" with text=empty_text action_url=empty_action_url action_label=empty_action_label %}{% else %}{% include "components/empty_state.html" with text=empty_text %}{% endif %}
 {% endif %}

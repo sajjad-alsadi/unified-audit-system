@@ -7,6 +7,7 @@ from django.db.models.functions import TruncDay, TruncMonth
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
+from django.utils.translation import gettext as _
 
 from apps.auditlog.models import AuditEvent
 from apps.engagements.models import Engagement, EngagementStatus
@@ -18,7 +19,7 @@ from apps.findings.models import (
     Severity,
 )
 from apps.findings.models import Status as FindingStatus
-from apps.planning.models import PlanItem, PlanStatus
+from apps.planning.models import AnnualPlan, PlanItem, PlanStatus
 from apps.tasks.models import Status as TaskStatus
 from apps.tasks.models import Task
 from apps.workpapers.models import Status as WorkpaperStatus
@@ -26,6 +27,7 @@ from apps.workpapers.models import Workpaper
 
 _TONE_ORDER = {"danger": 0, "warning": 1, "info": 2, "success": 3}
 _ALERTS_LIMIT = 5
+_PERIOD_DAYS = {"month": 30, "quarter": 90, "year": 365}
 
 
 def _tone(count):
@@ -269,12 +271,15 @@ def _limit(alerts):
     return alerts[:_ALERTS_LIMIT]
 
 
-def _widgets(user, role):
+def _widgets(user, role, period="all"):
     if role == "sysadmin":
-        return {
-            "chart_bars": _daily_bars(AuditEvent.objects.all()),
-            "alerts": _limit(_sysadmin_alerts()),
-        }
+        events = AuditEvent.objects.all()
+        context = {"chart_bars": _daily_bars(events), "alerts": _limit(_sysadmin_alerts())}
+        if period == "month":
+            context["chart_bars"] = _daily_bars(events, periods=14)
+        elif period in {"quarter", "year"}:
+            context["chart_bars"] = _monthly_bars(events, field="created_at", periods=3 if period == "quarter" else 12)
+        return context
     findings = _findings_scope(user)
     if role == "supervisor":
         alerts = _supervisor_alerts(user)
@@ -282,7 +287,19 @@ def _widgets(user, role):
         alerts = _auditor_alerts(user)
     else:
         alerts = _finding_alerts(findings, auditee=role == "auditee")
-    return {"chart_bars": _monthly_bars(findings), "alerts": _limit(alerts)}
+    context = {"chart_bars": _monthly_bars(findings), "alerts": _limit(alerts)}
+    if period in _PERIOD_DAYS:
+        start = timezone.localdate() - timezone.timedelta(days=_PERIOD_DAYS[period])
+        scoped = findings.filter(opened_at__date__gte=start)
+        context["period_label"] = {"month": _("آخر 30 يومًا"), "quarter": _("آخر 90 يومًا"), "year": _("آخر سنة")}[period]
+        context["period_findings"] = scoped.count()
+        context["period_critical"] = scoped.filter(severity=Severity.CRITICAL).count()
+        context["period_critical_tone"] = _tone(context["period_critical"])
+        if period == "month":
+            context["chart_bars"] = _daily_bars(findings, periods=14)
+        else:
+            context["chart_bars"] = _monthly_bars(findings, periods=3 if period == "quarter" else 12)
+    return context
 
 
 def _findings_overdue(queryset):
@@ -426,9 +443,57 @@ DASHBOARD_BY_ROLE = {
 }
 
 
-def dashboard_context(user):
+def _next_steps(user, role):
+    """خطوات عملية تنتظر من المستخدم إجراءً، بأحدث ثلاث، ولكل دور ما يناسبه."""
+    steps = []
+    if role in {"head", "supervisor"}:
+        drafts = AnnualPlan.objects.filter(is_deleted=False, status=PlanStatus.DRAFT).count()
+        if drafts:
+            steps.append(
+                {"label": _("خطط سنوية بانتظار الاستكمال والاعتماد الداخلي"), "count": drafts, "url": reverse("planning:plan_list")}
+            )
+    if role == "supervisor":
+        pending = Workpaper.objects.filter(
+            is_deleted=False,
+            status=WorkpaperStatus.SUBMITTED_FOR_REVIEW,
+            procedure__work_program__engagement__lead_supervisor=user,
+        ).count()
+        if pending:
+            steps.append(
+                {"label": _("أوراق عمل بانتظار مراجعتك"), "count": pending, "url": reverse("engagements:engagement_list")}
+            )
+    if role != "auditee" and user.has_permission("followup.update"):
+        from apps.findings.views import visible_findings
+
+        responded = visible_findings(user).filter(status=FindingStatus.RESPONDED).count()
+        if responded:
+            steps.append(
+                {"label": _("ردود معالجة بانتظار المتابعة"), "count": responded, "url": reverse("findings:followup_list")}
+            )
+    if role != "auditee":
+        open_tasks = (
+            Task.objects.filter(assignee=user)
+            .exclude(status__in=[TaskStatus.DONE, TaskStatus.CANCELLED])
+            .count()
+        )
+        if open_tasks:
+            steps.append({"label": _("مهام مسندة إليك لم تُنجَز"), "count": open_tasks, "url": reverse("tasks:my_tasks")})
+    if role == "auditee" and user.entity:
+        awaiting = Finding.objects.filter(
+            is_deleted=False,
+            engagement__linked_entity=user.entity,
+            status=FindingStatus.AWAITING_RESPONSE,
+        ).count()
+        if awaiting:
+            steps.append(
+                {"label": _("ملاحظات تنتظر رد جهتك"), "count": awaiting, "url": reverse("responses:my_findings")}
+            )
+    return steps[:3]
+
+
+def dashboard_context(user, period="all"):
     """يرجع سياق بطاقات اللوحة المناسب لدور المستخدم (الافتراضي: عارض)."""
     role = user.role.code if user.role else "viewer"
     role_key = role if role in DASHBOARD_BY_ROLE else "viewer"
     builder = DASHBOARD_BY_ROLE.get(role, _viewer)
-    return {"role": role_key, **builder(user), **_widgets(user, role_key)}
+    return {"role": role_key, **builder(user), **_widgets(user, role_key, period), "next_steps": _next_steps(user, role_key)}

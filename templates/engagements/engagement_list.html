@@ -33,6 +33,6 @@
 </section></div>
 {% include "components/pager.html" with page_obj=page_obj qs=querystring %}
 {% else %}
-{% translate "لا مهام تدقيق بعد." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
+{% translate "لا مهام تدقيق بعد." as empty_text %}{% url 'engagements:engagement_create' as empty_action_url %}{% translate "مهمة تدقيق جديدة" as empty_action_label %}{% include "components/empty_state.html" with text=empty_text action_url=empty_action_url action_label=empty_action_label %}
 {% endif %}
 {% endblock %}

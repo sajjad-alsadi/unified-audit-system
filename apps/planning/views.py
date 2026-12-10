@@ -5,12 +5,14 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
+from apps.core.export import xlsx_response
 from apps.core.pagination import paginate
 from apps.core.sorting import apply_sort
 from apps.planning.forms import (
@@ -144,6 +146,34 @@ def plan_list(request):
     plans = apply_sort(request, plans, PLAN_SORTS, ("-year",))
     page, querystring = paginate(request, plans)
     return render(request, "planning/plan_list.html", {"page_obj": page, "querystring": querystring})
+
+
+@require_permission("plan.view")
+def plan_export(request):
+    plans = apply_sort(request, AnnualPlan.objects.filter(is_deleted=False), PLAN_SORTS, ("-year",))
+    prefer_english = (get_language() or "").startswith("en")
+
+    def _title(plan):
+        if prefer_english and plan.title_en:
+            return plan.title_en
+        return plan.title_ar
+
+    rows = [
+        [
+            plan.year,
+            _title(plan),
+            plan.get_status_display(),
+            plan.internal_approved_at.date().isoformat() if plan.internal_approved_at else "—",
+            plan.external_decision_date.isoformat() if plan.external_decision_date else "—",
+        ]
+        for plan in plans
+    ]
+    return xlsx_response(
+        sheet_title=_("الخطط السنوية للتدقيق"),
+        headers=[_("السنة"), _("العنوان"), _("الحالة"), _("اعتماد داخلي"), _("قرار الإدارة العليا")],
+        rows=rows,
+        filename_prefix="annual-plans",
+    )
 
 
 @require_permission("plan.view")

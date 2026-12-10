@@ -8,6 +8,7 @@ from django.views.decorators.http import require_POST
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
+from apps.core.export import xlsx_response
 from apps.core.pagination import paginate
 from apps.engagements.models import Engagement, EngagementStatus
 from apps.tasks.forms import (
@@ -327,3 +328,37 @@ def my_tasks(request):
     if request.headers.get("HX-Request"):
         return render(request, "tasks/_my_results.html", context)
     return render(request, "tasks/my_list.html", context)
+
+
+@require_permission("task.execute")
+def my_tasks_export(request):
+    tasks = Task.objects.filter(assignee=request.user).select_related("engagement")
+    status_filter = request.GET.get("status", "")
+    engagement_filter = request.GET.get("engagement", "")
+    overdue_filter = request.GET.get("overdue", "")
+    if status_filter in Status.values:
+        tasks = tasks.filter(status=status_filter)
+    if overdue_filter == "1":
+        tasks = tasks.exclude(status__in=[Status.DONE, Status.CANCELLED]).filter(due_date__lt=timezone.localdate())
+    if engagement_filter:
+        try:
+            tasks = tasks.filter(engagement_id=engagement_filter)
+        except (ValidationError, ValueError, TypeError):
+            tasks = Task.objects.none()
+    today = timezone.localdate()
+    rows = [
+        [
+            str(task),
+            str(task.engagement),
+            task.get_status_display(),
+            task.due_date.isoformat() if task.due_date else "—",
+            str(_("نعم")) if task.due_date and task.status not in [Status.DONE, Status.CANCELLED] and task.due_date < today else str(_("لا")),
+        ]
+        for task in tasks
+    ]
+    return xlsx_response(
+        sheet_title=_("مهامي"),
+        headers=[_("المهمة"), _("مهمة التدقيق"), _("الحالة"), _("الاستحقاق"), _("متأخرة")],
+        rows=rows,
+        filename_prefix="my-tasks",
+    )

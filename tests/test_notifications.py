@@ -25,6 +25,7 @@ from django.conf import settings
 
 from apps.notifications.models import Event
 from apps.notifications.models import Notification
+from apps.notifications.models import NotificationPreference
 from apps.notifications.scan import run_scan
 from apps.notifications.service import notify
 from apps.notifications.service import notify_security
@@ -189,6 +190,31 @@ class NotificationModelTests(NotificationsSetup):
     def test_notify_skips_unsaved_users(self):
         created = self.notify_finding(Event.RESPONSE_STARTED, User(username="ghost"))
         self.assertEqual(created, [])
+
+    def test_muted_event_is_not_created(self):
+        NotificationPreference.objects.create(user=self.auditee, disabled_events=[Event.RESPONSE_STARTED])
+        created = self.notify_finding(Event.RESPONSE_STARTED, self.auditee)
+        self.assertEqual(created, [])
+        self.assertEqual(Notification.objects.count(), 0)
+
+    def test_security_alert_cannot_be_muted(self):
+        NotificationPreference.objects.create(user=self.head, disabled_events=[Event.SECURITY_ALERT])
+        created = notify_security(target_user=self.auditee, detail="فحص")
+        self.assertEqual(len(created), 1)
+
+    def test_preferences_view_saves_and_mutes(self):
+        _login(self.client, "client1")
+        url = reverse("notifications:preferences")
+        response = self.client.post(url, {"events": [Event.RESPONSE_STARTED]})
+        self.assertEqual(response.status_code, 302)
+        preference = NotificationPreference.objects.get(user=self.auditee)
+        self.assertIn(Event.RESPONSE_OVERDUE, preference.disabled_events)
+        self.assertNotIn(Event.SECURITY_ALERT, preference.disabled_events)
+        self.assertInAuditLog("notification_preferences_updated", username="client1")
+        created = self.notify_finding(Event.RESPONSE_OVERDUE, self.auditee)
+        self.assertEqual(created, [])
+        created = self.notify_finding(Event.RESPONSE_STARTED, self.auditee)
+        self.assertEqual(len(created), 1)
 
     def test_mark_read_sets_read_at_once(self):
         notification = self.notify_finding(Event.RESPONSE_STARTED, self.auditee)[0]

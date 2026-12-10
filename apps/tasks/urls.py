@@ -6,6 +6,7 @@ app_name = "tasks"
 
 urlpatterns = [
     path("", views.my_tasks, name="my_tasks"),
+    path("export/", views.my_tasks_export, name="my_tasks_export"),
     path("engagements/<uuid:engagement_pk>/tasks/new/", views.task_create, name="task_create"),
     path("tasks/<uuid:pk>/edit/", views.task_edit, name="task_edit"),
     path("tasks/<uuid:pk>/cancel/", views.task_cancel, name="task_cancel"),

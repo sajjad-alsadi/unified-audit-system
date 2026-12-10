@@ -13,18 +13,60 @@
   </form>
 </div>
 {% endif %}
+<div class="uas-tabs" role="group" aria-label="{% translate 'الفترة الزمنية' %}">
+  <a class="btn" data-size="sm" href="?"{% if period == 'all' %} aria-current="true"{% endif %}>{% translate "الكل" %}</a>
+  <a class="btn" data-size="sm" href="?period=month"{% if period == 'month' %} aria-current="true"{% endif %}>{% translate "آخر 30 يومًا" %}</a>
+  <a class="btn" data-size="sm" href="?period=quarter"{% if period == 'quarter' %} aria-current="true"{% endif %}>{% translate "آخر 90 يومًا" %}</a>
+  <a class="btn" data-size="sm" href="?period=year"{% if period == 'year' %} aria-current="true"{% endif %}>{% translate "آخر سنة" %}</a>
+</div>
 <div class="uas-kpis">
   {% include "core/dashboard/_"|add:role|add:".html" %}
+  {% if period_label %}
+  {% translate "ملاحظات الفترة" as period_kpi_label %}
+  {% include "components/kpi_card.html" with label=period_kpi_label value=period_findings icon="file-search" hint=period_label tone=period_critical_tone %}
+  {% endif %}
 </div>
+{% if next_steps %}
+<div class="card uas-next-steps"><section>
+  <h2>{% translate "خطواتك التالية" %}</h2>
+  <ul>
+    {% for step in next_steps %}
+    <li><a href="{{ step.url }}">{{ step.label }} <span class="badge" data-variant="outline">{{ step.count }}</span></a></li>
+    {% endfor %}
+  </ul>
+</section></div>
+{% endif %}
 <div class="uas-grid2">
   <div class="card">
     <header>
       {% if role == 'sysadmin' %}
+      {% if period == 'month' %}
+      {% translate "أحداث السجل خلال الأسبوعين الأخيرين" as chart_title %}
+      {% translate "مخطط أعمدة لأحداث سجل التدقيق خلال الأسبوعين الأخيرين" as chart_aria %}
+      {% elif period == 'quarter' %}
+      {% translate "أحداث السجل خلال الأشهر الثلاثة الأخيرة" as chart_title %}
+      {% translate "مخطط أعمدة لأحداث سجل التدقيق خلال الأشهر الثلاثة الأخيرة" as chart_aria %}
+      {% elif period == 'year' %}
+      {% translate "أحداث السجل خلال الأشهر الاثني عشر الأخيرة" as chart_title %}
+      {% translate "مخطط أعمدة لأحداث سجل التدقيق خلال الأشهر الاثني عشر الأخيرة" as chart_aria %}
+      {% else %}
       {% translate "أحداث السجل خلال الأيام السبعة الأخيرة" as chart_title %}
       {% translate "مخطط أعمدة لأحداث سجل التدقيق خلال الأيام السبعة الأخيرة" as chart_aria %}
+      {% endif %}
+      {% else %}
+      {% if period == 'month' %}
+      {% translate "حركة الملاحظات المفتوحة خلال الأسبوعين الأخيرين" as chart_title %}
+      {% translate "مخطط أعمدة للملاحظات المفتوحة خلال الأسبوعين الأخيرين" as chart_aria %}
+      {% elif period == 'quarter' %}
+      {% translate "حركة الملاحظات المفتوحة خلال الأشهر الثلاثة الأخيرة" as chart_title %}
+      {% translate "مخطط أعمدة للملاحظات المفتوحة خلال الأشهر الثلاثة الأخيرة" as chart_aria %}
+      {% elif period == 'year' %}
+      {% translate "حركة الملاحظات المفتوحة خلال الأشهر الاثني عشر الأخيرة" as chart_title %}
+      {% translate "مخطط أعمدة للملاحظات المفتوحة خلال الأشهر الاثني عشر الأخيرة" as chart_aria %}
       {% else %}
       {% translate "حركة الملاحظات المفتوحة حسب الشهر" as chart_title %}
       {% translate "مخطط أعمدة للملاحظات المفتوحة خلال الأشهر الستة الأخيرة" as chart_aria %}
+      {% endif %}
       {% endif %}
       <h2>{{ chart_title }}</h2>
     </header>

@@ -400,7 +400,17 @@ def password_reset(request, token):
 def profile(request):
     if not request.user.is_authenticated:
         return redirect("accounts:login")
-    return render(request, "accounts/profile.html")
+    from apps.notifications.models import Event, NotificationPreference
+
+    preference = NotificationPreference.objects.filter(user=request.user).first()
+    return render(
+        request,
+        "accounts/profile.html",
+        {
+            "notification_events": Event.choices,
+            "disabled_events": preference.disabled_events if preference else [],
+        },
+    )
 
 
 def session_keepalive(request):
