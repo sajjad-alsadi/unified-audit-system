@@ -53,7 +53,11 @@ class ResponseCycleFixtureMixin:
         )
         self.auditee = make_user("auditee1", "auditee", entity=self.entity)
         self.other_auditee = make_user("auditee2", "auditee", entity=self.other_entity)
-        self.reference = MandatoryReference.objects.get(code="iso_27001")
+        # يزيل التفريغ بعد TransactionTestCase بيانات الترحيلات، لذا تُعاد زراعة المرجع إن غاب.
+        self.reference, _ = MandatoryReference.objects.get_or_create(
+            code="iso_27001",
+            defaults={"name_ar": "ISO 27001", "name_en": "ISO 27001"},
+        )
         plan = AnnualPlan.objects.create(
             year=2026, title_ar="الخطة السنوية", created_by=self.head
         )
