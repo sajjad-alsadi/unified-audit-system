@@ -72,6 +72,7 @@
 <form method="post" action="{% url 'responses:response_create' finding.pk %}">
   {% csrf_token %}
   {% field response_form.stance %}{% field response_form.objection_justification %}{% field response_form.processing_plan %}{% field response_form.target_date %}
+  <p class="uas-hint">{% translate "بعد تقديم الرد يمكنك رفع أدلة المعالجة من صفحة الرد." %}</p>
   <button type="submit" class="btn">{% translate "تقديم الرد بنسخة مرقمة" %}</button>
 </form>
 {% endif %}
