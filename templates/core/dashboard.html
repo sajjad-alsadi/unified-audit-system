@@ -26,6 +26,16 @@
   {% include "components/kpi_card.html" with label=period_kpi_label value=period_findings icon="file-search" hint=period_label tone=period_critical_tone %}
   {% endif %}
 </div>
+{% if next_steps %}
+<div class="card uas-next-steps"><section>
+  <h2>{% translate "خطواتك التالية" %}</h2>
+  <ul>
+    {% for step in next_steps %}
+    <li><a href="{{ step.url }}">{{ step.label }} <span class="badge" data-variant="outline">{{ step.count }}</span></a></li>
+    {% endfor %}
+  </ul>
+</section></div>
+{% endif %}
 <div class="uas-grid2">
   <div class="card">
     <header>
