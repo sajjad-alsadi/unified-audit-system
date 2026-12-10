@@ -19,6 +19,9 @@ APP_CSS = ROOT / "static/css/app.css"
 BASECOAT = ROOT / "static/vendor/basecoat/basecoat.css"
 GALLERY = "core/design_gallery.html"  # صفحة مطوّرين مستثناة من فحص الترجمة فقط
 SHARED = {"base.html", "base_auth.html"}
+# روابط مسموحة بقرار من المالك (2026-12-10): موقع شركة الساقي الرسمي في تذييل الصفحات —
+# رابط تنقّل لا مورد محمَّل (لا CSS/JS/خطوط)، فلا تُخَلّ بيئة العمل المعزولة.
+EXTERNAL_URL_ALLOWLIST = ("https://alsaqi.iq",)
 
 EXPECTED_TOKENS = {  # قيم PRD 10.2 و4.2.2 — تغييرها يستلزم قراراً معتمداً
     "--color-primary": "#127d8e", "--color-primary-strong": "#0e6573", "--color-accent": "#5bc2d1",
@@ -79,7 +82,7 @@ def collect():
         add("hex_color", p, len(re.findall(r"(?<![\w&])#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b(?![\w-])", re.sub(r"\{#.*?#\}", "", t))))
         add("undefined_class", p, len(used_classes(t) - defined))
         ext = re.findall(r"""(?:src|href|action)\s*=\s*["']https?://[^"']*""", t) + re.findall(r"url\(\s*[\"']?https?://", t)
-        add("external_url", p, len([e for e in ext if "w3.org" not in e]))
+        add("external_url", p, len([e for e in ext if "w3.org" not in e and not any(u in e for u in EXTERNAL_URL_ALLOWLIST)]))
         if name != GALLERY:
             stripped = t
             for rx in STRIP_TRANSLATE:

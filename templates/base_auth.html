@@ -22,7 +22,11 @@
   <aside class="uas-auth__panel"><img src="{% static 'img/logo-icon.png' %}" alt="" loading="lazy" decoding="async">
     <h2>{% translate "دورة التدقيق كاملة في منصة واحدة" %}</h2>
     <p>{% translate "من التخطيط وتقييم المخاطر إلى الملاحظات والتقرير ومتابعة المعالجة، مع سجل تدقيق لا يُعدَّل." %}</p>
-    <p class="uas-foot">{% translate "محدود التداول" %} · v{{ app_version }}</p></aside>
+  </aside>
 </main>
+<footer class="uas-auth__foot">
+  <span>{% translate "جميع الحقوق محفوظة لشركة الساقي" %} · <a href="https://alsaqi.iq" target="_blank" rel="noopener">alsaqi.iq</a></span>
+  <span>{% translate "محدود التداول" %} · v{{ app_version }}</span>
+</footer>
 </body>
 </html>

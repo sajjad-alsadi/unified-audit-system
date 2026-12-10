@@ -3,7 +3,7 @@
 {% block title %}{% translate "تسجيل الدخول" %}{% endblock %}
 {% block content %}
 <div class="card">
-  <header><h1>{% translate "تسجيل الدخول" %}</h1><p>{% translate "نظام التدقيق الموحّد" %}</p></header>
+  <header><h1>{% translate "تسجيل الدخول" %}</h1><p>{% translate "نظام التدقيق الموحّد" %}</p><p>{% translate "أدخل اسم المستخدم وكلمة المرور الخاصين بحسابك في النظام." %}</p></header>
   <section>
     <form method="post">
       {% csrf_token %}
