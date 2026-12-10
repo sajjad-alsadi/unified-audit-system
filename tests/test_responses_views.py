@@ -10,6 +10,7 @@ from django.utils import timezone
 from apps.accounts.management.commands.seed_roles import Command as SeedRoles
 from apps.accounts.models import User
 from apps.auditlog.models import AuditEvent
+from apps.auditlog.service import record
 from apps.engagements.models import Engagement, EngagementMember, next_sequence
 from apps.findings.models import (
     Finding,
@@ -422,6 +423,15 @@ class ResponseConcurrencyTests(ResponseCycleFixtureMixin, TransactionTestCase):
                     with transaction.atomic():
                         locked = ManagementResponse.objects.select_for_update().get(pk=response_obj.pk)
                         locked.record_review(reviewer, "accepted", "قرار مسجّل من مسار متزامن.")
+                        finding = Finding.objects.select_for_update().get(pk=self.finding.pk)
+                        finding.status = Status.IN_TREATMENT
+                        finding.save(update_fields=["status"])
+                        record(
+                            "response_accepted",
+                            actor=reviewer,
+                            object_type="Finding",
+                            object_id=str(finding.pk),
+                        )
                         started.set()
                         time.sleep(1.0)
                 finally:
@@ -448,6 +458,14 @@ class ResponseConcurrencyTests(ResponseCycleFixtureMixin, TransactionTestCase):
         if connection.vendor != "sqlite":
             self.assertEqual(response_obj.review_decision, "accepted")
             self.assertEqual(self.finding.status, Status.IN_TREATMENT)
+            self.assertEqual(
+                AuditEvent.objects.filter(
+                    event_code="response_accepted",
+                    object_id=str(self.finding.pk),
+                    username_snapshot="planner",
+                ).count(),
+                1,
+            )
             self.assertFalse(
                 AuditEvent.objects.filter(
                     event_code__in=["response_objection_kept", "response_clarification_requested"],
