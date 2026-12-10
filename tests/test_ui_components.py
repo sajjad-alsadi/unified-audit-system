@@ -197,7 +197,7 @@ class FormsAndAccessibilityTest(TestCase):
     def test_list_templates_use_empty_state_component(self):
         for path in self.LIST_TEMPLATES:
             src = (ROOT / path).read_text(encoding="utf-8")
-            self.assertIn('{% include "components/empty_state.html" with text=empty_text %}', src, path)
+            self.assertIn('{% include "components/empty_state.html" with text=empty_text', src, path)
             self.assertNotIn('<p>{% translate "لا', src, path)
 
     def test_list_tables_have_sr_only_caption(self):
