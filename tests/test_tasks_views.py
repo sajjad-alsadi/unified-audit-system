@@ -259,7 +259,7 @@ class TaskViewTests(BaseUserTestCase):
         self.assertContains(response, 'class="uas-filters"')
         self.assertContains(response, 'hx-get="')
         self.assertContains(response, 'hx-target="#tasks-results"')
-        self.assertContains(response, '<div id="tasks-results">')
+        self.assertContains(response, '<div id="tasks-results" tabindex="-1" data-swap-focus>')
 
     def test_my_tasks_forbidden_for_viewer(self):
         _login(self.client, "watcher")

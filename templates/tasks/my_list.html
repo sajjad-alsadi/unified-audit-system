@@ -27,7 +27,8 @@
   <label class="uas-check"><input type="checkbox" name="overdue" value="1" {% if overdue_filter == '1' %}checked{% endif %}> {% translate "المتأخرة فقط" %}</label>
   <button type="submit" class="btn">{% translate "تطبيق" %}</button>
   <a class="btn" href="{% url 'tasks:my_tasks' %}">{% translate "تصفير" %}</a>
+  <p class="uas-hint">{% translate "تُطبَّق التصفية تلقائياً عند تغيير المرشحات." %}</p>
 {% endfilters %}
 
-<div id="tasks-results">{% include "tasks/_my_results.html" %}</div>
+<div id="tasks-results" tabindex="-1" data-swap-focus>{% include "tasks/_my_results.html" %}</div>
 {% endblock %}
