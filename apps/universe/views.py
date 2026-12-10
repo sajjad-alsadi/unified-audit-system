@@ -8,6 +8,7 @@ from django.views.decorators.http import require_POST
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
+from apps.core.export import xlsx_response
 from apps.core.pagination import paginate
 from apps.universe.forms import AuditableEntityForm, RiskAssessmentForm
 from apps.universe.models import (
@@ -263,3 +264,30 @@ def entity_delete(request, pk):
     )
     messages.success(request, _("أُزيل الكيان إزالة منطقية."))
     return redirect("universe:entity_list")
+
+
+@require_permission("universe.view")
+def entity_export(request):
+    from django.utils.translation import get_language
+
+    prefer_english = (get_language() or "").startswith("en")
+    rows = []
+    for entity in _visible_entities(request).order_by("code"):
+        name = entity.name_en if prefer_english and entity.name_en else entity.name_ar
+        rows.append(
+            [
+                entity.code,
+                name,
+                entity.get_entity_type_display(),
+                str(entity.parent) if entity.parent_id else "—",
+                str(_("نشط")) if entity.is_active else str(_("معطَّل")),
+                entity.last_audit_date.isoformat() if entity.last_audit_date else "—",
+                entity.next_due_date.isoformat() if entity.next_due_date else "—",
+            ]
+        )
+    return xlsx_response(
+        sheet_title=_("عالم التدقيق"),
+        headers=[_("الرمز"), _("الاسم"), _("النوع"), _("الجهة الأعلى"), _("الحالة"), _("آخر تدقيق"), _("التدقيق المستحق التالي")],
+        rows=rows,
+        filename_prefix="audit-universe",
+    )

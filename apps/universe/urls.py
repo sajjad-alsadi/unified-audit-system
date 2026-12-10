@@ -6,6 +6,7 @@ app_name = "universe"
 
 urlpatterns = [
     path("", views.entity_list, name="entity_list"),
+    path("export/", views.entity_export, name="entity_export"),
     path("new/", views.entity_create, name="entity_create"),
     path("<uuid:pk>/", views.entity_detail, name="entity_detail"),
     path("<uuid:pk>/edit/", views.entity_edit, name="entity_edit"),

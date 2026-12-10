@@ -6,6 +6,7 @@ app_name = "planning"
 
 urlpatterns = [
     path("", views.plan_list, name="plan_list"),
+    path("export/", views.plan_export, name="plan_export"),
     path("new/", views.plan_create, name="plan_create"),
     path("<uuid:pk>/", views.plan_detail, name="plan_detail"),
     path("<uuid:pk>/edit/", views.plan_edit, name="plan_edit"),
