@@ -6,6 +6,7 @@ body{margin:0;font-family:var(--font-sans);font-size:16px;line-height:1.6;backgr
 a:where(:not(.btn)){color:var(--color-primary-strong)}
 h1,h2,h3{line-height:1.3;font-weight:700}
 :focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
+::placeholder{color:var(--muted-foreground);opacity:1}
 [hidden]{display:none!important}
 .uas-skip{position:absolute;inset-inline-start:.5rem;top:-3rem;background:var(--color-primary);color:var(--primary-foreground);padding:.4rem .8rem;border-radius:var(--radius);z-index:40}
 .uas-skip:focus{top:.5rem}
@@ -21,7 +22,7 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .is-mini .uas-nav__brand .icon{display:block}
 .is-mini .uas-nav__label,.is-mini .uas-nav__user,.is-mini .uas-nav__usercard,.is-mini .uas-nav__section{display:none}
 .is-mini .uas-nav__link{justify-content:center}
-.uas-nav__section{font-size:.75rem;font-weight:700;color:var(--muted-foreground);letter-spacing:.05em;padding:1rem .625rem .25rem}
+.uas-nav__section{font-size:.75rem;font-weight:700;color:var(--muted-foreground);padding:1rem .625rem .25rem}
 .uas-nav__link{display:flex;gap:.65rem;align-items:center;padding:.55rem .7rem;border-radius:.625rem;color:var(--color-text);text-decoration:none;font:inherit;font-weight:500;background:none;border:0;cursor:pointer;width:100%;text-align:start;position:relative;transition:background .15s ease-out}
 .uas-nav__link:hover{background:var(--color-tint)}
 .uas-nav__link[aria-current=page]{background:var(--color-tint);color:var(--color-primary-strong);font-weight:700}
@@ -149,6 +150,7 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 /* ===== الفلاتر: بطاقة سطح ثانوية موحّدة ===== */
 .uas-filters{display:flex;gap:.75rem;flex-wrap:wrap;align-items:end;margin-bottom:1rem;padding:.9rem 1rem;background:var(--card);border:1px solid var(--border-soft);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm)}
 .uas-filters .field,.uas-filters label{width:auto;flex:1 1 12rem;max-width:18rem;min-width:0}
+.uas-filters .uas-hint{flex-basis:100%;margin:0}
 .uas-filters label select,.uas-filters label input{width:100%;min-width:0}
 
 /* ===== الشارات: درجات الخطورة بكثافة PRD (مقفلة) ===== */
@@ -173,8 +175,9 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .uas-spinner{display:inline-flex;gap:.5rem;align-items:center;color:var(--muted-foreground)}
 .uas-spinner__ring{width:1.1rem;height:1.1rem;flex:none;border:2px solid var(--color-tint);border-top-color:var(--color-primary);border-radius:999px}
 @media(prefers-reduced-motion:no-preference){.htmx-request .uas-spinner__ring,.htmx-request.htmx-indicator .uas-spinner__ring{animation:uas-spin .8s linear infinite}.uas-btn-spinner{animation:uas-spin .8s linear infinite}}
-.htmx-indicator{opacity:0;transition:opacity .15s ease-out}
+.htmx-indicator{opacity:0}
 .htmx-request .htmx-indicator,.htmx-request.htmx-indicator{opacity:1}
+@media(prefers-reduced-motion:no-preference){.htmx-indicator{transition:opacity .15s ease-out}}
 .uas-btn-spinner{display:inline-block;width:.9rem;height:.9rem;flex:none;border:2px solid currentColor;border-top-color:transparent;border-radius:999px;margin-inline-end:.4rem;vertical-align:-.15rem}
 .btn{transition:box-shadow .15s ease-out,background .15s ease-out}
 .btn[data-variant=primary]{box-shadow:var(--shadow-sm)}
@@ -282,6 +285,7 @@ h1,h2,h3{line-height:1.3;font-weight:700}
  .uas-cards tr:hover{background:var(--card)}
 }
 @media(min-width:1101px){.uas-nav__brand .icon{display:none}.uas-nav__brand .full{display:block}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @media(prefers-reduced-motion:no-preference){.uas-main{animation:uas-in .2s ease-out}@keyframes uas-in{from{opacity:.5}to{opacity:1}}@keyframes uas-spin{to{transform:rotate(360deg)}}}
 
 /* توافق الصفحات القديمة (يُحذف تدريجيًا مع ترحيل كل قالب) */

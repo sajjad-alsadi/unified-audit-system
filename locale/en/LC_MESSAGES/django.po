@@ -4675,3 +4675,12 @@ msgid "قُدِّم رد آخر للتوّ؛ لا تُقدَّم نسخة جدي
 msgstr ""
 "Another response was just submitted; a new version can only be submitted "
 "after a clarification request."
+
+msgid "تُطبَّق التصفية تلقائياً عند تغيير المرشحات."
+msgstr "Filters are applied automatically when they change."
+
+msgid "عدد المهام المطابقة"
+msgstr "Matching tasks"
+
+msgid "بعد تقديم الرد يمكنك رفع أدلة المعالجة من صفحة الرد."
+msgstr "After submitting the response, you can upload treatment evidence from the response page."

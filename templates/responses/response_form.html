@@ -23,6 +23,7 @@
   {% csrf_token %}
   {{ form.non_field_errors }}
 {% for f in form %}{% field f %}{% endfor %}
+  <p class="uas-hint">{% translate "بعد تقديم الرد يمكنك رفع أدلة المعالجة من صفحة الرد." %}</p>
   <button type="submit" class="btn" data-variant="primary">{% translate "تقديم الرد بنسخة مرقمة" %}</button>
   <a class="btn" data-variant="outline" href="{% url 'responses:auditee_finding_detail' finding.pk %}">{% translate "إلغاء" %}</a>
 </form>

@@ -111,6 +111,12 @@
     if (input) input.focus();
   });
 
+  /* بعد مقايضة HTMX: نقل التركيز إلى الحاوية الموسومة data-swap-focus ليستعيد مستخدم لوحة المفاتيح موضعه */
+  document.addEventListener("htmx:afterSwap", function (event) {
+    var t = event.target;
+    if (t && t.matches && t.matches("[data-swap-focus]")) t.focus();
+  });
+
   /* مؤشر قوة كلمة المرور: يُنشأ تلقائيًا لحقول كلمات المرور الجديدة */
   (function () {
     var LEVELS = (document.body.getAttribute("data-pw-labels") || "ضعيفة جداً,ضعيفة,متوسطة,قوية,قوية جداً").split(",");
