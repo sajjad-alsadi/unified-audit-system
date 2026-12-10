@@ -415,6 +415,8 @@ class ResponseConcurrencyTests(ResponseCycleFixtureMixin, TransactionTestCase):
         response_obj = ManagementResponse.objects.get(finding=self.finding)
         reviewer = User.objects.get(username="planner")
 
+        _login(self.client, "planner")
+
         if connection.vendor != "sqlite":
             started = threading.Event()
 
@@ -441,7 +443,6 @@ class ResponseConcurrencyTests(ResponseCycleFixtureMixin, TransactionTestCase):
             thread.start()
             self.assertTrue(started.wait(5))
 
-        _login(self.client, "planner")
         self.client.post(
             reverse("responses:response_review", args=[response_obj.pk]),
             {"decision": "objection_kept", "comment": "محاولة متأخرة"},
