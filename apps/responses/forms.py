@@ -18,6 +18,7 @@ class ManagementResponseForm(forms.ModelForm):
         widgets = {
             "objection_justification": forms.Textarea(attrs={"rows": 3}),
             "processing_plan": forms.Textarea(attrs={"rows": 3}),
+            "target_date": forms.DateInput(attrs={"type": "date"}),
         }
 
     def __init__(self, *args, **kwargs):

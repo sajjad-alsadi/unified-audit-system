@@ -23,6 +23,9 @@ class OfficialHolidayForm(forms.ModelForm):
     class Meta:
         model = OfficialHoliday
         fields = ["date", "name_ar"]
+        widgets = {
+            "date": forms.DateInput(attrs={"type": "date"}),
+        }
 
     def clean_name_ar(self):
         return self.cleaned_data["name_ar"].strip()
