@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load i18n ui %}
 {% comment %}معرض المكونات: صفحة مطوّرين (DEBUG فقط)، مستثناة من فحص الترجمة. هو المرجع المرئي للهوية.{% endcomment %}
 {% block title %}معرض مكونات الهوية البصرية{% endblock %}
 {% block content %}
@@ -34,6 +34,9 @@
 <div class="card"><header><h2>حقل تاريخ بالتقويم</h2></header><section>
 <div class="field"><label class="label" for="gdate">تاريخ النشر</label><input class="input" type="date" id="gdate">
 <p class="hint">اختر التاريخ من التقويم وليس الكتابة اليدوية: أي input type="date" يفتح منتقي التاريخ الأصلي للمتصفح مع دعم كامل للاتجاه من اليمين إلى اليسار. أضف سمة min بتاريخ اليوم عندما يجب ألا يسبق التاريخ اليوم (كما في تاريخ الإنجاز في نماذج الرد).</p></div></section></div>
+<div class="card"><header><h2>تذييل صفحات الدخول</h2></header><section>
+<footer class="uas-foot">{% translate "جميع الحقوق محفوظة لشركة الساقي" %} · <a href="https://alsaqi.iq" target="_blank" rel="noopener">alsaqi.iq</a> · {% translate "محدود التداول" %} · v{{ app_version }}</footer>
+<p class="hint">تذييل موحّد أسفل صفحات الدخول (base.html): الحقوق ورابط الموقع الرسمي للشركة ورقم الإصدار أسفل زاوية اليسار. النص إنجليزي الترجمة، والرابط ضمن قائمة السماح EXTERNAL_URL_ALLOWLIST.</p></section></div>
 <div class="card"><header><h2>مؤشر التحميل</h2></header><section>
 {% include "components/spinner.html" %} {% include "components/spinner.html" with text="جارٍ الحفظ" %}</section></div>
 <div class="card"><header><h2>تنبيه لحظي (Toast)</h2></header><section>
