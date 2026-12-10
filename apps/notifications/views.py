@@ -103,18 +103,19 @@ def notification_preferences(request):
     preference, _created = NotificationPreference.objects.get_or_create(user=request.user)
     if request.method == "POST":
         chosen = set(request.POST.getlist("events"))
-        preference.disabled_events = [
-            value for value, _label in Event.choices if value != Event.SECURITY_ALERT and value not in chosen
-        ]
-        preference.save()
-        record(
-            "notification_preferences_updated",
-            actor=request.user,
-            ip=client_ip(request),
-            object_type="NotificationPreference",
-            object_id=str(preference.user_id),
-            disabled_events=preference.disabled_events,
-        )
+        with transaction.atomic():
+            preference.disabled_events = [
+                value for value, _label in Event.choices if value != Event.SECURITY_ALERT and value not in chosen
+            ]
+            preference.save()
+            record(
+                "notification_preferences_updated",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="NotificationPreference",
+                object_id=str(preference.user_id),
+                disabled_events=preference.disabled_events,
+            )
         messages.success(request, _("حُفظت تفضيلات التنبيهات."))
         return redirect("accounts:profile")
     return redirect("accounts:profile")

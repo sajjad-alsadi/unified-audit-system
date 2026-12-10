@@ -285,7 +285,7 @@ def _widgets(user, role, period="all"):
     else:
         alerts = _finding_alerts(findings, auditee=role == "auditee")
     context = {"chart_bars": _monthly_bars(findings), "alerts": _limit(alerts)}
-    if role != "auditee" and period in _PERIOD_DAYS:
+    if period in _PERIOD_DAYS:
         start = timezone.localdate() - timezone.timedelta(days=_PERIOD_DAYS[period])
         scoped = findings.filter(opened_at__date__gte=start)
         context["period_label"] = {"month": _("آخر 30 يومًا"), "quarter": _("آخر 90 يومًا"), "year": _("آخر سنة")}[period]
@@ -460,7 +460,9 @@ def _next_steps(user, role):
                 {"label": _("أوراق عمل بانتظار مراجعتك"), "count": pending, "url": reverse("engagements:engagement_list")}
             )
     if role != "auditee" and user.has_permission("followup.update"):
-        responded = Finding.objects.filter(is_deleted=False, status=FindingStatus.RESPONDED).count()
+        from apps.findings.views import visible_findings
+
+        responded = visible_findings(user).filter(status=FindingStatus.RESPONDED).count()
         if responded:
             steps.append(
                 {"label": _("ردود معالجة بانتظار المتابعة"), "count": responded, "url": reverse("findings:followup_list")}

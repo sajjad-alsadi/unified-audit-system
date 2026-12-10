@@ -16,6 +16,9 @@ def xlsx_response(*, sheet_title, headers, rows, filename_prefix):
     sheet.append([str(header) for header in headers])
     for row in rows:
         sheet.append(["" if value is None else value for value in row])
+        for cell in sheet[sheet.max_row]:
+            if cell.data_type == "f":
+                cell.data_type = "s"
     buffer = BytesIO()
     workbook.save(buffer)
     buffer.seek(0)

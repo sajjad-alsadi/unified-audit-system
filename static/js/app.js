@@ -315,6 +315,10 @@
         var c = controls[i];
         if (c.type === "checkbox" || c.type === "radio") {
           if (c.defaultChecked !== c.checked) { e.preventDefault(); e.returnValue = ""; return; }
+        } else if (c.tagName === "SELECT") {
+          for (var j = 0; j < c.options.length; j++) {
+            if (c.options[j].defaultSelected !== c.options[j].selected) { e.preventDefault(); e.returnValue = ""; return; }
+          }
         } else if (c.defaultValue !== c.value) {
           e.preventDefault(); e.returnValue = ""; return;
         }
