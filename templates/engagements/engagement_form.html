@@ -11,7 +11,7 @@
 {% if form.errors %}
 <div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
 {% endif %}
-<form method="post">
+<form method="post" data-dirty-guard>
   {% csrf_token %}
   {{ form.non_field_errors }}
 {% for f in form %}{% field f %}{% endfor %}

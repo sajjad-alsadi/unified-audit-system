@@ -20,6 +20,10 @@ class ManagementResponseForm(forms.ModelForm):
             "processing_plan": forms.Textarea(attrs={"rows": 3}),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["target_date"].widget.attrs["min"] = timezone.localdate().isoformat()
+
     def clean(self):
         cleaned = super().clean()
         target_date = cleaned.get("target_date")

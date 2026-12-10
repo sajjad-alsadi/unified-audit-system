@@ -288,4 +288,37 @@
       }
     }, 15000);
   })();
+
+  /* حارس البيانات غير المحفوظة: النماذج الموسومة data-dirty-guard تحذّر قبل مغادرة
+     الصفحة وتُبرز حقولها المعدّلة حتى يُحفظ (لا يعمل داخل طلبات HTMX الجزئية) */
+  Array.prototype.slice.call(document.querySelectorAll("form[data-dirty-guard]")).forEach(function (form) {
+    var submitted = false;
+    form.addEventListener("submit", function () { submitted = true; });
+    form.addEventListener("input", function (e) {
+      var field = e.target;
+      if (!field.name || field.type === "hidden") return;
+      if (field.type === "checkbox" || field.type === "radio") {
+        field.closest("label,form") && field.closest("label,form").classList.add("uas-dirty");
+        return;
+      }
+      field.classList.add("uas-dirty");
+    });
+    form.addEventListener("change", function (e) {
+      var field = e.target;
+      if (!field.name || field.type === "hidden") return;
+      field.classList.add("uas-dirty");
+    });
+    window.addEventListener("beforeunload", function (e) {
+      if (submitted) return;
+      var controls = form.querySelectorAll("input:not([type=hidden]):not([type=submit]),select,textarea");
+      for (var i = 0; i < controls.length; i++) {
+        var c = controls[i];
+        if (c.type === "checkbox" || c.type === "radio") {
+          if (c.defaultChecked !== c.checked) { e.preventDefault(); e.returnValue = ""; return; }
+        } else if (c.defaultValue !== c.value) {
+          e.preventDefault(); e.returnValue = ""; return;
+        }
+      }
+    });
+  });
 })();
