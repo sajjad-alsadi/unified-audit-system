@@ -34,7 +34,7 @@
     </div>
   </header>
   <nav class="uas-nav" aria-label="{% translate 'القائمة الرئيسية' %}">
-    <a class="uas-nav__brand" href="{% url 'core:dashboard' %}"><img class="full" src="{% static 'img/logo-full.png' %}" decoding="async" alt="{% translate 'شركة الساقي لخدمات الدفع الإلكتروني' %}"><img class="icon" src="{% static 'img/logo-icon.png' %}" decoding="async" alt="{% translate 'شركة الساقي لخدمات الدفع الإلكتروني' %}"></a>
+    <a class="uas-nav__brand" href="{% url 'core:dashboard' %}"><img class="full" src="{% static 'img/logo-full-transparent.png' %}" decoding="async" alt="{% translate 'شركة الساقي لخدمات الدفع الإلكتروني' %}"><img class="icon" src="{% static 'img/logo-icon.png' %}" decoding="async" alt="{% translate 'شركة الساقي لخدمات الدفع الإلكتروني' %}"></a>
     <div class="uas-nav__section" aria-hidden="true">{% translate "العمليات" %}</div>
     <a class="uas-nav__link" href="{% url 'core:dashboard' %}"{% if app == 'core' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="layout-dashboard" %}<span class="uas-nav__label">{% translate "لوحة المؤشرات" %}</span></a>
     {% has_permission request.user 'universe.view' as can_universe %}{% if can_universe %}<a class="uas-nav__link" href="{% url 'universe:entity_list' %}"{% if app == 'universe' %} aria-current="page"{% endif %}>{% include "components/icon.html" with name="building-2" %}<span class="uas-nav__label">{% translate "عالم التدقيق" %}</span></a>{% endif %}
@@ -63,7 +63,7 @@
 {% endwith %}
 {% else %}
 <main id="main" class="uas-auth uas-auth--single"><div class="uas-auth__box">
-  <img class="uas-auth__logo" src="{% static 'img/logo-full.png' %}" decoding="async" alt="{% translate 'شركة الساقي لخدمات الدفع الإلكتروني' %}">
+  <img class="uas-auth__logo" src="{% static 'img/logo-full-transparent.png' %}" decoding="async" alt="{% translate 'شركة الساقي لخدمات الدفع الإلكتروني' %}">
 {% endif %}
 {% if messages %}{% for message in messages %}{% include "components/toast.html" with text=message variant=message.tags %}{% endfor %}{% endif %}
 {% if password_expiry_days_left is not None %}
