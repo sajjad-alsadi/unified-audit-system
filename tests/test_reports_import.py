@@ -7,25 +7,17 @@ from django.core.exceptions import ValidationError
 from django.core.management.base import CommandError
 from django.test import TestCase
 from django.urls import reverse
-from django.utils import timezone
-from django.utils import translation
+from django.utils import timezone, translation
 
-from apps.auditlog.models import AuditEvent
-from apps.engagements.models import Engagement
-from apps.engagements.models import next_sequence
-from apps.findings.models import Finding
-from apps.planning.models import AnnualPlan
-from apps.planning.models import MandatoryReference
-from apps.planning.models import PlanItem
-from apps.reports import importer
-from apps.reports.models import ImportState
-from apps.reports.models import ReportImportBatch
-from apps.universe.models import AuditableEntity
 from apps.accounts.models import User
-from tests.base import TEST_PASSWORD
-from tests.base import enable_mfa
-from tests.base import make_user
-from tests.base import totp_now
+from apps.auditlog.models import AuditEvent
+from apps.engagements.models import Engagement, next_sequence
+from apps.findings.models import Finding
+from apps.planning.models import AnnualPlan, MandatoryReference, PlanItem
+from apps.reports import importer
+from apps.reports.models import ImportState, ReportImportBatch
+from apps.universe.models import AuditableEntity
+from tests.base import TEST_PASSWORD, enable_mfa, make_user, totp_now
 
 
 def _csv_path(rows):
@@ -441,6 +433,8 @@ class ImportFindingsExcelCommandTests(ReportImportBase):
 
     def test_preview_reports_rows_and_batch_id(self):
         path = _csv_path([self._valid_row(), self._row_by_dict(self._valid_row(), finding_type="bad")])
+        with open(path, "rb") as handle:
+            source_bytes = handle.read()
         try:
             with translation.override("ar"):
                 output = self._call("--preview", str(path), "--user", self.head.username)
@@ -453,6 +447,8 @@ class ImportFindingsExcelCommandTests(ReportImportBase):
         batch = ReportImportBatch.objects.latest("pk")
         self.assertIn(str(batch.pk), output)
         self.assertEqual(batch.state, ImportState.PREVIEWED)
+        batch.source_file.seek(0)
+        self.assertEqual(batch.source_file.read(), source_bytes)
 
     def test_commit_requires_user_and_existing_batch(self):
         with self.assertRaises(CommandError):
@@ -496,6 +492,7 @@ class ImportScreenTests(ReportImportBase):
     def setUp(self):
         super().setUp()
         from io import StringIO
+
         from django.core.management import call_command
         call_command("seed_roles", stdout=StringIO())
 

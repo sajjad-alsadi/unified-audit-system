@@ -1,4 +1,8 @@
 # أدوات التطوير فقط (لا تُثبَّت في الإنتاج) — الملف المثبَّت requirements-dev.txt يُولَّد منه بـ pip-compile
 # (انظر CONTRIBUTING.md §الاعتماديات)
+# Django مقيَّد على إصدار الإنتاج حتى لا يرفع django-stubs (التي لا تقيّد Django) قفل التطبيق عند التثبيت،
+# ويطابق إصدار django-stubs وdjango-stubs-ext إصدار Django نفسه.
+django==5.2.20
 mypy==2.4.1
-django-stubs==6.1.3
+django-stubs==5.2.7
+django-stubs-ext==5.2.7

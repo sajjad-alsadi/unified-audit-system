@@ -4581,7 +4581,8 @@ msgid "لا توجد نتائج مطابقة."
 msgstr "No matching results."
 
 msgid "ابحث في المهام والكيانات والملاحظات وأوراق العمل والخطط والتقارير"
-msgstr "Search engagements, entities, findings, workpapers, plans, and reports"
+msgstr ""
+"Search engagements, entities, findings, workpapers, plans, and reports"
 
 msgid "سجل التغييرات"
 msgstr "Change history"
@@ -4594,17 +4595,22 @@ msgstr ""
 "The PDF content could not be scanned to verify it is free of full card "
 "numbers; the file was rejected."
 
-msgid "تعذر فحص محتوى ملف المستند أو الجدول لإثبات خلوه من أرقام البطاقات؛ يُرفض الملف."
+msgid ""
+"تعذر فحص محتوى ملف المستند أو الجدول لإثبات خلوه من أرقام البطاقات؛ يُرفض "
+"الملف."
 msgstr ""
-"The document or spreadsheet content could not be scanned to verify it is free "
-"of full card numbers; the file was rejected."
+"The document or spreadsheet content could not be scanned to verify it is "
+"free of full card numbers; the file was rejected."
 
 msgid "الخطة"
 msgstr "Plan"
+
 msgid "المهام"
 msgstr "Tasks"
+
 msgid "الخطط السنوية"
 msgstr "Annual plans"
+
 msgid "التقارير"
 msgstr "Reports"
 
@@ -4646,7 +4652,6 @@ msgstr "Note"
 msgid "مُعادة للاستكمال"
 msgstr "Returned for completion"
 
-
 msgid "تسجيل الخروج"
 msgstr "Sign out"
 
@@ -4654,7 +4659,8 @@ msgid "تصفية الإشعارات"
 msgstr "Notification filters"
 
 msgid "رمز QR لإعداد المصادقة الثنائية في تطبيق المصادقة"
-msgstr "QR code for enrolling two-factor authentication in your authenticator app"
+msgstr ""
+"QR code for enrolling two-factor authentication in your authenticator app"
 
 msgid "لا توجد أحداث مسجلة لهذا الكائن."
 msgstr "No events recorded for this object."
@@ -4664,3 +4670,8 @@ msgstr "Display mode"
 
 msgid "ضعيفة جداً,ضعيفة,متوسطة,قوية,قوية جداً"
 msgstr "Very weak,Weak,Medium,Strong,Very strong"
+
+msgid "قُدِّم رد آخر للتوّ؛ لا تُقدَّم نسخة جديدة إلا بعد طلب استيضاح."
+msgstr ""
+"Another response was just submitted; a new version can only be submitted "
+"after a clarification request."

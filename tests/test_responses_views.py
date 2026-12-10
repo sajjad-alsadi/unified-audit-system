@@ -1,31 +1,29 @@
+import threading
+import time
 from datetime import timedelta
 
+from django.db import connection, transaction
+from django.test import TransactionTestCase
 from django.urls import reverse
 from django.utils import timezone
 
 from apps.accounts.management.commands.seed_roles import Command as SeedRoles
 from apps.accounts.models import User
-from apps.engagements.models import Engagement
-from apps.engagements.models import EngagementMember
-from apps.engagements.models import next_sequence
-from apps.findings.models import Finding
-from apps.findings.models import Impact
-from apps.findings.models import Likelihood
-from apps.findings.models import Recommendation
-from apps.findings.models import RiskCategory
-from apps.findings.models import Source
-from apps.findings.models import Status
-from apps.planning.models import AnnualPlan
-from apps.planning.models import MandatoryReference
-from apps.planning.models import PlanItem
+from apps.auditlog.models import AuditEvent
+from apps.engagements.models import Engagement, EngagementMember, next_sequence
+from apps.findings.models import (
+    Finding,
+    Impact,
+    Likelihood,
+    Recommendation,
+    RiskCategory,
+    Source,
+    Status,
+)
+from apps.planning.models import AnnualPlan, MandatoryReference, PlanItem
 from apps.responses.models import ManagementResponse
 from apps.universe.models import AuditableEntity
-
-from tests.base import TEST_PASSWORD
-from tests.base import BaseUserTestCase
-from tests.base import enable_mfa
-from tests.base import make_user
-from tests.base import totp_now
+from tests.base import TEST_PASSWORD, BaseUserTestCase, enable_mfa, make_user, totp_now
 
 
 def _login(client, username):
@@ -391,3 +389,59 @@ class ResponseDetailUITests(ResponseCycleSetup):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "v1")
         self.assertContains(response, "v2")
+
+
+class ResponseConcurrencyTests(ResponseCycleSetup, TransactionTestCase):
+    def test_double_review_records_single_decision(self):
+        self._await()
+        self._submit_response()
+        response_obj = ManagementResponse.objects.get(finding=self.finding)
+        reviewer = User.objects.get(username="planner")
+
+        if connection.vendor != "sqlite":
+            started = threading.Event()
+
+            def lock_and_review():
+                try:
+                    with transaction.atomic():
+                        locked = ManagementResponse.objects.select_for_update().get(pk=response_obj.pk)
+                        locked.record_review(reviewer, "accepted", "قرار مسجّل من مسار متزامن.")
+                        started.set()
+                        time.sleep(1.0)
+                finally:
+                    connection.close()
+
+            thread = threading.Thread(target=lock_and_review)
+            thread.start()
+            self.assertTrue(started.wait(5))
+
+        _login(self.client, "planner")
+        self.client.post(
+            reverse("responses:response_review", args=[response_obj.pk]),
+            {"decision": "objection_kept", "comment": "محاولة متأخرة"},
+        )
+        self.client.post(
+            reverse("responses:response_review", args=[response_obj.pk]),
+            {"decision": "objection_kept", "comment": "محاولة متأخرة"},
+        )
+        if connection.vendor != "sqlite":
+            thread.join(10)
+
+        response_obj.refresh_from_db()
+        self.finding.refresh_from_db()
+        if connection.vendor != "sqlite":
+            self.assertEqual(response_obj.review_decision, "accepted")
+            self.assertEqual(self.finding.status, Status.IN_TREATMENT)
+            self.assertFalse(
+                AuditEvent.objects.filter(
+                    event_code__in=["response_objection_kept", "response_clarification_requested"],
+                    object_id=str(self.finding.pk),
+                ).exists()
+            )
+        else:
+            self.assertEqual(response_obj.review_decision, "objection_kept")
+            self.assertEqual(self.finding.status, Status.CLOSED)
+            self.assertEqual(
+                AuditEvent.objects.filter(event_code="response_objection_kept", object_id=str(self.finding.pk)).count(),
+                1,
+            )

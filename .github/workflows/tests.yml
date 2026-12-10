@@ -121,20 +121,25 @@ jobs:
           severity: CRITICAL,HIGH
           exit-code: "0"
 
-      - name: فحص صور قاعدة البيانات والوكيل العكسي بـ Trivy
+      - name: استخراج مراجع الصور المثبتة بالـdigest من docker-compose.yml
+        run: |
+          echo "DB_IMAGE=$(grep -E 'image:[[:space:]]*postgres:' docker-compose.yml | awk '{print $2}')" >> "$GITHUB_ENV"
+          echo "PROXY_IMAGE=$(grep -E 'image:[[:space:]]*nginx:' docker-compose.yml | awk '{print $2}')" >> "$GITHUB_ENV"
+
+      - name: فحص صورة قاعدة البيانات بـ Trivy (بمرجع digest المثبت لا الوسم القابل للتغيير)
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: postgres:16-alpine
+          image-ref: ${{ env.DB_IMAGE }}
           format: table
           scanners: vuln
           ignore-unfixed: true
           severity: CRITICAL,HIGH
           exit-code: "0"
 
-      - name: فحص صورة Nginx بـ Trivy
+      - name: فحص صورة Nginx بـ Trivy (بمرجع digest المثبت لا الوسم القابل للتغيير)
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: nginx:1.27-alpine
+          image-ref: ${{ env.PROXY_IMAGE }}
           format: table
           scanners: vuln
           ignore-unfixed: true

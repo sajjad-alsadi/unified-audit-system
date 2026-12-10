@@ -1,3 +1,4 @@
+from io import BytesIO
 from uuid import UUID
 
 from django.core.management.base import BaseCommand, CommandError
@@ -11,6 +12,20 @@ def _batch_or_error(batch_id):
         return ReportImportBatch.objects.filter(pk=UUID(str(batch_id))).first()
     except ValueError:
         raise CommandError("الدفع غير موجود.")
+
+
+class _NamedBuffer:
+    """ملف مسمى فوق مخزن في الذاكرة: read(size) وseek حقيقيان حتى يُحفظ أصل الملف كاملاً."""
+
+    def __init__(self, name, payload):
+        self.name = name
+        self._buffer = BytesIO(payload)
+
+    def read(self, size=-1):
+        return self._buffer.read(size)
+
+    def seek(self, pos):
+        return self._buffer.seek(pos)
 
 
 class Command(BaseCommand):
@@ -42,13 +57,8 @@ class Command(BaseCommand):
             if user is None:
                 raise CommandError("--user مطلوب للمعاينة")
             with open(options["preview"], "rb") as handle:
-                class Named:
-                    name = options["preview"]
-                    def read(self, size=-1):
-                        return handle.read(size)
-                    def seek(self, pos):
-                        return None
-                batch, parsed = importer.preview_batch(Named(), user)
+                payload = handle.read()
+            batch, parsed = importer.preview_batch(_NamedBuffer(options["preview"], payload), user)
             self.stdout.write(f"الصفوف: {batch.rows_total} — سليمة: {batch.rows_ok} — فاشلة: {batch.rows_failed}")
             for item in parsed:
                 if item["errors"]:

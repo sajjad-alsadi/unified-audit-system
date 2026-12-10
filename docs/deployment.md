@@ -245,7 +245,11 @@ docker compose build web
 docker save unified-audit-system-web:latest | gzip > uas-web-<version>.tar.gz
 docker pull postgres:16-alpine@sha256:5d522d0586817f1c679d9ae2c1952fc2989fefe65d48738982b48501c558f6ee
 docker pull nginx:1.27-alpine@sha256:62223d644fa234c3a1cc785ee14242ec47a77364226f1c811d2f669f96dc2ac8
-docker save postgres nginx | gzip > uas-base-images.tar.gz
+# يُحفظ بمراجع الوسم+digest نفسها المثبتة في docker-compose.yml لا بالوسم الحرج
+# («docker save postgres nginx» يستخدم :latest افتراضياً وقد يفشل أو يحفظ صوراً غير صور النشر):
+docker save postgres:16-alpine@sha256:5d522d0586817f1c679d9ae2c1952fc2989fefe65d48738982b48501c558f6ee \
+  nginx:1.27-alpine@sha256:62223d644fa234c3a1cc785ee14242ec47a77364226f1c811d2f669f96dc2ac8 \
+  | gzip > uas-base-images.tar.gz
 ```
 
 ثم على الخادم المعزول: `docker load -i uas-*.tar.gz` قبل `docker compose up -d`.

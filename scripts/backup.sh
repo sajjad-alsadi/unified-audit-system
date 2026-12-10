@@ -25,9 +25,10 @@ MEDIA_FILE="$BACKUP_DIR/uas-$STAMP.media.tar.gz"
 HASH_FILE="$BACKUP_DIR/uas-$STAMP.sha256"
 
 cleanup() {
-  rm -f "$DUMP_PART" "$MEDIA_PART" "$GZ_FILE.enc" "$MEDIA_FILE.enc"
-  if [ "$BACKUP_ENCRYPT" = "1" ]; then
-    rm -f "$GZ_FILE" "$MEDIA_FILE"
+  status=$?
+  rm -f "$DUMP_PART" "$MEDIA_PART"
+  if [ "$status" -ne 0 ]; then
+    rm -f "$GZ_FILE" "$GZ_FILE.enc" "$MEDIA_FILE" "$MEDIA_FILE.enc"
   fi
 }
 trap cleanup EXIT HUP INT TERM

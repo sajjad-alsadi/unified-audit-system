@@ -44,6 +44,7 @@ XML_SPACE_RE = re.compile(r" +")
 
 PAN_CANDIDATE_RE = re.compile(r"\d(?:[ -]?\d){12,18}")
 SEPARATORS_RE = re.compile(r"[ -]")
+WHITESPACE_RUN_RE = re.compile(r"\s+")
 
 
 def luhn_valid(digits):
@@ -60,7 +61,8 @@ def luhn_valid(digits):
 
 
 def contains_pan(text):
-    for match in PAN_CANDIDATE_RE.finditer(text):
+    normalized = WHITESPACE_RUN_RE.sub(" ", text)
+    for match in PAN_CANDIDATE_RE.finditer(normalized):
         digits = SEPARATORS_RE.sub("", match.group())
         if 13 <= len(digits) <= 19 and luhn_valid(digits):
             return True

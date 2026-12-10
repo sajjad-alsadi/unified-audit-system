@@ -7,30 +7,26 @@ from django.urls import reverse
 
 from apps.accounts.management.commands.seed_roles import Command as SeedRoles
 from apps.accounts.models import User
-from apps.engagements.models import Engagement
-from apps.engagements.models import EngagementMember
-from apps.engagements.models import WorkProgram
-from apps.engagements.models import WorkProgramProcedure
-from apps.engagements.models import next_sequence
-from apps.findings.models import Finding
-from apps.findings.models import Impact
-from apps.findings.models import Likelihood
-from apps.findings.models import Recommendation
-from apps.findings.models import RiskCategory
-from apps.findings.models import Source
-from apps.planning.models import AnnualPlan
-from apps.planning.models import MandatoryReference
-from apps.planning.models import PlanItem
+from apps.engagements.models import (
+    Engagement,
+    EngagementMember,
+    WorkProgram,
+    WorkProgramProcedure,
+    next_sequence,
+)
+from apps.findings.models import (
+    Finding,
+    Impact,
+    Likelihood,
+    Recommendation,
+    RiskCategory,
+    Source,
+)
+from apps.planning.models import AnnualPlan, MandatoryReference, PlanItem
 from apps.universe.models import AuditableEntity
-from apps.workpapers.evidence import OOXML_MAX_PART_BYTES
-from apps.workpapers.evidence import validate_file_common
+from apps.workpapers.evidence import OOXML_MAX_PART_BYTES, validate_file_common
 from apps.workpapers.models import Workpaper
-
-from tests.base import TEST_PASSWORD
-from tests.base import BaseUserTestCase
-from tests.base import enable_mfa
-from tests.base import make_user
-from tests.base import totp_now
+from tests.base import TEST_PASSWORD, BaseUserTestCase, enable_mfa, make_user, totp_now
 
 PAN = "4111 1111 1111 1111"
 PAN_PLAIN = "4111111111111111"
@@ -148,6 +144,27 @@ class PanEncodingRegressionTests(BaseUserTestCase):
         with self.assertRaises(ValidationError):
             _validate(uploaded)
 
+    def test_pan_split_by_newline_in_docx_rejected(self):
+        xml = (
+            b'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            b'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            b"<w:body><w:p><w:r><w:t>4111\n1111 1111 1111</w:t></w:r></w:p></w:body></w:document>"
+        )
+        uploaded = _make_ooxml("statement.docx", [("word/document.xml", xml)])
+        with self.assertRaises(ValidationError):
+            _validate(uploaded)
+
+    def test_pan_split_by_tab_in_xlsx_rejected(self):
+        uploaded = _make_ooxml(
+            "ledger.xlsx",
+            [
+                ("[Content_Types].xml", b"<Types/>"),
+                ("xl/sharedStrings.xml", b"<sst><si><t>4111\t1111 1111 1111</t></si></sst>"),
+            ],
+        )
+        with self.assertRaises(ValidationError):
+            _validate(uploaded)
+
     def test_pan_as_numeric_references_in_docx_attribute_rejected(self):
         refs = "".join(f"&#{ord(ch)};" for ch in PAN_PLAIN)
         xml = (
@@ -174,11 +191,11 @@ class OoxmlPanRegressionTests(BaseUserTestCase):
 
     def test_pan_split_across_docx_runs_rejected(self):
         xml = (
-            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-            '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
-            '<w:body><w:p><w:r><w:t>4111</w:t></w:r><w:r><w:t>1111 1111 1111</w:t></w:r></w:p>'
-            '</w:body></w:document>'
-        ).encode()
+            b'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            b'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            b'<w:body><w:p><w:r><w:t>4111</w:t></w:r><w:r><w:t>1111 1111 1111</w:t></w:r></w:p>'
+            b'</w:body></w:document>'
+        )
         uploaded = _make_ooxml(
             "report.docx",
             [

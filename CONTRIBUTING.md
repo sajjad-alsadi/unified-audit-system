@@ -124,7 +124,7 @@
 
 ### أدوات التطوير (mypy)
 
-أدوات التطوير فقط في `requirements-dev.txt` (مولَّد بالتجزئات من `requirements-dev.in`، نفس إجراء التحديث أعلاه) — لا تُثبَّت في الإنتاج.
+أدوات التطوير فقط في `requirements-dev.txt` (مولَّد بالتجزئات من `requirements-dev.in`، نفس إجراء التحديث أعلاه) — لا تُثبَّت في الإنتاج. يقيَّد Django في `requirements-dev.in` على إصدار الإنتاج نفسه، ويطابق إصدار `django-stubs` إصدار Django، لأن `django-stubs` لا يقيّد Django فيُرفع قفل التطبيق عند تثبيت أدوات التطوير إن تُرك بلا قيد.
 
 - **التشغيل:** `pip install --require-hashes -r requirements-dev.txt` ثم `DEBUG=1 SECRET_KEY=test mypy apps/`.
 - **الأساس المعلن (2025/12/09):** صفر أخطاء على `apps/` بالمستوى الحالي: `mypy.ini` يستثني `migrations` مع `ignore_missing_imports`، و`check_untyped_defs` على القيمة الافتراضية (بدون فحص أجسام الدوال غير المعلَّمة).
