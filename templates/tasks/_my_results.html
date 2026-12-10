@@ -1,7 +1,7 @@
 {# نتيجة قائمة مهامي: تُستخدم كاملةً وداخل مقايضة HTMX #}
 {% load i18n ui %}
 {% include "components/spinner.html" with htmx=1 %}
-<p class="sr-only" role="status">{% translate "عدد المهام المطابقة" %}: <bdi>{{ tasks|length }}</bdi></p>
+{% if page_obj %}<p class="sr-only" role="status">{% translate "عدد المهام المطابقة" %}: <bdi>{{ page_obj.paginator.count }}</bdi></p>{% else %}<p class="sr-only" role="status">{% translate "عدد المهام المطابقة" %}: <bdi>{{ tasks|length }}</bdi></p>{% endif %}
 {% if view == 'board' %}
 <div class="kanban">
   {% for s in statuses %}

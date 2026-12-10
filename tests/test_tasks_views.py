@@ -298,6 +298,12 @@ class TaskViewTests(BaseUserTestCase):
         response = self.client.get(reverse("tasks:my_tasks"))
         self.assertContains(response, 'class="uas-pager"')
         self.assertContains(response, "1 / 2")
+
+    def test_my_tasks_status_announces_total_not_page_size(self):
+        self._create_page_of_tasks()
+        _login(self.client, "auditor1")
+        response = self.client.get(reverse("tasks:my_tasks"))
+        self.assertContains(response, ": <bdi>27</bdi>")
         self.assertContains(response, 'href="?page=2"')
         response = self.client.get(reverse("tasks:my_tasks"), {"page": "2"})
         self.assertContains(response, "2 / 2")
