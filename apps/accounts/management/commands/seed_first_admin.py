@@ -1,10 +1,8 @@
 import os
 
-from django.core.management.base import BaseCommand
-from django.core.management.base import CommandError
+from django.core.management.base import BaseCommand, CommandError
 
-from apps.accounts.models import User
-from apps.accounts.models import Role
+from apps.accounts.models import Role, User
 
 
 class Command(BaseCommand):

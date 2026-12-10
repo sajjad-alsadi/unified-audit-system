@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Sum
 from django.db.models.functions import TruncDay, TruncMonth
 from django.urls import reverse
 from django.utils import timezone
@@ -23,7 +23,6 @@ from apps.tasks.models import Status as TaskStatus
 from apps.tasks.models import Task
 from apps.workpapers.models import Status as WorkpaperStatus
 from apps.workpapers.models import Workpaper
-
 
 _TONE_ORDER = {"danger": 0, "warning": 1, "info": 2, "success": 3}
 _ALERTS_LIMIT = 5

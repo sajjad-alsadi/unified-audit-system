@@ -1,20 +1,28 @@
 import hashlib
-from unittest import skipUnless
 
 from django.test import TestCase
 
 from apps.reports import distribution as distribution_service
-from apps.reports import pdf as pdf_service
 from apps.reports.models import RecipientEntity
 
-@skipUnless(pdf_service.weasyprint_available(), "WeasyPrint (pango) unavailable")
+
+class GeneratePasswordTests(TestCase):
+    def test_password_is_urlsafe_and_unique(self):
+        first = distribution_service.generate_distribution_password()
+        second = distribution_service.generate_distribution_password()
+        self.assertGreaterEqual(len(first), 16)
+        self.assertNotEqual(first, second)
+
 class DistributionTests(TestCase):
     def test_protect_pdf_and_password_roundtrip(self):
-        source = b"%PDF-1.7 minimal"
-        try:
-            protected = distribution_service.protect_pdf(source, "pw-123")
-        except Exception:
-            self.skipTest("pikepdf cannot open synthetic pdf")
+        import pikepdf
+
+        blank = pikepdf.new()
+        blank.add_blank_page(page_size=(72, 72))
+        buffer = __import__("io").BytesIO()
+        blank.save(buffer)
+        source = buffer.getvalue()
+        protected = distribution_service.protect_pdf(source, "pw-123")
         self.assertTrue(protected.startswith(b"%PDF"))
         import pikepdf
         from io import BytesIO

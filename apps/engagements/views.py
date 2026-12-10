@@ -1,24 +1,20 @@
-from collections import Counter
 import contextlib
 import csv
 import os
 import tempfile
 import zipfile
-
+from collections import Counter
 from io import StringIO
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Count
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.http import FileResponse
-from django.shortcuts import get_object_or_404
-from django.shortcuts import redirect
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.utils.translation import gettext_lazy as _lazy
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _lazy
 from django.views.decorators.http import require_POST
 
 from apps.accounts.middleware import client_ip
@@ -27,35 +23,40 @@ from apps.auditlog.service import record
 from apps.core.pagination import paginate
 from apps.core.sorting import apply_sort
 from apps.core.templatetags.ui import STATUS_VARIANTS
-from apps.engagements.forms import CancelEngagementForm
-from apps.engagements.forms import DeclarationSignForm
-from apps.engagements.forms import EngagementEditForm
-from apps.engagements.forms import EngagementScheduledForm
-from apps.engagements.forms import EngagementUnscheduledForm
-from apps.engagements.forms import MemberAssignForm
-from apps.engagements.forms import ReopenEngagementForm
-from apps.engagements.forms import WorkProgramProcedureForm
-from apps.engagements.models import Engagement
-from apps.engagements.models import EngagementMember
-from apps.engagements.models import EngagementStatus
-from apps.engagements.models import IndependenceDeclaration
-from apps.engagements.models import ProgramStatus
-from apps.engagements.models import WorkProgram
-from apps.engagements.models import WorkProgramProcedure
-from apps.engagements.models import next_sequence
-from apps.workpapers.models import EvidenceFile
-from apps.workpapers.models import Workpaper
+from apps.engagements.forms import (
+    CancelEngagementForm,
+    DeclarationSignForm,
+    EngagementEditForm,
+    EngagementScheduledForm,
+    EngagementUnscheduledForm,
+    MemberAssignForm,
+    ReopenEngagementForm,
+    WorkProgramProcedureForm,
+)
+from apps.engagements.models import (
+    Engagement,
+    EngagementMember,
+    EngagementStatus,
+    IndependenceDeclaration,
+    ProgramStatus,
+    WorkProgram,
+    WorkProgramProcedure,
+    next_sequence,
+)
 from apps.findings.models import Severity as FindingSeverity
 from apps.findings.models import Status as FindingStatus
-from apps.findings.views import _can_write
-from apps.findings.views import visible_findings
-from apps.tasks.forms import TaskBlockedForm
-from apps.tasks.forms import TaskCancelForm
-from apps.tasks.forms import TaskDoneForm
-from apps.tasks.forms import TaskReopenForm
-from apps.workpapers.forms import WorkpaperReturnForm
-from apps.workpapers.forms import WorkpaperReviewForm
-from apps.workpapers.models import NON_TERMINAL_ENGAGEMENT_STATUSES
+from apps.findings.views import _can_write, visible_findings
+from apps.tasks.forms import (
+    TaskBlockedForm,
+    TaskCancelForm,
+    TaskDoneForm,
+    TaskReopenForm,
+)
+from apps.workpapers.forms import WorkpaperReturnForm, WorkpaperReviewForm
+from apps.workpapers.models import (
+    NON_TERMINAL_ENGAGEMENT_STATUSES,
+    Workpaper,
+)
 from apps.workpapers.models import Status as WorkpaperStatus
 from apps.workpapers.views import engagement_workpapers
 

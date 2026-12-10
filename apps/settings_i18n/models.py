@@ -3,7 +3,6 @@ from django.db import models
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _lazy
 
-
 WORKING_WEEKDAYS = (
     (0, _lazy("الأحد")),
     (1, _lazy("الإثنين")),

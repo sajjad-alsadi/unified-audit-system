@@ -1,11 +1,12 @@
 import base64
+import hmac
 import io
 import secrets
+import time
 
 import pyotp
 import qrcode
 import qrcode.image.svg
-
 from django.conf import settings
 
 
@@ -18,10 +19,18 @@ def provisioning_uri(user) -> str:
     return totp.provisioning_uri(name=user.email, issuer_name="نظام التدقيق الموحّد")
 
 
-def verify_code(secret: str, code: str) -> bool:
+def verify_code_step(secret: str, code: str) -> int | None:
+    """يتحقق من الرمز بنافذة ±خطوة ويعيد timestep المتطابق، أو None عند الفشل."""
     if not secret or not code or not code.strip().isdigit():
-        return False
-    return pyotp.TOTP(secret).verify(code.strip(), valid_window=1)
+        return None
+    totp = pyotp.TOTP(secret)
+    clean = code.strip()
+    current = int(time.time() // totp.interval)
+    for step in (current, current + 1, current - 1):
+        if hmac.compare_digest(str(totp.at(step * totp.interval)), clean):
+            return step
+    return None
+
 
 
 def qr_svg_data_uri(uri: str) -> str:

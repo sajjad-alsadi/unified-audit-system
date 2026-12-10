@@ -1,8 +1,31 @@
+from io import BytesIO
+from uuid import UUID
+
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.reports import importer
-from apps.reports.models import ImportState
 from apps.reports.models import ReportImportBatch
+
+
+def _batch_or_error(batch_id):
+    try:
+        return ReportImportBatch.objects.filter(pk=UUID(str(batch_id))).first()
+    except ValueError:
+        raise CommandError("الدفع غير موجود.")
+
+
+class _NamedBuffer:
+    """ملف مسمى فوق مخزن في الذاكرة: read(size) وseek حقيقيان حتى يُحفظ أصل الملف كاملاً."""
+
+    def __init__(self, name, payload):
+        self.name = name
+        self._buffer = BytesIO(payload)
+
+    def read(self, size=-1):
+        return self._buffer.read(size)
+
+    def seek(self, pos):
+        return self._buffer.seek(pos)
 
 
 class Command(BaseCommand):
@@ -34,13 +57,8 @@ class Command(BaseCommand):
             if user is None:
                 raise CommandError("--user مطلوب للمعاينة")
             with open(options["preview"], "rb") as handle:
-                class Named:
-                    name = options["preview"]
-                    def read(self):
-                        return handle.read()
-                    def seek(self, pos):
-                        return None
-                batch, parsed = importer.preview_batch(Named(), user)
+                payload = handle.read()
+            batch, parsed = importer.preview_batch(_NamedBuffer(options["preview"], payload), user)
             self.stdout.write(f"الصفوف: {batch.rows_total} — سليمة: {batch.rows_ok} — فاشلة: {batch.rows_failed}")
             for item in parsed:
                 if item["errors"]:
@@ -50,7 +68,7 @@ class Command(BaseCommand):
         if options["commit"]:
             if user is None:
                 raise CommandError("--user مطلوب للالتزام")
-            batch = ReportImportBatch.objects.filter(pk=options["commit"]).first()
+            batch = _batch_or_error(options["commit"])
             if batch is None:
                 raise CommandError("الدفع غير موجود.")
             created, updated = importer.commit_batch(batch, user)
@@ -59,7 +77,7 @@ class Command(BaseCommand):
         if options["reject"]:
             if user is None:
                 raise CommandError("--user مطلوب للرفض")
-            batch = ReportImportBatch.objects.filter(pk=options["reject"]).first()
+            batch = _batch_or_error(options["reject"])
             if batch is None:
                 raise CommandError("الدفع غير موجود.")
             importer.reject_batch(batch, user)

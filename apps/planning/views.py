@@ -3,27 +3,29 @@ import uuid
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.shortcuts import get_object_or_404
-from django.shortcuts import redirect
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
+from apps.auditlog.service import record
 from apps.core.pagination import paginate
 from apps.core.sorting import apply_sort
-from apps.auditlog.service import record
-from apps.planning.forms import AnnualPlanForm
-from apps.planning.forms import DecisionRecordForm
-from apps.planning.forms import PlanItemChangeForm
-from apps.planning.forms import PlanItemForm
-from apps.planning.models import AnnualPlan
-from apps.planning.models import ChangeType
-from apps.planning.models import PlanItem
-from apps.planning.models import PlanItemChange
-from apps.planning.models import Quarter
+from apps.planning.forms import (
+    AnnualPlanForm,
+    DecisionRecordForm,
+    PlanItemChangeForm,
+    PlanItemForm,
+)
+from apps.planning.models import (
+    AnnualPlan,
+    ChangeType,
+    PlanItem,
+    PlanItemChange,
+    Quarter,
+)
 
 PLAN_TRACKED_FIELDS = ("year", "title_ar", "title_en")
 ITEM_TRACKED_FIELDS = (

@@ -101,3 +101,47 @@ jobs:
 
       - name: تشغيل الاختبارات على PostgreSQL
         run: python manage.py test tests --verbosity 2
+
+  image-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: بناء صورة التطبيق
+        run: docker build -t unified-audit-system:ci .
+
+      - name: فحص صورة التطبيق بـ Trivy
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: unified-audit-system:ci
+          format: table
+          vuln-type: os,library
+          scanners: vuln
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
+          exit-code: "0"
+
+      - name: استخراج مراجع الصور المثبتة بالـdigest من docker-compose.yml
+        run: |
+          echo "DB_IMAGE=$(grep -E 'image:[[:space:]]*postgres:' docker-compose.yml | awk '{print $2}')" >> "$GITHUB_ENV"
+          echo "PROXY_IMAGE=$(grep -E 'image:[[:space:]]*nginx:' docker-compose.yml | awk '{print $2}')" >> "$GITHUB_ENV"
+
+      - name: فحص صورة قاعدة البيانات بـ Trivy (بمرجع digest المثبت لا الوسم القابل للتغيير)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ env.DB_IMAGE }}
+          format: table
+          scanners: vuln
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
+          exit-code: "0"
+
+      - name: فحص صورة Nginx بـ Trivy (بمرجع digest المثبت لا الوسم القابل للتغيير)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ env.PROXY_IMAGE }}
+          format: table
+          scanners: vuln
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
+          exit-code: "0"

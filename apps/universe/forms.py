@@ -1,9 +1,7 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
-from apps.universe.models import AuditableEntity
-from apps.universe.models import PriorityFactor
-from apps.universe.models import RiskAssessment
+from apps.universe.models import AuditableEntity, PriorityFactor, RiskAssessment
 
 
 def _descendant_ids(entity):

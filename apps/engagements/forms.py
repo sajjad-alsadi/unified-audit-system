@@ -2,10 +2,12 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from apps.accounts.models import User
-from apps.engagements.models import Engagement
-from apps.engagements.models import EngagementMember
-from apps.engagements.models import TEAM_ROLES
-from apps.engagements.models import WorkProgramProcedure
+from apps.engagements.models import (
+    TEAM_ROLES,
+    Engagement,
+    EngagementMember,
+    WorkProgramProcedure,
+)
 from apps.planning.models import PlanItem
 
 

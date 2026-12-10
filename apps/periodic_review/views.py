@@ -5,22 +5,18 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import FileResponse
-from django.shortcuts import get_object_or_404
-from django.shortcuts import redirect
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.accounts.middleware import client_ip
+from apps.accounts.permissions import require_permission
+from apps.auditlog.service import record
 from apps.core.pagination import paginate
 from apps.core.parsing import clean_date_range
 from apps.core.sorting import apply_sort
-from apps.accounts.permissions import require_permission
-from apps.auditlog.service import record
 from apps.periodic_review.forms import PeriodicReviewForm
-from apps.periodic_review.models import PeriodicReview
-from apps.periodic_review.models import Result
-from apps.periodic_review.models import TransactionType
+from apps.periodic_review.models import PeriodicReview, Result, TransactionType
 from apps.universe.models import AuditableEntity
 
 PAGE_SIZE = 20

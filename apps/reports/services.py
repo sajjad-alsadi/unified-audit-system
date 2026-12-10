@@ -2,16 +2,14 @@ from django.db.models import Count, Q
 from django.utils import timezone
 
 from apps.engagements.models import Engagement, EngagementStatus
-from apps.planning.models import Quarter
 from apps.findings.models import (
-    MATERIAL_SEVERITIES,
     Finding,
     RiskCategory,
     Severity,
     Source,
     Status,
 )
-
+from apps.planning.models import Quarter
 
 MATERIAL_OPEN_LIMIT = 3
 MATERIAL_OPEN_MAX_AGE_DAYS = 30

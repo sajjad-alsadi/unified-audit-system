@@ -3,45 +3,45 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import authenticate
-from django.contrib.auth import login
-from django.contrib.auth import logout
+from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.password_validation import validate_password
 from django.core.mail import send_mail
 from django.db import transaction
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404
-from django.shortcuts import redirect
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _lazy
 from django.views.decorators.http import require_POST
 
 from apps.accounts import totp as totp_service
-from apps.core.sorting import apply_sort
-from apps.accounts.forms import AccessRequestForm
-from apps.accounts.forms import ForgotPasswordForm
-from apps.accounts.forms import LoginForm
-from apps.accounts.forms import PasswordChangeForm
-from apps.accounts.forms import RecoveryCodeForm
-from apps.accounts.forms import SetNewPasswordForm
-from apps.accounts.forms import TotpForm
-from apps.accounts.forms import UserCreateForm
+from apps.accounts.forms import (
+    AccessRequestForm,
+    ForgotPasswordForm,
+    LoginForm,
+    PasswordChangeForm,
+    RecoveryCodeForm,
+    SetNewPasswordForm,
+    TotpForm,
+    UserCreateForm,
+)
 from apps.accounts.middleware import client_ip
-from apps.accounts.models import AccessRequest
-from apps.accounts.models import hash_reset_token
-from apps.accounts.models import PasswordHistory
-from apps.accounts.models import PasswordResetToken
-from apps.accounts.models import Permission
-from apps.accounts.models import RecoveryCode
-from apps.accounts.models import Role
-from apps.accounts.models import RolePermission
-from apps.accounts.models import User
-from apps.accounts.models import UserSession
+from apps.accounts.models import (
+    AccessRequest,
+    PasswordHistory,
+    PasswordResetToken,
+    Permission,
+    RecoveryCode,
+    Role,
+    RolePermission,
+    User,
+    UserSession,
+    hash_reset_token,
+)
 from apps.accounts.permissions import require_permission
 from apps.auditlog.models import AuditEvent
 from apps.auditlog.service import record
+from apps.core.sorting import apply_sort
 from apps.notifications.service import notify_security
 
 GENERIC_LOGIN_ERROR = _lazy("اسم المستخدم أو كلمة المرور غير صحيح.")
@@ -143,10 +143,17 @@ def login_totp(request):
         if user.is_totp_blocked():
             record("totp_blocked", actor=user, ip=client_ip(request), result="failed")
             form.add_error(None, _("تم تجاوز عدد المحاولات. أعد المحاولة بعد %(minutes)s دقيقة.") % {"minutes": settings.TOTP_BLOCK_MINUTES})
-        elif totp_service.verify_code(user.mfa_secret_plaintext, form.cleaned_data["code"]):
-            user.totp_failed_count = 0
-            user.save(update_fields=["totp_failed_count"])
-            return _complete_login(request, user)
+        elif (step := totp_service.verify_code_step(user.mfa_secret_plaintext, form.cleaned_data["code"])) is not None:
+            with transaction.atomic():
+                locked = User.objects.select_for_update().get(pk=user.pk)
+                if locked.totp_last_timestep is not None and step <= locked.totp_last_timestep:
+                    record("totp_replay", actor=locked, ip=client_ip(request), result="failed")
+                    form.add_error(None, GENERIC_TOTP_ERROR)
+                else:
+                    locked.totp_failed_count = 0
+                    locked.totp_last_timestep = step
+                    locked.save(update_fields=["totp_failed_count", "totp_last_timestep"])
+                    return _complete_login(request, locked)
         else:
             user.totp_failed_count += 1
             if user.totp_failed_count >= settings.TOTP_MAX_ATTEMPTS:
@@ -226,11 +233,13 @@ def mfa_setup(request):
     form = TotpForm(request.POST or None)
     codes = None
     if request.method == "POST" and form.is_valid():
-        if totp_service.verify_code(user.mfa_secret_plaintext, form.cleaned_data["code"]):
+        step = totp_service.verify_code_step(user.mfa_secret_plaintext, form.cleaned_data["code"])
+        if step is not None:
             user.mfa_enabled_at = timezone.now()
             user.totp_failed_count = 0
             user.totp_blocked_until = None
-            user.save(update_fields=["mfa_enabled_at", "totp_failed_count", "totp_blocked_until"])
+            user.totp_last_timestep = step
+            user.save(update_fields=["mfa_enabled_at", "totp_failed_count", "totp_blocked_until", "totp_last_timestep"])
             plain_codes = totp_service.new_recovery_codes()
             RecoveryCode.rotate_for(user, plain_codes)
             record("mfa_enrolled", actor=user, ip=client_ip(request))

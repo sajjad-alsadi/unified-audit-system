@@ -7,7 +7,6 @@ from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from apps.engagements.models import EngagementStatus
 from apps.universe.models import RiskAppetite
 from apps.workpapers.models import NON_TERMINAL_ENGAGEMENT_STATUSES
 

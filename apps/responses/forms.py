@@ -2,8 +2,7 @@ from django import forms
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from apps.responses.models import ManagementResponse
-from apps.responses.models import ReviewDecision
+from apps.responses.models import ManagementResponse, ReviewDecision
 
 
 class ManagementResponseForm(forms.ModelForm):

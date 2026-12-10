@@ -10,7 +10,7 @@
 |---|---|
 | وثيقة المتطلبات (PRD) | ✅ **v0.6 معتمدة** — انظر [`PRD-unified-audit-system-v0.6.md`](docs/PRD-unified-audit-system-v0.6.md) |
 | مرحلة البناء | ✅ **M0 مكتملة ومدمجة** — الدخول وMFA، الأدوار، سجل التدقيق، الترجمة المركزية |
-| الكود | ✅ **M0 + وحدات M1 الأربعة (`audit-universe` و`annual-plan` و`engagements` و`tasks`) + وحدتا M2 (`workpapers-evidence` و`findings-recommendations`) + وحدات M3 (`auditee-response` و`followup` و`notifications`) + وحدة M4 (`reporting`) + وحدة M5 (`periodic-review`) + وحدة الإعدادات المركزية والترجمات (`settings-i18n`)**: هيكل Django + تطبيقات `accounts`/`auditlog`/`core`/`universe`/`planning`/`engagements`/`tasks`/`workpapers`/`findings`/`responses`/`notifications`/`reports`/`periodic_review`/`settings_i18n` + **884 اختباراً ناجحاً** — انظر [`docs/specs/README.md`](docs/specs/README.md) |
+| الكود | ✅ **M0 + وحدات M1 الأربعة (`audit-universe` و`annual-plan` و`engagements` و`tasks`) + وحدتا M2 (`workpapers-evidence` و`findings-recommendations`) + وحدات M3 (`auditee-response` و`followup` و`notifications`) + وحدة M4 (`reporting`) + وحدة M5 (`periodic-review`) + وحدة الإعدادات المركزية والترجمات (`settings-i18n`)**: هيكل Django + تطبيقات `accounts`/`auditlog`/`core`/`universe`/`planning`/`engagements`/`tasks`/`workpapers`/`findings`/`responses`/`notifications`/`reports`/`periodic_review`/`settings_i18n` + حزمة اختبارات متنامية (شغّل `manage.py test tests` وراجع العدد الفعلي) — انظر [`docs/specs/README.md`](docs/specs/README.md) |
 
 ## الحزمة التقنية (معتمدة في PRD القسم 7)
 
@@ -60,7 +60,7 @@ export DEBUG=1 SECRET_KEY=local-dev-only
 /tmp/uas-venv/bin/python manage.py seed_roles
 /tmp/uas-venv/bin/python manage.py runserver 127.0.0.1:8000
 
-# تشغيل الاختبارات (884 اختباراً تغطي معايير قبول M0 والوحدات المنفذة في PRD 15.2)
+# تشغيل الاختبارات — العدد يتصاعد مع كل دفعة؛ راجع الناتج الفعلي للأمر (تغطي معايير قبول M0 والوحدات المنفذة في PRD 15.2)
 DEBUG=1 SECRET_KEY=test /tmp/uas-venv/bin/python manage.py test tests
 
 # فحص الإعدادات

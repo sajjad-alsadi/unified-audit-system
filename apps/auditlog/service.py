@@ -1,19 +1,101 @@
+import hashlib
+import json
 import uuid
+import zlib
+from datetime import UTC
+
+from django.db import connection, transaction
+from django.utils import timezone
 
 from apps.auditlog.models import AuditEvent
+
+GENESIS_HASH = "0" * 64
+AUDIT_CHAIN_LOCK_KEY = zlib.crc32(b"auditlog_audit_chain")
+
+APPEND_ONLY_FUNCTION_SQL = """
+CREATE OR REPLACE FUNCTION auditlog_audit_event_append_only() RETURNS trigger AS $$
+BEGIN
+    RAISE EXCEPTION 'audit_log is append-only: % blocked', TG_OP;
+END;
+$$ LANGUAGE plpgsql;
+"""
+
+APPEND_ONLY_TRIGGER_SQL = """
+CREATE TRIGGER audit_event_append_only
+BEFORE UPDATE OR DELETE ON auditlog_auditevent
+FOR EACH ROW EXECUTE FUNCTION auditlog_audit_event_append_only();
+"""
+
+DROP_APPEND_ONLY_TRIGGER_SQL = "DROP TRIGGER IF EXISTS audit_event_append_only ON auditlog_auditevent;"
+
+
+def _to_utc(value):
+    if timezone.is_naive(value):
+        value = value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
+
+
+def compute_entry_hash(event):
+    created_at_utc = _to_utc(event.created_at)
+    canonical = "|".join(
+        [
+            event.prev_hash or GENESIS_HASH,
+            str(event.id),
+            event.event_code,
+            event.username_snapshot,
+            event.ip_address or "",
+            event.object_type,
+            event.object_id,
+            event.result,
+            json.dumps(event.detail, sort_keys=True, ensure_ascii=False, separators=(",", ":"), default=str),
+            created_at_utc.isoformat(),
+        ]
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def record(event_code, *, actor=None, username="", ip=None, object_type="", object_id="", result=AuditEvent.RESULT_SUCCESS, **detail):
     if actor is not None and not username:
         username = actor.get_username()
-    return AuditEvent.objects.create(
-        id=uuid.uuid4(),
-        event_code=event_code,
-        actor=actor,
-        username_snapshot=username or "",
-        ip_address=ip,
-        object_type=object_type,
-        object_id=str(object_id) if object_id else "",
-        result=result,
-        detail=detail,
-    )
+    with transaction.atomic():
+        if connection.vendor == "postgresql":
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_xact_lock(%s)", [AUDIT_CHAIN_LOCK_KEY])
+        last = AuditEvent.objects.order_by("created_at", "id").only("entry_hash").last()
+        event = AuditEvent(
+            id=uuid.uuid4(),
+            event_code=event_code,
+            actor=actor,
+            username_snapshot=username or "",
+            ip_address=ip,
+            object_type=object_type,
+            object_id=str(object_id) if object_id else "",
+            result=result,
+            detail=detail,
+            prev_hash=(last.entry_hash or GENESIS_HASH) if last else GENESIS_HASH,
+            created_at=timezone.now(),
+        )
+        event.entry_hash = compute_entry_hash(event)
+        event.save()
+    return event
+
+
+def backfill_audit_chain(*, chunk_size=500):
+    with transaction.atomic():
+        if connection.vendor == "postgresql":
+            with connection.cursor() as cursor:
+                cursor.execute(DROP_APPEND_ONLY_TRIGGER_SQL)
+                cursor.execute("SELECT pg_advisory_xact_lock(%s)", [AUDIT_CHAIN_LOCK_KEY])
+        count = 0
+        prev_hash = GENESIS_HASH
+        for event in AuditEvent.objects.order_by("created_at", "id").iterator(chunk_size=chunk_size):
+            event.prev_hash = prev_hash
+            event.entry_hash = compute_entry_hash(event)
+            event.save(update_fields=["prev_hash", "entry_hash"])
+            prev_hash = event.entry_hash
+            count += 1
+        if connection.vendor == "postgresql":
+            with connection.cursor() as cursor:
+                cursor.execute(APPEND_ONLY_FUNCTION_SQL)
+                cursor.execute(APPEND_ONLY_TRIGGER_SQL)
+    return count

@@ -167,23 +167,36 @@ docker compose exec app python manage.py notifications_scan
 sudo /srv/unified-audit-system/scripts/backup.sh
 ```
 
-المتغيرات: `COMPOSE_FILE`، `BACKUP_DIR` (الافتراضي `/var/backups/unified-audit-system`)، `RETENTION_DAYS` (الافتراضي 14).
+المتغيرات: `COMPOSE_FILE`، `BACKUP_DIR` (الافتراضي `/var/backups/unified-audit-system`)، `RETENTION_DAYS` (الافتراضي 14). أرشفة الأدلة تتم من داخل حاوية `web` (`/app/media`) فتعمل مع وحدة Docker المسمّاة `media` دون مسار على المضيف؛ وتعذّر الوصول إليها يوقف النسخ الاحتياطي بخطأ بدل تخطّيها بصمت.
 
 النسخة مشفرة افتراضيًا بـ AES-256 (`openssl enc -pbkdf2`) وتُنشأ بأذونات `600` (ومجلد النسخ `700`)؛ اضبط `BACKUP_PASSPHRASE` بجملة سر طويلة عشوائية، ولا تعطّل التشفير بـ `BACKUP_ENCRYPT=0` إلا إذا كانت وسيطة التخزين مشفرة بذاتها. عند فشل `pg_dump` يتوقف السكربت بخطأ قبل التدوير ولا تُحذف النسخ القديمة.
+
+كل نسخة تنتج ملف قاعدة البيانات `uas-<زمن>.sql.gz(.enc)` وأرشيف أدلة `media/` كاملاً `uas-<زمن>.media.tar.gz(.enc)` وملف سلامة `uas-<زمن>.sha256` بتجزئة SHA-256 لكل ملفات النسخة؛ يُتحقق منه آلياً قبل أي استعادة (انظر القسم 3.8).
 
 مثال جدولة cron يوميًا عند الساعة 02:30:
 
 ```cron
 30 2 * * * POSTGRES_USER=audit_app POSTGRES_DB=audit_system BACKUP_PASSPHRASE='جملة-سر-طويلة' /srv/unified-audit-system/scripts/backup.sh >> /var/log/uas-backup.log 2>&1
 ```
+### 3.8 اختبار الاستعادة الشهري الإلزامي (POL-IS06)
 
-اختبر الاستعادة دوريًا في بيئة معزولة:
-`openssl enc -d -aes-256-cbc -pbkdf2 -in uas-YYYYMMDD-HHMMSS.sql.gz.enc -pass pass:جملة-السر | gunzip -c | docker compose exec -T db psql -U $POSTGRES_USER $POSTGRES_DB`.
+**نسخة لم تُختبر استعادتها تُعدّ غير موجودة.** كل شهر (مثلاً أول يوم أحد، 03:00) شغّل:
+
+```bash
+sudo BACKUP_PASSPHRASE='جملة-سر-طويلة' /srv/unified-audit-system/scripts/restore_test.sh
+```
+
+يتحقق السكربت من مظف SHA-256 لآخر نسخة، ثم يستعيد القاعدة في حاوية `postgres:16-alpine` مؤقتة معزولة (لا تلمس الإنتاج) مع `ON_ERROR_STOP`، ويفحص أرشيف الأدلة، ويقيس زمن الاستعادة RTO ويفشل صراحةً عند أي تلف أو تجاوز الحد الأقصى (افتراضياً 14400 ثانية = 4 ساعات وفق PRD 11). **وثّق نتيجة كل تشغيل (النسخة، RTO بالثواني، التاريخ، المنفّذ) في سجل اختبارات الاستعادة الشهري** — هذا السجل دليل مطابقة يتطلبه المدقق الخارجي.
+
+للاستعادة اليدارية في بيئة معزولة:
+`openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in uas-YYYYMMDD-HHMMSS.sql.gz.enc -pass pass:جملة-السر | gunzip -c | docker compose exec -T db psql -U $POSTGRES_USER $POSTGRES_DB`.
 وللنسخ غير المشفرة (عند `BACKUP_ENCRYPT=0`): `gunzip -c uas-YYYYMMDD-HHMMSS.sql.gz | docker compose exec -T db psql -U $POSTGRES_USER $POSTGRES_DB`.
 
 ---
 
-### 3.8 حصانة سجل التدقيق (PRD D4)
+
+
+### 3.9 حصانة سجل التدقيق (PRD D4)
 
 حصانة سجل التدقيق طبقتان يجب توفّرهما معًا في الإنتاج:
 
@@ -202,6 +215,54 @@ docker compose exec db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "UPDATE aud
 ```
 
 > ملاحظة: لا تُسحب الصلاحيات في بيئة التطوير على SQLite؛ وتُعاد عملية السحب بعد أي استعادة من نسخة احتياطية لأن `REVOKE` يُسجَّل داخل النسخة ولا يبقى ساريًا بعد استعادة الجدول من `pg_dump` استعادةً كاملة للصلاحيات الافتراضية.
+
+---
+
+### 3.10 سلسلة تجزئة سجل التدقيق والفحص الأسبوعي (LOG-001)
+
+كل إدخال في سجل التدقيق يحمل `prev_hash` و`entry_hash` (SHA-256) مربوطاً بالإدخال السابق بدءاً من بذرة `0000…0`، فيكشف أي تعديل أو حذف أو إعادة ترتيب بعد وقوعه. يُنشأ الإدخال داخل معاملة واحدة مع قفل استشاري (`pg_advisory_xact_lock`) يمنع سباق تسلسل السلسلة عند التزامن.
+
+**الإجراء الأسبوعي الإلزامي (يوثَّق نتيجته في محضر المراجعة الأسبوعية):**
+
+```bash
+docker compose exec web python manage.py check_audit_chain
+# المتوقع: check_audit_chain: OK (N events verified)
+```
+
+- عند فشل الأمر (رمز خروج 1) مع «prev_hash does not match» أو «entry_hash mismatch»: يُعامل فوراً كحادثة أمنية محتملة (محاولة عبث بسجل التدقيق) — تُعزل النسخة الاحتياطية الأخيرة السليمة وتُصعَّد لمدير القسم ولجنة التدقيق وفق خطة الطوارئ.
+- لا تُستخدم أداة `backfill_audit_chain` في الإنتاج إلا بإدارة تغيير موثّقة وبعد عزل الحادثة، لأنها تُعيد بناء السلسلة وتُطمس أثر العبث في السلسلة (يبقى أثر العبث في النسخ الاحتياطية).
+- تُستكمل حماية الطبقة-الأولى (مُحفِّز append-only وسحب صلاحيات UPDATE/DELETE) وفق §3.9 أعلاه؛ فحص السلسلة طبقة كشف وليست بديلاً عن المنع.
+
+### 3.11 التثبيت المعزول عن الإنترنت (Air-gapped)
+
+النظام يجب ألا يعتمد على أي اتصال خارجي وقت التشغيل (لا CDN ولا خطوط خارجية ولا `pip install` وقت التشغيل). كل الاعتماديات تدخل البيئة المعزولة عبر الحزم المعتمدة:
+
+1. **الصور مثبّتة بالـdigest:** `docker-compose.yml` يثبّت صور PostgreSQL وNginx بوسم + digest (`postgres:16-alpine@sha256:…`، `nginx:1.27-alpine@sha256:…`) فلا تتغير الصورة خلف الوسم. أي ترقية للصور الأساسية يجري بإدارة تغيير مع digest جديد مُدقَّق بـTrivy أولاً.
+2. **نقل الصور:** من جهاز متصل مؤقت ومُراجَع:
+
+```bash
+docker compose build web
+docker save unified-audit-system-web:latest | gzip > uas-web-<version>.tar.gz
+docker pull postgres:16-alpine@sha256:5d522d0586817f1c679d9ae2c1952fc2989fefe65d48738982b48501c558f6ee
+docker pull nginx:1.27-alpine@sha256:62223d644fa234c3a1cc785ee14242ec47a77364226f1c811d2f669f96dc2ac8
+# يُحفظ بمراجع الوسم+digest نفسها المثبتة في docker-compose.yml لا بالوسم الحرج
+# («docker save postgres nginx» يستخدم :latest افتراضياً وقد يفشل أو يحفظ صوراً غير صور النشر):
+docker save postgres:16-alpine@sha256:5d522d0586817f1c679d9ae2c1952fc2989fefe65d48738982b48501c558f6ee \
+  nginx:1.27-alpine@sha256:62223d644fa234c3a1cc785ee14242ec47a77364226f1c811d2f669f96dc2ac8 \
+  | gzip > uas-base-images.tar.gz
+```
+
+ثم على الخادم المعزول: `docker load -i uas-*.tar.gz` قبل `docker compose up -d`.
+
+3. **حزم بايثون:** تُبنى wheelhouse محلياً وتُنقل كاملة:
+
+```bash
+pip download -r requirements.txt -d wheelhouse/
+# تُنقل wheelhouse/ مع الكود، ثم على الخادم المعزول:
+pip install --no-index --find-links=wheelhouse/ -r requirements.txt
+```
+
+4. **التحقق من عدم الاتصال:** لا توجد أي `pip install` أو سحب صور في نقطة التشغيل؛ فحص Trivy الدوري يجري في CI (خارج الشبكة المعزولة) على نفس الـdigests المستخدمة في الإنتاج، وتُنقل نتائجه مع حزمة الإصدار.
 
 ---
 
@@ -234,7 +295,7 @@ docker compose exec web python manage.py makemigrations --check --dry-run
 
 - تتولى **تقنية المعلومات** النسخ والاختبار وفق قرار س13.5: نسخة موقعية يومية وأخرى في موقع التعافي من الكوارث (DR Site)، مشفرة AES-256، ونقلها عبر TLS 1.2+، ومفاتيح التشفير **منفصلة** عن النسخ.
 - يُشمل مجلد `pgdata` ومجلد `media/` (أدلة العمل والمرفقات على وحدة التخزين الدائمة) وسجلات التطبيق في نطاق النسخ (PRD B14).
-- **اختبار الاستعادة** دوري وموثّق: استعادة على بيئة معزولة ثم تشغيل `manage.py check` والدخول التجريبي.
+- **اختبار الاستعادة** شهري وموثّق عبر `scripts/restore_test.sh` (القسم 3.8) مع تدوين RTO في سجل الاختبارات الشهري.
 - أهداف الاستعادة المقترحة (PRD 11): RPO ≤ 24 ساعة، RTO ≤ 4 ساعات، وتعتمدها تقنية المعلومات.
 
 ---

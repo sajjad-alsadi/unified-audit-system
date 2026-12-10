@@ -1,0 +1,177 @@
+{
+  "format": "uas-sbom-v1",
+  "generated_from": "requirements.txt (pip-compile --generate-hashes)",
+  "python": "3.12",
+  "packages": [
+    {
+      "name": "argon2-cffi",
+      "version": "25.1.0",
+      "license": "MIT"
+    },
+    {
+      "name": "argon2-cffi-bindings",
+      "version": "26.2.0",
+      "license": "MIT"
+    },
+    {
+      "name": "asgiref",
+      "version": "3.13.0",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "name": "brotli",
+      "version": "1.2.1",
+      "license": "MIT"
+    },
+    {
+      "name": "cffi",
+      "version": "2.1.1",
+      "license": "MIT-0"
+    },
+    {
+      "name": "cryptography",
+      "version": "51.0.0",
+      "license": "Apache-2.0 OR BSD-3-Clause"
+    },
+    {
+      "name": "cssselect2",
+      "version": "0.10.1",
+      "license": "BSD License"
+    },
+    {
+      "name": "Django",
+      "version": "5.2.20",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "name": "et_xmlfile",
+      "version": "2.0.0",
+      "license": "MIT License"
+    },
+    {
+      "name": "fonttools",
+      "version": "4.69.1",
+      "license": "MIT"
+    },
+    {
+      "name": "gunicorn",
+      "version": "27.0.1",
+      "license": "MIT"
+    },
+    {
+      "name": "lxml",
+      "version": "6.2.1",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "name": "openpyxl",
+      "version": "3.1.5",
+      "license": "MIT License"
+    },
+    {
+      "name": "packaging",
+      "version": "26.4",
+      "license": "Apache-2.0 OR BSD-2-Clause"
+    },
+    {
+      "name": "pikepdf",
+      "version": "10.18.4",
+      "license": "MPL-2.0"
+    },
+    {
+      "name": "pillow",
+      "version": "13.0.0",
+      "license": "MIT-CMU"
+    },
+    {
+      "name": "pip",
+      "version": "25.0.1",
+      "license": "MIT License"
+    },
+    {
+      "name": "polib",
+      "version": "1.2.0",
+      "license": "MIT License"
+    },
+    {
+      "name": "psycopg",
+      "version": "3.3.9",
+      "license": "LGPL-3.0-only"
+    },
+    {
+      "name": "psycopg-binary",
+      "version": "3.3.9",
+      "license": "LGPL-3.0-only"
+    },
+    {
+      "name": "pycparser",
+      "version": "3.12",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "name": "pydyf",
+      "version": "0.13.0",
+      "license": "BSD License"
+    },
+    {
+      "name": "PyOTP",
+      "version": "2.12.4",
+      "license": "MIT"
+    },
+    {
+      "name": "pypdf",
+      "version": "7.3.1",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "name": "pyphen",
+      "version": "0.19.0",
+      "license": "GPL-2.0-or-later OR LGPL-2.1-or-later OR MPL-1.1"
+    },
+    {
+      "name": "qrcode",
+      "version": "8.2",
+      "license": "BSD License / Other/Proprietary License"
+    },
+    {
+      "name": "sqlparse",
+      "version": "0.6.1",
+      "license": "BSD License"
+    },
+    {
+      "name": "tinycss2",
+      "version": "1.5.1",
+      "license": "BSD License"
+    },
+    {
+      "name": "tinyhtml5",
+      "version": "2.1.0",
+      "license": "MIT License"
+    },
+    {
+      "name": "typing_extensions",
+      "version": "4.16.0",
+      "license": "PSF-2.0"
+    },
+    {
+      "name": "weasyprint",
+      "version": "70.0",
+      "license": "BSD License"
+    },
+    {
+      "name": "webencodings",
+      "version": "0.6.1",
+      "license": "BSD License"
+    },
+    {
+      "name": "whitenoise",
+      "version": "6.12.0",
+      "license": "MIT"
+    },
+    {
+      "name": "zopfli",
+      "version": "0.4.3",
+      "license": "Apache Software License"
+    }
+  ]
+}

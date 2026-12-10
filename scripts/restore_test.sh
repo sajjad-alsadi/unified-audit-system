@@ -1,0 +1,102 @@
+#!/usr/bin/env sh
+# اختبار استعادة فعلي موثّق (POL-IS06): يتحقق من ملف السلامة ثم يستعيد آخر نسخة احتياطية
+# في حاوية PostgreSQL مؤقتة معزولة، ويقيس زمن الاستعادة RTO ويفشل عند أي تلف.
+# الاستخدام (شهرياً وفق docs/deployment.md): sudo scripts/restore_test.sh
+# متغيرات البيئة:
+#   BACKUP_DIR         مجلد النسخ (افتراضي /var/backups/unified-audit-system)
+#   RESTORE_IMAGE      صورة PostgreSQL المعزولة (افتراضي postgres:16-alpine — نفس صورة الإنتاج)
+#   RESTORE_DB         اسم القاعدة داخل الحاوية المؤقتة (افتراضي audit_system)
+#   BACKUP_PASSPHRASE  كلمة سر فك التشفير؛ إلزامية للنسخ المشفرة
+#   RESTORE_OWNER      دور مالك الكائنات في النسخة (افتراضي audit_app) يُنشأ قبل الاستيراد
+#   RTO_MAX_SECONDS    الحد الأقصى المقبول لزمن الاستعادة (افتراضي 14400 = 4 ساعات وفق PRD 11)
+set -eu
+umask 077
+
+BACKUP_DIR="${BACKUP_DIR:-/var/backups/unified-audit-system}"
+RESTORE_IMAGE="${RESTORE_IMAGE:-postgres:16-alpine}"
+RESTORE_DB="${RESTORE_DB:-audit_system}"
+RESTORE_OWNER="${RESTORE_OWNER:-audit_app}"
+RTO_MAX_SECONDS="${RTO_MAX_SECONDS:-14400}"
+CONTAINER="uas-restore-test-$$"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/uas-restore-test.XXXXXX")"
+START="$(date +%s)"
+
+cleanup() {
+  docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+  rm -rf "$WORK"
+}
+trap cleanup EXIT HUP INT TERM
+
+fail() { echo "فشل اختبار الاستعادة: $1" >&2; exit 1; }
+
+[ -d "$BACKUP_DIR" ] || fail "مجلد النسخ $BACKUP_DIR غير موجود"
+
+# 1) آخر ملف سلامة، ثم التحقق من كل ملفات تلك النسخة قبل أي استعادة.
+HASH_FILE="$(ls -t "$BACKUP_DIR"/uas-*.sha256 2>/dev/null | head -n 1 || true)"
+[ -n "$HASH_FILE" ] || fail "لا يوجد ملف تجزئة uas-*.sha256 في $BACKUP_DIR"
+echo "التحقق من ملف السلامة: $HASH_FILE"
+sha256sum -c "$HASH_FILE" --quiet || fail "فشل التحقق من تجزئة السلامة — النسخة تالفة أو معدّلة"
+
+# 2) آخر ملف قاعدة بيانات ضمن تلك النسخة (مشفّر أو غير مشفّر).
+STAMP="$(basename "$HASH_FILE" .sha256)"
+if [ -f "$BACKUP_DIR/$STAMP.sql.gz.enc" ]; then
+  : "${BACKUP_PASSPHRASE:?يجب ضبط BACKUP_PASSPHRASE لفك تشفير النسخة.}"
+  openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in "$BACKUP_DIR/$STAMP.sql.gz.enc" \
+    -out "$WORK/restore.sql.gz" -pass env:BACKUP_PASSPHRASE || fail "فشل فك التشفير"
+elif [ -f "$BACKUP_DIR/$STAMP.sql.gz" ]; then
+  cp "$BACKUP_DIR/$STAMP.sql.gz" "$WORK/restore.sql.gz"
+else
+  fail "لا يوجد ملف قاعدة بيانات للنسخة $STAMP"
+fi
+gzip -t "$WORK/restore.sql.gz" || fail "أرشيف قاعدة البيانات تالف (gzip -t)"
+
+# 3) فحص أرشيف الأدلة إن وُجد في نفس النسخة.
+if [ -f "$BACKUP_DIR/$STAMP.media.tar.gz.enc" ]; then
+  : "${BACKUP_PASSPHRASE:?يجب ضبط BACKUP_PASSPHRASE لفك تشفير أرشيف الأدلة.}"
+  openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in "$BACKUP_DIR/$STAMP.media.tar.gz.enc" \
+    -out "$WORK/media.tar.gz" -pass env:BACKUP_PASSPHRASE || fail "فشل فك تشفير أرشيف الأدلة"
+elif [ -f "$BACKUP_DIR/$STAMP.media.tar.gz" ]; then
+  cp "$BACKUP_DIR/$STAMP.media.tar.gz" "$WORK/media.tar.gz"
+fi
+if [ -f "$WORK/media.tar.gz" ]; then
+  gzip -t "$WORK/media.tar.gz" || fail "أرشيف الأدلة تالف (gzip -t)"
+  tar -tzf "$WORK/media.tar.gz" >/dev/null || fail "فشل قراءة محتويات أرشيف الأدلة"
+fi
+
+# 4) استعادة في حاوية PostgreSQL مؤقتة معزولة (لا تلمس قاعدة الإنتاج).
+docker run -d --name "$CONTAINER" \
+  -e POSTGRES_DB="$RESTORE_DB" -e POSTGRES_USER=restore_test -e POSTGRES_PASSWORD=restore-test-only \
+  "$RESTORE_IMAGE" >/dev/null || fail "تعذر تشغيل حاوية الاستعادة المؤقتة"
+READY=0
+i=0
+while [ "$i" -lt 60 ]; do
+  if docker exec "$CONTAINER" pg_isready -U restore_test -d "$RESTORE_DB" >/dev/null 2>&1; then
+    READY=1
+    break
+  fi
+  i=$((i + 1))
+  sleep 1
+done
+[ "$READY" = "1" ] || fail "لم تصبح حاوية الاستعادة جاهزة خلال 60 ثانية"
+
+# pg_dump يُصدر أوامر ALTER ... OWNER TO لمالك الكائنات؛ يُنشأ الدور قبل الاستيراد حتى لا يفشل ON_ERROR_STOP.
+docker exec "$CONTAINER" psql -U restore_test -d "$RESTORE_DB" \
+  -c "CREATE ROLE \"$RESTORE_OWNER\" NOLOGIN;" >/dev/null 2>&1 || true
+
+gunzip -c "$WORK/restore.sql.gz" | \
+  docker exec -i "$CONTAINER" psql -v ON_ERROR_STOP=1 -U restore_test -d "$RESTORE_DB" > "$WORK/psql.log" 2>&1 \
+  || { tail -n 20 "$WORK/psql.log" >&2; fail "فشل استعادة قاعدة البيانات (psql ON_ERROR_STOP)"; }
+
+# 5) فحوص عقلانية: جداول فعلية وسجل الهجرات مقروء.
+TABLES="$(docker exec "$CONTAINER" psql -tA -U restore_test -d "$RESTORE_DB" \
+  -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public';")"
+[ "${TABLES:-0}" -ge 10 ] || fail "عدد الجداول المستعادة غير منطقي: $TABLES"
+docker exec "$CONTAINER" psql -tA -U restore_test -d "$RESTORE_DB" \
+  -c "SELECT count(*) FROM django_migrations;" >/dev/null || fail "جدول django_migrations غير مقروء بعد الاستعادة"
+
+# 6) قياس RTO وتوثيق النتيجة.
+END="$(date +%s)"
+ELAPSED=$((END - START))
+echo "نجحت الاستعادة: النسخة $STAMP، الجداول = $TABLES"
+echo "زمن الاستعادة المقاس RTO = ${ELAPSED} ثانية (${RTO_MAX_SECONDS} حد أقصى) — وثّق النتيجة في سجل اختبارات الاستعادة الشهري."
+[ "$ELAPSED" -le "$RTO_MAX_SECONDS" ] || fail "تجاوز RTO الحد الأقصى المقبول: ${ELAPSED} > ${RTO_MAX_SECONDS} ثانية"

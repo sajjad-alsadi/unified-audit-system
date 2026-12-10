@@ -1,0 +1,16 @@
+# الاعتماديات العليا فقط — الملف المثبَّت requirements.txt يُولَّد منه بـ pip-compile
+# (انظر CONTRIBUTING.md §الاعتماديات)
+argon2-cffi==25.1.0
+cryptography==51.0.0
+Django==5.2.20
+gunicorn==27.0.1
+openpyxl==3.1.5
+pikepdf==10.18.4
+pillow==13.0.0
+polib==1.2.0
+psycopg[binary]==3.3.9
+pypdf==7.3.1
+pyotp==2.12.4
+qrcode[pil]==8.2
+WeasyPrint==70.0
+whitenoise==6.12.0

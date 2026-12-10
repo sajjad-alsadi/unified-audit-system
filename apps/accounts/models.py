@@ -4,8 +4,7 @@ import uuid
 
 from django.conf import settings
 from django.contrib.auth.base_user import AbstractBaseUser
-from django.contrib.auth.hashers import check_password
-from django.contrib.auth.hashers import make_password
+from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.auth.models import PermissionsMixin
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
@@ -92,6 +91,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     mfa_enabled_at = models.DateTimeField(null=True, blank=True, editable=False)
     totp_failed_count = models.PositiveSmallIntegerField(default=0, editable=False)
     totp_blocked_until = models.DateTimeField(null=True, blank=True, editable=False)
+    totp_last_timestep = models.BigIntegerField(null=True, blank=True, editable=False)
     recovery_failed_count = models.PositiveSmallIntegerField(default=0, editable=False)
     recovery_blocked_until = models.DateTimeField(null=True, blank=True, editable=False)
     failed_login_count = models.PositiveSmallIntegerField(default=0, editable=False)
@@ -186,13 +186,10 @@ class RecoveryCode(models.Model):
             cls.objects.create(user=user, code_hash=make_password(code))
 
     def check_and_consume(self, raw_code: str) -> bool:
-        if self.used_at is not None:
+        if not check_password(raw_code.strip().upper(), self.code_hash):
             return False
-        if check_password(raw_code.strip().upper(), self.code_hash):
-            self.used_at = timezone.now()
-            self.save(update_fields=["used_at"])
-            return True
-        return False
+        updated = type(self).objects.filter(pk=self.pk, used_at__isnull=True).update(used_at=timezone.now())
+        return updated == 1
 
 
 def hash_reset_token(raw_token: str) -> str:

@@ -1,11 +1,7 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
-from apps.accounts.models import Division
-from apps.accounts.models import EMAIL_DOMAIN
-from apps.accounts.models import AccessRequest
-from apps.accounts.models import Role
-from apps.accounts.models import User
+from apps.accounts.models import EMAIL_DOMAIN, AccessRequest, Division, Role
 from apps.universe.models import AuditableEntity
 
 

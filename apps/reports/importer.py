@@ -4,27 +4,27 @@ from datetime import date as date_cls
 from datetime import datetime
 from io import BytesIO, TextIOWrapper
 
+from django.core.exceptions import ValidationError
 from django.core.files.base import File
 from django.db import transaction
-
-from django.core.exceptions import ValidationError
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.auditlog.service import record
 from apps.engagements.models import Engagement
-from apps.findings.models import compute_severity
-from apps.findings.models import Finding
-from apps.findings.models import Impact
-from apps.findings.models import Likelihood
-from apps.findings.models import RiskCategory
-from apps.findings.models import Source
-from apps.findings.models import STANDARD_CLOSURE_DAYS
-from apps.findings.models import RISK_CATEGORY_APPETITE
-from apps.findings.models import Status
-from apps.findings.models import FindingType
-from apps.reports.models import ImportState
-from apps.reports.models import ReportImportBatch
+from apps.findings.models import (
+    RISK_CATEGORY_APPETITE,
+    STANDARD_CLOSURE_DAYS,
+    Finding,
+    FindingType,
+    Impact,
+    Likelihood,
+    RiskCategory,
+    Source,
+    Status,
+    compute_severity,
+)
+from apps.reports.models import ImportState, ReportImportBatch
 
 TEMPLATE_COLUMNS = [
     ("engagement_number", _("رقم المهمة")),
@@ -254,7 +254,6 @@ def preview_batch(file_or_path, created_by, actor_ip=None):
         batch.source_file.save(f"import_{batch.pk}{suffix}", File(file_or_path), save=False)
         batch.save(update_fields=["source_file"])
     elif hasattr(file_or_path, "read"):
-        file_or_path.seek(0)
         batch.source_file.save(f"import_{batch.pk}{suffix}", File(BytesIO(file_or_path.read())), save=False)
         batch.save(update_fields=["source_file"])
     else:

@@ -1,8 +1,7 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
-from apps.settings_i18n.models import OfficialHoliday
-from apps.settings_i18n.models import SystemSettings
+from apps.settings_i18n.models import OfficialHoliday, SystemSettings
 
 
 class SystemSettingsForm(forms.ModelForm):

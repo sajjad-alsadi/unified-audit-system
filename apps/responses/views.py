@@ -1,10 +1,8 @@
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
 from django.db.models import Prefetch
-from django.core.exceptions import ValidationError
-from django.shortcuts import get_object_or_404
-from django.shortcuts import redirect
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
@@ -12,17 +10,15 @@ from django.views.decorators.http import require_POST
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
-from apps.findings.models import AUDITEE_FINDING_STATUSES
-from apps.findings.models import Finding
-from apps.findings.models import Status
+from apps.findings.models import AUDITEE_FINDING_STATUSES, Finding, Status
 from apps.findings.views import visible_findings
 from apps.responses.evidence import validate_response_attachment
-from apps.responses.forms import ManagementResponseForm
-from apps.responses.forms import ResponseAttachmentForm
-from apps.responses.forms import ResponseReviewForm
-from apps.responses.models import ManagementResponse
-from apps.responses.models import ResponseAttachment
-from apps.responses.models import ReviewDecision
+from apps.responses.forms import (
+    ManagementResponseForm,
+    ResponseAttachmentForm,
+    ResponseReviewForm,
+)
+from apps.responses.models import ManagementResponse, ResponseAttachment, ReviewDecision
 from apps.workpapers.models import NON_TERMINAL_ENGAGEMENT_STATUSES
 
 
@@ -145,6 +141,11 @@ def _reject_terminal_engagement(request, engagement):
     return False
 
 
+def _locked_finding(finding):
+    """يعيد نسخة الملاحظة مقفلة صفّياً داخل معاملة جارية لإعادة فحص الحالة قبل الحفظ."""
+    return Finding.objects.select_for_update().get(pk=finding.pk)
+
+
 def response_create(request, finding_pk):
     finding = _get_auditee_finding(request, finding_pk)
     engagement = finding.engagement
@@ -154,47 +155,64 @@ def response_create(request, finding_pk):
         messages.error(request, _("لا يُقدَّم الرد قبل الانتقال إلى حالة «بانتظار الرد»."))
         return _auditee_response_url(finding)
     if request.method == "GET" and finding.status == Status.SENT_TO_AUDITEE:
-        old_status = finding.status
-        finding.status = Status.AWAITING_RESPONSE
-        finding.save()
-        _record(
-            request,
-            "response_window_opened",
-            finding,
-            from_status=old_status,
-            to_status=finding.status,
-        )
+        with transaction.atomic():
+            finding = _locked_finding(finding)
+            if finding.status == Status.SENT_TO_AUDITEE:
+                old_status = finding.status
+                finding.status = Status.AWAITING_RESPONSE
+                finding.save()
+                _record(
+                    request,
+                    "response_window_opened",
+                    finding,
+                    from_status=old_status,
+                    to_status=finding.status,
+                )
     form = ManagementResponseForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        response = form.save(commit=False)
-        response.finding = finding
-        response.submitted_by = request.user
-        response.response_deadline = finding.response_deadline or timezone.now()
-        response.deadline_reason = finding.response_deadline_reason or ""
-        try:
-            response.save()
-        except ValidationError as error:
-            form.add_error(None, error)
-        else:
-            old_status = finding.status
-            finding.status = Status.RESPONDED
-            finding.save()
-            _record(
-                request,
-                "response_submitted",
-                finding,
-                from_status=old_status,
-                response_id=str(response.id),
-                version=response.version,
-                stance=response.stance,
-            )
-            messages.success(
-                request,
-                _("قُدِّم رد الإدارة بنسخة مرقمة غير قابلة للتعديل مع لقطة المهلة الفعلية."),
-            )
-            if request.user.role and request.user.role.code == "auditee":
+        with transaction.atomic():
+            finding = _locked_finding(finding)
+            if finding.status == Status.SENT_TO_AUDITEE:
+                messages.error(request, _("لا يُقدَّم الرد قبل الانتقال إلى حالة «بانتظار الرد».",))
                 return _auditee_response_url(finding)
-            return redirect("findings:finding_detail", finding.pk)
+            if finding.status != Status.AWAITING_RESPONSE:
+                messages.error(request, _("قُدِّم رد آخر للتوّ؛ لا تُقدَّم نسخة جديدة إلا بعد طلب استيضاح."))
+                return _auditee_response_url(finding)
+            response = form.save(commit=False)
+            response.finding = finding
+            response.submitted_by = request.user
+            response.response_deadline = finding.response_deadline or timezone.now()
+            response.deadline_reason = finding.response_deadline_reason or ""
+            try:
+                response.save()
+            except ValidationError as error:
+                form.add_error(None, error)
+            else:
+                old_status = finding.status
+                finding.status = Status.RESPONDED
+                finding.save()
+                _record(
+                    request,
+                    "response_submitted",
+                    finding,
+                    from_status=old_status,
+                    response_id=str(response.id),
+                    version=response.version,
+                    stance=response.stance,
+                )
+        if form.errors:
+            return render(
+                request,
+                "responses/response_form.html",
+                {"form": form, "finding": finding, "engagement": engagement},
+            )
+        messages.success(
+            request,
+            _("قُدِّم رد الإدارة بنسخة مرقمة غير قابلة للتعديل مع لقطة المهلة الفعلية."),
+        )
+        if request.user.role and request.user.role.code == "auditee":
+            return _auditee_response_url(finding)
+        return redirect("findings:finding_detail", finding.pk)
     return render(
         request,
         "responses/response_form.html",
@@ -210,25 +228,28 @@ def response_cancel(request, pk):
         raise PermissionDenied
     if _reject_terminal_engagement(request, finding.engagement):
         return _auditee_response_url(finding)
-    if response.review_decision is not None:
-        messages.error(request, _("لا يُلغى الرد بعد تسجيل قرار مراجعته (4.2.1-5)."))
-        return _auditee_response_url(finding)
-    if finding.status not in {Status.AWAITING_RESPONSE, Status.RESPONDED}:
-        messages.error(request, _("لا يُلغى الرد إلا في نافذة الرد قبل مراجعة المدقق."))
-        return _auditee_response_url(finding)
-    if finding.response_deadline is not None and finding.response_deadline <= timezone.now():
-        messages.error(request, _("انقضت مهلة الرد ولا يُلغى الرد بعدها."))
-        return _auditee_response_url(finding)
-    version = response.version
-    old_status = finding.status
     try:
-        response.cancel(request.user)
+        with transaction.atomic():
+            response = get_object_or_404(ManagementResponse.objects.select_for_update(), pk=response.pk)
+            finding = _locked_finding(finding)
+            if response.review_decision is not None:
+                messages.error(request, _("لا يُلغى الرد بعد تسجيل قرار مراجعته (4.2.1-5)."))
+                return _auditee_response_url(finding)
+            if finding.status not in {Status.AWAITING_RESPONSE, Status.RESPONDED}:
+                messages.error(request, _("لا يُلغى الرد إلا في نافذة الرد قبل مراجعة المدقق."))
+                return _auditee_response_url(finding)
+            if finding.response_deadline is not None and finding.response_deadline <= timezone.now():
+                messages.error(request, _("انقضت مهلة الرد ولا يُلغى الرد بعدها."))
+                return _auditee_response_url(finding)
+            version = response.version
+            old_status = finding.status
+            response.cancel(request.user)
+            if finding.status == Status.RESPONDED:
+                finding.status = Status.AWAITING_RESPONSE
+                finding.save()
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return _auditee_response_url(finding)
-    if finding.status == Status.RESPONDED:
-        finding.status = Status.AWAITING_RESPONSE
-        finding.save()
     _record(
         request,
         "response_deleted",
@@ -258,46 +279,49 @@ def response_review(request, pk):
     engagement = finding.engagement
     if _reject_terminal_engagement(request, engagement):
         return redirect("findings:finding_detail", finding.pk)
-    if finding.status != Status.RESPONDED:
-        messages.error(request, _("تُراجَع الردود على الملاحظة في حالة «تم الرد» وحدها."))
-        return redirect("findings:finding_detail", finding.pk)
-    if response.review_decision is not None:
-        messages.error(request, _("سجل المراجعة يُكتب مرة واحدة ولا يُعَدَّل (4.2.1-5)."))
-        return redirect("findings:finding_detail", finding.pk)
     form = ResponseReviewForm(request.POST)
     if not form.is_valid():
         messages.error(request, "; ".join(form.non_field_errors() or [str(form.errors)]))
         return redirect("findings:finding_detail", finding.pk)
     decision = form.cleaned_data["decision"]
     comment = form.cleaned_data["comment"]
-    old_status = finding.status
     try:
-        response.record_review(request.user, decision, comment)
+        with transaction.atomic():
+            response = get_object_or_404(ManagementResponse.objects.select_for_update(), pk=response.pk)
+            finding = _locked_finding(finding)
+            if finding.status != Status.RESPONDED:
+                messages.error(request, _("تُراجَع الردود على الملاحظة في حالة «تم الرد» وحدها."))
+                return redirect("findings:finding_detail", finding.pk)
+            if response.review_decision is not None:
+                messages.error(request, _("سجل المراجعة يُكتب مرة واحدة ولا يُعَدَّل (4.2.1-5)."))
+                return redirect("findings:finding_detail", finding.pk)
+            old_status = finding.status
+            response.record_review(request.user, decision, comment)
+            if decision == ReviewDecision.ACCEPTED:
+                finding.status = Status.IN_TREATMENT
+                event_code = "response_accepted"
+                message = _("قُبل رد الإدارة وانتقلت الملاحظة إلى «قيد المعالجة».")
+            elif decision == ReviewDecision.CLARIFICATION_REQUESTED:
+                finding.status = Status.AWAITING_RESPONSE
+                event_code = "response_clarification_requested"
+                message = _("طُلب استيضاح الرد وعادت الملاحظة إلى «بانتظار الرد» مع فتح نسخة جديدة.")
+            else:
+                finding.status = Status.CLOSED
+                event_code = "response_objection_kept"
+                message = _("أُبقيت الملاحظة مع تسجيل اعتراض الكيان وأُغلقت.")
+            finding.save()
+            _record(
+                request,
+                event_code,
+                finding,
+                from_status=old_status,
+                response_id=str(response.id),
+                version=response.version,
+                comment=comment,
+            )
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return redirect("findings:finding_detail", finding.pk)
-    if decision == ReviewDecision.ACCEPTED:
-        finding.status = Status.IN_TREATMENT
-        event_code = "response_accepted"
-        message = _("قُبل رد الإدارة وانتقلت الملاحظة إلى «قيد المعالجة».")
-    elif decision == ReviewDecision.CLARIFICATION_REQUESTED:
-        finding.status = Status.AWAITING_RESPONSE
-        event_code = "response_clarification_requested"
-        message = _("طُلب استيضاح الرد وعادت الملاحظة إلى «بانتظار الرد» مع فتح نسخة جديدة.")
-    else:
-        finding.status = Status.CLOSED
-        event_code = "response_objection_kept"
-        message = _("أُبقيت الملاحظة مع تسجيل اعتراض الكيان وأُغلقت.")
-    finding.save()
-    _record(
-        request,
-        event_code,
-        finding,
-        from_status=old_status,
-        response_id=str(response.id),
-        version=response.version,
-        comment=comment,
-    )
     messages.success(request, message)
     return redirect("findings:finding_detail", finding.pk)
 

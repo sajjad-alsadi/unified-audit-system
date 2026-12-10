@@ -53,7 +53,6 @@ STATUS_VARIANTS = {
     "corrected": "outline",
     "previewed": "outline",
     "committed": "primary",
-    "rejected": "destructive",
     # جولات المتابعة (FollowupRoundStatus).
     "partially_done": "outline",
     "not_done": "destructive",

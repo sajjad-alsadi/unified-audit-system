@@ -76,3 +76,56 @@
 | مواصفة وحدة (واحدة لكل وحدة من PRD 4.1) | `docs/specs/<module-id>.md` |
 | قرارات معمارية (ADR) | `docs/adr/NNNN-<عنوان>.md` |
 | استمارات وإجراءات تشغيلية (قبل الإطلاق) | تُوثَّق في SES ثم يُشار إليها هنا (PRD 4.10 و15.2) |
+
+## 8. الاعتماديات وسلسلة التوريد (SC-001)
+
+`requirements.txt` ملف **مولَّد تلقائياً** بتجزئات SHA-256 لكل حزمة (بما فيها الانتقالية) — لا تُعدِّله يدوياً:
+
+- **المصدر:** `requirements.in` يحوي الاعتماديات العليا فقط بإصدارات مثبّتة.
+- **التوليد:**
+  ```bash
+  pip install pip-tools
+  pip-compile --generate-hashes --allow-unsafe --no-strip-extras requirements.in -o requirements.txt
+  ```
+- **التثبيت المتحقَّق:** `pip install --require-hashes -r requirements.txt` — أي حزمة بلا تجزئة مطابقة يفشل تثبيتها (حماية من إحلال حزمة). عند البناء في بيئة معزولة عن الإنترنت استخدم wheelhouse محدَّثاً يحوي كل الحزم المذكورة.
+- **فحص الثغرات:** `pip-audit -r requirements.txt` (يعمل في CI) — نظيف قبل الدمج.
+
+### إضافة أو ترقية اعتمادية
+
+1. عدِّل الإصدار في `requirements.in` (أعلى فقط؛ الانتقالية يحلّها `pip-compile`).
+2. أعِد التوليد بالأمر أعلاه وراجع الـdiff: لا ترقية انتقالية غير مقصودة.
+3. حدِّث قاعدة الحزم (wheelhouse) و`docker save/load` وفق [`docs/deployment.md`](docs/deployment.md) §3.11.
+4. شغّل `pip-audit` ثم الحزمة الكاملة قبل الالتزام.
+
+### تحديث SBOM
+
+- ملف [`deploy/sbom.json`](deploy/sbom.json) يسجّل الحزمة/الإصدار/الرخصة لكل اعتمادية، ويُحدَّث مع **كل تغيير اعتمادية**:
+  ```bash
+  python -m venv /tmp/sbom-venv && /tmp/sbom-venv/bin/pip install --require-hashes -r requirements.txt
+  /tmp/sbom-venv/bin/python - <<'PY'
+  import importlib.metadata as md, json
+  rows = []
+  for d in md.distributions():
+      m = d.metadata
+      lic = m.get('License-Expression')
+      if not lic:
+          cls = [c.split('::')[-1].strip() for c in (m.get_all('Classifier') or []) if c.startswith('License ::')]
+          raw = [l.strip() for l in (m.get('License') or '').split('\n') if l.strip()]
+          lic = ' / '.join(dict.fromkeys(cls or raw)) or 'UNKNOWN'
+      rows.append({'name': m['Name'], 'version': m['Version'], 'license': lic})
+  rows.sort(key=lambda r: r['name'].lower())
+  json.dump({'format': 'uas-sbom-v1',
+             'generated_from': 'requirements.txt (pip-compile --generate-hashes)',
+             'python': '3.12', 'packages': rows},
+            open('deploy/sbom.json', 'w'), ensure_ascii=False, indent=2)
+  PY
+  ```
+- أي رخصة غير متوافقة مع النشر الداخلي تُرفع لقرار المالك قبل الدمج (الملاحظة الوحيدة حالياً: `psycopg`/`psycopg-binary` LGPL-3.0 — تُستخدم كاعتمادية وقت تشغيل دون تعديل شيفرة، وهو استخدام مسموح).
+
+### أدوات التطوير (mypy)
+
+أدوات التطوير فقط في `requirements-dev.txt` (مولَّد بالتجزئات من `requirements-dev.in`، نفس إجراء التحديث أعلاه) — لا تُثبَّت في الإنتاج. يقيَّد Django في `requirements-dev.in` على إصدار الإنتاج نفسه، ويطابق إصدار `django-stubs` إصدار Django، لأن `django-stubs` لا يقيّد Django فيُرفع قفل التطبيق عند تثبيت أدوات التطوير إن تُرك بلا قيد.
+
+- **التشغيل:** `pip install --require-hashes -r requirements-dev.txt` ثم `DEBUG=1 SECRET_KEY=test mypy apps/`.
+- **الأساس المعلن (2025/12/09):** صفر أخطاء على `apps/` بالمستوى الحالي: `mypy.ini` يستثني `migrations` مع `ignore_missing_imports`، و`check_untyped_defs` على القيمة الافتراضية (بدون فحص أجسام الدوال غير المعلَّمة).
+- **قرار التشديد التدريجي:** الخطوة التالية الموثقة هي `check_untyped_defs = True` — قياسها وقت اتخاذ القرار كان 86 خطأ في 35 ملفاً؛ تُعالج دفعةً لكل تطبيق حتى يصير الأساس صفراً على المستوى الأشد، ثم يُفكَّر في أنماط أدق (`disallow_untyped_defs` جزئياً). لا يُقبل التزام يزيد الأخطاء فوق الأساس المعلن الحالي (صفر).

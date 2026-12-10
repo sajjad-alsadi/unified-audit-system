@@ -1,7 +1,6 @@
 import os
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-
 from django.conf import settings
 
 

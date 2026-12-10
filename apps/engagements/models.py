@@ -7,9 +7,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from apps.accounts.models import Division
-from apps.planning.models import AuditMethod
-from apps.planning.models import AuditType
-from apps.planning.models import Quarter
+from apps.planning.models import AuditMethod, AuditType, Quarter
 
 
 class EngagementStatus(models.TextChoices):
