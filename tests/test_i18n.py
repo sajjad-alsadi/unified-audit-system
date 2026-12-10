@@ -545,3 +545,9 @@ class I18nTests(BaseUserTestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(translation.get_language(), settings.LANGUAGE_CODE)
         self.assertEqual(reverse("accounts:login"), "/login/")
+
+    def test_english_route_without_trailing_slash_redirects_in_english(self):
+        response = self.client.get("/en/login")
+        self.assertEqual(response.status_code, 301)
+        self.assertEqual(response.headers["Location"], "/en/login/")
+        self.assertEqual(translation.get_language(), settings.LANGUAGE_CODE)
