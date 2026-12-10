@@ -7,7 +7,7 @@ from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from apps.notifications.models import EMAIL_EVENTS, Event, Notification
+from apps.notifications.models import EMAIL_EVENTS, Event, Notification, NotificationPreference
 
 logger = logging.getLogger(__name__)
 
@@ -119,10 +119,29 @@ def notify_security(*, target_user=None, reference="", detail=""):
     )
 
 
+def _muted_user_ids(event_code, recipients):
+    """معرّفات المستخدمين الذين أسكتوا هذا النوع من التنبيهات (الأمنية لا تُسكَت)."""
+    if event_code == Event.SECURITY_ALERT:
+        return set()
+    ids = [user.pk for user in recipients if getattr(user, "pk", None)]
+    if not ids:
+        return set()
+    return {
+        user_id
+        for user_id, disabled in NotificationPreference.objects.filter(user_id__in=ids).values_list(
+            "user_id", "disabled_events"
+        )
+        if event_code in (disabled or [])
+    }
+
+
 def notify(event_code, *, recipients, target_type="", target_id="", due_date=None, reference=""):
     created = []
+    muted = _muted_user_ids(event_code, recipients)
     for user in recipients:
         if user is None or user.pk is None or user._state.adding:
+            continue
+        if user.pk in muted:
             continue
         notification, created_flag = Notification.objects.get_or_create(
             recipient=user,

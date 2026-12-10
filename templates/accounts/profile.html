@@ -17,6 +17,21 @@
   </tbody>
 </table>
 </section></div>
+<div class="card"><section>
+  <h2>{% translate "تفضيلات التنبيهات" %}</h2>
+  <p>{% translate "أزل العلامة عن أي نوع من التنبيهات تريد إسكاتَه داخل النظام." %}</p>
+  <form method="post" action="{% url 'notifications:preferences' %}">
+    {% csrf_token %}
+    {% for value, label in notification_events %}
+    {% if value == 'security_alert' %}
+    <label class="uas-check"><input type="checkbox" checked disabled> {{ label }} — {% translate "لا تُسكَت التنبيهات الأمنية." %}</label>
+    {% else %}
+    <label class="uas-check"><input type="checkbox" name="events" value="{{ value }}" {% if value not in disabled_events %}checked{% endif %}> {{ label }}</label>
+    {% endif %}
+    {% endfor %}
+    <button type="submit" class="btn">{% translate "حفظ التفضيلات" %}</button>
+  </form>
+</section></div>
 <div class="uas-actions"><a class="btn" href="{% url 'accounts:password_change' %}">{% translate "تغيير كلمة المرور" %}</a>
 <a class="btn" href="{% url 'accounts:mfa_recovery_codes' %}">{% translate "رموز الاسترداد" %}</a></div>
 {% endblock %}

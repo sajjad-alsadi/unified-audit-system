@@ -27,6 +27,21 @@ EMAIL_EVENTS = frozenset(
 )
 
 
+class NotificationPreference(models.Model):
+    """تفضيلات التنبيهات لكل مستخدم: أنواع أحداث مُسكَتة (الأمنية لا تُسكَت)."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="notification_preference",
+    )
+    disabled_events = models.JSONField(default=list, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.user} ({len(self.disabled_events)})"
+
+
 class Notification(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     recipient = models.ForeignKey(
