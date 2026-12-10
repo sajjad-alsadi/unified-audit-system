@@ -427,3 +427,8 @@ class TaskViewEdgeCaseTests(TaskViewTests):
         self.assertEqual(response.status_code, 302)
         self.task.refresh_from_db()
         self.assertEqual(self.task.status, Status.IN_PROGRESS)
+
+    def test_export_with_malformed_engagement_filter_returns_empty_workbook(self):
+        _login(self.client, "auditor1")
+        response = self.client.get(reverse("tasks:my_tasks_export"), {"engagement": "not-a-uuid"})
+        self.assertEqual(response.status_code, 200)

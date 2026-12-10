@@ -4765,3 +4765,21 @@ msgstr "Findings awaiting your entity's response"
 
 msgid "مهام مسندة إليك لم تُنجَز"
 msgstr "Engagements assigned to you that are not done"
+
+msgid "أحداث السجل خلال الأسبوعين الأخيرين"
+msgstr "Audit-log events over the last two weeks"
+
+msgid "مخطط أعمدة لأحداث سجل التدقيق خلال الأسبوعين الأخيرين"
+msgstr "Bar chart of audit-log events over the last two weeks"
+
+msgid "أحداث السجل خلال الأشهر الثلاثة الأخيرة"
+msgstr "Audit-log events over the last three months"
+
+msgid "مخطط أعمدة لأحداث سجل التدقيق خلال الأشهر الثلاثة الأخيرة"
+msgstr "Bar chart of audit-log events over the last three months"
+
+msgid "أحداث السجل خلال الأشهر الاثني عشر الأخيرة"
+msgstr "Audit-log events over the last twelve months"
+
+msgid "مخطط أعمدة لأحداث سجل التدقيق خلال الأشهر الاثني عشر الأخيرة"
+msgstr "Bar chart of audit-log events over the last twelve months"

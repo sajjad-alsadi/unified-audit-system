@@ -40,8 +40,19 @@
   <div class="card">
     <header>
       {% if role == 'sysadmin' %}
+      {% if period == 'month' %}
+      {% translate "أحداث السجل خلال الأسبوعين الأخيرين" as chart_title %}
+      {% translate "مخطط أعمدة لأحداث سجل التدقيق خلال الأسبوعين الأخيرين" as chart_aria %}
+      {% elif period == 'quarter' %}
+      {% translate "أحداث السجل خلال الأشهر الثلاثة الأخيرة" as chart_title %}
+      {% translate "مخطط أعمدة لأحداث سجل التدقيق خلال الأشهر الثلاثة الأخيرة" as chart_aria %}
+      {% elif period == 'year' %}
+      {% translate "أحداث السجل خلال الأشهر الاثني عشر الأخيرة" as chart_title %}
+      {% translate "مخطط أعمدة لأحداث سجل التدقيق خلال الأشهر الاثني عشر الأخيرة" as chart_aria %}
+      {% else %}
       {% translate "أحداث السجل خلال الأيام السبعة الأخيرة" as chart_title %}
       {% translate "مخطط أعمدة لأحداث سجل التدقيق خلال الأيام السبعة الأخيرة" as chart_aria %}
+      {% endif %}
       {% else %}
       {% if period == 'month' %}
       {% translate "حركة الملاحظات المفتوحة خلال الأسبوعين الأخيرين" as chart_title %}

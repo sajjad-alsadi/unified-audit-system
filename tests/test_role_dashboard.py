@@ -424,6 +424,13 @@ class DashboardWidgetsTests(BaseUserTestCase):
         self.assertTrue(all(alert["kind"] == "audit_event_failed" for alert in context["alerts"]))
         self.assertTrue(all(alert["tone"] == "danger" for alert in context["alerts"]))
 
+    def test_sysadmin_period_scopes_chart(self):
+        from apps.core.dashboard import dashboard_context
+
+        sysadmin = make_user("sysroot2", "sysadmin")
+        self.assertEqual(len(dashboard_context(sysadmin, "month")["chart_bars"]), 14)
+        self.assertEqual(len(dashboard_context(sysadmin, "year")["chart_bars"]), 12)
+
     def test_widgets_render_on_dashboard_page(self):
         self._own_finding(
             status=FindingStatus.AWAITING_RESPONSE,

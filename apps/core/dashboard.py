@@ -273,10 +273,13 @@ def _limit(alerts):
 
 def _widgets(user, role, period="all"):
     if role == "sysadmin":
-        return {
-            "chart_bars": _daily_bars(AuditEvent.objects.all()),
-            "alerts": _limit(_sysadmin_alerts()),
-        }
+        events = AuditEvent.objects.all()
+        context = {"chart_bars": _daily_bars(events), "alerts": _limit(_sysadmin_alerts())}
+        if period == "month":
+            context["chart_bars"] = _daily_bars(events, periods=14)
+        elif period in {"quarter", "year"}:
+            context["chart_bars"] = _monthly_bars(events, field="created_at", periods=3 if period == "quarter" else 12)
+        return context
     findings = _findings_scope(user)
     if role == "supervisor":
         alerts = _supervisor_alerts(user)

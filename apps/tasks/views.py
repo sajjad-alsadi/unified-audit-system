@@ -341,7 +341,10 @@ def my_tasks_export(request):
     if overdue_filter == "1":
         tasks = tasks.exclude(status__in=[Status.DONE, Status.CANCELLED]).filter(due_date__lt=timezone.localdate())
     if engagement_filter:
-        tasks = tasks.filter(engagement_id=engagement_filter)
+        try:
+            tasks = tasks.filter(engagement_id=engagement_filter)
+        except (ValidationError, ValueError, TypeError):
+            tasks = Task.objects.none()
     today = timezone.localdate()
     rows = [
         [
