@@ -77,7 +77,11 @@
 {% endif %}
 {% include "components/confirm.html" %}
 {% block content %}{% endblock %}
-{% if request.user.is_authenticated %}</main></div>{% else %}</div></main>{% endif %}
+{% if request.user.is_authenticated %}</main>
 <footer class="uas-foot">{% translate "جميع الحقوق محفوظة لشركة الساقي" %} · <a href="https://alsaqi.iq" target="_blank" rel="noopener">alsaqi.iq</a> · {% translate "محدود التداول" %} · v{{ app_version }}</footer>
+</div>
+{% else %}</div></main>
+<footer class="uas-foot">{% translate "جميع الحقوق محفوظة لشركة الساقي" %} · <a href="https://alsaqi.iq" target="_blank" rel="noopener">alsaqi.iq</a> · {% translate "محدود التداول" %} · v{{ app_version }}</footer>
+{% endif %}
 </body>
 </html>
