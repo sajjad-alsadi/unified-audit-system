@@ -551,3 +551,25 @@ class I18nTests(BaseUserTestCase):
         self.assertEqual(response.status_code, 301)
         self.assertEqual(response.headers["Location"], "/en/login/")
         self.assertEqual(translation.get_language(), settings.LANGUAGE_CODE)
+
+    def test_locale_reset_middleware_resets_language_when_view_raises(self):
+        from django.test import RequestFactory
+
+        from apps.accounts.middleware import LocaleResetMiddleware
+
+        translation.activate("en")
+        try:
+
+            def failing_view(request):
+                raise RuntimeError("boom")
+
+            with self.assertRaises(RuntimeError):
+                LocaleResetMiddleware(failing_view)(RequestFactory().get("/"))
+            self.assertEqual(translation.get_language(), settings.LANGUAGE_CODE)
+        finally:
+            translation.deactivate()
+
+    def test_english_response_keeps_content_language_header(self):
+        response = self.client.get("/en/login/")
+        self.assertEqual(response.headers["Content-Language"], "en")
+        self.assertEqual(translation.get_language(), settings.LANGUAGE_CODE)
