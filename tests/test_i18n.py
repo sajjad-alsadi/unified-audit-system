@@ -4,6 +4,7 @@ from pathlib import Path
 
 import polib
 
+from django.conf import settings
 from django.template.base import Lexer, TokenType
 from django.test import TestCase
 from django.utils import translation
@@ -507,7 +508,9 @@ class I18nTests(BaseUserTestCase):
         self.assertContains(response, "Response status")
         self.assertNotContains(response, "ملاحظات جهتي")
         self.assertNotContains(response, "مهلة الرد")
-        detail = self.client.get(reverse("responses:auditee_finding_detail", args=[finding.pk]))
+        with translation.override("en"):
+            detail_url = reverse("responses:auditee_finding_detail", args=[finding.pk])
+        detail = self.client.get(detail_url)
         self.assertEqual(detail.status_code, 200)
         self.assertContains(detail, 'dir="ltr"')
         self.assertContains(detail, 'lang="en"')
@@ -517,3 +520,56 @@ class I18nTests(BaseUserTestCase):
         self.assertContains(detail, "Submit response as a numbered version")
         self.assertNotContains(detail, "ردود الإدارة")
         self.assertNotContains(detail, "تقديم رد الإدارة")
+
+    def test_thread_language_resets_after_english_request(self):
+        from django.urls import reverse
+
+        self.client.get("/en/login/")
+        self.assertEqual(translation.get_language(), settings.LANGUAGE_CODE)
+        self.assertEqual(reverse("accounts:login"), "/login/")
+        self.assertEqual(reverse("core:dashboard"), "/")
+
+    def test_thread_language_resets_when_session_policy_short_circuits(self):
+        from django.urls import reverse
+
+        from apps.accounts.models import User
+        from apps.accounts.models import UserSession
+
+        make_user("locale_orphan_user")
+        user = User.objects.get(username="locale_orphan_user")
+        enable_mfa(user)
+        self.client.post("/en/login/", {"username": "locale_orphan_user", "password": TEST_PASSWORD})
+        self.client.post("/en/login/totp/", {"code": totp_now(user)})
+        UserSession.objects.filter(user=user).delete()
+        response = self.client.get("/en/profile/")
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(translation.get_language(), settings.LANGUAGE_CODE)
+        self.assertEqual(reverse("accounts:login"), "/login/")
+
+    def test_english_route_without_trailing_slash_redirects_in_english(self):
+        response = self.client.get("/en/login")
+        self.assertEqual(response.status_code, 301)
+        self.assertEqual(response.headers["Location"], "/en/login/")
+        self.assertEqual(translation.get_language(), settings.LANGUAGE_CODE)
+
+    def test_locale_reset_middleware_resets_language_when_view_raises(self):
+        from django.test import RequestFactory
+
+        from apps.accounts.middleware import LocaleResetMiddleware
+
+        translation.activate("en")
+        try:
+
+            def failing_view(request):
+                raise RuntimeError("boom")
+
+            with self.assertRaises(RuntimeError):
+                LocaleResetMiddleware(failing_view)(RequestFactory().get("/"))
+            self.assertEqual(translation.get_language(), settings.LANGUAGE_CODE)
+        finally:
+            translation.deactivate()
+
+    def test_english_response_keeps_content_language_header(self):
+        response = self.client.get("/en/login/")
+        self.assertEqual(response.headers["Content-Language"], "en")
+        self.assertEqual(translation.get_language(), settings.LANGUAGE_CODE)

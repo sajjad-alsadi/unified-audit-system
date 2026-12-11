@@ -4,6 +4,7 @@ from django.conf import settings
 from django.contrib.auth import logout
 from django.shortcuts import redirect
 from django.utils import timezone
+from django.utils import translation
 
 from apps.accounts.models import UserSession
 from apps.auditlog.service import record
@@ -73,3 +74,21 @@ class SessionPolicyMiddleware:
             elif user.must_change_password and not path.startswith(ALLOWED_PREFIXES_WHEN_MUST_CHANGE):
                 return redirect("accounts:force_change_password")
         return self.get_response(request)
+
+
+class LocaleResetMiddleware:
+    """يعيد لغة الخيط إلى الافتراضي بعد كل طلب.
+
+    يفعّل LocaleMiddleware لغة الطلب (مثل /en/) دون استعادتها، فتبقى لغة
+    الخيط الإنجليزية بعد الطلب وتتسرب إلى reverse() في الطلبات اللاحقة
+    وإلى المهام الخلفية التي تعمل على نفس خيط العامل.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        try:
+            return self.get_response(request)
+        finally:
+            translation.activate(settings.LANGUAGE_CODE)
