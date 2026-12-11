@@ -6,12 +6,11 @@
 {% has_permission request.user 'universe.manage' as can_manage %}
 {% translate "عالم التدقيق" as page_title %}
 {% translate "التدقيق" as crumb %}
+{% if can_manage %}{% translate "كيان جديد" as new_label %}{% url 'universe:entity_create' as new_url %}
+{% include "components/page_header.html" with title=page_title crumb=crumb action_url=new_url action_label=new_label %}
+{% else %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
-<div class="uas-actions">
-{% if can_manage %}
-<a class="btn" data-variant="primary" href="{% url 'universe:entity_create' %}">{% translate "كيان جديد" %}</a>
 {% endif %}
-</div>
 {% url 'universe:entity_list' as entity_list_url %}
 {% filters action_url=entity_list_url hx_get=entity_list_url hx_target="#entity-results" %}
   <label>{% translate "النوع" %}
