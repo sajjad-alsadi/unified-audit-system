@@ -230,13 +230,13 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 /* ===== صفحات ما قبل الدخول: تقسيم لوحة علامة + نموذج ===== */
 body:has(>main.uas-auth){display:flex;flex-direction:column;min-height:100vh}
 .uas-auth{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);position:relative}
-.uas-auth__lang{position:absolute;top:.75rem;inset-inline-end:1rem;z-index:5}
-.uas-auth__lang a{display:inline-flex;align-items:center;min-height:2.75rem;padding:0 1rem;color:var(--color-primary-strong);font-size:.85rem;font-weight:500;text-decoration:none;border:1px solid var(--border-soft);border-radius:999px;background:var(--color-surface);box-shadow:var(--shadow-sm)}
-.uas-auth__lang a:hover{background:var(--color-tint)}
+.uas-auth__panel>div.uas-auth__lang{position:absolute;top:1.25rem;inset-inline-end:1.5rem;z-index:2}
+.uas-auth__lang a{display:inline-flex;align-items:center;min-height:2.25rem;padding:0 1rem;color:var(--primary-foreground);font-size:.85rem;font-weight:500;text-decoration:none;border:1px solid var(--color-panel-hairline);border-radius:999px;background:transparent}
+.uas-auth__lang a:hover{background:rgb(255 255 255 / .14)}
 .uas-auth__lang a:focus-visible{outline:0;box-shadow:0 0 0 3px var(--ring)}
 .uas-auth--single{grid-template-columns:1fr;place-items:center;padding:2rem}
 .uas-auth__form{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2rem;padding:2rem}
-.uas-auth__logo{width:11rem;height:auto;display:block;margin:0 auto 1.25rem}
+.uas-auth__logo{width:11rem;height:auto;display:block}
 .uas-auth__panel{background:linear-gradient(160deg,var(--color-primary) 0%,var(--color-primary-strong) 70%);color:var(--primary-foreground);display:grid;place-content:center;gap:1.5rem;padding:3rem;position:relative;overflow:hidden}
 .uas-auth__rings{position:absolute;inset-block-end:-11rem;inset-inline-start:-11rem;width:35rem;height:35rem;pointer-events:none;opacity:.14}
 .uas-auth__rings i{position:absolute;inset:0;border:2px solid rgb(255 255 255);border-radius:999px}
@@ -258,6 +258,7 @@ body:has(>main.uas-auth){display:flex;flex-direction:column;min-height:100vh}
 .uas-auth__foot a{color:inherit;text-underline-offset:3px}
 .uas-auth__foot a:hover{color:var(--color-primary-strong)}
 .uas-auth__meta{display:flex;flex-wrap:wrap;gap:.5rem .75rem;justify-content:center;align-items:center}
+.uas-auth__mlang{display:none;align-items:center;min-height:2.75rem;padding:0 .5rem;color:var(--color-primary-strong);font-weight:500}
 .uas-auth__tag{display:inline-flex;align-items:center;min-height:2rem;padding:0 .75rem;border:1px solid var(--border-soft);border-radius:999px;font-weight:500;color:var(--color-text);background:var(--color-surface)}
 .uas-auth__ver{position:relative}
 .uas-auth__vbtn{display:inline-flex;align-items:center;gap:.35rem;min-height:2.75rem;padding:0 .6rem;border:0;background:none;font:inherit;color:var(--color-primary-strong);font-weight:500;cursor:pointer;border-radius:var(--radius-sm)}
@@ -287,6 +288,7 @@ body:has(>main.uas-auth){display:flex;flex-direction:column;min-height:100vh}
  .uas-nav__brand,.uas-nav__spacer,.uas-nav__toggle,.uas-nav__user,.uas-nav__usercard,.uas-nav__section{display:none}
  .uas-nav__link{flex:none;justify-content:center}
  .uas-auth{grid-template-columns:1fr}.uas-auth__panel{display:none}
+ .uas-auth__mlang{display:inline-flex}
  .uas-main{padding:1.25rem}
 }
 @media(max-width:640px){
