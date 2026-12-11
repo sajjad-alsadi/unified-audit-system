@@ -182,3 +182,23 @@ class SessionKeepaliveTests(BaseUserTestCase):
     def test_keepalive_requires_authentication(self):
         response = self.client.get(reverse("accounts:session_keepalive"))
         self.assertEqual(response.status_code, 401)
+
+    def test_must_change_password_gate_english_path(self):
+        user = make_user("fresh_en_user")
+        enable_mfa(user)
+        user.must_change_password = True
+        user.save(update_fields=["must_change_password"])
+        _full_login(self.client, "fresh_en_user")
+        response = self.client.get("/en/", follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("/en/password/force-change/", response.redirect_chain[-1][0])
+
+    def test_must_change_password_gate_arabic_path(self):
+        user = make_user("fresh_ar_user")
+        enable_mfa(user)
+        user.must_change_password = True
+        user.save(update_fields=["must_change_password"])
+        _full_login(self.client, "fresh_ar_user")
+        response = self.client.get("/", follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("/password/force-change/", response.redirect_chain[-1][0])
