@@ -10,19 +10,18 @@
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
 <a class="uas-skip" href="#main">{% translate "انتقل إلى المحتوى" %}</a>
-<div class="uas-auth__lang">
-  {% get_current_language as LANG %}{% if LANG == 'ar' %}<a href="{% switch_language 'en' %}" lang="en" hreflang="en">English</a>{% else %}<a href="{% switch_language 'ar' %}" lang="ar" hreflang="ar">العربية</a>{% endif %}
-</div>
 <main id="main" class="uas-auth">
-  <section class="uas-auth__form"><div class="uas-auth__box">
+  <section class="uas-auth__form">
     <img class="uas-auth__logo" src="{% static 'img/logo-full.png' %}" decoding="async" alt="{% translate 'شركة الساقي لخدمات الدفع الإلكتروني' %}">
+    <div class="uas-auth__box">
     {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags }}" role="status">{{ message }}</div>{% endfor %}{% endif %}
     {% block content %}{% endblock %}
-  </div>
+    </div>
   <footer class="uas-auth__foot">
     <span>© {% now "Y" %} {% translate "شركة الساقي لخدمات الدفع الإلكتروني" %} · {% translate "جميع الحقوق محفوظة" %} · <a href="https://alsaqi.iq" target="_blank" rel="noopener">alsaqi.iq</a></span>
     <span class="uas-auth__meta">
       <span class="uas-auth__tag">{% translate "محدود التداول" %}</span>
+      {% get_current_language as LANG %}{% if LANG == 'ar' %}<a class="uas-auth__mlang" href="{% switch_language 'en' %}" lang="en" hreflang="en">English</a>{% else %}<a class="uas-auth__mlang" href="{% switch_language 'ar' %}" lang="ar" hreflang="ar">العربية</a>{% endif %}
       <span class="uas-auth__ver">
         <button type="button" class="uas-auth__vbtn" data-ver-toggle aria-expanded="false" aria-controls="ver-pop">
           {% translate "إصدار النظام" %} <span class="uas-ltr">v{{ app_version }}</span>
@@ -37,6 +36,9 @@
   </footer></section>
   <aside class="uas-auth__panel">
     <div class="uas-auth__rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="uas-auth__lang">
+      {% get_current_language as LANG %}{% if LANG == 'ar' %}<a href="{% switch_language 'en' %}" lang="en" hreflang="en">English</a>{% else %}<a href="{% switch_language 'ar' %}" lang="ar" hreflang="ar">العربية</a>{% endif %}
+    </div>
     <h2>{% translate "دورة التدقيق كاملة في" %} <span class="uas-auth__accent">{% translate "منصة واحدة" %}</span></h2>
     <p>{% translate "من التخطيط وتقييم المخاطر إلى الملاحظات والتقرير ومتابعة المعالجة." %}</p>
     <ul class="uas-auth__feats">

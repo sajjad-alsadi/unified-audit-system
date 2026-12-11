@@ -6,7 +6,7 @@
 from pathlib import Path
 
 from django.conf import settings
-from django.test import SimpleTestCase, TestCase
+from django.test import Client, SimpleTestCase, TestCase
 
 
 class LoginReferenceArTests(TestCase):
@@ -117,3 +117,92 @@ class LoginReferenceCssGuardsTests(SimpleTestCase):
         self.assertIn("--color-panel-accent", light)
         self.assertIn("--color-panel-accent", dark)
         self.assertIn(".uas-auth__accent{color:var(--color-panel-accent)}", self.app_css)
+
+
+class LoginReferenceLangPillTests(TestCase):
+    """حارس موضع مبدّل اللغة وتباينه: حبّاب شفاف بحد فاتح داخل لوحة الهوية (desired.png)."""
+
+    def test_lang_pill_inside_brand_panel_not_before_main(self):
+        body = self.client.get("/login/").content.decode()
+        self.assertLess(body.index('class="uas-auth__panel"'), body.index("uas-auth__lang"))
+        self.assertLess(body.index("uas-auth__lang"), body.index("</aside>"))
+
+    def test_lang_pill_switches_to_english_and_back(self):
+        ar = self.client.get("/login/").content.decode()
+        self.assertIn('hreflang="en"', ar)
+        en = self.client.get("/en/login/").content.decode()
+        self.assertIn('hreflang="ar"', en)
+        self.assertIn("العربية", en)
+
+    def test_mobile_lang_link_in_footer_meta(self):
+        body = self.client.get("/login/").content.decode()
+        meta = body.split('class="uas-auth__meta"')[1].split("</footer>")[0]
+        self.assertIn("uas-auth__mlang", meta)
+        self.assertIn('hreflang="en"', meta)
+
+
+class LoginReferenceCssReferenceMatchTests(SimpleTestCase):
+    """حارس مطابقة CSS مع المرجع: حبّاب اللغة الشفاف، تذييل بلا خلفية، شعار خارج البطاقة، ورابط لغة للجوال."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        root = Path(settings.BASE_DIR)
+        cls.app_css = (root / "static" / "css" / "app.css").read_text(encoding="utf-8")
+        cls.tokens = (root / "static" / "css" / "tokens.css").read_text(encoding="utf-8")
+
+    def test_lang_pill_is_transparent_with_hairline_border(self):
+        rule = self.app_css.split(".uas-auth__lang a{")[1].split("}")[0]
+        self.assertIn("color:var(--primary-foreground)", rule)
+        self.assertIn("border:1px solid var(--color-panel-hairline)", rule)
+        self.assertNotIn("background:var(--color-surface)", rule)
+        self.assertNotIn("box-shadow", rule)
+
+    def test_lang_pill_hover_keeps_foreground_over_generic_link_hover(self):
+        """حارس ملاحظة Codex: .uas-auth a:hover لا يجوز أن يستبدل لون نص الحبّاب فوق التدرج."""
+        hover = self.app_css.split(".uas-auth__lang a:hover{")[1].split("}")[0]
+        self.assertIn("color:var(--primary-foreground)", hover)
+
+    def test_lang_pill_positioned_on_brand_panel(self):
+        self.assertIn(".uas-auth__panel>div.uas-auth__lang{position:absolute", self.app_css)
+        rule = self.app_css.split(".uas-auth__panel>div.uas-auth__lang{")[1].split("}")[0]
+        self.assertIn("inset-inline-end", rule)
+        self.assertIn("top:", rule)
+
+    def test_lang_pill_rule_outweighs_panel_flow_rule(self):
+        """قاعدة تدفق اللوحة :not(.uas-auth__rings) يجب ألا تلغي تموضع الحبّاب المطلق."""
+        self.assertLess(
+            self.app_css.index(".uas-auth__panel>div.uas-auth__lang{position:absolute"),
+            self.app_css.index(".uas-auth__panel>*:not(.uas-auth__rings){position:relative}"),
+        )
+
+    def test_panel_hairline_token_defined(self):
+        self.assertIn("--color-panel-hairline:", self.tokens)
+
+    def test_footer_rule_has_no_background(self):
+        rule = self.app_css.split(".uas-auth__foot{")[1].split("}")[0]
+        self.assertNotIn("background", rule)
+        self.assertNotIn("border-top", rule)
+
+    def test_mobile_lang_link_visible_only_on_small_screens(self):
+        base = self.app_css.split(".uas-auth__mlang{")[1].split("}")[0]
+        self.assertIn("display:none", base)
+        block = next(
+            c for c in self.app_css.split("@media(max-width:900px){")[1:]
+            if ".uas-auth__panel{display:none}" in c.split("@media")[0]
+        )
+        self.assertIn(".uas-auth__mlang{display:inline-flex", block)
+
+    def test_logo_outside_the_card_box(self):
+        body = Client().get("/login/").content.decode()
+        self.assertLess(body.index("uas-auth__logo"), body.index('class="uas-auth__box"'))
+
+
+class LoginReferenceCacheBustingTests(TestCase):
+    """حارس سبب جذر: روابط الأصول ترتبط بـ APP_VERSION حتى يكسر رفعُه كاشَ المتصفح."""
+
+    def test_css_and_js_urls_carry_app_version(self):
+        body = self.client.get("/login/").content.decode()
+        self.assertIn(f"css/tokens.css?v={settings.APP_VERSION}", body)
+        self.assertIn(f"css/app.css?v={settings.APP_VERSION}", body)
+        self.assertIn(f"js/app.js?v={settings.APP_VERSION}", body)
