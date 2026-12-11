@@ -158,6 +158,11 @@ class LoginReferenceCssReferenceMatchTests(SimpleTestCase):
         self.assertNotIn("background:var(--color-surface)", rule)
         self.assertNotIn("box-shadow", rule)
 
+    def test_lang_pill_hover_keeps_foreground_over_generic_link_hover(self):
+        """حارس ملاحظة Codex: .uas-auth a:hover لا يجوز أن يستبدل لون نص الحبّاب فوق التدرج."""
+        hover = self.app_css.split(".uas-auth__lang a:hover{")[1].split("}")[0]
+        self.assertIn("color:var(--primary-foreground)", hover)
+
     def test_lang_pill_positioned_on_brand_panel(self):
         self.assertIn(".uas-auth__panel>div.uas-auth__lang{position:absolute", self.app_css)
         rule = self.app_css.split(".uas-auth__panel>div.uas-auth__lang{")[1].split("}")[0]
