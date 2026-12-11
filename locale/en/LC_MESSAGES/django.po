@@ -318,6 +318,9 @@ msgstr "Resume editing"
 msgid "استخدام رمز استرداد"
 msgstr "Use a recovery code"
 
+msgid "استعادة مستخدم متأثر بخلل التعطيل"
+msgstr "Restore a user affected by the deactivation defect"
+
 msgid "استُؤنف تعديل ورقة العمل."
 msgstr "Workpaper editing resumed."
 
@@ -980,8 +983,14 @@ msgstr "Mandatory Password Change"
 msgid "تفاصيل التنفيذ"
 msgstr "Execution details"
 
+msgid "تفعيل"
+msgstr "Enable"
+
 msgid "تفعيل المصادقة الثنائية"
 msgstr "Enable Two-Factor Authentication"
+
+msgid "تفعيل مستخدم"
+msgstr "User activation"
 
 msgid "تقديم للمراجعة"
 msgstr "Submit for review"
@@ -1432,6 +1441,9 @@ msgstr "Effective"
 
 msgid "فُتح قفل الحساب."
 msgstr "The account was unlocked."
+
+msgid "فُعِّل الحساب من جديد."
+msgstr "The account was re-enabled."
 
 msgid "قرار الإدارة العليا"
 msgstr "Top-management decision"
@@ -4223,6 +4235,9 @@ msgstr "Delete this plan item?"
 
 msgid "هل تريد تعطيل هذا المستخدم؟"
 msgstr "Deactivate this user?"
+
+msgid "هل تريد تفعيل هذا المستخدم؟"
+msgstr "Activate this user?"
 
 msgid "هل تريد حذف هذه الإجازة؟"
 msgstr "Delete this holiday?"
