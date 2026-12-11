@@ -335,3 +335,64 @@ class KpiExportTests(ReportsBase):
         workbook = openpyxl.load_workbook(io.BytesIO(b"".join(response.streaming_content)))
         sheet = workbook.active
         self.assertEqual(sheet.cell(row=1, column=2).value, "2026 — الربع الأول")
+
+
+class ReportDistributeDateTests(ReportsBase):
+    def _make_report_with_version(self):
+        from apps.reports.models import ReportVersion, ReportType
+
+        report = PeriodicReport.objects.create(
+            report_type=ReportType.QUARTERLY, period_year=2026, report_number=1, created_by=self.head
+        )
+        version = ReportVersion(report=report, version_no=1, created_by=self.head)
+        version.file.save("v1.pdf", io.BytesIO(b"%PDF-1.4 test"), save=True)
+        return report
+
+    def test_distribute_rejects_invalid_date_with_message_not_500(self):
+        from apps.reports.models import ReportDistribution
+
+        report = self._make_report_with_version()
+        _login_client(self.client, "rep_head")
+        response = self.client.post(
+            reverse("reports:report_distribute", args=[report.pk]),
+            {"recipient_entity": "compliance", "channel": "hand", "distributed_on": "not-a-date"},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(ReportDistribution.objects.filter(version__report=report).count(), 0)
+
+    def test_distribute_accepts_valid_date(self):
+        from apps.reports.models import ReportDistribution
+
+        report = self._make_report_with_version()
+        _login_client(self.client, "rep_head")
+        response = self.client.post(
+            reverse("reports:report_distribute", args=[report.pk]),
+            {"recipient_entity": "compliance", "channel": "hand", "distributed_on": "2026-01-01"},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(ReportDistribution.objects.filter(version__report=report).count(), 1)
+
+
+class ReportCreateRaceTests(ReportsBase):
+    def test_report_create_retries_after_number_race(self):
+        from unittest import mock
+
+        from django.db import IntegrityError
+
+        _login_client(self.client, "rep_head")
+        real_create = PeriodicReport.objects.create
+        attempts = {"n": 0}
+
+        def flaky_create(*args, **kwargs):
+            if attempts["n"] == 0:
+                attempts["n"] += 1
+                raise IntegrityError("uniq_report_number_per_year")
+            return real_create(*args, **kwargs)
+
+        with mock.patch.object(PeriodicReport.objects, "create", side_effect=flaky_create):
+            response = self.client.post(
+                reverse("reports:report_create"),
+                {"report_type": "quarterly", "period_year": 2026, "period_quarter": "q1"},
+            )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(PeriodicReport.objects.filter(period_year=2026).count(), 1)

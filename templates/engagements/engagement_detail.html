@@ -93,11 +93,11 @@
 <blockquote>{{ declaration_text }}</blockquote>
 <form method="post" action="{% url 'engagements:declaration_sign' engagement.pk %}">{% csrf_token %}<div class="uas-command-form">{{ declaration_form.as_p }}</div><button type="submit" class="btn">{% translate "توقيع الإقرار" %}</button></form>
 {% elif is_member and already_signed %}
-<p>{% translate "موّضّعَت إقرار استقلاليتك لهذه المهمة." %}</p>
+<p>{% translate "سُجِّل إقرار استقلاليتك لهذه المهمة." %}</p>
 {% endif %}
 {% if declarations %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table uas-cards"><caption class="sr-only">{% translate "قرارات إزالة الأعضاء" %}</caption>
+<table class="table uas-cards"><caption class="sr-only">{% translate "إقرارات الاستقلالية" %}</caption>
 <thead><tr><th scope="col">{% translate "العضو" %}</th><th scope="col">{% translate "تاريخ الإقرار" %}</th></tr></thead>
 {% for declaration in declarations %}
 <tr><td data-label="{% translate "العضو" %}">{{ declaration.member.user.full_name }}</td><td data-label="{% translate "تاريخ الإقرار" %}">{{ declaration.declared_at|date:"Y/m/d"|bdi }}</td></tr>

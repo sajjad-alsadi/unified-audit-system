@@ -5,7 +5,7 @@ import openpyxl
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import models, transaction
+from django.db import IntegrityError, models, transaction
 from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -369,34 +369,41 @@ def report_create(request):
         if report_type == ReportType.ENGAGEMENT_RESULTS and engagement is None:
             errors["engagement"] = _("تقرير نتائج تدقيق الأعمال يتطلب ربط مهمة تدقيق.")
         if not errors and year is not None:
-            with transaction.atomic():
-                number = (
-                    PeriodicReport.objects.filter(period_year=year).aggregate(models.Max("report_number"))[
-                        "report_number__max"
-                    ]
-                    or 0
-                ) + 1
-                report = PeriodicReport.objects.create(
-                    report_type=report_type,
-                    engagement=engagement,
-                    period_year=year,
-                    period_quarter=quarter if quarter in Quarter.values else "",
-                    period_month=month,
-                    report_number=number,
-                    created_by=request.user,
-                )
-                record(
-                    "report_created",
-                    actor=request.user,
-                    ip=client_ip(request),
-                    object_type="reports.PeriodicReport",
-                    object_id=report.pk,
-                    report_type=report_type,
-                    period_year=year,
-                    report_number=number,
-                )
-            messages.success(request, _("أُنشئ التقرير بنجاح."))
-            return redirect("reports:report_detail", pk=report.pk)
+            for _attempt in range(3):
+                try:
+                    with transaction.atomic():
+                        number = (
+                            PeriodicReport.objects.filter(period_year=year).aggregate(models.Max("report_number"))[
+                                "report_number__max"
+                            ]
+                            or 0
+                        ) + 1
+                        report = PeriodicReport.objects.create(
+                            report_type=report_type,
+                            engagement=engagement,
+                            period_year=year,
+                            period_quarter=quarter if quarter in Quarter.values else "",
+                            period_month=month,
+                            report_number=number,
+                            created_by=request.user,
+                        )
+                        record(
+                            "report_created",
+                            actor=request.user,
+                            ip=client_ip(request),
+                            object_type="reports.PeriodicReport",
+                            object_id=report.pk,
+                            report_type=report_type,
+                            period_year=year,
+                            report_number=number,
+                        )
+                except IntegrityError:
+                    if _attempt == 2:
+                        errors["__all__"] = _("تم إنشاء تقرير آخر في اللحظة ذاتها؛ أعد المحاولة.")
+                        break
+                else:
+                    messages.success(request, _("أُنشئ التقرير بنجاح."))
+                    return redirect("reports:report_detail", pk=report.pk)
     return render(request, "reports/report_form.html", _report_form_context(request, errors))
 
 
@@ -566,7 +573,12 @@ def report_distribute(request, pk):
         raise PermissionDenied()
     recipient_entity = request.POST.get("recipient_entity")
     channel = (request.POST.get("channel") or "").strip()
-    distributed_on = request.POST.get("distributed_on") or timezone.localdate().isoformat()
+    distributed_on_raw = request.POST.get("distributed_on") or timezone.localdate().isoformat()
+    try:
+        distributed_on = date.fromisoformat(distributed_on_raw)
+    except ValueError:
+        messages.error(request, _("تاريخ التوزيع غير صالح؛ استخدم صيغة yyyy/mm/dd."))
+        return redirect("reports:report_detail", pk=report.pk)
     if recipient_entity not in RecipientEntity.values or not channel:
         messages.error(request, _("الجهة المستلمة وقناة التوزيع مطلوبتان."))
         return redirect("reports:report_detail", pk=report.pk)

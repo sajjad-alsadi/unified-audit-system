@@ -4,17 +4,19 @@
 {% block content %}
 {% translate "رقم الملاحظة" as h_number %}{% translate "الجهة" as h_entity %}{% translate "تاريخ استحقاق الإغلاق" as h_due %}{% translate "الحالة" as h_status %}{% translate "المهمة" as h_engagement %}{% translate "درجة الخطورة" as h_severity %}{% translate "التكرار" as h_repeat %}{% translate "متأخرة" as h_overdue %}
 {% translate "متابعة الملاحظات" as page_title %}
-{% translate "النظام" as crumb %}
+{% translate "المتابعة" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
-<div class="uas-tabs">
+<div class="uas-actions">
   <a class="btn" href="{% url 'findings:followup_export' %}?tab={{ tab }}{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}{% if request.GET.sort %}&amp;sort={{ request.GET.sort|urlencode }}{% endif %}{% if request.GET.dir %}&amp;dir={{ request.GET.dir|urlencode }}{% endif %}">{% translate "تصدير XLSX" %}</a>
+  <div class="uas-tabs" role="group" aria-label="{% translate 'تصفية الحالة' %}">
   <a class="btn" href="{% url 'findings:followup_list' %}?tab=under_followup{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}"{% if tab == "under_followup" %} aria-current="true"{% endif %}>{% translate "قيد المتابعة" %} ({{ counters.under_followup }})</a>
   <a class="btn" href="{% url 'findings:followup_list' %}?tab=overdue{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}"{% if tab == "overdue" %} aria-current="true"{% endif %}>{% translate "متأخرة عن موعد الإغلاق" %} ({{ counters.overdue }})</a>
   <a class="btn" href="{% url 'findings:followup_list' %}?tab=closed{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}"{% if tab == "closed" %} aria-current="true"{% endif %}>{% translate "مغلقة" %} ({{ counters.closed }})</a>
   <a class="btn" href="{% url 'findings:followup_list' %}?tab=repeat{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}"{% if tab == "repeat" %} aria-current="true"{% endif %}>{% translate "ملاحظات متكررة" %} ({{ counters.repeat }})</a>
+  </div>
 </div>
 {% if entities %}
-<div class="uas-tabs">
+<div class="uas-tabs" role="group" aria-label="{% translate 'الجهة' %}">
   <span>{% translate "الجهة:" %}</span>
   <a class="btn" href="{% url 'findings:followup_list' %}?tab={{ tab }}"{% if not selected_entity %} aria-current="true"{% endif %}>{% translate "الكل" %}</a>
   {% for entity in entities %}

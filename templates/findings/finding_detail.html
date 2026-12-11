@@ -3,7 +3,7 @@
 {% block title %}{{ finding.finding_number|bdi }} — {{ finding|display_name }}{% endblock %}
 {% block content %}
 {% with t=finding|display_name %}{% with page_title=finding.finding_number|add:" — "|add:t %}
-{% translate "النظام" as crumb %}
+{% translate "المتابعة" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% endwith %}{% endwith %}
 <p>{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }}</p>

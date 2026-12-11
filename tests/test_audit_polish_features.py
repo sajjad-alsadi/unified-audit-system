@@ -200,6 +200,25 @@ class EngagementBundleTests(BaseUserTestCase):
         self.assertIn("proof.txt", index_text)
         self.assertIn(hashlib.sha256(b"bundle evidence content").hexdigest(), index_text)
 
+    def test_bundle_member_names_are_sanitized(self):
+        malicious = EvidenceFile.objects.create(
+            workpaper=self.workpaper,
+            file=SimpleUploadedFile("evil.txt", b"x", "text/plain"),
+            original_filename="../../payslips/secret.txt",
+            content_type="text/plain",
+            size_bytes=1,
+            sha256=hashlib.sha256(b"x").hexdigest(),
+            pan_attestation=True,
+            uploaded_by=self.auditor,
+        )
+        response = self._bundle_response()
+        payload = b"".join(response.streaming_content) if response.streaming else response.content
+        names = zipfile.ZipFile(io.BytesIO(payload)).namelist()
+        for name in names:
+            self.assertFalse(name.startswith("/"), name)
+            self.assertNotIn("..", name, name)
+        self.assertIn(f"{self.workpaper.pk}/{malicious.pk}-secret.txt", names)
+
     def test_bundle_index_neutralizes_formula_leading_cells(self):
         self.workpaper.title_ar = "=SUM(A1:A9)"
         self.workpaper.save(update_fields=["title_ar"])

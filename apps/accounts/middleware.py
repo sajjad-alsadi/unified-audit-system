@@ -22,6 +22,20 @@ ALLOWED_PREFIXES_WHEN_MUST_CHANGE = (
 )
 
 
+def _path_without_language_prefix(path):
+    """يشيل بادئة اللغة غير الافتراضية (/en/) حتى تطابق بوابات الوسيط المسارَين ar/en."""
+
+    for code, _label in settings.LANGUAGES:
+        if code == settings.LANGUAGE_CODE:
+            continue
+        prefix = f"/{code}"
+        if path == prefix:
+            return "/"
+        if path.startswith(prefix + "/"):
+            return path[len(prefix):]
+    return path
+
+
 def client_ip(request):
     remote = request.META.get("REMOTE_ADDR")
     if not remote:
@@ -67,7 +81,7 @@ class SessionPolicyMiddleware:
             session_row.last_seen_at = timezone.now()
             session_row.save(update_fields=["last_seen_at"])
 
-            path = request.path
+            path = _path_without_language_prefix(request.path)
             if not user.mfa_enabled:
                 if not path.startswith(ALLOWED_PREFIXES_WHEN_PENDING):
                     return redirect("accounts:mfa_setup")
