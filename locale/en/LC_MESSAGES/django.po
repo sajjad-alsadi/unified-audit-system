@@ -318,6 +318,9 @@ msgstr "Resume editing"
 msgid "استخدام رمز استرداد"
 msgstr "Use a recovery code"
 
+msgid "استعادة مستخدم متأثر بخلل التعطيل"
+msgstr "Restore a user affected by the deactivation defect"
+
 msgid "استُؤنف تعديل ورقة العمل."
 msgstr "Workpaper editing resumed."
 

@@ -82,6 +82,7 @@ EVENT_LABELS = {
     "user_created": _("إنشاء مستخدم"),
     "user_deactivated": _("تعطيل مستخدم"),
     "user_activated": _("تفعيل مستخدم"),
+    "user_restored": _("استعادة مستخدم متأثر بخلل التعطيل"),
     "work_program_approved": _("اعتماد برنامج عمل"),
     "work_program_procedure_changed": _("تغيير إجراء في برنامج عمل"),
     "work_program_updated": _("تحديث برنامج عمل"),

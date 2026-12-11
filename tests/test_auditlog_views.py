@@ -218,5 +218,5 @@ class AuditLogReadOnlyTests(AuditLogSetup):
         self.assertEqual(AuditEvent.objects.count(), before)
 
     def test_labels_fallback_to_raw_code(self):
-        self.assertEqual(len(EVENT_LABELS), 87)
+        self.assertEqual(len(EVENT_LABELS), 88)
         self.assertEqual(event_label("brand_new_event"), "brand_new_event")
