@@ -269,7 +269,7 @@ body:has(>main.uas-auth){display:flex;flex-direction:column;min-height:100vh}
 .uas-auth__vpop[hidden]{display:none}
 .uas-auth__vpop b{color:var(--color-primary-strong)}
 .uas-ltr{direction:ltr;unicode-bidi:isolate}
-.uas-foot{text-align:center;color:var(--muted-foreground);font-size:.85rem;padding:.75rem}
+.uas-foot{grid-column:2;text-align:center;color:var(--muted-foreground);font-size:.85rem;padding:.75rem}
 .uas-foot a{color:var(--color-primary-strong);font-weight:500}
 .uas-foot a:hover{color:var(--color-primary)}
 
@@ -284,6 +284,7 @@ body:has(>main.uas-auth){display:flex;flex-direction:column;min-height:100vh}
 }
 @media(max-width:900px){
  .uas-shell,.uas-shell.is-mini{grid-template-columns:minmax(0,1fr)}
+ .uas-foot{grid-column:1}
  .uas-nav{flex-direction:row;overflow-x:auto;height:auto;position:static;padding:.5rem;gap:.25rem}
  .uas-nav__brand,.uas-nav__spacer,.uas-nav__toggle,.uas-nav__user,.uas-nav__usercard,.uas-nav__section{display:none}
  .uas-nav__link{flex:none;justify-content:center}
