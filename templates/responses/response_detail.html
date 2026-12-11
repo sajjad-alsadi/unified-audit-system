@@ -5,7 +5,7 @@
 {% block content %}
 {% translate "رد الإدارة" as rd_base %}
 {% with rd_version=response.version|stringformat:"s" %}{% with page_title=rd_base|add:" v"|add:rd_version|add:" — "|add:finding.finding_number %}
-{% translate "النظام" as crumb %}
+{% translate "المتابعة" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% endwith %}{% endwith %}
 

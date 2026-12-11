@@ -713,6 +713,14 @@ def _csv_safe(value):
     return text
 
 
+def _archive_safe_name(filename):
+    """يقتصر اسم مدخل الأرشيف على الاسم الأساسي دون مسارات أو محارف خطر."""
+    name = str(filename).replace("\\", "/").rsplit("/", 1)[-1].strip()
+    if name in {"", ".", ".."}:
+        return "ملف"
+    return name
+
+
 def _write_bundle_archive(archive, workpapers):
     metadata = StringIO()
     writer = csv.writer(metadata)
@@ -738,7 +746,7 @@ def _write_bundle_archive(archive, workpapers):
                     evidence.size_bytes,
                 ]
             )
-            folder = f"{workpaper.pk}/{evidence.pk}-{evidence.original_filename}"
+            folder = f"{workpaper.pk}/{evidence.pk}-{_archive_safe_name(evidence.original_filename)}"
             with evidence.file.open("rb") as stored:
                 with archive.open(folder, "w") as target:
                     for chunk in stored.chunks():

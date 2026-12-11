@@ -6,9 +6,11 @@
 {% translate "مهامي" as page_title %}
 {% translate "التدقيق" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
-<div class="uas-tabs" role="group" aria-label="{% translate 'نمط العرض' %}">
+<div class="uas-actions">
   <a class="btn" href="{% url 'tasks:my_tasks_export' %}?{{ base_qs }}">{% translate "تصدير XLSX" %}</a>
+  <div class="uas-tabs" role="group" aria-label="{% translate 'نمط العرض' %}">
   {% if base_qs %}{% if view == 'board' %}<a class="btn" data-size="sm" href="?{{ base_qs }}&amp;view=list">{% translate "عرض القائمة" %}</a><a class="btn" data-size="sm" aria-current="true" href="?{{ base_qs }}&amp;view=board">{% translate "عرض اللوحة (Kanban)" %}</a>{% else %}<a class="btn" data-size="sm" aria-current="true" href="?{{ base_qs }}&amp;view=list">{% translate "عرض القائمة" %}</a><a class="btn" data-size="sm" href="?{{ base_qs }}&amp;view=board">{% translate "عرض اللوحة (Kanban)" %}</a>{% endif %}{% else %}{% if view == 'board' %}<a class="btn" data-size="sm" href="?view=list">{% translate "عرض القائمة" %}</a><a class="btn" data-size="sm" aria-current="true" href="?view=board">{% translate "عرض اللوحة (Kanban)" %}</a>{% else %}<a class="btn" data-size="sm" aria-current="true" href="?view=list">{% translate "عرض القائمة" %}</a><a class="btn" data-size="sm" href="?view=board">{% translate "عرض اللوحة (Kanban)" %}</a>{% endif %}{% endif %}
+  </div>
 </div>
 {% url 'tasks:my_tasks' as tasks_url %}
 {% filters action_url=tasks_url hx_get=tasks_url hx_target="#tasks-results" %}

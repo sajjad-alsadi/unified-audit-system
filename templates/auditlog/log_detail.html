@@ -4,7 +4,7 @@
 {% block title %}{% translate "تفاصيل حدث التدقيق" %}{% endblock %}
 {% block content %}
 {% translate "تفاصيل حدث التدقيق" as page_title %}
-{% translate "النظام" as crumb %}
+{% translate "الإدارة والرقابة" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
 <div class="card">
   <p><strong>{% translate "الحدث" %}:</strong> {{ event.label }} <code>{{ event.event_code }}</code></p>

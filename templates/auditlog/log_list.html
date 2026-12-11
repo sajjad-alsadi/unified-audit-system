@@ -5,7 +5,7 @@
 {% block content %}
 {% translate "الطابع الزمني" as h_created %}{% translate "الحدث" as h_event %}{% translate "المستخدم" as h_user %}{% translate "نوع الكائن" as h_object %}{% translate "النتيجة" as h_result %}
 {% translate "سجل تدقيق النظام" as page_title %}
-{% translate "النظام" as crumb %}
+{% translate "الإدارة والرقابة" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
 <p>
   <a class="btn" href="{% url 'auditlog:export' %}{% if querystring %}?{{ querystring }}{% endif %}">{% translate "تصدير Excel" %}</a>
