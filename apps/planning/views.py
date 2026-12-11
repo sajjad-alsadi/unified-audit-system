@@ -450,7 +450,19 @@ def item_delete(request, plan_pk, pk):
             return redirect("planning:plan_detail", plan.pk)
     before_snapshot = _item_snapshot(item)
     try:
-        item.delete()
+        with transaction.atomic():
+            item.delete()
+            if change_form:
+                _create_item_change(
+                    plan=plan,
+                    item=item,
+                    change_type=ChangeType.DELETION,
+                    change_form=change_form,
+                    snapshot_before=before_snapshot,
+                    snapshot_after=dict(before_snapshot, is_deleted=True),
+                    actor=request.user,
+                    ip=client_ip(request),
+                )
     except ValidationError:
         record(
             "plan_item_delete_blocked",
@@ -463,19 +475,6 @@ def item_delete(request, plan_pk, pk):
         )
         messages.error(request, _("لا يمكن حذف بند الخطة لأنه مرتبط بمهمة تدقيق غير ملغاة."))
         return redirect("planning:plan_detail", plan.pk)
-    with transaction.atomic():
-        item.delete()
-        if change_form:
-            _create_item_change(
-                plan=plan,
-                item=item,
-                change_type=ChangeType.DELETION,
-                change_form=change_form,
-                snapshot_before=before_snapshot,
-                snapshot_after=dict(before_snapshot, is_deleted=True),
-                actor=request.user,
-                ip=client_ip(request),
-            )
     record(
         "plan_item_deleted",
         actor=request.user,

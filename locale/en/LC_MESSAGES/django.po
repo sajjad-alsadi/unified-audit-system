@@ -1881,7 +1881,7 @@ msgstr "Unscheduled engagement (directive)"
 msgid "مهمة من الخطة"
 msgstr "Scheduled engagement"
 
-msgid "موّضّعَت إقرار استقلاليتك لهذه المهمة."
+msgid "سُجِّل إقرار استقلاليتك لهذه المهمة."
 msgstr "Your independence declaration for this engagement is recorded."
 
 msgid "مُراجَعة"
@@ -4445,9 +4445,6 @@ msgstr "Account details"
 msgid "تفاصيل حقول الحدث"
 msgstr "Event field details"
 
-msgid "قرارات إزالة الأعضاء"
-msgstr "Member removal decisions"
-
 msgid "إجراءات برنامج العمل"
 msgstr "Work program procedures"
 
@@ -4822,3 +4819,9 @@ msgstr "From planning and risk assessment to findings, reporting, and remediatio
 
 msgid "جميع الحقوق محفوظة"
 msgstr "All rights reserved"
+
+msgid "تاريخ التوزيع غير صالح؛ استخدم صيغة yyyy/mm/dd."
+msgstr "Invalid distribution date; use the yyyy/mm/dd format."
+
+msgid "تم إنشاء تقرير آخر في اللحظة ذاتها؛ أعد المحاولة."
+msgstr "Another report was created at the same moment; please retry."
