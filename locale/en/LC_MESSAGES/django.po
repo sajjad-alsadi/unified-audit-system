@@ -4825,3 +4825,6 @@ msgstr "Invalid distribution date; use the yyyy/mm/dd format."
 
 msgid "تم إنشاء تقرير آخر في اللحظة ذاتها؛ أعد المحاولة."
 msgstr "Another report was created at the same moment; please retry."
+
+msgid "تصفية الحالة"
+msgstr "Status filter"
