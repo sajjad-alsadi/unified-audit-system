@@ -3,24 +3,36 @@
 {% block title %}{% translate "تسجيل الدخول" %}{% endblock %}
 {% block content %}
 <div class="card">
-  <header><h1>{% translate "تسجيل الدخول" %}</h1><p>{% translate "نظام التدقيق الموحّد" %}</p><p>{% translate "أدخل اسم المستخدم وكلمة المرور الخاصين بحسابك في النظام." %}</p></header>
+  <header>
+    <p class="uas-auth__eyebrow">{% translate "نظام التدقيق الموحّد" %}</p>
+    <h1>{% translate "تسجيل الدخول" %}</h1>
+    <p class="uas-auth__lead">{% translate "أدخل بيانات حسابك للمتابعة." %}</p>
+  </header>
   <section>
-    <form method="post">
+    <form method="post" data-loading>
       {% csrf_token %}
-      {% if form.non_field_errors %}<div class="alert alert-error uas-auth__error" role="alert" tabindex="-1" data-focus-error>{{ form.non_field_errors }}</div>{% endif %}
-      <div class="field">{{ form.username.label_tag }} {{ form.username }} {{ form.username.errors }}</div>
+      {% if form.non_field_errors %}<div class="alert alert-error uas-auth__error" role="alert" tabindex="-1" data-focus-error>{% include "components/icon.html" with name="circle-alert" %} {{ form.non_field_errors }}</div>{% endif %}
+      <div class="field">
+        {{ form.username.label_tag }}
+        <div class="uas-icwrap">{% include "components/icon.html" with name="user-round" %}{{ form.username }}</div>
+        {{ form.username.errors }}
+      </div>
       <div class="field">
         {{ form.password.label_tag }}
         <div class="uas-pw">
-          {{ form.password }}
+          <div class="uas-icwrap">{% include "components/icon.html" with name="lock" %}{{ form.password }}</div>
           <button type="button" class="uas-pw-toggle" data-pw-toggle aria-pressed="false" aria-label="{% translate "إظهار كلمة المرور" %}" data-label-show="{% translate "إظهار كلمة المرور" %}" data-label-hide="{% translate "إخفاء كلمة المرور" %}">{% include "components/icon.html" with name="eye" %}</button>
         </div>
         <p class="uas-caps" hidden aria-live="polite">{% translate "مفتاح Caps Lock مُشغَّل." %}</p>
         {% if form.password.errors %}<ul class="errorlist" role="alert">{% for error in form.password.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
       </div>
-      <button type="submit" class="btn" data-variant="primary">{% translate "دخول" %}</button>
+      <button type="submit" class="btn" data-variant="primary" data-loading-label="{% translate "جارٍ التحقق…" %}"><span data-btn-text>{% translate "دخول" %}</span></button>
     </form>
     <div class="uas-links"><a href="{% url 'accounts:forgot_password' %}">{% translate "نسيت كلمة المرور؟" %}</a></div>
+    <p class="uas-auth__secnote">
+      {% include "components/icon.html" with name="shield-check" %}
+      <span>{% translate "بعد هذه الخطوة سيُطلب منك رمز المصادقة الثنائية. الدخول مقتصر على المخوّلين، وجميع العمليات مسجّلة." %}</span>
+    </p>
   </section>
 </div>
 {% endblock %}
