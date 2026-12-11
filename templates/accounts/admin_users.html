@@ -24,6 +24,7 @@
     {% if user.is_locked %}<form method="post" action="{% url 'accounts:admin_user_unlock' user.id %}">{% csrf_token %}<button class="btn">{% translate "فتح القفل" %}</button></form>{% endif %}
     <form method="post" action="{% url 'accounts:admin_user_mfa_reset' user.id %}" data-confirm="{% translate 'هل تريد إعادة ضبط MFA لهذا المستخدم؟ ستُبطل جلساته النشطة وستُحذف رموز الاستعادة.' %}">{% csrf_token %}<button class="btn" data-variant="destructive">{% translate "إعادة ضبط MFA" %}</button></form>
     {% if user.is_active and user.id != request.user.id %}<form method="post" action="{% url 'accounts:admin_user_deactivate' user.id %}" data-confirm="{% translate 'هل تريد تعطيل هذا المستخدم؟' %}">{% csrf_token %}<button class="btn" data-variant="destructive">{% translate "تعطيل" %}</button></form>{% endif %}
+    {% if not user.is_active %}<form method="post" action="{% url 'accounts:admin_user_activate' user.id %}" data-confirm="{% translate 'هل تريد تفعيل هذا المستخدم؟' %}">{% csrf_token %}<button class="btn" data-variant="destructive">{% translate "تفعيل" %}</button></form>{% endif %}
   </td>
 </tr>
 {% endfor %}

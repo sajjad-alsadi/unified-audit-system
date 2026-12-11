@@ -81,6 +81,7 @@ EVENT_LABELS = {
     "engagement_bundle_exported": _("تصدير حزمة ملفات مهمة تدقيق"),
     "user_created": _("إنشاء مستخدم"),
     "user_deactivated": _("تعطيل مستخدم"),
+    "user_activated": _("تفعيل مستخدم"),
     "work_program_approved": _("اعتماد برنامج عمل"),
     "work_program_procedure_changed": _("تغيير إجراء في برنامج عمل"),
     "work_program_updated": _("تحديث برنامج عمل"),

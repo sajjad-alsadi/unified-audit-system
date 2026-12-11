@@ -510,12 +510,23 @@ def admin_user_deactivate(request, user_id):
         return redirect("accounts:admin_users")
     with transaction.atomic():
         target.is_active = False
-        target.is_deleted = True
-        target.save(update_fields=["is_active", "is_deleted"])
+        target.save(update_fields=["is_active"])
         UserSession.invalidate_user_sessions(target, UserSession.REASON_ADMIN)
     record("user_deactivated", actor=request.user, ip=client_ip(request), object_type="User", object_id=target.id, target=target.username)
     _notify_account_security(target, detail="user_deactivated")
     messages.success(request, _("عُطِّل الحساب وأُبطلت جلساته."))
+    return redirect("accounts:admin_users")
+
+
+@require_POST
+@require_permission("users.manage")
+def admin_user_activate(request, user_id):
+    target = get_object_or_404(User, id=user_id, is_deleted=False)
+    with transaction.atomic():
+        target.is_active = True
+        target.save(update_fields=["is_active"])
+    record("user_activated", actor=request.user, ip=client_ip(request), object_type="User", object_id=target.id, target=target.username)
+    messages.success(request, _("فُعِّل الحساب من جديد."))
     return redirect("accounts:admin_users")
 
 

@@ -226,3 +226,47 @@ class RbacTests(BaseUserTestCase):
             row.invalidated_reason = "admin"
             row.save()
         self.assertEqual(target.user_sessions.filter(invalidated_reason="").count(), 0)
+
+
+class DeactivateActivateTests(BaseUserTestCase):
+    def setUp(self):
+        super().setUp()
+        SeedRoles().handle()
+        make_user("app_admin", "sysadmin")
+        self.admin = User.objects.get(username="app_admin")
+        _login(self.client, "app_admin")
+
+    def test_deactivated_user_stays_in_admin_list(self):
+        target = make_user("vanish_user", "auditor")
+        response = self.client.post(reverse("accounts:admin_user_deactivate", args=[target.id]))
+        self.assertRedirects(response, reverse("accounts:admin_users"))
+        target.refresh_from_db()
+        self.assertFalse(target.is_active)
+        self.assertFalse(target.is_deleted, "التعطيل يجب ألا يمس الحذف المنطقي")
+        listing = self.client.get(reverse("accounts:admin_users"))
+        self.assertContains(listing, "vanish_user")
+
+    def test_activate_restores_user_and_records_audit(self):
+        target = make_user("returning_user", "auditor")
+        self.client.post(reverse("accounts:admin_user_deactivate", args=[target.id]))
+        response = self.client.post(reverse("accounts:admin_user_activate", args=[target.id]))
+        self.assertRedirects(response, reverse("accounts:admin_users"))
+        target.refresh_from_db()
+        self.assertTrue(target.is_active)
+        self.assertFalse(target.is_deleted)
+        self.assertInAuditLog("user_activated", username="app_admin")
+
+    def test_activate_rejects_logically_deleted_user(self):
+        target = make_user("deleted_user", "auditor")
+        target.is_deleted = True
+        target.save(update_fields=["is_deleted"])
+        response = self.client.post(reverse("accounts:admin_user_activate", args=[target.id]))
+        self.assertEqual(response.status_code, 404)
+
+    def test_activate_requires_users_manage_permission(self):
+        target = make_user("no_perm_target", "auditor")
+        make_user("plain_auditor", "auditor")
+        self.client.logout()
+        _login(self.client, "plain_auditor")
+        response = self.client.post(reverse("accounts:admin_user_activate", args=[target.id]))
+        self.assertEqual(response.status_code, 403)
