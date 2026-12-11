@@ -50,6 +50,9 @@
         b.insertBefore(ring, b.firstChild);
       });
     }
+    form.querySelectorAll("button[type=submit][data-loading-label] [data-btn-text]").forEach(function (t) {
+      t.textContent = t.closest("button").getAttribute("data-loading-label");
+    });
   });
 
   var confirmDlg = document.getElementById("uas-confirm"), pendingConfirm = null;
@@ -102,6 +105,25 @@
     var label = show ? btn.getAttribute("data-label-hide") : btn.getAttribute("data-label-show");
     if (label) btn.setAttribute("aria-label", label);
   });
+
+  /* نافذة تفسير رقم الإصدار في تذييل صفحات المصادقة */
+  var verBtn = document.querySelector("[data-ver-toggle]"), verPop = document.getElementById("ver-pop");
+  if (verBtn && verPop) {
+    var verSet = function (open) {
+      verPop.hidden = !open;
+      verBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    };
+    verBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      verSet(verPop.hidden);
+    });
+    document.addEventListener("click", function (e) {
+      if (!verPop.contains(e.target)) verSet(false);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") verSet(false);
+    });
+  }
 
   /* زر البحث المصغّر على الشاشات الصغيرة: يفتح حقل البحث وينقله إليه */
   document.addEventListener("click", function (e) {

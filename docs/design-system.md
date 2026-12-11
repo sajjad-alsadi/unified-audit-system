@@ -18,7 +18,7 @@
 
 ## 2. الألوان (من `tokens.css`)
 
-`--color-primary #127d8e` · `--color-primary-strong #0e6573` · `--color-accent #5bc2d1` (خلفيات/شارات، **لا نصاً على الأبيض**) · `--color-tint #e8f6f8` (لا نص صغير بلون العلامة الأساسي عليه) · `--color-text #1f2933` · `--color-surface #ffffff`.
+`--color-primary #127d8e` · `--color-primary-strong #0e6573` · `--color-accent #5bc2d1` (خلفيات/شارات، **لا نصاً على الأبيض**) · `--color-panel-accent` (الكلمة المميزة وأيقونات المزايا على لوحة الدخول: يرث `--color-accent` في الفاتح و`--primary-foreground` في الداكن لتباين ≥ 3:1 على تدرج اللوحة) · `--color-tint #e8f6f8` (لا نص صغير بلون العلامة الأساسي عليه) · `--color-text #1f2933` · `--color-surface #ffffff`.
 
 **رموز مشتقة (2026-12-06):** `--muted-foreground #52606d` (نص ثانوي، تباين 6.46:1 على الأبيض و 5.83:1 على tint) · `--border #cbd2d9` و `--input #cbd2d9` (حدود وإطارات حقول، غير نصية). **تباين التحذير:** `--color-warning #8a5a00` على `--color-warning-bg #fff6e0` = **5.51:1** (AA).
 

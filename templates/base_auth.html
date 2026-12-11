@@ -18,15 +18,33 @@
     <img class="uas-auth__logo" src="{% static 'img/logo-full.png' %}" decoding="async" alt="{% translate 'شركة الساقي لخدمات الدفع الإلكتروني' %}">
     {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags }}" role="status">{{ message }}</div>{% endfor %}{% endif %}
     {% block content %}{% endblock %}
-  </div></section>
-  <aside class="uas-auth__panel"><img src="{% static 'img/logo-icon.png' %}" alt="" loading="lazy" decoding="async">
-    <h2>{% translate "دورة التدقيق كاملة في منصة واحدة" %}</h2>
-    <p>{% translate "من التخطيط وتقييم المخاطر إلى الملاحظات والتقرير ومتابعة المعالجة، مع سجل تدقيق لا يُعدَّل." %}</p>
+  </div>
+  <footer class="uas-auth__foot">
+    <span>© {% now "Y" %} {% translate "شركة الساقي لخدمات الدفع الإلكتروني" %} · {% translate "جميع الحقوق محفوظة" %} · <a href="https://alsaqi.iq" target="_blank" rel="noopener">alsaqi.iq</a></span>
+    <span class="uas-auth__meta">
+      <span class="uas-auth__tag">{% translate "محدود التداول" %}</span>
+      <span class="uas-auth__ver">
+        <button type="button" class="uas-auth__vbtn" data-ver-toggle aria-expanded="false" aria-controls="ver-pop">
+          {% translate "إصدار النظام" %} <span class="uas-ltr">v{{ app_version }}</span>
+          {% include "components/icon.html" with name="circle-alert" %}
+        </button>
+        <span id="ver-pop" class="uas-auth__vpop" role="note" hidden>
+          <b>{% translate "ما معنى رقم الإصدار؟" %}</b><br>
+          {% translate "يتكوّن من ثلاثة أجزاء: رئيسي.فرعي.تصحيح. الأول يتغيّر عند تحديث جوهري، والثاني عند إضافة ميزات، والثالث عند إصلاح الأخطاء. الرقم 0.x يعني أن النظام ما زال قيد التطوير. اذكر هذا الرقم عند الإبلاغ عن أي مشكلة." %}
+        </span>
+      </span>
+    </span>
+  </footer></section>
+  <aside class="uas-auth__panel">
+    <div class="uas-auth__rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <h2>{% translate "دورة التدقيق كاملة في" %} <span class="uas-auth__accent">{% translate "منصة واحدة" %}</span></h2>
+    <p>{% translate "من التخطيط وتقييم المخاطر إلى الملاحظات والتقرير ومتابعة المعالجة." %}</p>
+    <ul class="uas-auth__feats">
+      <li><span class="uas-auth__feat-ic">{% include "components/icon.html" with name="crosshair" %}</span>{% translate "تخطيط مبني على المخاطر" %}</li>
+      <li><span class="uas-auth__feat-ic">{% include "components/icon.html" with name="clipboard-check" %}</span>{% translate "ملاحظات وتوصيات موثّقة بالأدلة" %}</li>
+      <li><span class="uas-auth__feat-ic">{% include "components/icon.html" with name="bell" %}</span>{% translate "ابقَ على اطلاع بحالة مهامك ومواعيد استحقاقها" %}</li>
+    </ul>
   </aside>
 </main>
-<footer class="uas-auth__foot">
-  <span>{% translate "جميع الحقوق محفوظة لشركة الساقي" %} · <a href="https://alsaqi.iq" target="_blank" rel="noopener">alsaqi.iq</a></span>
-  <span>{% translate "محدود التداول" %} · v{{ app_version }}</span>
-</footer>
 </body>
 </html>

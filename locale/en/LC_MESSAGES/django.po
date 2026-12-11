@@ -4783,3 +4783,42 @@ msgstr "Audit-log events over the last twelve months"
 
 msgid "مخطط أعمدة لأحداث سجل التدقيق خلال الأشهر الاثني عشر الأخيرة"
 msgstr "Bar chart of audit-log events over the last twelve months"
+
+msgid "دورة التدقيق كاملة في"
+msgstr "The complete audit cycle in"
+
+msgid "منصة واحدة"
+msgstr "one platform"
+
+msgid "أدخل بيانات حسابك للمتابعة."
+msgstr "Enter your account credentials to continue."
+
+msgid "بعد هذه الخطوة سيُطلب منك رمز المصادقة الثنائية. الدخول مقتصر على المخوّلين، وجميع العمليات مسجّلة."
+msgstr "You will be asked for your two-factor authentication code after this step. Access is limited to authorized personnel, and all operations are logged."
+
+msgid "تخطيط مبني على المخاطر"
+msgstr "Risk-based planning"
+
+msgid "ملاحظات وتوصيات موثّقة بالأدلة"
+msgstr "Findings and recommendations backed by evidence"
+
+msgid "ابقَ على اطلاع بحالة مهامك ومواعيد استحقاقها"
+msgstr "Stay on top of your tasks and their due dates"
+
+msgid "إصدار النظام"
+msgstr "System version"
+
+msgid "ما معنى رقم الإصدار؟"
+msgstr "What does the version number mean?"
+
+msgid "يتكوّن من ثلاثة أجزاء: رئيسي.فرعي.تصحيح. الأول يتغيّر عند تحديث جوهري، والثاني عند إضافة ميزات، والثالث عند إصلاح الأخطاء. الرقم 0.x يعني أن النظام ما زال قيد التطوير. اذكر هذا الرقم عند الإبلاغ عن أي مشكلة."
+msgstr "It has three parts: major.minor.patch. The first changes on a major update, the second when features are added, and the third when bugs are fixed. The 0.x prefix means the system is still under development. Mention this number when reporting any issue."
+
+msgid "جارٍ التحقق…"
+msgstr "Verifying…"
+
+msgid "من التخطيط وتقييم المخاطر إلى الملاحظات والتقرير ومتابعة المعالجة."
+msgstr "From planning and risk assessment to findings, reporting, and remediation follow-up."
+
+msgid "جميع الحقوق محفوظة"
+msgstr "All rights reserved"
