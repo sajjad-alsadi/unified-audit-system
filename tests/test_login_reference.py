@@ -3,8 +3,10 @@
 يفشل عند غياب أي عنصر من عناصر المرجع: ترويسة البطاقة الجديدة، أيقونات الحقول،
 ملاحظة المصادقة الثنائية، لوحة الهوية بالحلقات والمزايا، وتذييل الإصدار بنافذته التفسيرية.
 """
+from pathlib import Path
+
 from django.conf import settings
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 
 
 class LoginReferenceArTests(TestCase):
@@ -89,8 +91,29 @@ class LoginReferenceEnTests(TestCase):
 
 class LoginReferenceSpriteTests(TestCase):
     def test_new_sprite_icons_defined(self):
-        from pathlib import Path
-
         sprite = (Path(settings.BASE_DIR) / "templates" / "components" / "_icons.html").read_text(encoding="utf-8")
         for name in ("lock", "crosshair", "circle-alert"):
             self.assertIn(f'id="i-{name}"', sprite)
+
+
+class LoginReferenceCssGuardsTests(SimpleTestCase):
+    """حارسا إصلاحا مراجعة Codex: خروج الحلقات من تدفق الشبكة، وتباين لون التمييز في الداكن."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        root = Path(settings.BASE_DIR)
+        cls.app_css = (root / "static" / "css" / "app.css").read_text(encoding="utf-8")
+        cls.tokens = (root / "static" / "css" / "tokens.css").read_text(encoding="utf-8")
+
+    def test_rings_excluded_from_panel_grid_flow(self):
+        self.assertIn(".uas-auth__panel>*:not(.uas-auth__rings){position:relative}", self.app_css)
+        rings_rule = self.app_css.split(".uas-auth__rings{")[1].split("}")[0]
+        self.assertIn("position:absolute", rings_rule)
+
+    def test_panel_accent_has_dark_mode_token(self):
+        light = self.tokens.split('[data-theme="dark"]')[0]
+        dark = self.tokens.split('[data-theme="dark"]')[1]
+        self.assertIn("--color-panel-accent", light)
+        self.assertIn("--color-panel-accent", dark)
+        self.assertIn(".uas-auth__accent{color:var(--color-panel-accent)}", self.app_css)

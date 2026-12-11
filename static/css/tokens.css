@@ -12,6 +12,7 @@
   --color-primary:#127d8e;          /* معتمد */
   --color-primary-strong:#0e6573;   /* مشتق: مرور/ضغط والنص الصغير بلون العلامة */
   --color-accent:#5bc2d1;           /* معتمد: خلفيات وشارات، لا يُستخدم نصاً على الأبيض */
+  --color-panel-accent:var(--color-accent); /* مشتق: الكلمة المميزة وأيقونات المزايا على لوحة الدخول */
   --color-on-accent:#0b3b44;        /* مشتق: النص فوق اللون الثانوي */
   --color-text:#1f2933;             /* مشتق */
   --color-tint:#e8f6f8;             /* مشتق: لا يوضع عليه نص صغير بلون العلامة الأساسي */
@@ -105,6 +106,7 @@
   --shadow-sm:0 1px 2px rgb(0 0 0 / .40);
   --shadow-md:0 8px 24px rgb(0 0 0 / .45);
   --ring:rgb(63 185 203 / .35);
+  --color-panel-accent:var(--primary-foreground); /* داكن: تباين على تدرج اللوحة الفاتح */
   --badge-neutral-bg:#1b2f37;      /* مشتق داكن */
   --badge-neutral-text:#b8c9cf;    /* مشتق داكن: تباين ≥ 7:1 على الخلفية */
   --background:var(--dark-bg);
