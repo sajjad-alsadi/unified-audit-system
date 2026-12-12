@@ -22,7 +22,7 @@
     {% else %}
     <tr><th scope="row">{% translate "مبررات الاعتراض" %}</th><td>{{ response.objection_justification }}</td></tr>
     {% endif %}
-    <tr><th scope="row">{% translate "لقطة مهلة الرد عند التقديم" %}</th><td>{{ response.response_deadline|date:"Y/m/d H:i"|bdi }}{% if response.deadline_reason %} — {{ response.deadline_reason }}{% endif %}</td></tr>
+    <tr><th scope="row">{% translate "لقطة مهلة الرد عند التقديم" %}</th><td>{{ response.response_deadline|date:"Y/m/d H:i"|bdi }}{% if response.deadline_reason %} — {{ response.deadline_reason }}{% endif %} <span class="uas-deadline" data-deadline="{{ response.response_deadline|date:'c' }}" data-prefix="{% translate 'متبقٍ' %}" data-overdue="{% translate 'تجاوزت المهلة' %}" data-less-hour="{% translate 'أقل من ساعة' %}" data-day-one="{% translate 'يوم واحد' %}" data-day-two="{% translate 'يومان' %}" data-day-few="{% translate 'أيام' %}" data-day-many="{% translate 'يوماً' %}" data-hour-one="{% translate 'ساعة واحدة' %}" data-hour-two="{% translate 'ساعتان' %}" data-hour-few="{% translate 'ساعات' %}" data-hour-many="{% translate 'ساعة' %}"></span></td></tr>
     <tr><th scope="row">{% translate "المُقدِّم" %}</th><td>{{ response.submitted_by.full_name }} — {{ response.submitted_at|date:"Y/m/d H:i"|bdi }}</td></tr>
     {% if response.review_decision %}
     <tr><th scope="row">{% translate "قرار المراجعة" %}</th><td>{{ response.get_review_decision_display }}</td></tr>

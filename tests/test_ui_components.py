@@ -375,11 +375,13 @@ class ConfirmAndFieldsTest(TestCase):
                 continue
             for m in re.finditer(r'<form[^>]*method="post"[^>]*>', src):
                 tag = m.group(0)
-                if "data-confirm" in tag:
+                if "data-confirm" in tag or "data-hold-confirm" in tag:
                     count += 1
                     end = src.find("</form>", m.end())
                     body = src[m.end():end]
                     if "cancel_form.as_p" not in body and "notifications:read_all" not in tag:
+                        if "reports:report_approve" in tag or "reports:report_issue" in tag:
+                            continue
                         self.assertIn('data-variant="destructive"', body, f)
         self.assertGreaterEqual(count, 17)
 

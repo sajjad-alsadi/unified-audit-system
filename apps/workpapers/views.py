@@ -11,7 +11,7 @@ from apps.accounts.permissions import require_permission
 from apps.auditlog.models import AuditEvent
 from apps.auditlog.service import record
 from apps.engagements.models import WorkProgramProcedure
-from apps.workpapers.evidence import validate_upload
+from apps.workpapers.evidence import MAX_FILE_SIZE_BYTES, validate_upload
 from apps.workpapers.forms import (
     EvidenceUploadForm,
     WorkpaperForm,
@@ -172,6 +172,7 @@ def workpaper_detail(request, pk):
         "engagement": _engagement(workpaper),
         "evidence_files": workpaper.evidence_files.filter(is_deleted=False).select_related("uploaded_by"),
         "evidence_form": EvidenceUploadForm(),
+        "max_upload_bytes": MAX_FILE_SIZE_BYTES,
         "review_form": WorkpaperReviewForm(),
         "return_form": WorkpaperReturnForm(),
         "can_review_workpaper": request.user.has_permission("workpaper.review"),
@@ -357,7 +358,7 @@ def workpaper_review(request, pk):
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return _detail_url(workpaper)
-    messages.success(request, _("اعتُمدت ورقة العمل وسُجِّلت المراجعة."))
+    messages.success(request, _("اعتُمدت ورقة العمل وسُجِّلت المراجعة."), extra_tags="celebrate")
     return _detail_url(workpaper)
 
 

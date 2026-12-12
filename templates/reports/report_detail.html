@@ -33,10 +33,10 @@
     <form method="post" action="{% url 'reports:report_return_draft' report.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "إعادة إلى المسودة" %}</button></form>
     {% endif %}
     {% if 'approved' in transitions %}
-    <form method="post" action="{% url 'reports:report_approve' report.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "اعتماد التقرير" %}</button></form>
+    <form method="post" action="{% url 'reports:report_approve' report.pk %}" data-hold-confirm="{% translate 'اعتماد التقرير إجراء رسمي مسجَّل في سجل التدقيق ولا يمكن التراجع عنه.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "اعتماد التقرير" %}</button></form>
     {% endif %}
     {% if 'issued' in transitions %}
-    <form method="post" action="{% url 'reports:report_issue' report.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إصدار التقرير" %}</button></form>
+    <form method="post" action="{% url 'reports:report_issue' report.pk %}" data-loading data-hold-confirm="{% translate 'إصدار التقرير يرسله للمدير المفوض ويُسجَّل في سجل التدقيق ولا يمكن التراجع عنه.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary" data-loading-label="{% translate 'جارٍ توليد ملف PDF…' %}"><span data-btn-text>{% translate "إصدار التقرير" %}</span></button></form>
     {% endif %}
     {% if 'corrected' in transitions %}
     <form method="post" action="{% url 'reports:report_correct' report.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "تصحيح بنسخة جديدة" %}</button></form>

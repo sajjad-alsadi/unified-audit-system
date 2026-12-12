@@ -42,7 +42,7 @@
   </thead>
   <tbody>
     {% for finding in page_obj.object_list %}
-    <tr>
+    <tr data-swipe>
       <td data-label="{{ h_number }}"><a href="{% url 'findings:finding_detail' finding.pk %}">{{ finding.finding_number|bdi }}</a></td>
       <td data-label="{{ h_engagement }}">{{ finding.engagement|display_name }}</td>
       <td data-label="{{ h_entity }}">{{ finding.engagement.linked_entity|display_name }}</td>
@@ -60,6 +60,6 @@
 </section></div>
 {% include "components/pager.html" with page_obj=page_obj qs=querystring %}
 {% else %}
-{% translate "لا ملاحظات ضمن هذا التصنيف." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
+{% translate "لا ملاحظات ضمن هذا التصنيف." as empty_text %}{% url 'findings:followup_list' as followup_clear_url %}{% include "components/empty_state.html" with text=empty_text variant="filtered" clear_url=followup_clear_url %}
 {% endif %}
 {% endblock %}

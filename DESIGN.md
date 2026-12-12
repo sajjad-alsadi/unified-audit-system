@@ -57,7 +57,7 @@
 | بطاقة مؤشر | `components/kpi_card.html` · `.uas-kpi` | تسمية، قيمة `2rem`، شريط تقدم `<progress>` بسُمك `.45rem`، `tone="danger"` يلوّن القيمة |
 | تنبيه | `components/alert.html` · `.alert-{info,success,warning,error}` | حد + خلفية + نص من نفس عائلة الحالة |
 | أيقونة | `components/_icons.html` + `components/icon.html` · `.uas-icon` | sprite Lucide (ISC، `static/vendor/lucide/LICENSE-lucide.md`)؛ الاستهلاك: `{% include "components/icon.html" with name="bell" %}`، و`flip="1"` للأيقونات الاتجاهية التي تنعكس في RTL (بصري.10.1)؛ لا يُكتب `<use href="#i-">` يدويًا — حارس `tests/test_icons.py` |
-| حالة فارغة | `components/empty_state.html` · `.uas-empty` | أيقونة الشعار + نص مترجم، توسيط، `padding 2.5rem` |
+| حالة فارغة | `components/empty_state.html` · `.uas-empty` | أيقونة الشعار + نص مترجم، توسيط، `padding 2.5rem`؛ `variant="filtered"` + `clear_url` لـ«لا نتائج للفلترة» وحركة دخول |
 | درجة الخطر | `{% risk_badge %}` · `.uas-risk--*` | شارة `border-radius:.35rem` ([ق])، `.8rem/700` |
 | شارة حالة | `{% status_badge %}` · `.badge[data-variant]` | `primary` للنشط/المعتمد، `outline` للمنتظر/المرسل، `secondary` للمسودة/المغلق، `destructive` للمرفوض/المعاد |
 | جدول | `.card > .uas-tablewrap > table.table` | تمرير أفقي، تمييز الصف عند المرور بـ `tint`، `th` بمحاذاة `start` |
@@ -69,7 +69,17 @@
 | تنبيه لحظي | `components/toast.html` · `.uas-toast` | ثابت أسفل منتصف الشاشة، `aria-live="polite"`، يختفي بعد 5 ثوانٍ عبر `app.js` (`data-toast`)، `variant` كألوان alert |
 | مُدخل الرمز المربّعات | `.uas-otp` + `.uas-otp__box` | 6 مربعات `data-otp-box` داخل حاوية `dir="ltr"` تحمل `data-otp` و`hidden` (يفعّلها `app.js`)، حقل `name="code"` خفي تُزامَن إليه القيمة المُدمجة، تقدّم تلقائي ولصق وأسهم وBackspace، وبديل `<noscript>` بحقل واحد |
 | ترقيم الصفحات | `components/pager.html` · `.uas-pager` | `page_obj` + `qs` اختياري لسلسلة الاستعلام، روابط سابق/تالي وحالة «الصفحة x / y» |
-| تبديل المظهر | زر `#theme-toggle` · `.uas-nav__theme` | في الشريط الجانبي بعد مبدّل اللغة؛ أيقونتا `i-moon`/`i-sun` من sprite |
+| تبديل المظهر | زر `#theme-toggle` · `.uas-nav__theme` | في الشريط الجانبي بعد مبدّل اللغة؛ أيقونتا `i-moon`/`i-sun` من sprite؛ ثلاثي الحالة فاتح/داكن/تلقائي (`data-label-light/dark/auto`) مع انتقال ألوان `.uas-theme-anim` 200ms |
+| مؤشر تقدم HTMX | `.uas-progress` في `base.html` | شريط علوي رفيع يظهر بعد 150ms باتجاه RTL (`htmx:beforeRequest/afterRequest`) |
+| هيكل عظمي | `components/skeleton.html` · `.uas-skeleton` | variants `table/cards/chart` بأبعاد مطابقة، يظهر بعد 300ms، لمعان RTL، `aria-busy` على الحاوية، فشل ← رسالة + إعادة محاولة |
+| ستيبر المراحل | `.uas-stepper` | مراحل ورقة العمل (draft/submitted/reviewed) |
+| عدّاد المهلة | `.uas-deadline` | عدّاد مرئي لمهلة رد العميل؛ الحساب الخادمي هو المرجع |
+| الضغط المطوّل | `data-hold-confirm` · `.uas-hold` | 1200ms بتعبئة تقدّمية، إلغاء برفع المؤشر/Esc، بديل Enter/Space، `aria-live` |
+| نافذة التأكيد | `components/confirm_dialog.html` · `.uas-confirm` | توسيط كامل `position:fixed;inset:0;margin:auto`، `max-width:30rem`، حاجب 50% + `blur(6px)` |
+| الجسيمات | وحدة `celebrate()` في `app.js` | 12 جسيماً بألوان الهوية، ≤900ms، لحظات إنجاز فقط، تعطيل ب`uas-particles=off` أو reduced-motion |
+| الشريط العائم الجماعي | `.uas-toolbar[data-bulk-toolbar]` | أسفل منتصف الشاشة على `--z-toolbar`، عدّاد `aria-live`، رقاقات `.uas-chip` متراكبة، Esc، هامش سفلي `uas-has-toolbar`؛ الصلاحيات والتحقق الخادمي في `tasks:task_bulk_start/assign` |
+| الارتداد المرن | `.uas-elastic` + `overscroll-behavior:contain` | اللوحات الطويلة والنوافذ على اللمس فقط |
+| سحب الصفوف | `tr[data-swipe]` | وضع البطاقات اللمسي (≤640px)، عتبة 64px، RTL معكوس، يفتح رابط الصف |
 | تنقّل الجوال | `@media(max-width:640px)` | الشريط يصبح شريط سفلي ثابتًا مع `safe-area-inset-bottom` وتحشية للمحتوى والتذييل |
 
 **التركيز**: `:focus-visible { outline: 2px solid primary; outline-offset: 2px }` عام.
@@ -96,7 +106,14 @@
 7. **Kanban** (`.kanban`) لا يتكيف: خمسة أعمدة ثابتة `minmax(11rem,1fr)` بلا سلوك في العرض الضيق. (سُدّت 2026-12-06: عمودان ≤900px وعمود واحد ≤640px في `app.css`)
 8. ~~لا وضع داكن~~ (سُدّت): تعديل PRD 0.7 (2026-12-06) قبل الوضع الداكن عبر `data-theme="dark"` وقيم `--dark-*` في `tokens.css`؛ درجات الخطورة وقيم الفاتح بقيت ثابتة.
 
-## 9. قواعد الإضافة
+## 9. الحركة الموحدة للتفاعلات الدقيقة
+
+- المدد والمنحنيات: `--motion-fast/base/slow/max` (150/200/300/400ms) و`--ease-out/in/spring` في `tokens.css` — لا مدد صلبة في المكونات.
+- سلّم الطبقات: `--z-topbar 20 → --z-skip 70` — لا z-index خارج السلّم.
+- كل حركة `transform`/`opacity` فقط، ومحوَّطة بـ`prefers-reduced-motion` (CSS) أو `reduceMotion` (JS).
+- المرجع الكامل للتفاعلات الأحد عشر ودليل تعطيل كل منها وخطة التراجع: [`docs/microinteractions.md`](docs/microinteractions.md).
+
+## 10. قواعد الإضافة
 
 1. أضف القيمة إلى `tokens.css` أولاً (و`EXPECTED_TOKENS` في الاختبار إن كانت من PRD) ثم `docs/design-system.md`.
 2. أضف المكوّن في `templates/components/` أو وسماً في `ui.py`، واعرضه في `templates/core/design_gallery.html` (`/design/`).

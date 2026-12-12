@@ -3033,6 +3033,121 @@ msgstr "Loading"
 msgid "تبديل المظهر"
 msgstr "Toggle appearance"
 
+msgid "المظهر الفاتح: انقر للتبديل إلى الداكن"
+msgstr "Light appearance: click to switch to dark"
+
+msgid "المظهر الداكن: انقر للتبديل إلى التلقائي"
+msgstr "Dark appearance: click to switch to automatic"
+
+msgid "المظهر التلقائي (حسب النظام): انقر للتبديل إلى الفاتح"
+msgstr "Automatic appearance (follows system): click to switch to light"
+
+msgid "قد تظهر النتائج بعد مسح الفلاتر أو تعديلها."
+msgstr "Results may appear after clearing or adjusting the filters."
+
+msgid "مسح الفلاتر"
+msgstr "Clear filters"
+
+msgid "تعذّر تحميل النتائج. تحقق من الاتصال بالخادم."
+msgstr "Could not load results. Check the server connection."
+
+msgid "إعادة المحاولة"
+msgstr "Retry"
+
+msgid "إلغاء الرفع"
+msgstr "Cancel upload"
+
+msgid "تعذّر رفع الدليل. تحقق من الاتصال بالخادم وحجم الملف ثم أعد المحاولة."
+msgstr "Evidence upload failed. Check the server connection and file size, then retry."
+
+msgid "حجم الملف يتجاوز الحد الأقصى (%(mb)s ميجابايت). اختر ملفاً أصغر أو قسّمه إلى أجزاء."
+msgstr "The file exceeds the maximum size of %(mb)s MB. Choose a smaller file or split it into parts."
+
+msgid "مراحل ورقة العمل"
+msgstr "Workpaper lifecycle"
+
+msgid "مقدَّمة للمراجعة"
+msgstr "Submitted for review"
+
+msgid "مُراجَعة"
+msgstr "Reviewed"
+
+msgid "جارٍ توليد ملف PDF…"
+msgstr "Generating PDF…"
+
+msgid "متبقٍ"
+msgstr "Time remaining"
+
+msgid "تجاوزت المهلة"
+msgstr "Deadline passed"
+
+msgid "أقل من ساعة"
+msgstr "Less than an hour"
+
+msgid "يوم واحد"
+msgstr "1 day"
+
+msgid "يومان"
+msgstr "2 days"
+
+msgid "أيام"
+msgstr "days"
+
+msgid "يوماً"
+msgstr "days"
+
+msgid "ساعة واحدة"
+msgstr "1 hour"
+
+msgid "ساعتان"
+msgstr "2 hours"
+
+msgid "ساعات"
+msgstr "hours"
+
+msgid "ساعة"
+msgstr "hour"
+
+msgid "%(n)s رمزاً على الأقل"
+msgstr "At least %(n)s characters"
+msgid "هل تريد سحب هذا الدليل؟ لا يمكن التراجع عنه بعد الحفظ."
+msgstr "Withdraw this evidence? This cannot be undone once saved."
+
+msgid "هل تريد إلغاء هذه الملاحظة؟ لا يمكن التراجع عن الإلغاء."
+msgstr "Archive this finding? Archiving cannot be undone."
+
+msgid "اعتماد التقرير إجراء رسمي مسجَّل في سجل التدقيق ولا يمكن التراجع عنه."
+msgstr "Approving the report is an official action recorded in the audit trail and cannot be undone."
+
+msgid "إصدار التقرير يرسله للمدير المفوض ويُسجَّل في سجل التدقيق ولا يمكن التراجع عنه."
+msgstr "Issuing the report sends it to the delegated manager, is recorded in the audit trail, and cannot be undone."
+
+msgid "هل تريد تعطيل هذا المستخدم؟ ستُبطل جلساته النشطة."
+msgstr "Deactivate this user? Their active sessions will be terminated."
+
+msgid "هل تريد إعادة ضبط MFA لهذا المستخدم؟ ستُبطل جلساته النشطة وستُحذف رموز الاستعادة ولا يمكن التراجع."
+msgstr "Reset MFA for this user? Their active sessions will be terminated, recovery codes will be deleted, and this cannot be undone."
+
+msgid "استمر بالضغط لإتمام الإجراء؛ ارفع الإصبع أو اضغط Esc للإلغاء."
+msgstr "Keep pressing to confirm; release or press Esc to cancel."
+
+msgid "تم التأكيد؛ جارٍ التنفيذ."
+msgstr "Confirmed; executing."
+
+msgid "إظهار تأثير الجسيمات عند لحظات الإنجاز (يُحفظ محلياً في هذا المتصفح)."
+msgstr "Show the particle effect on completion moments (stored locally in this browser)."
+msgid "حرف كبير لاتيني"
+msgstr "An uppercase Latin letter"
+
+msgid "حرف صغير لاتيني"
+msgstr "A lowercase Latin letter"
+
+msgid "رقم"
+msgstr "A digit"
+
+msgid "رمز خاص"
+msgstr "A special character"
+
 msgid "المظهر"
 msgstr "Appearance"
 
@@ -4843,3 +4958,67 @@ msgstr "Another report was created at the same moment; please retry."
 
 msgid "تصفية الحالة"
 msgstr "Status filter"
+
+msgid "تحديد كل المهام الظاهرة"
+msgstr "Select all visible tasks"
+
+msgid "تحديد"
+msgstr "Select"
+
+msgid "لم يُحدَّد عنصر"
+msgstr "No item selected"
+
+msgid "عنصر واحد محدد"
+msgstr "1 item selected"
+
+msgid "عنصران محددان"
+msgstr "2 items selected"
+
+msgid "%n عناصر محددة"
+msgstr "%n items selected"
+
+msgid "%n عنصراً محدداً"
+msgstr "%n items selected"
+
+msgid "بدء التنفيذ للمحدد"
+msgstr "Start selected"
+
+msgid "إلغاء التحديد"
+msgstr "Clear selection"
+
+msgid "الحد الأقصى للتحديد الجماعي 100 عنصر."
+msgstr "Bulk selection is limited to 100 items."
+
+msgid "إسناد إلى"
+msgstr "Assign to"
+
+msgid "إسناد المحدد"
+msgstr "Assign selected"
+
+msgid "التحديد مطلوب، وبحد أقصى 100 مهمة في المرة الواحدة."
+msgstr "A selection is required, limited to 100 tasks at a time."
+
+msgid "بدأ تنفيذ المهام المحددة."
+msgstr "Execution started for the selected tasks."
+
+msgid "بدأ تنفيذ بعض المهام المحددة، وتعذّر الباقي لعدم كونك مسؤولاً عنها أو لحالتها الحالية."
+msgstr "Execution started for some selected tasks; the rest could not start because you are not their assignee or their current status prevents it."
+
+msgid "تعذّر بدء تنفيذ المهام المحددة."
+msgstr "Could not start execution for the selected tasks."
+
+msgid "حدِّد المهام (بحد أقصى 100) واختر مسؤولاً صالحاً من أعضاء فريق المهمة."
+msgstr "Select the tasks (up to 100) and choose a valid assignee from the engagement team."
+
+msgid "لم تُطابق المهام المحددة أي مهمة قائمة."
+msgstr "The selected tasks matched no existing task."
+
+msgid "أُسندت المهام المحددة إلى المسؤول المختار."
+msgstr "The selected tasks were assigned to the chosen assignee."
+
+msgid "أُسندت بعض المهام المحددة، وتعذّر الباقي لعدم صلاحيتك عليها أو لخروج المسؤول عن فريقها."
+msgstr "Some selected tasks were assigned; the rest could not be assigned because you lack authority over them or the assignee is not on their team."
+
+msgid "تعذّر إسناد المهام المحددة."
+msgstr "Could not assign the selected tasks."
+
