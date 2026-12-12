@@ -9,7 +9,14 @@ from apps.auditlog import checks as auditlog_checks
 
 class AuditLogPrivilegesCheckNonPostgresTests(unittest.TestCase):
     def test_check_skips_non_postgresql_connection(self):
-        errors = auditlog_checks.check_audit_log_db_privileges(databases=["default"])
+        connections.databases["uas_check_sqlite"] = {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": ":memory:",
+        }
+        try:
+            errors = auditlog_checks.check_audit_log_db_privileges(databases=["uas_check_sqlite"])
+        finally:
+            connections.databases.pop("uas_check_sqlite", None)
         self.assertEqual(errors, [])
 
     def test_check_is_registered_for_deploy(self):
@@ -30,6 +37,8 @@ def _pg_settings(alias_env_prefix):
         "HOST": os.environ.get(f"{alias_env_prefix}_HOST", PG_HOST),
         "PORT": os.environ.get(f"{alias_env_prefix}_PORT", "5432"),
         "CONN_MAX_AGE": 0,
+        "TIME_ZONE": None,
+        "AUTOCOMMIT": True,
     }
 
 

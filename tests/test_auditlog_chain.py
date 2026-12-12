@@ -179,6 +179,26 @@ class EntryHashUnitTests(BaseUserTestCase):
 
 
 class HashVersionTests(BaseUserTestCase):
+    def _tamper_update(self, queryset, **fields):
+        from django.db import connection
+        from apps.auditlog.service import (
+            APPEND_ONLY_FUNCTION_SQL,
+            APPEND_ONLY_TRIGGER_SQL,
+            DROP_APPEND_ONLY_TRIGGER_SQL,
+        )
+
+        suspended = connection.vendor == "postgresql"
+        if suspended:
+            with connection.cursor() as cursor:
+                cursor.execute(DROP_APPEND_ONLY_TRIGGER_SQL)
+        try:
+            queryset.update(**fields)
+        finally:
+            if suspended:
+                with connection.cursor() as cursor:
+                    cursor.execute(APPEND_ONLY_FUNCTION_SQL)
+                    cursor.execute(APPEND_ONLY_TRIGGER_SQL)
+
     def test_new_events_use_v2_with_actor_in_hash(self):
         from apps.auditlog.service import HASH_VERSION_V2
 
@@ -195,7 +215,7 @@ class HashVersionTests(BaseUserTestCase):
         user = make_user("v2actor")
         other = make_user("v2other")
         event = record("v2event", actor=user, object_type="t", object_id="1")
-        AuditEvent.objects.filter(pk=event.pk).update(actor_id=other.pk)
+        self._tamper_update(AuditEvent.objects.filter(pk=event.pk), actor_id=other.pk)
         with self.assertRaises(CommandError):
             call_command("check_audit_chain")
 
@@ -204,7 +224,7 @@ class HashVersionTests(BaseUserTestCase):
 
         user = make_user("v1actor")
         event = record("v1event", actor=user, object_type="t", object_id="1")
-        AuditEvent.objects.filter(pk=event.pk).update(hash_version=1)
+        self._tamper_update(AuditEvent.objects.filter(pk=event.pk), hash_version=1)
         event.refresh_from_db()
         self.assertEqual(event.hash_version, 1)
         self.assertEqual(backfill_audit_chain(), 1)
