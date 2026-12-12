@@ -828,6 +828,22 @@ class ButtonHierarchyTest(TestCase):
             self.assertNotIn('data-variant="primary"', src[btn_start:export_at], path)
 
 
+class AuthFieldIconPaddingTest(TestCase):
+    """حشوة أيقونات حقول الدخول يجب أن تتغلب على حشوة طبقة التوافق القديمة حتى لا تتداخل الأيقونة مع النص."""
+
+    def test_icwrap_and_password_padding_outrank_legacy_field_padding(self):
+        css = APP_CSS.read_text(encoding="utf-8")
+        self.assertIn(
+            ".uas-icwrap input:not([type=checkbox]):not([type=radio]){padding-inline-start:2.6rem}",
+            css,
+        )
+        self.assertIn(
+            ".uas-pw input:not([type=checkbox]):not([type=radio]){padding-inline-end:2.6rem}",
+            css,
+        )
+        legacy_at = css.index(".field input:not([type=checkbox]):not([type=radio])")
+        self.assertGreater(css.index(".uas-icwrap input:not"), legacy_at)
+        self.assertGreater(css.index(".uas-pw input:not"), legacy_at)
 class MainGridOverflowTest(TestCase):
     """عمود المحتوى minmax(0,1fr) حتى لا تفرض الجداول العريضة (سجل التدقيق والأعمال الدورية) تمريرًا أفقيًا للصفحة كلها."""
 
