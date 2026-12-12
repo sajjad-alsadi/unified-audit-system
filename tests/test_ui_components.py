@@ -784,3 +784,45 @@ class FooterPlacementTest(TestCase):
         self.assertIn(".uas-foot{grid-column:2", css)
         mobile_at = css.index("@media(max-width:900px){")
         self.assertGreater(css.index(".uas-foot{grid-column:1}"), mobile_at)
+
+
+class ButtonHierarchyTest(TestCase):
+    """هرمية الأزرار: ثانوي هادئ افتراضيًا داخل صفوف الإجراءات والتبويبات والفلاتر، ورئيسي معلَّم صراحة."""
+
+    def test_default_button_is_quiet_outline_inside_action_rows_and_filters(self):
+        css = APP_CSS.read_text(encoding="utf-8")
+        self.assertIn(
+            ".uas-actions .btn:not([data-variant]):not([aria-current])",
+            css,
+        )
+        self.assertIn(".uas-tabs .btn:not([data-variant]):not([aria-current])", css)
+        self.assertIn(".uas-filters .btn:not([data-variant])", css)
+
+    def test_buttons_use_radius_scale_not_pill(self):
+        css = APP_CSS.read_text(encoding="utf-8")
+        self.assertIn(".btn{border-radius:var(--radius-sm)", css)
+
+    def test_list_pages_have_one_header_row_action_and_quiet_secondary(self):
+        src = (ROOT / "templates" / "universe" / "entity_list.html").read_text(encoding="utf-8")
+        self.assertIn('with title=page_title crumb=crumb action_url=new_url action_label=new_label', src)
+        self.assertNotIn('<div class="uas-actions">', src)
+
+    def test_notifications_tabs_and_bulk_action_share_one_row(self):
+        src = (ROOT / "templates" / "notifications" / "notification_list.html").read_text(encoding="utf-8")
+        actions_at = src.index('<div class="uas-actions">')
+        self.assertLess(actions_at, src.index('uas-tabs'))
+        self.assertLess(actions_at, src.index('notifications:read_all'))
+        self.assertIn('data-variant="outline" data-size="sm"', src)
+
+    def test_export_buttons_are_not_primary(self):
+        for path in (
+            "templates/planning/plan_list.html",
+            "templates/findings/followup_list.html",
+            "templates/tasks/my_list.html",
+            "templates/universe/_entity_results.html",
+            "templates/reports/kpi_dashboard.html",
+        ):
+            src = (ROOT / path).read_text(encoding="utf-8")
+            export_at = src.index("تصدير XLSX")
+            btn_start = src.rindex('<a class="btn"', 0, export_at)
+            self.assertNotIn('data-variant="primary"', src[btn_start:export_at], path)

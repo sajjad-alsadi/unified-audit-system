@@ -27,7 +27,7 @@
 </div>
 <div class="uas-actions">
     {% if 'under_review' in transitions %}
-    <form method="post" action="{% url 'reports:report_submit_review' report.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "إرسال لمراجعة الشعبة" %}</button></form>
+    <form method="post" action="{% url 'reports:report_submit_review' report.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إرسال لمراجعة الشعبة" %}</button></form>
     {% endif %}
     {% if 'draft' in transitions %}
     <form method="post" action="{% url 'reports:report_return_draft' report.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "إعادة إلى المسودة" %}</button></form>

@@ -6,6 +6,7 @@
 {% translate "المتابعة" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% translate "وقت التوليد" as h_created %}{% translate "حالة القراءة" as h_read %}
+<div class="uas-actions">
 <div class="uas-tabs" role="group" aria-label="{% translate 'تصفية الإشعارات' %}">
   <a class="btn" href="{% url 'notifications:list' %}?show=unread"{% if show == "unread" %} aria-current="true"{% endif %}>{% translate "غير المقروءة" %}</a>
   <a class="btn" href="{% url 'notifications:list' %}?show=all"{% if show == "all" %} aria-current="true"{% endif %}>{% translate "الكل" %}</a>
@@ -14,6 +15,9 @@
 <form method="post" action="{% url 'notifications:read_all' %}" data-confirm="{% translate 'هل تريد تعليم جميع الإشعارات كمقروءة؟' %}">{% csrf_token %}
 <button type="submit" class="btn">{% translate "تعليم الكل كمقروء" %}</button>
 </form>
+{% endif %}
+</div>
+{% if rows %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards">
 <caption class="sr-only">{% translate "التنبيهات" %}</caption>
@@ -38,7 +42,7 @@
       <td>
         {% if not row.notification.is_read %}
         <form method="post" action="{% url 'notifications:read' row.notification.pk %}">{% csrf_token %}
-        <button type="submit" class="btn">{% translate "تعليم كمقروء" %}</button>
+        <button type="submit" class="btn" data-variant="outline" data-size="sm">{% translate "تعليم كمقروء" %}</button>
         </form>
         {% endif %}
       </td>

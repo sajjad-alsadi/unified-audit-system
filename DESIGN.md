@@ -62,7 +62,7 @@
 | شارة حالة | `{% status_badge %}` · `.badge[data-variant]` | `primary` للنشط/المعتمد، `outline` للمنتظر/المرسل، `secondary` للمسودة/المغلق، `destructive` للمرفوض/المعاد |
 | جدول | `.card > .uas-tablewrap > table.table` | تمرير أفقي، تمييز الصف عند المرور بـ `tint`، `th` بمحاذاة `start` |
 | مرشحات | `.uas-filters` | صف مرن، حقل `12–18rem` |
-| أزرار | `.btn[data-variant][data-size]` | `primary` · `secondary` · `outline` · `destructive` · `ghost` · `sm` |
+| أزرار | `.btn[data-variant][data-size]` | `primary` · `secondary` · `outline` · `destructive` · `ghost` · `sm`؛ الاستدارة `--radius-sm`، وداخل `uas-actions`/`uas-tabs`/`uas-filters` يُعرض `.btn` بلا variant كـ outline هادئ والتبويب النشط عبر `aria-current` |
 | حقول | `.field` + `.label` + `.input`/`.select` | |
 | رابط التخطي | `.uas-skip` | يظهر عند التركيز فقط |
 | مؤشر تحميل | `components/spinner.html` · `.uas-spinner` | حلقة دوّارة `currentColor`، `role="status"`، `htmx=1` يضيف `htmx-indicator` للإخفاء التلقائي |
