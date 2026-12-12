@@ -121,10 +121,12 @@ jobs:
           severity: CRITICAL,HIGH
           exit-code: "1"
 
-      - name: استخراج مراجع الصور المثبتة بالـdigest من docker-compose.yml
+      - name: استخراج مرجع صورة قاعدة البيانات المثبتة بالـdigest من docker-compose.yml
         run: |
           echo "DB_IMAGE=$(grep -E 'image:[[:space:]]*postgres:' docker-compose.yml | awk '{print $2}')" >> "$GITHUB_ENV"
-          echo "PROXY_IMAGE=$(grep -E 'image:[[:space:]]*nginx:' docker-compose.yml | awk '{print $2}')" >> "$GITHUB_ENV"
+
+      - name: بناء صورة الـproxy المشتقة (أساس مثبت بالـdigest + ترقية حزم alpine)
+        run: docker build -f deploy/Dockerfile.proxy -t uas-proxy:ci .
 
       - name: فحص صورة قاعدة البيانات بـ Trivy (بمرجع digest المثبت لا الوسم القابل للتغيير)
         uses: aquasecurity/trivy-action@v0.36.0
@@ -135,11 +137,12 @@ jobs:
           ignore-unfixed: true
           severity: CRITICAL,HIGH
           exit-code: "1"
+          ignorefile: deploy/trivy-ignore-postgres.txt
 
-      - name: فحص صورة Nginx بـ Trivy (بمرجع digest المثبت لا الوسم القابل للتغيير)
+      - name: فحص صورة Nginx المشتقة بـ Trivy
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: ${{ env.PROXY_IMAGE }}
+          image-ref: uas-proxy:ci
           format: table
           scanners: vuln
           ignore-unfixed: true

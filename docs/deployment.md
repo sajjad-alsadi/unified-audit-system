@@ -237,18 +237,19 @@ docker compose exec web python manage.py check_audit_chain
 
 النظام يجب ألا يعتمد على أي اتصال خارجي وقت التشغيل (لا CDN ولا خطوط خارجية ولا `pip install` وقت التشغيل). كل الاعتماديات تدخل البيئة المعزولة عبر الحزم المعتمدة:
 
-1. **الصور مثبّتة بالـdigest:** `docker-compose.yml` يثبّت صور PostgreSQL وNginx بوسم + digest (`postgres:16-alpine@sha256:…`، `nginx:1.28-alpine@sha256:…`) فلا تتغير الصورة خلف الوسم. أي ترقية للصور الأساسية يجري بإدارة تغيير مع digest جديد مُدقَّق بـTrivy أولاً.
+1. **الصور مثبّتة بالـdigest:** `docker-compose.yml` يثبّت صور PostgreSQL وNginx بوسم + digest (`postgres:16-alpine@sha256:…`) وبناء مشتق للـproxy من أساس مثبت بالـdigest (`deploy/Dockerfile.proxy`: `nginx:1.29-alpine@sha256:…` + `apk upgrade`) فلا تتغير الصورة خلف الوسم ولا تُنشر إلا بعد ترقية حزمها الأمنية. أي ترقية للصور الأساسية يجري بإدارة تغيير مع digest جديد مُدقَّق بـTrivy أولاً.
 2. **نقل الصور:** من جهاز متصل مؤقت ومُراجَع:
 
 ```bash
 docker compose build web
 docker save unified-audit-system-web:latest | gzip > uas-web-<version>.tar.gz
 docker pull postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
-docker pull nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236
+docker pull nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
+# صورة الـproxy تُبنى من الأساس أعلاه: docker compose build proxy
 # يُحفظ بمراجع الوسم+digest نفسها المثبتة في docker-compose.yml لا بالوسم الحرج
 # («docker save postgres nginx» يستخدم :latest افتراضياً وقد يفشل أو يحفظ صوراً غير صور النشر):
 docker save postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6 \
-  nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236 \
+  uas-proxy:local \
   | gzip > uas-base-images.tar.gz
 ```
 
