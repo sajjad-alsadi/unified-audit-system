@@ -108,3 +108,45 @@ class ProgressIndicatorTests(SimpleTestCase):
     def test_report_issue_button_shows_loading(self):
         src = read("templates/reports/report_detail.html")
         self.assertIn("data-loading", src)
+
+
+class SkeletonTransitionTests(SimpleTestCase):
+    """03 الهياكل العظمية: أبعاد مطابقة، لمعان RTL، ظهور بعد 300ms، aria-busy، فشل ← إعادة محاولة."""
+
+    def test_skeleton_component_exists_with_variants(self):
+        src = read("templates/components/skeleton.html")
+        for token in ('variant == "cards"', 'variant == "chart"', "uas-skeleton", "htmx-indicator"):
+            self.assertIn(token, src)
+
+    def test_partial_results_include_skeleton(self):
+        partials = {
+            "templates/tasks/_my_results.html": "table",
+            "templates/auditlog/_log_results.html": "table",
+            "templates/periodic_review/_review_results.html": "table",
+            "templates/universe/_entity_results.html": "table",
+        }
+        for name, _variant in partials.items():
+            src = read(name)
+            self.assertIn("components/skeleton.html", src, f"{name} لا يضم هيكلاً عظمياً")
+
+    def test_skeleton_shimmer_respects_rtl_and_delay_and_reduced_motion(self):
+        css = read("static/css/app.css")
+        self.assertIn("uas-shimmer", css)
+        self.assertIn(":dir(rtl)", css)
+        self.assertIn("300ms", css, "الهيكل العظمي يجب أن يظهر بعد ~300ms")
+        self.assertIn(
+            "@media(prefers-reduced-motion:reduce){.htmx-request .uas-skeleton .uas-shimmer{animation:none}}",
+            css,
+            "لمعان الهيكل العظمي بلا تعطيل reduced-motion",
+        )
+
+    def test_aria_busy_and_error_retry_wiring(self):
+        js = read("static/js/app.js")
+        self.assertIn("aria-busy", js)
+        self.assertIn("htmx:responseError", js)
+        self.assertIn("htmx.ajax", js, "إعادة المحاولة تستدعي htmx.ajax")
+
+    def test_results_error_strings_rendered_server_side(self):
+        src = read("templates/base.html")
+        self.assertIn("data-results-error", src)
+        self.assertIn("data-results-retry", src)

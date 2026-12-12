@@ -1,4 +1,5 @@
 {% load i18n ui %}
+{% include "components/skeleton.html" with htmx=1 variant="table" rows="666666" %}
 {# نتيجة قائمة سجل التدقيق: تُستخدم كاملةً وداخل مقايضة HTMX #}
 {% translate "الطابع الزمني" as h_created %}{% translate "الحدث" as h_event %}{% translate "المستخدم" as h_user %}{% translate "نوع الكائن" as h_object %}{% translate "النتيجة" as h_result %}
 {% if filter_error %}

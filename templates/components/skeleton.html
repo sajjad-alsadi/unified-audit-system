@@ -1,0 +1,7 @@
+{% load i18n %}{# هيكل عظمي للتحميل الجزئي (03). المعاملات: htmx (يُظهره hx-indicator أثناء الطلب)،
+variant (table|cards|chart)، rows (سلسلة أحرف عددها عدد الصفوف المطلوب محاكاتها) #}
+<div class="uas-skeleton{% if htmx %} htmx-indicator{% endif %}" data-variant="{{ variant|default:'table' }}" aria-hidden="true">
+  {% if variant == "cards" %}<div class="uas-skeleton__cards">{% for _ in "123456789" %}<span class="uas-skeleton__card uas-shimmer"></span>{% endfor %}</div>
+  {% elif variant == "chart" %}<div class="uas-skeleton__chart uas-shimmer"></div>
+  {% else %}<div class="uas-skeleton__table">{% for _ in rows|default:"666666" %}<span class="uas-skeleton__row uas-shimmer"></span>{% endfor %}</div>{% endif %}
+</div>

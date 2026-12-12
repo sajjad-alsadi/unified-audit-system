@@ -249,6 +249,53 @@
     setInterval(render, 60000);
   });
 
+  /* الهياكل العظمية (03): aria-busy على حاوية النتائج أثناء طلب HTMX، تلاشٍ متقاطع للمحتوى الجديد، ورسالة فشل مع إعادة محاولة */
+  document.body.addEventListener("htmx:beforeRequest", function (event) {
+    var target = event.detail && event.detail.target;
+    if (target) target.setAttribute("aria-busy", "true");
+  });
+  var resultsError = null;
+  document.body.addEventListener("htmx:afterRequest", function (event) {
+    var target = event.detail && event.detail.target;
+    if (!target) return;
+    target.removeAttribute("aria-busy");
+    if (resultsError && resultsError.parentNode === target) resultsError.remove();
+  });
+  document.body.addEventListener("htmx:afterSwap", function (event) {
+    var t = event.target;
+    if (t && t.matches && t.matches("[data-swap-focus]")) t.focus();
+    if (!reduceMotion && t && t.classList) {
+      t.classList.add("uas-swap-in");
+      setTimeout(function () { t.classList.remove("uas-swap-in"); }, 220);
+    }
+  });
+  document.body.addEventListener("htmx:responseError", function (event) {
+    var detail = event.detail || {};
+    var target = detail.target;
+    if (!target) return;
+    var path = detail.pathInfo && detail.pathInfo.requestPath;
+    if (!path) return;
+    if (resultsError && resultsError.parentNode) resultsError.remove();
+    resultsError = document.createElement("div");
+    resultsError.className = "alert alert-error";
+    resultsError.setAttribute("role", "alert");
+    var body = document.body;
+    var msg = body.getAttribute("data-results-error") || "";
+    var retryLabel = body.getAttribute("data-results-retry") || "";
+    resultsError.textContent = msg + " ";
+    var retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "btn";
+    retry.setAttribute("data-size", "sm");
+    retry.textContent = retryLabel;
+    retry.addEventListener("click", function () {
+      resultsError.remove();
+      if (window.htmx) window.htmx.ajax("GET", path, { target: target, swap: "innerHTML" });
+    });
+    resultsError.appendChild(retry);
+    target.insertBefore(resultsError, target.firstChild);
+  });
+
   var confirmDlg = document.getElementById("uas-confirm"), pendingConfirm = null;
   function openConfirm(form) {
     if (!confirmDlg) { form.dataset.confirmed = "1"; form.submit(); return; }
@@ -325,12 +372,6 @@
     if (!btn) return;
     var input = btn.parentElement.querySelector("input[name=q]");
     if (input) input.focus();
-  });
-
-  /* بعد مقايضة HTMX: نقل التركيز إلى الحاوية الموسومة data-swap-focus ليستعيد مستخدم لوحة المفاتيح موضعه */
-  document.addEventListener("htmx:afterSwap", function (event) {
-    var t = event.target;
-    if (t && t.matches && t.matches("[data-swap-focus]")) t.focus();
   });
 
   /* مؤشر قوة كلمة المرور: يُنشأ تلقائيًا لحقول كلمات المرور الجديدة */

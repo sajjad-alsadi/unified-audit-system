@@ -1,4 +1,5 @@
 {% load i18n ui %}
+{% include "components/skeleton.html" with htmx=1 variant="table" rows="666666" %}
 {# نتيجة قائمة الأعمال الرقابية الدورية: تُستخدم كاملةً وداخل مقايضة HTMX #}
 {% translate "تاريخ العملية" as h_date %}{% translate "نوع المعاملة" as h_type %}{% translate "النتيجة" as h_result %}{% translate "آخر تعديل" as h_updated %}
 {% if filter_error %}

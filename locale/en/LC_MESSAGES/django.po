@@ -3048,6 +3048,12 @@ msgstr "Results may appear after clearing or adjusting the filters."
 msgid "مسح الفلاتر"
 msgstr "Clear filters"
 
+msgid "تعذّر تحميل النتائج. تحقق من الاتصال بالخادم."
+msgstr "Could not load results. Check the server connection."
+
+msgid "إعادة المحاولة"
+msgstr "Retry"
+
 msgid "إلغاء الرفع"
 msgstr "Cancel upload"
 
