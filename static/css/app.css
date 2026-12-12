@@ -506,3 +506,15 @@ body.uas-has-toolbar{padding-bottom:4.5rem}
 .uas-toolbar__count{margin:0;font-size:.875rem;font-variant-numeric:tabular-nums}
 .uas-toolbar__limit{flex-basis:100%;margin:0;font-size:.8125rem;color:var(--color-danger)}
 .uas-toolbar__field{display:inline-flex;align-items:center;gap:.375rem;font-size:.875rem;font-weight:500}
+
+/* الارتداد المرن (05): مقيَّد باللوحات الطويلة والنوافذ المنبثقة؛ overscroll-behavior يمنع
+   تسرّب التمرير إلى الخلفية، والنابض يُطبَّق لمسياً فقط من وحدة JS على transform حصراً */
+.uas-tablewrap--sticky,.uas-confirm{overscroll-behavior:contain}
+.uas-elastic{will-change:transform}
+/* السحب على الصفوف (06): أجهزة اللمس فقط في وضع البطاقات (≤640px)؛ التمرير الرأسي يبقى
+   للمتصفح (touch-action:pan-y)، وأثر بصري خفيف عند الحافة المنطقية النهائية يوحي بالإمكانية */
+@media(max-width:640px){
+ .uas-cards tr[data-swipe]{position:relative;touch-action:pan-y}
+ .uas-cards tr[data-swipe]::after{content:"›";position:absolute;inset-inline-end:.25rem;top:50%;translate:0 -50%;color:var(--muted-foreground);font-size:.9rem;opacity:.55;pointer-events:none}
+ [dir="rtl"] .uas-cards tr[data-swipe]::after{content:"‹"}
+}

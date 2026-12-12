@@ -870,4 +870,83 @@
   document.body.addEventListener("htmx:afterSwap", function () {
     document.querySelectorAll("[data-bulk-toolbar]").forEach(bulkRefresh);
   });
+
+  /* الارتداد المرن (05): مقيَّد باللوحات الطويلة والنوافذ المنبثقة على أجهزة اللمس حصراً،
+     وبتحويل transform خفيف عند الحافة يعود بمنحنى نابض؛ يُعطَّل كلياً تحت reduced-motion */
+  if (!reduceMotion && window.matchMedia && window.matchMedia("(pointer: coarse)").matches) {
+    document.querySelectorAll(".uas-tablewrap--sticky,.uas-confirm").forEach(function (el) {
+      var raf = null, pulling = false, startY = 0, startTop = 0;
+      el.classList.add("uas-elastic");
+      var release = function () {
+        pulling = false;
+        el.style.transition = "transform var(--motion-slow) var(--ease-spring)";
+        el.style.transform = "none";
+      };
+      el.addEventListener("touchstart", function (e) {
+        if (e.touches.length !== 1) return;
+        pulling = true;
+        startY = e.touches[0].clientY;
+        startTop = el.scrollTop;
+        el.style.transition = "none";
+      }, { passive: true });
+      el.addEventListener("touchmove", function (e) {
+        if (!pulling || e.touches.length !== 1) return;
+        var dy = e.touches[0].clientY - startY;
+        var atTop = startTop <= 0 && dy > 0;
+        var atBottom = startTop + el.clientHeight >= el.scrollHeight && dy < 0;
+        if (!atTop && !atBottom) { if (raf) { cancelAnimationFrame(raf); raf = null; } return; }
+        if (raf) cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(function () {
+          el.style.transform = "translateY(" + Math.max(-8, Math.min(8, dy / 4)) + "px)";
+        });
+      }, { passive: true });
+      el.addEventListener("touchend", release, { passive: true });
+      el.addEventListener("touchcancel", release, { passive: true });
+    });
+  }
+
+  /* السحب على الصفوف (06): أجهزة اللمس فقط وفي وضع البطاقات؛ عتبة حركة قبل البدء، تتبّع
+     لحظي بالإصبع، اتجاه معكوس صحيح في RTL، والسحب يفتح رابط الصفف الأول — الإسناد وتغيير
+     الحالة يبقيان ظاهرين كأزرار دائمة على البطاقة فلا حاجة لكشفها بالسحب، ولا عملية
+     مدمّرة تُنفَّذ بالسحب إطلاقاً */
+  if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) {
+    var SWIPE_THRESHOLD = 64;
+    var SWIPE_START = 12;
+    var swipeState = null;
+    document.addEventListener("touchstart", function (e) {
+      var row = e.target.closest ? e.target.closest("[data-swipe]") : null;
+      if (!row) return;
+      if (e.target.closest("input,button,a,select,textarea,form")) return;
+      if (getComputedStyle(row).display === "table-row") return;
+      var link = row.querySelector("a[href]");
+      if (!link) return;
+      swipeState = { row: row, link: link, x: e.touches[0].clientX, y: e.touches[0].clientY, active: false, dx: 0 };
+    }, { passive: true });
+    document.addEventListener("touchmove", function (e) {
+      if (!swipeState || e.touches.length !== 1) return;
+      var dx = e.touches[0].clientX - swipeState.x;
+      var dy = e.touches[0].clientY - swipeState.y;
+      if (!swipeState.active) {
+        if (Math.abs(dx) < SWIPE_START || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        swipeState.active = true;
+      }
+      swipeState.dx = dx;
+      e.preventDefault();
+      swipeState.row.style.transform = "translateX(" + dx / 3 + "px)";
+    }, { passive: false });
+    document.addEventListener("touchend", function () {
+      if (!swipeState) return;
+      var st = swipeState;
+      swipeState = null;
+      if (!st.active) return;
+      var forward = document.documentElement.dir === "rtl" ? st.dx < -SWIPE_THRESHOLD : st.dx > SWIPE_THRESHOLD;
+      if (forward && !reduceMotion) {
+        window.location.assign(st.link.href);
+        return;
+      }
+      st.row.style.transition = "transform var(--motion-fast) var(--ease-out)";
+      st.row.style.transform = "none";
+      setTimeout(function () { st.row.style.transition = ""; st.row.style.transform = ""; }, 200);
+    }, { passive: true });
+  }
 })();

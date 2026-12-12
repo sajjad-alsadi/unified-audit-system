@@ -474,3 +474,46 @@ class BulkActionsViewTests(BaseUserTestCase):
             {"ids": [str(task.pk) for task in self.my_tasks], "assignee": str(self.auditor2.pk)},
         )
         self.assertEqual(response.status_code, 403)
+
+
+class ElasticOverscrollTests(SimpleTestCase):
+    """05 الارتداد المرن: مقيَّد باللوحات الطويلة والنوافذ، لمس فقط، وoverscroll-behavior يمنع تسرّب التمرير."""
+
+    def test_overscroll_contained_on_sticky_panels_and_dialog(self):
+        css = read("static/css/app.css")
+        idx = css.find("overscroll-behavior:contain")
+        self.assertGreaterEqual(idx, 0, "لا قاعدة overscroll-behavior:contain")
+        rule = css[max(0, css.rfind("}", 0, idx) + 1):idx + 60]
+        for token in (".uas-tablewrap--sticky", ".uas-confirm"):
+            self.assertIn(token, rule, f"{token} خارج قاعدة منع تسرّب التمرير")
+
+    def test_elastic_bounce_is_touch_only_and_respects_reduced_motion(self):
+        js = read("static/js/app.js")
+        idx = js.find("uas-elastic")
+        self.assertGreaterEqual(idx, 0, "وحدة الارتداد المرن غير موجودة")
+        head = js[max(0, idx - 3000):idx]
+        self.assertIn("pointer: coarse", head, "الارتداد المرن لا يُقيَّد بأجهزة اللمس")
+        self.assertIn("reduceMotion", head, "الارتداد المرن لا يحترم reduced-motion")
+
+
+class SwipeActionsTests(SimpleTestCase):
+    """06 السحب على الصفوف: لمس فقط، عتبة حركة، اتجاه RTL، والبدائل النقرية/اللوحية باقية ظاهرة."""
+
+    def test_rows_marked_for_swipe_in_task_and_finding_lists(self):
+        self.assertIn("data-swipe", read("templates/tasks/_my_results.html"), "صفوف مهامي بلا data-swipe")
+        self.assertIn("data-swipe", read("templates/findings/followup_list.html"), "صفوف المتابعة بلا data-swipe")
+
+    def test_swipe_js_has_threshold_touch_gate_and_rtl_direction(self):
+        js = read("static/js/app.js")
+        idx_threshold = js.find("SWIPE_THRESHOLD")
+        idx_gate = js.rfind('matchMedia("(pointer: coarse)")', 0, idx_threshold)
+        self.assertGreaterEqual(idx_gate, 0, "السحب لا يُقيَّد بأجهزة اللمس")
+        section = js[idx_gate:idx_threshold + 4500]
+        self.assertIn("SWIPE_THRESHOLD", section, "لا عتبة حركة قبل بدء السحب")
+        self.assertIn("rtl", section, "اتجاه السحب لا يعالج RTL")
+        self.assertIn("input,button,a,select,textarea", section, "السحب يتداخل مع عناصر التفاعل")
+
+    def test_swipe_css_gives_affordance_and_pans_vertically(self):
+        css = read("static/css/app.css")
+        self.assertIn("touch-action:pan-y", css, "صفوف السحب تحجز الحركة الأفقية عن المتصفح")
+        self.assertIn("data-swipe", css, "لا أثر بصري لإمكانية السحب")

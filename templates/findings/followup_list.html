@@ -42,7 +42,7 @@
   </thead>
   <tbody>
     {% for finding in page_obj.object_list %}
-    <tr>
+    <tr data-swipe>
       <td data-label="{{ h_number }}"><a href="{% url 'findings:finding_detail' finding.pk %}">{{ finding.finding_number|bdi }}</a></td>
       <td data-label="{{ h_engagement }}">{{ finding.engagement|display_name }}</td>
       <td data-label="{{ h_entity }}">{{ finding.engagement.linked_entity|display_name }}</td>

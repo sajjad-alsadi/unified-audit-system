@@ -41,7 +41,7 @@
 </thead>
 <tbody>
 {% for task in tasks %}
-<tr>
+<tr data-swipe>
   <td class="uas-bulk-col" data-label="{% translate 'تحديد' %}"><input type="checkbox" name="ids" value="{{ task.pk }}" form="uas-bulk-start" data-label="{{ task|display_name }}" aria-label="{% translate 'تحديد' %} {{ task|display_name }}"></td>
   <td data-label="{% translate "المهمة" %}">{{ task|display_name }}</td>
   <td data-label="{% translate "مهمة التدقيق" %}"><a href="{% url 'engagements:engagement_detail' task.engagement.pk %}">{{ task.engagement.engagement_number }}</a> — {{ task.engagement|display_name }}</td>
