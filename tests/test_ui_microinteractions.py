@@ -14,7 +14,7 @@ from django.utils import timezone
 from apps.accounts.management.commands.seed_roles import Command as SeedRoles
 from apps.accounts.models import User
 from apps.auditlog.models import AuditEvent
-from apps.engagements.models import Engagement, EngagementMember, next_sequence
+from apps.engagements.models import Engagement, EngagementMember, EngagementStatus, next_sequence
 from apps.planning.models import AnnualPlan, MandatoryReference, PlanItem
 from apps.tasks.models import Status, Task
 from apps.universe.models import AuditableEntity
@@ -522,3 +522,121 @@ class SwipeActionsTests(SimpleTestCase):
         css = read("static/css/app.css")
         self.assertIn("touch-action:pan-y", css, "صفوف السحب تحجز الحركة الأفقية عن المتصفح")
         self.assertIn("data-swipe", css, "لا أثر بصري لإمكانية السحب")
+
+
+class BulkActionsHardeningTests(BulkActionsViewTests):
+    """ملاحظات المراجعة: تحقق UUID، إزالة التكرار، رفض التعارض بين مهمات التدقيق، وضوابط الحماية."""
+
+    def test_bulk_start_rejects_invalid_uuid_without_500(self):
+        response = self.client.post(self._start_url(), {"ids": ["not-a-uuid", str(self.my_tasks[0].pk)]})
+        self.assertEqual(response.status_code, 302)
+        self.assertTemplateNotUsed(response, "500.html")
+        for task in self.my_tasks:
+            task.refresh_from_db()
+            self.assertEqual(task.status, Status.ASSIGNED, "معرف غير صالح عبر جزءاً من الطلب")
+
+    def test_bulk_start_deduplicates_ids(self):
+        before = AuditEvent.objects.filter(event_code="task_status_changed").count()
+        pk = str(self.my_tasks[0].pk)
+        response = self.client.post(self._start_url(), {"ids": [pk, pk, pk]})
+        self.assertEqual(response.status_code, 302)
+        after = AuditEvent.objects.filter(event_code="task_status_changed").count()
+        self.assertEqual(after - before, 1, "المعرف المكرر نُفِّذ أكثر من مرة")
+
+    def test_bulk_assign_rejects_cross_engagement_selection(self):
+        entity2 = AuditableEntity.objects.create(name_ar="شعبة أخرى", entity_type="department")
+        plan2 = AnnualPlan.objects.create(year=2027, title_ar="خطة ثانية", created_by=self.head)
+        item2 = PlanItem.objects.create(
+            annual_plan=plan2,
+            sequence=1,
+            activity_name="تدقيق ثانٍ",
+            quarter="q3",
+            linked_entity=entity2,
+            audit_type="technical",
+            audit_method="desk",
+            mandatory_reference=self.reference,
+            planned_hours=80,
+            created_by=self.head,
+            updated_by=self.head,
+        )
+        engagement2 = Engagement.objects.create(
+            engagement_year=2027,
+            sequence=next_sequence(2027),
+            quarter="q3",
+            plan_item=item2,
+            division="financial_audit",
+            title_ar="مهمة تدقيق ثانية",
+            linked_entity=entity2,
+            engagement_type="technical",
+            audit_method="desk",
+            planned_hours=80,
+            lead_supervisor=self.supervisor,
+            created_by=self.head,
+            updated_by=self.head,
+        )
+        EngagementMember.objects.create(engagement=engagement2, user=self.auditor2)
+        foreign_task = Task.objects.create(
+            engagement=engagement2,
+            title_ar="مهمة في مهمة تدقيق أخرى",
+            assignee=self.auditor2,
+            assigned_by=self.supervisor,
+            due_date=timezone.localdate() + timedelta(days=7),
+        )
+        _login(self.client, "planner")
+        before = AuditEvent.objects.filter(event_code="task_updated").count()
+        response = self.client.post(
+            self._assign_url(),
+            {
+                "ids": [str(self.my_tasks[0].pk), str(foreign_task.pk)],
+                "assignee": str(self.auditor2.pk),
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        after = AuditEvent.objects.filter(event_code="task_updated").count()
+        self.assertEqual(after - before, 0, "تعارض مهمات التدقيق نُفِّذ جزئياً")
+        foreign_task.refresh_from_db()
+        self.my_tasks[0].refresh_from_db()
+        self.assertEqual(foreign_task.assignee, self.auditor2, "المهمة الأجنبية تغيرت")
+        self.assertEqual(self.my_tasks[0].assignee, self.auditor, "المهمة المحلية تغيرت")
+
+    def test_bulk_assign_rejects_terminal_engagement(self):
+        self.engagement.status = EngagementStatus.CANCELLED
+        self.engagement.cancelled_reason = "إلغاء إداري لاختبار الضوابط"
+        self.engagement.save()
+        _login(self.client, "planner")
+        response = self.client.post(
+            self._assign_url(),
+            {"ids": [str(task.pk) for task in self.my_tasks], "assignee": str(self.auditor2.pk)},
+        )
+        self.assertEqual(response.status_code, 302)
+        for task in self.my_tasks:
+            task.refresh_from_db()
+            self.assertEqual(task.assignee, self.auditor, "أُسندت مهام على مهمة تدقيق مغلقة")
+
+    def test_bulk_endpoints_reject_get_requests(self):
+        self.assertEqual(self.client.get(self._start_url()).status_code, 405)
+        self.assertEqual(self.client.get(self._assign_url()).status_code, 405)
+
+    def test_bulk_save_and_audit_are_atomic(self):
+        views = read("apps/tasks/views.py")
+        self.assertIn("transaction.atomic", views, "لا ذرّة تحفظ التغيير مع حدث التدقيق")
+
+
+class JsBehaviorTests(SimpleTestCase):
+    """سلوك JS الفعلي عبر حزام Node بلا اعتماديات (tests/js/app.test.js): OTP والشريط والتحديد والسمة."""
+
+    def test_app_js_behavior_suite(self):
+        import shutil
+        import subprocess
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node غير متوفر في هذه البيئة")
+        result = subprocess.run(
+            [node, str(ROOT / "tests" / "js" / "app.test.js")],
+            capture_output=True, text=True, timeout=120,
+        )
+        self.assertEqual(
+            result.returncode, 0,
+            "فشل حزام سلوك app.js:\n" + result.stdout + "\n" + result.stderr,
+        )
+        self.assertIn("failed: 0", result.stdout)

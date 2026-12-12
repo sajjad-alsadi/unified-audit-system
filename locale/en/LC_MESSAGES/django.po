@@ -5022,3 +5022,6 @@ msgstr "Some selected tasks were assigned; the rest could not be assigned becaus
 msgid "تعذّر إسناد المهام المحددة."
 msgstr "Could not assign the selected tasks."
 
+msgid "المهام المحددة تابعة لمهمات تدقيق مختلفة — أسندها في دفعة لكل مهمة تدقيق."
+msgstr "The selected tasks belong to different engagements — assign them in one batch per engagement."
+

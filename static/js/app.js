@@ -98,11 +98,15 @@
     });
   });
 
-  /* شريط تقدم HTMX العلوي: يظهر بعد 150ms لتفادي الوميض، ويكتمل ويتلاشى عند انتهاء الطلب */
+  /* شريط تقدم HTMX العلوي: يظهر بعد 150ms لتفادي الوميض، ويكتمل ويتلاشى عند انتهاء الطلب.
+     عدّاد الطلبات النشطة يمنع اختفاء المؤشر عند تزامن طلبات تنتهي بترتيب مختلف —
+     بعدRequest يصلك نجاحاً أو فشلاً أو إلغاءً، والعدّاد لا ينزل عن الصفر */
   var progress = document.getElementById("uas-progress");
   if (progress) {
-    var progressTimer = null, progressHide = null;
+    var progressTimer = null, progressHide = null, activeRequests = 0;
     var progressShow = function () {
+      activeRequests += 1;
+      if (activeRequests > 1) return;
       clearTimeout(progressHide);
       if (progressTimer || progress.classList.contains("is-active")) return;
       progressTimer = setTimeout(function () {
@@ -112,6 +116,8 @@
       }, 150);
     };
     var progressFinish = function () {
+      if (activeRequests > 0) activeRequests -= 1;
+      if (activeRequests > 0) return;
       clearTimeout(progressTimer);
       progressTimer = null;
       if (!progress.classList.contains("is-active")) return;
@@ -562,6 +568,9 @@
 
   Array.prototype.slice.call(document.querySelectorAll("[data-otp]")).forEach(function (otpGroup) {
     otpGroup.hidden = false;
+    var otpBoxes = Array.prototype.slice.call(otpGroup.querySelectorAll("[data-otp-box]"));
+    var otpValue = otpGroup.querySelector("input[type=hidden]");
+    var otpForm = otpGroup.closest("form");
     /* اهتزاز خفيف عند رفض الرمز (04): يُعطَّل تحت reduced-motion ويبقى الخطأ نصياً واضحاً */
     if (otpForm && otpForm.querySelector(".errorlist, [role=alert]")) {
       otpGroup.classList.add("uas-otp-shake");
@@ -570,9 +579,6 @@
       if (otpBoxes.every(function (b) { return b.value; })) otpGroup.classList.add("uas-otp--ok");
       else otpGroup.classList.remove("uas-otp--ok");
     };
-    var otpBoxes = Array.prototype.slice.call(otpGroup.querySelectorAll("[data-otp-box]"));
-    var otpValue = otpGroup.querySelector("input[type=hidden]");
-    var otpForm = otpGroup.closest("form");
     var otpSubmitted = false;
     var otpChars = function (text) {
       var s = String(text || "").toUpperCase();
