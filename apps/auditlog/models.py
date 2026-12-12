@@ -26,6 +26,7 @@ class AuditEvent(models.Model):
     detail = models.JSONField(default=dict, blank=True)
     prev_hash = models.CharField(max_length=64, null=True, blank=True, editable=False)
     entry_hash = models.CharField(max_length=64, null=True, blank=True, editable=False)
+    hash_version = models.PositiveSmallIntegerField(default=1, editable=False)
     created_at = models.DateTimeField(default=timezone.now, db_index=True, editable=False)
 
     class Meta:

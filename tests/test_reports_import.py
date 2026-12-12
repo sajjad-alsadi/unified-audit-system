@@ -226,16 +226,18 @@ class ImporterCoverageTests(ReportImportBase):
         self.assertIsNone(finding.closed_at)
         self.assertEqual(timezone.localtime(finding.opened_at).date(), date(2025, 3, 1))
 
-    def test_xlsx_empty_workbook_returns_no_rows(self):
+    def test_xlsx_empty_workbook_rejected(self):
         path = self._xlsx_path([], include_header=False)
         try:
-            self.assertEqual(importer.parse_file(path), [])
+            with self.assertRaises(ValidationError):
+                importer.parse_file(path)
         finally:
             path.unlink()
         content = self._xlsx_bytes([], include_header=False)
         from io import BytesIO
 
-        self.assertEqual(importer.parse_file(BytesIO(content)), [])
+        with self.assertRaises(ValidationError):
+            importer.parse_file(BytesIO(content))
         self.assertEqual(Finding.objects.count(), 0)
 
     def test_xlsx_via_file_object_and_no_seek_object(self):
@@ -379,17 +381,18 @@ class ImporterCoverageTests(ReportImportBase):
         created2, updated2 = importer.commit_batch(batch, self.head)
         self.assertEqual((created2, updated2), (0, 1))
 
-    def test_duplicate_identifiers_create_then_update(self):
+    def test_duplicate_identifiers_rejected(self):
         path = _csv_path([self._valid_row(), self._row_by_dict(self._valid_row(), statement="الواقع المعدّل")])
         try:
             batch, parsed = importer.preview_batch(path, self.head)
         finally:
             path.unlink()
         self.assertEqual(len(parsed), 2)
-        created, updated = importer.commit_batch(batch, self.head)
-        self.assertEqual((created, updated), (1, 1))
-        self.assertEqual(Finding.objects.filter(engagement=self.engagement, finding_number="1").count(), 1)
-        self.assertEqual(Finding.objects.get(engagement=self.engagement, finding_number="1").statement, "الواقع المعدّل")
+        with self.assertRaises(ValidationError):
+            importer.commit_batch(batch, self.head)
+        batch.refresh_from_db()
+        self.assertEqual(batch.state, ImportState.PREVIEWED)
+        self.assertFalse(Finding.objects.filter(engagement=self.engagement, finding_number="1").exists())
 
 
 class ImportFindingsExcelCommandTests(ReportImportBase):
@@ -545,3 +548,103 @@ class ImportScreenTests(ReportImportBase):
         _login_client(self.c, "imp_no_role")
         response = self.c.get(reverse("reports:import_dashboard"))
         self.assertEqual(response.status_code, 403)
+
+
+class ImporterSafetyTests(ReportImportBase):
+    def test_empty_csv_rejected(self):
+        path = Path(tempfile.mkdtemp()) / "empty.csv"
+        path.write_bytes(b"")
+        try:
+            with self.assertRaises(ValidationError):
+                importer.parse_file(path)
+        finally:
+            path.unlink()
+
+    def test_csv_with_only_newlines_rejected(self):
+        path = Path(tempfile.mkdtemp()) / "blank.csv"
+        path.write_bytes(b"\n\n\n")
+        try:
+            with self.assertRaises(ValidationError):
+                importer.parse_file(path)
+        finally:
+            path.unlink()
+
+    def test_corrupt_xlsx_rejected(self):
+        from io import BytesIO
+
+        with self.assertRaises(ValidationError):
+            importer.parse_file(BytesIO(b"PK\x03\x04 this is not a real xlsx file"))
+
+    def test_oversized_file_rejected(self):
+        from io import BytesIO
+
+        oversized = b"engagement_number," + b"x" * (importer.IMPORT_MAX_FILE_SIZE + 1)
+        with self.assertRaises(ValidationError):
+            importer.parse_file(BytesIO(oversized))
+
+    def test_row_limit_enforced(self):
+        path = _csv_path([self._valid_row()] * (importer.IMPORT_MAX_ROWS + 1))
+        try:
+            with self.assertRaises(ValidationError):
+                importer.parse_file(path)
+        finally:
+            path.unlink()
+
+
+class ImportCommitAuditTests(ReportImportBase):
+    def test_commit_records_per_finding_events(self):
+        from apps.auditlog.models import AuditEvent
+
+        path = _csv_path([self._valid_row()])
+        try:
+            batch, parsed = importer.preview_batch(path, self.head)
+        finally:
+            path.unlink()
+        created, updated = importer.commit_batch(batch, self.head)
+        self.assertEqual((created, updated), (1, 0))
+        finding = Finding.objects.get(engagement=self.engagement, finding_number="1")
+        event = AuditEvent.objects.filter(
+            event_code="report_import_finding_created",
+            object_id=str(finding.pk),
+        ).first()
+        self.assertIsNotNone(event)
+        self.assertEqual(event.detail.get("batch_id"), str(batch.pk))
+        self.assertEqual(event.detail.get("engagement_number"), self.engagement.engagement_number)
+
+    def test_commit_update_records_old_and_new_values(self):
+        from apps.auditlog.models import AuditEvent
+
+        importer.preview_file_row = None
+        path = _csv_path([self._valid_row()])
+        try:
+            batch, _ = importer.preview_batch(path, self.head)
+        finally:
+            path.unlink()
+        importer.commit_batch(batch, self.head)
+
+        modified = self._row_by_dict(self._valid_row(), statement="الواقع المحدَّث")
+        path = _csv_path([modified])
+        try:
+            batch, _ = importer.preview_batch(path, self.head)
+        finally:
+            path.unlink()
+        created, updated = importer.commit_batch(batch, self.head)
+        self.assertEqual((created, updated), (0, 1))
+        finding = Finding.objects.get(engagement=self.engagement, finding_number="1")
+        event = AuditEvent.objects.filter(
+            event_code="report_import_finding_updated",
+            object_id=str(finding.pk),
+        ).first()
+        self.assertIsNotNone(event)
+        self.assertEqual(event.detail["new"]["statement"], "الواقع المحدَّث")
+        self.assertEqual(event.detail["old"]["statement"], "الواقع")
+
+    def test_double_commit_blocked(self):
+        path = _csv_path([self._valid_row()])
+        try:
+            batch, _ = importer.preview_batch(path, self.head)
+        finally:
+            path.unlink()
+        importer.commit_batch(batch, self.head)
+        with self.assertRaises(ValidationError):
+            importer.commit_batch(batch, self.head)

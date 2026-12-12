@@ -35,22 +35,27 @@ def _to_utc(value):
     return value.astimezone(UTC)
 
 
+HASH_VERSION_V1 = 1
+HASH_VERSION_V2 = 2
+
+
 def compute_entry_hash(event):
     created_at_utc = _to_utc(event.created_at)
-    canonical = "|".join(
-        [
-            event.prev_hash or GENESIS_HASH,
-            str(event.id),
-            event.event_code,
-            event.username_snapshot,
-            event.ip_address or "",
-            event.object_type,
-            event.object_id,
-            event.result,
-            json.dumps(event.detail, sort_keys=True, ensure_ascii=False, separators=(",", ":"), default=str),
-            created_at_utc.isoformat(),
-        ]
-    )
+    base = [
+        event.prev_hash or GENESIS_HASH,
+        str(event.id),
+        event.event_code,
+        event.username_snapshot,
+        event.ip_address or "",
+        event.object_type,
+        event.object_id,
+        event.result,
+        json.dumps(event.detail, sort_keys=True, ensure_ascii=False, separators=(",", ":"), default=str),
+        created_at_utc.isoformat(),
+    ]
+    if getattr(event, "hash_version", HASH_VERSION_V1) >= HASH_VERSION_V2:
+        base.append(str(event.actor_id) if event.actor_id else "")
+    canonical = "|".join(base)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
@@ -73,6 +78,7 @@ def record(event_code, *, actor=None, username="", ip=None, object_type="", obje
             result=result,
             detail=detail,
             prev_hash=(last.entry_hash or GENESIS_HASH) if last else GENESIS_HASH,
+            hash_version=HASH_VERSION_V2,
             created_at=timezone.now(),
         )
         event.entry_hash = compute_entry_hash(event)
@@ -88,7 +94,7 @@ def backfill_audit_chain(*, chunk_size=500):
                 cursor.execute("SELECT pg_advisory_xact_lock(%s)", [AUDIT_CHAIN_LOCK_KEY])
         count = 0
         prev_hash = GENESIS_HASH
-        for event in AuditEvent.objects.order_by("created_at", "id").iterator(chunk_size=chunk_size):
+        for event in AuditEvent.objects.order_by("created_at", "id").defer("hash_version").iterator(chunk_size=chunk_size):
             event.prev_hash = prev_hash
             event.entry_hash = compute_entry_hash(event)
             event.save(update_fields=["prev_hash", "entry_hash"])
