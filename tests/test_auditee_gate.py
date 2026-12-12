@@ -128,6 +128,9 @@ class AuditeeFindingDetailGateTests(AuditeeGateSetup):
         )
         self.assertEqual(response.status_code, 200)
         self.finding.refresh_from_db()
+        self.assertEqual(self.finding.status, Status.SENT_TO_AUDITEE)
+        self.client.post(reverse("responses:response_window_open", args=[self.finding.pk]))
+        self.finding.refresh_from_db()
         self.assertEqual(self.finding.status, Status.AWAITING_RESPONSE)
 
     def test_detail_404_for_draft_and_approved_of_own_entity(self):
@@ -159,6 +162,10 @@ class AuditeeFindingDetailGateTests(AuditeeGateSetup):
     def test_respond_form_visible_then_hidden_after_submission(self):
         _login(self.client, "auditee1")
         detail_url = reverse("responses:auditee_finding_detail", args=[self.finding.pk])
+        response = self.client.get(detail_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "فتح نافذة الرد وبدء احتساب المهلة")
+        self.client.post(reverse("responses:response_window_open", args=[self.finding.pk]))
         response = self.client.get(detail_url)
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "تقديم الرد بنسخة مرقمة")
@@ -306,9 +313,11 @@ class ResponseCancelGateTests(AuditeeGateSetup):
         )
         self.assertNotContains(other_page, "إلغاء الرد")
 
-    def test_response_window_opened_recorded_on_first_view(self):
+    def test_response_window_opened_recorded_on_explicit_post(self):
         _login(self.client, "auditee1")
         self.client.get(reverse("responses:auditee_finding_detail", args=[self.finding.pk]))
+        self.assertFalse(AuditEvent.objects.filter(event_code="response_window_opened").exists())
+        self.client.post(reverse("responses:response_window_open", args=[self.finding.pk]))
         event = self.assertInAuditLog("response_window_opened", username="auditee1")
         self.assertEqual(event.detail["from_status"], Status.SENT_TO_AUDITEE)
         self.assertEqual(event.detail["to_status"], Status.AWAITING_RESPONSE)

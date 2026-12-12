@@ -64,6 +64,13 @@
 <p>{% translate "لم تُقدَّم ردود بعد." %}</p>
 {% endif %}
 
+{% if can_open_window %}
+<form method="post" action="{% url 'responses:response_window_open' finding.pk %}">
+  {% csrf_token %}
+  <button type="submit" class="btn">{% translate "فتح نافذة الرد وبدء احتساب المهلة" %}</button>
+</form>
+{% endif %}
+
 {% if can_respond %}
 <h2>{% translate "تقديم رد الإدارة" %}</h2>
 {% if response_form.errors %}

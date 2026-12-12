@@ -49,7 +49,7 @@
   <tbody>
     {% for attachment in attachments %}
     <tr>
-      <td data-label="{% translate "الملف" %}">{{ attachment.original_name }}</td>
+      <td data-label="{% translate "الملف" %}"><a href="{% url 'responses:attachment_download' attachment.pk %}">{{ attachment.original_name }}</a></td>
       <td data-label="{% translate "الحجم" %}">{{ attachment.size_bytes|filesizeformat }}</td>
       <td data-label="{% translate "بصمة SHA-256" %}"><code>{{ attachment.sha256|truncatechars:16 }}</code></td>
       <td data-label="{% translate "الرافع" %}">{{ attachment.uploaded_by.full_name }}</td>

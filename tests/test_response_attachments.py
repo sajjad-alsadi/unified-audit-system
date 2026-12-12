@@ -224,3 +224,88 @@ class ResponseDetailAccessTests(ResponseAttachmentSetup):
         self.assertContains(response, reverse(
             "responses:response_detail", args=[response_obj.pk]
         ))
+
+
+class ResponseAttachmentReviewedCopyTests(ResponseAttachmentSetup):
+    def _clarified(self):
+        response_obj = self._submitted()
+        _login(self.client, "planner")
+        self.client.post(
+            reverse("responses:response_review", args=[response_obj.pk]),
+            {"decision": "clarification_requested", "comment": "يلزم استيضاح."},
+        )
+        response_obj.refresh_from_db()
+        return response_obj
+
+    def test_upload_to_reviewed_copy_rejected_even_when_finding_awaiting(self):
+        reviewed = self._clarified()
+        self.assertEqual(reviewed.review_decision, "clarification_requested")
+        response = self._upload(reviewed, _png_file())
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(ResponseAttachment.objects.filter(response=reviewed).exists())
+
+    def test_delete_attachment_of_reviewed_copy_rejected(self):
+        response_obj = self._submitted()
+        self._upload(response_obj, _png_file())
+        attachment = ResponseAttachment.objects.get(response=response_obj)
+        _login(self.client, "planner")
+        self.client.post(
+            reverse("responses:response_review", args=[response_obj.pk]),
+            {"decision": "clarification_requested", "comment": "يلزم استيضاح."},
+        )
+        response = self._delete(attachment)
+        self.assertEqual(response.status_code, 302)
+        attachment.refresh_from_db()
+        self.assertFalse(attachment.is_deleted)
+
+    def test_anonymous_upload_redirects_to_login(self):
+        response_obj = self._submitted()
+        self.client.logout()
+        response = self.client.post(
+            reverse("responses:attachment_upload", args=[response_obj.pk]),
+            {"file": _png_file()},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login/", response["Location"])
+        self.assertFalse(ResponseAttachment.objects.exists())
+
+
+class ResponseAttachmentDownloadTests(ResponseAttachmentSetup):
+    def _with_attachment(self):
+        response_obj = self._submitted()
+        self._upload(response_obj, _png_file())
+        return response_obj, ResponseAttachment.objects.get(response=response_obj)
+
+    def test_owner_auditee_can_download(self):
+        response_obj, attachment = self._with_attachment()
+        _login(self.client, "auditee1")
+        response = self.client.get(reverse("responses:attachment_download", args=[attachment.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(b"".join(response.streaming_content), PNG_BYTES)
+        self.assertInAuditLog("response_attachment_downloaded", username="auditee1")
+
+    def test_auditor_with_visibility_can_download(self):
+        response_obj, attachment = self._with_attachment()
+        _login(self.client, "auditor1")
+        response = self.client.get(reverse("responses:attachment_download", args=[attachment.pk]))
+        self.assertEqual(response.status_code, 200)
+
+    def test_other_entity_auditee_cannot_download(self):
+        response_obj, attachment = self._with_attachment()
+        _login(self.client, "auditee2")
+        response = self.client.get(reverse("responses:attachment_download", args=[attachment.pk]))
+        self.assertEqual(response.status_code, 403)
+
+    def test_anonymous_download_redirects_to_login(self):
+        response_obj, attachment = self._with_attachment()
+        self.client.logout()
+        response = self.client.get(reverse("responses:attachment_download", args=[attachment.pk]))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login/", response["Location"])
+
+    def test_archived_attachment_cannot_be_downloaded(self):
+        response_obj, attachment = self._with_attachment()
+        _login(self.client, "auditee1")
+        self._delete(attachment)
+        response = self.client.get(reverse("responses:attachment_download", args=[attachment.pk]))
+        self.assertEqual(response.status_code, 404)
