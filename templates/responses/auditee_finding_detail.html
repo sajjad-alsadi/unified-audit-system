@@ -17,7 +17,7 @@
     <tr><th scope="row">{% translate "السبب الجذري" %}</th><td>{{ finding.cause }}</td></tr>
     <tr><th scope="row">{% translate "الأثر الوصفي" %}</th><td>{{ finding.effect }}</td></tr>
     <tr><th scope="row">{% translate "التوصية المختصرة" %}</th><td>{{ finding.recommendation_summary }}</td></tr>
-    <tr><th scope="row">{% translate "مهلة الرد" %}</th><td>{{ finding.response_deadline|date:"Y/m/d H:i"|bdi }}{% if finding.response_deadline_reason %} — {{ finding.response_deadline_reason }}{% endif %}</td></tr>
+    <tr><th scope="row">{% translate "مهلة الرد" %}</th><td>{{ finding.response_deadline|date:"Y/m/d H:i"|bdi }}{% if finding.response_deadline_reason %} — {{ finding.response_deadline_reason }}{% endif %} <span class="uas-deadline" data-deadline="{{ finding.response_deadline|date:'c' }}" data-prefix="{% translate 'متبقٍ' %}" data-overdue="{% translate 'تجاوزت المهلة' %}" data-less-hour="{% translate 'أقل من ساعة' %}" data-day-one="{% translate 'يوم واحد' %}" data-day-two="{% translate 'يومان' %}" data-day-few="{% translate 'أيام' %}" data-day-many="{% translate 'يوماً' %}" data-hour-one="{% translate 'ساعة واحدة' %}" data-hour-two="{% translate 'ساعتان' %}" data-hour-few="{% translate 'ساعات' %}" data-hour-many="{% translate 'ساعة' %}"></span></td></tr>
   </tbody>
 </table>
 </section></div>

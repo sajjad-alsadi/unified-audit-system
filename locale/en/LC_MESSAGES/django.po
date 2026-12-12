@@ -3048,6 +3048,60 @@ msgstr "Results may appear after clearing or adjusting the filters."
 msgid "مسح الفلاتر"
 msgstr "Clear filters"
 
+msgid "إلغاء الرفع"
+msgstr "Cancel upload"
+
+msgid "تعذّر رفع الدليل. تحقق من الاتصال بالخادم وحجم الملف ثم أعد المحاولة."
+msgstr "Evidence upload failed. Check the server connection and file size, then retry."
+
+msgid "حجم الملف يتجاوز الحد الأقصى (%(mb)s ميجابايت). اختر ملفاً أصغر أو قسّمه إلى أجزاء."
+msgstr "The file exceeds the maximum size of %(mb)s MB. Choose a smaller file or split it into parts."
+
+msgid "مراحل ورقة العمل"
+msgstr "Workpaper lifecycle"
+
+msgid "مقدَّمة للمراجعة"
+msgstr "Submitted for review"
+
+msgid "مُراجَعة"
+msgstr "Reviewed"
+
+msgid "جارٍ توليد ملف PDF…"
+msgstr "Generating PDF…"
+
+msgid "متبقٍ"
+msgstr "Time remaining"
+
+msgid "تجاوزت المهلة"
+msgstr "Deadline passed"
+
+msgid "أقل من ساعة"
+msgstr "Less than an hour"
+
+msgid "يوم واحد"
+msgstr "1 day"
+
+msgid "يومان"
+msgstr "2 days"
+
+msgid "أيام"
+msgstr "days"
+
+msgid "يوماً"
+msgstr "days"
+
+msgid "ساعة واحدة"
+msgstr "1 hour"
+
+msgid "ساعتان"
+msgstr "2 hours"
+
+msgid "ساعات"
+msgstr "hours"
+
+msgid "ساعة"
+msgstr "hour"
+
 msgid "المظهر"
 msgstr "Appearance"
 

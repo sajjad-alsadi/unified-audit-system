@@ -9,6 +9,7 @@
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'{% if request.user.is_authenticated %} data-idle-minutes="{{ idle_session_minutes }}" data-session-keepalive="{% url 'accounts:session_keepalive' %}" data-login-url="{% url 'accounts:login' %}" data-pw-labels="{% blocktranslate trimmed %}ضعيفة جداً,ضعيفة,متوسطة,قوية,قوية جداً{% endblocktranslate %}" data-session-warn="{% translate 'ستنتهي جلستك قريبًا بسبب الخمول؛ احفظ عملك أو مدّد الجلسة.' %}" data-session-expired="{% translate 'انتهت جلستك بسبب الخمول. أعد تسجيل الدخول.' %}"{% endif %}>
 <a class="uas-skip" href="#main">{% translate "انتقل إلى المحتوى" %}</a>
+<div id="uas-progress" class="uas-progress" aria-hidden="true"><div class="uas-progress__bar"></div></div>
 {% if request.user.is_authenticated %}
 <div id="uas-session-banner" class="alert alert-warning uas-session-banner" role="alert" hidden>
   <span id="uas-session-banner-text"></span>

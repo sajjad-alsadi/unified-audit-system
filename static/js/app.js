@@ -98,6 +98,157 @@
     });
   });
 
+  /* شريط تقدم HTMX العلوي: يظهر بعد 150ms لتفادي الوميض، ويكتمل ويتلاشى عند انتهاء الطلب */
+  var progress = document.getElementById("uas-progress");
+  if (progress) {
+    var progressTimer = null, progressHide = null;
+    var progressShow = function () {
+      clearTimeout(progressHide);
+      if (progressTimer || progress.classList.contains("is-active")) return;
+      progressTimer = setTimeout(function () {
+        progressTimer = null;
+        progress.classList.remove("is-done");
+        progress.classList.add("is-active");
+      }, 150);
+    };
+    var progressFinish = function () {
+      clearTimeout(progressTimer);
+      progressTimer = null;
+      if (!progress.classList.contains("is-active")) return;
+      progress.classList.add("is-done");
+      progressHide = setTimeout(function () {
+        progress.classList.remove("is-active", "is-done");
+      }, 250);
+    };
+    document.body.addEventListener("htmx:beforeRequest", progressShow);
+    document.body.addEventListener("htmx:afterRequest", progressFinish);
+  }
+
+  /* رفع الأدلة عبر XHR بنسبة وحجم وزر إلغاء (تحسين تدريجي: النموذج يعمل بلا JS) */
+  document.querySelectorAll("form[data-upload-progress]").forEach(function (form) {
+    var fileInput = form.querySelector('input[type="file"]');
+    if (!fileInput) return;
+    var maxBytes = parseInt(form.getAttribute("data-max-bytes") || "0", 10);
+    var box = document.createElement("div");
+    box.className = "uas-upload-progress";
+    box.hidden = true;
+    box.innerHTML = '<div class="uas-upload-progress__bar"><span></span></div>' +
+      '<p class="uas-upload-progress__text" role="status"></p>' +
+      '<button type="button" class="btn" data-size="sm" data-upload-cancel hidden></button>';
+    var err = document.createElement("p");
+    err.className = "uas-upload-progress__error alert alert-error";
+    err.setAttribute("role", "alert");
+    err.hidden = true;
+    form.appendChild(box);
+    form.appendChild(err);
+    var bar = box.querySelector("span");
+    var text = box.querySelector(".uas-upload-progress__text");
+    var cancelBtn = box.querySelector("[data-upload-cancel]");
+    var cancelLabel = form.getAttribute("data-cancel-label") || "";
+    if (cancelLabel) cancelBtn.textContent = cancelLabel;
+    var xhr = null;
+    var fmtSize = function (n) { return (n / 1048576).toFixed(1) + " MB"; };
+    var fail = function () {
+      xhr = null;
+      cancelBtn.hidden = true;
+      box.hidden = true;
+      err.textContent = form.getAttribute("data-error-label") || "";
+      err.hidden = false;
+    };
+    fileInput.addEventListener("change", function () {
+      err.hidden = true;
+      var f = fileInput.files && fileInput.files[0];
+      if (!f) { box.hidden = true; return; }
+      if (maxBytes && f.size > maxBytes) {
+        err.textContent = form.getAttribute("data-size-error") || "";
+        err.hidden = false;
+        box.hidden = true;
+        fileInput.value = "";
+        return;
+      }
+      text.textContent = fmtSize(f.size);
+      bar.style.transform = "scaleX(0)";
+      box.hidden = false;
+    });
+    cancelBtn.addEventListener("click", function () { if (xhr) xhr.abort(); });
+    form.addEventListener("submit", function (e) {
+      var f = fileInput.files && fileInput.files[0];
+      if (!f || xhr) { if (xhr) e.preventDefault(); return; }
+      e.preventDefault();
+      err.hidden = true;
+      box.hidden = false;
+      cancelBtn.hidden = false;
+      text.textContent = "0% — " + fmtSize(f.size);
+      var token = form.querySelector("[name=csrfmiddlewaretoken]");
+      xhr = new XMLHttpRequest();
+      xhr.open("POST", form.action);
+      if (token) xhr.setRequestHeader("X-CSRFToken", token.value);
+      xhr.upload.addEventListener("progress", function (ev) {
+        if (!ev.lengthComputable) return;
+        var pct = Math.round((ev.loaded / ev.total) * 100);
+        bar.style.transform = "scaleX(" + (pct / 100) + ")";
+        text.textContent = pct + "% — " + fmtSize(ev.loaded) + " / " + fmtSize(ev.total);
+      });
+      xhr.addEventListener("load", function () {
+        var code = xhr.status, url = xhr.responseURL;
+        xhr = null;
+        cancelBtn.hidden = true;
+        if (code >= 200 && code < 400 && url) {
+          box.hidden = true;
+          window.location.assign(url);
+          return;
+        }
+        fail();
+      });
+      xhr.addEventListener("error", fail);
+      xhr.addEventListener("abort", function () {
+        xhr = null;
+        cancelBtn.hidden = true;
+        box.hidden = true;
+        fileInput.value = "";
+        text.textContent = "";
+      });
+      xhr.send(new FormData(form));
+    });
+  });
+
+  /* عدّاد مهلة رد عميل التدقيق: عرض بصري فقط من قيمة الخادم؛ منطق الحساب والمسؤولية في الخادم */
+  document.querySelectorAll(".uas-deadline[data-deadline]").forEach(function (el) {
+    var deadline = new Date(el.getAttribute("data-deadline"));
+    if (isNaN(deadline.getTime())) return;
+    var attr = function (name, fallback) { return el.getAttribute("data-" + name) || fallback; };
+    var prefix = attr("prefix", "متبقٍ");
+    var overLabel = attr("overdue", "تجاوزت المهلة");
+    var lessHour = attr("less-hour", "أقل من ساعة");
+    var unit = function (name, n) {
+      if (n === 1) return attr(name + "-one", String(n));
+      if (n === 2) return attr(name + "-two", String(n));
+      if (n >= 3 && n <= 10) return n + " " + attr(name + "-few", "");
+      return n + " " + attr(name + "-many", "");
+    };
+    var render = function () {
+      var diff = deadline.getTime() - Date.now();
+      el.classList.remove("uas-deadline--warn", "uas-deadline--over");
+      if (diff <= 0) {
+        el.textContent = overLabel;
+        el.classList.add("uas-deadline--over");
+        return;
+      }
+      var totalHours = Math.floor(diff / 3600000);
+      var days = Math.floor(totalHours / 24);
+      var hours = totalHours % 24;
+      var text = prefix + " ";
+      if (days > 0 && hours > 0) text += unit("day", days) + " و" + unit("hour", hours);
+      else if (days > 0) text += unit("day", days);
+      else if (hours > 0) text += unit("hour", hours);
+      else text += lessHour;
+      el.textContent = text;
+      if (diff < 86400000) el.classList.add("uas-deadline--warn");
+    };
+    render();
+    setInterval(render, 60000);
+  });
+
   var confirmDlg = document.getElementById("uas-confirm"), pendingConfirm = null;
   function openConfirm(form) {
     if (!confirmDlg) { form.dataset.confirmed = "1"; form.submit(); return; }

@@ -67,3 +67,44 @@ class EmptyStateTransitionTests(SimpleTestCase):
         src = read("templates/findings/followup_list.html")
         self.assertIn('variant="filtered"', src)
         self.assertIn("clear_url", src)
+
+
+class ProgressIndicatorTests(SimpleTestCase):
+    """02 مؤشرات التقدم: شريط HTMX العلوي، رفع الأدلة، عدّاد المهلة، Stepper، مؤشر PDF."""
+
+    def test_htmx_top_progress_bar_exists_and_uses_layer_token(self):
+        self.assertIn('id="uas-progress"', read("templates/base.html"))
+        css = read("static/css/app.css")
+        self.assertIn("uas-progress__bar", css)
+        self.assertIn("var(--z-progress)", css)
+        self.assertIn(":dir(rtl)", css, "شريط التقدم لا يعكس اتجاه نموه في RTL")
+
+    def test_progress_bar_shown_after_delay_gate(self):
+        js = read("static/js/app.js")
+        self.assertIn("htmx:beforeRequest", js)
+        self.assertIn("htmx:afterRequest", js)
+        self.assertIn("150", js, "شريط التقدم يجب أن يظهر بعد تأخير ~150ms")
+
+    def test_evidence_upload_form_has_progress_attributes(self):
+        src = read("templates/workpapers/workpaper_detail.html")
+        for attr in ("data-upload-progress", "data-max-bytes", "data-cancel-label", "data-size-error"):
+            self.assertIn(attr, src, f"نموذج رفع الدلائل يفتقد {attr}")
+
+    def test_upload_view_passes_max_bytes(self):
+        src = read("apps/workpapers/views.py")
+        self.assertIn("max_upload_bytes", src)
+
+    def test_workpaper_detail_has_lifecycle_stepper(self):
+        src = read("templates/workpapers/workpaper_detail.html")
+        self.assertIn("uas-stepper", src)
+        self.assertIn('aria-current="step"', src)
+
+    def test_deadline_countdown_elements(self):
+        for name in ("templates/responses/auditee_finding_detail.html", "templates/responses/response_detail.html"):
+            src = read(name)
+            self.assertIn("uas-deadline", src, f"{name} يفتقد عدّاد المهلة")
+            self.assertIn("data-deadline", src)
+
+    def test_report_issue_button_shows_loading(self):
+        src = read("templates/reports/report_detail.html")
+        self.assertIn("data-loading", src)
