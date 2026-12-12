@@ -15,4 +15,6 @@ urlpatterns = [
     path("tasks/<uuid:pk>/resume/", views.task_resume, name="task_resume"),
     path("tasks/<uuid:pk>/block/", views.task_block, name="task_block"),
     path("tasks/<uuid:pk>/done/", views.task_done, name="task_done"),
+    path("bulk/start/", views.task_bulk_start, name="task_bulk_start"),
+    path("bulk/assign/", views.task_bulk_assign, name="task_bulk_assign"),
 ]

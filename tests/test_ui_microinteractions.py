@@ -3,10 +3,32 @@
 المرجع: tasks/plan-microinteractions.md وdesign-system/unified-audit-system/MASTER.md.
 """
 import re
+from datetime import timedelta
 from pathlib import Path
 
 from django.conf import settings
-from django.test import SimpleTestCase
+from django.test import Client, SimpleTestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.accounts.management.commands.seed_roles import Command as SeedRoles
+from apps.accounts.models import User
+from apps.auditlog.models import AuditEvent
+from apps.engagements.models import Engagement, EngagementMember, next_sequence
+from apps.planning.models import AnnualPlan, MandatoryReference, PlanItem
+from apps.tasks.models import Status, Task
+from apps.universe.models import AuditableEntity
+
+from tests.base import TEST_PASSWORD, BaseUserTestCase, enable_mfa, make_user, totp_now
+
+
+def _login(client, username):
+    client.logout()
+    client.post(reverse("accounts:login"), {"username": username, "password": TEST_PASSWORD})
+    user = User.objects.get(username=username)
+    if not user.mfa_enabled:
+        enable_mfa(user)
+    client.post(reverse("accounts:login_totp"), {"code": totp_now(user)})
 
 ROOT = Path(settings.BASE_DIR)
 
@@ -248,3 +270,207 @@ class ParticleFeedbackTests(SimpleTestCase):
 
     def test_particles_toggle_on_profile(self):
         self.assertIn("particles-toggle", read("templates/accounts/profile.html"))
+
+
+class FloatingToolbarTests(SimpleTestCase):
+    """08 الشريط العائم + 10 تكديس التحديد: ظهور عند التحديد، عدّار مباشر، Esc، حد 100."""
+
+    def test_my_tasks_has_bulk_toolbar_and_checkboxes(self):
+        src = read("templates/tasks/_my_results.html")
+        for token in (
+            "data-bulk-toolbar",
+            "tasks:task_bulk_start",
+            'name="ids"',
+            "data-bulk-all",
+            "data-bulk-count",
+            "data-bulk-clear",
+        ):
+            self.assertIn(token, src, f"قائمة مهامي يفتقد {token}")
+
+    def test_engagement_detail_has_bulk_assign_toolbar(self):
+        src = read("templates/engagements/engagement_detail.html")
+        for token in (
+            "data-bulk-toolbar",
+            "tasks:task_bulk_assign",
+            'name="assignee"',
+            'name="ids"',
+            "data-bulk-all",
+        ):
+            self.assertIn(token, src, f"صفحة مهمة التدقيق تفتقد {token}")
+
+    def test_toolbar_css_uses_z_ladder_and_logical_centering(self):
+        css = read("static/css/app.css")
+        self.assertIn("var(--z-toolbar)", css, "الشريط العائم خارج سلّم z-index")
+        self.assertIn("inset-inline", css, "تمركز الشريط غير منطقي (غير آمن RTL)")
+
+    def test_selection_js_supports_shift_range_escape_and_stagger(self):
+        js = read("static/js/app.js")
+        for token in ("shiftKey", "Escape", "data-bulk-count", "data-bulk-clear", "uas-chip"):
+            self.assertIn(token, js, f"وحدة التحديد تفتقد {token}")
+        self.assertIn("aria-live", read("templates/tasks/_my_results.html"), "العدّاد بلا aria-live")
+
+    def test_body_offset_class_prevents_toolbar_overlapping_content(self):
+        css = read("static/css/app.css")
+        self.assertIn("uas-has-toolbar", css, "لا هامش سفلي ديناميكي عند ظهور الشريط")
+
+    def test_bulk_views_enforce_limit_and_routes_exist(self):
+        views = read("apps/tasks/views.py")
+        self.assertIn("BULK_LIMIT", views, "حد التحديد الجماعي غير معرَّف")
+        urls = read("apps/tasks/urls.py")
+        self.assertIn("task_bulk_start", urls)
+        self.assertIn("task_bulk_assign", urls)
+
+
+class BulkActionsViewTests(BaseUserTestCase):
+    """نقاط النهاية الجماعية: صلاحيات الأدوار، سجل تدقيق لكل عنصر، حد 100، CSRF."""
+
+    def setUp(self):
+        super().setUp()
+        SeedRoles().handle()
+        self.head = make_user("chief", "head")
+        self.supervisor = make_user("planner", "supervisor")
+        self.auditor = make_user("auditor1", "auditor")
+        self.auditor2 = make_user("auditor2", "auditor")
+        self.outsider = make_user("watcher", "viewer")
+        self.entity = AuditableEntity.objects.create(name_ar="قسم تقنية المعلومات", entity_type="department")
+        self.reference = MandatoryReference.objects.get(code="iso_27001")
+        plan = AnnualPlan.objects.create(year=2026, title_ar="الخطة السنوية", created_by=self.head)
+        item = PlanItem.objects.create(
+            annual_plan=plan,
+            sequence=1,
+            activity_name="تدقيق حوكمة تقنية المعلومات",
+            quarter="q2",
+            linked_entity=self.entity,
+            audit_type="technical",
+            audit_method="desk",
+            mandatory_reference=self.reference,
+            planned_hours=120,
+            created_by=self.head,
+            updated_by=self.head,
+        )
+        self.engagement = Engagement.objects.create(
+            engagement_year=2026,
+            sequence=next_sequence(2026),
+            quarter="q2",
+            plan_item=item,
+            division="financial_audit",
+            title_ar="مهمة تدقيق حوكمة تقنية المعلومات",
+            linked_entity=self.entity,
+            engagement_type="technical",
+            audit_method="desk",
+            planned_hours=120,
+            lead_supervisor=self.supervisor,
+            created_by=self.head,
+            updated_by=self.head,
+        )
+        EngagementMember.objects.create(engagement=self.engagement, user=self.auditor)
+        EngagementMember.objects.create(engagement=self.engagement, user=self.auditor2)
+        EngagementMember.objects.create(engagement=self.engagement, user=self.supervisor)
+        self.my_tasks = [
+            Task.objects.create(
+                engagement=self.engagement,
+                title_ar=f"مهمة {index}",
+                assignee=self.auditor,
+                assigned_by=self.supervisor,
+                due_date=timezone.localdate() + timedelta(days=7),
+            )
+            for index in range(1, 4)
+        ]
+        self.other_tasks = [
+            Task.objects.create(
+                engagement=self.engagement,
+                title_ar=f"مهمة زميل {index}",
+                assignee=self.auditor2,
+                assigned_by=self.supervisor,
+                due_date=timezone.localdate() + timedelta(days=7),
+            )
+            for index in range(1, 3)
+        ]
+        _login(self.client, "auditor1")
+
+    def _start_url(self):
+        return reverse("tasks:task_bulk_start")
+
+    def _assign_url(self):
+        return reverse("tasks:task_bulk_assign")
+
+    def test_bulk_start_transitions_only_own_eligible_tasks(self):
+        response = self.client.post(self._start_url(), {"ids": [str(task.pk) for task in self.my_tasks]})
+        self.assertEqual(response.status_code, 302)
+        for task in self.my_tasks:
+            task.refresh_from_db()
+            self.assertEqual(task.status, Status.IN_PROGRESS, f"المهمة {task.pk} لم تنتقل")
+        for task in self.other_tasks:
+            task.refresh_from_db()
+            self.assertEqual(task.status, Status.ASSIGNED, "مهمة زميل انتقلت بلا حق")
+
+    def test_bulk_start_records_audit_event_per_item(self):
+        before = AuditEvent.objects.filter(event_code="task_status_changed").count()
+        self.client.post(self._start_url(), {"ids": [str(task.pk) for task in self.my_tasks]})
+        after = AuditEvent.objects.filter(event_code="task_status_changed").count()
+        self.assertEqual(after - before, len(self.my_tasks), "سجل التدقيق ليس عنصراً عنصراً")
+
+    def test_bulk_start_ignores_tasks_owned_by_others(self):
+        ids = [str(task.pk) for task in self.my_tasks + self.other_tasks]
+        response = self.client.post(self._start_url(), {"ids": ids})
+        self.assertEqual(response.status_code, 302)
+        for task in self.other_tasks:
+            task.refresh_from_db()
+            self.assertEqual(task.status, Status.ASSIGNED)
+
+    def test_bulk_start_rejects_more_than_limit(self):
+        ids = [str(task.pk) for task in Task.objects.all()] + ["11111111-1111-1111-1111-111111111111"] * 100
+        response = self.client.post(self._start_url(), {"ids": ids})
+        self.assertEqual(response.status_code, 302)
+        for task in self.my_tasks:
+            task.refresh_from_db()
+            self.assertEqual(task.status, Status.ASSIGNED, "تجاوز الحد لم يُرفض")
+
+    def test_bulk_start_requires_permission(self):
+        _login(self.client, "watcher")
+        response = self.client.post(self._start_url(), {"ids": [str(self.my_tasks[0].pk)]})
+        self.assertEqual(response.status_code, 403)
+
+    def test_bulk_start_requires_csrf_token(self):
+        client = Client(enforce_csrf_checks=True)
+        _login(client, "auditor1")
+        response = client.post(self._start_url(), {"ids": [str(self.my_tasks[0].pk)]})
+        self.assertEqual(response.status_code, 403)
+
+    def test_bulk_assign_moves_selected_tasks_to_member(self):
+        _login(self.client, "planner")
+        response = self.client.post(
+            self._assign_url(),
+            {"ids": [str(task.pk) for task in self.my_tasks], "assignee": str(self.auditor2.pk)},
+        )
+        self.assertEqual(response.status_code, 302)
+        for task in self.my_tasks:
+            task.refresh_from_db()
+            self.assertEqual(task.assignee, self.auditor2, "الإسناد الجماعي لم يُطبَّق")
+
+    def test_bulk_assign_records_audit_event_per_item(self):
+        _login(self.client, "planner")
+        before = AuditEvent.objects.filter(event_code="task_updated").count()
+        self.client.post(
+            self._assign_url(),
+            {"ids": [str(task.pk) for task in self.my_tasks], "assignee": str(self.auditor2.pk)},
+        )
+        after = AuditEvent.objects.filter(event_code="task_updated").count()
+        self.assertEqual(after - before, len(self.my_tasks))
+
+    def test_bulk_assign_rejects_non_member_assignee(self):
+        _login(self.client, "planner")
+        self.client.post(
+            self._assign_url(),
+            {"ids": [str(task.pk) for task in self.my_tasks], "assignee": str(self.outsider.pk)},
+        )
+        for task in self.my_tasks:
+            task.refresh_from_db()
+            self.assertEqual(task.assignee, self.auditor, "أُسندت مهمة لغير عضو الفريق")
+
+    def test_bulk_assign_requires_assign_permission(self):
+        response = self.client.post(
+            self._assign_url(),
+            {"ids": [str(task.pk) for task in self.my_tasks], "assignee": str(self.auditor2.pk)},
+        )
+        self.assertEqual(response.status_code, 403)

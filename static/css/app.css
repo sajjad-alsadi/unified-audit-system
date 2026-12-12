@@ -487,3 +487,22 @@ blockquote{border-inline-start:4px solid var(--color-accent);margin-inline:0;pad
  .card{box-shadow:none;border:1px solid var(--border);break-inside:avoid}
  .uas-kpis{grid-template-columns:repeat(4,1fr)}
 }
+
+/* الشريط العائم للإجراءات الجماعية (08) وتكديس التحديد (10): تمركز منطقي آمن RTL على سلّم
+   --z-toolbar، دخول صعود ناعم، هامش سفلي ديناميكي يمنع حجب المحتوى، ورقاقات متراكبة بتدرج زمني */
+.uas-toolbar{position:fixed;bottom:1rem;inset-inline:1rem;margin-inline:auto;width:max-content;max-width:calc(100% - 2rem);z-index:var(--z-toolbar);display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.625rem .875rem;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--card);box-shadow:var(--shadow-md)}
+.uas-toolbar[hidden]{display:none}
+.uas-toolbar[data-bulk-js]{opacity:0;visibility:hidden;pointer-events:none;transform:translateY(.75rem)}
+.uas-toolbar[data-bulk-js].is-open{opacity:1;visibility:visible;pointer-events:auto;transform:none}
+@media(prefers-reduced-motion:no-preference){.uas-toolbar[data-bulk-js]{transition:opacity var(--motion-fast) var(--ease-out),transform var(--motion-base) var(--ease-out)}}
+body.uas-has-toolbar{padding-bottom:4.5rem}
+.uas-bulk-col{width:2.75rem;text-align:center}
+.uas-bulk-col input[type=checkbox]{width:1.25rem;height:1.25rem;cursor:pointer;accent-color:var(--color-primary);vertical-align:middle}
+.uas-toolbar__chips{display:flex;align-items:center;min-height:1.75rem}
+.uas-chip{display:inline-flex;align-items:center;max-width:9rem;padding:.25rem .625rem;border:1px solid var(--border);border-radius:999px;background:var(--color-surface-2);font-size:.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.uas-chip+.uas-chip{margin-inline-start:-.375rem}
+.uas-chip--more{background:var(--color-tint)}
+@media(prefers-reduced-motion:no-preference){.uas-chip{animation:uas-chip-in var(--motion-fast) var(--ease-out) both;animation-delay:calc(var(--i,0)*40ms)}@keyframes uas-chip-in{from{opacity:0;transform:translateY(.25rem)}to{opacity:1;transform:none}}}
+.uas-toolbar__count{margin:0;font-size:.875rem;font-variant-numeric:tabular-nums}
+.uas-toolbar__limit{flex-basis:100%;margin:0;font-size:.8125rem;color:var(--color-danger)}
+.uas-toolbar__field{display:inline-flex;align-items:center;gap:.375rem;font-size:.875rem;font-weight:500}

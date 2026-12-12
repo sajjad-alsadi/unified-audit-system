@@ -6,6 +6,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.accounts.middleware import client_ip
+from apps.accounts.models import User
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
 from apps.core.export import xlsx_response
@@ -362,3 +363,100 @@ def my_tasks_export(request):
         rows=rows,
         filename_prefix="my-tasks",
     )
+
+
+BULK_LIMIT = 100
+
+
+def _bulk_ids(request):
+    ids = request.POST.getlist("ids")
+    if not ids:
+        return None
+    if len(ids) > BULK_LIMIT:
+        return None
+    return ids
+
+
+@require_POST
+@require_permission("task.execute")
+def task_bulk_start(request):
+    ids = _bulk_ids(request)
+    if ids is None:
+        messages.error(request, _("التحديد مطلوب، وبحد أقصى 100 مهمة في المرة الواحدة."))
+        return redirect("tasks:my_tasks")
+    tasks = Task.objects.filter(pk__in=ids).select_related("engagement")
+    updated = 0
+    for task in tasks:
+        if task.assignee_id != request.user.id:
+            continue
+        if task.status not in {Status.ASSIGNED, Status.BLOCKED}:
+            continue
+        old_status = task.status
+        task.status = Status.IN_PROGRESS
+        try:
+            _save_transition(request, task, old_status=old_status)
+        except ValidationError:
+            continue
+        updated += 1
+    if updated and updated == len(tasks):
+        messages.success(request, _("بدأ تنفيذ المهام المحددة."))
+    elif updated:
+        messages.warning(request, _("بدأ تنفيذ بعض المهام المحددة، وتعذّر الباقي لعدم كونك مسؤولاً عنها أو لحالتها الحالية."))
+    else:
+        messages.error(request, _("تعذّر بدء تنفيذ المهام المحددة."))
+    return redirect("tasks:my_tasks")
+
+
+@require_POST
+@require_permission("task.assign")
+def task_bulk_assign(request):
+    ids = _bulk_ids(request)
+    assignee_raw = request.POST.get("assignee", "")
+    try:
+        assignee = User.objects.get(pk=assignee_raw, is_active=True)
+    except (User.DoesNotExist, ValidationError, ValueError, TypeError):
+        assignee = None
+    if ids is None or assignee is None:
+        messages.error(request, _("حدِّد المهام (بحد أقصى 100) واختر مسؤولاً صالحاً من أعضاء فريق المهمة."))
+        return redirect("tasks:my_tasks")
+    tasks = list(Task.objects.filter(pk__in=ids).select_related("engagement"))
+    if not tasks:
+        messages.error(request, _("لم تُطابق المهام المحددة أي مهمة قائمة."))
+        return redirect("tasks:my_tasks")
+    engagement = tasks[0].engagement
+    updated = 0
+    for task in tasks:
+        if task.engagement_id != engagement.id:
+            continue
+        if not _can_manage(task.engagement, request.user):
+            continue
+        if task.engagement.status in {EngagementStatus.COMPLETED, EngagementStatus.CANCELLED}:
+            continue
+        if not task.engagement.members.filter(user=assignee).exists():
+            continue
+        task.assignee = assignee
+        task.assigned_by = request.user
+        task.updated_by = request.user
+        try:
+            task.full_clean()
+            task.save()
+        except ValidationError:
+            continue
+        record(
+            "task_updated",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="Task",
+            object_id=task.id,
+            engagement_number=engagement.engagement_number,
+            changed_fields=["assignee"],
+            assignee=assignee.username,
+        )
+        updated += 1
+    if updated and updated == len(tasks):
+        messages.success(request, _("أُسندت المهام المحددة إلى المسؤول المختار."))
+    elif updated:
+        messages.warning(request, _("أُسندت بعض المهام المحددة، وتعذّر الباقي لعدم صلاحيتك عليها أو لخروج المسؤول عن فريقها."))
+    else:
+        messages.error(request, _("تعذّر إسناد المهام المحددة."))
+    return redirect("engagements:engagement_detail", engagement.pk)

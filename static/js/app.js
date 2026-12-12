@@ -746,4 +746,128 @@
       }
     });
   });
+
+  /* الشريط العائم للإجراءات الجماعية (08) وتكديس التحديد المتعدد (10): تحديد بالنقر وShift
+     لنطاق وCtrl/Cmd لمتفرق، عدّاد مباشر aria-live polite، رقاقات متراكبة بتدرج زمني،
+     Esc لإلغاء التحديد، حد أقصى 100 عنصر، ومزامنة بعد تبديلات HTMX */
+  var BULK_MAX = 100;
+  var lastChecked = {};
+  var bulkBoxes = function (formId) {
+    return Array.prototype.slice.call(document.querySelectorAll('input[type="checkbox"][name="ids"][form="' + formId + '"]'));
+  };
+  var bulkFormOf = function (box) {
+    var fid = box.getAttribute("form");
+    return fid ? document.getElementById(fid) : null;
+  };
+  var bulkCountText = function (form, n) {
+    if (n === 0) return form.getAttribute("data-count-zero") || "";
+    if (n === 1) return form.getAttribute("data-count-one") || "";
+    if (n === 2) return form.getAttribute("data-count-two") || "";
+    if (n <= 10) return (form.getAttribute("data-count-few") || "%n").replace("%n", n);
+    return (form.getAttribute("data-count-many") || "%n").replace("%n", n);
+  };
+  var bulkChips = function (form, checked) {
+    var wrap = form.querySelector("[data-bulk-chips]");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    checked.slice(0, 3).forEach(function (box, i) {
+      var chip = document.createElement("span");
+      chip.className = "uas-chip";
+      chip.style.setProperty("--i", i);
+      chip.textContent = box.getAttribute("data-label") || "";
+      wrap.appendChild(chip);
+    });
+    if (checked.length > 3) {
+      var more = document.createElement("span");
+      more.className = "uas-chip uas-chip--more";
+      more.style.setProperty("--i", 3);
+      more.textContent = "+" + (checked.length - 3);
+      wrap.appendChild(more);
+    }
+    wrap.hidden = checked.length === 0;
+  };
+  var bulkRefresh = function (form) {
+    if (!form || !form.hasAttribute("data-bulk-js")) return;
+    var boxes = bulkBoxes(form.id);
+    var checked = boxes.filter(function (b) { return b.checked; });
+    var over = checked.length > BULK_MAX;
+    var open = checked.length > 0;
+    form.classList.toggle("is-open", open);
+    form.setAttribute("aria-hidden", open ? "false" : "true");
+    document.body.classList.toggle("uas-has-toolbar", open);
+    var count = form.querySelector("[data-bulk-count]");
+    if (count) count.textContent = bulkCountText(form, checked.length);
+    var submit = form.querySelector("[data-bulk-submit]");
+    if (submit) submit.disabled = !open || over;
+    var limit = form.querySelector("[data-bulk-limit]");
+    if (limit) limit.hidden = !over;
+    bulkChips(form, checked);
+    var all = document.querySelector('input[type="checkbox"][data-bulk-all][form="' + form.id + '"]');
+    if (all) {
+      all.checked = boxes.length > 0 && checked.length === boxes.length;
+      all.indeterminate = checked.length > 0 && checked.length < boxes.length;
+    }
+  };
+  var bulkClear = function (form) {
+    if (!form) return;
+    bulkBoxes(form.id).forEach(function (b) { b.checked = false; });
+    var all = document.querySelector('input[type="checkbox"][data-bulk-all][form="' + form.id + '"]');
+    if (all) { all.checked = false; all.indeterminate = false; }
+    bulkRefresh(form);
+  };
+  document.querySelectorAll("[data-bulk-toolbar]").forEach(function (form) {
+    form.removeAttribute("hidden");
+    form.setAttribute("aria-hidden", "true");
+    form.setAttribute("data-bulk-js", "");
+    var submit = form.querySelector("[data-bulk-submit]");
+    if (submit) submit.disabled = true;
+  });
+  document.addEventListener("change", function (e) {
+    var box = e.target;
+    if (!box.matches) return;
+    if (box.matches('input[type="checkbox"][data-bulk-all]')) {
+      var formAll = bulkFormOf(box);
+      if (!formAll) return;
+      bulkBoxes(formAll.id).forEach(function (b) { b.checked = box.checked; });
+      bulkRefresh(formAll);
+      return;
+    }
+    if (box.matches('input[type="checkbox"][name="ids"]')) {
+      var fid = box.getAttribute("form");
+      if (fid) lastChecked[fid] = box;
+      bulkRefresh(bulkFormOf(box));
+    }
+  });
+  document.addEventListener("click", function (e) {
+    var el = e.target;
+    if (!el.matches) return;
+    if (el.matches("[data-bulk-clear]")) {
+      bulkClear(el.closest("[data-bulk-toolbar]"));
+      return;
+    }
+    if (!el.matches('input[type="checkbox"][name="ids"]')) return;
+    var fid = el.getAttribute("form");
+    if (!fid) return;
+    if (e.shiftKey && lastChecked[fid]) {
+      var boxes = bulkBoxes(fid);
+      var from = boxes.indexOf(lastChecked[fid]);
+      var to = boxes.indexOf(el);
+      if (from > -1 && to > -1 && from !== to) {
+        var lo = Math.min(from, to);
+        var hi = Math.max(from, to);
+        for (var i = lo; i <= hi; i++) boxes[i].checked = true;
+      }
+    }
+    lastChecked[fid] = el;
+    bulkRefresh(bulkFormOf(el));
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    var form = e.target && e.target.closest ? e.target.closest("[data-bulk-toolbar]") : null;
+    if (!form) form = document.querySelector("[data-bulk-toolbar].is-open");
+    if (form) bulkClear(form);
+  });
+  document.body.addEventListener("htmx:afterSwap", function () {
+    document.querySelectorAll("[data-bulk-toolbar]").forEach(bulkRefresh);
+  });
 })();

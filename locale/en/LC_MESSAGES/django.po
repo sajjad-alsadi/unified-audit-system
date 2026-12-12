@@ -4958,3 +4958,67 @@ msgstr "Another report was created at the same moment; please retry."
 
 msgid "تصفية الحالة"
 msgstr "Status filter"
+
+msgid "تحديد كل المهام الظاهرة"
+msgstr "Select all visible tasks"
+
+msgid "تحديد"
+msgstr "Select"
+
+msgid "لم يُحدَّد عنصر"
+msgstr "No item selected"
+
+msgid "عنصر واحد محدد"
+msgstr "1 item selected"
+
+msgid "عنصران محددان"
+msgstr "2 items selected"
+
+msgid "%n عناصر محددة"
+msgstr "%n items selected"
+
+msgid "%n عنصراً محدداً"
+msgstr "%n items selected"
+
+msgid "بدء التنفيذ للمحدد"
+msgstr "Start selected"
+
+msgid "إلغاء التحديد"
+msgstr "Clear selection"
+
+msgid "الحد الأقصى للتحديد الجماعي 100 عنصر."
+msgstr "Bulk selection is limited to 100 items."
+
+msgid "إسناد إلى"
+msgstr "Assign to"
+
+msgid "إسناد المحدد"
+msgstr "Assign selected"
+
+msgid "التحديد مطلوب، وبحد أقصى 100 مهمة في المرة الواحدة."
+msgstr "A selection is required, limited to 100 tasks at a time."
+
+msgid "بدأ تنفيذ المهام المحددة."
+msgstr "Execution started for the selected tasks."
+
+msgid "بدأ تنفيذ بعض المهام المحددة، وتعذّر الباقي لعدم كونك مسؤولاً عنها أو لحالتها الحالية."
+msgstr "Execution started for some selected tasks; the rest could not start because you are not their assignee or their current status prevents it."
+
+msgid "تعذّر بدء تنفيذ المهام المحددة."
+msgstr "Could not start execution for the selected tasks."
+
+msgid "حدِّد المهام (بحد أقصى 100) واختر مسؤولاً صالحاً من أعضاء فريق المهمة."
+msgstr "Select the tasks (up to 100) and choose a valid assignee from the engagement team."
+
+msgid "لم تُطابق المهام المحددة أي مهمة قائمة."
+msgstr "The selected tasks matched no existing task."
+
+msgid "أُسندت المهام المحددة إلى المسؤول المختار."
+msgstr "The selected tasks were assigned to the chosen assignee."
+
+msgid "أُسندت بعض المهام المحددة، وتعذّر الباقي لعدم صلاحيتك عليها أو لخروج المسؤول عن فريقها."
+msgstr "Some selected tasks were assigned; the rest could not be assigned because you lack authority over them or the assignee is not on their team."
+
+msgid "تعذّر إسناد المهام المحددة."
+msgstr "Could not assign the selected tasks."
+

@@ -112,9 +112,10 @@
 {% if tasks %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards"><caption class="sr-only">{% translate "المهام الفرعية" %}</caption>
-<thead><tr><th scope="col">{% translate "المهمة" %}</th><th scope="col">{% translate "المسؤول" %}</th><th scope="col">{% translate "الاستحقاق" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "الساعات (مخططة/فعلية)" %}</th><th scope="col"></th></tr></thead>
+<thead><tr>{% if can_manage_tasks %}<th scope="col" class="uas-bulk-col"><input type="checkbox" data-bulk-all form="uas-bulk-assign" aria-label="{% translate 'تحديد كل المهام الظاهرة' %}"></th>{% endif %}<th scope="col">{% translate "المهمة" %}</th><th scope="col">{% translate "المسؤول" %}</th><th scope="col">{% translate "الاستحقاق" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "الساعات (مخططة/فعلية)" %}</th><th scope="col"></th></tr></thead>
 {% for task in tasks %}
 <tr>
+  {% if can_manage_tasks %}<td class="uas-bulk-col" data-label="{% translate 'تحديد' %}"><input type="checkbox" name="ids" value="{{ task.pk }}" form="uas-bulk-assign" data-label="{{ task.title_ar }}" aria-label="{% translate 'تحديد' %} {{ task.title_ar }}"></td>{% endif %}
   <td data-label="{% translate "المهمة" %}">{{ task.title_ar }}{% if task.blocked_reason %}<br><small>{% translate "سبب الحجب" %}: {{ task.blocked_reason }}</small>{% endif %}{% if task.reopen_reason %}<br><small>{% translate "سبب إعادة الفتح" %}: {{ task.reopen_reason }}</small>{% endif %}</td>
   <td data-label="{% translate "المسؤول" %}">{{ task.assignee.full_name }}</td>
   <td data-label="{% translate "الاستحقاق" %}">{{ task.due_date|date:"Y/m/d"|bdi }}</td>
@@ -152,6 +153,20 @@
 {% endfor %}
 </table>
 </section></div>
+{% if can_manage_tasks %}
+{% translate "لم يُحدَّد عنصر" as count_zero %}{% translate "عنصر واحد محدد" as count_one %}{% translate "عنصران محددان" as count_two %}{% translate "%n عناصر محددة" as count_few %}{% translate "%n عنصراً محدداً" as count_many %}{% translate "إسناد إلى" as assign_to %}{% translate "إسناد المحدد" as bulk_assign %}{% translate "إلغاء التحديد" as bulk_clear %}{% translate "الحد الأقصى للتحديد الجماعي 100 عنصر." as bulk_limit %}
+<form id="uas-bulk-assign" method="post" action="{% url 'tasks:task_bulk_assign' %}" class="uas-toolbar" data-bulk-toolbar hidden>
+  {% csrf_token %}
+  <div class="uas-toolbar__chips" data-bulk-chips hidden></div>
+  <p class="uas-toolbar__count" role="status" aria-live="polite" data-bulk-count data-count-zero="{{ count_zero }}" data-count-one="{{ count_one }}" data-count-two="{{ count_two }}" data-count-few="{{ count_few }}" data-count-many="{{ count_many }}"></p>
+  <label class="uas-toolbar__field">{{ assign_to }}
+    <select name="assignee">{% for member in members %}<option value="{{ member.user.pk }}">{{ member.user.full_name }}</option>{% endfor %}</select>
+  </label>
+  <button type="submit" class="btn" data-variant="primary" data-bulk-submit>{{ bulk_assign }}</button>
+  <button type="button" class="btn" data-bulk-clear>{{ bulk_clear }}</button>
+  <p class="uas-toolbar__limit" data-bulk-limit hidden>{{ bulk_limit }}</p>
+</form>
+{% endif %}
 {% else %}
 <p>{% translate "لا مهام فرعية بعد." %}</p>
 {% endif %}
