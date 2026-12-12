@@ -6,7 +6,8 @@
 #   COMPOSE_FILE       مسار ملف docker-compose (افتراضي /srv/unified-audit-system/docker-compose.yml)
 #   BACKUP_DIR         مجلد النسخ (افتراضي /var/backups/unified-audit-system)
 #   RETENTION_DAYS      مدة الاحتفاظ بالأيام (افتراضي 14)
-#   POSTGRES_USER/POSTGRES_DB  بيانات الاتصال داخل حاوية db
+#   POSTGRES_USER/POSTGRES_DB  بيانات الاتصال داخل حاوية db — يجب أن يكون POSTGRES_USER
+#                              حساب الإدارة (المالك) وليس دور التطبيق المحدود
 #   BACKUP_PASSPHRASE   كلمة سر التشفير؛ إلزامية ما لم يُعطَّل التشفير بـ BACKUP_ENCRYPT=0
 #   BACKUP_ENCRYPT      1 (افتراضي) لتشفير النسخة، 0 لتعطيل التشفير عمداً
 set -eu
@@ -38,7 +39,7 @@ chmod 700 "$BACKUP_DIR"
 
 # التصريف إلى ملفات مؤقتة أولاً: فشل pg_dump أو الأرشفة يوقف السكربت قبل إنشاء أي نسخة نهائية أو تدوير النسخ القديمة.
 docker compose -f "$COMPOSE_FILE" exec -T db \
-  pg_dump -U "${POSTGRES_USER:-audit_app}" "${POSTGRES_DB:-audit_system}" > "$DUMP_PART"
+  pg_dump -U "${POSTGRES_USER:-audit_admin}" "${POSTGRES_DB:-audit_system}" > "$DUMP_PART"
 
 gzip -c "$DUMP_PART" > "$GZ_FILE"
 rm -f "$DUMP_PART"

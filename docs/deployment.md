@@ -96,6 +96,7 @@ cp .env.example .env
 | `DEBUG` | `0` حصراً في الإنتاج |
 | `ALLOWED_HOSTS` | اسم النطاق الداخلي للنظام مفصولاً بفواصل |
 | `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | بيانات قاعدة الإنتاج (كلمة مرور قوية تخضع لسياسة POL-IS02 — PRD B9) |
+| `POSTGRES_APP_USER` / `POSTGRES_APP_PASSWORD` | **دور التطبيق محدود الصلاحيات** الذي يشغّله Django وقت التشغيل: بلا SUPERUSER وبلا إنشاء كائنات، ويُسحب منه UPDATE/DELETE على جدول سجل التدقيق تلقائياً (PRD D4). يُنشئه `deploy/postgres/init/01-create-app-role.sh` عند أول تهيئة ويجب أن يختلف عن `POSTGRES_USER` |
 | `POSTGRES_HOST` | `db` (داخل شبكة الحاويات) |
 | `FIELD_ENCRYPTION_KEY` | **إلزامي في الإنتاج** — base64 لـ32 بايتاً: `python -c "import base64,os; print(base64.b64encode(os.urandom(32)).decode())"`. يشفّر أسرار TOTP؛ يُحفظ منفصلاً عن النسخ الاحتياطية ويديره مدير التطبيق (PRD 9.5 وD8) |
 | `FIRST_ADMIN_*` | بيانات المدير الأول (كلمة المرور بقناة مستقلة عن هذا الملف) |
@@ -113,15 +114,16 @@ docker compose ps                 # web وdb وproxy كلها healthy
 
 ما يفعله التركيب:
 
-- `web`: Gunicorn على المنفذ الداخلي 8000 بمستخدم غير جذر (`uas`)، والملفات الثابتة مجمعّة أثناء البناء (`collectstatic`)، ومجلد `media/` (أدلة العمل والمرفقات) على وحدة تخزين دائمة `media` تحفظ الملفات المرفوعة عبر عمليات تحديث الإصدار وإعادة البناء (POL-IS05).
-- `db`: PostgreSQL 16 بحجم `pgdata` دائم، منفذه **غير معروض خارج شبكة الحاويات** (PRD 13.3).
+- `web`: Gunicorn على المنفذ الداخلي 8000 بمستخدم غير جذر (`uas`)، والملفات الثابتة مجمعّة أثناء البناء (`collectstatic`)، ومجلد `media/` (أدلة العمل والمرفقات) على وحدة تخزين دائمة `media` تحفظ الملفات المرفوعة عبر عمليات تحديث الإصدار وإعادة البناء (POL-IS05). يتصل بقاعدة البيانات بـ**دور التطبيق** `POSTGRES_APP_USER` لا بحساب الإدارة.
+- `migrate`: خدمة لمرة واحدة تُطبّق الترحيلات بـ**حساب الإدارة** `POSTGRES_USER` (المالك الوحيد لكائنات قاعدة البيانات)، ولا تبدأ `web` إلا بعد اكتمالها بنجاح.
+- `db`: PostgreSQL 16 بحجم `pgdata` دائم، منفذه **غير معروض خارج شبكة الحاويات** (PRD 13.3). عند أول تهيئة يُنشئ `deploy/postgres/init/01-create-app-role.sh` دور التطبيق محدود الصلاحيات تلقائياً.
 - `proxy`: nginx يستمع على 443 (TLS 1.2/1.3) ويحوّل 80 إليه، ويرفع ترويسات `X-Real-IP` و`X-Forwarded-Proto`.
 - الشبكة الداخلية `172.28.0.0/24` ثابتة، والمنفذان `80` و`443` منشوران للشبكة المحلية (80 للتحويل إلى HTTPS فقط). حاوية `worker` للمهام المجدولة تُعاد عند وصول مرحلتها.
 
 ### 3.4 التهيئة الأولى (مرة واحدة بعد أول نشر)
 
 ```bash
-docker compose exec web python manage.py migrate
+docker compose run --rm migrate
 docker compose exec web python manage.py seed_roles
 
 # المدير الأول — كلمة المرور المؤقتة تُسلَّم بقناتين مختلفتين (PRD A13)
@@ -198,26 +200,24 @@ sudo BACKUP_PASSPHRASE='جملة-سر-طويلة' /srv/unified-audit-system/scri
 
 ### 3.9 حصانة سجل التدقيق (PRD D4)
 
-حصانة سجل التدقيق طبقتان يجب توفّرهما معًا في الإنتاج:
+حصانة سجل التدقيق ثلاث طبقات يجب توفرها معاً في الإنتاج، وكلها تُطبَّق آلياً عند اتباع البنية أعلاه:
 
-1. **مُحفِّز قاعدة البيانات (يُطبَّق آليًا):** ترحيل `apps/auditlog/migrations/0002_append_only.py` ينشئ على PostgreSQL مُحفِّز `audit_event_append_only` يرفض أي `UPDATE` أو `DELETE` على جدول `auditlog_auditevent` برفع استثناء. لا حاجة لأي إجراء يدوي؛ وتُتَجاهَل في بيئات غير PostgreSQL (التطوير على SQLite).
-2. **سحب صلاحيات دور التطبيق (إجراء نشر يدوي — إلزامي وفق PRD D4):** بعد أول نشر وتطبيق الترحيلات اسحب من دور قاعدة البيانات الذي يستخدمه التطبيق (`POSTGRES_USER`) صلاحيات التعديل والحذف على جدول سجل التدقيق، بحيث لا يعتمد الحماية على المُحفِّز وحده:
+1. **مُحفِِّز قاعدة البيانات append-only:** ترحيل `apps/auditlog/migrations/0002_append_only.py` ينشئ على PostgreSQL مُحفِِّز `audit_event_append_only` يرفض أي `UPDATE` أو `DELETE` على جدول `auditlog_auditevent` برفع استثناء.
+2. **فصل حساب التطبيق عن حساب الإدارة:** خدمة `web` (وقت التشغيل) تعمل بـ**دور التطبيق** `POSTGRES_APP_USER` المحدود: بلا SUPERUSER، بلا ملكية جداول (المالك هو حساب الإدارة الذي يشغّل الترحيلات فقط)، وبلا `CREATE` على المخطط. يُنشئه `deploy/postgres/init/01-create-app-role.sh` عند أول تهيئة، ويُسحب منه `UPDATE`/`DELETE` على جدول سجل التدقيق آلياً بواسطة ترحيل `apps/auditlog/migrations/0006_restrict_app_role.py` (يقرأ `POSTGRES_APP_USER` من البيئة وقت الترحيل). وبهذا لا يعتمد المنع على المُحفِِّز وحده: حتى لو أسقط مالك الجدول المُحفِِّز يبقى دور التطبيق عاجزاً عن التعديل والحذف.
+3. **فحص نشر آلي:** `docker compose exec web python manage.py check --deploy` يفحص فعلياً على PostgreSQL أن حساب التطبيق ليس Superuser (`auditlog.E001`)، وليس مالك جدول سجل التدقيق (`auditlog.E002`)، ولا يملك صلاحية UPDATE/DELETE عليه (`auditlog.E003`)، ويفشل النشر إن انتُهك أي شرط.
 
-```bash
-docker compose exec db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "REVOKE UPDATE, DELETE ON auditlog_auditevent FROM \"$POSTGRES_USER\";"
-```
-
-للتحقق من نجاح السحب يجب أن يُفشل التعديل برفض صلاحية:
+**الإثبات الفعلي (إلزامي بعد كل نشر وكل استعادة):**
 
 ```bash
-docker compose exec db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "UPDATE auditlog_auditevent SET event_code = event_code WHERE false;"
-# المتوقع: ERROR: permission denied for table auditlog_auditevent
+POSTGRES_USER=audit_admin POSTGRES_APP_USER=audit_app scripts/verify_db_privileges.sh
 ```
 
-> ملاحظة: لا تُسحب الصلاحيات في بيئة التطوير على SQLite؛ وتُعاد عملية السحب بعد أي استعادة من نسخة احتياطية لأن `REVOKE` يُسجَّل داخل النسخة ولا يبقى ساريًا بعد استعادة الجدول من `pg_dump` استعادةً كاملة للصلاحيات الافتراضية.
+يُفشل السكربت إن كان دور التطبيق Superuser أو مالك الجدول أو يملك UPDATE/DELETE، ويجرّب فعلياً `UPDATE` و`DELETE` بحساب التطبيق فيجب أن يُرفضا بصلاحية، ويتحقق من وجود المُحفِِّز.
+
+> ملاحظة: في بيئة التطوير على SQLite تُتجاهل هذه الفحوص (لا صلاحيات PostgreSQL)، وترحيل 0006 لا يفعل شيئاً إلا على PostgreSQL مع ضبط `POSTGRES_APP_USER`.
+> **للترقيات على تركيبات قائمة:** بيانات `pgdata` الحالية لا يُعاد تشغيل init scripts عليها؛ طبّق يدوياً بحساب الإدارة: أنشئ دور التطبيق بأذونات `01-create-app-role.sh`، ثم `ALTER DEFAULT PRIVILEGES FOR ROLE "<المالك>" ...`، ثم شغّل الترحيلات (`docker compose run --rm migrate`) لسحب صلاحيات سجل التدقيق، ثم `manage.py check --deploy` و`verify_db_privileges.sh`.
 
 ---
-
 ### 3.10 سلسلة تجزئة سجل التدقيق والفحص الأسبوعي (LOG-001)
 
 كل إدخال في سجل التدقيق يحمل `prev_hash` و`entry_hash` (SHA-256) مربوطاً بالإدخال السابق بدءاً من بذرة `0000…0`، فيكشف أي تعديل أو حذف أو إعادة ترتيب بعد وقوعه. يُنشأ الإدخال داخل معاملة واحدة مع قفل استشاري (`pg_advisory_xact_lock`) يمنع سباق تسلسل السلسلة عند التزامن.
@@ -278,12 +278,14 @@ docker compose exec db pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB" | gzip > backu
 # 2) نقل الكود/الصورة الجديدة من المستودع المحلي، ثم
 docker compose build && docker compose up -d
 
-# 3) تطبيق الهجرات
-docker compose exec web python manage.py migrate
+# 3) تطبيق الهجرات (بحساب الإدارة عبر خدمة migrate)
+docker compose run --rm migrate
 
 # 4) تحقق بعد التنفيذ (PRD CBI 10.1)
 docker compose exec web python manage.py check
+docker compose exec web python manage.py check --deploy
 docker compose exec web python manage.py makemigrations --check --dry-run
+POSTGRES_USER=audit_admin POSTGRES_APP_USER=audit_app scripts/verify_db_privileges.sh
 ```
 
 **خطة التراجع:** أعد الصورة السابقة (`docker compose down && docker compose up -d` بالوسم السابق) واستعد النسخة الاحتياطية إن لزم — الهجرات في PostgreSQL معاملاتية فتتراجع تلقائياً عند الفشل، لكن النسخة الاحتياطية تبقى خط الدفاع (PRD 8.1).

@@ -5,10 +5,14 @@ services:
     env_file: .env
     environment:
       POSTGRES_HOST: db
+      POSTGRES_USER: ${POSTGRES_APP_USER:-audit_app}
+      POSTGRES_PASSWORD: ${POSTGRES_APP_PASSWORD:?set POSTGRES_APP_PASSWORD in .env}
       TRUSTED_PROXIES: 172.28.0.0/24
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     networks: [internal]
     expose:
       - "8000"
@@ -21,15 +25,30 @@ services:
       retries: 3
       start_period: 20s
 
+  migrate:
+    build: .
+    restart: "no"
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [internal]
+
   db:
     image: postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-audit_system}
-      POSTGRES_USER: ${POSTGRES_USER:-audit_app}
+      POSTGRES_USER: ${POSTGRES_USER:-audit_admin}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_APP_USER: ${POSTGRES_APP_USER:-audit_app}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?set POSTGRES_APP_PASSWORD in .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres/init:/docker-entrypoint-initdb.d:ro
     networks: [internal]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
