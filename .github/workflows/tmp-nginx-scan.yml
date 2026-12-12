@@ -1,25 +1,12 @@
-name: تحقق nginx 1.28 المشتقة (مؤقت)
+name: digest nginx:1.29-alpine (مؤقت)
 
 on:
   push:
 
 jobs:
-  evidence:
+  digests:
     runs-on: ubuntu-latest
     steps:
-      - name: بناء صورة nginx 1.28 مشتقة مع ترقية apk
+      - name: طباعة digest
         run: |
-          docker build -t nginx128-derived-test - <<'EOF'
-          FROM nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236
-          RUN apk upgrade --no-cache && rm -rf /var/cache/apk/*
-          EOF
-          echo built
-      - name: Trivy على nginx 1.28 المشتقة
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          image-ref: nginx128-derived-test
-          format: table
-          scanners: vuln
-          ignore-unfixed: true
-          severity: CRITICAL,HIGH
-          exit-code: "0"
+          docker buildx imagetools inspect nginx:1.29-alpine | grep -E "^(Name|MediaType|Digest):"
