@@ -36,7 +36,7 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .uas-nav__usercard b{display:block;font-size:.85rem;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:9rem}
 .uas-nav__usercard small{display:block;color:var(--muted-foreground);font-size:.75rem;line-height:1.3}
 .is-mini .uas-nav__usercard{justify-content:center;padding:.6rem .25rem}
-.uas-main{padding:1.75rem 2rem;display:grid;gap:1.25rem;align-content:start;max-width:80rem;width:100%;min-width:0}
+.uas-main{padding:1.75rem 2rem;display:grid;grid-template-columns:minmax(0,1fr);gap:1.25rem;align-content:start;max-width:80rem;width:100%;min-width:0}
 
 /* ===== الشريط العلوي الثابت 3.5rem: مسار التنقل بدايةً + اللغة والمظهر والتنبيهات نهايةً ===== */
 .uas-topbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:1rem;height:3.5rem;padding:0 1rem;background:var(--card);border-bottom:1px solid var(--border-soft);position:sticky;top:0;z-index:26}

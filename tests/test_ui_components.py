@@ -844,3 +844,10 @@ class AuthFieldIconPaddingTest(TestCase):
         legacy_at = css.index(".field input:not([type=checkbox]):not([type=radio])")
         self.assertGreater(css.index(".uas-icwrap input:not"), legacy_at)
         self.assertGreater(css.index(".uas-pw input:not"), legacy_at)
+class MainGridOverflowTest(TestCase):
+    """عمود المحتوى minmax(0,1fr) حتى لا تفرض الجداول العريضة (سجل التدقيق والأعمال الدورية) تمريرًا أفقيًا للصفحة كلها."""
+
+    def test_main_grid_track_caps_wide_children(self):
+        css = APP_CSS.read_text(encoding="utf-8")
+        main_rule = next(line for line in css.splitlines() if line.startswith(".uas-main{"))
+        self.assertIn("grid-template-columns:minmax(0,1fr)", main_rule)
