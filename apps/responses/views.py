@@ -296,6 +296,7 @@ def response_review(request, pk):
                 messages.error(request, _("سجل المراجعة يُكتب مرة واحدة ولا يُعَدَّل (4.2.1-5)."))
                 return redirect("findings:finding_detail", finding.pk)
             old_status = finding.status
+            celebrate = False
             response.record_review(request.user, decision, comment)
             if decision == ReviewDecision.ACCEPTED:
                 finding.status = Status.IN_TREATMENT
@@ -309,6 +310,7 @@ def response_review(request, pk):
                 finding.status = Status.CLOSED
                 event_code = "response_objection_kept"
                 message = _("أُبقيت الملاحظة مع تسجيل اعتراض الكيان وأُغلقت.")
+                celebrate = True
             finding.save()
             _record(
                 request,
@@ -322,7 +324,7 @@ def response_review(request, pk):
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return redirect("findings:finding_detail", finding.pk)
-    messages.success(request, message)
+    messages.success(request, message, extra_tags="celebrate" if celebrate else "")
     return redirect("findings:finding_detail", finding.pk)
 
 

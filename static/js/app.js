@@ -296,6 +296,119 @@
     target.insertBefore(resultsError, target.firstChild);
   });
 
+  /* الضغط المطوّل للتأكيد (07): للإجراءات غير القابلة للتراجع فقط — 1.2 ثانية بتعبئة تقدّمية،
+     إلغاء فوري برفع الإصبع أو Esc، بديل لوحة المفاتيح Enter/Space، وإعلان الحالة لقارئ الشاشة */
+  document.querySelectorAll("form[data-hold-confirm]").forEach(function (form) {
+    var btn = form.querySelector("button[type=submit]");
+    if (!btn) return;
+    var HOLD_MS = 1200;
+    var fill = document.createElement("span");
+    fill.className = "uas-hold__fill";
+    fill.setAttribute("aria-hidden", "true");
+    btn.classList.add("uas-hold");
+    btn.insertBefore(fill, btn.firstChild);
+    var hint = document.createElement("span");
+    hint.className = "uas-hold__hint";
+    hint.setAttribute("aria-hidden", "true");
+    hint.textContent = form.getAttribute("data-hold-confirm") || "";
+    btn.insertAdjacentElement("afterend", hint);
+    var live = document.createElement("span");
+    live.className = "sr-only";
+    live.setAttribute("aria-live", "assertive");
+    btn.insertAdjacentElement("afterend", live);
+    var startTs = 0, rafId = null, holding = false, done = false;
+    var reset = function () {
+      holding = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = null;
+      fill.style.transform = "scaleX(0)";
+      btn.classList.remove("is-holding");
+      hint.classList.remove("is-holding");
+    };
+    var complete = function () {
+      reset();
+      done = true;
+      live.textContent = form.getAttribute("data-hold-done") || document.body.getAttribute("data-hold-done") || "";
+      if (form.requestSubmit) form.requestSubmit();
+      else form.submit();
+    };
+    var tick = function () {
+      if (!holding) return;
+      var progress = Math.min(1, (Date.now() - startTs) / HOLD_MS);
+      fill.style.transform = "scaleX(" + progress + ")";
+      if (progress >= 1) { complete(); return; }
+      rafId = requestAnimationFrame(tick);
+    };
+    var startHold = function (e) {
+      if (done || form.dataset.confirmed === "1") return;
+      e.preventDefault();
+      holding = true;
+      startTs = Date.now();
+      btn.classList.add("is-holding");
+      hint.classList.add("is-holding");
+      live.textContent = form.getAttribute("data-hold-hint") || document.body.getAttribute("data-hold-hint") || "";
+      rafId = requestAnimationFrame(tick);
+    };
+    var cancelHold = function () { if (holding) reset(); };
+    btn.addEventListener("pointerdown", startHold);
+    btn.addEventListener("pointerup", cancelHold);
+    btn.addEventListener("pointerleave", cancelHold);
+    btn.addEventListener("pointercancel", cancelHold);
+    btn.addEventListener("contextmenu", function (e) { if (holding) e.preventDefault(); });
+    btn.addEventListener("keydown", function (e) {
+      if ((e.key === "Enter" || e.key === " ") && !holding) startHold(e);
+    });
+    btn.addEventListener("keyup", function (e) {
+      if (e.key === "Enter" || e.key === " ") cancelHold();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") cancelHold();
+    });
+    form.addEventListener("submit", function (e) {
+      if (!done && form.dataset.confirmed !== "1") e.preventDefault();
+    });
+  });
+
+  /* جسيمات الإنجاز (09): لحظات إنجاز فعلية فقط (رسائل موسومة celebrate من الخادم)،
+     تعطيل كلي من ملف المستخدم أو تفضيل محلي، وبديل هادئ تحت reduced-motion */
+  var particlesEnabled = (function () {
+    try { return localStorage.getItem("uas-particles") !== "off"; } catch (e) { return true; }
+  })();
+  function celebrate(anchor) {
+    if (!particlesEnabled) return;
+    var host = document.createElement("div");
+    host.className = "uas-particles";
+    host.setAttribute("aria-hidden", "true");
+    var rect = anchor.getBoundingClientRect();
+    var cx = rect.left + rect.width / 2;
+    var cy = rect.top + rect.height / 2;
+    for (var i = 0; i < 12; i++) {
+      var p = document.createElement("span");
+      var angle = (Math.PI * 2 * i) / 12 + Math.random() * 0.5;
+      var dist = 40 + Math.random() * 46;
+      p.style.setProperty("--dx", Math.cos(angle) * dist + "px");
+      p.style.setProperty("--dy", Math.sin(angle) * dist - 24 + "px");
+      p.style.left = cx + "px";
+      p.style.top = cy + "px";
+      host.appendChild(p);
+    }
+    document.body.appendChild(host);
+    setTimeout(function () { host.remove(); }, 900);
+  }
+  document.querySelectorAll("[data-toast].celebrate").forEach(function (toast) {
+    if (reduceMotion) return;
+    celebrate(toast);
+  });
+
+  /* مفتاح تعطيل الجسيمات في الملف الشخصي: تفضيل محلي غير حساس (لا بيانات تدقيق) */
+  var particlesToggle = document.getElementById("particles-toggle");
+  if (particlesToggle) {
+    try { particlesToggle.checked = localStorage.getItem("uas-particles") !== "off"; } catch (e) {}
+    particlesToggle.addEventListener("change", function () {
+      try { localStorage.setItem("uas-particles", particlesToggle.checked ? "on" : "off"); } catch (e) {}
+    });
+  }
+
   var confirmDlg = document.getElementById("uas-confirm"), pendingConfirm = null;
   function openConfirm(form) {
     if (!confirmDlg) { form.dataset.confirmed = "1"; form.submit(); return; }

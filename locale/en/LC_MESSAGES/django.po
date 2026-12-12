@@ -3110,6 +3110,32 @@ msgstr "hour"
 
 msgid "%(n)s رمزاً على الأقل"
 msgstr "At least %(n)s characters"
+msgid "هل تريد سحب هذا الدليل؟ لا يمكن التراجع عنه بعد الحفظ."
+msgstr "Withdraw this evidence? This cannot be undone once saved."
+
+msgid "هل تريد إلغاء هذه الملاحظة؟ لا يمكن التراجع عن الإلغاء."
+msgstr "Archive this finding? Archiving cannot be undone."
+
+msgid "اعتماد التقرير إجراء رسمي مسجَّل في سجل التدقيق ولا يمكن التراجع عنه."
+msgstr "Approving the report is an official action recorded in the audit trail and cannot be undone."
+
+msgid "إصدار التقرير يرسله للمدير المفوض ويُسجَّل في سجل التدقيق ولا يمكن التراجع عنه."
+msgstr "Issuing the report sends it to the delegated manager, is recorded in the audit trail, and cannot be undone."
+
+msgid "هل تريد تعطيل هذا المستخدم؟ ستُبطل جلساته النشطة."
+msgstr "Deactivate this user? Their active sessions will be terminated."
+
+msgid "هل تريد إعادة ضبط MFA لهذا المستخدم؟ ستُبطل جلساته النشطة وستُحذف رموز الاستعادة ولا يمكن التراجع."
+msgstr "Reset MFA for this user? Their active sessions will be terminated, recovery codes will be deleted, and this cannot be undone."
+
+msgid "استمر بالضغط لإتمام الإجراء؛ ارفع الإصبع أو اضغط Esc للإلغاء."
+msgstr "Keep pressing to confirm; release or press Esc to cancel."
+
+msgid "تم التأكيد؛ جارٍ التنفيذ."
+msgstr "Confirmed; executing."
+
+msgid "إظهار تأثير الجسيمات عند لحظات الإنجاز (يُحفظ محلياً في هذا المتصفح)."
+msgstr "Show the particle effect on completion moments (stored locally in this browser)."
 msgid "حرف كبير لاتيني"
 msgstr "An uppercase Latin letter"
 

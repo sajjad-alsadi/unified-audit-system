@@ -500,7 +500,7 @@ def report_approve(request, pk):
             object_type="reports.PeriodicReport",
             object_id=report.pk,
         )
-    messages.success(request, _("اعتُمد التقرير."))
+    messages.success(request, _("اعتُمد التقرير.", extra_tags="celebrate"))
     return redirect("reports:report_detail", pk=report.pk)
 
 

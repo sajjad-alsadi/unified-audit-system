@@ -41,7 +41,7 @@
 {% if can_write_finding and finding.status == "draft" and user.id == finding.prepared_by_id %}
 <a class="btn" href="{% url 'findings:finding_edit' finding.pk %}">{% translate "تعديل" %}</a>
 <form method="post" action="{% url 'findings:finding_submit' finding.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "تقديم للاعتماد" %}</button></form>
-<form method="post" action="{% url 'findings:finding_archive' finding.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذه الملاحظة؟' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "إلغاء الملاحظة" %}</button></form>
+<form method="post" action="{% url 'findings:finding_archive' finding.pk %}" data-hold-confirm="{% translate 'هل تريد إلغاء هذه الملاحظة؟ لا يمكن التراجع عن الإلغاء.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "إلغاء الملاحظة" %}</button></form>
 {% endif %}
 
 {% if can_approve_finding and user.id != finding.prepared_by_id %}

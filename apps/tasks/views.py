@@ -282,7 +282,7 @@ def task_done(request, pk):
         engagement_number=engagement.engagement_number,
         actual_hours=task.actual_hours,
     )
-    messages.success(request, _("أُنجزت المهمة الفرعية وسُجِّلت ساعاتها الفعلية."))
+    messages.success(request, _("أُنجزت المهمة الفرعية وسُجِّلت ساعاتها الفعلية.", extra_tags="celebrate"))
     return _detail_url(engagement)
 
 

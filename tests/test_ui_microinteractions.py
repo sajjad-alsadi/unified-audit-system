@@ -187,3 +187,64 @@ class InputFeedbackTests(SimpleTestCase):
         shake = css.find("uas-otp-shake")
         gate = css.rfind("@media(prefers-reduced-motion:no-preference)", 0, shake)
         self.assertGreaterEqual(gate, 0, "اهتزاز OTP غير محوَّط بـprefers-reduced-motion")
+
+
+class HoldToConfirmTests(SimpleTestCase):
+    """07 الضغط المطوّل للإجراءات غير القابلة للتراجع + نافذة التأكيد الموسّطة."""
+
+    def test_irreversible_forms_use_hold_confirm(self):
+        for name in (
+            "templates/workpapers/workpaper_detail.html",
+            "templates/findings/finding_detail.html",
+            "templates/reports/report_detail.html",
+            "templates/accounts/admin_users.html",
+        ):
+            self.assertIn("data-hold-confirm", read(name), f"{name} يفتقد الضغط المطوّل")
+
+    def test_hold_logic_in_js(self):
+        js = read("static/js/app.js")
+        self.assertIn("data-hold-confirm", js)
+        self.assertIn("1200", js, "مدة الضغط المطوّل 1.2 ثانية")
+        self.assertIn("pointerup", js)
+        self.assertIn("Escape", js, "زر إلغاء/هروب بلوحة المفاتيح")
+
+    def test_confirm_dialog_centered_enlarged_blurred(self):
+        css = read("static/css/app.css")
+        self.assertIn(".uas-confirm{position:fixed;inset:0;margin:auto;height:fit-content", css)
+        self.assertIn("max-width:min(90vw,30rem)", css)
+        self.assertIn("backdrop-filter:blur", css)
+
+    def test_dialog_entrance_gated(self):
+        css = read("static/css/app.css")
+        self.assertIn("uas-dialog-in", css)
+
+
+class ParticleFeedbackTests(SimpleTestCase):
+    """09 جسيمات الإنجاز: لحظات فعلية فقط، تعطيل كلي اختياري، بديل هادئ تحت reduced-motion."""
+
+    def test_completion_views_tag_celebrate(self):
+        for name, token in (
+            ("apps/tasks/views.py", "أُنجزت المهمة الفرعية"),
+            ("apps/reports/views.py", "اعتُمد التقرير"),
+            ("apps/responses/views.py", "أُبقيت الملاحظة"),
+            ("apps/workpapers/views.py", "اعتُمدت ورقة العمل"),
+        ):
+            lines = read(name).splitlines()
+            idx = next((i for i, ln in enumerate(lines) if token in ln), -1)
+            self.assertGreaterEqual(idx, 0, f"{name}: رسالة الإنجاز غير موجودة")
+            window = lines[max(0, idx - 2):idx + 3]
+            self.assertTrue(any("celebrate" in ln for ln in window), f"{name}: رسالة الإنجاز بلا وسم celebrate")
+
+    def test_particles_js_and_opt_out(self):
+        js = read("static/js/app.js")
+        self.assertIn("celebrate", js)
+        self.assertIn("uas-particles", js, "تفضيل تعطيل الجسيمات محلياً")
+
+    def test_particles_gated_by_reduced_motion(self):
+        js = read("static/js/app.js")
+        idx = js.find("function celebrate")
+        gate = js.rfind("reduceMotion", 0, idx)
+        self.assertGreaterEqual(gate, 0, "الجسيمات لا تحترم reduced-motion")
+
+    def test_particles_toggle_on_profile(self):
+        self.assertIn("particles-toggle", read("templates/accounts/profile.html"))
