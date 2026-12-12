@@ -1,4 +1,4 @@
-name: مقارنة صور nginx وpostgres (مؤقت)
+name: تحقق nginx 1.28 المشتقة (مؤقت)
 
 on:
   push:
@@ -7,46 +7,17 @@ jobs:
   evidence:
     runs-on: ubuntu-latest
     steps:
-      - name: فحص nginx:1.29-alpine
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          image-ref: nginx:1.29-alpine
-          format: table
-          scanners: vuln
-          ignore-unfixed: true
-          severity: CRITICAL,HIGH
-          exit-code: "0"
-
-      - name: فحص postgres:16-alpine بعد ترقية apk (محاكاة صورة مشتقة)
+      - name: بناء صورة nginx 1.28 مشتقة مع ترقية apk
         run: |
-          docker build -t pg-derived-test - <<'EOF'
-          FROM postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
-          USER root
-          RUN apk upgrade --no-cache
+          docker build -t nginx128-derived-test - <<'EOF'
+          FROM nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236
+          RUN apk upgrade --no-cache && rm -rf /var/cache/apk/*
           EOF
           echo built
-      - name: Trivy على الصورة المشتقة
+      - name: Trivy على nginx 1.28 المشتقة
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: pg-derived-test
-          format: table
-          scanners: vuln
-          ignore-unfixed: true
-          severity: CRITICAL,HIGH
-          exit-code: "0"
-
-      - name: فحص nginx:1.29-alpine بعد ترقية apk (محاكاة)
-        run: |
-          docker build -t nginx-derived-test - <<'EOF'
-          FROM nginx:1.29-alpine
-          USER root
-          RUN apk upgrade --no-cache
-          EOF
-          echo built
-      - name: Trivy على nginx المشتقة
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          image-ref: nginx-derived-test
+          image-ref: nginx128-derived-test
           format: table
           scanners: vuln
           ignore-unfixed: true
