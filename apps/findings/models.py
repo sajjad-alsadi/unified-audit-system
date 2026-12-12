@@ -211,6 +211,15 @@ class Finding(models.Model):
     statement = models.TextField()
     recommendation_summary = models.TextField()
     status = models.CharField(max_length=32, choices=Status.choices, default=Status.DRAFT)
+    submitted_at = models.DateTimeField(null=True, blank=True, editable=False)
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="findings_submitted",
+        editable=False,
+    )
     opened_at = models.DateTimeField(auto_now_add=True)
     sent_to_auditee_at = models.DateTimeField(null=True, blank=True)
     response_deadline = models.DateTimeField(null=True, blank=True)
@@ -406,6 +415,22 @@ class Finding(models.Model):
             ):
                 raise ValidationError(
                     _("لا تُعتمد ملاحظة دون توصية واحدة على الأقل غير ملغاة.")
+                )
+            if (
+                self.status == Status.APPROVED
+                and old_status != Status.APPROVED
+                and self.submitted_at is None
+            ):
+                raise ValidationError(
+                    _("لا تُعتمد الملاحظة دون تقديم سابق للاعتماد.")
+                )
+            if (
+                self.status == Status.APPROVED
+                and old_status != Status.APPROVED
+                and self.engagement.status not in NON_TERMINAL_ENGAGEMENT_STATUSES
+            ):
+                raise ValidationError(
+                    _("لا تُعتمد ملاحظات في مهمة مكتملة أو ملغاة.")
                 )
             if (
                 self.likelihood != old.likelihood

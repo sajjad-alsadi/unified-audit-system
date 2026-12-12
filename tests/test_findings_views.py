@@ -132,6 +132,8 @@ class FindingFixtureMixin:
     def _approved_finding(self, username="auditor1", approver="planner"):
         finding = self._create_finding(username)
         Recommendation.objects.create(finding=finding, title_ar="تحديث المصفوفة", text_ar="يوصى بتحديث المصفوفة سنوياً.")
+        _login(self.client, username)
+        self.client.post(reverse("findings:finding_submit", args=[finding.pk]))
         _login(self.client, approver)
         self.client.post(reverse("findings:finding_approve", args=[finding.pk]))
         finding.refresh_from_db()
@@ -214,6 +216,8 @@ class FindingViewTests(FindingFixtureMixin, BaseUserTestCase):
     def test_approve_by_finding_approver(self):
         finding = self._create_finding()
         Recommendation.objects.create(finding=finding, title_ar="تحديث المصفوفة", text_ar="يوصى بتحديث المصفوفة سنوياً.")
+        _login(self.client, "auditor1")
+        self.client.post(reverse("findings:finding_submit", args=[finding.pk]))
         _login(self.client, "planner")
         self.client.post(reverse("findings:finding_approve", args=[finding.pk]))
         finding.refresh_from_db()
@@ -221,6 +225,51 @@ class FindingViewTests(FindingFixtureMixin, BaseUserTestCase):
         self.assertEqual(finding.approved_by, self.supervisor)
         self.assertEqual(finding.recommendations.first().status, Status.APPROVED)
         self.assertInAuditLog("finding_approved", username="planner")
+
+    def test_approve_without_prior_submission_rejected(self):
+        finding = self._create_finding()
+        Recommendation.objects.create(finding=finding, title_ar="تحديث المصفوفة", text_ar="يُوصى بتحديث المصفوفة سنوياً.")
+        _login(self.client, "planner")
+        self.client.post(reverse("findings:finding_approve", args=[finding.pk]))
+        finding.refresh_from_db()
+        self.assertEqual(finding.status, Status.DRAFT)
+        self.assertIsNone(finding.approved_by)
+        self.assertFalse(AuditEvent.objects.filter(event_code="finding_approved").exists())
+
+    def test_submit_records_submitted_by_and_at(self):
+        finding = self._create_finding()
+        _login(self.client, "auditor1")
+        self.client.post(reverse("findings:finding_submit", args=[finding.pk]))
+        finding.refresh_from_db()
+        self.assertIsNotNone(finding.submitted_at)
+        self.assertEqual(finding.submitted_by, self.auditor)
+        self.assertEqual(finding.status, Status.DRAFT)
+
+    def test_return_clears_submission_and_reapprove_requires_resubmit(self):
+        finding = self._approved_finding()
+        _login(self.client, "planner")
+        self.client.post(
+            reverse("findings:finding_return", args=[finding.pk]), {"return_reason": "النص يحتاج توسيعاً."}
+        )
+        finding.refresh_from_db()
+        self.assertIsNone(finding.submitted_at)
+        self.assertIsNone(finding.submitted_by)
+        self.client.post(reverse("findings:finding_approve", args=[finding.pk]))
+        finding.refresh_from_db()
+        self.assertEqual(finding.status, Status.DRAFT)
+
+    def test_approve_in_terminal_engagement_rejected(self):
+        finding = self._create_finding()
+        Recommendation.objects.create(finding=finding, title_ar="تحديث المصفوفة", text_ar="يُوصى بتحديث المصفوفة سنوياً.")
+        _login(self.client, "auditor1")
+        self.client.post(reverse("findings:finding_submit", args=[finding.pk]))
+        self.engagement.status = "cancelled"
+        self.engagement.cancelled_reason = "إلغاء في الاختبار."
+        self.engagement.save(update_fields=["status", "cancelled_reason"])
+        _login(self.client, "planner")
+        self.client.post(reverse("findings:finding_approve", args=[finding.pk]))
+        finding.refresh_from_db()
+        self.assertEqual(finding.status, Status.DRAFT)
 
     def test_approve_requires_active_recommendation(self):
         finding = self._create_finding()
@@ -265,6 +314,9 @@ class FindingViewTests(FindingFixtureMixin, BaseUserTestCase):
         self.assertEqual(finding.status, Status.DRAFT)
         self.assertEqual(finding.recommendations.first().status, Status.DRAFT)
         self.assertInAuditLog("finding_returned", username="planner")
+        _login(self.client, "auditor1")
+        self.client.post(reverse("findings:finding_submit", args=[finding.pk]))
+        _login(self.client, "planner")
         self.client.post(reverse("findings:finding_approve", args=[finding.pk]))
         finding.refresh_from_db()
         self.assertEqual(finding.status, Status.APPROVED)
@@ -555,6 +607,8 @@ class FindingConcurrencyTests(FindingFixtureMixin, TransactionTestCase):
     def test_double_approve_records_single_event(self):
         finding = self._create_finding()
         Recommendation.objects.create(finding=finding, title_ar="تحديث المصفوفة", text_ar="يُوصى بتحديث المصفوفة سنوياً.")
+        _login(self.client, "auditor1")
+        self.client.post(reverse("findings:finding_submit", args=[finding.pk]))
         approver = User.objects.get(username="planner")
 
         if connection.vendor != "sqlite":
@@ -564,6 +618,7 @@ class FindingConcurrencyTests(FindingFixtureMixin, TransactionTestCase):
                 try:
                     with transaction.atomic():
                         locked = Finding.objects.select_for_update().get(pk=finding.pk)
+                        locked.submitted_at = timezone.now()
                         locked.status = Status.APPROVED
                         locked.approved_by = approver
                         locked.approved_at = timezone.now()

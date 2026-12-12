@@ -10,13 +10,31 @@ def generate_distribution_password():
 
 
 def protect_pdf(source_bytes, password):
+    import secrets as _secrets
+
     import pikepdf
 
+    owner_password = _secrets.token_urlsafe(32)
+    recipient_permissions = pikepdf.Permissions(
+        accessibility=True,
+        extract=True,
+        print_lowres=True,
+        print_highres=True,
+        modify_annotation=False,
+        modify_assembly=False,
+        modify_form=False,
+        modify_other=False,
+    )
     output = BytesIO()
     with pikepdf.open(BytesIO(source_bytes)) as pdf:
         pdf.save(
             output,
-            encryption=pikepdf.Encryption(user=password, owner=password, R=6),
+            encryption=pikepdf.Encryption(
+                user=password,
+                owner=owner_password,
+                R=6,
+                allow=recipient_permissions,
+            ),
         )
     return output.getvalue()
 

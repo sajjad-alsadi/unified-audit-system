@@ -31,6 +31,8 @@ class DistributionTests(TestCase):
             pikepdf.open(BytesIO(protected), password="wrong")
         with pikepdf.open(BytesIO(protected), password="pw-123") as pdf:
             self.assertGreater(len(pdf.pages), 0)
+            self.assertFalse(pdf.allow.modify_other)
+            self.assertFalse(pdf.allow.modify_assembly)
 
     def test_create_distribution_encrypts_password(self):
         from apps.accounts.models import User

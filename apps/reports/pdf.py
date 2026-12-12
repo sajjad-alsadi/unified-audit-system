@@ -3,7 +3,7 @@ from io import BytesIO
 from django.conf import settings
 from django.template.loader import render_to_string
 
-from apps.reports.models import ReportState, ReportTextVersion, ReportVersion, TextKey
+from apps.reports.models import ReportTextVersion, ReportVersion, TextKey
 
 
 class PdfUnavailableError(Exception):
@@ -70,7 +70,7 @@ def build_report_context(report, watermarked=True, version_no=None):
         "engagement_ref": report.engagement_ref,
         "findings": _findings_rows(report),
         "texts": _effective_texts(),
-        "watermarked": watermarked and report.state != ReportState.ISSUED,
+        "watermarked": watermarked and not report.is_issued,
         "version_no": version_no,
         "font_dir": settings.PDF_FONTS_DIR.as_uri(),
     }

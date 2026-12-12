@@ -322,6 +322,17 @@ def finding_submit(request, pk):
         return _detail_url(finding)
     if _reject_draft(request, finding, _("التقديم للاعتماد من المسودة وحدها.")):
         return _detail_url(finding)
+    if finding.engagement.status not in NON_TERMINAL_ENGAGEMENT_STATUSES:
+        messages.error(request, _("لا يُقدَّم للاعتماد في مهمة مكتملة أو ملغاة."))
+        return _detail_url(finding)
+    with transaction.atomic():
+        finding = _locked_finding(finding)
+        if finding.status != Status.DRAFT or finding.submitted_at is not None:
+            messages.error(request, _("التقديم للاعتماد من المسودة وحدها."))
+            return _detail_url(finding)
+        finding.submitted_at = timezone.now()
+        finding.submitted_by = request.user
+        finding.save(update_fields=["submitted_at", "submitted_by", "updated_at"])
     _record(request, "finding_submitted", finding)
     messages.success(request, _("قُدِّمت الملاحظة للاعتماد."))
     return _detail_url(finding)
@@ -337,6 +348,12 @@ def finding_approve(request, pk):
             return _detail_url(finding)
         if finding.is_deleted or finding.status != Status.DRAFT:
             messages.error(request, _("الاعتماد من المسودة وحدها."))
+            return _detail_url(finding)
+        if finding.submitted_at is None:
+            messages.error(request, _("لا تُعتمد الملاحظة دون تقديم سابق للاعتماد."))
+            return _detail_url(finding)
+        if finding.engagement.status not in NON_TERMINAL_ENGAGEMENT_STATUSES:
+            messages.error(request, _("لا تُعتمد ملاحظات في مهمة مكتملة أو ملغاة."))
             return _detail_url(finding)
         old_status = finding.status
         finding.status = Status.APPROVED
@@ -369,6 +386,8 @@ def finding_return(request, pk):
             return _detail_url(finding)
         old_status = finding.status
         finding.status = Status.DRAFT
+        finding.submitted_at = None
+        finding.submitted_by = None
         finding.return_reason = form.cleaned_data["return_reason"]
         try:
             _save_transition(

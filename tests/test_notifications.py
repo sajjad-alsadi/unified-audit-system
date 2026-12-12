@@ -143,6 +143,8 @@ class NotificationsSetup(BaseUserTestCase):
     def create_approved_finding(self, **overrides):
         finding = self.create_finding(**overrides)
         self.create_recommendation(finding)
+        finding.submitted_at = timezone.now()
+        finding.submitted_by = finding.prepared_by
         finding.status = Status.APPROVED
         finding.approved_by = self.supervisor
         finding.approved_at = timezone.now()
@@ -416,7 +418,12 @@ class FindingsWiringTests(NotificationsSetup):
         finding.status = Status.DRAFT
         finding.approved_by = None
         finding.approved_at = None
+        finding.submitted_at = None
+        finding.submitted_by = None
+        finding.return_reason = "إعادة للاختبار."
         finding.save()
+        _login(self.client, "auditor1")
+        self.client.post(reverse("findings:finding_submit", args=[finding.pk]))
         _login(self.client, "planner")
         response = self.client.post(reverse("findings:finding_approve", args=[finding.pk]))
         self.assertEqual(response.status_code, 302)
@@ -432,7 +439,12 @@ class FindingsWiringTests(NotificationsSetup):
         finding.status = Status.DRAFT
         finding.approved_by = None
         finding.approved_at = None
+        finding.submitted_at = None
+        finding.submitted_by = None
+        finding.return_reason = "إعادة للاختبار."
         finding.save()
+        _login(self.client, "auditor1")
+        self.client.post(reverse("findings:finding_submit", args=[finding.pk]))
         _login(self.client, "planner")
         response = self.client.post(reverse("findings:finding_approve", args=[finding.pk]))
         self.assertEqual(response.status_code, 302)

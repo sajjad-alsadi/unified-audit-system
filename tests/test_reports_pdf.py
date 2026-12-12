@@ -2,6 +2,7 @@ import hashlib
 from datetime import date
 from unittest import skipUnless
 
+from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.utils import timezone
 
@@ -18,10 +19,40 @@ from apps.planning.models import MandatoryReference
 from apps.planning.models import PlanItem
 from apps.reports import pdf as pdf_service
 from apps.reports.models import PeriodicReport
+from apps.reports.models import ReportVersion
 from apps.reports.models import ReportState
 from apps.reports.models import ReportType
 from apps.universe.models import AuditableEntity
 from tests.base import make_user
+
+
+class ReportWatermarkStateTests(TestCase):
+    def setUp(self):
+        self.user = make_user("wm_head", role_code="head")
+        self.report = PeriodicReport.objects.create(
+            report_type=ReportType.QUARTERLY,
+            period_year=2026,
+            report_number=1,
+            created_by=self.user,
+        )
+
+    def test_watermark_only_for_non_issued_states(self):
+        from apps.reports.models import ReportState
+
+        cases = {
+            ReportState.DRAFT: True,
+            ReportState.UNDER_REVIEW: True,
+            ReportState.APPROVED: True,
+            ReportState.ISSUED: False,
+            ReportState.CORRECTED: False,
+        }
+        for state, expected in cases.items():
+            self.report.state = state
+            context = pdf_service.build_report_context(self.report, watermarked=True)
+            self.assertEqual(
+                context["watermarked"], expected,
+                f"state={state} expected watermarked={expected}",
+            )
 
 
 @skipUnless(pdf_service.weasyprint_available(), "WeasyPrint (pango) unavailable")
@@ -98,10 +129,12 @@ class ReportPdfTests(TestCase):
             title_ar="تحديث مصفوفة الصلاحيات",
             text_ar="يوصى بتحديث مصفوفة الصلاحيات واعتمادها سنويًا.",
         )
+        finding.submitted_at = timezone.now()
+        finding.submitted_by = self.auditor
         finding.status = "approved"
         finding.approved_by = self.supervisor
         finding.approved_at = timezone.now()
-        finding.save(update_fields=["status", "approved_by", "approved_at"])
+        finding.save(update_fields=["submitted_at", "submitted_by", "status", "approved_by", "approved_at"])
         return finding
 
     def test_draft_pdf_contains_watermark_bytes(self):
@@ -137,3 +170,55 @@ class ReportPdfTests(TestCase):
         self.assertEqual(len(context["findings"]), 1)
         self.assertEqual(context["findings"][0]["number"], "1.1")
         self.assertIn("engagement_ref", context)
+
+
+class ReportVersionImmutabilityTests(TestCase):
+    def setUp(self):
+        self.user = make_user("ver_head", role_code="head")
+        self.report = PeriodicReport.objects.create(
+            report_type=ReportType.QUARTERLY,
+            period_year=2026,
+            report_number=1,
+            created_by=self.user,
+        )
+        self.version = ReportVersion(report=self.report, version_no=1, created_by=self.user)
+        self.version.file.save("v1.pdf", __import__("io").BytesIO(b"%PDF-1.4 version-one"), save=True)
+
+    def _replacement_bytes(self):
+        return __import__("io").BytesIO(b"%PDF-1.4 tampered-content")
+
+    def test_sha256_computed_on_create(self):
+        import hashlib
+
+        self.assertEqual(
+            self.version.sha256,
+            hashlib.sha256(b"%PDF-1.4 version-one").hexdigest(),
+        )
+
+    def test_file_replacement_rejected(self):
+        self.version.file.save("v2.pdf", self._replacement_bytes(), save=False)
+        with self.assertRaises(ValidationError):
+            self.version.save()
+
+    def test_sha256_mutation_rejected(self):
+        self.version.sha256 = "f" * 64
+        with self.assertRaises(ValidationError):
+            self.version.save()
+
+    def test_version_number_change_rejected(self):
+        self.version.version_no = 2
+        with self.assertRaises(ValidationError):
+            self.version.save()
+
+    def test_instance_delete_rejected(self):
+        with self.assertRaises(ValidationError):
+            self.version.delete()
+
+    def test_queryset_delete_rejected(self):
+        with self.assertRaises(ValidationError):
+            ReportVersion.objects.all().delete()
+
+    def test_new_version_still_allowed(self):
+        second = ReportVersion(report=self.report, version_no=2, created_by=self.user)
+        second.file.save("v2.pdf", self._replacement_bytes(), save=True)
+        self.assertEqual(ReportVersion.objects.filter(report=self.report).count(), 2)
