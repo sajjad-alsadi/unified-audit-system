@@ -1,5 +1,16 @@
 /* سلوك الواجهة المشتركة: طيّ الشريط الجانبي وحفظ حالته، تبديل المظهر، إخفاء التنبيه اللحظي، ومنع الإرسال المزدوج. بلا اعتماديات خارجية. */
 (function () {
+  /* مساعدات مشتركة للتفاعلات الدقيقة: احترام reduced-motion وتثبيت الأحداث المتكررة */
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function debounce(fn, wait) {
+    var timer = null;
+    return function () {
+      var args = arguments, self = this;
+      clearTimeout(timer);
+      timer = setTimeout(function () { fn.apply(self, args); }, wait);
+    };
+  }
+
   var shell = document.getElementById("shell"), btn = document.getElementById("nav-toggle");
   if (shell && btn) {
     try { if (localStorage.getItem("uas-nav") === "mini") shell.classList.add("is-mini"); } catch (e) {}

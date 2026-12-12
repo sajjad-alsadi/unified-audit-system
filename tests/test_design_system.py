@@ -204,3 +204,45 @@ class DesignRenderTests(TestCase):
             self.assertContains(r, "uas-risk--very-low")
         with override_settings(DEBUG=False):
             self.assertEqual(self.client.get("/design/").status_code, 404)
+
+
+class MotionAndLayerTokensTests(SimpleTestCase):
+    """الطبقة المشتركة للتفاعلات الدقيقة: متغيرات الحركة وسلّم الطبقات.
+
+    القيم من design-system/unified-audit-system/MASTER.md (قسم 5 و6)؛ لا ألوان هنا.
+    """
+
+    EXPECTED_MOTION = {
+        "--motion-fast": "150ms",
+        "--motion-base": "200ms",
+        "--motion-slow": "300ms",
+        "--motion-max": "400ms",
+        "--ease-out": "cubic-bezier(0,0,.2,1)",
+        "--ease-in": "cubic-bezier(.4,0,1,1)",
+    }
+    EXPECTED_LAYERS = {
+        "--z-topbar": "20",
+        "--z-toolbar": "30",
+        "--z-toast": "40",
+        "--z-modal": "50",
+        "--z-progress": "60",
+        "--z-skip": "70",
+    }
+
+    def _tokens_compact(self):
+        return re.sub(r"\s+", "", TOKENS.read_text(encoding="utf-8"))
+
+    def test_motion_tokens_declared(self):
+        css = self._tokens_compact()
+        for name, value in self.EXPECTED_MOTION.items():
+            self.assertIn(f"{name}:{value}", css, f"متغير الحركة {name} مفقود من tokens.css")
+
+    def test_layer_tokens_declared(self):
+        css = self._tokens_compact()
+        for name, value in self.EXPECTED_LAYERS.items():
+            self.assertIn(f"{name}:{value}", css, f"رمز الطبقة {name} مفقود من tokens.css")
+
+    def test_app_css_uses_layer_tokens(self):
+        css = APP_CSS.read_text(encoding="utf-8")
+        self.assertIn("z-index:var(--z-skip)", css, "رابط تخطي المحتوى لا يستخدم سلّم الطبقات")
+        self.assertIn("z-index:var(--z-toast)", css, "الإعتبار لا يستخدم سلّم الطبقات")
