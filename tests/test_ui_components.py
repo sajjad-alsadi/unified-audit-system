@@ -826,3 +826,12 @@ class ButtonHierarchyTest(TestCase):
             export_at = src.index("تصدير XLSX")
             btn_start = src.rindex('<a class="btn"', 0, export_at)
             self.assertNotIn('data-variant="primary"', src[btn_start:export_at], path)
+
+
+class MainGridOverflowTest(TestCase):
+    """عمود المحتوى minmax(0,1fr) حتى لا تفرض الجداول العريضة (سجل التدقيق والأعمال الدورية) تمريرًا أفقيًا للصفحة كلها."""
+
+    def test_main_grid_track_caps_wide_children(self):
+        css = APP_CSS.read_text(encoding="utf-8")
+        main_rule = next(line for line in css.splitlines() if line.startswith(".uas-main{"))
+        self.assertIn("grid-template-columns:minmax(0,1fr)", main_rule)
