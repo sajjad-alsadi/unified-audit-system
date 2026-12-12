@@ -10,10 +10,12 @@ jobs:
       - name: دليل أن gosu هي الثنائية المبنية بـGo داخل صورة postgres
         run: |
           docker run --rm --entrypoint sh postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6 -c 'which gosu; gosu --version; ls -la /usr/local/bin/gosu'
-      - name: تثبيت Trivy
-        uses: aquasecurity/setup-trivy@v0.2.3
-        with:
-          version: v0.70.0
       - name: فحص nginx:1.28-alpine
-        run: |
-          trivy image --severity CRITICAL,HIGH --ignore-unfixed --scanners vuln nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236 || true
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236
+          format: table
+          scanners: vuln
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
+          exit-code: "0"
