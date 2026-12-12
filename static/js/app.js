@@ -374,17 +374,40 @@
     if (input) input.focus();
   });
 
-  /* مؤشر قوة كلمة المرور: يُنشأ تلقائيًا لحقول كلمات المرور الجديدة */
+  /* عدّاد أحرف للحقول النصية الطويلة (04): يُنشأ تلقائياً في النماذج الموسومة data-char-count */
+  document.querySelectorAll("form[data-char-count] textarea, form[data-char-count] input[type=text], form[data-char-count] input[type=url]").forEach(function (input) {
+    var counter = document.createElement("p");
+    counter.className = "uas-char-count";
+    counter.setAttribute("aria-live", "polite");
+    var update = function () {
+      var max = input.getAttribute("maxlength");
+      counter.textContent = input.value.length + (max ? " / " + max : "");
+    };
+    input.addEventListener("input", update);
+    if (input.form) input.form.addEventListener("reset", function () { setTimeout(update, 0); });
+    input.insertAdjacentElement("afterend", counter);
+    update();
+  });
+
+  /* مؤشر قوة كلمة المرور (04): يقرأ سياسة POL-IS02 من الخادم عبر data-* على <body> — الواجهة إرشادية والتحقق الخادمي هو المرجع */
   (function () {
     var LEVELS = (document.body.getAttribute("data-pw-labels") || "ضعيفة جداً,ضعيفة,متوسطة,قوية,قوية جداً").split(",");
-    function score(value) {
-      var s = 0;
-      if (value.length >= 8) s++;
-      if (value.length >= 12) s++;
-      if (/[a-z]/.test(value) && /[A-Z]/.test(value)) s++;
-      if (/[0-9]/.test(value)) s++;
-      if (/[^A-Za-z0-9]/.test(value)) s++;
-      return Math.min(4, Math.max(0, s - (value.length >= 8 ? 1 : 4)));
+    var MIN = parseInt(document.body.getAttribute("data-pw-min") || "12", 10);
+    var CLASSES = (document.body.getAttribute("data-pw-classes") || "").split(",").filter(Boolean);
+    var COND_LABELS = {
+      length: document.body.getAttribute("data-pw-cond-length") || "",
+      upper: document.body.getAttribute("data-pw-cond-upper") || "",
+      lower: document.body.getAttribute("data-pw-cond-lower") || "",
+      digit: document.body.getAttribute("data-pw-cond-digit") || "",
+      special: document.body.getAttribute("data-pw-cond-special") || "",
+    };
+    var classCheck = { upper: /[A-Z]/, lower: /[a-z]/, digit: /[0-9]/, special: /[^A-Za-z0-9]/ };
+    function conditions(value) {
+      var list = [{ key: "length", ok: value.length >= MIN }];
+      CLASSES.forEach(function (c) {
+        if (COND_LABELS[c] && classCheck[c]) list.push({ key: c, ok: classCheck[c].test(value) });
+      });
+      return list;
     }
     Array.prototype.slice.call(document.querySelectorAll("input[type=password]")).forEach(function (input) {
       if (!/password1|new_password/.test(input.name || "")) return;
@@ -394,11 +417,28 @@
       meter.innerHTML = "<span></span><span></span><span></span><span></span>";
       var label = document.createElement("p");
       label.className = "uas-pw-meter__label";
+      var checklist = document.createElement("ul");
+      checklist.className = "uas-pw-checklist";
+      var items = {};
       var form = input.closest(".field") || input.parentElement;
       form.appendChild(meter);
       form.appendChild(label);
+      form.appendChild(checklist);
       var update = function () {
-        var level = score(input.value);
+        var conds = conditions(input.value);
+        conds.forEach(function (cond) {
+          var li = items[cond.key];
+          if (!li) {
+            li = document.createElement("li");
+            li.setAttribute("data-cond", cond.key);
+            li.textContent = COND_LABELS[cond.key];
+            checklist.appendChild(li);
+            items[cond.key] = li;
+          }
+          li.classList.toggle("is-ok", cond.ok);
+        });
+        var met = conds.filter(function (c) { return c.ok; }).length;
+        var level = input.value ? Math.min(4, Math.round((met / conds.length) * 4)) : 0;
         meter.setAttribute("data-level", String(level));
         label.textContent = input.value ? LEVELS[level] : "";
       };
@@ -409,6 +449,14 @@
 
   Array.prototype.slice.call(document.querySelectorAll("[data-otp]")).forEach(function (otpGroup) {
     otpGroup.hidden = false;
+    /* اهتزاز خفيف عند رفض الرمز (04): يُعطَّل تحت reduced-motion ويبقى الخطأ نصياً واضحاً */
+    if (otpForm && otpForm.querySelector(".errorlist, [role=alert]")) {
+      otpGroup.classList.add("uas-otp-shake");
+    }
+    var otpMarkOk = function () {
+      if (otpBoxes.every(function (b) { return b.value; })) otpGroup.classList.add("uas-otp--ok");
+      else otpGroup.classList.remove("uas-otp--ok");
+    };
     var otpBoxes = Array.prototype.slice.call(otpGroup.querySelectorAll("[data-otp-box]"));
     var otpValue = otpGroup.querySelector("input[type=hidden]");
     var otpForm = otpGroup.closest("form");
@@ -437,6 +485,7 @@
         otpBoxes[last < 0 ? 0 : last].focus();
       }
       otpSync();
+      otpMarkOk();
       if (!skipSubmit) otpSubmit();
     };
     otpBoxes.forEach(function (box, idx) {
@@ -445,6 +494,7 @@
         box.value = v.slice(-1);
         if (box.value && idx < otpBoxes.length - 1) otpBoxes[idx + 1].focus();
         otpSync();
+      otpMarkOk();
         otpSubmit();
       });
       box.addEventListener("keydown", function (e) {
@@ -456,6 +506,7 @@
           otpBoxes[idx - 1].focus();
           otpBoxes[idx - 1].value = "";
           otpSync();
+      otpMarkOk();
         } else if (e.key === "ArrowLeft" && idx > 0) {
           e.preventDefault();
           otpBoxes[idx - 1].focus();

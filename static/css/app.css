@@ -230,6 +230,16 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .uas-deadline{font-variant-numeric:tabular-nums}
 .uas-deadline--warn{color:var(--color-warning);font-weight:700}
 .uas-deadline--over{color:var(--color-danger);font-weight:700}
+/* تغذية الإدخال (04): عدّاد أحرف، شروط كلمة المرور، اهتزاز OTP وحالة النجاح */
+.uas-char-count{margin:.25rem 0 0;font-size:.8rem;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.uas-pw-checklist{list-style:none;margin:.35rem 0 0;padding:0;display:grid;gap:.2rem;font-size:.8rem;color:var(--muted-foreground)}
+.uas-pw-checklist li{display:flex;align-items:center;gap:.4rem}
+.uas-pw-checklist li::before{content:"";width:.55rem;height:.55rem;flex:none;border:1px solid var(--border);border-radius:var(--radius-sm)}
+.uas-pw-checklist li.is-ok{color:var(--color-success)}
+.uas-pw-checklist li.is-ok::before{content:"";width:.5rem;height:.28rem;border:0;border-inline-start:2px solid var(--color-success);border-block-end:2px solid var(--color-success);border-radius:0;transform:rotate(-45deg)}
+.uas-otp--ok .uas-otp__box{border-color:var(--color-success)}
+@media(prefers-reduced-motion:no-preference){.uas-otp-shake{animation:uas-otp-shake var(--motion-base) var(--ease-out) 2}}
+@keyframes uas-otp-shake{0%,100%{transform:none}25%{transform:translateX(-.25rem)}75%{transform:translateX(.25rem)}}
 .uas-confirm{border:1px solid var(--border-soft);border-radius:var(--radius-lg);padding:1.25rem;background:var(--card);color:var(--color-text);max-width:min(90vw,26rem);box-shadow:var(--shadow-md)}
 .uas-confirm::backdrop{background:rgb(0 0 0 / .45)}
 .uas-confirm__actions{display:flex;gap:.5rem;justify-content:flex-start;margin-top:1rem}

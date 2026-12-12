@@ -3108,6 +3108,20 @@ msgstr "hours"
 msgid "ساعة"
 msgstr "hour"
 
+msgid "%(n)s رمزاً على الأقل"
+msgstr "At least %(n)s characters"
+msgid "حرف كبير لاتيني"
+msgstr "An uppercase Latin letter"
+
+msgid "حرف صغير لاتيني"
+msgstr "A lowercase Latin letter"
+
+msgid "رقم"
+msgstr "A digit"
+
+msgid "رمز خاص"
+msgstr "A special character"
+
 msgid "المظهر"
 msgstr "Appearance"
 

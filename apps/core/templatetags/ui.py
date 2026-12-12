@@ -68,6 +68,26 @@ def risk_badge(level):
     return format_html('<span class="uas-risk uas-risk--{}">{}</span>', level.replace("_", "-"), label)
 
 
+@register.simple_tag
+def password_policy():
+    """{% password_policy %} — يقرأ سياسة كلمات المرور (POL-IS02) من إعدادات Django هو المرجع.
+
+    يعيد قاموساً: min_length وclasses (فئات المحارف المطلوبة) ليعرضها العداد في الواجهة إرشادياً؛
+    التحقق الفعلي يبقى في مدققات الخادم دائماً.
+    """
+    from django.conf import settings
+
+    validators = settings.AUTH_PASSWORD_VALIDATORS
+    min_length = 12
+    for validator in validators:
+        if validator["NAME"].endswith("MinimumLengthValidator"):
+            min_length = int(validator.get("OPTIONS", {}).get("min_length", 12))
+    classes = []
+    if any(v["NAME"].endswith("CharacterClassValidator") for v in validators):
+        classes = ["upper", "lower", "digit", "special"]
+    return {"min_length": min_length, "classes": classes}
+
+
 @register.filter
 def bdi(value):
     """عزل اتجاه التواريخ والأرقام (UI-006): {{ x|date:"Y/m/d"|bdi }}."""

@@ -150,3 +150,40 @@ class SkeletonTransitionTests(SimpleTestCase):
         src = read("templates/base.html")
         self.assertIn("data-results-error", src)
         self.assertIn("data-results-retry", src)
+
+
+class InputFeedbackTests(SimpleTestCase):
+    """04 تغذية الإدخال: عدّاد أحرف، اهتزاز OTP، قوة كلمة المرور من POL-IS02 الخادمية."""
+
+    def test_password_policy_template_tag_reads_settings(self):
+        src = read("apps/core/templatetags/ui.py")
+        self.assertIn("password_policy", src)
+        self.assertIn("MinimumLengthValidator", src)
+        self.assertIn("CharacterClassValidator", src)
+
+    def test_policy_attributes_on_both_bases(self):
+        for name in ("templates/base.html", "templates/base_auth.html"):
+            src = read(name)
+            self.assertIn("data-pw-min", src, f"{name} بلا سياسة كلمة المرور")
+            self.assertIn("data-pw-classes", src)
+
+    def test_password_meter_uses_policy_not_hardcoded_heuristic(self):
+        js = read("static/js/app.js")
+        self.assertIn("data-pw-min", js)
+        self.assertIn("uas-pw-checklist", js)
+        self.assertNotIn("function score", js, "معيار القوة الصلب القديم ما زال موجوداً")
+
+    def test_char_count_fields_marked(self):
+        for name in (
+            "templates/findings/finding_form.html",
+            "templates/findings/recommendation_form.html",
+            "templates/responses/response_form.html",
+        ):
+            self.assertIn("data-char-count", read(name), f"{name} بلا عدّاد أحرف")
+
+    def test_otp_shake_gated_by_reduced_motion(self):
+        css = read("static/css/app.css")
+        self.assertIn("uas-otp-shake", css)
+        shake = css.find("uas-otp-shake")
+        gate = css.rfind("@media(prefers-reduced-motion:no-preference)", 0, shake)
+        self.assertGreaterEqual(gate, 0, "اهتزاز OTP غير محوَّط بـprefers-reduced-motion")
