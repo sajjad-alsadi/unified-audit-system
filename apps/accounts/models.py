@@ -271,6 +271,20 @@ class AccessRequest(models.Model):
     rejected_at = models.DateTimeField(null=True, blank=True)
     executed_at = models.DateTimeField(null=True, blank=True)
     executed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="access_requests_executed")
+    target_role = models.ForeignKey(
+        Role,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="access_requests_target_role",
+    )
+    target_permission = models.ForeignKey(
+        Permission,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="access_requests_target_permission",
+    )
     reference = models.CharField(max_length=200, blank=True)
     status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_PENDING)
     created_at = models.DateTimeField(auto_now_add=True)

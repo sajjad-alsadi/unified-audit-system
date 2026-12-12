@@ -76,10 +76,14 @@ class Command(BaseCommand):
             Permission.objects.update_or_create(code=code, defaults={"name_ar": name_ar, "name_en": name_en})
         Permission.objects.exclude(code__in=[item[0] for item in PERMISSIONS]).delete()
         count = 0
+        revoked = 0
         for role_code, perm_codes in MATRIX.items():
             role = Role.objects.get(code=role_code)
             for perm_code in perm_codes:
                 permission = Permission.objects.get(code=perm_code)
                 _, created = RolePermission.objects.get_or_create(role=role, permission=permission)
                 count += 1 if created else 0
-        self.stdout.write(self.style.SUCCESS(f"تم زرع {len(ROLES)} أدولاً و{len(PERMISSIONS)} صلاحية ({count} منحة جديدة)."))
+            revoked += RolePermission.objects.filter(role=role).exclude(
+                permission__code__in=perm_codes
+            ).delete()[0]
+        self.stdout.write(self.style.SUCCESS(f"تم زرع {len(ROLES)} أدولاً و{len(PERMISSIONS)} صلاحية ({count} منحة جديدة، {revoked} منحة مسحوبة)."))
