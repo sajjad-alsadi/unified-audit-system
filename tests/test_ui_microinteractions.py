@@ -5,6 +5,7 @@
 import re
 from datetime import timedelta
 from pathlib import Path
+from unittest import mock
 
 from django.conf import settings
 from django.test import Client, SimpleTestCase
@@ -14,6 +15,7 @@ from django.utils import timezone
 from apps.accounts.management.commands.seed_roles import Command as SeedRoles
 from apps.accounts.models import User
 from apps.auditlog.models import AuditEvent
+from apps.auditlog.service import record as real_record
 from apps.engagements.models import Engagement, EngagementMember, EngagementStatus, next_sequence
 from apps.planning.models import AnnualPlan, MandatoryReference, PlanItem
 from apps.tasks.models import Status, Task
@@ -617,9 +619,59 @@ class BulkActionsHardeningTests(BulkActionsViewTests):
         self.assertEqual(self.client.get(self._start_url()).status_code, 405)
         self.assertEqual(self.client.get(self._assign_url()).status_code, 405)
 
-    def test_bulk_save_and_audit_are_atomic(self):
-        views = read("apps/tasks/views.py")
-        self.assertIn("transaction.atomic", views, "لا ذرّة تحفظ التغيير مع حدث التدقيق")
+    def test_bulk_start_rolls_back_task_when_audit_record_fails(self):
+        """ذرّية البدء الجماعي: فشل تسجيل التدقيق يتراجع عن حفظ المهمة فعلياً في قاعدة البيانات."""
+        before = AuditEvent.objects.filter(event_code="task_status_changed").count()
+        with mock.patch("apps.tasks.views.record", side_effect=RuntimeError("audit unavailable")):
+            with self.assertRaises(RuntimeError):
+                self.client.post(self._start_url(), {"ids": [str(task.pk) for task in self.my_tasks]})
+        for task in self.my_tasks:
+            task.refresh_from_db()
+            self.assertEqual(task.status, Status.ASSIGNED, "تغيير حُفظ رغم فشل تسجيل التدقيق")
+        after = AuditEvent.objects.filter(event_code="task_status_changed").count()
+        self.assertEqual(after, before, "بقي سجل تدقيق جزئي بلا حفظ مقابل")
+
+    def test_bulk_assign_rolls_back_when_audit_record_fails(self):
+        """ذرّية الإسناد الجماعي: فشل تسجيل التدقيق يتراجع عن الإسناد فعلياً في قاعدة البيانات."""
+        _login(self.client, "planner")
+        before = AuditEvent.objects.filter(event_code="task_updated").count()
+        with mock.patch("apps.tasks.views.record", side_effect=RuntimeError("audit unavailable")):
+            with self.assertRaises(RuntimeError):
+                self.client.post(
+                    self._assign_url(),
+                    {"ids": [str(task.pk) for task in self.my_tasks], "assignee": str(self.auditor2.pk)},
+                )
+        for task in self.my_tasks:
+            task.refresh_from_db()
+            self.assertEqual(task.assignee, self.auditor, "إسنادٌ حُفظ رغم فشل تسجيل التدقيق")
+        after = AuditEvent.objects.filter(event_code="task_updated").count()
+        self.assertEqual(after, before, "بقي سجل تدقيق جزئي بلا حفظ مقابل")
+
+    def test_bulk_start_later_item_failure_keeps_earlier_item_committed(self):
+        """الذرّية لكل عنصر على حدة (التصميم المعتمد): فشل أحد العناصر يترك ما قبله محفوظاً بسجله،
+        وما بعده يعود لحالته بلا أي سجل جزئي — دون افتراض ترتيب معالجة المهام في الاستعلام.
+        النداء الأول لتسجيل التدقيق حقيقي والثاني يفشل، لإثبات أن الحفظ والسجل يثبتان معاً."""
+        calls = {"count": 0}
+
+        def flaky_record(*args, **kwargs):
+            calls["count"] += 1
+            if calls["count"] == 1:
+                return real_record(*args, **kwargs)
+            raise RuntimeError("audit unavailable")
+
+        with mock.patch("apps.tasks.views.record", side_effect=flaky_record):
+            with self.assertRaises(RuntimeError):
+                self.client.post(self._start_url(), {"ids": [str(task.pk) for task in self.my_tasks]})
+        self.assertEqual(calls["count"], 2, "لم يُعالَج عنصران قبل التوقف عند الفشل")
+        tasks = [Task.objects.get(pk=task.pk) for task in self.my_tasks]
+        in_progress = [task for task in tasks if task.status == Status.IN_PROGRESS]
+        self.assertEqual(len(in_progress), 1, "عنصرٌ واحد فقط يُفترض أنه اكتمل حفظاً وتسجيلاً")
+        events = AuditEvent.objects.filter(event_code="task_status_changed")
+        self.assertEqual(events.count(), 1, "عدد سجلات التدقيق لا يطابق العناصر المكتملة")
+        self.assertEqual(events.get().object_id, str(in_progress[0].pk), "السجل لا يعود للعنصر المكتمل")
+        for task in tasks:
+            if task.pk != in_progress[0].pk:
+                self.assertEqual(task.status, Status.ASSIGNED, "عنصر فشل تسجيله بقيت حالته متغيرة")
 
 
 class JsBehaviorTests(SimpleTestCase):

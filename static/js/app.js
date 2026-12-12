@@ -99,12 +99,18 @@
   });
 
   /* شريط تقدم HTMX العلوي: يظهر بعد 150ms لتفادي الوميض، ويكتمل ويتلاشى عند انتهاء الطلب.
-     عدّاد الطلبات النشطة يمنع اختفاء المؤشر عند تزامن طلبات تنتهي بترتيب مختلف —
-     بعدRequest يصلك نجاحاً أو فشلاً أو إلغاءً، والعدّاد لا ينزل عن الصفر */
+     يُحسَب كل طلب عند htmx:beforeSend (الطلب دخل الإرسال فعلاً — فالإلغاء في beforeRequest لا يزيد العداد)،
+     ويُنهى بالمطابقة عبر detail.xhr مع منع الخصم المكرر: afterRequest قد يصلك وحدها أو مع sendAbort/sendError،
+     فلا يُخصم الطلب الواحد مرتين، والعدّاد لا ينزل عن الصفر ما دام هناك طلب نشط */
   var progress = document.getElementById("uas-progress");
   if (progress) {
-    var progressTimer = null, progressHide = null, activeRequests = 0;
-    var progressShow = function () {
+    var progressTimer = null, progressHide = null, activeRequests = 0, activeXhrs = [];
+    var progressShow = function (event) {
+      var xhr = event.detail && event.detail.xhr;
+      if (xhr) {
+        if (activeXhrs.indexOf(xhr) !== -1) return;
+        activeXhrs.push(xhr);
+      }
       activeRequests += 1;
       if (activeRequests > 1) return;
       clearTimeout(progressHide);
@@ -115,7 +121,13 @@
         progress.classList.add("is-active");
       }, 150);
     };
-    var progressFinish = function () {
+    var progressFinish = function (event) {
+      var xhr = event.detail && event.detail.xhr;
+      if (xhr) {
+        var idx = activeXhrs.indexOf(xhr);
+        if (idx === -1) return;
+        activeXhrs.splice(idx, 1);
+      }
       if (activeRequests > 0) activeRequests -= 1;
       if (activeRequests > 0) return;
       clearTimeout(progressTimer);
@@ -126,8 +138,10 @@
         progress.classList.remove("is-active", "is-done");
       }, 250);
     };
-    document.body.addEventListener("htmx:beforeRequest", progressShow);
+    document.body.addEventListener("htmx:beforeSend", progressShow);
     document.body.addEventListener("htmx:afterRequest", progressFinish);
+    document.body.addEventListener("htmx:sendAbort", progressFinish);
+    document.body.addEventListener("htmx:sendError", progressFinish);
   }
 
   /* رفع الأدلة عبر XHR بنسبة وحجم وزر إلغاء (تحسين تدريجي: النموذج يعمل بلا JS) */

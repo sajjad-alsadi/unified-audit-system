@@ -133,32 +133,77 @@ check("otp calm without error", !g2.classes.has("uas-otp-shake"));
 var g3 = otpScenario(true, false);
 check("otp without form does not crash nor shake", !g3.classes.has("uas-otp-shake"));
 
-/* 2) مؤشر التقدم: طلبان متزامنان ينتهيان بترتيب معكوس — يبقى ظاهراً حتى انتهاء الأخير */
-var p_errors = [];
+/* 2) مؤشر التقدم: بنية أحداث HTMX الفعلية (detail.xhr) — تزامن بترتيب انتهاء معكوس،
+   إجهاض وفشل إرسال، منع الخصم المكرر للطلب نفسه، والإلغاء قبل الإرسال لا يزيد العداد */
+function makeXhr() { return { id: "xhr-" + Math.random() }; }
 async function progressScenario() {
   var doc = makeDocument();
   var bar = new FakeNode({ tag: "div", attrs: { id: "uas-progress" } });
   doc.byId["uas-progress"] = bar;
   loadApp(doc, makeStorage(), false);
-  var fire = function (type) {
+  var fire = function (type, xhr) {
     (doc.body.listeners[type] || []).forEach(function (fn) {
-      fn({ type: type, detail: { target: new FakeNode() }, preventDefault: function () {} });
+      fn({ type: type, detail: { target: new FakeNode(), xhr: xhr }, preventDefault: function () {} });
     });
   };
-  p_errors = [];
   return { bar: bar, fire: fire };
 }
 var p = await progressScenario();
-p.fire("htmx:beforeRequest");
-p.fire("htmx:beforeRequest");
+var xhrA = makeXhr(), xhrB = makeXhr();
+p.fire("htmx:beforeRequest", xhrA); /* إلغاء قبل الإرسال: htmx لا يرسل ولا يطلق beforeSend/afterRequest */
+p.fire("htmx:beforeSend", xhrA);
+p.fire("htmx:beforeSend", xhrB);
 await new Promise(function (r) { setTimeout(r, 250); });
 check("progress visible with two concurrent requests", p.bar.classes.has("is-active"));
-p.fire("htmx:afterRequest");
-check("progress stays visible after first request finishes", p.bar.classes.has("is-active") && !p.bar.classes.has("is-done"));
-p.fire("htmx:afterRequest");
+p.fire("htmx:afterRequest", xhrB);
+check("progress stays visible after second request finishes first", p.bar.classes.has("is-active") && !p.bar.classes.has("is-done"));
+p.fire("htmx:afterRequest", xhrA);
 check("progress completes after last request finishes", p.bar.classes.has("is-done"));
-p.fire("htmx:afterRequest");
-check("extra finish does not crash", true);
+p.fire("htmx:afterRequest", xhrA);
+p.fire("htmx:sendError", xhrA);
+check("duplicate finish events for the same xhr do not crash", true);
+
+var pa = await progressScenario();
+var xh = makeXhr();
+pa.fire("htmx:beforeSend", xh);
+await new Promise(function (r) { setTimeout(r, 250); });
+check("single request shows the bar", pa.bar.classes.has("is-active"));
+pa.fire("htmx:afterRequest", xh); /* htmx 1.9.12: onabort يطلق afterRequest ثم sendAbort */
+pa.fire("htmx:sendAbort", xh);
+check("aborted request completes and hides the bar", pa.bar.classes.has("is-done"));
+
+var pe = await progressScenario();
+var xe = makeXhr();
+pe.fire("htmx:beforeSend", xe);
+pe.fire("htmx:afterRequest", xe); /* htmx 1.9.12: onerror يطلق afterRequest ثم sendError */
+pe.fire("htmx:sendError", xe);
+await new Promise(function (r) { setTimeout(r, 300); });
+check("send error keeps the counter balanced (dedup per xhr)", !pe.bar.classes.has("is-active") && !pe.bar.classes.has("is-done"));
+
+var pd = await progressScenario();
+var x1 = makeXhr(), x2 = makeXhr(), x3 = makeXhr();
+pd.fire("htmx:beforeSend", x1);
+pd.fire("htmx:beforeSend", x2);
+await new Promise(function (r) { setTimeout(r, 250); });
+pd.fire("htmx:afterRequest", x1);
+pd.fire("htmx:sendError", x1); /* إنهاء مكرر للطلب نفسه: لا خصم إضافي */
+pd.fire("htmx:afterRequest", makeXhr()); /* إنهاء لمعرف غير معروف: لا خصم سالب */
+check("bar still visible after duplicate and unknown finishes", pd.bar.classes.has("is-active") && !pd.bar.classes.has("is-done"));
+pd.fire("htmx:beforeSend", x3);
+pd.fire("htmx:afterRequest", x2);
+pd.fire("htmx:afterRequest", x3);
+check("counter recovers exactly after duplicates and unknown finishes", pd.bar.classes.has("is-done"));
+
+var pc = await progressScenario();
+var xz = makeXhr();
+pc.fire("htmx:beforeSend", xz);
+pc.fire("htmx:afterRequest", xz);
+await new Promise(function (r) { setTimeout(r, 300); });
+check("counter balanced to zero after full cycle", !pc.bar.classes.has("is-active") && !pc.bar.classes.has("is-done"));
+var xz2 = makeXhr();
+pc.fire("htmx:beforeSend", xz2);
+await new Promise(function (r) { setTimeout(r, 250); });
+check("bar works again after full cycle (no negative drift)", pc.bar.classes.has("is-active"));
 
 /* 3) التحديد الجماعي: تجاوز 100 يعطّل الزر ويُظهر حدّاً، و2 يعمل، وEsc يُلغي */
 function bulkScenario(count) {
