@@ -36,6 +36,7 @@ def _pg_settings(alias_env_prefix):
         "PASSWORD": os.environ.get(f"{alias_env_prefix}_PASSWORD", ""),
         "HOST": os.environ.get(f"{alias_env_prefix}_HOST", PG_HOST),
         "PORT": os.environ.get(f"{alias_env_prefix}_PORT", "5432"),
+        "OPTIONS": {},
         "CONN_MAX_AGE": 0,
         "TIME_ZONE": None,
         "AUTOCOMMIT": True,
