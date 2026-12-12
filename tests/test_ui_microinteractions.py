@@ -682,6 +682,41 @@ class BulkActionsHardeningTests(BulkActionsViewTests):
             if task.pk != in_progress[0].pk:
                 self.assertEqual(task.status, Status.ASSIGNED, "عنصر فشل تسجيله بقيت حالته متغيرة")
 
+    def test_bulk_assign_later_item_failure_keeps_earlier_item_committed(self):
+        """ذرّية الإسناد لكل عنصر: نجاح عنصر (حفظ + سجل حقيقي) يبقى ثابتاً عند فشل تسجيل
+        عنصر لاحق، والدفعة تتوقف برسالة تحذير تحمل العدد المنجز لا بخطأ 500 —
+        دون افتراض ترتيب المهام في الاستعلام، والنداء الأول لتسجيل التدقيق حقيقي والثاني يفشل."""
+        _login(self.client, "planner")
+        before = AuditEvent.objects.filter(event_code="task_updated").count()
+        calls = {"count": 0}
+
+        def flaky_record(*args, **kwargs):
+            calls["count"] += 1
+            if calls["count"] == 1:
+                return real_record(*args, **kwargs)
+            raise RuntimeError("audit unavailable")
+
+        with mock.patch("apps.tasks.views.record", side_effect=flaky_record):
+            response = self.client.post(
+                self._assign_url(),
+                {"ids": [str(task.pk) for task in self.my_tasks], "assignee": str(self.auditor2.pk)},
+                follow=True,
+            )
+        self.assertEqual(response.status_code, 200)
+        notes = [str(m) for m in response.context["messages"]]
+        self.assertTrue(any("أُسندت 1 من 3" in note for note in notes), f"الرسالة لا تطابق النتيجة الفعلية: {notes}")
+        self.assertEqual(calls["count"], 2, "لم يُعالَج عنصران قبل التوقف عند الفشل")
+        tasks = [Task.objects.get(pk=task.pk) for task in self.my_tasks]
+        assigned = [task for task in tasks if task.assignee_id == self.auditor2.id]
+        self.assertEqual(len(assigned), 1, "مهمةٌ واحدة فقط يُفترض أنها أُسندت قبل الفشل")
+        events = AuditEvent.objects.filter(event_code="task_updated")
+        self.assertEqual(events.count() - before, 1, "عدد السجلات لا يطابق المهام المسندة")
+        event = [e for e in events if e.object_id == str(assigned[0].pk)]
+        self.assertEqual(len(event), 1, "سجل التدقيق لا يطابق المهمة المسندة فعلياً")
+        for task in tasks:
+            if task.pk != assigned[0].pk:
+                self.assertEqual(task.assignee, self.auditor, "مهمة فشل تسجيلها تغيّر إسنادها")
+
     def test_bulk_assign_each_changed_task_matches_exactly_one_event(self):
         """اتساق الإسناد الجماعي: كل مهمة متغيرة تقابلها سجل تدقيق واحد بمطابقة المعرّف،
         والرسالة تعكس النتيجة الفعلية (نجاح كامل لأن كل المهام مؤهلة في نفس مهمة التدقيق).

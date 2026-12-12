@@ -237,18 +237,18 @@ docker compose exec web python manage.py check_audit_chain
 
 النظام يجب ألا يعتمد على أي اتصال خارجي وقت التشغيل (لا CDN ولا خطوط خارجية ولا `pip install` وقت التشغيل). كل الاعتماديات تدخل البيئة المعزولة عبر الحزم المعتمدة:
 
-1. **الصور مثبّتة بالـdigest:** `docker-compose.yml` يثبّت صور PostgreSQL وNginx بوسم + digest (`postgres:16-alpine@sha256:…`، `nginx:1.27-alpine@sha256:…`) فلا تتغير الصورة خلف الوسم. أي ترقية للصور الأساسية يجري بإدارة تغيير مع digest جديد مُدقَّق بـTrivy أولاً.
+1. **الصور مثبّتة بالـdigest:** `docker-compose.yml` يثبّت صور PostgreSQL وNginx بوسم + digest (`postgres:16-alpine@sha256:…`، `nginx:1.28-alpine@sha256:…`) فلا تتغير الصورة خلف الوسم. أي ترقية للصور الأساسية يجري بإدارة تغيير مع digest جديد مُدقَّق بـTrivy أولاً.
 2. **نقل الصور:** من جهاز متصل مؤقت ومُراجَع:
 
 ```bash
 docker compose build web
 docker save unified-audit-system-web:latest | gzip > uas-web-<version>.tar.gz
-docker pull postgres:16-alpine@sha256:5d522d0586817f1c679d9ae2c1952fc2989fefe65d48738982b48501c558f6ee
-docker pull nginx:1.27-alpine@sha256:62223d644fa234c3a1cc785ee14242ec47a77364226f1c811d2f669f96dc2ac8
+docker pull postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+docker pull nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236
 # يُحفظ بمراجع الوسم+digest نفسها المثبتة في docker-compose.yml لا بالوسم الحرج
 # («docker save postgres nginx» يستخدم :latest افتراضياً وقد يفشل أو يحفظ صوراً غير صور النشر):
-docker save postgres:16-alpine@sha256:5d522d0586817f1c679d9ae2c1952fc2989fefe65d48738982b48501c558f6ee \
-  nginx:1.27-alpine@sha256:62223d644fa234c3a1cc785ee14242ec47a77364226f1c811d2f669f96dc2ac8 \
+docker save postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6 \
+  nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236 \
   | gzip > uas-base-images.tar.gz
 ```
 
