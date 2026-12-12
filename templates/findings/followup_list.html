@@ -60,6 +60,6 @@
 </section></div>
 {% include "components/pager.html" with page_obj=page_obj qs=querystring %}
 {% else %}
-{% translate "لا ملاحظات ضمن هذا التصنيف." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
+{% translate "لا ملاحظات ضمن هذا التصنيف." as empty_text %}{% url 'findings:followup_list' as followup_clear_url %}{% include "components/empty_state.html" with text=empty_text variant="filtered" clear_url=followup_clear_url %}
 {% endif %}
 {% endblock %}

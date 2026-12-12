@@ -3033,6 +3033,21 @@ msgstr "Loading"
 msgid "تبديل المظهر"
 msgstr "Toggle appearance"
 
+msgid "المظهر الفاتح: انقر للتبديل إلى الداكن"
+msgstr "Light appearance: click to switch to dark"
+
+msgid "المظهر الداكن: انقر للتبديل إلى التلقائي"
+msgstr "Dark appearance: click to switch to automatic"
+
+msgid "المظهر التلقائي (حسب النظام): انقر للتبديل إلى الفاتح"
+msgstr "Automatic appearance (follows system): click to switch to light"
+
+msgid "قد تظهر النتائج بعد مسح الفلاتر أو تعديلها."
+msgstr "Results may appear after clearing or adjusting the filters."
+
+msgid "مسح الفلاتر"
+msgstr "Clear filters"
+
 msgid "المظهر"
 msgstr "Appearance"
 

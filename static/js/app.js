@@ -21,20 +21,52 @@
     });
   }
 
+  /* تبديل المظهر بثلاث حالات: فاتح ← داكن ← تلقائي (حسب النظام). الحفظ محلي للتفضيل فقط (لا بيانات حساسة) */
   var themeBtn = document.getElementById("theme-toggle");
   if (themeBtn) {
-    themeBtn.addEventListener("click", function () {
-      var root = document.documentElement, dark = root.getAttribute("data-theme") === "dark";
-      if (dark) {
-        root.removeAttribute("data-theme");
-        root.classList.remove("dark");
-        try { localStorage.setItem("uas-theme", "light"); } catch (e) {}
+    var rootEl = document.documentElement;
+    var THEME_ORDER = ["light", "dark", "auto"];
+    var THEME_LABELS = {
+      light: themeBtn.getAttribute("data-label-light"),
+      dark: themeBtn.getAttribute("data-label-dark"),
+      auto: themeBtn.getAttribute("data-label-auto"),
+    };
+    var systemDark = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+    var themeMode = "auto";
+    try {
+      var storedTheme = localStorage.getItem("uas-theme");
+      if (THEME_ORDER.indexOf(storedTheme) > -1) themeMode = storedTheme;
+    } catch (e) {}
+    var themeDark = function (mode) { return mode === "dark" || (mode === "auto" && systemDark && systemDark.matches); };
+    var applyTheme = function (mode) {
+      if (themeDark(mode)) {
+        rootEl.setAttribute("data-theme", "dark");
+        rootEl.classList.add("dark");
       } else {
-        root.setAttribute("data-theme", "dark");
-        root.classList.add("dark");
-        try { localStorage.setItem("uas-theme", "dark"); } catch (e) {}
+        rootEl.removeAttribute("data-theme");
+        rootEl.classList.remove("dark");
       }
+      rootEl.setAttribute("data-theme-state", mode);
+      var label = THEME_LABELS[mode];
+      if (label) themeBtn.setAttribute("aria-label", label);
+    };
+    var themeAnimTimer = null;
+    applyTheme(themeMode);
+    themeBtn.addEventListener("click", function () {
+      themeMode = THEME_ORDER[(THEME_ORDER.indexOf(themeMode) + 1) % THEME_ORDER.length];
+      try { localStorage.setItem("uas-theme", themeMode); } catch (e) {}
+      if (!reduceMotion) {
+        rootEl.classList.add("uas-theme-anim");
+        clearTimeout(themeAnimTimer);
+        themeAnimTimer = setTimeout(function () { rootEl.classList.remove("uas-theme-anim"); }, 260);
+      }
+      applyTheme(themeMode);
     });
+    if (systemDark && systemDark.addEventListener) {
+      systemDark.addEventListener("change", function () {
+        if (themeMode === "auto") applyTheme("auto");
+      });
+    }
   }
 
   document.addEventListener("submit", function (e) {
