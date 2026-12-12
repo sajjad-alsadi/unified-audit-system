@@ -358,7 +358,7 @@ def workpaper_review(request, pk):
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return _detail_url(workpaper)
-    messages.success(request, _("اعتُمدت ورقة العمل وسُجِّلت المراجعة.", extra_tags="celebrate"))
+    messages.success(request, _("اعتُمدت ورقة العمل وسُجِّلت المراجعة."), extra_tags="celebrate")
     return _detail_url(workpaper)
 
 

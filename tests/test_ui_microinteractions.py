@@ -268,6 +268,11 @@ class ParticleFeedbackTests(SimpleTestCase):
         gate = js.rfind("reduceMotion", 0, idx)
         self.assertGreaterEqual(gate, 0, "الجسيمات لا تحترم reduced-motion")
 
+    def test_extra_tags_reaches_messages_not_gettext(self):
+        pattern = re.compile(r'_\(\s*"[^"]*",\s*extra_tags')
+        for name in ("apps/reports/views.py", "apps/tasks/views.py", "apps/workpapers/views.py", "apps/responses/views.py"):
+            self.assertIsNone(pattern.search(read(name)), f"{name}: extra_tags داخل gettext يكسر الرد وقت التشغيل")
+
     def test_particles_toggle_on_profile(self):
         self.assertIn("particles-toggle", read("templates/accounts/profile.html"))
 
