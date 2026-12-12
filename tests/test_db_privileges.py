@@ -39,6 +39,7 @@ def _pg_settings(alias_env_prefix):
         "CONN_MAX_AGE": 0,
         "TIME_ZONE": None,
         "AUTOCOMMIT": True,
+        "CONN_HEALTH_CHECKS": False,
     }
 
 
