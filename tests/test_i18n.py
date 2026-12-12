@@ -485,6 +485,8 @@ class I18nTests(BaseUserTestCase):
             title_ar="تحديث مصفوفة الصلاحيات",
             text_ar="يُوصى بتحديث مصفوفة الصلاحيات واعتمادها سنوياً.",
         )
+        finding.submitted_at = timezone.now()
+        finding.submitted_by = supervisor
         finding.status = Status.APPROVED
         finding.approved_by = supervisor
         finding.save()
@@ -509,7 +511,9 @@ class I18nTests(BaseUserTestCase):
         self.assertNotContains(response, "ملاحظات جهتي")
         self.assertNotContains(response, "مهلة الرد")
         with translation.override("en"):
+            window_url = reverse("responses:response_window_open", args=[finding.pk])
             detail_url = reverse("responses:auditee_finding_detail", args=[finding.pk])
+        self.client.post(window_url)
         detail = self.client.get(detail_url)
         self.assertEqual(detail.status_code, 200)
         self.assertContains(detail, 'dir="ltr"')

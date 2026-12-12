@@ -74,6 +74,8 @@ class AuditeeGateSetup(ResponseCycleSetup):
         return finding
 
     def _approve(self, finding):
+        finding.submitted_at = timezone.now()
+        finding.submitted_by = self.supervisor
         finding.status = Status.APPROVED
         finding.approved_by = self.supervisor
         finding.save()

@@ -126,6 +126,8 @@ class FollowupSetup(BaseUserTestCase):
 
     def _approve(self, finding=None):
         finding = finding or self.finding
+        finding.submitted_at = timezone.now()
+        finding.submitted_by = self.supervisor
         finding.status = Status.APPROVED
         finding.approved_by = self.supervisor
         finding.save()
@@ -304,6 +306,8 @@ class RepeatFindingTests(FollowupSetup):
     def _prepare_previous(self):
         previous = self.create_finding(title_ar="ملاحظة سابقة مطابقة")
         self.create_recommendation(previous, title_ar="توصية سابقة")
+        previous.submitted_at = timezone.now()
+        previous.submitted_by = self.supervisor
         previous.status = Status.APPROVED
         previous.approved_by = self.supervisor
         previous.save()
@@ -392,6 +396,8 @@ class ClosureDueDateTests(FollowupSetup):
             title_ar="ملاحظة متوسطة", impact=Impact.MINOR
         )
         self.create_recommendation(finding, title_ar="توصية")
+        finding.submitted_at = timezone.now()
+        finding.submitted_by = self.supervisor
         finding.status = Status.APPROVED
         finding.approved_by = self.supervisor
         finding.save()
@@ -408,6 +414,8 @@ class ClosureDueDateTests(FollowupSetup):
             impact=Impact.NEGLIGIBLE,
         )
         self.create_recommendation(finding, title_ar="توصية")
+        finding.submitted_at = timezone.now()
+        finding.submitted_by = self.supervisor
         finding.status = Status.APPROVED
         finding.approved_by = self.supervisor
         finding.save()
@@ -523,6 +531,8 @@ class FollowupListViewTests(FollowupSetup):
     def test_repeat_tab_lists_marked_findings(self):
         previous = self.create_finding(title_ar="سابقة")
         self.create_recommendation(previous, title_ar="توصية سابقة")
+        previous.submitted_at = timezone.now()
+        previous.submitted_by = self.supervisor
         previous.status = Status.APPROVED
         previous.approved_by = self.supervisor
         previous.save()
@@ -666,6 +676,8 @@ class FindingRepeatViewTests(FollowupSetup):
         super().setUp()
         self.previous = self.create_finding(title_ar="ملاحظة سابقة مطابقة")
         self.create_recommendation(self.previous, title_ar="توصية سابقة مطابقة")
+        self.previous.submitted_at = timezone.now()
+        self.previous.submitted_by = self.supervisor
         self.previous.status = Status.APPROVED
         self.previous.approved_by = self.supervisor
         self.previous.save()
@@ -766,6 +778,8 @@ class FollowupDetailTabTests(FollowupSetup):
     def test_detail_shows_repeat_reference(self):
         previous = self.create_finding(title_ar="ملاحظة سابقة مطابقة")
         self.create_recommendation(previous, title_ar="توصية سابقة")
+        previous.submitted_at = timezone.now()
+        previous.submitted_by = self.supervisor
         previous.status = Status.APPROVED
         previous.approved_by = self.supervisor
         previous.save()

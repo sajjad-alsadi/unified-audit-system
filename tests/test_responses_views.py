@@ -114,6 +114,8 @@ class ResponseCycleFixtureMixin:
             title_ar="تحديث مصفوفة الصلاحيات",
             text_ar="يُوصى بتحديث مصفوفة الصلاحيات واعتمادها سنوياً.",
         )
+        finding.submitted_at = timezone.now()
+        finding.submitted_by = self.supervisor
         finding.status = Status.APPROVED
         finding.approved_by = self.supervisor
         finding.save()

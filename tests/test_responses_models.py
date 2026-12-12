@@ -36,6 +36,8 @@ def _approve(finding, approver):
         title_ar="تحديث مصفوفة الصلاحيات",
         text_ar="يوصى بتحديث مصفوفة الصلاحيات واعتمادها سنوياً.",
     )
+    finding.submitted_at = timezone.now()
+    finding.submitted_by = approver
     finding.status = Status.APPROVED
     finding.approved_by = approver
     finding.save()
@@ -111,6 +113,8 @@ class ResponseLifecycleSetup(BaseUserTestCase):
             title_ar="تحديث مصفوفة الصلاحيات",
             text_ar="يوصى بتحديث مصفوفة الصلاحيات واعتمادها سنوياً.",
         )
+        finding.submitted_at = timezone.now()
+        finding.submitted_by = self.supervisor
         finding.status = Status.APPROVED
         finding.approved_by = self.supervisor
         finding.save()

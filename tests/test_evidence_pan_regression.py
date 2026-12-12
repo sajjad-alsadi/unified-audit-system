@@ -2,6 +2,7 @@ import io
 import zipfile
 
 from django.core.exceptions import ValidationError
+from django.utils import timezone
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
@@ -308,6 +309,8 @@ class CrossEntityAccessRegressionTests(BaseUserTestCase):
             prepared_by=self.auditor,
         )
         self.recommendation = Recommendation.objects.create(finding=self.finding, title_ar="ت", text_ar="ن")
+        self.finding.submitted_at = timezone.now()
+        self.finding.submitted_by = self.head
         self.finding.status = "approved"
         self.finding.approved_by = self.head
         self.finding.approved_at = self.finding.updated_at
