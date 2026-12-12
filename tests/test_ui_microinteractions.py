@@ -522,3 +522,17 @@ class SwipeActionsTests(SimpleTestCase):
         css = read("static/css/app.css")
         self.assertIn("touch-action:pan-y", css, "صفوف السحب تحجز الحركة الأفقية عن المتصفح")
         self.assertIn("data-swipe", css, "لا أثر بصري لإمكانية السحب")
+
+
+class TemplateCommentLeakTests(SimpleTestCase):
+    """حارس: تعليق {# #} لا يجوز أن يمتد أكثر من سطراً — Django يتركه نصاً خاماً في الناتج."""
+
+    def test_no_multiline_sharp_comments_in_templates(self):
+        import re
+        from pathlib import Path
+        leaks = []
+        for p in sorted((ROOT / "templates").rglob("*.html")):
+            for i, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+                if "{#" in line and "#}" not in line:
+                    leaks.append(f"{p.relative_to(ROOT)}:{i}")
+        self.assertEqual(leaks, [], "تعليقات {# #} متعددة الأسطر تتسرّب كنص خام: " + ", ".join(leaks))
