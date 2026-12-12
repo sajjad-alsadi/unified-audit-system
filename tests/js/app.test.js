@@ -150,7 +150,6 @@ async function progressScenario() {
 }
 var p = await progressScenario();
 var xhrA = makeXhr(), xhrB = makeXhr();
-p.fire("htmx:beforeRequest", xhrA); /* إلغاء قبل الإرسال: htmx لا يرسل ولا يطلق beforeSend/afterRequest */
 p.fire("htmx:beforeSend", xhrA);
 p.fire("htmx:beforeSend", xhrB);
 await new Promise(function (r) { setTimeout(r, 250); });
@@ -159,9 +158,37 @@ p.fire("htmx:afterRequest", xhrB);
 check("progress stays visible after second request finishes first", p.bar.classes.has("is-active") && !p.bar.classes.has("is-done"));
 p.fire("htmx:afterRequest", xhrA);
 check("progress completes after last request finishes", p.bar.classes.has("is-done"));
-p.fire("htmx:afterRequest", xhrA);
-p.fire("htmx:sendError", xhrA);
-check("duplicate finish events for the same xhr do not crash", true);
+
+/* إلغاء قبل الإرسال: beforeRequest وحده (preventDefault في htmx) لا يزيد العداد ولا يظهر المؤشر */
+var pk = await progressScenario();
+pk.fire("htmx:beforeRequest", makeXhr());
+await new Promise(function (r) { setTimeout(r, 300); });
+check("cancelled before send never shows the bar (counter untouched)", !pk.bar.classes.has("is-active") && !pk.bar.classes.has("is-done"));
+
+/* إنهاء بمعرّف غير معروف: لا يغيّر عداد الطلبات النشطة */
+var pu = await progressScenario();
+var xu = makeXhr();
+pu.fire("htmx:beforeSend", xu);
+await new Promise(function (r) { setTimeout(r, 250); });
+pu.fire("htmx:afterRequest", makeXhr());
+check("unknown xhr finish does not change the active counter", pu.bar.classes.has("is-active") && !pu.bar.classes.has("is-done"));
+pu.fire("htmx:afterRequest", xu);
+await new Promise(function (r) { setTimeout(r, 300); });
+check("counter still balances after unknown finish was ignored", !pu.bar.classes.has("is-active") && !pu.bar.classes.has("is-done"));
+
+/* إنهاء مكرر للطلب نفسه: afterRequest ثم sendError بنفس ترتيب htmx 1.9.12 — الخصم مرة واحدة */
+var pd = await progressScenario();
+var x1 = makeXhr(), x2 = makeXhr();
+pd.fire("htmx:beforeSend", x1);
+pd.fire("htmx:beforeSend", x2);
+await new Promise(function (r) { setTimeout(r, 250); });
+pd.fire("htmx:afterRequest", x1);
+pd.fire("htmx:sendError", x1); /* إنهاء مكرر للطلب نفسه: لا خصم إضافي */
+check("second request still active after duplicate finish of the first", pd.bar.classes.has("is-active") && !pd.bar.classes.has("is-done"));
+pd.fire("htmx:afterRequest", x2);
+check("progress completes only after the real last request", pd.bar.classes.has("is-done"));
+await new Promise(function (r) { setTimeout(r, 300); });
+check("bar fully hidden after duplicate finish sequence", !pd.bar.classes.has("is-active") && !pd.bar.classes.has("is-done"));
 
 var pa = await progressScenario();
 var xh = makeXhr();
@@ -180,19 +207,22 @@ pe.fire("htmx:sendError", xe);
 await new Promise(function (r) { setTimeout(r, 300); });
 check("send error keeps the counter balanced (dedup per xhr)", !pe.bar.classes.has("is-active") && !pe.bar.classes.has("is-done"));
 
-var pd = await progressScenario();
-var x1 = makeXhr(), x2 = makeXhr(), x3 = makeXhr();
-pd.fire("htmx:beforeSend", x1);
-pd.fire("htmx:beforeSend", x2);
+/* طلب جديد أثناء نافذة الإخفاء 250ms: يُلغى مؤقت الإخفاء وتُزال is-done فوراً ويبقى الشريط نشطاً */
+var pr = await progressScenario();
+var xr1 = makeXhr(), xr2 = makeXhr();
+pr.fire("htmx:beforeSend", xr1);
 await new Promise(function (r) { setTimeout(r, 250); });
-pd.fire("htmx:afterRequest", x1);
-pd.fire("htmx:sendError", x1); /* إنهاء مكرر للطلب نفسه: لا خصم إضافي */
-pd.fire("htmx:afterRequest", makeXhr()); /* إنهاء لمعرف غير معروف: لا خصم سالب */
-check("bar still visible after duplicate and unknown finishes", pd.bar.classes.has("is-active") && !pd.bar.classes.has("is-done"));
-pd.fire("htmx:beforeSend", x3);
-pd.fire("htmx:afterRequest", x2);
-pd.fire("htmx:afterRequest", x3);
-check("counter recovers exactly after duplicates and unknown finishes", pd.bar.classes.has("is-done"));
+pr.fire("htmx:afterRequest", xr1);
+check("first request completes (is-done during hide window)", pr.bar.classes.has("is-done"));
+pr.fire("htmx:beforeSend", xr2);
+check("new request during hide window removes is-done immediately", !pr.bar.classes.has("is-done"));
+check("new request during hide window keeps the bar active", pr.bar.classes.has("is-active"));
+await new Promise(function (r) { setTimeout(r, 300); });
+check("hide timer was cancelled: bar stays active past the hide window", pr.bar.classes.has("is-active") && !pr.bar.classes.has("is-done"));
+pr.fire("htmx:afterRequest", xr2);
+check("second request completes normally", pr.bar.classes.has("is-done"));
+await new Promise(function (r) { setTimeout(r, 300); });
+check("bar hides naturally after second request", !pr.bar.classes.has("is-active") && !pr.bar.classes.has("is-done"));
 
 var pc = await progressScenario();
 var xz = makeXhr();

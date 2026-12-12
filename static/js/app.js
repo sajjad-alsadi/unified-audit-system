@@ -114,6 +114,7 @@
       activeRequests += 1;
       if (activeRequests > 1) return;
       clearTimeout(progressHide);
+      progress.classList.remove("is-done");
       if (progressTimer || progress.classList.contains("is-active")) return;
       progressTimer = setTimeout(function () {
         progressTimer = null;

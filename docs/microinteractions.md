@@ -34,6 +34,7 @@
 - CSRF: كل نموذج جماعي يحمل `{% csrf_token %}` وكل طلب HTMX يمر برموز body القائمة. مُثبت باختبار `enforce_csrf_checks` (403).
 - الصلاحيات: الإسناد الجماعي `task.assign` + إدارة المهمة لكل عنصر؛ بدء التنفيذ الجماعي `task.execute` + ملكية المهمة لكل عنصر. مُثبت باختبارات 403.
 - سجل التدقيق: حدث لكل عنصر (`task_status_changed` / `task_updated`) — لا حدث جماعي واحد. مُثبت بعدّ الأحداث قبل/بعد.
+- ذرّية العمليات الجماعية (السلوك المعتمد): معاملة `transaction.atomic()` مستقلة **لكل عنصر** مع حدث التدقيق المقابل له — حفظ المهمة وسجلها يثبتان معاً أو يتراجعان معاً، ولا يبقى أي منهما بلا الآخر. ذرّية العنصر مستقلة عن ذرّية الدفعة كاملة: العناصر التي تسبق خطأً غير متوقع تبقى محفوظة بسجلاتها، والدفعة تتوقف حينها بتوقف مهذّب مع تسجيل الخطأ في سجل الخادم (`logger.exception`) ورسالة تحذير تحمل العدد المنجز فعلياً («أُنجزت X من Y») — فلا تُوحي الرسالة بفشل الدفعة كلها ما حُفظ جزء منها. التجاوزات المتوقعة (مهمة ليست لك، حالة غير صالحة، `ValidationError`) تبقى تخطياً عنصراً عنصراً برسائل النجاح الجزئي القائمة. مُثبت باختبارات `refresh_from_db` على قاعدة البيانات (تراجع كامل عند فشل كل عنصر، وثبات العنصر المنجز عند فشل لاحق، واتساق كل مهمة مع سجلها).
 - الحد الأقصى: 100 عنصر في الطلب (خادمياً وواجهوياً) مع رسالة مترجمة.
 - MFA وPAN وسياسة كلمة المرور لم تُمس. لا بيانات حساسة في `localStorage` — فقط السمة (`uas-theme`) وطي القائمة (`uas-nav`) وتفضيل الجسيمات (`uas-particles`).
 
@@ -56,4 +57,4 @@
 
 ## 5. الاختبارات
 
-`tests/test_ui_microinteractions.py` (64 اختباراً معرَّفاً، تُنفَّذ 74 لأن فئة التحصين `BulkActionsHardeningTests` ترث اختبارات `BulkActionsViewTests` وتعيد تشغيلها — عدّ متحقق بـ `manage.py test tests.test_ui_microinteractions`): Theme/EmptyState/Progress/Skeleton/InputFeedback/HoldToConfirm/Particle/FloatingToolbar/BulkActions/Elastic/Swipe + حزام سلوك JS بلا اعتماديات `tests/js/app.test.js` (24 فحصاً: OTP والشريط بتتبّع كل طلب عبر detail.xhr مع الإجهاض والفشل ومنع الخصم المكرر، والتحديد والسمة، يُشغَّل عبر `JsBehaviorTests` ويُتخطى إن غاب Node) + حارس الهوية `tests.test_design_system.py` (لا hex خارج tokens، لا نص غير مترجم، لا صنف غير معرف).
+`tests/test_ui_microinteractions.py` (65 اختباراً معرَّفاً، تُنفَّذ 75 لأن فئة التحصين `BulkActionsHardeningTests` ترث اختبارات `BulkActionsViewTests` وتعيد تشغيلها — عدّ متحقق بـ `manage.py test tests.test_ui_microinteractions`): Theme/EmptyState/Progress/Skeleton/InputFeedback/HoldToConfirm/Particle/FloatingToolbar/BulkActions/Elastic/Swipe + حزام سلوك JS بلا اعتماديات `tests/js/app.test.js` (33 فحصاً: OTP والشريط بتتبّع كل طلب عبر detail.xhr مع الإجهاض والفشل ومنع الخصم المكرر واستئناف أثناء نافذة الإخفاء، والتحديد والسمة، يُشغَّل عبر `JsBehaviorTests` ويُتخطى إن غاب Node) + حارس الهوية `tests.test_design_system.py` (لا hex خارج tokens، لا نص غير مترجم، لا صنف غير معرف).
