@@ -18,7 +18,7 @@
 | # | التفاعل | الموضع | التعطيل |
 |---|---|---|---|
 | 01 | السمة ثلاثية الحالة (فاتح/داكن/تلقائي) | زر `#theme-toggle` في `base.html` + سكربت ما قبل الرسم في `base.html` و`base_auth.html` + `app.js` | احذف زر التبديل؛ يبقى السكربت يتبع النظام. لتعطيل الانتقال: احذف قاعدة `.uas-theme-anim` |
-| 02 | شريط تقدم HTMX + رفع الأدلة + ستيبر + عدّاد مهلة + أزرار تحميل | `.uas-progress` في `base.html`؛ `data-upload-progress` في `workpaper_detail.html`؛ `.uas-stepper`؛ `.uas-deadline` في صفحتي الردود؛ `data-loading`/`data-loading-label` على الأزرار | احذف العنصر/الوسم من القالب؛ كل واحد مستقل. شريط التقدم: احذف مستمعَي `htmx:beforeRequest/afterRequest` في `app.js` |
+| 02 | شريط تقدم HTMX + رفع الأدلة + ستيبر + عدّاد مهلة + أزرار تحميل | `.uas-progress` في `base.html`؛ `data-upload-progress` في `workpaper_detail.html`؛ `.uas-stepper`؛ `.uas-deadline` في صفحتي الردود؛ `data-loading`/`data-loading-label` على الأزرار | احذف العنصر/الوسم من القالب؛ كل واحد مستقل. شريط التقدم: احذف كتلة `uas-progress` من `app.js` (مستمعوها: `htmx:beforeSend` و`htmx:afterRequest` و`htmx:sendAbort` و`htmx:sendError`) — تعطيل الشريط لا يوقف طلبات HTMX نفسها ولا بقية مستمعي HTMX في `app.js` (الرفع والسحب والتفاعلات الأخرى مستقلة) |
 | 03 | الهياكل العظمية | `templates/components/skeleton.html` مضمّنة في القوائم الجزئية الأربع | احذف سطر `{% include ... skeleton.html %}` من القالب الجزئي |
 | 04 | تغذية الإدخال (قوة كلمة المرور، عدّاد الأحرف، OTP، اهتزاز الخطأ) | `data-pw-*` على body في قالبَي المصادقة؛ `data-char-count` في نماذج الملاحظة/التوصية/الرد؛ `.uas-otp` في `base_auth` | احذف الوسم/السمة من القالب. سياسة كلمة المرور تُقرأ من `AUTH_PASSWORD_VALIDATORS` (POL-IS02) ولا تتأثر |
 | 05 | الارتداد المرن المقيَّد | `overscroll-behavior:contain` على `.uas-tablewrap--sticky` و`.uas-confirm` + وحدة `uas-elastic` في `app.js` (لمس فقط) | احذف قاعدة CSS وسطر `document.querySelectorAll(".uas-tablewrap--sticky,.uas-confirm")` |
@@ -34,6 +34,7 @@
 - CSRF: كل نموذج جماعي يحمل `{% csrf_token %}` وكل طلب HTMX يمر برموز body القائمة. مُثبت باختبار `enforce_csrf_checks` (403).
 - الصلاحيات: الإسناد الجماعي `task.assign` + إدارة المهمة لكل عنصر؛ بدء التنفيذ الجماعي `task.execute` + ملكية المهمة لكل عنصر. مُثبت باختبارات 403.
 - سجل التدقيق: حدث لكل عنصر (`task_status_changed` / `task_updated`) — لا حدث جماعي واحد. مُثبت بعدّ الأحداث قبل/بعد.
+- ذرّية العمليات الجماعية (السلوك المعتمد): معاملة `transaction.atomic()` مستقلة **لكل عنصر** مع حدث التدقيق المقابل له — حفظ المهمة وسجلها يثبتان معاً أو يتراجعان معاً، ولا يبقى أي منهما بلا الآخر. ذرّية العنصر مستقلة عن ذرّية الدفعة كاملة: العناصر التي تسبق خطأً غير متوقع تبقى محفوظة بسجلاتها، والدفعة تتوقف حينها بتوقف مهذّب مع تسجيل الخطأ في سجل الخادم (`logger.exception`) ورسالة تحذير تحمل العدد المنجز فعلياً («أُنجزت X من Y») — فلا تُوحي الرسالة بفشل الدفعة كلها ما حُفظ جزء منها. التجاوزات المتوقعة (مهمة ليست لك، حالة غير صالحة، `ValidationError`) تبقى تخطياً عنصراً عنصراً برسائل النجاح الجزئي القائمة. مُثبت باختبارات `refresh_from_db` على قاعدة البيانات (تراجع كامل عند فشل كل عنصر، وثبات العنصر المنجز عند فشل لاحق، واتساق كل مهمة مع سجلها).
 - الحد الأقصى: 100 عنصر في الطلب (خادمياً وواجهوياً) مع رسالة مترجمة.
 - MFA وPAN وسياسة كلمة المرور لم تُمس. لا بيانات حساسة في `localStorage` — فقط السمة (`uas-theme`) وطي القائمة (`uas-nav`) وتفضيل الجسيمات (`uas-particles`).
 
@@ -56,4 +57,4 @@
 
 ## 5. الاختبارات
 
-`tests/test_ui_microinteractions.py` (54 اختباراً): Theme/EmptyState/Progress/Skeleton/InputFeedback/HoldToConfirm/Particle/FloatingToolbar/BulkActions/Elastic/Swipe + حارس الهوية `tests.test_design_system.py` (لا hex خارج tokens، لا نص غير مترجم، لا صنف غير معرف).
+`tests/test_ui_microinteractions.py` (66 اختباراً معرَّفاً، تُنفَّذ 76 لأن فئة التحصين `BulkActionsHardeningTests` ترث اختبارات `BulkActionsViewTests` وتعيد تشغيلها — عدّ متحقق بـ `manage.py test tests.test_ui_microinteractions`): Theme/EmptyState/Progress/Skeleton/InputFeedback/HoldToConfirm/Particle/FloatingToolbar/BulkActions/Elastic/Swipe + حزام سلوك JS بلا اعتماديات `tests/js/app.test.js` (33 فحصاً: OTP والشريط بتتبّع كل طلب عبر detail.xhr مع الإجهاض والفشل ومنع الخصم المكرر واستئناف أثناء نافذة الإخفاء، والتحديد والسمة، يُشغَّل عبر `JsBehaviorTests` ويُتخطى إن غاب Node) + حارس الهوية `tests.test_design_system.py` (لا hex خارج tokens، لا نص غير مترجم، لا صنف غير معرف).

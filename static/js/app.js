@@ -98,12 +98,23 @@
     });
   });
 
-  /* شريط تقدم HTMX العلوي: يظهر بعد 150ms لتفادي الوميض، ويكتمل ويتلاشى عند انتهاء الطلب */
+  /* شريط تقدم HTMX العلوي: يظهر بعد 150ms لتفادي الوميض، ويكتمل ويتلاشى عند انتهاء الطلب.
+     يُحسَب كل طلب عند htmx:beforeSend (الطلب دخل الإرسال فعلاً — فالإلغاء في beforeRequest لا يزيد العداد)،
+     ويُنهى بالمطابقة عبر detail.xhr مع منع الخصم المكرر: afterRequest قد يصلك وحدها أو مع sendAbort/sendError،
+     فلا يُخصم الطلب الواحد مرتين، والعدّاد لا ينزل عن الصفر ما دام هناك طلب نشط */
   var progress = document.getElementById("uas-progress");
   if (progress) {
-    var progressTimer = null, progressHide = null;
-    var progressShow = function () {
+    var progressTimer = null, progressHide = null, activeRequests = 0, activeXhrs = [];
+    var progressShow = function (event) {
+      var xhr = event.detail && event.detail.xhr;
+      if (xhr) {
+        if (activeXhrs.indexOf(xhr) !== -1) return;
+        activeXhrs.push(xhr);
+      }
+      activeRequests += 1;
+      if (activeRequests > 1) return;
       clearTimeout(progressHide);
+      progress.classList.remove("is-done");
       if (progressTimer || progress.classList.contains("is-active")) return;
       progressTimer = setTimeout(function () {
         progressTimer = null;
@@ -111,7 +122,15 @@
         progress.classList.add("is-active");
       }, 150);
     };
-    var progressFinish = function () {
+    var progressFinish = function (event) {
+      var xhr = event.detail && event.detail.xhr;
+      if (xhr) {
+        var idx = activeXhrs.indexOf(xhr);
+        if (idx === -1) return;
+        activeXhrs.splice(idx, 1);
+      }
+      if (activeRequests > 0) activeRequests -= 1;
+      if (activeRequests > 0) return;
       clearTimeout(progressTimer);
       progressTimer = null;
       if (!progress.classList.contains("is-active")) return;
@@ -120,8 +139,10 @@
         progress.classList.remove("is-active", "is-done");
       }, 250);
     };
-    document.body.addEventListener("htmx:beforeRequest", progressShow);
+    document.body.addEventListener("htmx:beforeSend", progressShow);
     document.body.addEventListener("htmx:afterRequest", progressFinish);
+    document.body.addEventListener("htmx:sendAbort", progressFinish);
+    document.body.addEventListener("htmx:sendError", progressFinish);
   }
 
   /* رفع الأدلة عبر XHR بنسبة وحجم وزر إلغاء (تحسين تدريجي: النموذج يعمل بلا JS) */
@@ -562,6 +583,9 @@
 
   Array.prototype.slice.call(document.querySelectorAll("[data-otp]")).forEach(function (otpGroup) {
     otpGroup.hidden = false;
+    var otpBoxes = Array.prototype.slice.call(otpGroup.querySelectorAll("[data-otp-box]"));
+    var otpValue = otpGroup.querySelector("input[type=hidden]");
+    var otpForm = otpGroup.closest("form");
     /* اهتزاز خفيف عند رفض الرمز (04): يُعطَّل تحت reduced-motion ويبقى الخطأ نصياً واضحاً */
     if (otpForm && otpForm.querySelector(".errorlist, [role=alert]")) {
       otpGroup.classList.add("uas-otp-shake");
@@ -570,9 +594,6 @@
       if (otpBoxes.every(function (b) { return b.value; })) otpGroup.classList.add("uas-otp--ok");
       else otpGroup.classList.remove("uas-otp--ok");
     };
-    var otpBoxes = Array.prototype.slice.call(otpGroup.querySelectorAll("[data-otp-box]"));
-    var otpValue = otpGroup.querySelector("input[type=hidden]");
-    var otpForm = otpGroup.closest("form");
     var otpSubmitted = false;
     var otpChars = function (text) {
       var s = String(text || "").toUpperCase();

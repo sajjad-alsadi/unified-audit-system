@@ -5,6 +5,7 @@
 import re
 from datetime import timedelta
 from pathlib import Path
+from unittest import mock
 
 from django.conf import settings
 from django.test import Client, SimpleTestCase
@@ -14,7 +15,8 @@ from django.utils import timezone
 from apps.accounts.management.commands.seed_roles import Command as SeedRoles
 from apps.accounts.models import User
 from apps.auditlog.models import AuditEvent
-from apps.engagements.models import Engagement, EngagementMember, next_sequence
+from apps.auditlog.service import record as real_record
+from apps.engagements.models import Engagement, EngagementMember, EngagementStatus, next_sequence
 from apps.planning.models import AnnualPlan, MandatoryReference, PlanItem
 from apps.tasks.models import Status, Task
 from apps.universe.models import AuditableEntity
@@ -522,3 +524,239 @@ class SwipeActionsTests(SimpleTestCase):
         css = read("static/css/app.css")
         self.assertIn("touch-action:pan-y", css, "صفوف السحب تحجز الحركة الأفقية عن المتصفح")
         self.assertIn("data-swipe", css, "لا أثر بصري لإمكانية السحب")
+
+
+class BulkActionsHardeningTests(BulkActionsViewTests):
+    """ملاحظات المراجعة: تحقق UUID، إزالة التكرار، رفض التعارض بين مهمات التدقيق، وضوابط الحماية."""
+
+    def test_bulk_start_rejects_invalid_uuid_without_500(self):
+        response = self.client.post(self._start_url(), {"ids": ["not-a-uuid", str(self.my_tasks[0].pk)]})
+        self.assertEqual(response.status_code, 302)
+        self.assertTemplateNotUsed(response, "500.html")
+        for task in self.my_tasks:
+            task.refresh_from_db()
+            self.assertEqual(task.status, Status.ASSIGNED, "معرف غير صالح عبر جزءاً من الطلب")
+
+    def test_bulk_start_deduplicates_ids(self):
+        before = AuditEvent.objects.filter(event_code="task_status_changed").count()
+        pk = str(self.my_tasks[0].pk)
+        response = self.client.post(self._start_url(), {"ids": [pk, pk, pk]})
+        self.assertEqual(response.status_code, 302)
+        after = AuditEvent.objects.filter(event_code="task_status_changed").count()
+        self.assertEqual(after - before, 1, "المعرف المكرر نُفِّذ أكثر من مرة")
+
+    def test_bulk_assign_rejects_cross_engagement_selection(self):
+        entity2 = AuditableEntity.objects.create(name_ar="شعبة أخرى", entity_type="department")
+        plan2 = AnnualPlan.objects.create(year=2027, title_ar="خطة ثانية", created_by=self.head)
+        item2 = PlanItem.objects.create(
+            annual_plan=plan2,
+            sequence=1,
+            activity_name="تدقيق ثانٍ",
+            quarter="q3",
+            linked_entity=entity2,
+            audit_type="technical",
+            audit_method="desk",
+            mandatory_reference=self.reference,
+            planned_hours=80,
+            created_by=self.head,
+            updated_by=self.head,
+        )
+        engagement2 = Engagement.objects.create(
+            engagement_year=2027,
+            sequence=next_sequence(2027),
+            quarter="q3",
+            plan_item=item2,
+            division="financial_audit",
+            title_ar="مهمة تدقيق ثانية",
+            linked_entity=entity2,
+            engagement_type="technical",
+            audit_method="desk",
+            planned_hours=80,
+            lead_supervisor=self.supervisor,
+            created_by=self.head,
+            updated_by=self.head,
+        )
+        EngagementMember.objects.create(engagement=engagement2, user=self.auditor2)
+        foreign_task = Task.objects.create(
+            engagement=engagement2,
+            title_ar="مهمة في مهمة تدقيق أخرى",
+            assignee=self.auditor2,
+            assigned_by=self.supervisor,
+            due_date=timezone.localdate() + timedelta(days=7),
+        )
+        _login(self.client, "planner")
+        before = AuditEvent.objects.filter(event_code="task_updated").count()
+        response = self.client.post(
+            self._assign_url(),
+            {
+                "ids": [str(self.my_tasks[0].pk), str(foreign_task.pk)],
+                "assignee": str(self.auditor2.pk),
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        after = AuditEvent.objects.filter(event_code="task_updated").count()
+        self.assertEqual(after - before, 0, "تعارض مهمات التدقيق نُفِّذ جزئياً")
+        foreign_task.refresh_from_db()
+        self.my_tasks[0].refresh_from_db()
+        self.assertEqual(foreign_task.assignee, self.auditor2, "المهمة الأجنبية تغيرت")
+        self.assertEqual(self.my_tasks[0].assignee, self.auditor, "المهمة المحلية تغيرت")
+
+    def test_bulk_assign_rejects_terminal_engagement(self):
+        self.engagement.status = EngagementStatus.CANCELLED
+        self.engagement.cancelled_reason = "إلغاء إداري لاختبار الضوابط"
+        self.engagement.save()
+        _login(self.client, "planner")
+        response = self.client.post(
+            self._assign_url(),
+            {"ids": [str(task.pk) for task in self.my_tasks], "assignee": str(self.auditor2.pk)},
+        )
+        self.assertEqual(response.status_code, 302)
+        for task in self.my_tasks:
+            task.refresh_from_db()
+            self.assertEqual(task.assignee, self.auditor, "أُسندت مهام على مهمة تدقيق مغلقة")
+
+    def test_bulk_endpoints_reject_get_requests(self):
+        self.assertEqual(self.client.get(self._start_url()).status_code, 405)
+        self.assertEqual(self.client.get(self._assign_url()).status_code, 405)
+
+    def test_bulk_start_rolls_back_task_when_audit_record_fails(self):
+        """ذرّية البدء الجماعي: فشل تسجيل التدقيق يتراجع عن حفظ المهمة فعلياً، والدفعة تتوقف
+        بتوقف مهذّب ورسالة تحمل العدد المنجز الفعلي، لا بخطأ خادم يوحي بفشل الدفعة كلها."""
+        before = AuditEvent.objects.filter(event_code="task_status_changed").count()
+        with mock.patch("apps.tasks.views.record", side_effect=RuntimeError("audit unavailable")):
+            response = self.client.post(self._start_url(), {"ids": [str(task.pk) for task in self.my_tasks]}, follow=True)
+        self.assertEqual(response.status_code, 200)
+        notes = [str(m) for m in response.context["messages"]]
+        self.assertTrue(any("أُنجزت 0 من 3" in note for note in notes), f"الرسالة لا تطابق النتيجة الفعلية: {notes}")
+        for task in self.my_tasks:
+            task.refresh_from_db()
+            self.assertEqual(task.status, Status.ASSIGNED, "تغيير حُفظ رغم فشل تسجيل التدقيق")
+        after = AuditEvent.objects.filter(event_code="task_status_changed").count()
+        self.assertEqual(after, before, "بقي سجل تدقيق جزئي بلا حفظ مقابل")
+
+    def test_bulk_assign_rolls_back_when_audit_record_fails(self):
+        """ذرّية الإسناد الجماعي: فشل تسجيل التدقيق يتراجع عن الإسناد فعلياً، والدفعة تتوقف
+        بتوقف مهذّب ورسالة تحمل العدد المنجز الفعلي."""
+        _login(self.client, "planner")
+        before = AuditEvent.objects.filter(event_code="task_updated").count()
+        with mock.patch("apps.tasks.views.record", side_effect=RuntimeError("audit unavailable")):
+            response = self.client.post(
+                self._assign_url(),
+                {"ids": [str(task.pk) for task in self.my_tasks], "assignee": str(self.auditor2.pk)},
+                follow=True,
+            )
+        self.assertEqual(response.status_code, 200)
+        notes = [str(m) for m in response.context["messages"]]
+        self.assertTrue(any("أُسندت 0 من 3" in note for note in notes), f"الرسالة لا تطابق النتيجة الفعلية: {notes}")
+        for task in self.my_tasks:
+            task.refresh_from_db()
+            self.assertEqual(task.assignee, self.auditor, "إسنادٌ حُفظ رغم فشل تسجيل التدقيق")
+        after = AuditEvent.objects.filter(event_code="task_updated").count()
+        self.assertEqual(after, before, "بقي سجل تدقيق جزئي بلا حفظ مقابل")
+
+    def test_bulk_start_later_item_failure_keeps_earlier_item_committed(self):
+        """الذرّية لكل عنصر على حدة (التصميم المعتمد — نجاح جزئي): فشل أحد العناصر يوقف الدفعة
+        برسالة تحمل العدد المنجز، وما قبله محفوظ بسجله وكل مهمة منجزة تساوي سجلاً واحداً —
+        دون افتراض ترتيب معالجة المهام في الاستعلام. النداء الأول لتسجيل التدقيق حقيقي والثاني يفشل."""
+        calls = {"count": 0}
+
+        def flaky_record(*args, **kwargs):
+            calls["count"] += 1
+            if calls["count"] == 1:
+                return real_record(*args, **kwargs)
+            raise RuntimeError("audit unavailable")
+
+        with mock.patch("apps.tasks.views.record", side_effect=flaky_record):
+            response = self.client.post(self._start_url(), {"ids": [str(task.pk) for task in self.my_tasks]}, follow=True)
+        self.assertEqual(response.status_code, 200)
+        notes = [str(m) for m in response.context["messages"]]
+        self.assertTrue(any("أُنجزت 1 من 3" in note for note in notes), f"الرسالة لا تطابق النتيجة الفعلية: {notes}")
+        self.assertEqual(calls["count"], 2, "لم يُعالَج عنصران قبل التوقف عند الفشل")
+        tasks = [Task.objects.get(pk=task.pk) for task in self.my_tasks]
+        in_progress = [task for task in tasks if task.status == Status.IN_PROGRESS]
+        self.assertEqual(len(in_progress), 1, "عنصرٌ واحد فقط يُفترض أنه اكتمل حفظاً وتسجيلاً")
+        events = AuditEvent.objects.filter(event_code="task_status_changed")
+        self.assertEqual(events.count(), 1, "عدد سجلات التدقيق لا يطابق العناصر المكتملة")
+        self.assertEqual(events.get().object_id, str(in_progress[0].pk), "السجل لا يعود للعنصر المكتمل")
+        for task in tasks:
+            if task.pk != in_progress[0].pk:
+                self.assertEqual(task.status, Status.ASSIGNED, "عنصر فشل تسجيله بقيت حالته متغيرة")
+
+    def test_bulk_assign_later_item_failure_keeps_earlier_item_committed(self):
+        """ذرّية الإسناد لكل عنصر: نجاح عنصر (حفظ + سجل حقيقي) يبقى ثابتاً عند فشل تسجيل
+        عنصر لاحق، والدفعة تتوقف برسالة تحذير تحمل العدد المنجز لا بخطأ 500 —
+        دون افتراض ترتيب المهام في الاستعلام، والنداء الأول لتسجيل التدقيق حقيقي والثاني يفشل."""
+        _login(self.client, "planner")
+        before = AuditEvent.objects.filter(event_code="task_updated").count()
+        calls = {"count": 0}
+
+        def flaky_record(*args, **kwargs):
+            calls["count"] += 1
+            if calls["count"] == 1:
+                return real_record(*args, **kwargs)
+            raise RuntimeError("audit unavailable")
+
+        with mock.patch("apps.tasks.views.record", side_effect=flaky_record):
+            response = self.client.post(
+                self._assign_url(),
+                {"ids": [str(task.pk) for task in self.my_tasks], "assignee": str(self.auditor2.pk)},
+                follow=True,
+            )
+        self.assertEqual(response.status_code, 200)
+        notes = [str(m) for m in response.context["messages"]]
+        self.assertTrue(any("أُسندت 1 من 3" in note for note in notes), f"الرسالة لا تطابق النتيجة الفعلية: {notes}")
+        self.assertEqual(calls["count"], 2, "لم يُعالَج عنصران قبل التوقف عند الفشل")
+        tasks = [Task.objects.get(pk=task.pk) for task in self.my_tasks]
+        assigned = [task for task in tasks if task.assignee_id == self.auditor2.id]
+        self.assertEqual(len(assigned), 1, "مهمةٌ واحدة فقط يُفترض أنها أُسندت قبل الفشل")
+        events = AuditEvent.objects.filter(event_code="task_updated")
+        self.assertEqual(events.count() - before, 1, "عدد السجلات لا يطابق المهام المسندة")
+        event = [e for e in events if e.object_id == str(assigned[0].pk)]
+        self.assertEqual(len(event), 1, "سجل التدقيق لا يطابق المهمة المسندة فعلياً")
+        for task in tasks:
+            if task.pk != assigned[0].pk:
+                self.assertEqual(task.assignee, self.auditor, "مهمة فشل تسجيلها تغيّر إسنادها")
+
+    def test_bulk_assign_each_changed_task_matches_exactly_one_event(self):
+        """اتساق الإسناد الجماعي: كل مهمة متغيرة تقابلها سجل تدقيق واحد بمطابقة المعرّف،
+        والرسالة تعكس النتيجة الفعلية (نجاح كامل لأن كل المهام مؤهلة في نفس مهمة التدقيق).
+        النجاح الجزئي نفسه مغطى في اختبار البدء الجماعي لاحقاً بالفشل في العنصر الثاني."""
+        _login(self.client, "planner")
+        before = AuditEvent.objects.filter(event_code="task_updated").count()
+        response = self.client.post(
+            self._assign_url(),
+            {"ids": [str(task.pk) for task in self.my_tasks + self.other_tasks], "assignee": str(self.auditor2.pk)},
+            follow=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        notes = [str(m) for m in response.context["messages"]]
+        self.assertTrue(any("أُسندت المهام المحددة" in note for note in notes), f"الرسالة لا تطابق النتيجة: {notes}")
+        selected = self.my_tasks + self.other_tasks
+        for task in selected:
+            task.refresh_from_db()
+            self.assertEqual(task.assignee, self.auditor2, f"المهمة {task.pk} لم تُسند")
+        events = AuditEvent.objects.filter(event_code="task_updated")
+        self.assertEqual(events.count() - before, len(selected), "عدد السجلات لا يطابق المهام المتغيرة")
+        event_ids = {event.object_id for event in events}
+        for task in selected:
+            self.assertIn(str(task.pk), event_ids, f"المهمة {task.pk} بلا سجل تدقيق مقابل")
+
+
+class JsBehaviorTests(SimpleTestCase):
+    """سلوك JS الفعلي عبر حزام Node بلا اعتماديات (tests/js/app.test.js): OTP والشريط والتحديد والسمة."""
+
+    def test_app_js_behavior_suite(self):
+        import shutil
+        import subprocess
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node غير متوفر في هذه البيئة")
+        result = subprocess.run(
+            [node, str(ROOT / "tests" / "js" / "app.test.js")],
+            capture_output=True, text=True, timeout=120,
+        )
+        self.assertEqual(
+            result.returncode, 0,
+            "فشل حزام سلوك app.js:\n" + result.stdout + "\n" + result.stderr,
+        )
+        self.assertIn("failed: 0", result.stdout)

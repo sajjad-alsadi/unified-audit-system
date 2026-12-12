@@ -1,9 +1,13 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
+
+import uuid
+import logging
 
 from apps.accounts.middleware import client_ip
 from apps.accounts.models import User
@@ -21,6 +25,8 @@ from apps.tasks.forms import (
     TaskReopenForm,
 )
 from apps.tasks.models import Status, Task
+
+logger = logging.getLogger(__name__)
 
 
 def _detail_url(engagement):
@@ -369,11 +375,21 @@ BULK_LIMIT = 100
 
 
 def _bulk_ids(request):
-    ids = request.POST.getlist("ids")
-    if not ids:
+    """معرفات الطلب الجماعي: تحقق UUID قبل أي استعلام، وإزالة التكرار، وحد 100.
+
+    أي معرف غير صالح يرفض الطلب كاملاً برسالة مترجمة بدلاً من 500 في ORM.
+    """
+    raw_ids = request.POST.getlist("ids")
+    if not raw_ids or len(raw_ids) > BULK_LIMIT:
         return None
-    if len(ids) > BULK_LIMIT:
-        return None
+    ids = []
+    for raw in raw_ids:
+        try:
+            pk = uuid.UUID(str(raw))
+        except (ValueError, AttributeError, TypeError):
+            return None
+        if pk not in ids:
+            ids.append(pk)
     return ids
 
 
@@ -386,18 +402,26 @@ def task_bulk_start(request):
         return redirect("tasks:my_tasks")
     tasks = Task.objects.filter(pk__in=ids).select_related("engagement")
     updated = 0
-    for task in tasks:
-        if task.assignee_id != request.user.id:
-            continue
-        if task.status not in {Status.ASSIGNED, Status.BLOCKED}:
-            continue
-        old_status = task.status
-        task.status = Status.IN_PROGRESS
-        try:
-            _save_transition(request, task, old_status=old_status)
-        except ValidationError:
-            continue
-        updated += 1
+    try:
+        for task in tasks:
+            if task.assignee_id != request.user.id:
+                continue
+            if task.status not in {Status.ASSIGNED, Status.BLOCKED}:
+                continue
+            old_status = task.status
+            task.status = Status.IN_PROGRESS
+            try:
+                with transaction.atomic():
+                    _save_transition(request, task, old_status=old_status)
+            except ValidationError:
+                continue
+            updated += 1
+    except Exception:
+        logger.exception("task_bulk_start stopped after %s of %s items", updated, len(tasks))
+        messages.warning(request, _(
+            "توقّف بدء التنفيذ الجماعي بسبب خطأ غير متوقع؛ أُنجزت %(done)s من %(total)s المهام. أعد المحاولة للباقي."
+        ) % {"done": updated, "total": len(tasks)})
+        return redirect("tasks:my_tasks")
     if updated and updated == len(tasks):
         messages.success(request, _("بدأ تنفيذ المهام المحددة."))
     elif updated:
@@ -424,35 +448,44 @@ def task_bulk_assign(request):
         messages.error(request, _("لم تُطابق المهام المحددة أي مهمة قائمة."))
         return redirect("tasks:my_tasks")
     engagement = tasks[0].engagement
+    if any(task.engagement_id != engagement.id for task in tasks):
+        messages.error(request, _("المهام المحددة تابعة لمهمات تدقيق مختلفة — أسندها في دفعة لكل مهمة تدقيق."))
+        return redirect("tasks:my_tasks")
     updated = 0
-    for task in tasks:
-        if task.engagement_id != engagement.id:
-            continue
-        if not _can_manage(task.engagement, request.user):
-            continue
-        if task.engagement.status in {EngagementStatus.COMPLETED, EngagementStatus.CANCELLED}:
-            continue
-        if not task.engagement.members.filter(user=assignee).exists():
-            continue
-        task.assignee = assignee
-        task.assigned_by = request.user
-        task.updated_by = request.user
-        try:
-            task.full_clean()
-            task.save()
-        except ValidationError:
-            continue
-        record(
-            "task_updated",
-            actor=request.user,
-            ip=client_ip(request),
-            object_type="Task",
-            object_id=task.id,
-            engagement_number=engagement.engagement_number,
-            changed_fields=["assignee"],
-            assignee=assignee.username,
-        )
-        updated += 1
+    try:
+        for task in tasks:
+            if not _can_manage(task.engagement, request.user):
+                continue
+            if task.engagement.status in {EngagementStatus.COMPLETED, EngagementStatus.CANCELLED}:
+                continue
+            if not task.engagement.members.filter(user=assignee).exists():
+                continue
+            task.assignee = assignee
+            task.assigned_by = request.user
+            task.updated_by = request.user
+            try:
+                with transaction.atomic():
+                    task.full_clean()
+                    task.save()
+                    record(
+                        "task_updated",
+                        actor=request.user,
+                        ip=client_ip(request),
+                        object_type="Task",
+                        object_id=task.id,
+                        engagement_number=engagement.engagement_number,
+                        changed_fields=["assignee"],
+                        assignee=assignee.username,
+                    )
+            except ValidationError:
+                continue
+            updated += 1
+    except Exception:
+        logger.exception("task_bulk_assign stopped after %s of %s items", updated, len(tasks))
+        messages.warning(request, _(
+            "توقّف الإسناد الجماعي بسبب خطأ غير متوقع؛ أُسندت %(done)s من %(total)s المهام. أعد المحاولة للباقي."
+        ) % {"done": updated, "total": len(tasks)})
+        return redirect("engagements:engagement_detail", engagement.pk)
     if updated and updated == len(tasks):
         messages.success(request, _("أُسندت المهام المحددة إلى المسؤول المختار."))
     elif updated:
