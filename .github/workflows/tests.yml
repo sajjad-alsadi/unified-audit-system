@@ -137,7 +137,7 @@ jobs:
           ignore-unfixed: true
           severity: CRITICAL,HIGH
           exit-code: "1"
-          ignorefile: deploy/trivy-ignore-postgres.txt
+          trivyignores: deploy/trivy-ignore-postgres.txt
 
       - name: فحص صورة Nginx المشتقة بـ Trivy
         uses: aquasecurity/trivy-action@v0.36.0
