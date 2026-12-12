@@ -770,6 +770,22 @@ class PrintAndPreloadTest(TestCase):
         self.assertNotIn(".uas-nav{display:none}", css.split("@media print")[0])
 
 
+class FooterPlacementTest(TestCase):
+    """الفوتر داخل شبكة الصدفة في عمود المحتوى حتى لا يقطع الشريط الجانبي."""
+
+    def test_authenticated_layout_keeps_footer_inside_shell_main_column(self):
+        src = BASE.read_text(encoding="utf-8")
+        self.assertIn('</main>\n<footer class="uas-foot">', src)
+        self.assertIn('</footer>\n</div>', src)
+        self.assertNotIn('</main></div>', src)
+
+    def test_footer_grid_column_is_content_column_and_single_column_on_mobile(self):
+        css = APP_CSS.read_text(encoding="utf-8")
+        self.assertIn(".uas-foot{grid-column:2", css)
+        mobile_at = css.index("@media(max-width:900px){")
+        self.assertGreater(css.index(".uas-foot{grid-column:1}"), mobile_at)
+
+
 class ButtonHierarchyTest(TestCase):
     """هرمية الأزرار: ثانوي هادئ افتراضيًا داخل صفوف الإجراءات والتبويبات والفلاتر، ورئيسي معلَّم صراحة."""
 
