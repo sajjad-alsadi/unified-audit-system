@@ -851,3 +851,16 @@ class MainGridOverflowTest(TestCase):
         css = APP_CSS.read_text(encoding="utf-8")
         main_rule = next(line for line in css.splitlines() if line.startswith(".uas-main{"))
         self.assertIn("grid-template-columns:minmax(0,1fr)", main_rule)
+
+
+class SelectTextClippingTest(TestCase):
+    """نص الخيار المحدد في القوائم المنسدلة كان يُقص عموديًا في Chromium: وراثة line-height:1.6 عبر font:inherit تجعل Chromium يرسم النص مقصوصًا؛ line-height:normal يعيده كاملًا."""
+
+    def test_select_overrides_inherited_line_height(self):
+        css = APP_CSS.read_text(encoding="utf-8")
+        select_rule = next(
+            line for line in css.splitlines() if line.startswith(".field select,form p>select")
+        )
+        self.assertIn("line-height:normal", select_rule)
+        legacy_at = css.index(".field input:not([type=checkbox]):not([type=radio]),.field select")
+        self.assertGreater(css.index(select_rule), legacy_at)

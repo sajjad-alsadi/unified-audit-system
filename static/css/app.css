@@ -330,6 +330,7 @@ body:has(>main.uas-auth){display:flex;flex-direction:column;min-height:100vh}
 .uas-dl dd{margin:0}
 .field input:not([type=checkbox]):not([type=radio]),.field select,.field textarea,form p>input:not([type=checkbox]):not([type=radio]):not([type=submit]),form p>select,form p>textarea{width:100%;padding:.55rem .8rem;padding-inline-end:2.25rem;border:1px solid var(--input,var(--border));border-radius:var(--radius-md);font:inherit;background:var(--color-surface);color:var(--color-text);transition:border-color .15s ease-out,box-shadow .15s ease-out}
 .field input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=number]),.field textarea,form p>input:not([type=checkbox]):not([type=radio]):not([type=submit]){padding-inline-end:.8rem}
+.field select,form p>select,.uas-filters select{line-height:normal}
 [dir="rtl"] select.field,[dir="rtl"] .field select,[dir="rtl"] form p>select,[dir="rtl"] .uas-filters select{background-position:center left .625rem}
 .uas-filters input,.uas-filters select{width:auto;padding-inline-end:2.25rem}
 .field input:focus-visible,.field select:focus-visible,.field textarea:focus-visible,form p>input:focus-visible,form p>select:focus-visible,form p>textarea:focus-visible{outline:0;border-color:var(--color-primary);box-shadow:0 0 0 3px var(--ring)}
