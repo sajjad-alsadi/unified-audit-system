@@ -110,7 +110,7 @@ class ReportImportBase(TestCase):
     def test_preview_reports_errors_and_writes_nothing(self):
         path = _csv_path([["مهمة-غير-موجودة", "1", "عنوان", "w", "c", "e", "r", "x", "x", "x", "x", "x", "x", "bad-date", "", "maybe"]])
         try:
-            batch, parsed = importer.preview_batch(path, self.head)
+            batch, parsed = importer.preview_batch(path.open("rb"), self.head)
         finally:
             path.unlink()
         self.assertEqual(batch.rows_total, 1)
@@ -122,7 +122,7 @@ class ReportImportBase(TestCase):
     def test_commit_creates_historical_finding_then_idempotent(self):
         path = _csv_path([self._valid_row()])
         try:
-            batch, parsed = importer.preview_batch(path, self.head)
+            batch, parsed = importer.preview_batch(path.open("rb"), self.head)
         finally:
             path.unlink()
         self.assertEqual(batch.rows_failed, 0)
@@ -136,7 +136,7 @@ class ReportImportBase(TestCase):
 
         path2 = _csv_path([self._valid_row()])
         try:
-            batch2, _ = importer.preview_batch(path2, self.head)
+            batch2, _ = importer.preview_batch(path2.open("rb"), self.head)
         finally:
             path2.unlink()
         created2, updated2 = importer.commit_batch(batch2, self.head)
@@ -147,7 +147,7 @@ class ReportImportBase(TestCase):
     def test_commit_rejected_batch_raises(self):
         path = _csv_path([self._valid_row()])
         try:
-            batch, _ = importer.preview_batch(path, self.head)
+            batch, _ = importer.preview_batch(path.open("rb"), self.head)
         finally:
             path.unlink()
         importer.reject_batch(batch, self.head)
@@ -161,7 +161,7 @@ class ReportImportBase(TestCase):
         csv.writer(handle).writerow(["عمود", "غريب"])
         handle.close()
         with self.assertRaises(ValidationError):
-            importer.parse_file(Path(handle.name))
+            importer.parse_file(open(handle.name, "rb"))
 
 
 class ImporterCoverageTests(ReportImportBase):
@@ -215,7 +215,7 @@ class ImporterCoverageTests(ReportImportBase):
     def test_xlsx_valid_file_roundtrip(self):
         path = self._xlsx_path([self._valid_row(), self._draft_row()])
         try:
-            batch, parsed = importer.preview_batch(path, self.head)
+            batch, parsed = importer.preview_batch(path.open("rb"), self.head)
         finally:
             path.unlink()
         self.assertEqual((batch.rows_total, batch.rows_ok, batch.rows_failed), (2, 2, 0))
@@ -230,7 +230,7 @@ class ImporterCoverageTests(ReportImportBase):
         path = self._xlsx_path([], include_header=False)
         try:
             with self.assertRaises(ValidationError):
-                importer.parse_file(path)
+                importer.parse_file(path.open("rb"))
         finally:
             path.unlink()
         content = self._xlsx_bytes([], include_header=False)
@@ -306,7 +306,7 @@ class ImporterCoverageTests(ReportImportBase):
         path = _csv_path([bad])
         try:
             with translation.override("ar"):
-                parsed = importer.parse_file(path)
+                parsed = importer.parse_file(path.open("rb"))
         finally:
             path.unlink()
         self._assert_ar_messages(
@@ -333,7 +333,7 @@ class ImporterCoverageTests(ReportImportBase):
         path = _csv_path([row])
         try:
             with translation.override("ar"):
-                parsed = importer.parse_file(path)
+                parsed = importer.parse_file(path.open("rb"))
         finally:
             path.unlink()
         self._assert_ar_messages(parsed, ("تاريخ الإغلاق مطلوب للملاحظة المغلقة",))
@@ -341,7 +341,7 @@ class ImporterCoverageTests(ReportImportBase):
     def test_extra_column_is_ignored(self):
         path = self._xlsx_path([self._valid_row()], extra_columns=("عمود إضافي",))
         try:
-            batch, parsed = importer.preview_batch(path, self.head)
+            batch, parsed = importer.preview_batch(path.open("rb"), self.head)
         finally:
             path.unlink()
         self.assertEqual(batch.rows_ok, 1)
@@ -350,7 +350,7 @@ class ImporterCoverageTests(ReportImportBase):
     def test_commit_with_failed_rows_raises(self):
         path = _csv_path([self._row_by_dict(self._valid_row(), finding_type="unknown_type")])
         try:
-            batch, _ = importer.preview_batch(path, self.head)
+            batch, _ = importer.preview_batch(path.open("rb"), self.head)
         finally:
             path.unlink()
         self.assertEqual(batch.rows_failed, 1)
@@ -366,7 +366,7 @@ class ImporterCoverageTests(ReportImportBase):
         row = self._row_by_dict(self._valid_row(), status="approved")
         path = _csv_path([row])
         try:
-            batch, _ = importer.preview_batch(path, self.head)
+            batch, _ = importer.preview_batch(path.open("rb"), self.head)
         finally:
             path.unlink()
         created, updated = importer.commit_batch(batch, self.head)
@@ -384,7 +384,7 @@ class ImporterCoverageTests(ReportImportBase):
     def test_duplicate_identifiers_rejected(self):
         path = _csv_path([self._valid_row(), self._row_by_dict(self._valid_row(), statement="الواقع المعدّل")])
         try:
-            batch, parsed = importer.preview_batch(path, self.head)
+            batch, parsed = importer.preview_batch(path.open("rb"), self.head)
         finally:
             path.unlink()
         self.assertEqual(len(parsed), 2)
@@ -556,7 +556,7 @@ class ImporterSafetyTests(ReportImportBase):
         path.write_bytes(b"")
         try:
             with self.assertRaises(ValidationError):
-                importer.parse_file(path)
+                importer.parse_file(path.open("rb"))
         finally:
             path.unlink()
 
@@ -565,7 +565,7 @@ class ImporterSafetyTests(ReportImportBase):
         path.write_bytes(b"\n\n\n")
         try:
             with self.assertRaises(ValidationError):
-                importer.parse_file(path)
+                importer.parse_file(path.open("rb"))
         finally:
             path.unlink()
 
@@ -586,7 +586,7 @@ class ImporterSafetyTests(ReportImportBase):
         path = _csv_path([self._valid_row()] * (importer.IMPORT_MAX_ROWS + 1))
         try:
             with self.assertRaises(ValidationError):
-                importer.parse_file(path)
+                importer.parse_file(path.open("rb"))
         finally:
             path.unlink()
 
@@ -597,7 +597,7 @@ class ImportCommitAuditTests(ReportImportBase):
 
         path = _csv_path([self._valid_row()])
         try:
-            batch, parsed = importer.preview_batch(path, self.head)
+            batch, parsed = importer.preview_batch(path.open("rb"), self.head)
         finally:
             path.unlink()
         created, updated = importer.commit_batch(batch, self.head)
@@ -617,7 +617,7 @@ class ImportCommitAuditTests(ReportImportBase):
         importer.preview_file_row = None
         path = _csv_path([self._valid_row()])
         try:
-            batch, _ = importer.preview_batch(path, self.head)
+            batch, _ = importer.preview_batch(path.open("rb"), self.head)
         finally:
             path.unlink()
         importer.commit_batch(batch, self.head)
@@ -625,7 +625,7 @@ class ImportCommitAuditTests(ReportImportBase):
         modified = self._row_by_dict(self._valid_row(), statement="الواقع المحدَّث")
         path = _csv_path([modified])
         try:
-            batch, _ = importer.preview_batch(path, self.head)
+            batch, _ = importer.preview_batch(path.open("rb"), self.head)
         finally:
             path.unlink()
         created, updated = importer.commit_batch(batch, self.head)
@@ -642,7 +642,7 @@ class ImportCommitAuditTests(ReportImportBase):
     def test_double_commit_blocked(self):
         path = _csv_path([self._valid_row()])
         try:
-            batch, _ = importer.preview_batch(path, self.head)
+            batch, _ = importer.preview_batch(path.open("rb"), self.head)
         finally:
             path.unlink()
         importer.commit_batch(batch, self.head)

@@ -68,6 +68,9 @@ class PostgresAppRoleIntegrationTests(unittest.TestCase):
             cur.execute(
                 f"GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO \"{cls.app_role}\""
             )
+            cur.execute(
+                f"REVOKE UPDATE, DELETE ON TABLE public.auditlog_auditevent FROM \"{cls.app_role}\""
+            )
         connections.databases["uas_priv_app"] = _pg_settings("UAS_TEST_POSTGRES_APP")
         connections.databases["uas_priv_app"]["USER"] = cls.app_role
         connections.databases["uas_priv_app"]["PASSWORD"] = cls.app_password

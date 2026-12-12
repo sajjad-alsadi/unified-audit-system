@@ -113,28 +113,17 @@ def _read_rows(file_or_path):
             raise ValidationError(_("الملف فارغ — لا توجد أعمدة للاستيراد."))
         return cells
 
-    if hasattr(file_or_path, "read"):
-        content = file_or_path.read()
-        name = getattr(file_or_path, "name", "")
-        if str(name).lower().endswith(".csv"):
-            rows = _csv_rows(content)
-            header, data = rows[0], rows[1:]
-        else:
-            cells = _xlsx_cells(content, BytesIO(content))
-            header = list(cells[0])
-            data = [list(row) for row in cells[1:]]
+    if not hasattr(file_or_path, "read"):
+        raise ValidationError(_("يجب تمرير ملف مرفوع للقراءة — لا تُقبل مسارات نظام الملفات."))
+    content = file_or_path.read()
+    name = getattr(file_or_path, "name", "")
+    if str(name).lower().endswith(".csv"):
+        rows = _csv_rows(content)
+        header, data = rows[0], rows[1:]
     else:
-        path = str(file_or_path)
-        if path.lower().endswith(".csv"):
-            with open(path, "rb") as handle:
-                rows = _csv_rows(handle.read())
-            header, data = rows[0], rows[1:]
-        else:
-            with open(path, "rb") as handle:
-                content = handle.read()
-            cells = _xlsx_cells(content, path)
-            header = list(cells[0])
-            data = [list(row) for row in cells[1:]]
+        cells = _xlsx_cells(content, BytesIO(content))
+        header = list(cells[0])
+        data = [list(row) for row in cells[1:]]
     labels = [str(label).strip() for label in header]
     key_by_label = {str(label).strip(): key for key, label in TEMPLATE_COLUMNS}
     if not set(key_by_label).issubset(set(labels)):

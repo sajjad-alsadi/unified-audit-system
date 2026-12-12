@@ -5071,6 +5071,9 @@ msgstr "The report version hash cannot be edited after saving (official record i
 msgid "تعذّرت قراءة الملف — قد يكون تالفاً أو بصيغة غير مدعومة."
 msgstr "The file could not be read — it may be corrupted or in an unsupported format."
 
+msgid "يجب تمرير ملف مرفوع للقراءة — لا تُقبل مسارات نظام الملفات."
+msgstr "An uploaded file must be passed for reading — filesystem paths are not accepted."
+
 msgid "حجم الملف يتجاوز الحد المسموح للاستيراد."
 msgstr "The file size exceeds the allowed import limit."
 

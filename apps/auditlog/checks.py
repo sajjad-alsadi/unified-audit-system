@@ -13,7 +13,7 @@ def _connection_errors(connection):
         row = cursor.fetchone()
         if row is None:
             return [
-                checks.warning(
+                checks.Warning(
                     "تعذّر تحديد صلاحيات حساب قاعدة البيانات الحالي للتحقق من حصانة سجل التدقيق.",
                     id="auditlog.W001",
                 )
@@ -21,7 +21,7 @@ def _connection_errors(connection):
         rolsuper, rolcreatedb, rolcreaterole = row
         if rolsuper:
             errors.append(
-                checks.error(
+                checks.Error(
                     "حساب قاعدة البيانات الذي يشغّله التطبيق Superuser — يجب فصل دور تطبيق "
                     "محدود الصلاحيات عن حساب الإدارة (PRD D4) وإلا سحبت حماية سجل التدقيق مفعولاً.",
                     id="auditlog.E001",
@@ -29,7 +29,7 @@ def _connection_errors(connection):
             )
         if rolcreatedb or rolcreaterole:
             errors.append(
-                checks.warning(
+                checks.Warning(
                     "حساب قاعدة البيانات الذي يشغّله التطبيق يملك صلاحية إنشاء قواعد بيانات أو أدوار — "
                     "يُفضَّل حصره في صلاحيات التشغيل فقط (PRD D4).",
                     id="auditlog.W002",
@@ -44,7 +44,7 @@ def _connection_errors(connection):
         owner = cursor.fetchone()[0]
         if owner == connection.settings_dict["USER"]:
             errors.append(
-                checks.error(
+                checks.Error(
                     "حساب قاعدة البيانات الذي يشغّله التطبيق مالك جدول سجل التدقيق — المالك يستطيع "
                     "إسقاط مُحفِِّز append-only وتعديل السجل؛ يجب أن يملك حساب الإدارة/الترحيلات الجدول.",
                     id="auditlog.E002",
@@ -58,7 +58,7 @@ def _connection_errors(connection):
         can_update, can_delete = cursor.fetchone()
         if can_update or can_delete:
             errors.append(
-                checks.error(
+                checks.Error(
                     "حساب قاعدة البيانات الذي يشغّله التطبيق يملك صلاحية UPDATE أو DELETE على جدول "
                     "سجل التدقيق — يجب سحبهما ليظل السجل append-only حتى لو أُسقط المُحفِِّز.",
                     id="auditlog.E003",
@@ -80,7 +80,7 @@ def check_audit_log_db_privileges(app_configs=None, **kwargs):
             errors.extend(_connection_errors(connection))
         except (OperationalError, ProgrammingError):
             errors.append(
-                checks.warning(
+                checks.Warning(
                     "تعذّر التحقق من صلاحيات حساب التطبيق على قاعدة البيانات «%s» — "
                     "شغّل scripts/verify_db_privileges.sh للتثبّت اليدوي." % alias,
                     id="auditlog.W003",
