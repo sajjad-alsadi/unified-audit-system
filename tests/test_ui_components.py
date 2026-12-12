@@ -854,13 +854,18 @@ class MainGridOverflowTest(TestCase):
 
 
 class SelectTextClippingTest(TestCase):
-    """نص الخيار المحدد في القوائم المنسدلة كان يُقص عموديًا في Chromium: وراثة line-height:1.6 عبر font:inherit تجعل Chromium يرسم النص مقصوصًا؛ line-height:normal يعيده كاملًا."""
+    """نص الخيار المحدد في القوائم المنسدلة والحقول كان يُقص عموديًا في Chromium على Windows: وراثة line-height:1.6 عبر font:inherit تجعل Chromium يزيح النص للأسفل فيحقنه؛ line-height:normal على الحقول أحادية السطر يعيده كاملًا (textarea متعددة الأسطر تبقى 1.6)."""
 
-    def test_select_overrides_inherited_line_height(self):
+    def test_single_line_controls_override_inherited_line_height(self):
         css = APP_CSS.read_text(encoding="utf-8")
-        select_rule = next(
-            line for line in css.splitlines() if line.startswith(".field select,form p>select")
+        rule = next(
+            line
+            for line in css.splitlines()
+            if line.startswith(".field input:not([type=checkbox]):not([type=radio]):not([type=submit]),.field select")
         )
-        self.assertIn("line-height:normal", select_rule)
+        self.assertIn("line-height:normal", rule)
+        self.assertIn("form p>select", rule)
+        self.assertIn(".uas-filters select", rule)
+        self.assertNotIn("textarea", rule)
         legacy_at = css.index(".field input:not([type=checkbox]):not([type=radio]),.field select")
-        self.assertGreater(css.index(select_rule), legacy_at)
+        self.assertGreater(css.index(rule), legacy_at)
