@@ -19,13 +19,13 @@ EXPECTED_MATRIX = {
     "head": "all_except_admin",
     "supervisor": {
         "auditlog.view", "universe.manage", "universe.view", "plan.manage", "plan.view",
-        "engagement.create", "engagement.view_all", "workpaper.execute", "workpaper.review",
+        "engagement.create", "engagement.view_all", "engagement.export_bundle", "workpaper.execute", "workpaper.review",
         "workpaper.approve", "finding.write", "finding.approve", "finding.send_to_auditee",
         "reports.view_all", "report.review", "followup.update", "dashboard.view", "task.assign", "task.execute",
         "periodic_review.write",
     },
     "auditor": {
-        "universe.view", "engagement.view_all", "workpaper.execute",
+        "universe.view", "engagement.view_all", "engagement.export_bundle", "workpaper.execute",
         "finding.write", "reports.view_all", "report.create", "followup.update", "dashboard.view",
         "task.execute", "periodic_review.write",
     },

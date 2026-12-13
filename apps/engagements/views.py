@@ -754,15 +754,13 @@ def _write_bundle_archive(archive, workpapers):
     archive.writestr("index.csv", metadata.getvalue().encode("utf-8-sig"))
 
 
-@require_permission("engagement.view_all")
+@require_permission("engagement.export_bundle")
 def engagement_bundle(request, pk):
     engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
-    role = request.user.role.code if request.user.role else ""
-    if role not in ("head", "supervisor", "auditor"):
-        raise PermissionDenied
+    full_bundle = request.user.has_permission("engagement.bundle_full")
     workpapers = engagement_workpapers(request.user, engagement).order_by("created_at")
     if (
-        role != "head"
+        not full_bundle
         and not workpapers.exists()
         and Workpaper.objects.filter(procedure__work_program__engagement=engagement, is_deleted=False).exists()
     ):

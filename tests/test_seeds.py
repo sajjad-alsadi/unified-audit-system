@@ -63,6 +63,33 @@ class SeedTests(BaseUserTestCase):
                 if key.startswith("FIRST_ADMIN_"):
                     os.environ.pop(key)
 
+    def test_bundle_permissions_match_prd_9_2_matrix(self):
+        call_command("seed_roles", stdout=StringIO())
+        granted = {
+            (rp.role.code, rp.permission.code)
+            for rp in RolePermission.objects.filter(permission__code__startswith="engagement.")
+        }
+        expected = {
+            ("head", "engagement.create"),
+            ("head", "engagement.view_all"),
+            ("head", "engagement.export_bundle"),
+            ("head", "engagement.bundle_full"),
+            ("supervisor", "engagement.create"),
+            ("supervisor", "engagement.view_all"),
+            ("supervisor", "engagement.export_bundle"),
+            ("auditor", "engagement.view_all"),
+            ("auditor", "engagement.export_bundle"),
+            ("viewer", "engagement.view_all"),
+        }
+        self.assertEqual(granted, expected)
+        for code in ("viewer", "sysadmin", "auditee"):
+            role = Role.objects.get(code=code)
+            self.assertFalse(
+                RolePermission.objects.filter(
+                    role=role, permission__code__in=("engagement.export_bundle", "engagement.bundle_full")
+                ).exists()
+            )
+
     def test_universe_permissions_match_prd_9_2_matrix(self):
         call_command("seed_roles", stdout=StringIO())
         granted = {
@@ -155,7 +182,7 @@ class SeedTests(BaseUserTestCase):
         )
         self.assertEqual(granted, set([
             "auditlog.view", "universe.manage", "universe.view", "plan.manage", "plan.view",
-            "engagement.create", "engagement.view_all", "workpaper.execute", "workpaper.review",
+            "engagement.create", "engagement.view_all", "engagement.export_bundle", "workpaper.execute", "workpaper.review",
             "workpaper.approve", "finding.write", "finding.approve", "finding.send_to_auditee",
             "reports.view_all", "report.review", "followup.update", "dashboard.view",
             "task.assign", "task.execute", "periodic_review.write",
