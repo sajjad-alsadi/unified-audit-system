@@ -20,6 +20,7 @@ import re
 from html.parser import HTMLParser
 from pathlib import Path
 
+import tinycss2
 from django.conf import settings
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
@@ -33,15 +34,20 @@ TEMPLATES = ROOT / "templates"
 
 EXPORT_LABELS = ("تصدير XLSX", "تصدير Excel")
 
-SCALE = {".25rem", ".5rem", ".75rem", "1rem", "1.25rem", "1.5rem", "2rem", "2.5rem", "3rem"}
-MIGRATION = {
-    ".35rem", ".4rem", ".6rem", ".625rem", ".85rem", ".875rem", ".9rem",
-    "1.1rem", "1.75rem", "2.25rem", "2.75rem", "4.75rem",
+SCALE_REM = {0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0}
+MIGRATION_REM = {
+    0.05, 0.14, 0.15, 0.35, 0.375, 0.4, 0.6, 0.625, 0.65, 0.7,
+    0.85, 0.875, 0.9, 1.05, 1.1, 1.75, 2.25, 2.75, 4.75,
 }
-ALLOWED_SPACING = SCALE | MIGRATION
-GOVERNED_SELECTORS = re.compile(
-    r"(uas-main|uas-filters|uas-actions|uas-tabs|uas-end|uas-skeleton|uas-spinner|htmx-indicator)"
+MIGRATION_EM = {0.45}
+ALLOWED_REM = SCALE_REM | MIGRATION_REM
+
+GOVERNED_COMPONENTS = (
+    "uas-main", "uas-filters", "uas-actions", "uas-tabs", "uas-end", "uas-empty",
+    "uas-spinner", "uas-skeleton", "uas-shimmer", "uas-pager", "uas-risk", "uas-risks",
+    "uas-kpi", "uas-confirm", "uas-tablewrap", "htmx-indicator",
 )
+SPACING_PROPERTY_PREFIXES = ("margin", "padding", "gap", "inset")
 
 VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
@@ -163,23 +169,79 @@ class SpacingRulesStaticTests(SimpleTestCase):
         for name, value in expected.items():
             self.assertEqual(found.get(name), value, f"رمز المسافة {name} مفقود أو مُغيَّر في tokens.css")
 
+    def _governed_declarations(self, only_spacing=False):
+        """تفكيك app.css بمحلل CSS حقيقي (tinycss2 — مثبّتة في requirements.txt)
+        وإرجاع (media, selector, property, value_tokens) لكل إعلان في قواعد
+        المكونات التي تغطيها docs/spacing-system.md، شاملًا الاختصارات المركبة
+        وحجج calc() عبر الاستدعاء العودي."""
+        rules = tinycss2.parse_stylesheet(
+            APP_CSS.read_text(encoding="utf-8"), skip_comments=True, skip_whitespace=True
+        )
+
+        def walk(rule_list, media):
+            for rule in rule_list:
+                if rule.type == "qualified-rule":
+                    selector = tinycss2.serialize(rule.prelude).strip()
+                    if not any(component in selector for component in GOVERNED_COMPONENTS):
+                        continue
+                    for declaration in tinycss2.parse_declaration_list(rule.content):
+                        if declaration.type != "declaration":
+                            continue
+                        name = declaration.lower_name
+                        if only_spacing and not (
+                            name.startswith(SPACING_PROPERTY_PREFIXES) or name in ("row-gap", "column-gap")
+                        ):
+                            continue
+                        yield media, selector, name, declaration.value
+                elif rule.type == "at-rule" and rule.content is not None:
+                    nested = tinycss2.parse_rule_list(rule.content, skip_comments=True, skip_whitespace=True)
+                    yield from walk(nested, tinycss2.serialize(rule.prelude).strip())
+
+        yield from walk(rules, "")
+
+    @staticmethod
+    def _length_values(tokens):
+        """قيم الأطوال (px/rem/em) داخل قائمة مكوّنات، مع نزول إلى دوال مثل calc()."""
+        found = []
+        for token in tokens:
+            if token.type == "function":
+                found.extend(SpacingRulesStaticTests._length_values(token.arguments))
+            elif token.type == "dimension":
+                unit = (token.unit or "").lower()
+                if unit in ("px", "rem", "em"):
+                    found.append((round(token.value, 4), unit))
+        return found
+
     def test_5_governed_rules_use_only_scale_or_documented_values(self):
-        css = APP_CSS.read_text(encoding="utf-8")
         violations = []
-        for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", css):
-            selector, body = m.group(1).strip(), m.group(2)
-            if not GOVERNED_SELECTORS.search(selector):
-                continue
-            for declaration in body.split(";"):
-                if not re.match(r"\s*(margin|padding|gap|row-gap|column-gap)", declaration):
-                    continue
-                for token in declaration.split(":")[1].split():
-                    if re.fullmatch(r"-?\d*\.?\d+rem", token) and token not in ALLOWED_SPACING:
-                        violations.append(f"{selector[:70]} => {declaration.strip()}")
+        for media, selector, name, value in self._governed_declarations(only_spacing=True):
+            context = f"{media} » {selector} » {name}"
+            for amount, unit in self._length_values(value):
+                allowed = ALLOWED_REM if unit == "rem" else MIGRATION_EM if unit == "em" else set()
+                if amount not in allowed:
+                    violations.append(f"{context}: {amount}{unit} غير معتمدة (السلّم/§6 فقط)")
         self.assertFalse(
             violations,
-            "قيم مسافات خارج سلّم --space-* وقيم الترحيل الموثقة (§6) في قواعد التخطيط المحكومة:\n" + "\n".join(violations),
+            "قيم مسافات خارج سلّم --space-* وقيم الترحيل الموثقة (§6) في قواعد المكونات المحكومة:\n"
+            + "\n".join(violations),
         )
+
+    def test_5b_no_unapproved_spacing_in_template_style_attributes(self):
+        violations = []
+        for p in sorted(TEMPLATES.rglob("*.html")):
+            for style in re.findall(r'style="([^"]*)"', p.read_text(encoding="utf-8")):
+                declarations = tinycss2.parse_declaration_list(style)
+                for declaration in declarations:
+                    if declaration.type != "declaration":
+                        continue
+                    name = declaration.lower_name
+                    if not (name.startswith(SPACING_PROPERTY_PREFIXES) or name in ("row-gap", "column-gap")):
+                        continue
+                    for amount, unit in self._length_values(declaration.value):
+                        allowed = ALLOWED_REM if unit == "rem" else MIGRATION_EM if unit == "em" else set()
+                        if amount not in allowed:
+                            violations.append(f"{p.relative_to(ROOT)}: style=\"{style}\" => {amount}{unit}")
+        self.assertFalse(violations, "قيم مسافات غير معتمدة في سمات style داخل القوالب:\n" + "\n".join(violations))
 
     def test_6_end_push_class_uses_logical_property(self):
         css = APP_CSS.read_text(encoding="utf-8")
@@ -188,15 +250,15 @@ class SpacingRulesStaticTests(SimpleTestCase):
     def test_7_no_physical_direction_properties_in_layout_rules(self):
         css = APP_CSS.read_text(encoding="utf-8")
         violations = []
-        for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", css):
-            selector, body = m.group(1).strip(), m.group(2)
-            if not GOVERNED_SELECTORS.search(selector):
-                continue
-            for prop in ("margin-left", "margin-right", "padding-left", "padding-right"):
-                if re.search(rf"(?:^|;){re.escape(prop)}", body):
-                    violations.append(f"{selector[:70]} => {prop}")
+        for media, selector, name, value in self._governed_declarations():
+            if name in ("margin-left", "margin-right", "padding-left", "padding-right", "left", "right"):
+                violations.append(f"{media} » {selector} » {name}")
         self.assertFalse(violations, "خصائص اتجاه فيزيائية في قواعد التخطيط (تُفسد RTL/LTR):\n" + "\n".join(violations))
         self.assertIn(".uas-skeleton:dir(rtl) .uas-shimmer{animation-direction:reverse}", css)
+        for component in (".uas-actions{", ".uas-tabs{"):
+            rule = re.search(re.escape(component) + r"([^}]*)\}", css)
+            self.assertIsNotNone(rule)
+            self.assertIn("flex-wrap:wrap", rule.group(1), f"{component[:-1]} بلا التفاف آمن في الجوال")
 
     def test_8_export_buttons_pushed_to_inline_end_in_templates(self):
         violations = []
