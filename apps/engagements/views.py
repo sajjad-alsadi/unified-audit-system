@@ -7,7 +7,7 @@ from collections import Counter
 from io import StringIO
 
 from django.contrib import messages
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from django.http import FileResponse
@@ -757,14 +757,16 @@ def _write_bundle_archive(archive, workpapers):
 @require_permission("engagement.view_all")
 def engagement_bundle(request, pk):
     engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
-    workpapers = (
-        Workpaper.objects.filter(
-            procedure__work_program__engagement=engagement,
-            is_deleted=False,
-        )
-        .select_related("procedure__work_program")
-        .order_by("created_at")
-    )
+    role = request.user.role.code if request.user.role else ""
+    if role not in ("head", "supervisor", "auditor"):
+        raise PermissionDenied
+    workpapers = engagement_workpapers(request.user, engagement).order_by("created_at")
+    if (
+        role != "head"
+        and not workpapers.exists()
+        and Workpaper.objects.filter(procedure__work_program__engagement=engagement, is_deleted=False).exists()
+    ):
+        raise PermissionDenied
     tmp = tempfile.NamedTemporaryFile(suffix=".zip", delete=False)
     try:
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as archive:
