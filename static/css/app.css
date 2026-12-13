@@ -418,6 +418,7 @@ form p:has(> ul.errorlist)>input,form p:has(> ul.errorlist)>select,form p:has(> 
 form p{margin:.5rem 0}form label{font-weight:500}
 .hint{color:var(--muted-foreground);font-size:.9rem}
 .actions{white-space:nowrap}.actions form{display:inline}
+.uas-inline-form{display:inline-block}.uas-inline-form summary{list-style:none;cursor:pointer}.uas-inline-form summary::-webkit-details-marker{display:none}.uas-inline-form form{display:flex;gap:var(--space-2);align-items:center;margin-top:var(--space-2);flex-wrap:wrap}
 .codes{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,max-content);gap:.5rem 2rem}
 .qr{text-align:center;margin:1rem 0}
 .inline{display:inline}
