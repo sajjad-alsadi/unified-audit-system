@@ -7,9 +7,9 @@
 {% translate "سجل تدقيق النظام" as page_title %}
 {% translate "الإدارة والرقابة" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
-<p>
+<div class="uas-actions">
   <a class="btn uas-end" href="{% url 'auditlog:export' %}{% if querystring %}?{{ querystring }}{% endif %}">{% translate "تصدير Excel" %}</a>
-</p>
+</div>
 {% url 'auditlog:list' as audit_list_url %}
 {% filters action_url=audit_list_url hx_get=audit_list_url hx_target="#log-results" %}
   <label>{% translate "الحدث" %}
