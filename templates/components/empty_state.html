@@ -1,4 +1,4 @@
-{% load static %}{# حالة فارغة (F7). المعاملات: text (مترجم)، action_url وaction_label اختياريان لزر «ابدأ بـ» لمن يملك الصلاحية،
-variant="filtered" مع clear_url لتمييز «لا نتائج للفلترة» عن الفراغ الفعلي بزر مسح الفلاتر #}
+{% load static %}{# حالة فارغة (F7). المعاملات: text (مترجم)، action_url وaction_label اختياريان لزر «ابدأ بـ» لمن يملك الصلاحية. #}
+{# variant="filtered" مع clear_url لتمييز «لا نتائج للفلترة» عن الفراغ الفعلي بزر مسح الفلاتر. #}
 {% load i18n %}
 <div class="uas-empty"><img src="{% static 'img/logo-icon.png' %}" alt="" loading="lazy" decoding="async">{{ text }}{% if variant == "filtered" and clear_url %}<p class="uas-empty__hint">{% translate "قد تظهر النتائج بعد مسح الفلاتر أو تعديلها." %}</p><a class="btn" data-size="sm" href="{{ clear_url }}">{% translate "مسح الفلاتر" %}</a>{% elif action_url and action_label %}<p class="uas-empty__hint">{% translate "ابدأ بخطوتك الأولى:" %}</p><a class="btn" data-variant="primary" href="{{ action_url }}">{{ action_label }}</a>{% endif %}</div>
