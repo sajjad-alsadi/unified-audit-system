@@ -89,8 +89,9 @@
 - `manage.py makemigrations --check --dry-run` — No changes detected (لا هجرات جديدة؛ هجرة `0007` الإضافية من الجولة الثالثة غير مدمرة).
 - الجولة الكاملة على SQLite: **Ran 1345 tests — OK (skipped=13)** في 778.5s (القاعدة قبل الجولة: 1331 اختبارًا/10 تخطيات؛ الجديد: 14 اختبارًا و3 تخطيات PG-only بتصميمها).
 - `pip-audit -r requirements.txt` — No known vulnerabilities.
-- اختبارات PostgreSQL الكاملة واختبارات التزامن الجديدة: **لم تُشغَّل محليًا** (لا psql/Docker) — يغطيها CI على فرع PR #91.
-- CodeQL/Trivy: عبر GitHub Actions على فرع PR.
+- اختبارات PostgreSQL الكاملة واختبارات التزامن الجديدة: **لم تُشغَّل محليًا** (لا psql/Docker) — نُفِّذت في CI على فرع PR #91: **Ran 1345 tests — OK** على PostgreSQL (بما فيها اختبارات التزامن الثلاثة الجديدة التي شُغِّلت فعلًا ولم تُتخطَّ: `test_single_token_cannot_be_consumed_by_two_concurrent_requests`، `test_mfa_setup_concurrent_failures_do_not_lose_increments`، `test_login_totp_concurrent_failures_do_not_lose_increments`، واختبار سيناريو SoD الكامل `test_full_sod_scenario_requester_approver_executor_and_intruder`).
+- فحوصات CI (تشغيل GitHub Actions رقم 49139852180 على الالتزام `e79fed7`، فرع PR #91): **tests — success** (Ran 1345 tests — OK (skipped=8) على SQLite)، **tests-postgres — success** (Ran 1345 tests — OK على PostgreSQL)، **image-scan (Trivy) — success**، **CodeQL — success** (كلا التشغيلين). كافة الفحوصات ناجحة.
+- تنبيه صراحة: اختبار استعادة الأدلة الكامل بـ Docker/PostgreSQL لم يُنفَّذ (لا Docker في بيئة التنفيذ) — ما نُفِّذ تحقق موضعي على أرشيفات اصطناعية (سليم/خبيث/مقصوص).
 
 ### دين معلوم موثق (خارج نطاق هذه الجولة)
 - مسارات `record()` خارج المعاملة في تطبيقات أخرى (workpapers/planning/responses/tasks/engagements/universe/findings) — مسح AST أولي كشفها؛ كل مسار منها يحتاج اختبار rollback خاصًا به، وأُجّل لجولة مخصصة حتى لا يُعدَّل ~40 موقعًا دون تغطية.

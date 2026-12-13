@@ -21,7 +21,7 @@
 #### نتائج التحقق (2026-12-13)
 - `manage.py check` و`check --deploy` و`makemigrations --check --dry-run`: نظيفة.
 - `pip-audit -r requirements.txt`: لا ثغرات معروفة.
-- الاختبارات: انظر `tasks/plan-security-hardening-round3.md` للأرقام الفعلية. اختبارات PostgreSQL الكاملة لم تُشغَّل محليًا (لا psql/Docker في بيئة التنفيذ) وتُغطى في CI.
+- CI (تشغيل GitHub Actions رقم 49139852180 على الالتزام `e79fed7`، فرع PR #91): **tests — success** (Ran 1345 tests — OK (skipped=8) على SQLite)، **tests-postgres — success** (Ran 1345 tests — OK على PostgreSQL، بما فيها اختبارات التزامن الثلاثة الجديدة شُغِّلت فعليًا ونجحت)، **image-scan (Trivy) — success**، **CodeQL — success**. اختبار استعادة الأدلة الكامل بـ Docker لم يُنفَّذ (لا Docker في بيئة التنفيذ) — تحقق موضعي فقط على أرشيفات اصطناعية.
 
 ### المعالجة الأمنية والهندسية الشاملة — الجولة الثالثة (2026-12-13)
 
