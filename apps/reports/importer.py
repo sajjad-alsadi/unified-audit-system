@@ -263,6 +263,10 @@ def rows_from_batch(batch):
 
 
 def preview_batch(file_or_path, created_by, actor_ip=None):
+    if not hasattr(file_or_path, "read"):
+        raise ValidationError(
+            _("يجب تمرير ملف مرفوع للقراءة — لا تُقبل مسارات نظام الملفات.")
+        )
     parsed = parse_file(file_or_path)
     batch = ReportImportBatch.objects.create(
         created_by=created_by,
@@ -281,10 +285,6 @@ def preview_batch(file_or_path, created_by, actor_ip=None):
     elif hasattr(file_or_path, "read"):
         batch.source_file.save(f"import_{batch.pk}{suffix}", File(BytesIO(file_or_path.read())), save=False)
         batch.save(update_fields=["source_file"])
-    else:
-        with open(file_or_path, "rb") as handle:
-            batch.source_file.save(f"import_{batch.pk}{suffix}", File(BytesIO(handle.read())), save=False)
-            batch.save(update_fields=["source_file"])
     record(
         "report_import_previewed",
         actor=created_by,
