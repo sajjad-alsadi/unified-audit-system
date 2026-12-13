@@ -72,7 +72,7 @@ python scripts/po_tools.py compile locale/en/LC_MESSAGES/django.po
 ```
 
 > `DEBUG=1` للتطوير والاختبار فقط؛ الإنتاج يفرض `SECRET_KEY` كاملاً ومفاتيح التشفير عبر متغيرات البيئة.
-> المدير الأول يُنشأ بأمر `seed_first_admin` (متغيرات `FIRST_ADMIN_*` في `.env.example`) — انظر [`docs/deployment.md`](docs/deployment.md).
+> المدير الأول يُنشأ بأمر `seed_first_admin` (متغيرات `FIRST_ADMIN_*` في `.env.example`) بدور `sysadmin` — انظر [`docs/deployment.md`](docs/deployment.md).
 > سكربت `scripts/po_tools.py` (بايثون خالص) بديل أدوات GNU gettext غير المتوفرة على الخادم المحجوب.
 
 ## الجدولة التشغيلية (cron على المضيف)
