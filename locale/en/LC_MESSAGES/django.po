@@ -5137,3 +5137,6 @@ msgstr "Reset reason (required)"
 
 msgid "تأكيد إعادة الضبط"
 msgstr "Confirm reset"
+
+msgid "سبب إعادة الضبط يتجاوز الحد الأقصى (500 حرف)."
+msgstr "Reset reason exceeds the maximum length (500 characters)."

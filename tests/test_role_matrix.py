@@ -216,3 +216,73 @@ class AccountCreationSoDTests(BaseUserTestCase):
         _login(self.client, "sod_executor4")
         self.client.post(reverse("accounts:admin_user_create"), self._create_payload("sod_user4"))
         self.assertEqual(AccessRequest.objects.get(id=row.id).status, AccessRequest.STATUS_EXECUTED)
+
+    def test_full_sod_scenario_requester_approver_executor_and_intruder(self):
+        """سيناريو فصل المهام الكامل: A يقدم، B يعتمد، C ينفذ، D يُرفض، وexecuted_by يبقى C."""
+        make_user("sod_a", "sysadmin")
+        make_user("sod_b", "sysadmin")
+        make_user("sod_c", "sysadmin")
+        make_user("sod_d", "sysadmin")
+        target = "sod_abcd_user"
+        requester_id = User.objects.get(username="sod_a").id
+        approver_id = User.objects.get(username="sod_b").id
+        executor_id = User.objects.get(username="sod_c").id
+
+        _login(self.client, "sod_a")
+        self.client.post(
+            reverse("accounts:admin_access_requests"),
+            {"request_type": "create_account", "target_username": target, "reference": "REF-ABCD"},
+        )
+        row = AccessRequest.objects.latest("created_at")
+        self.assertEqual(row.requested_by_id, requester_id)
+
+        _login(self.client, "sod_b")
+        self.client.post(reverse("accounts:admin_access_request_decide", args=[row.id]), {"decision": "approve"})
+        row.refresh_from_db()
+        self.assertEqual(row.status, AccessRequest.STATUS_APPROVED)
+        self.assertEqual(row.approved_by_id, approver_id)
+
+        _login(self.client, "sod_c")
+        self.client.post(reverse("accounts:admin_access_request_execute", args=[row.id]))
+        row.refresh_from_db()
+        self.assertEqual(row.status, AccessRequest.STATUS_EXECUTED)
+        self.assertEqual(row.executed_by_id, executor_id)
+
+        _login(self.client, "sod_d")
+        response = self.client.post(reverse("accounts:admin_user_create"), self._create_payload(target))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.filter(username=target).exists())
+        row.refresh_from_db()
+        self.assertEqual(row.status, AccessRequest.STATUS_EXECUTED)
+        self.assertEqual(row.executed_by_id, executor_id)
+
+        _login(self.client, "sod_c")
+        response = self.client.post(reverse("accounts:admin_user_create"), self._create_payload(target))
+        self.assertRedirects(response, reverse("accounts:admin_users"))
+        self.assertTrue(User.objects.filter(username=target).exists())
+        row.refresh_from_db()
+        self.assertEqual(row.executed_by_id, executor_id)
+        self.assertNotEqual(row.approved_by_id, executor_id)
+        self.assertNotEqual(row.requested_by_id, executor_id)
+
+        event = self.assertInAuditLog("user_created", username="sod_c")
+        self.assertEqual(event.detail.get("target"), target)
+
+    def test_mfa_reset_reason_over_500_chars_rejected_server_side(self):
+        from apps.accounts.models import RecoveryCode
+        from apps.auditlog.models import AuditEvent
+
+        make_user("reset_admin_long", "sysadmin")
+        target = make_user("mfa_target_long", "auditor")
+        enable_mfa(target)
+        _login(self.client, "reset_admin_long")
+        response = self.client.post(
+            reverse("accounts:admin_user_mfa_reset", args=[target.id]),
+            {"reason": "س" * 501},
+        )
+        self.assertRedirects(response, reverse("accounts:admin_users"))
+        target.refresh_from_db()
+        self.assertTrue(target.mfa_enabled)
+        self.assertEqual(RecoveryCode.objects.filter(user=target, used_at__isnull=True).count(), 8)
+        self.assertFalse(AuditEvent.objects.filter(event_code="mfa_reset").exists())
+
