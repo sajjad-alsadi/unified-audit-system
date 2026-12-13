@@ -95,7 +95,8 @@ class PostgresAppRoleIntegrationTests(unittest.TestCase):
             connection.close()
             connections.databases.pop(alias, None)
         with cls.admin_conn.cursor() as cur:
-            cur.execute(f'DROP TABLE IF EXISTS auditlog_auditevent CASCADE')
+            cur.execute("DROP TABLE IF EXISTS auditlog_auditevent CASCADE")
+            cur.execute(f'DROP OWNED BY "{cls.app_role}" CASCADE')
             cur.execute(f'DROP ROLE IF EXISTS "{cls.app_role}"')
         cls.admin_conn.close()
 
@@ -117,11 +118,11 @@ class PostgresAppRoleIntegrationTests(unittest.TestCase):
             with self.assertRaises(pg_errors.InsufficientPrivilege):
                 with conn.cursor() as cur:
                     cur.execute("UPDATE auditlog_auditevent SET event_code = 'tampered'")
-                conn.rollback()
+            conn.rollback()
             with self.assertRaises(pg_errors.InsufficientPrivilege):
                 with conn.cursor() as cur:
                     cur.execute("DELETE FROM auditlog_auditevent")
-                conn.rollback()
+            conn.rollback()
         finally:
             conn.close()
 
@@ -143,18 +144,15 @@ class PostgresAppRoleIntegrationTests(unittest.TestCase):
     def test_append_only_trigger_blocks_even_the_owner(self):
         from django.db import transaction
 
+        from apps.auditlog.service import (
+            APPEND_ONLY_FUNCTION_SQL,
+            APPEND_ONLY_TRIGGER_SQL,
+        )
+
         connection = connections["uas_priv_admin"]
         with connection.cursor() as cur:
-            cur.execute(
-                "CREATE OR REPLACE FUNCTION auditlog_audit_event_append_only() RETURNS trigger AS $$"
-                "BEGIN RAISE EXCEPTION 'audit_log is append-only: %% blocked', TG_OP; END;"
-                "$$ LANGUAGE plpgsql"
-            )
-            cur.execute(
-                "CREATE TRIGGER audit_event_append_only "
-                "BEFORE UPDATE OR DELETE ON auditlog_auditevent "
-                "FOR EACH ROW EXECUTE FUNCTION auditlog_audit_event_append_only()"
-            )
+            cur.execute(APPEND_ONLY_FUNCTION_SQL)
+            cur.execute(APPEND_ONLY_TRIGGER_SQL)
         with self.assertRaises(Exception):
             with transaction.atomic(using="uas_priv_admin"):
                 with connection.cursor() as cur:
