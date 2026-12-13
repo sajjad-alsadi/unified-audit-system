@@ -6,7 +6,7 @@ from apps.accounts.models import Role, User
 
 
 class Command(BaseCommand):
-    help = "إنشاء أول مدير (head) مرة واحدة من متغيرات البيئة مع إلزام تغيير كلمة المرور"
+    help = "إنشاء أول مدير (sysadmin) مرة واحدة من متغيرات البيئة مع إلزام تغيير كلمة المرور"
 
     def handle(self, *args, **options):
         if User.objects.exists():
@@ -20,10 +20,10 @@ class Command(BaseCommand):
         from django.contrib.auth.password_validation import validate_password
 
         validate_password(password)
-        head = Role.objects.filter(code="head").first()
-        if head is None:
+        sysadmin = Role.objects.filter(code="sysadmin").first()
+        if sysadmin is None:
             raise CommandError("نفّذ seed_roles أولاً.")
-        user = User(username=username, email=email.lower(), full_name=full_name, role=head, must_change_password=True)
+        user = User(username=username, email=email.lower(), full_name=full_name, role=sysadmin, must_change_password=True)
         user.set_password(password)
         user.save()
-        self.stdout.write(self.style.SUCCESS(f"أُنشئ المدير الأول {username} بدور head وإلزام تغيير كلمة المرور عند أول دخول."))
+        self.stdout.write(self.style.SUCCESS(f"أُنشئ المدير الأول {username} بدور sysadmin وإلزام تغيير كلمة المرور عند أول دخول."))

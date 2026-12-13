@@ -29,10 +29,35 @@ class SeedTests(BaseUserTestCase):
         try:
             call_command("seed_first_admin", stdout=StringIO())
             user = User.objects.get(username="chief")
-            self.assertEqual(user.role.code, "head")
+            self.assertEqual(user.role.code, "sysadmin")
             self.assertTrue(user.must_change_password)
             with self.assertRaises(CommandError):
                 call_command("seed_first_admin", stdout=StringIO())
+        finally:
+            for key in list(os.environ):
+                if key.startswith("FIRST_ADMIN_"):
+                    os.environ.pop(key)
+
+    def test_first_admin_can_create_app_admin(self):
+        call_command("seed_roles", stdout=StringIO())
+        import os
+
+        os.environ["FIRST_ADMIN_USERNAME"] = "chief"
+        os.environ["FIRST_ADMIN_EMAIL"] = "chief@alsaqi.iq"
+        os.environ["FIRST_ADMIN_FULL_NAME"] = "رئيس القسم"
+        os.environ["FIRST_ADMIN_PASSWORD"] = TEST_PASSWORD
+        try:
+            call_command("seed_first_admin", stdout=StringIO())
+            admin = User.objects.get(username="chief")
+            self.assertTrue(admin.has_permission("users.manage"))
+            sysadmin = User.objects.create_user(
+                username="appadmin",
+                email="appadmin@alsaqi.iq",
+                full_name="مدير التطبيق",
+                password=TEST_PASSWORD,
+                role=Role.objects.get(code="sysadmin"),
+            )
+            self.assertTrue(sysadmin.has_permission("users.manage"))
         finally:
             for key in list(os.environ):
                 if key.startswith("FIRST_ADMIN_"):
