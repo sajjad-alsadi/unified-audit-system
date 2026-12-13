@@ -270,6 +270,17 @@ class ImporterCoverageTests(ReportImportBase):
             path.unlink()
         self.assertEqual(batch.rows_ok, 1)
 
+    def test_filesystem_path_input_rejected(self):
+        path = _csv_path([self._valid_row()])
+        try:
+            with self.assertRaises(ValidationError):
+                importer.preview_batch(str(path), self.head)
+            with self.assertRaises(ValidationError):
+                importer.parse_file(str(path))
+        finally:
+            path.unlink()
+        self.assertFalse(ReportImportBatch.objects.exists())
+
     def test_parse_date_variants(self):
         from datetime import datetime
 
