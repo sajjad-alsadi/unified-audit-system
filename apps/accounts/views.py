@@ -60,6 +60,8 @@ GENERIC_TOTP_ERROR = _lazy("رمز المصادقة غير صحيح.")
 INVALID_RECOVERY_CODE_ERROR = _lazy("رمز الاسترداد غير صحيح.")
 RECOVERY_THROTTLE_ERROR = _lazy("تم تجاوز الحد المسموح لمحاولات رمز الاسترداد؛ أعد المحاولة لاحقاً.")
 THROTTLE_LOGIN_ERROR = _lazy("تم تعطيل تسجيل الدخول مؤقتاً بعد محاولات متكررة؛ حاول بعد قليل.")
+MISSING_RESET_REASON_MSG = _lazy("لا يمكن إعادة ضبط المصادقة الثنائية دون سبب موثّق.")
+NO_APPROVED_REQUEST_MSG = _lazy("لا يوجد طلب معتمد من جهة أخرى لهذا المستخدم؛ لا حساب بلا طلب موافق عليه.")
 
 
 def _pending_user(request):
@@ -278,6 +280,14 @@ def mfa_setup(request):
     form = TotpForm(request.POST or None)
     codes = None
     if request.method == "POST" and form.is_valid():
+        if user.is_totp_blocked():
+            record("totp_blocked", actor=user, ip=client_ip(request), result="failed")
+            form.add_error(None, _("تم تجاوز عدد المحاولات. أعد المحاولة بعد %(minutes)s دقيقة.") % {"minutes": settings.TOTP_BLOCK_MINUTES})
+            return render(
+                request,
+                "accounts/mfa_setup.html",
+                {"form": form, "qr_data_uri": totp_service.qr_svg_data_uri(uri), "codes": codes},
+            )
         step = totp_service.verify_code_step(user.mfa_secret_plaintext, form.cleaned_data["code"])
         if step is not None:
             user.mfa_enabled_at = timezone.now()
@@ -373,11 +383,11 @@ def _apply_password_change(request, user, new_password, forced: bool):
         user.must_change_password = False
         user.save(update_fields=["password", "password_changed_at", "must_change_password"])
         UserSession.invalidate_user_sessions(user, UserSession.REASON_PASSWORD_CHANGE, exclude_key=request.session.session_key)
-    record(
-        "password_forced_change" if forced else "password_changed",
+        record(
+            "password_forced_change" if forced else "password_changed",
         actor=user,
-        ip=client_ip(request),
-    )
+            ip=client_ip(request),
+        )
     messages.success(request, _("تم تغيير كلمة المرور بنجاح."))
 
 
@@ -438,7 +448,7 @@ def password_reset(request, token):
             user.save(update_fields=["password", "password_changed_at", "must_change_password"])
             reset.consume()
             UserSession.invalidate_user_sessions(user, UserSession.REASON_PASSWORD_CHANGE)
-        record("password_reset_completed", actor=user, ip=client_ip(request))
+            record("password_reset_completed", actor=user, ip=client_ip(request))
         messages.success(request, _("تم ضبط كلمة المرور. يمكنك الدخول الآن."))
         return redirect("accounts:login")
     return render(request, "accounts/reset.html", {"form": form})
@@ -485,35 +495,50 @@ def admin_user_create(request):
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
         target = data["username"].strip()
-        request_row = AccessRequest.objects.filter(
-            target_username=target,
-            request_type=AccessRequest.TYPE_CREATE_ACCOUNT,
-            status=AccessRequest.STATUS_EXECUTED,
-        ).first()
-        if request_row is None or not request_row.approved_by or request_row.approved_by.id == request.user.id:
-            form.add_error(None, _("لا يوجد طلب معتمد من جهة أخرى لهذا المستخدم؛ لا حساب بلا طلب موافق عليه."))
+        if User.objects.filter(username=target).exists():
+            form.add_error(None, _(NO_APPROVED_REQUEST_MSG))
         else:
             with transaction.atomic():
-                user = User(
-                    username=target,
-                    email=data["email"],
-                    full_name=data["full_name"],
-                    role=data["role"],
-                    division=data["division"] or "",
-                    entity=data["entity"],
-                    must_change_password=True,
-                    classification="secret",
-                    circulation_scope="limited_distribution",
+                request_row = (
+                    AccessRequest.objects.select_for_update()
+                    .filter(
+                        target_username=target,
+                        request_type=AccessRequest.TYPE_CREATE_ACCOUNT,
+                        status=AccessRequest.STATUS_EXECUTED,
+                    )
+                    .first()
                 )
-                user.set_password(data["temporary_password"])
-                user.save()
-                request_row.executed_at = timezone.now()
-                request_row.executed_by = request.user
-                request_row.save(update_fields=["executed_at", "executed_by"])
-                record("user_created", actor=request.user, ip=client_ip(request), object_type="User", object_id=user.id, target=target, role=data["role"].code)
-                _notify_account_security(user, detail="user_created")
-                messages.success(request, _("أُنشئ الحساب ويُلزم صاحبه بتغيير كلمة المرور عند أول دخول."))
-                return redirect("accounts:admin_users")
+                if (
+                    request_row is None
+                    or not request_row.approved_by_id
+                    or request_row.approved_by_id == request.user.id
+                    or request_row.requested_by_id == request.user.id
+                    or User.objects.filter(username=target).exists()
+                ):
+                    transaction.set_rollback(True)
+                    form.add_error(None, _(NO_APPROVED_REQUEST_MSG))
+                else:
+                    user = User(
+                        username=target,
+                        email=data["email"],
+                        full_name=data["full_name"],
+                        role=data["role"],
+                        division=data["division"] or "",
+                        entity=data["entity"],
+                        must_change_password=True,
+                        classification="secret",
+                        circulation_scope="limited_distribution",
+                    )
+                    user.set_password(data["temporary_password"])
+                    user.save()
+                    request_row.executed_at = timezone.now()
+                    request_row.executed_by = request.user
+                    request_row.save(update_fields=["executed_at", "executed_by"])
+                    record("user_created", actor=request.user, ip=client_ip(request), object_type="User", object_id=user.id, target=target, role=data["role"].code)
+                    _notify_account_security(user, detail="user_created")
+                    messages.success(request, _("أُنشئ الحساب ويُلزم صاحبه بتغيير كلمة المرور عند أول دخول."))
+                    return redirect("accounts:admin_users")
+
     return render(request, "accounts/admin_user_create.html", {"form": form, "available_requests": available})
 
 
@@ -521,19 +546,24 @@ def admin_user_create(request):
 @require_permission("users.manage")
 def admin_user_unlock(request, user_id):
     target = get_object_or_404(User, id=user_id, is_deleted=False)
-    target.locked_until = None
-    target.failed_login_count = 0
-    target.save(update_fields=["locked_until", "failed_login_count"])
-    record("account_unlocked", actor=request.user, ip=client_ip(request), object_type="User", object_id=target.id, target=target.username)
+    with transaction.atomic():
+        target.locked_until = None
+        target.failed_login_count = 0
+        target.save(update_fields=["locked_until", "failed_login_count"])
+        record("account_unlocked", actor=request.user, ip=client_ip(request), object_type="User", object_id=target.id, target=target.username)
     _notify_account_security(target, detail="account_unlocked")
     messages.success(request, _("فُتح قفل الحساب."))
     return redirect("accounts:admin_users")
 
 
 @require_POST
-@require_permission("users.manage")
+@require_permission("mfa.reset")
 def admin_user_mfa_reset(request, user_id):
     target = get_object_or_404(User, id=user_id, is_deleted=False)
+    reason = (request.POST.get("reason") or "").strip()
+    if not reason:
+        messages.error(request, _(MISSING_RESET_REASON_MSG))
+        return redirect("accounts:admin_users")
     with transaction.atomic():
         target.mfa_secret_encrypted = None
         target.mfa_enabled_at = None
@@ -542,7 +572,7 @@ def admin_user_mfa_reset(request, user_id):
         target.save(update_fields=["mfa_secret_encrypted", "mfa_enabled_at", "totp_failed_count", "totp_blocked_until"])
         target.recovery_codes.all().delete()
         UserSession.invalidate_user_sessions(target, UserSession.REASON_ADMIN)
-    record("mfa_reset", actor=request.user, ip=client_ip(request), object_type="User", object_id=target.id, target=target.username)
+        record("mfa_reset", actor=request.user, ip=client_ip(request), object_type="User", object_id=target.id, target=target.username, reason=reason)
     _notify_account_security(target, detail="mfa_reset")
     messages.success(request, _("أُعيد ضبط المصادقة الثنائية وسيُلزم المستخدم بتفعيلك جديدة عند دخوله."))
     return redirect("accounts:admin_users")
@@ -559,7 +589,7 @@ def admin_user_deactivate(request, user_id):
         target.is_active = False
         target.save(update_fields=["is_active"])
         UserSession.invalidate_user_sessions(target, UserSession.REASON_ADMIN)
-    record("user_deactivated", actor=request.user, ip=client_ip(request), object_type="User", object_id=target.id, target=target.username)
+        record("user_deactivated", actor=request.user, ip=client_ip(request), object_type="User", object_id=target.id, target=target.username)
     _notify_account_security(target, detail="user_deactivated")
     messages.success(request, _("عُطِّل الحساب وأُبطلت جلساته."))
     return redirect("accounts:admin_users")
@@ -572,7 +602,7 @@ def admin_user_activate(request, user_id):
     with transaction.atomic():
         target.is_active = True
         target.save(update_fields=["is_active"])
-    record("user_activated", actor=request.user, ip=client_ip(request), object_type="User", object_id=target.id, target=target.username)
+        record("user_activated", actor=request.user, ip=client_ip(request), object_type="User", object_id=target.id, target=target.username)
     messages.success(request, _("فُعِّل الحساب من جديد."))
     return redirect("accounts:admin_users")
 
