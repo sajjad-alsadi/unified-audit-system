@@ -156,7 +156,7 @@ docker compose exec web python manage.py notifications_scan
 مثال جدولة cron على المضيف (يومياً عند الساعة 07:15 بتوقيت بغداد):
 
 ```cron
-15 7 * * * cd /srv/unified-audit-system && docker compose exec -T app python manage.py notifications_scan >> /var/log/uas-notifications.log 2>&1
+15 7 * * * cd /srv/unified-audit-system && docker compose exec -T web python manage.py notifications_scan >> /var/log/uas-notifications.log 2>&1
 ```
 
 متغير البيئة `NOTIFICATIONS_BASE_URL` (اختياري) يحدّد العنوان الأساسي للروابط الداخلية في بريد التنبيهات؛ في حالته يُشتق من أول قيمة في `ALLOWED_HOSTS`.
@@ -178,7 +178,7 @@ sudo /srv/unified-audit-system/scripts/backup.sh
 مثال جدولة cron يوميًا عند الساعة 02:30:
 
 ```cron
-30 2 * * * POSTGRES_USER=audit_app POSTGRES_DB=audit_system BACKUP_PASSPHRASE='جملة-سر-طويلة' /srv/unified-audit-system/scripts/backup.sh >> /var/log/uas-backup.log 2>&1
+30 2 * * * POSTGRES_USER=audit_admin POSTGRES_DB=audit_system BACKUP_PASSPHRASE='جملة-سر-طويلة' /srv/unified-audit-system/scripts/backup.sh >> /var/log/uas-backup.log 2>&1
 ```
 ### 3.8 اختبار الاستعادة الشهري الإلزامي (POL-IS06)
 

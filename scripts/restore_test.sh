@@ -62,7 +62,17 @@ elif [ -f "$BACKUP_DIR/$STAMP.media.tar.gz" ]; then
 fi
 if [ -f "$WORK/media.tar.gz" ]; then
   gzip -t "$WORK/media.tar.gz" || fail "أرشيف الأدلة تالف (gzip -t)"
-  tar -tzf "$WORK/media.tar.gz" >/dev/null || fail "فشل قراءة محتويات أرشيف الأدلة"
+  tar -tzf "$WORK/media.tar.gz" > "$WORK/media.list" || fail "فشل قراءة محتويات أرشيف الأدلة"
+  MEDIA_ARCHIVE_ENTRIES="$(grep -vc '/$' "$WORK/media.list")"
+  MEDIA_ARCHIVE_BYTES="$(stat -c %s "$WORK/media.tar.gz")"
+  [ "$MEDIA_ARCHIVE_BYTES" -gt 0 ] || fail "أرشيف الأدلة فارغ"
+  mkdir "$WORK/media_restored"
+  tar -xzf "$WORK/media.tar.gz" -C "$WORK/media_restored" || fail "فشل استخراج أرشيف الأدلة فعلياً"
+  MEDIA_FILES="$(find "$WORK/media_restored" -type f | wc -l)"
+  [ "$MEDIA_FILES" -eq "$MEDIA_ARCHIVE_ENTRIES" ] || fail "عدد الملفات المستخرجة ($MEDIA_FILES) لا يطابق مدخلات الأرشيف ($MEDIA_ARCHIVE_ENTRIES)"
+  MEDIA_EXTRACTED_BYTES="$(du -sb "$WORK/media_restored" | cut -f1)"
+  [ "$MEDIA_EXTRACTED_BYTES" -gt 0 ] || fail "الأدلة المستخرجة فارغة الحجم"
+  echo "استُعيدت الأدلة فعلياً: ملفات = $MEDIA_FILES، حجم مستخرج = $MEDIA_EXTRACTED_BYTES بايت، الأرشيف = $MEDIA_ARCHIVE_BYTES بايت"
 fi
 
 # 4) استعادة في حاوية PostgreSQL مؤقتة معزولة (لا تلمس قاعدة الإنتاج).
@@ -82,9 +92,18 @@ done
 [ "$READY" = "1" ] || fail "لم تصبح حاوية الاستعادة جاهزة خلال 60 ثانية"
 
 # pg_dump يُصدر أوامر ALTER ... OWNER TO لمالك الكائنات؛ يُنشأ الدور قبل الاستيراد حتى لا يفشل ON_ERROR_STOP.
-docker exec "$CONTAINER" psql -U restore_test -d "$RESTORE_DB" \
-  -c "CREATE ROLE \"$RESTORE_OWNER\" NOLOGIN;" >/dev/null 2>&1 || true
-  -c "CREATE ROLE \"$RESTORE_APP_USER\" NOLOGIN;" >/dev/null 2>&1 || true
+docker exec -i "$CONTAINER" psql -v ON_ERROR_STOP=1 -U restore_test -d "$RESTORE_DB" <<SQL >/dev/null 2>&1 || fail "فشل إنشاء أدوار الاستعادة في الحاوية المؤقتة"
+DO \$restore\$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$RESTORE_OWNER') THEN
+    CREATE ROLE "$RESTORE_OWNER" NOLOGIN;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$RESTORE_APP_USER') THEN
+    CREATE ROLE "$RESTORE_APP_USER" NOLOGIN;
+  END IF;
+END
+\$restore\$;
+SQL
 
 gunzip -c "$WORK/restore.sql.gz" | \
   docker exec -i "$CONTAINER" psql -v ON_ERROR_STOP=1 -U restore_test -d "$RESTORE_DB" > "$WORK/psql.log" 2>&1 \
