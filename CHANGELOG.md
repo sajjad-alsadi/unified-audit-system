@@ -7,7 +7,19 @@
 - تصنيف المشروع «محدود التداول» (PRD 12.5 و12.6).
 
 ## [غير منشور]
-### إصلاح تهيئة المدير الأول بدور sysadmin (M0-01 / قرار D-01) — 2026-12-13
+
+### هجرة تصحيح عزو اعتماد الملاحظات المستوردة سابقاً (M0-01 / البند 0.3) — 2026-12-14
+
+#### أُصلحت
+- **عزو اعتماد تاريخي خاطئ (P1 من مراجعة PR #91 — R7)**: قبل الإصلاح `8c6fa4b` كان منفِّذ الاستيراد يُسند اعتماد الملاحظات المستوردة المعتمدة إلى نفسه (`approved_by=committed_by`). أوقف PR #91 السلوك مستقبلاً لكنه لم يُصلح البيانات السابقة. أُضيفت هجرة بيانات `findings/0008_correct_imported_findings_approver` تفوّض على `apps/findings/import_attribution.py::correct_legacy_imported_approvals()` التي تُحدِّد الملاحظات المتأثرة من أحداث الاستيراد ذات `batch_id` (`report_import_finding_created`/`report_import_finding_updated`) بشروط متحفظة (المعتمد الحالي هو فاعل حدث الاستيراد نفسه + دليل زمني على أن الطابع جاء من الاستيراد لا من اعتماد لاحق)، ثم تضع `historically_imported=True` وتمحو `approved_by/approved_at` وتُسجّل حدث تدقيق `finding_import_approver_corrected` لكل ملاحظة مُصحَّحة. الاعتمادات المشروعة (معتمد مختلف، اعتماد لاحق بعد الاستيراد، مُعلَّمة تاريخياً مسبقاً، أو تغيّرت بعد الاستيراد) لا تُمس. القرار موثّق في `tasks/plan-import-approver-migration.md` (الخيار المقترح: الهجرة بدل الترك).
+
+#### نتائج التحقق (2026-12-14)
+- اختبار TDD: `tests/test_import_attribution.py` (10 اختبارات) فشل بلا التنفيذ (`ModuleNotFoundError`) ونجح بعده.
+- الاختبارات المركزة (`test_import_attribution` + `test_reports_import` + `test_findings_models` + `test_seeds` + `test_role_matrix`): **Ran 130 tests — OK**.
+- الجولة الكاملة: **Ran 1357 tests — OK (skipped=13)** (الإسقاطات المحلية فقط: اختبارات PostgreSQL بلا `POSTGRES_*`).
+- `manage.py check` و`check --deploy` و`makemigrations --check --dry-run`: نظيفة.
+
+## [غير منشور]
 
 #### أُصلحت
 - **حالة قفل تهيئة حاجبة (P0)**: `seed_first_admin` كان ينشئ المدير الأول بدور `head`، وبعد أن سحب PR #91 صلاحيات الإدارة (`users.manage` و`mfa.reset` و`settings.edit`) من `head` إلى `sysadmin` أصبح المدير الأول في قاعدة جديدة عاجزًا عن إنشاء أي حساب آخر. أصبح الأمر ينشئ المدير الأول بدور `sysadmin` مع تحديث نص المساعدة ورسالة النجاح، وتوثيق [`docs/deployment.md`](docs/deployment.md) و`README.md`، وتسجيل إغلاق D-01 في `tasks/decisions-m6-m8.md`. اختباران في `tests/test_seeds.py`: بذرة المدير الأول بدور `sysadmin`، ومسار التهيئة كاملًا (قاعدة جديدة ← `seed_roles` ← `seed_first_admin` ← المدير الأول يملك `users.manage` ويُنشئ حسابًا بدور `sysadmin`).
