@@ -80,6 +80,7 @@
 5. نص عربي ثابت خارج `{% translate %}` (F2).
 6. قالب صفحة لا يرث من `base.html`/`base_auth.html`.
 7. تغيير ألوان الهوية أو درجات الخطر عن قيم PRD.
+8. قيمة مسافة رقمية خارج سلّم `--space-*` في `tokens.css` أو قيمة ترحيل موثقة — المواصفة الملزمة: [`docs/spacing-system.md`](docs/spacing-system.md) (يفحصها `tests/test_spacing_rules.py`: العناصر المخفية بـ display لا opacity، وزر «تصدير XLSX/Excel» في القوائم بالصنف `uas-end` أعلى يسار النتائج).
 
 ## 5. القوالب القديمة
 

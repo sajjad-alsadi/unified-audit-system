@@ -36,7 +36,7 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .uas-nav__usercard b{display:block;font-size:.85rem;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:9rem}
 .uas-nav__usercard small{display:block;color:var(--muted-foreground);font-size:.75rem;line-height:1.3}
 .is-mini .uas-nav__usercard{justify-content:center;padding:.6rem .25rem}
-.uas-main{padding:1.75rem 2rem;display:grid;grid-template-columns:minmax(0,1fr);gap:1.25rem;align-content:start;max-width:80rem;width:100%;min-width:0}
+.uas-main{padding:1.75rem var(--space-7);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-5);align-content:start;max-width:80rem;width:100%;min-width:0}
 
 /* ===== الشريط العلوي الثابت 3.5rem: مسار التنقل بدايةً + اللغة والمظهر والتنبيهات نهايةً ===== */
 .uas-topbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:1rem;height:3.5rem;padding:0 1rem;background:var(--card);border-bottom:1px solid var(--border-soft);position:sticky;top:0;z-index:26}
@@ -147,14 +147,16 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .uas-tree td[data-depth="4"]{padding-inline-start:80px}
 .uas-tree td[data-depth="5"]{padding-inline-start:100px}
 .uas-tree td[data-depth="6"]{padding-inline-start:120px}
-.uas-empty{text-align:center;padding:2.75rem 1rem;color:var(--muted-foreground)}
+.uas-empty{text-align:center;padding:2.75rem var(--space-4);color:var(--muted-foreground)}
 .uas-empty img{width:3rem;display:block;margin:0 auto .5rem;opacity:.85}
 .uas-empty__hint{margin:.75rem 0 .5rem;font-size:.9rem;font-weight:500;color:var(--color-text)}
 @media(prefers-reduced-motion:no-preference){.uas-empty{animation:uas-empty-in var(--motion-slow) var(--ease-out)}@keyframes uas-empty-in{from{opacity:0;transform:translateY(.5rem)}to{opacity:1;transform:none}}}
 .field .uas-dirty,.field textarea.uas-dirty,.field select.uas-dirty{border-color:var(--color-warning)}
 
 /* ===== الفلاتر: بطاقة سطح ثانوية موحّدة ===== */
-.uas-filters{display:flex;gap:.75rem;flex-wrap:wrap;align-items:end;margin-bottom:1rem;padding:.9rem 1rem;background:var(--card);border:1px solid var(--border-soft);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm)}
+.uas-filters{display:flex;gap:var(--space-3);flex-wrap:wrap;align-items:end;padding:.9rem var(--space-4);background:var(--card);border:1px solid var(--border-soft);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm)}
+/* الفلاتر ابنٌ مباشر لشبكة uas-main: الإيقاع الرأسي من gap الشبكة (--space-5) حصراً — أي margin-block-end يُضاف إلى الفجوة ولا يحلّ محلها (docs/spacing-system.md §3). داخل البطاقات (خارج الشبكة) يبقى الفاصل var(--space-4) */
+.card .uas-filters{margin-block-end:var(--space-4)}
 .uas-filters .field,.uas-filters label{width:auto;flex:1 1 12rem;max-width:18rem;min-width:0}
 .uas-filters .uas-hint{flex-basis:100%;margin:0}
 .uas-filters label select,.uas-filters label input{width:100%;min-width:0}
@@ -166,7 +168,7 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .uas-risk--medium{background:var(--risk-medium);color:var(--risk-medium-text)}
 .uas-risk--low{background:var(--risk-low);color:var(--risk-low-text)}
 .uas-risk--very-low{background:var(--risk-very-low);color:var(--risk-very-low-text)}
-.uas-risks{display:flex;gap:.5rem;flex-wrap:wrap}
+.uas-risks{display:flex;gap:var(--space-2);flex-wrap:wrap}
 
 /* ===== شارات الحالة الرقيقة (تعيد تنسيق badge في Basecoat) ===== */
 .badge{display:inline-flex;align-items:center;gap:.45em;padding:.14rem .7rem;border-radius:999px;font-size:.78rem;font-weight:700;line-height:1.5;white-space:nowrap;background:var(--badge-neutral-bg);color:var(--badge-neutral-text);border:0}
@@ -181,9 +183,10 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .uas-spinner{display:inline-flex;gap:.5rem;align-items:center;color:var(--muted-foreground)}
 .uas-spinner__ring{width:1.1rem;height:1.1rem;flex:none;border:2px solid var(--color-tint);border-top-color:var(--color-primary);border-radius:999px}
 @media(prefers-reduced-motion:no-preference){.htmx-request .uas-spinner__ring,.htmx-request.htmx-indicator .uas-spinner__ring{animation:uas-spin .8s linear infinite}.uas-btn-spinner{animation:uas-spin .8s linear infinite}}
-.htmx-indicator{opacity:0}
-.htmx-request .htmx-indicator,.htmx-request.htmx-indicator{opacity:1}
-@media(prefers-reduced-motion:no-preference){.htmx-indicator{transition:opacity .15s ease-out}}
+.htmx-indicator{display:none}
+.htmx-request .htmx-indicator,.htmx-request.htmx-indicator{display:block}
+/* الدوّّارة عنصر سطري: تُعرض inline-flex أثناء الطلب، ولا تُحسب مساحة عند السكون (قاعدة docs/spacing-system.md §7) */
+.htmx-request .uas-spinner.htmx-indicator,.htmx-request.htmx-indicator.uas-spinner{display:inline-flex}
 /* الهياكل العظمية (03): أبعاد مطابقة للمحتوى، تظهر بعد 300ms لتفادي وميض الطلبات السريعة، لمعان باتجاه RTL */
 .uas-skeleton__table{display:block}
 .uas-skeleton__cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));gap:.5rem}
@@ -192,7 +195,6 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .uas-skeleton__chart{display:block;height:11.25rem;border-radius:var(--radius-md)}
 .uas-shimmer{background:linear-gradient(90deg,var(--color-surface-2) 35%,var(--color-tint) 50%,var(--color-surface-2) 65%);background-size:200% 100%}
 .uas-skeleton:dir(rtl) .uas-shimmer{animation-direction:reverse}
-.uas-skeleton.htmx-indicator{opacity:0}
 .htmx-request .uas-skeleton.htmx-indicator{opacity:0;animation:uas-skeleton-appear 0s linear 300ms forwards}
 @media(prefers-reduced-motion:no-preference){.htmx-request .uas-skeleton .uas-shimmer{animation:uas-shimmer 1.4s linear infinite}.uas-swap-in{animation:uas-fade-in var(--motion-base) var(--ease-out)}}
 @media(prefers-reduced-motion:reduce){.htmx-request .uas-skeleton .uas-shimmer{animation:none}}
@@ -264,10 +266,12 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .uas-pager__gap{color:var(--muted-foreground);padding:0 .15rem}
 .uas-pager .btn[aria-current="page"]{background:var(--color-tint);border-color:var(--color-primary);color:var(--color-primary-strong)}
 .btn[aria-current]{background:var(--color-tint);border-color:var(--color-primary);color:var(--color-primary-strong);font-weight:500}
-.uas-tabs{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.uas-tabs{display:flex;gap:var(--space-2);flex-wrap:wrap;align-items:center}
 .uas-actions .btn:not([data-variant]):not([aria-current]),.uas-tabs .btn:not([data-variant]):not([aria-current]),.uas-filters .btn:not([data-variant]){background:var(--color-surface);border-color:var(--border-soft);color:var(--color-text)}
 .uas-actions .btn:not([data-variant]):not([aria-current]):hover,.uas-tabs .btn:not([data-variant]):not([aria-current]):hover,.uas-filters .btn:not([data-variant]):hover{background:var(--color-tint)}
-.uas-actions{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.uas-actions{display:flex;gap:var(--space-2);flex-wrap:wrap;align-items:center}
+/* دفع عنصر (تصدير XLSX) إلى نهاية الصف: أعلى اليسار في RTL وأعلى اليمين في LTR (قاعدة docs/spacing-system.md §8) */
+.uas-end{margin-inline-start:auto}
 .uas-search__submit{display:none}
 @media(max-width:640px){
  .uas-search{position:relative;margin-inline-start:.25rem}

@@ -826,7 +826,7 @@ class ButtonHierarchyTest(TestCase):
         ):
             src = (ROOT / path).read_text(encoding="utf-8")
             export_at = src.index("تصدير XLSX")
-            btn_start = src.rindex('<a class="btn"', 0, export_at)
+            btn_start = src.rindex('<a class="btn', 0, export_at)
             self.assertNotIn('data-variant="primary"', src[btn_start:export_at], path)
 
 
