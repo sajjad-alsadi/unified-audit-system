@@ -1,7 +1,12 @@
+from functools import wraps
+
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Prefetch
+from django.http import FileResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -36,8 +41,24 @@ def _record(request, event_code, finding, **detail):
 
 
 def _require_auditee(request):
+    if not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path())
     if not request.user.role or request.user.role.code != "auditee":
         raise PermissionDenied
+    return None
+
+
+def _auditee_view(view):
+    """بوابة موحّدة: الزائر يُحوَّل للدخول بدل خطأ 500، وغير الـauditee يُمنع 403."""
+
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        gate = _require_auditee(request)
+        if gate is not None:
+            return gate
+        return view(request, *args, **kwargs)
+
+    return wrapper
 
 
 def _auditee_response_url(finding):
@@ -45,7 +66,6 @@ def _auditee_response_url(finding):
 
 
 def _get_auditee_finding(request, finding_pk):
-    _require_auditee(request)
     return get_object_or_404(
         Finding.objects.filter(is_deleted=False),
         pk=finding_pk,
@@ -56,7 +76,6 @@ def _get_auditee_finding(request, finding_pk):
 
 
 def _get_auditee_visible_finding(request, finding_pk):
-    _require_auditee(request)
     return get_object_or_404(
         Finding.objects.select_related("engagement", "engagement__linked_entity"),
         pk=finding_pk,
@@ -67,8 +86,8 @@ def _get_auditee_visible_finding(request, finding_pk):
     )
 
 
+@_auditee_view
 def my_findings(request):
-    _require_auditee(request)
     findings = (
         Finding.objects.filter(
             is_deleted=False,
@@ -87,22 +106,12 @@ def my_findings(request):
     return render(request, "responses/my_findings.html", {"findings": findings})
 
 
+@_auditee_view
 def auditee_finding_detail(request, finding_pk):
     finding = _get_auditee_visible_finding(request, finding_pk)
     engagement = finding.engagement
     if _reject_terminal_engagement(request, engagement):
         return redirect("responses:my_findings")
-    if finding.status == Status.SENT_TO_AUDITEE:
-        old_status = finding.status
-        finding.status = Status.AWAITING_RESPONSE
-        finding.save()
-        _record(
-            request,
-            "response_window_opened",
-            finding,
-            from_status=old_status,
-            to_status=finding.status,
-        )
     responses_list = finding.management_responses.filter(is_deleted=False).order_by("version")
     pending_response = finding.management_responses.filter(
         is_deleted=False, review_decision__isnull=True
@@ -110,6 +119,7 @@ def auditee_finding_detail(request, finding_pk):
     can_respond = (
         finding.status == Status.AWAITING_RESPONSE and pending_response is None
     )
+    can_open_window = finding.status == Status.SENT_TO_AUDITEE
     can_cancel = (
         pending_response is not None
         and pending_response.submitted_by_id == request.user.id
@@ -129,6 +139,7 @@ def auditee_finding_detail(request, finding_pk):
             "pending_response": pending_response,
             "response_form": ManagementResponseForm(),
             "can_respond": can_respond,
+            "can_open_window": can_open_window,
             "can_cancel": can_cancel,
         },
     )
@@ -146,6 +157,33 @@ def _locked_finding(finding):
     return Finding.objects.select_for_update().get(pk=finding.pk)
 
 
+@_auditee_view
+@require_POST
+def response_window_open(request, finding_pk):
+    finding = _get_auditee_finding(request, finding_pk)
+    engagement = finding.engagement
+    if _reject_terminal_engagement(request, engagement):
+        return _auditee_response_url(finding)
+    with transaction.atomic():
+        finding = _locked_finding(finding)
+        if finding.status != Status.SENT_TO_AUDITEE:
+            messages.info(request, _("النافذة مفتوحة أصلاً أو انتقلت الملاحظة إلى حالة أخرى."))
+            return _auditee_response_url(finding)
+        old_status = finding.status
+        finding.status = Status.AWAITING_RESPONSE
+        finding.save()
+        _record(
+            request,
+            "response_window_opened",
+            finding,
+            from_status=old_status,
+            to_status=finding.status,
+        )
+    messages.success(request, _("فُتحت نافذة الرد وبدأ احتساب المهلة."))
+    return _auditee_response_url(finding)
+
+
+@_auditee_view
 def response_create(request, finding_pk):
     finding = _get_auditee_finding(request, finding_pk)
     engagement = finding.engagement
@@ -154,20 +192,6 @@ def response_create(request, finding_pk):
     if request.method == "POST" and finding.status == Status.SENT_TO_AUDITEE:
         messages.error(request, _("لا يُقدَّم الرد قبل الانتقال إلى حالة «بانتظار الرد»."))
         return _auditee_response_url(finding)
-    if request.method == "GET" and finding.status == Status.SENT_TO_AUDITEE:
-        with transaction.atomic():
-            finding = _locked_finding(finding)
-            if finding.status == Status.SENT_TO_AUDITEE:
-                old_status = finding.status
-                finding.status = Status.AWAITING_RESPONSE
-                finding.save()
-                _record(
-                    request,
-                    "response_window_opened",
-                    finding,
-                    from_status=old_status,
-                    to_status=finding.status,
-                )
     form = ManagementResponseForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
@@ -220,6 +244,7 @@ def response_create(request, finding_pk):
     )
 
 
+@_auditee_view
 @require_POST
 def response_cancel(request, pk):
     response = _get_reviewable_response(request, pk)
@@ -349,6 +374,7 @@ def _get_reviewable_response(request, pk):
     return response
 
 
+@login_required
 def response_detail(request, pk):
     response = get_object_or_404(
         ManagementResponse.objects.select_related(
@@ -375,11 +401,15 @@ def response_detail(request, pk):
     )
 
 
+@_auditee_view
 @require_POST
 def attachment_upload(request, response_pk):
     response = _get_reviewable_response(request, response_pk)
     finding = response.finding
     if _reject_terminal_engagement(request, finding.engagement):
+        return redirect("responses:response_detail", response.pk)
+    if response.review_decision is not None:
+        messages.error(request, _("لا يُرفَق دليل على نسخة رد سُجّل قرار مراجعتها؛ ارفع الأدلة على النسخة الجديدة."))
         return redirect("responses:response_detail", response.pk)
     if finding.status not in {Status.AWAITING_RESPONSE, Status.RESPONDED}:
         messages.error(request, _("تُرفق الأدلة على الرد قبل تسجيل قرار المراجعة وحده."))
@@ -423,6 +453,7 @@ def attachment_upload(request, response_pk):
     return redirect("responses:response_detail", response.pk)
 
 
+@_auditee_view
 @require_POST
 def attachment_delete(request, pk):
     attachment = get_object_or_404(
@@ -459,3 +490,39 @@ def attachment_delete(request, pk):
     )
     messages.success(request, _("أُلغي المرفق إلغاءً منطقياً مسجَّلاً في السجل."))
     return redirect("responses:response_detail", response.pk)
+
+
+@login_required
+def attachment_download(request, pk):
+    attachment = get_object_or_404(
+        ResponseAttachment.objects.select_related(
+            "response",
+            "response__finding",
+            "response__finding__engagement",
+            "response__finding__engagement__linked_entity",
+        ),
+        pk=pk,
+        is_deleted=False,
+    )
+    response = attachment.response
+    finding = response.finding
+    if not _can_manage_response(request.user, response):
+        if not visible_findings(request.user).filter(pk=finding.pk).exists():
+            raise PermissionDenied
+    record(
+        "response_attachment_downloaded",
+        actor=request.user,
+        ip=client_ip(request),
+        object_type="ResponseAttachment",
+        object_id=attachment.id,
+        engagement_number=finding.engagement.engagement_number,
+        finding_number=finding.finding_number,
+        response_id=str(response.id),
+        original_name=attachment.original_name,
+        sha256=attachment.sha256,
+    )
+    return FileResponse(
+        attachment.file.open("rb"),
+        as_attachment=True,
+        filename=attachment.original_name,
+    )

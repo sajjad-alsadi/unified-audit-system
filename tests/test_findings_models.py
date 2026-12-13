@@ -201,6 +201,8 @@ class FindingModelTests(BaseUserTestCase):
     def test_approval_requires_approver_and_time(self):
         finding = self.create_finding()
         self.create_recommendation(finding=finding)
+        finding.submitted_at = timezone.now()
+        finding.submitted_by = self.head
         finding.status = Status.APPROVED
         with self.assertRaises(ValidationError):
             finding.save()
@@ -208,6 +210,8 @@ class FindingModelTests(BaseUserTestCase):
     def test_approval_then_return_without_reason_rejected(self):
         finding = self.create_finding()
         self.create_recommendation(finding=finding)
+        finding.submitted_at = timezone.now()
+        finding.submitted_by = self.head
         finding.status = Status.APPROVED
         finding.approved_by = self.head
         finding.approved_at = timezone.now()
@@ -219,6 +223,8 @@ class FindingModelTests(BaseUserTestCase):
     def test_return_with_reason_then_reapprove(self):
         finding = self.create_finding()
         self.create_recommendation(finding=finding)
+        finding.submitted_at = timezone.now()
+        finding.submitted_by = self.head
         finding.status = Status.APPROVED
         finding.approved_by = self.head
         finding.approved_at = timezone.now()
@@ -228,6 +234,8 @@ class FindingModelTests(BaseUserTestCase):
         finding.save()
         self.assertEqual(finding.status, Status.DRAFT)
         finding.return_reason = ""
+        finding.submitted_at = timezone.now()
+        finding.submitted_by = self.head
         finding.status = Status.APPROVED
         finding.approved_by = self.head
         finding.approved_at = timezone.now()
@@ -261,6 +269,8 @@ class FindingModelTests(BaseUserTestCase):
     def test_archive_rejected_after_approval(self):
         finding = self.create_finding()
         self.create_recommendation(finding=finding)
+        finding.submitted_at = timezone.now()
+        finding.submitted_by = self.head
         finding.status = Status.APPROVED
         finding.approved_by = self.head
         finding.approved_at = timezone.now()
@@ -276,6 +286,8 @@ class FindingModelTests(BaseUserTestCase):
 
     def test_approval_requires_active_recommendation(self):
         finding = self.create_finding()
+        finding.submitted_at = timezone.now()
+        finding.submitted_by = self.head
         finding.status = Status.APPROVED
         finding.approved_by = self.head
         finding.approved_at = timezone.now()
@@ -286,6 +298,8 @@ class FindingModelTests(BaseUserTestCase):
         finding = self.create_finding()
         recommendation = self.create_recommendation(finding=finding)
         recommendation.archive(self.auditor)
+        finding.submitted_at = timezone.now()
+        finding.submitted_by = self.head
         finding.status = Status.APPROVED
         finding.approved_by = self.head
         finding.approved_at = timezone.now()
@@ -295,6 +309,8 @@ class FindingModelTests(BaseUserTestCase):
     def test_approval_with_active_recommendation_succeeds(self):
         finding = self.create_finding()
         recommendation = self.create_recommendation(finding=finding)
+        finding.submitted_at = timezone.now()
+        finding.submitted_by = self.head
         finding.status = Status.APPROVED
         finding.approved_by = self.head
         finding.approved_at = timezone.now()
@@ -307,6 +323,8 @@ class FindingModelTests(BaseUserTestCase):
     def test_recommendation_status_syncs_on_return(self):
         finding = self.create_finding()
         recommendation = self.create_recommendation(finding=finding)
+        finding.submitted_at = timezone.now()
+        finding.submitted_by = self.head
         finding.status = Status.APPROVED
         finding.approved_by = self.head
         finding.approved_at = timezone.now()
@@ -335,6 +353,8 @@ class FindingModelTests(BaseUserTestCase):
     def test_recommendation_archive_rejected_after_approval(self):
         finding = self.create_finding()
         recommendation = self.create_recommendation(finding=finding)
+        finding.submitted_at = timezone.now()
+        finding.submitted_by = self.head
         finding.status = Status.APPROVED
         finding.approved_by = self.head
         finding.approved_at = timezone.now()

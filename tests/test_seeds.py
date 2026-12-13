@@ -102,6 +102,40 @@ class SeedTests(BaseUserTestCase):
             )
         self.assertFalse(Permission.objects.filter(code="plan.prepare").exists())
 
+    def test_seed_roles_revokes_stale_grants(self):
+        call_command("seed_roles", stdout=StringIO())
+        viewer = Role.objects.get(code="viewer")
+        manage_users = Permission.objects.get(code="users.manage")
+        stale = RolePermission.objects.create(role=viewer, permission=manage_users)
+        call_command("seed_roles", stdout=StringIO())
+        self.assertFalse(RolePermission.objects.filter(pk=stale.pk).exists())
+        self.assertTrue(
+            RolePermission.objects.filter(
+                role=viewer, permission__code="dashboard.view"
+            ).exists(),
+            "يجب أن تبقى منح مصفوفة الصلاحيات سليمة بعد سحب المنح القديمة",
+        )
+
+    def test_seed_roles_revocation_is_idempotent(self):
+        call_command("seed_roles", stdout=StringIO())
+        supervisor = Role.objects.get(code="supervisor")
+        extra = Permission.objects.get(code="report.issue")
+        RolePermission.objects.create(role=supervisor, permission=extra)
+        call_command("seed_roles", stdout=StringIO())
+        call_command("seed_roles", stdout=StringIO())
+        granted = set(
+            RolePermission.objects.filter(role=supervisor).values_list(
+                "permission__code", flat=True
+            )
+        )
+        self.assertEqual(granted, set([
+            "auditlog.view", "universe.manage", "universe.view", "plan.manage", "plan.view",
+            "engagement.create", "engagement.view_all", "workpaper.execute", "workpaper.review",
+            "workpaper.approve", "finding.write", "finding.approve", "finding.send_to_auditee",
+            "reports.view_all", "report.review", "followup.update", "dashboard.view",
+            "task.assign", "task.execute", "periodic_review.write",
+        ]))
+
     def test_report_permissions_match_approved_spec_matrix(self):
         call_command("seed_roles", stdout=StringIO())
         granted = {

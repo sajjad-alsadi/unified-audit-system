@@ -5031,3 +5031,97 @@ msgstr "Bulk execution stopped due to an unexpected error; %(done)s of %(total)s
 msgid "توقّف الإسناد الجماعي بسبب خطأ غير متوقع؛ أُسندت %(done)s من %(total)s المهام. أعد المحاولة للباقي."
 msgstr "Bulk assignment stopped due to an unexpected error; %(done)s of %(total)s tasks were assigned. Retry for the rest."
 
+
+msgid "إصدارات التقارير الرسمية append-only — لا حذف نهائي."
+msgstr "Official report versions are append-only — no hard deletion."
+
+msgid "الدور المطلوب"
+msgstr "Requested role"
+
+msgid "الصلاحية المطلوبة"
+msgstr "Requested permission"
+
+msgid "الصلاحية ممنوحة أصلاً لدور المستخدم المستهدف."
+msgstr "The permission is already granted to the target user's role."
+
+msgid "الطلب لا يحدد الدور المطلوب."
+msgstr "The request does not specify the requested role."
+
+msgid "الطلب لا يحدد الصلاحية المطلوبة."
+msgstr "The request does not specify the requested permission."
+
+msgid "المستخدم المستهدف بلا دور؛ لا يمكن منح صلاحية مباشرة."
+msgstr "The target user has no role; a permission cannot be granted directly."
+
+msgid "المستخدم المستهدف غير موجود أو غير مفعّل."
+msgstr "The target user does not exist or is inactive."
+
+msgid "الملف فارغ — لا توجد أعمدة للاستيراد."
+msgstr "The file is empty — there are no columns to import."
+
+msgid "النافذة مفتوحة أصلاً أو انتقلت الملاحظة إلى حالة أخرى."
+msgstr "The response window is already open or the finding has moved to another state."
+
+msgid "الهدف"
+msgstr "Target"
+
+msgid "بصمة نسخة التقرير غير قابلة للتعديل بعد الحفظ (سلامة السجل الرسمي)."
+msgstr "The report version hash cannot be edited after saving (official record integrity)."
+
+msgid "تعذّرت قراءة الملف — قد يكون تالفاً أو بصيغة غير مدعومة."
+msgstr "The file could not be read — it may be corrupted or in an unsupported format."
+
+msgid "يجب تمرير ملف مرفوع للقراءة — لا تُقبل مسارات نظام الملفات."
+msgstr "An uploaded file must be passed for reading — filesystem paths are not accepted."
+
+msgid "حجم الملف يتجاوز الحد المسموح للاستيراد."
+msgstr "The file size exceeds the allowed import limit."
+
+msgid "حقول نسخة التقرير الرسمية غير قابلة للتعديل بعد الحفظ."
+msgstr "Official report version fields cannot be edited after saving."
+
+msgid "رقم الملاحظة مكرر داخل الدفعة: %(key)s."
+msgstr "Duplicate finding number within the batch: %(key)s."
+
+msgid "عدد صفوف الاستيراد يتجاوز الحد المسموح (%(limit)s صف)."
+msgstr "The number of import rows exceeds the allowed limit (%(limit)s rows)."
+
+msgid "فتح نافذة الرد وبدء احتساب المهلة"
+msgstr "Open the response window and start the response deadline"
+
+msgid "فُتحت نافذة الرد وبدأ احتساب المهلة."
+msgstr "The response window was opened and the response deadline has started."
+
+
+msgid "لا تُعتمد الملاحظة دون تقديم سابق للاعتماد."
+msgstr "A finding cannot be approved without a prior submission for approval."
+
+msgid "لا تُعتمد ملاحظات في مهمة مكتملة أو ملغاة."
+msgstr "Findings cannot be approved in a completed or cancelled engagement."
+
+msgid "لا يجوز لصاحب الطلب أن ينفّذه (فصل المهام)."
+msgstr "The requester is not allowed to execute their own request (separation of duties)."
+
+msgid "لا يمكن إسناد دور عميل التدقيق لحساب غير مرتبط بكيان."
+msgstr "The auditee role cannot be assigned to an account not linked to an entity."
+
+msgid "لا يُرفَق دليل على نسخة رد سُجّل قرار مراجعتها؛ ارفع الأدلة على النسخة الجديدة."
+msgstr "Evidence cannot be attached to a response version whose review decision has been recorded; upload evidence to the new version."
+
+msgid "لا يُقدَّم للاعتماد في مهمة مكتملة أو ملغاة."
+msgstr "Findings cannot be submitted for approval in a completed or cancelled engagement."
+
+msgid "ملف نسخة التقرير غير قابل للاستبدال بعد الحفظ؛ أنشئ نسخة جديدة."
+msgstr "The report version file cannot be replaced after saving; create a new version."
+
+msgid "نوع طلب غير معروف."
+msgstr "Unknown request type."
+
+msgid "نُفِّذ الطلب وسُجِّل التغيير الفعلي في سجل التدقيق."
+msgstr "The request was executed and the actual change was recorded in the audit log."
+
+msgid "يجب تحديد الدور المطلوب عند طلب تغيير دور."
+msgstr "The requested role must be specified when requesting a role change."
+
+msgid "يجب تحديد الصلاحية المطلوبة عند طلب منح صلاحية."
+msgstr "The requested permission must be specified when requesting a permission grant."

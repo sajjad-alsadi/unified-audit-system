@@ -26,6 +26,10 @@ from apps.findings.models import (
 )
 from apps.reports.models import ImportState, ReportImportBatch
 
+IMPORT_MAX_FILE_SIZE = 10 * 1024 * 1024
+IMPORT_MAX_ROWS = 5000
+
+
 TEMPLATE_COLUMNS = [
     ("engagement_number", _("رقم المهمة")),
     ("finding_number", _("رقم الملاحظة")),
@@ -62,6 +66,14 @@ def write_template(path, fmt="xlsx"):
     return path
 
 
+def _jsonable(value):
+    if isinstance(value, (datetime, date_cls)):
+        return value.isoformat()
+    if hasattr(value, "pk"):
+        return str(value.pk)
+    return value
+
+
 def _parse_date(value):
     if value in (None, ""):
         return None
@@ -75,34 +87,43 @@ def _parse_date(value):
 def _read_rows(file_or_path):
     import openpyxl
 
-    if hasattr(file_or_path, "read"):
-        content = file_or_path.read()
-        name = getattr(file_or_path, "name", "")
-        if str(name).lower().endswith(".csv"):
-            rows = list(csv.reader(TextIOWrapper(BytesIO(content), encoding="utf-8-sig")))
-            header, data = rows[0], rows[1:]
-        else:
-            workbook = openpyxl.load_workbook(BytesIO(content), data_only=True)
-            sheet = workbook.active
-            cells = list(sheet.iter_rows(values_only=True))
-            if not cells:
-                return [], []
-            header = list(cells[0])
-            data = [list(row) for row in cells[1:]]
+    def _check_size(content):
+        if len(content) > IMPORT_MAX_FILE_SIZE:
+            raise ValidationError(_("حجم الملف يتجاوز الحد المسموح للاستيراد."))
+
+    def _csv_rows(content):
+        _check_size(content)
+        rows = list(csv.reader(TextIOWrapper(BytesIO(content), encoding="utf-8-sig")))
+        rows = [row for row in rows if row]
+        if not rows:
+            raise ValidationError(_("الملف فارغ — لا توجد أعمدة للاستيراد."))
+        return rows
+
+    def _xlsx_cells(content, source):
+        _check_size(content)
+        try:
+            workbook = openpyxl.load_workbook(source, data_only=True)
+        except ValidationError:
+            raise
+        except Exception:
+            raise ValidationError(_("تعذّرت قراءة الملف — قد يكون تالفاً أو بصيغة غير مدعومة."))
+        sheet = workbook.active
+        cells = list(sheet.iter_rows(values_only=True))
+        if not cells:
+            raise ValidationError(_("الملف فارغ — لا توجد أعمدة للاستيراد."))
+        return cells
+
+    if not hasattr(file_or_path, "read"):
+        raise ValidationError(_("يجب تمرير ملف مرفوع للقراءة — لا تُقبل مسارات نظام الملفات."))
+    content = file_or_path.read()
+    name = getattr(file_or_path, "name", "")
+    if str(name).lower().endswith(".csv"):
+        rows = _csv_rows(content)
+        header, data = rows[0], rows[1:]
     else:
-        path = str(file_or_path)
-        if path.lower().endswith(".csv"):
-            with open(path, newline="", encoding="utf-8-sig") as handle:
-                rows = list(csv.reader(handle))
-            header, data = rows[0], rows[1:]
-        else:
-            workbook = openpyxl.load_workbook(path, data_only=True)
-            sheet = workbook.active
-            cells = list(sheet.iter_rows(values_only=True))
-            if not cells:
-                return [], []
-            header = list(cells[0])
-            data = [list(row) for row in cells[1:]]
+        cells = _xlsx_cells(content, BytesIO(content))
+        header = list(cells[0])
+        data = [list(row) for row in cells[1:]]
     labels = [str(label).strip() for label in header]
     key_by_label = {str(label).strip(): key for key, label in TEMPLATE_COLUMNS}
     if not set(key_by_label).issubset(set(labels)):
@@ -191,7 +212,11 @@ def _validate_row(row, index):
 
 
 def parse_file(file_or_path):
-    raw_rows, _ = _read_rows(file_or_path)
+    raw_rows, _labels = _read_rows(file_or_path)
+    if len(raw_rows) > IMPORT_MAX_ROWS:
+        raise ValidationError(
+            _("عدد صفوف الاستيراد يتجاوز الحد المسموح (%(limit)s صف).") % {"limit": IMPORT_MAX_ROWS}
+        )
     return [_validate_row(raw_row, index) for index, raw_row in enumerate(raw_rows)]
 
 
@@ -274,14 +299,23 @@ def preview_batch(file_or_path, created_by, actor_ip=None):
 
 
 def commit_batch(batch, committed_by, actor_ip=None):
-    if batch.state != ImportState.PREVIEWED:
-        raise ValidationError(_("لا يمكن الالتزام إلا بدفعة مُعايَنة."))
-    if batch.rows_failed:
-        raise ValidationError(_("لا يمكن الالتزام بصفوف فاشلة — صحّح الملف ثم أعد المعاينة."))
-    parsed = rows_from_batch(batch)
-    created = 0
-    updated = 0
     with transaction.atomic():
+        locked = ReportImportBatch.objects.select_for_update().get(pk=batch.pk)
+        if locked.state != ImportState.PREVIEWED:
+            raise ValidationError(_("لا يمكن الالتزام إلا بدفعة مُعايَنة."))
+        if locked.rows_failed:
+            raise ValidationError(_("لا يمكن الالتزام بصفوف فاشلة — صحّح الملف ثم أعد المعاينة."))
+        parsed = rows_from_batch(locked)
+        seen_keys = set()
+        for item in parsed:
+            source_key = item["source_key"]
+            if source_key in seen_keys:
+                raise ValidationError(
+                    _("رقم الملاحظة مكرر داخل الدفعة: %(key)s.") % {"key": source_key}
+                )
+            seen_keys.add(source_key)
+        created = 0
+        updated = 0
         for item in parsed:
             data = dict(item["data"])
             status = data.pop("status")
@@ -311,6 +345,17 @@ def commit_batch(batch, committed_by, actor_ip=None):
                 if historical:
                     Finding.objects.filter(pk=instance.pk).update(**historical)
                 created += 1
+                record(
+                    "report_import_finding_created",
+                    actor=committed_by,
+                    ip=actor_ip,
+                    object_type="findings.Finding",
+                    object_id=instance.pk,
+                    target=instance.finding_number,
+                    engagement_number=item["engagement"].engagement_number,
+                    batch_id=str(locked.pk),
+                    **data,
+                )
             else:
                 changes = dict(data)
                 changes["status"] = status
@@ -323,22 +368,39 @@ def commit_batch(batch, committed_by, actor_ip=None):
                 changes["severity"] = severity
                 changes["appetite_level"] = RISK_CATEGORY_APPETITE[data["risk_category"]]
                 changes["standard_closure_days"] = STANDARD_CLOSURE_DAYS[severity]
+                old_values = {
+                    field: getattr(finding, field)
+                    for field in changes
+                }
                 Finding.objects.filter(pk=finding.pk).update(**changes)
                 updated += 1
-        batch.state = ImportState.COMMITTED
-        batch.committed_by = committed_by
-        batch.committed_at = timezone.now()
-        batch.save(update_fields=["state", "committed_by", "committed_at"])
+                record(
+                    "report_import_finding_updated",
+                    actor=committed_by,
+                    ip=actor_ip,
+                    object_type="findings.Finding",
+                    object_id=finding.pk,
+                    target=finding.finding_number,
+                    engagement_number=item["engagement"].engagement_number,
+                    batch_id=str(locked.pk),
+                    old={key: _jsonable(value) for key, value in old_values.items()},
+                    new={key: _jsonable(value) for key, value in changes.items()},
+                )
+        locked.state = ImportState.COMMITTED
+        locked.committed_by = committed_by
+        locked.committed_at = timezone.now()
+        locked.save(update_fields=["state", "committed_by", "committed_at"])
+        batch.state = locked.state
         record(
             "report_import_committed",
             actor=committed_by,
             ip=actor_ip,
             object_type="reports.ReportImportBatch",
-            object_id=batch.pk,
+            object_id=locked.pk,
             created=created,
             updated=updated,
         )
-    return created, updated
+        return created, updated
 
 
 def reject_batch(batch, rejected_by, actor_ip=None):

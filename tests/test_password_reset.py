@@ -18,6 +18,26 @@ class PasswordResetTests(BaseUserTestCase):
     def _request_reset(self, username):
         return self.client.post(reverse("accounts:forgot_password"), {"username": username})
 
+    def test_forgot_password_page_sets_no_store_and_referrer_policy(self):
+        response = self.client.get(reverse("accounts:forgot_password"))
+        self.assertEqual(response.headers.get("Cache-Control"), "no-store")
+        self.assertEqual(response.headers.get("Referrer-Policy"), "no-referrer")
+
+    def test_password_reset_page_sets_no_store_and_referrer_policy(self):
+        make_user("reset_user")
+        self._request_reset("reset_user")
+        token = self._latest_link()
+        response = self.client.get(reverse("accounts:password_reset", args=[token]))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers.get("Cache-Control"), "no-store")
+        self.assertEqual(response.headers.get("Referrer-Policy"), "no-referrer")
+
+    def test_invalid_reset_page_also_sets_headers(self):
+        response = self.client.get(reverse("accounts:password_reset", args=["bad-token"]))
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.headers.get("Cache-Control"), "no-store")
+        self.assertEqual(response.headers.get("Referrer-Policy"), "no-referrer")
+
     def _latest_link(self):
         body = mail.outbox[-1].body
         match = re.search(r"/password/reset/([^/\s]+)/", body)

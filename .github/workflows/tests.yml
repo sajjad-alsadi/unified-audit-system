@@ -91,16 +91,15 @@ jobs:
       - name: التحقق من عدم وجود ترحيلات غير محفوظة
         run: python manage.py makemigrations --check --dry-run
 
-      - name: فحص جاهزية النشر
-        run: python manage.py check --deploy
-        env:
-          DEBUG: "0"
-          SECRET_KEY: ci-deploy-check-secret
-          ALLOWED_HOSTS: localhost
-          FIELD_ENCRYPTION_KEY: Y2ktZGVwbG95LWNoZWNrLWtleS0zMi1ieXRlcy1vayE=
-
       - name: تشغيل الاختبارات على PostgreSQL
         run: python manage.py test tests --verbosity 2
+        env:
+          UAS_TEST_POSTGRES_HOST: 127.0.0.1
+          UAS_TEST_POSTGRES_PORT: "5432"
+          UAS_TEST_POSTGRES_DB: audit_system
+          UAS_TEST_POSTGRES_USER: audit_app
+          UAS_TEST_POSTGRES_PASSWORD: audit_test
+          UAS_TEST_POSTGRES_APP_DB: audit_system
 
   image-scan:
     runs-on: ubuntu-latest

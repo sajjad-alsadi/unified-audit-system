@@ -155,6 +155,13 @@ class PeriodicReport(models.Model):
         return f"{self.engagement.engagement_number}-{quarter}-{self.engagement.engagement_year}"
 
 
+class VersionQuerySet(models.QuerySet):
+    def delete(self):
+        raise ValidationError(
+            _("إصدارات التقارير الرسمية append-only — لا حذف نهائي.")
+        )
+
+
 class ReportVersion(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     report = models.ForeignKey(
@@ -182,19 +189,46 @@ class ReportVersion(models.Model):
             ),
         ]
 
+    objects = VersionQuerySet.as_manager()
+
     def __str__(self):
         return f"{self.report} — إصدار {self.version_no}"
 
     def save(self, *args, **kwargs):
-        if not self.sha256:
-            import hashlib
+        import hashlib
 
-            digest = hashlib.sha256()
-            for chunk in self.file.chunks():
-                digest.update(chunk)
-            self.sha256 = digest.hexdigest()
-            self.file.seek(0)
+        if self._state.adding:
+            if not self.sha256:
+                digest = hashlib.sha256()
+                for chunk in self.file.chunks():
+                    digest.update(chunk)
+                self.sha256 = digest.hexdigest()
+                self.file.seek(0)
+            super().save(*args, **kwargs)
+            return
+        old = ReportVersion.objects.get(pk=self.pk)
+        if old.sha256 and self.sha256 != old.sha256:
+            raise ValidationError(
+                _("بصمة نسخة التقرير غير قابلة للتعديل بعد الحفظ (سلامة السجل الرسمي).")
+            )
+        if self.file != old.file:
+            raise ValidationError(
+                _("ملف نسخة التقرير غير قابل للاستبدال بعد الحفظ؛ أنشئ نسخة جديدة.")
+            )
+        if (
+            old.version_no != self.version_no
+            or old.report_id != self.report_id
+            or old.created_by_id != self.created_by_id
+        ):
+            raise ValidationError(
+                _("حقول نسخة التقرير الرسمية غير قابلة للتعديل بعد الحفظ.")
+            )
         super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError(
+            _("إصدارات التقارير الرسمية append-only — لا حذف نهائي.")
+        )
 
 
 class DistributionQuerySet(models.QuerySet):

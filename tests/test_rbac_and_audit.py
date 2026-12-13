@@ -82,11 +82,12 @@ class RbacTests(BaseUserTestCase):
         self.assertEqual(row.status, AccessRequest.STATUS_PENDING)
         self.assertEqual(row.approved_by, None)
 
-    def test_approver_cannot_execute_access_request(self):
+    def test_approver_and_requester_cannot_execute_access_request(self):
         from apps.accounts.models import AccessRequest
 
         requester = make_user("requester_admin", "sysadmin")
         approver = make_user("approver_admin", "sysadmin")
+        executor = make_user("executor_admin", "sysadmin")
         row = AccessRequest.objects.create(
             request_type=AccessRequest.TYPE_CREATE_ACCOUNT,
             target_username="sod_person",
@@ -106,8 +107,15 @@ class RbacTests(BaseUserTestCase):
         _login(self.client, "requester_admin")
         self.client.post(reverse("accounts:admin_access_request_execute", args=[row.id]))
         row.refresh_from_db()
+        self.assertEqual(row.status, AccessRequest.STATUS_APPROVED)
+        self.assertEqual(row.executed_by, None)
+
+        self.client.logout()
+        _login(self.client, "executor_admin")
+        self.client.post(reverse("accounts:admin_access_request_execute", args=[row.id]))
+        row.refresh_from_db()
         self.assertEqual(row.status, AccessRequest.STATUS_EXECUTED)
-        self.assertEqual(row.executed_by, requester)
+        self.assertEqual(row.executed_by, executor)
 
     def test_no_account_without_approved_request(self):
         make_user("app_admin", "sysadmin")
@@ -130,6 +138,7 @@ class RbacTests(BaseUserTestCase):
 
         make_user("requester_admin", "sysadmin")
         make_user("approver_admin", "sysadmin")
+        make_user("executor_admin", "sysadmin")
 
         self.client.logout()
         _login(self.client, "requester_admin")
@@ -146,7 +155,7 @@ class RbacTests(BaseUserTestCase):
         self.assertEqual(row.status, AccessRequest.STATUS_APPROVED)
 
         self.client.logout()
-        _login(self.client, "requester_admin")
+        _login(self.client, "executor_admin")
         self.client.post(reverse("accounts:admin_access_request_execute", args=[row.id]))
         row.refresh_from_db()
         self.assertEqual(row.status, AccessRequest.STATUS_EXECUTED)
@@ -165,7 +174,7 @@ class RbacTests(BaseUserTestCase):
         self.assertRedirects(response, reverse("accounts:admin_users"))
         self.assertTrue(User.objects.filter(username="two_admin_user").exists())
         row.refresh_from_db()
-        self.assertEqual(row.executed_by, User.objects.get(username="requester_admin"))
+        self.assertEqual(row.executed_by, User.objects.get(username="executor_admin"))
         self.assertEqual(row.approved_by, User.objects.get(username="approver_admin"))
 
     def test_rejection_message_uses_info_level(self):

@@ -114,6 +114,8 @@ class ResponseCycleFixtureMixin:
             title_ar="تحديث مصفوفة الصلاحيات",
             text_ar="يُوصى بتحديث مصفوفة الصلاحيات واعتمادها سنوياً.",
         )
+        finding.submitted_at = timezone.now()
+        finding.submitted_by = self.supervisor
         finding.status = Status.APPROVED
         finding.approved_by = self.supervisor
         finding.save()
@@ -161,7 +163,29 @@ class ResponseSubmissionViewTests(ResponseCycleSetup):
         )
         self.assertEqual(response.status_code, 200)
         self.finding.refresh_from_db()
+        self.assertEqual(self.finding.status, Status.SENT_TO_AUDITEE)
+
+    def test_get_does_not_open_response_window(self):
+        _login(self.client, "auditee1")
+        self.client.get(reverse("responses:auditee_finding_detail", args=[self.finding.pk]))
+        self.client.get(reverse("responses:response_create", args=[self.finding.pk]))
+        self.finding.refresh_from_db()
+        self.assertEqual(self.finding.status, Status.SENT_TO_AUDITEE)
+        self.assertFalse(AuditEvent.objects.filter(event_code="response_window_opened").exists())
+
+    def test_explicit_post_opens_response_window_once(self):
+        _login(self.client, "auditee1")
+        response = self.client.post(
+            reverse("responses:response_window_open", args=[self.finding.pk])
+        )
+        self.assertEqual(response.status_code, 302)
+        self.finding.refresh_from_db()
         self.assertEqual(self.finding.status, Status.AWAITING_RESPONSE)
+        self.assertInAuditLog("response_window_opened")
+        self.client.post(reverse("responses:response_window_open", args=[self.finding.pk]))
+        self.finding.refresh_from_db()
+        self.assertEqual(self.finding.status, Status.AWAITING_RESPONSE)
+        self.assertEqual(AuditEvent.objects.filter(event_code="response_window_opened").count(), 1)
 
     def test_auditee_submit_agree_response_success(self):
         self._await()

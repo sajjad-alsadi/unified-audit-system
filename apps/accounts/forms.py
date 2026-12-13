@@ -1,7 +1,7 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
-from apps.accounts.models import EMAIL_DOMAIN, AccessRequest, Division, Role
+from apps.accounts.models import EMAIL_DOMAIN, AccessRequest, Division, Permission, Role
 from apps.universe.models import AuditableEntity
 
 
@@ -124,15 +124,42 @@ class UserCreateForm(forms.Form):
 class AccessRequestForm(forms.ModelForm):
     class Meta:
         model = AccessRequest
-        fields = ["request_type", "target_username", "reference"]
+        fields = ["request_type", "target_username", "target_role", "target_permission", "reference"]
         labels = {
             "request_type": _("نوع الطلب"),
             "target_username": _("اسم المستخدم المستهدف"),
+            "target_role": _("الدور المطلوب"),
+            "target_permission": _("الصلاحية المطلوبة"),
             "reference": _("مرجع الموافقة الأصلية"),
         }
         widgets = {
             "target_username": forms.TextInput(attrs={"autocomplete": "off"}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["target_role"].queryset = Role.objects.order_by("code")
+        self.fields["target_permission"].queryset = Permission.objects.order_by("code")
+        self.fields["target_role"].required = False
+        self.fields["target_permission"].required = False
+
+    def clean(self):
+        cleaned = super().clean()
+        request_type = cleaned.get("request_type")
+        target_role = cleaned.get("target_role")
+        target_permission = cleaned.get("target_permission")
+        if request_type == AccessRequest.TYPE_CHANGE_ROLE:
+            if target_role is None:
+                raise forms.ValidationError(_("يجب تحديد الدور المطلوب عند طلب تغيير دور."))
+            cleaned["target_permission"] = None
+        elif request_type == AccessRequest.TYPE_GRANT_PERMISSION:
+            if target_permission is None:
+                raise forms.ValidationError(_("يجب تحديد الصلاحية المطلوبة عند طلب منح صلاحية."))
+            cleaned["target_role"] = None
+        else:
+            cleaned["target_role"] = None
+            cleaned["target_permission"] = None
+        return cleaned
 
 
 class ApproveAccessRequestForm(forms.Form):

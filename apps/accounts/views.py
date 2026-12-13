@@ -1,5 +1,6 @@
 import secrets
 from datetime import timedelta
+from functools import wraps
 
 from django.conf import settings
 from django.contrib import messages
@@ -7,7 +8,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.password_validation import validate_password
 from django.core.mail import send_mail
 from django.db import transaction
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -44,9 +45,20 @@ from apps.auditlog.service import record
 from apps.core.sorting import apply_sort
 from apps.notifications.service import notify_security
 
+def _sensitive_page(view):
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        response = view(request, *args, **kwargs)
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        return response
+    return wrapped
+
+
 GENERIC_LOGIN_ERROR = _lazy("اسم المستخدم أو كلمة المرور غير صحيح.")
 GENERIC_TOTP_ERROR = _lazy("رمز المصادقة غير صحيح.")
 INVALID_RECOVERY_CODE_ERROR = _lazy("رمز الاسترداد غير صحيح.")
+RECOVERY_THROTTLE_ERROR = _lazy("تم تجاوز الحد المسموح لمحاولات رمز الاسترداد؛ أعد المحاولة لاحقاً.")
 THROTTLE_LOGIN_ERROR = _lazy("تم تعطيل تسجيل الدخول مؤقتاً بعد محاولات متكررة؛ حاول بعد قليل.")
 
 
@@ -169,23 +181,56 @@ def login_totp(request):
     return render(request, "accounts/login_totp.html", {"form": form})
 
 
+def _recovery_gate(user):
+    """يتحقق من حظر رموز الاسترداد ويُحدّث العدادات ذرّياً. يُعيد (مسموح، محجوب الآن)."""
+    with transaction.atomic():
+        locked = User.objects.select_for_update().get(pk=user.pk)
+        now = timezone.now()
+        if locked.recovery_blocked_until and locked.recovery_blocked_until > now:
+            return False, True
+        new_count = locked.recovery_failed_count + 1
+        if new_count >= settings.RECOVERY_MAX_ATTEMPTS:
+            User.objects.filter(pk=locked.pk).update(
+                recovery_blocked_until=now + timedelta(minutes=settings.RECOVERY_BLOCK_MINUTES),
+                recovery_failed_count=0,
+            )
+            record(
+                "recovery_codes_blocked",
+                actor=locked,
+                ip=None,
+                result=AuditEvent.RESULT_FAILED,
+            )
+            return False, True
+        User.objects.filter(pk=locked.pk).update(recovery_failed_count=new_count)
+    return True, False
+
+
 def login_recovery(request):
     user = _pending_user(request)
     if user is None:
         return redirect("accounts:login")
     form = RecoveryCodeForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        raw = form.cleaned_data["code"].strip().upper()
-        consumed = False
-        for recovery in user.recovery_codes.filter(used_at__isnull=True):
-            if recovery.check_and_consume(raw):
-                consumed = True
-                break
-        if consumed:
-            record("recovery_codes_used", actor=user, ip=client_ip(request))
-            return _complete_login(request, user)
-        record("login_failed", actor=user, ip=client_ip(request), result="failed", step="recovery")
-        form.add_error(None, INVALID_RECOVERY_CODE_ERROR)
+        allowed, blocked = _recovery_gate(user)
+        if blocked:
+            record("login_failed", actor=user, ip=client_ip(request), result="failed", step="recovery_blocked")
+            form.add_error(None, RECOVERY_THROTTLE_ERROR)
+            return render(request, "accounts/login_recovery.html", {"form": form})
+        if allowed:
+            raw = form.cleaned_data["code"].strip().upper()
+            consumed = False
+            for recovery in user.recovery_codes.filter(used_at__isnull=True):
+                if recovery.check_and_consume(raw):
+                    consumed = True
+                    break
+            if consumed:
+                user.recovery_failed_count = 0
+                user.recovery_blocked_until = None
+                user.save(update_fields=["recovery_failed_count", "recovery_blocked_until"])
+                record("recovery_codes_used", actor=user, ip=client_ip(request))
+                return _complete_login(request, user)
+            record("login_failed", actor=user, ip=client_ip(request), result="failed", step="recovery")
+            form.add_error(None, INVALID_RECOVERY_CODE_ERROR)
     return render(request, "accounts/login_recovery.html", {"form": form})
 
 
@@ -336,6 +381,7 @@ def _apply_password_change(request, user, new_password, forced: bool):
     messages.success(request, _("تم تغيير كلمة المرور بنجاح."))
 
 
+@_sensitive_page
 def forgot_password(request):
     generic = _("إن كان الحساب موجوداً فقد أُرسل رابط إعادة الضبط إلى البريد المسجل.")
     form = ForgotPasswordForm(request.POST or None)
@@ -373,6 +419,7 @@ def forgot_password(request):
     return render(request, "accounts/forgot.html", {"form": form, "done": request.method == "POST" and not form.errors, "generic": generic, "reset_minutes": settings.PASSWORD_RESET_TOKEN_MINUTES})
 
 
+@_sensitive_page
 def password_reset(request, token):
     reset = PasswordResetToken.objects.filter(
         token_hash=hash_reset_token(token),
@@ -594,21 +641,83 @@ def admin_access_request_decide(request, request_id):
     return redirect("accounts:admin_access_requests")
 
 
+def _execute_access_request(row, executor):
+    """ينفّذ التغيير الفعلي المرتبط بالطلب داخل معاملة قائمة؛ يرمي ValueError عند الاستحالة."""
+    if row.request_type == AccessRequest.TYPE_CREATE_ACCOUNT:
+        return None
+    target = (
+        User.objects.select_for_update()
+        .filter(username=row.target_username, is_active=True, is_deleted=False)
+        .first()
+    )
+    if target is None:
+        raise ValueError(_("المستخدم المستهدف غير موجود أو غير مفعّل."))
+    if row.request_type == AccessRequest.TYPE_CHANGE_ROLE:
+        if row.target_role_id is None:
+            raise ValueError(_("الطلب لا يحدد الدور المطلوب."))
+        if row.target_role.code == "auditee" and target.entity_id is None:
+            raise ValueError(_("لا يمكن إسناد دور عميل التدقيق لحساب غير مرتبط بكيان."))
+        old_role = target.role
+        target.role = row.target_role
+        target.save(update_fields=["role", "updated_at"])
+        return {
+            "old_role": old_role.code if old_role else "",
+            "new_role": row.target_role.code,
+        }
+    if row.request_type == AccessRequest.TYPE_GRANT_PERMISSION:
+        if row.target_permission_id is None:
+            raise ValueError(_("الطلب لا يحدد الصلاحية المطلوبة."))
+        if target.role_id is None:
+            raise ValueError(_("المستخدم المستهدف بلا دور؛ لا يمكن منح صلاحية مباشرة."))
+        granted, created = RolePermission.objects.get_or_create(role=target.role, permission=row.target_permission)
+        if not created:
+            raise ValueError(_("الصلاحية ممنوحة أصلاً لدور المستخدم المستهدف."))
+        return {
+            "role": target.role.code,
+            "permission": row.target_permission.code,
+        }
+    raise ValueError(_("نوع طلب غير معروف."))
+
+
 @require_POST
 @require_permission("users.manage")
 def admin_access_request_execute(request, request_id):
-    row = get_object_or_404(AccessRequest, id=request_id)
-    if row.status != AccessRequest.STATUS_APPROVED:
-        messages.error(request, _("لا يُنفَّذ الطلب إلا بعد اعتماده."))
-        return redirect("accounts:admin_access_requests")
-    if row.approved_by and row.approved_by.id == request.user.id:
-        messages.error(request, _("لا يجوز لمن اعتمد الطلب أن ينفّذه (فصل المهام)."))
-        return redirect("accounts:admin_access_requests")
-    row.status = AccessRequest.STATUS_EXECUTED
-    row.executed_by = request.user
-    row.executed_at = timezone.now()
-    row.save(update_fields=["status", "executed_by", "executed_at"])
-    record("access_request_executed", actor=request.user, ip=client_ip(request), object_type="AccessRequest", object_id=row.id, target=row.target_username)
+    with transaction.atomic():
+        row = AccessRequest.objects.select_for_update().filter(id=request_id).first()
+        if row is None:
+            raise Http404
+        if row.status != AccessRequest.STATUS_APPROVED:
+            messages.error(request, _("لا يُنفَّذ الطلب إلا بعد اعتماده."))
+            return redirect("accounts:admin_access_requests")
+        if row.approved_by_id == request.user.id:
+            messages.error(request, _("لا يجوز لمن اعتمد الطلب أن ينفّذه (فصل المهام)."))
+            return redirect("accounts:admin_access_requests")
+        if row.requested_by_id == request.user.id:
+            messages.error(request, _("لا يجوز لصاحب الطلب أن ينفّذه (فصل المهام)."))
+            return redirect("accounts:admin_access_requests")
+        try:
+            change = _execute_access_request(row, request.user)
+        except ValueError as exc:
+            transaction.set_rollback(True)
+            messages.error(request, str(exc))
+            return redirect("accounts:admin_access_requests")
+        row.status = AccessRequest.STATUS_EXECUTED
+        row.executed_by = request.user
+        row.executed_at = timezone.now()
+        row.save(update_fields=["status", "executed_by", "executed_at"])
+        record(
+            "access_request_executed",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="AccessRequest",
+            object_id=row.id,
+            target=row.target_username,
+            request_type=row.request_type,
+            **(change or {}),
+        )
     _notify_account_security(User.objects.filter(username=row.target_username).first() or request.user, detail="access_request_executed")
-    messages.success(request, _("عُلِّم الطلب كمنفَّذ؛ أكمل إنشاء الحساب من صفحة إنشاء مستخدم."))
+    if row.request_type == AccessRequest.TYPE_CREATE_ACCOUNT:
+        messages.success(request, _("عُلِّم الطلب كمنفَّذ؛ أكمل إنشاء الحساب من صفحة إنشاء مستخدم."))
+    else:
+        messages.success(request, _("نُفِّذ الطلب وسُجِّل التغيير الفعلي في سجل التدقيق."))
     return redirect("accounts:admin_access_requests")
