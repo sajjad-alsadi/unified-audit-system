@@ -5125,3 +5125,18 @@ msgstr "The requested role must be specified when requesting a role change."
 
 msgid "يجب تحديد الصلاحية المطلوبة عند طلب منح صلاحية."
 msgstr "The requested permission must be specified when requesting a permission grant."
+
+msgid "لا يمكن إعادة ضبط المصادقة الثنائية دون سبب موثّق."
+msgstr "MFA cannot be reset without a documented reason."
+
+msgid "سبب إعادة الضبط"
+msgstr "Reset reason"
+
+msgid "سبب إعادة الضبط (إلزامي)"
+msgstr "Reset reason (required)"
+
+msgid "تأكيد إعادة الضبط"
+msgstr "Confirm reset"
+
+msgid "سبب إعادة الضبط يتجاوز الحد الأقصى (500 حرف)."
+msgstr "Reset reason exceeds the maximum length (500 characters)."

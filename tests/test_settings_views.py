@@ -30,10 +30,11 @@ class SettingsSetup(BaseUserTestCase):
 
 
 class SettingsPermissionTests(SettingsSetup):
-    def test_sysadmin_and_head_reach_settings(self):
-        for username in ["sysroot", "chief"]:
-            _login(self.client, username)
-            self.assertEqual(self.client.get(SETTINGS_AR).status_code, 200)
+    def test_sysadmin_reaches_settings_head_denied(self):
+        _login(self.client, "sysroot")
+        self.assertEqual(self.client.get(SETTINGS_AR).status_code, 200)
+        _login(self.client, "chief")
+        self.assertEqual(self.client.get(SETTINGS_AR).status_code, 403)
 
     def test_denied_roles_get_403(self):
         for username in ["planner", "auditor1", "watcher", "client1"]:

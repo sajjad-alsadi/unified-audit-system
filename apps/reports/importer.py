@@ -334,8 +334,7 @@ def commit_batch(batch, committed_by, actor_ip=None):
                 instance.status = status
                 instance.closed_at = closed_at
                 if status == Status.APPROVED:
-                    instance.approved_by = committed_by
-                    instance.approved_at = opened_at or timezone.now()
+                    instance.historically_imported = True
                 Finding.objects.bulk_create([instance])
                 historical = {}
                 if opened_at is not None:
@@ -354,6 +353,7 @@ def commit_batch(batch, committed_by, actor_ip=None):
                     target=instance.finding_number,
                     engagement_number=item["engagement"].engagement_number,
                     batch_id=str(locked.pk),
+                    historically_imported=instance.historically_imported,
                     **data,
                 )
             else:
@@ -361,9 +361,8 @@ def commit_batch(batch, committed_by, actor_ip=None):
                 changes["status"] = status
                 if closed_at is not None:
                     changes["closed_at"] = closed_at
-                if status == Status.APPROVED:
-                    changes["approved_by"] = committed_by
-                    changes["approved_at"] = opened_at or timezone.now()
+                if status == Status.APPROVED and finding.approved_by_id is None:
+                    changes["historically_imported"] = True
                 severity = compute_severity(data["likelihood"], data["impact"])
                 changes["severity"] = severity
                 changes["appetite_level"] = RISK_CATEGORY_APPETITE[data["risk_category"]]

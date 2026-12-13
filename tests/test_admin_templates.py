@@ -28,7 +28,8 @@ class AdminTemplatesTests(BaseUserTestCase):
         super().setUp()
         SeedRoles().handle()
         self.head = make_user("head_user", "head")
-        _login(self.client, "head_user")
+        self.admin = make_user("admin_user", "sysadmin")
+        _login(self.client, self.admin.username)
 
     def test_access_requests_page_renders(self):
         response = self.client.get(reverse("accounts:admin_access_requests"))
@@ -39,7 +40,7 @@ class AdminTemplatesTests(BaseUserTestCase):
         self.assertContains(response, 'name="reference"')
 
     def test_pending_request_shows_decide_actions_for_others(self):
-        requester = make_user("requester_user", "sysadmin")
+        requester = self.head
         row = AccessRequest.objects.create(
             request_type=AccessRequest.TYPE_CREATE_ACCOUNT,
             target_username="new_person",
@@ -57,7 +58,7 @@ class AdminTemplatesTests(BaseUserTestCase):
         row = AccessRequest.objects.create(
             request_type=AccessRequest.TYPE_CREATE_ACCOUNT,
             target_username="self_person",
-            requested_by=self.head,
+            requested_by=self.admin,
         )
         response = self.client.get(reverse("accounts:admin_access_requests"))
         self.assertNotContains(response, reverse("accounts:admin_access_request_decide", args=[row.id]))
@@ -77,13 +78,13 @@ class AdminTemplatesTests(BaseUserTestCase):
         self.assertNotContains(response, reverse("accounts:admin_access_request_decide", args=[row.id]))
 
     def test_approved_request_hides_execute_from_approver(self):
-        requester = make_user("requester_user", "sysadmin")
+        requester = self.head
         row = AccessRequest.objects.create(
             request_type=AccessRequest.TYPE_CREATE_ACCOUNT,
             target_username="approver_person",
             requested_by=requester,
             status=AccessRequest.STATUS_APPROVED,
-            approved_by=self.head,
+            approved_by=self.admin,
         )
         response = self.client.get(reverse("accounts:admin_access_requests"))
         self.assertNotContains(response, reverse("accounts:admin_access_request_execute", args=[row.id]))

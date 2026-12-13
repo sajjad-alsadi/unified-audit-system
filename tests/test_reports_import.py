@@ -362,7 +362,7 @@ class ImporterCoverageTests(ReportImportBase):
         with self.assertRaises(ValidationError):
             importer.commit_batch(batch, self.head)
 
-    def test_commit_approved_finding_sets_approver_and_idempotent_update(self):
+    def test_commit_approved_finding_marks_historical_import_without_fabricating_approver(self):
         row = self._row_by_dict(self._valid_row(), status="approved")
         path = _csv_path([row])
         try:
@@ -373,13 +373,91 @@ class ImporterCoverageTests(ReportImportBase):
         self.assertEqual((created, updated), (1, 0))
         finding = Finding.objects.get(engagement=self.engagement, finding_number="1")
         self.assertEqual(finding.status, "approved")
-        self.assertEqual(finding.approved_by, self.head)
-        self.assertIsNotNone(finding.approved_at)
+        self.assertIsNone(finding.approved_by)
+        self.assertIsNone(finding.approved_at)
+        self.assertTrue(finding.historically_imported)
 
         batch.state = ImportState.PREVIEWED
         batch.save(update_fields=["state"])
         created2, updated2 = importer.commit_batch(batch, self.head)
         self.assertEqual((created2, updated2), (0, 1))
+
+    def test_import_update_preserves_existing_real_approver(self):
+        finding = Finding.objects.create(
+            engagement=self.engagement,
+            title_ar="ملاحظة نظامية",
+            statement="الواقع",
+            cause="السبب",
+            effect="الأثر",
+            recommendation_summary="التوصية",
+            finding_type="operating_deficiency",
+            likelihood="likely",
+            impact="high",
+            source="internal_audit",
+            risk_category="infosec",
+            prepared_by=self.head,
+        )
+        from apps.findings.models import Recommendation
+
+        Recommendation.objects.create(
+            finding=finding,
+            title_ar="تحديث مصفوفة الصلاحيات",
+            text_ar="يوصى بتحديث مصفوفة الصلاحيات واعتمادها سنوياً.",
+        )
+        from django.utils import timezone as tz
+
+        from apps.findings.models import Recommendation
+
+        Recommendation.objects.create(
+            finding=finding,
+            title_ar="تحديث مصفوفة الصلاحيات",
+            text_ar="يوصى بتحديث مصفوفة الصلاحيات واعتمادها سنوياً.",
+        )
+        finding.submitted_at = tz.now()
+        finding.submitted_by = self.head
+        finding.status = "approved"
+        finding.approved_by = self.head
+        finding.approved_at = timezone.now()
+        finding.save(update_fields=["submitted_at", "submitted_by", "status", "approved_by", "approved_at"])
+        self.assertFalse(finding.historically_imported)
+
+        path = _csv_path(
+            [self._row_by_dict(self._valid_row(), finding_number=finding.finding_number, statement="الواقع المعدّل")]
+        )
+        try:
+            batch, _ = importer.preview_batch(path.open("rb"), self.head)
+        finally:
+            path.unlink()
+        created, updated = importer.commit_batch(batch, self.head)
+        self.assertEqual((created, updated), (0, 1))
+        finding.refresh_from_db()
+        self.assertEqual(finding.approved_by, self.head)
+        self.assertFalse(finding.historically_imported)
+
+    def test_imported_approved_finding_passes_model_validation(self):
+        row = self._row_by_dict(self._valid_row(), status="approved")
+        path = _csv_path([row])
+        try:
+            batch, _ = importer.preview_batch(path.open("rb"), self.head)
+        finally:
+            path.unlink()
+        importer.commit_batch(batch, self.head)
+        finding = Finding.objects.get(engagement=self.engagement, finding_number="1")
+        finding.full_clean()
+        self.assertTrue(finding.historically_imported)
+
+    def test_imported_draft_finding_not_marked_historical(self):
+        row = self._row_by_dict(self._valid_row(), status="draft")
+        path = _csv_path([row])
+        try:
+            batch, _ = importer.preview_batch(path.open("rb"), self.head)
+        finally:
+            path.unlink()
+        created, _ = importer.commit_batch(batch, self.head)
+        self.assertEqual(created, 1)
+        finding = Finding.objects.get(engagement=self.engagement, finding_number="1")
+        self.assertFalse(finding.historically_imported)
+        self.assertIsNone(finding.approved_by)
 
     def test_duplicate_identifiers_rejected(self):
         path = _csv_path([self._valid_row(), self._row_by_dict(self._valid_row(), statement="الواقع المعدّل")])

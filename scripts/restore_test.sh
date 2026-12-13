@@ -62,7 +62,28 @@ elif [ -f "$BACKUP_DIR/$STAMP.media.tar.gz" ]; then
 fi
 if [ -f "$WORK/media.tar.gz" ]; then
   gzip -t "$WORK/media.tar.gz" || fail "أرشيف الأدلة تالف (gzip -t)"
-  tar -tzf "$WORK/media.tar.gz" >/dev/null || fail "فشل قراءة محتويات أرشيف الأدلة"
+  tar -tzf "$WORK/media.tar.gz" > "$WORK/media.list" || fail "فشل قراءة محتويات أرشيف الأدلة"
+  if grep -qE '(^/|(^|/)\.\.(/|$))' "$WORK/media.list"; then
+    fail "أرشيف الأدلة يحتوي مسارات غير آمنة (مطلقة أو ..) — رُفض الاستخراج"
+  fi
+  MEDIA_ARCHIVE_ENTRIES="$(grep -vc '/$' "$WORK/media.list")"
+  MEDIA_ARCHIVE_BYTES="$(stat -c %s "$WORK/media.tar.gz")"
+  [ "$MEDIA_ARCHIVE_BYTES" -gt 0 ] || fail "أرشيف الأدلة فارغ"
+  tar -tvzf "$WORK/media.tar.gz" | awk 'substr($1,1,1)=="-" {size=$3; path=""; for(i=6;i<=NF;i++) path=path (i>6?" ":"") $i; if (path != "") print path "\t" size}' > "$WORK/media.sizes" || fail "فشل قراءة أحجام مدخلات أرشيف الأدلة"
+  mkdir "$WORK/media_restored"
+  tar -xzf "$WORK/media.tar.gz" --no-same-owner -C "$WORK/media_restored" || fail "فشل استخراج أرشيف الأدلة فعلياً"
+  MEDIA_FILES="$(find "$WORK/media_restored" -type f | wc -l)"
+  [ "$MEDIA_FILES" -eq "$MEDIA_ARCHIVE_ENTRIES" ] || fail "عدد الملفات المستخرجة ($MEDIA_FILES) لا يطابق مدخلات الأرشيف ($MEDIA_ARCHIVE_ENTRIES)"
+  TAB="$(printf '\t')"
+  while IFS="$TAB" read -r rel size; do
+    [ -n "$rel" ] || continue
+    [ -f "$WORK/media_restored/$rel" ] || fail "ملف مفقود بعد الاستخراج: $rel"
+    actual="$(stat -c %s "$WORK/media_restored/$rel")"
+    [ "$actual" = "$size" ] || fail "حجم الملف $rel ($actual) لا يطابق مدخل الأرشيف ($size)"
+  done < "$WORK/media.sizes"
+  MEDIA_EXTRACTED_BYTES="$(du -sb "$WORK/media_restored" | cut -f1)"
+  [ "$MEDIA_EXTRACTED_BYTES" -gt 0 ] || fail "الأدلة المستخرجة فارغة الحجم"
+  echo "استُعيدت الأدلة فعلياً: ملفات = $MEDIA_FILES، حجم مستخرج = $MEDIA_EXTRACTED_BYTES بايت، الأرشيف = $MEDIA_ARCHIVE_BYTES بايت (تمت مطابقة حجم كل ملف مع مدخلات الأرشيف)"
 fi
 
 # 4) استعادة في حاوية PostgreSQL مؤقتة معزولة (لا تلمس قاعدة الإنتاج).
@@ -82,9 +103,18 @@ done
 [ "$READY" = "1" ] || fail "لم تصبح حاوية الاستعادة جاهزة خلال 60 ثانية"
 
 # pg_dump يُصدر أوامر ALTER ... OWNER TO لمالك الكائنات؛ يُنشأ الدور قبل الاستيراد حتى لا يفشل ON_ERROR_STOP.
-docker exec "$CONTAINER" psql -U restore_test -d "$RESTORE_DB" \
-  -c "CREATE ROLE \"$RESTORE_OWNER\" NOLOGIN;" >/dev/null 2>&1 || true
-  -c "CREATE ROLE \"$RESTORE_APP_USER\" NOLOGIN;" >/dev/null 2>&1 || true
+docker exec -i "$CONTAINER" psql -v ON_ERROR_STOP=1 -U restore_test -d "$RESTORE_DB" <<SQL >/dev/null 2>&1 || fail "فشل إنشاء أدوار الاستعادة في الحاوية المؤقتة"
+DO \$restore\$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$RESTORE_OWNER') THEN
+    CREATE ROLE "$RESTORE_OWNER" NOLOGIN;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$RESTORE_APP_USER') THEN
+    CREATE ROLE "$RESTORE_APP_USER" NOLOGIN;
+  END IF;
+END
+\$restore\$;
+SQL
 
 gunzip -c "$WORK/restore.sql.gz" | \
   docker exec -i "$CONTAINER" psql -v ON_ERROR_STOP=1 -U restore_test -d "$RESTORE_DB" > "$WORK/psql.log" 2>&1 \

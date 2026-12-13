@@ -207,9 +207,11 @@ class PasswordResetToken(models.Model):
     def is_valid(self) -> bool:
         return self.used_at is None and self.expires_at > timezone.now()
 
-    def consume(self):
-        self.used_at = timezone.now()
-        self.save(update_fields=["used_at"])
+    def consume(self) -> bool:
+        updated = type(self).objects.filter(pk=self.pk, used_at__isnull=True).update(used_at=timezone.now())
+        if updated:
+            self.used_at = timezone.now()
+        return bool(updated)
 
 
 class UserSession(models.Model):

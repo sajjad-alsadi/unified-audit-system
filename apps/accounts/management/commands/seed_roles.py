@@ -2,6 +2,8 @@ from django.core.management.base import BaseCommand
 
 from apps.accounts.models import Permission, Role, RolePermission
 
+ADMIN_PERMISSIONS = ("users.manage", "mfa.reset", "settings.edit")
+
 ROLES = [
     ("head", "مدير القسم ومعاونه", "Head of Department"),
     ("supervisor", "مسؤول شعبة", "Division Supervisor"),
@@ -45,7 +47,7 @@ PERMISSIONS = [
 ]
 
 MATRIX = {
-    "head": [p for p, _, _ in PERMISSIONS],
+    "head": [p for p, _, _ in PERMISSIONS if p not in ADMIN_PERMISSIONS],
     "supervisor": [
         "auditlog.view", "universe.manage", "universe.view", "plan.manage", "plan.view",
         "engagement.create", "engagement.view_all", "workpaper.execute", "workpaper.review",

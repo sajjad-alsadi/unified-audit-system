@@ -37,6 +37,8 @@ class ListSortingTests(BaseUserTestCase):
         self.assertEqual(response.status_code, 200)
 
     def test_admin_users_sorts_by_name(self):
+        make_user("admin_sort", "sysadmin")
+        _login(self.client, "admin_sort")
         url = reverse("accounts:admin_users") + "?sort=name&dir=desc"
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)

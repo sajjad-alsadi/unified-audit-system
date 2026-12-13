@@ -248,6 +248,7 @@ class Finding(models.Model):
         related_name="findings_approved",
     )
     approved_at = models.DateTimeField(null=True, blank=True)
+    historically_imported = models.BooleanField(default=False)
     return_reason = models.CharField(max_length=300, blank=True)
     classification = models.CharField(max_length=32, default="secret", blank=False)
     circulation_scope = models.CharField(max_length=32, default="limited_distribution", blank=False)
@@ -272,7 +273,10 @@ class Finding(models.Model):
             ),
             models.CheckConstraint(
                 condition=~models.Q(status=Status.APPROVED)
-                | (models.Q(approved_by__isnull=False) & models.Q(approved_at__isnull=False)),
+                | (
+                    models.Q(historically_imported=True)
+                    | (models.Q(approved_by__isnull=False) & models.Q(approved_at__isnull=False))
+                ),
                 name="chk_finding_approved_requires_approver",
             ),
             models.CheckConstraint(
@@ -307,7 +311,11 @@ class Finding(models.Model):
             errors["effect"] = _("الأثر الوصفي إلزامي.")
         if not self.recommendation_summary.strip():
             errors["recommendation_summary"] = _("التوصية المختصرة إلزامية.")
-        if self.status == Status.APPROVED and (not self.approved_by_id or self.approved_at is None):
+        if (
+            self.status == Status.APPROVED
+            and not self.historically_imported
+            and (not self.approved_by_id or self.approved_at is None)
+        ):
             errors["approved_by"] = _("لا تُعتمد ملاحظة دون تسجيل المعتمِد والوقت.")
         if (
             self.status == Status.DRAFT

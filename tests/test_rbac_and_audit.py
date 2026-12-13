@@ -13,8 +13,10 @@ from tests.base import make_user
 from tests.base import totp_now
 
 
+HEAD_EXCLUDED_PERMISSIONS = {"users.manage", "mfa.reset", "settings.edit"}
+
 EXPECTED_MATRIX = {
-    "head": "all",
+    "head": "all_except_admin",
     "supervisor": {
         "auditlog.view", "universe.manage", "universe.view", "plan.manage", "plan.view",
         "engagement.create", "engagement.view_all", "workpaper.execute", "workpaper.review",
@@ -50,7 +52,11 @@ class RbacTests(BaseUserTestCase):
         all_codes = set(Permission.objects.values_list("code", flat=True))
         for role_code, expected in EXPECTED_MATRIX.items():
             granted = set(RolePermission.objects.filter(role__code=role_code).values_list("permission__code", flat=True))
-            if expected == "all":
+            if expected == "all_except_admin":
+                self.assertEqual(granted, all_codes - HEAD_EXCLUDED_PERMISSIONS, role_code)
+                for code in HEAD_EXCLUDED_PERMISSIONS:
+                    self.assertNotIn(code, granted, role_code)
+            elif expected == "all":
                 self.assertEqual(granted, all_codes, role_code)
             else:
                 self.assertEqual(granted, expected, role_code)
