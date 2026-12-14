@@ -12,6 +12,7 @@ from apps.engagements.models import next_sequence
 from apps.findings.models import RISK_CATEGORY_APPETITE
 from apps.findings.models import RISK_SEVERITY_MATRIX
 from apps.findings.models import STANDARD_CLOSURE_DAYS
+from apps.findings.models import allow_historical_import
 from apps.findings.models import Finding
 from apps.findings.models import Impact
 from apps.findings.models import Likelihood
@@ -389,3 +390,31 @@ class FindingModelTests(BaseUserTestCase):
         finding.save()
         finding.refresh_from_db()
         self.assertTrue(finding.regulatory_hold)
+
+    def test_historical_import_stamp_rejected_on_create_outside_importer(self):
+        with self.assertRaises(ValidationError):
+            self.create_finding(historically_imported=True)
+
+    def test_historical_import_stamp_rejected_on_update_outside_importer(self):
+        finding = self.create_finding()
+        finding.historically_imported = True
+        with self.assertRaises(ValidationError):
+            finding.save()
+        finding.refresh_from_db()
+        self.assertFalse(finding.historically_imported)
+
+    def test_historical_import_stamp_allowed_within_importer_context(self):
+        finding = self.create_finding()
+        finding.historically_imported = True
+        with allow_historical_import():
+            finding.save()
+        finding.refresh_from_db()
+        self.assertTrue(finding.historically_imported)
+
+    def test_historical_import_stamp_clearing_allowed_outside_importer(self):
+        with allow_historical_import():
+            finding = self.create_finding(historically_imported=True)
+        finding.historically_imported = False
+        finding.save()
+        finding.refresh_from_db()
+        self.assertFalse(finding.historically_imported)
