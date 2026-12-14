@@ -17,6 +17,18 @@
 - `DEBUG=1 SECRET_KEY=test python manage.py test tests`: **Ran 1352 tests — OK (skipped=13)** — الإسقاطات المحلية فقط (اختبارات PostgreSQL دون `POSTGRES_*`).
 - `manage.py check` و`check --deploy` و`makemigrations --check --dry-run`: نظيفة.
 
+
+
+### هجرة تصحيح عزو اعتماد الملاحظات المستوردة سابقاً (M0-01 / البند 0.3) — 2026-12-14
+
+#### أُصلحت
+- **عزو اعتماد تاريخي خاطئ (P1 من مراجعة PR #91 — R7)**: قبل الإصلاح `8c6fa4b` كان منفِرّد الاستيراد يُسند اعتماد الملاحظات المستوردة المعتمدة إلى نفسه (`approved_by=committed_by`). أوقف PR #91 السلوك مستقبلاً لكنه لم يُصلح البيانات السابقة. أُضيفت هجرة بيانات `findings/0008_correct_imported_findings_approver` تفوّض على `apps/findings/import_attribution.py::correct_legacy_imported_approvals()` التي تُحدِّد الملاحظات المتأثرة من أحداث الاستيراد ذات `batch_id` (`report_import_finding_created`/`report_import_finding_updated`) بشروط متحفظة (المعتمد الحالي هو فاعل حدث الاستيراد نفسه + دليل زمني على أن الطابع جاء من الاستيراد لا من اعتماد لاحق)، ثم تضع `historically_imported=True` وتمحو `approved_by/approved_at` وتُسجّل حدث تدقيق `finding_import_approver_corrected` لكل ملاحظة مُصحَّحة. الاعتمادات المشروعة (معتمد مختلف، اعتماد لاحق بعد الاستيراد، مُعلَّمة تاريخياً مسبقاً، أو تغيّرت بعد الاستيراد) لا تُمس. القرار موثّق في `tasks/plan-import-approver-migration.md` (الخيار المقترح: الهجرة بدل الترك).
+
+#### نتائج التحقق (2026-12-14)
+- اختبار TDD: `tests/test_import_attribution.py` (10 اختبارات) فشل بلا التنفيذ (`ModuleNotFoundError`) ونجح بعده.
+- الاختبارات المركزة (`test_import_attribution` + `test_reports_import` + `test_findings_models` + `test_seeds` + `test_role_matrix`): **Ran 130 tests — OK**.
+- الجولة الكاملة: **Ran 1357 tests — OK (skipped=13)** (الإسقاطات المحلية فقط: اختبارات PostgreSQL بلا `POSTGRES_*`).
+- `manage.py check` و`check --deploy` و`makemigrations --check --dry-run`: نظيفة.
 ### استبدال شرط role.code في engagement_bundle بصلاحيات مسمّاة (M0-01 / البند 0.2) — 2026-12-14
 
 #### غُيِّرت
