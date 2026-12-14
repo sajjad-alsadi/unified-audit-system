@@ -22,6 +22,7 @@ from apps.findings.models import (
     RiskCategory,
     Source,
     Status,
+    allow_historical_import,
     compute_severity,
 )
 from apps.reports.models import ImportState, ReportImportBatch
@@ -299,7 +300,7 @@ def preview_batch(file_or_path, created_by, actor_ip=None):
 
 
 def commit_batch(batch, committed_by, actor_ip=None):
-    with transaction.atomic():
+    with transaction.atomic(), allow_historical_import():
         locked = ReportImportBatch.objects.select_for_update().get(pk=batch.pk)
         if locked.state != ImportState.PREVIEWED:
             raise ValidationError(_("لا يمكن الالتزام إلا بدفعة مُعايَنة."))
