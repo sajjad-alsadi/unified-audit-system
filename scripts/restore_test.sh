@@ -70,6 +70,10 @@ if [ -f "$WORK/media.tar.gz" ]; then
   MEDIA_ARCHIVE_BYTES="$(stat -c %s "$WORK/media.tar.gz")"
   [ "$MEDIA_ARCHIVE_BYTES" -gt 0 ] || fail "أرشيف الأدلة فارغ"
   tar -tvzf "$WORK/media.tar.gz" | awk 'substr($1,1,1)=="-" {size=$3; path=""; for(i=6;i<=NF;i++) path=path (i>6?" ":"") $i; if (path != "") print path "\t" size}' > "$WORK/media.sizes" || fail "فشل قراءة أحجام مدخلات أرشيف الأدلة"
+  MEDIA_UNCOMPRESSED_BYTES="$(awk -F'\t' '{s+=$2} END {print s+0}' "$WORK/media.sizes")"
+  AVAILABLE_KB="$(df -Pk "$WORK" | awk 'NR==2 {print $4}')"
+  REQUIRED_KB=$(( (MEDIA_UNCOMPRESSED_BYTES + MEDIA_ARCHIVE_BYTES + 1023) / 1024 ))
+  [ "${AVAILABLE_KB:-0}" -ge "$REQUIRED_KB" ] || fail "المساحة المتاحة غير كافية لاستخراج الأدلة: المتاح ${AVAILABLE_KB} كيلوبايت والمطلوب ${REQUIRED_KB} كيلوبايت — حرّر مساحة قبل إعادة المحاولة"
   mkdir "$WORK/media_restored"
   tar -xzf "$WORK/media.tar.gz" --no-same-owner -C "$WORK/media_restored" || fail "فشل استخراج أرشيف الأدلة فعلياً"
   MEDIA_FILES="$(find "$WORK/media_restored" -type f | wc -l)"
@@ -103,7 +107,7 @@ done
 [ "$READY" = "1" ] || fail "لم تصبح حاوية الاستعادة جاهزة خلال 60 ثانية"
 
 # pg_dump يُصدر أوامر ALTER ... OWNER TO لمالك الكائنات؛ يُنشأ الدور قبل الاستيراد حتى لا يفشل ON_ERROR_STOP.
-docker exec -i "$CONTAINER" psql -v ON_ERROR_STOP=1 -U restore_test -d "$RESTORE_DB" <<SQL >/dev/null 2>&1 || fail "فشل إنشاء أدوار الاستعادة في الحاوية المؤقتة"
+docker exec -i "$CONTAINER" psql -v ON_ERROR_STOP=1 -U restore_test -d "$RESTORE_DB" <<SQL > "$WORK/roles.log" 2>&1 || { tail -n 20 "$WORK/roles.log" >&2; fail "فشل إنشاء أدوار الاستعادة في الحاوية المؤقتة"; }
 DO \$restore\$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$RESTORE_OWNER') THEN
