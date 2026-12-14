@@ -8,18 +8,28 @@
 
 ## [غير منشور]
 
+
 ### هجرة تصحيح عزو اعتماد الملاحظات المستوردة سابقاً (M0-01 / البند 0.3) — 2026-12-14
 
 #### أُصلحت
-- **عزو اعتماد تاريخي خاطئ (P1 من مراجعة PR #91 — R7)**: قبل الإصلاح `8c6fa4b` كان منفِّذ الاستيراد يُسند اعتماد الملاحظات المستوردة المعتمدة إلى نفسه (`approved_by=committed_by`). أوقف PR #91 السلوك مستقبلاً لكنه لم يُصلح البيانات السابقة. أُضيفت هجرة بيانات `findings/0008_correct_imported_findings_approver` تفوّض على `apps/findings/import_attribution.py::correct_legacy_imported_approvals()` التي تُحدِّد الملاحظات المتأثرة من أحداث الاستيراد ذات `batch_id` (`report_import_finding_created`/`report_import_finding_updated`) بشروط متحفظة (المعتمد الحالي هو فاعل حدث الاستيراد نفسه + دليل زمني على أن الطابع جاء من الاستيراد لا من اعتماد لاحق)، ثم تضع `historically_imported=True` وتمحو `approved_by/approved_at` وتُسجّل حدث تدقيق `finding_import_approver_corrected` لكل ملاحظة مُصحَّحة. الاعتمادات المشروعة (معتمد مختلف، اعتماد لاحق بعد الاستيراد، مُعلَّمة تاريخياً مسبقاً، أو تغيّرت بعد الاستيراد) لا تُمس. القرار موثّق في `tasks/plan-import-approver-migration.md` (الخيار المقترح: الهجرة بدل الترك).
+- **عزو اعتماد تاريخي خاطئ (P1 من مراجعة PR #91 — R7)**: قبل الإصلاح `8c6fa4b` كان منفِرّد الاستيراد يُسند اعتماد الملاحظات المستوردة المعتمدة إلى نفسه (`approved_by=committed_by`). أوقف PR #91 السلوك مستقبلاً لكنه لم يُصلح البيانات السابقة. أُضيفت هجرة بيانات `findings/0008_correct_imported_findings_approver` تفوّض على `apps/findings/import_attribution.py::correct_legacy_imported_approvals()` التي تُحدِّد الملاحظات المتأثرة من أحداث الاستيراد ذات `batch_id` (`report_import_finding_created`/`report_import_finding_updated`) بشروط متحفظة (المعتمد الحالي هو فاعل حدث الاستيراد نفسه + دليل زمني على أن الطابع جاء من الاستيراد لا من اعتماد لاحق)، ثم تضع `historically_imported=True` وتمحو `approved_by/approved_at` وتُسجّل حدث تدقيق `finding_import_approver_corrected` لكل ملاحظة مُصحَّحة. الاعتمادات المشروعة (معتمد مختلف، اعتماد لاحق بعد الاستيراد، مُعلَّمة تاريخياً مسبقاً، أو تغيّرت بعد الاستيراد) لا تُمس. القرار موثّق في `tasks/plan-import-approver-migration.md` (الخيار المقترح: الهجرة بدل الترك).
 
 #### نتائج التحقق (2026-12-14)
 - اختبار TDD: `tests/test_import_attribution.py` (10 اختبارات) فشل بلا التنفيذ (`ModuleNotFoundError`) ونجح بعده.
 - الاختبارات المركزة (`test_import_attribution` + `test_reports_import` + `test_findings_models` + `test_seeds` + `test_role_matrix`): **Ran 130 tests — OK**.
 - الجولة الكاملة: **Ran 1357 tests — OK (skipped=13)** (الإسقاطات المحلية فقط: اختبارات PostgreSQL بلا `POSTGRES_*`).
 - `manage.py check` و`check --deploy` و`makemigrations --check --dry-run`: نظيفة.
+### استبدال شرط role.code في engagement_bundle بصلاحيات مسمّاة (M0-01 / البند 0.2) — 2026-12-14
 
-## [غير منشور]
+#### غُيِّرت
+- **مطابقة AGENTS §5**: واجهة تصدير حزمة أوراق العمل (`engagement_bundle`) كانت تقرر الوصول بمقارنة `role.code` مع قائمة أدوار وبتمييز `head` لنطاق الحزمة — أصبح القرار بصلاحيتين مسمّاتين في مصفوفة `seed_roles.py`: `engagement.export_bundle` (لـ`head` و`supervisor` و`auditor`) و`engagement.bundle_full` (لـ`head` حصرًا — الحزمة الكاملة). السلوك الظاهري مطابق تمامًا: اختبارات IDOR في `tests/test_bundle_idor.py` نجحت بلا أي تعديل. حُدِّثت مصفوفة `PRD_9_2_MATRIX` في `tests/test_role_matrix.py` واختبار مصفوفة جديد في `tests/test_seeds.py` ومصفوفة `EXPECTED_MATRIX` في `tests/test_rbac_and_audit.py` ومصفوفة PRD 9.2 (صف «تصدير حزمة أوراق العمل والأدلة»).
+
+#### نتائج التحقق (2026-12-14)
+- اختبار TDD: مصفوفتا `PRD_9_2_MATRIX` واختبار `test_bundle_permissions_match_prd_9_2_matrix` فشلا قبل تعديل `seed_roles.py` (أحمر) ونجحا بعده، ومصفوفة `EXPECTED_MATRIX` في `tests/test_rbac_and_audit.py` كُشف عنها بالحزمة الكاملة وحُدِّثت.
+- `DEBUG=1 SECRET_KEY=test python manage.py test tests`: **Ran 1348 tests — OK (skipped=13)** — الإسقاطات المحلية فقط (اختبارات PostgreSQL دون `POSTGRES_*`).
+- `manage.py check` و`check --deploy` و`makemigrations --check --dry-run`: نظيفة.
+
+ بدور sysadmin (M0-01 / قرار D-01) — 2026-12-13
 
 #### أُصلحت
 - **حالة قفل تهيئة حاجبة (P0)**: `seed_first_admin` كان ينشئ المدير الأول بدور `head`، وبعد أن سحب PR #91 صلاحيات الإدارة (`users.manage` و`mfa.reset` و`settings.edit`) من `head` إلى `sysadmin` أصبح المدير الأول في قاعدة جديدة عاجزًا عن إنشاء أي حساب آخر. أصبح الأمر ينشئ المدير الأول بدور `sysadmin` مع تحديث نص المساعدة ورسالة النجاح، وتوثيق [`docs/deployment.md`](docs/deployment.md) و`README.md`، وتسجيل إغلاق D-01 في `tasks/decisions-m6-m8.md`. اختباران في `tests/test_seeds.py`: بذرة المدير الأول بدور `sysadmin`، ومسار التهيئة كاملًا (قاعدة جديدة ← `seed_roles` ← `seed_first_admin` ← المدير الأول يملك `users.manage` ويُنشئ حسابًا بدور `sysadmin`).

@@ -26,6 +26,8 @@ PERMISSIONS = [
     ("task.assign", "إسناد المهام الفرعية وإدارتها", "Assign sub-tasks"),
     ("task.execute", "تنفيذ المهام الفرعية", "Execute sub-tasks"),
     ("engagement.view_all", "عرض كل مهام التدقيق", "View all engagements"),
+    ("engagement.export_bundle", "تصدير حزمة ملفات مهمة تدقيق ضمن نطاقه", "Export engagement evidence bundle within scope"),
+    ("engagement.bundle_full", "تصدير الحزمة الكاملة لمهام التدقيق", "Export full engagement evidence bundles"),
     ("workpaper.execute", "تنفيذ أوراق العمل ورفع الأدلة", "Execute workpapers"),
     ("workpaper.review", "مراجعة أوراق العمل", "Review workpapers"),
     ("workpaper.approve", "اعتماد برامج العمل وأوراق العمل", "Approve workpapers"),
@@ -47,16 +49,16 @@ PERMISSIONS = [
 ]
 
 MATRIX = {
-    "head": [p for p, _, _ in PERMISSIONS if p not in ADMIN_PERMISSIONS],
+    "head": [p for p, _, _ in PERMISSIONS if p not in ADMIN_PERMISSIONS],  # يشمل engagement.bundle_full
     "supervisor": [
         "auditlog.view", "universe.manage", "universe.view", "plan.manage", "plan.view",
-        "engagement.create", "engagement.view_all", "workpaper.execute", "workpaper.review",
+        "engagement.create", "engagement.view_all", "engagement.export_bundle", "workpaper.execute", "workpaper.review",
         "workpaper.approve", "finding.write", "finding.approve", "finding.send_to_auditee",
         "reports.view_all", "report.review", "followup.update", "dashboard.view",
         "task.assign", "task.execute", "periodic_review.write",
     ],
     "auditor": [
-        "universe.view", "engagement.view_all", "workpaper.execute",
+        "universe.view", "engagement.view_all", "engagement.export_bundle", "workpaper.execute",
         "finding.write", "reports.view_all", "report.create", "followup.update",
         "dashboard.view", "task.execute", "periodic_review.write",
     ],
