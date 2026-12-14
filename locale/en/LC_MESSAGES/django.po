@@ -5140,3 +5140,6 @@ msgstr "Confirm reset"
 
 msgid "سبب إعادة الضبط يتجاوز الحد الأقصى (500 حرف)."
 msgstr "Reset reason exceeds the maximum length (500 characters)."
+
+msgid "علامة الاستيراد التاريخي تُضبط عبر مسار استيراد التقارير فقط."
+msgstr "Historical import flag can only be set through the report import path."

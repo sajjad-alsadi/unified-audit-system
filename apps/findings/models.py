@@ -1,3 +1,5 @@
+import contextlib
+import contextvars
 import uuid
 from datetime import timedelta
 
@@ -9,6 +11,19 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.universe.models import RiskAppetite
 from apps.workpapers.models import NON_TERMINAL_ENGAGEMENT_STATUSES
+
+_import_stamping_allowed = contextvars.ContextVar(
+    "finding_import_stamping_allowed", default=False
+)
+
+
+@contextlib.contextmanager
+def allow_historical_import():
+    token = _import_stamping_allowed.set(True)
+    try:
+        yield
+    finally:
+        _import_stamping_allowed.reset(token)
 
 
 class Status(models.TextChoices):
@@ -394,6 +409,12 @@ class Finding(models.Model):
     def save(self, *args, **kwargs):
         old_status = None
         if self._state.adding:
+            if self.historically_imported and not _import_stamping_allowed.get():
+                raise ValidationError(
+                    _(
+                        "علامة الاستيراد التاريخي تُضبط عبر مسار استيراد التقارير فقط."
+                    )
+                )
             if self.status != Status.DRAFT:
                 raise ValidationError(
                     _("تُنشأ الملاحظة مسودةً فقط؛ الانتقالات عبر مسار دورة الحياة.")
@@ -410,6 +431,16 @@ class Finding(models.Model):
         else:
             old = Finding.objects.get(pk=self.pk)
             old_status = old.status
+            if (
+                self.historically_imported
+                and not old.historically_imported
+                and not _import_stamping_allowed.get()
+            ):
+                raise ValidationError(
+                    _(
+                        "علامة الاستيراد التاريخي تُضبط عبر مسار استيراد التقارير فقط."
+                    )
+                )
             if old_status != self.status and self.status not in STATUS_TRANSITIONS.get(
                 old_status, set()
             ):
