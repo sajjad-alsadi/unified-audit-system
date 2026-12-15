@@ -7,6 +7,11 @@
 - تصنيف المشروع «محدود التداول» (PRD 12.5 و12.6).
 
 ## [غير منشور]
+### توثيق تحقق تشغيل اختبارات PostgreSQL التكاملية في CI (M0-01 / البند 0.6) — 2026-12-15
+
+#### وُثِّقَت
+- **التحقق من البند 0.6**: وظيفة `tests-postgres` قائمة في `.github/workflows/tests.yml` (خدمة `postgres:16-alpine` مثبّتة الdigest مع `UAS_TEST_POSTGRES_*`) وتُنفِّذ اختبارات التكامل في `tests/test_db_privileges.py` فعلياً — في تشغيل main الأخير (دمج PR #98): الأربعة تظهر `skipped` في وظيفة `tests` (sqlite، السلوك المتوقع بلا `UAS_TEST_POSTGRES_HOST`) وتظهر `ok` في `tests-postgres`، والمجموع **Ran 1362 tests — OK** بلا تخطٍّ لصنف التكامل. ملاحظة تصحيحية: القائمة ذكرت 3 اختبارات والعدد الفعلي 4 (`test_app_role_can_insert_but_not_update_or_delete`، `test_deploy_check_clean_for_limited_app_role`، `test_deploy_check_flags_superuser_runtime_account`، `test_append_only_trigger_blocks_even_the_owner`). لا تغيير في الشيفرة أو الworkflow — التوثيق والأدلة في `tasks/plan-verify-postgres-ci.md` و`tasks/todo-verify-postgres-ci.md`.
+
 ### تحصين سكربت اختبار الاستعادة: فحص مساحة قبل الاستخراج وذيل سجل الأدوار (M0-01 / البند 0.5) — 2026-12-14
 
 #### غُيِّرَت
