@@ -1,7 +1,7 @@
 # خطة إعادة تصميم الواجهة الأمامية (UAS 2.0)
 
 **الحالة:** بانتظار موافقة المالك — النماذج المصوّرة في `mockups/` على هذا الفرع.
-**المرجعية:** `docs/design-system.md` + `docs/PRD-unified-audit-system-v0.6.md` (القسمان 5 و10).
+**المرجعية:** `docs/design-system.md` + `docs/PRD-unified-audit-system-v0.7.md` (القسمان 5 و10).
 
 ## 1. المشكلة (تشخيص الوضع الحالي)
 
