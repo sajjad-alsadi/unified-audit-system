@@ -25,10 +25,18 @@ GZ_FILE="$BACKUP_DIR/uas-$STAMP.sql.gz"
 MEDIA_FILE="$BACKUP_DIR/uas-$STAMP.media.tar.gz"
 HASH_FILE="$BACKUP_DIR/uas-$STAMP.sha256"
 
+record_status() {
+  op="$1"
+  detail="$2"
+  docker compose -f "$COMPOSE_FILE" exec -T web python manage.py record_ops_status \
+    --component backup --status "$op" --source "scripts/backup.sh" --detail "$detail" >/dev/null 2>&1 || true
+}
+
 cleanup() {
   status=$?
   rm -f "$DUMP_PART" "$MEDIA_PART"
   if [ "$status" -ne 0 ]; then
+    record_status failed "stamp=$STAMP"
     rm -f "$GZ_FILE" "$GZ_FILE.enc" "$MEDIA_FILE" "$MEDIA_FILE.enc"
   fi
 }
@@ -80,3 +88,5 @@ find "$BACKUP_DIR" -name "uas-*.sql.gz.enc" -type f -mtime "+$RETENTION_DAYS" -d
 find "$BACKUP_DIR" -name "uas-*.media.tar.gz" -type f -mtime "+$RETENTION_DAYS" -delete
 find "$BACKUP_DIR" -name "uas-*.media.tar.gz.enc" -type f -mtime "+$RETENTION_DAYS" -delete
 find "$BACKUP_DIR" -name "uas-*.sha256" -type f -mtime "+$RETENTION_DAYS" -delete
+
+record_status ok "stamp=$STAMP"

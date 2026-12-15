@@ -9,7 +9,7 @@
 - تصنيف المشروع «محدود التداول»: لا تضع أسماء أو بيانات أو أسراراً حقيقية في الكود أو الوثائق أو أدوات الذكاء الاصطناعي.
 - الردود والوثائق والـcommits والـPRs **بالعربية**؛ معرّفات الكود إنكليزية؛ حقول القوائم المرجعية `name_ar`/`name_en`.
 - التواريخ `yyyy/mm/dd` بأرقام لاتينية، والتوقيت `Asia/Baghdad`.
-- التطبيقات المنفذة (14): `core`, `auditlog`, `accounts`, `universe`, `planning`, `engagements`, `tasks`, `workpapers`, `findings`, `responses`, `notifications`, `reports`, `periodic_review`, `settings_i18n`.
+- التطبيقات المنفذة (15): `core`, `auditlog`, `accounts`, `universe`, `planning`, `engagements`, `tasks`, `workpapers`, `findings`, `responses`, `notifications`, `reports`, `periodic_review`, `settings_i18n`, `ops`.
 
 ## 2. التشغيل والاختبار
 
