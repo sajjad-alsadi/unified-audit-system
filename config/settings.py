@@ -69,6 +69,7 @@ INSTALLED_APPS = [
     "apps.reports",
     "apps.periodic_review",
     "apps.settings_i18n",
+    "apps.ops",
 ]
 
 MIDDLEWARE = [

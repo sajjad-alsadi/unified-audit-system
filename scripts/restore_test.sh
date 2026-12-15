@@ -13,6 +13,7 @@
 set -eu
 umask 077
 
+COMPOSE_FILE="${COMPOSE_FILE:-/srv/unified-audit-system/docker-compose.yml}"
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/unified-audit-system}"
 RESTORE_IMAGE="${RESTORE_IMAGE:-postgres:16-alpine}"
 RESTORE_DB="${RESTORE_DB:-audit_system}"
@@ -29,7 +30,18 @@ cleanup() {
 }
 trap cleanup EXIT HUP INT TERM
 
-fail() { echo "فشل اختبار الاستعادة: $1" >&2; exit 1; }
+record_status() {
+  op="$1"
+  detail="$2"
+  docker compose -f "$COMPOSE_FILE" exec -T web python manage.py record_ops_status \
+    --component restore_test --status "$op" --source "scripts/restore_test.sh" --detail "$detail" >/dev/null 2>&1 || true
+}
+
+fail() {
+  record_status failed "reason=$1"
+  echo "فشل اختبار الاستعادة: $1" >&2
+  exit 1
+}
 
 [ -d "$BACKUP_DIR" ] || fail "مجلد النسخ $BACKUP_DIR غير موجود"
 
@@ -137,3 +149,5 @@ ELAPSED=$((END - START))
 echo "نجحت الاستعادة: النسخة $STAMP، الجداول = $TABLES"
 echo "زمن الاستعادة المقاس RTO = ${ELAPSED} ثانية (${RTO_MAX_SECONDS} حد أقصى) — وثّق النتيجة في سجل اختبارات الاستعادة الشهري."
 [ "$ELAPSED" -le "$RTO_MAX_SECONDS" ] || fail "تجاوز RTO الحد الأقصى المقبول: ${ELAPSED} > ${RTO_MAX_SECONDS} ثانية"
+
+record_status ok "RTO=${ELAPSED}s stamp=$STAMP tables=$TABLES"

@@ -5176,3 +5176,39 @@ msgstr "Storage capacity state"
 msgid "حالات السعة"
 msgstr "Storage capacity states"
 
+
+msgid "غير معروف"
+msgstr "Unknown"
+
+msgid "النسخ الاحتياطي"
+msgstr "Backup"
+
+msgid "اختبار الاستعادة"
+msgstr "Restore test"
+
+msgid "سلامة سلسلة التدقيق"
+msgstr "Audit chain integrity"
+
+msgid "مزامنة الوقت"
+msgstr "Time synchronization"
+
+msgid "المسح الدوري للتنبيهات"
+msgstr "Periodic notifications scan"
+
+msgid "فحص البرمجيات الخبيثة"
+msgstr "Malware scan"
+
+msgid "المكوِّن"
+msgstr "Component"
+
+msgid "وصف قصير"
+msgstr "Short description"
+
+msgid "وقت المراقبة"
+msgstr "Checked at"
+
+msgid "حالة تشغيلية"
+msgstr "Operational status"
+
+msgid "الحالات التشغيلية"
+msgstr "Operational statuses"
