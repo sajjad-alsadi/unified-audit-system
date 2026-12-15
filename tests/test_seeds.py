@@ -154,6 +154,18 @@ class SeedTests(BaseUserTestCase):
             )
         self.assertFalse(Permission.objects.filter(code="plan.prepare").exists())
 
+    def test_health_permission_sysadmin_only(self):
+        call_command("seed_roles", stdout=StringIO())
+        sysadmin = Role.objects.get(code="sysadmin")
+        self.assertTrue(
+            RolePermission.objects.filter(role=sysadmin, permission__code="system.health_view").exists()
+        )
+        for code in ("head", "supervisor", "auditor", "viewer", "auditee"):
+            role = Role.objects.get(code=code)
+            self.assertFalse(
+                RolePermission.objects.filter(role=role, permission__code="system.health_view").exists()
+            )
+
     def test_seed_roles_revokes_stale_grants(self):
         call_command("seed_roles", stdout=StringIO())
         viewer = Role.objects.get(code="viewer")

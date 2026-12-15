@@ -177,6 +177,8 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .badge[data-variant=outline]{background:var(--badge-neutral-bg);color:var(--badge-neutral-text)}
 .badge[data-variant=secondary]{background:var(--color-surface-2);color:var(--muted-foreground);border:1px solid var(--border-soft)}
 .badge[data-variant=destructive]{background:var(--color-danger-bg);color:var(--color-danger)}
+.badge[data-variant=success]{background:var(--color-success-bg);color:var(--color-success)}
+.badge[data-variant=warning]{background:var(--color-warning-bg);color:var(--color-warning)}
 [data-theme="dark"] .badge[data-variant=secondary]{background:transparent}
 
 /* ===== التغذية الراجعة: مؤشر تحميل + تنبيه لحظي + ترقيم صفحات ===== */

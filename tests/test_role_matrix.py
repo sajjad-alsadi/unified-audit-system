@@ -41,7 +41,7 @@ PRD_9_2_MATRIX = {
     "viewer": {
         "universe.view", "plan.view", "engagement.view_all", "reports.view_all", "dashboard.view",
     },
-    "sysadmin": {"users.manage", "mfa.reset", "settings.edit", "auditlog.view"},
+    "sysadmin": {"users.manage", "mfa.reset", "settings.edit", "auditlog.view", "system.health_view"},
     "auditee": set(),
 }
 
