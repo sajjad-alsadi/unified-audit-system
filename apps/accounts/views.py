@@ -267,6 +267,7 @@ def _complete_login(request, user):
     return redirect("core:dashboard")
 
 
+@require_POST
 def logout_view(request):
     if request.user.is_authenticated:
         with transaction.atomic():
