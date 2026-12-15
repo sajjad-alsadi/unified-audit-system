@@ -7,6 +7,16 @@
 - تصنيف المشروع «محدود التداول» (PRD 12.5 و12.6).
 
 ## [غير منشور]
+### تحديث الوثائق المتقادمة: قائمة التطبيقات في AGENTS §1 وصفوف المواصفات المخططة (M0-01 / البند 0.9) — 2026-12-15
+
+#### وُثِّقَت
+- **AGENTS §1**: تحديث قائمة التطبيقات المنفذة من 10 إلى القائمة الكاملة الـ 14 المطابقة لـ `INSTALLED_APPS` في `config/settings.py` (`core`, `auditlog`, `accounts`, `universe`, `planning`, `engagements`, `tasks`, `workpapers`, `findings`, `responses`, `notifications`, `reports`, `periodic_review`, `settings_i18n`)، وحذف عبارة «لا تبحث عن `reports`/`notifications` (لم تُبنَ بعد)» المتقادمة.
+- **docs/specs/README.md**: إضافة صف ⏳ «مخططة» لوحدة `ops` (الوحدة الجديدة الوحيدة في M6–M8 — PR 2 من M6) بعد الصف 14، مع ملاحظة أن مواصفتها تُكتب عند بدء مهمتها وفق المتطلبات المشتركة (§7 من خارطة الطريق) وأن بقية أعمال M6–M8 امتدادات على مواصفات الوحدات القائمة.
+- خطتا `tasks/plan-update-stale-docs.md` و`tasks/todo-update-stale-docs.md`.
+
+#### نتائج التحقق (2026-12-15)
+- توثيق فقط (لا شيفرة ولا هجرات): `python manage.py check` و`makemigrations --check --dry-run` نظيفتان، وقائمة AGENTS §1 مطابقة حرفيًا لـ `INSTALLED_APPS`.
+
 ### مراجعة سطرية لـ apps/accounts/views.py وإحكام الخروج بـ POST فقط (M0-01 / البند 0.7) — 2026-12-15
 
 #### أُصلحت
