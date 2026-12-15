@@ -191,6 +191,15 @@ sudo BACKUP_PASSPHRASE='جملة-سر-طويلة' /srv/unified-audit-system/scri
 
 يتحقق السكربت من مظف SHA-256 لآخر نسخة، ثم يستعيد القاعدة في حاوية `postgres:16-alpine` مؤقتة معزولة (لا تلمس الإنتاج) مع `ON_ERROR_STOP`، ويفحص أرشيف الأدلة، ويقيس زمن الاستعادة RTO ويفشل صراحةً عند أي تلف أو تجاوز الحد الأقصى (افتراضياً 14400 ثانية = 4 ساعات وفق PRD 11). **وثّق نتيجة كل تشغيل (النسخة، RTO بالثواني، التاريخ، المنفّذ) في سجل اختبارات الاستعادة الشهري** — هذا السجل دليل مطابقة يتطلبه المدقق الخارجي.
 
+**التحقق من سلسلة التدقيق وسلامة الأدلة على النسخة المستعادة (M6-04):** بعد نجاح استعادة psql يُنشئ السكربت شبكة Docker مؤقتة معزولة (`uas-restore-net-<pid>`) ويربط حاوية القاعدة بها بـ alias `db`، ثم يشغّل صورة التطبيق (عبر `RESTORE_WEB_IMAGE` أو حلّها من `docker compose images -q web`) مع ربط الأدلة المستخرجة للقراءة فقط على `/app/media` لينفّذ على القاعدة المستعادة:
+
+```bash
+python manage.py check_audit_chain        # سلامة سلسلة تجزئة سجل التدقيق
+python manage.py verify_media_integrity   # مطابقة SHA-256 لكل ملف أدلة ومرفق (حتى الملغاة منطقيًا)
+```
+
+**قاعدة أي نقص = فشل:** فشل أي خطوة — فحص التجزئة، الاستعادة، فحص السلسلة، مطابقة الأدلة، حماية المساحة (يُجمع حجم الأرشيف + المجموع غير المضغوط مقابل المساحة الحرة قبل الاستخراج) — يُفشل الاختبار الكامل برمز خروج 1 ويسجَّل سبب الفشل عبر `record_ops_status` في وحدة `ops`.
+
 للاستعادة اليدارية في بيئة معزولة:
 `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in uas-YYYYMMDD-HHMMSS.sql.gz.enc -pass pass:جملة-السر | gunzip -c | docker compose exec -T db psql -U $POSTGRES_USER $POSTGRES_DB`.
 وللنسخ غير المشفرة (عند `BACKUP_ENCRYPT=0`): `gunzip -c uas-YYYYMMDD-HHMMSS.sql.gz | docker compose exec -T db psql -U $POSTGRES_USER $POSTGRES_DB`.

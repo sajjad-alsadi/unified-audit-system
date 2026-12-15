@@ -21,11 +21,13 @@ RESTORE_OWNER="${RESTORE_OWNER:-audit_admin}"
 RESTORE_APP_USER="${RESTORE_APP_USER:-audit_app}"
 RTO_MAX_SECONDS="${RTO_MAX_SECONDS:-14400}"
 CONTAINER="uas-restore-test-$$"
+NETWORK="uas-restore-net-$$"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/uas-restore-test.XXXXXX")"
 START="$(date +%s)"
 
 cleanup() {
   docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+  docker network rm "$NETWORK" >/dev/null 2>&1 || true
   rm -rf "$WORK"
 }
 trap cleanup EXIT HUP INT TERM
@@ -143,11 +145,32 @@ TABLES="$(docker exec "$CONTAINER" psql -tA -U restore_test -d "$RESTORE_DB" \
 docker exec "$CONTAINER" psql -tA -U restore_test -d "$RESTORE_DB" \
   -c "SELECT count(*) FROM django_migrations;" >/dev/null || fail "جدول django_migrations غير مقروء بعد الاستعادة"
 
-# 6) قياس RTO وتوثيق النتيجة.
+# 6) التحقق من سلسلة التدقيق وسلامة الأدلة على القاعدة المستعادة (M6-04).
+docker network create "$NETWORK" >/dev/null || fail "تعذّر إنشاء الشبكة المؤقتة للاستعادة"
+docker network connect --alias db "$NETWORK" "$CONTAINER" >/dev/null 2>&1 \
+  || fail "تعذّر ربط حاوية القاعدة المؤقتة بالشبكة المعزولة"
+APP_IMAGE="${RESTORE_WEB_IMAGE:-$(docker compose -f "$COMPOSE_FILE" images -q web 2>/dev/null)}"
+[ -n "$APP_IMAGE" ] || fail "تعذّر تحديد صورة التطبيق؛ اضبط RESTORE_WEB_IMAGE"
+mkdir -p "$WORK/media_restored"
+VERIFY_ARGS="-e POSTGRES_HOST=db -e POSTGRES_DB=$RESTORE_DB -e POSTGRES_USER=restore_test -e POSTGRES_PASSWORD=restore-test-only -e DEBUG=1 -e SECRET_KEY=restore-test-only"
+docker run --rm --network "$NETWORK" \
+  -v "$WORK/media_restored":/app/media:ro \
+  $VERIFY_ARGS \
+  "$APP_IMAGE" \
+  python manage.py check_audit_chain \
+  || fail "فشل فحص سلسلة التدقيق على القاعدة المستعادة"
+docker run --rm --network "$NETWORK" \
+  -v "$WORK/media_restored":/app/media:ro \
+  $VERIFY_ARGS \
+  "$APP_IMAGE" \
+  python manage.py verify_media_integrity \
+  || fail "فشل التحقق من سلامة الأدلة المستعادة (SHA-256)"
+
+# 7) قياس RTO وتوثيق النتيجة.
 END="$(date +%s)"
 ELAPSED=$((END - START))
 echo "نجحت الاستعادة: النسخة $STAMP، الجداول = $TABLES"
 echo "زمن الاستعادة المقاس RTO = ${ELAPSED} ثانية (${RTO_MAX_SECONDS} حد أقصى) — وثّق النتيجة في سجل اختبارات الاستعادة الشهري."
 [ "$ELAPSED" -le "$RTO_MAX_SECONDS" ] || fail "تجاوز RTO الحد الأقصى المقبول: ${ELAPSED} > ${RTO_MAX_SECONDS} ثانية"
 
-record_status ok "RTO=${ELAPSED}s stamp=$STAMP tables=$TABLES"
+record_status ok "RTO=${ELAPSED}s stamp=$STAMP tables=$TABLES chain=ok media=ok"
