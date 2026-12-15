@@ -10,7 +10,7 @@ from apps.accounts.middleware import client_ip
 from apps.auditlog.service import record
 from apps.core.pagination import paginate
 from apps.core.sorting import apply_sort
-from apps.notifications.models import Event, Notification, NotificationPreference
+from apps.notifications.models import Event, Notification, NotificationPreference, StorageCapacityState
 from apps.notifications.service import target_url
 
 PAGE_SIZE = 20
@@ -42,15 +42,23 @@ def notification_list(request):
         ("-created_at",),
     )
     page, querystring = paginate(request, notifications)
+    context = {
+        "show": show,
+        "page_obj": page,
+        "rows": _resolve_rows(page.object_list),
+        "querystring": querystring,
+    }
+    if getattr(request.user, "role", None) is not None and request.user.role.code == "sysadmin":
+        state = StorageCapacityState.objects.filter(component="media").first()
+        if state is not None:
+            context["storage_state"] = state
+            if state.last_used_bytes is not None and state.last_total_bytes is not None:
+                context["storage_used_gb"] = round(state.last_used_bytes / 1_000_000_000, 1)
+                context["storage_total_gb"] = round(state.last_total_bytes / 1_000_000_000, 1)
     return render(
         request,
         "notifications/notification_list.html",
-        {
-            "show": show,
-            "page_obj": page,
-            "rows": _resolve_rows(page.object_list),
-            "querystring": querystring,
-        },
+        context,
     )
 
 
