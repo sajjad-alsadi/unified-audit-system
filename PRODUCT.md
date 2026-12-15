@@ -2,7 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-> سياق المنتج الدائم لمهارة Impeccable. مستخلص من `docs/PRD-unified-audit-system-v0.6.md` و`AGENTS.md` و`docs/design-system.md`.
+> سياق المنتج الدائم لمهارة Impeccable. مستخلص من `docs/PRD-unified-audit-system-v0.7.md` و`AGENTS.md` و`docs/design-system.md`.
 > عند التعارض: **PRD تسبق**، ثم `AGENTS.md`، ثم هذا الملف. الأقسام الموسومة ✅ (الشخصية والنبرة، وما يجب تجنبه) كانت استنتاجاً اعتمده المالك.
 > تحديث (2026-12-07) بموافقة المالك: وسم المخطط `impeccable:product-schema 1`، وقسم المنصة، والتموضع، وسياق التشغيل، والأدلة المتوفرة، وتحديث الأسطح المبنية.
 
@@ -119,13 +119,13 @@ web
 
 - `mockups/`: نماذج موافَق عليها بصرياً للأسطح الرئيسية (تسجيل دخول، لوحة، خطط) مع `style.css` و`assets/`.
 - الشعار النهائي PNG: `static/img/logo-full.png` و`static/img/logo-icon.png` (قرار PRD §10.4 بعد تعذر SVG؛ لا يُعاد تلوينه ولا يُشوَّه).
-- `docs/specs/`: 14 مواصفة وحدة، و`docs/PRD-unified-audit-system-v0.6.md` الوثيقة الحاكمة.
+- `docs/specs/`: 14 مواصفة وحدة، و`docs/PRD-unified-audit-system-v0.7.md` الوثيقة الحاكمة.
 - `tests/design_baseline.json`: ratchet القيود الميكانيكية، و`CHANGELOG.md`: سجل تغييرات المستودع.
 - **غياب يجب عدم اختلاقه:** لا شهادات عملاء ولا بيانات حقيقية ولا أرقام أداء؛ المستودع مصنّف «محدود التداول» ولا يجوز إدخال أسماء أو بيانات أو أسرار حقيقية.
 
 ## مراجع
 
-- `docs/PRD-unified-audit-system-v0.6.md` (القسمان 5 و10)
+- `docs/PRD-unified-audit-system-v0.7.md` (القسمان 5 و10)
 - `docs/design-system.md`
 - `static/css/tokens.css`
 - `AGENTS.md` §6

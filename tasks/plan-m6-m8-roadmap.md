@@ -2,7 +2,7 @@
 
 > **التصنيف:** محدود التداول
 > **المستودع:** `sajjad-alsadi/unified-audit-system`
-> **المرجع الحاكم:** `docs/PRD-unified-audit-system-v0.6.md` (يُرفع إلى v0.7 ضمن M0-02) ثم `AGENTS.md` ثم `CONSTRAINTS.md`
+> **المرجع الحاكم:** `docs/PRD-unified-audit-system-v0.7.md` (يُرفع إلى v0.7 ضمن M0-02) ثم `AGENTS.md` ثم `CONSTRAINTS.md`
 > **أساس المراجعة:** `main` عند `441ff4d` + PR #91 عند `9afe93c`
 > **تاريخ الإعداد:** 2026/12/13
 > **الحالة:** مقترحة بانتظار اعتماد المالك — لا تبدأ أي مهمة قبل اعتماد هذه الخطة وإغلاق قراراتها في `tasks/decisions-m6-m8.md`
