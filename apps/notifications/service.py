@@ -135,13 +135,24 @@ def _muted_user_ids(event_code, recipients):
     }
 
 
-def notify(event_code, *, recipients, target_type="", target_id="", due_date=None, reference=""):
+def notify(event_code, *, recipients, target_type="", target_id="", due_date=None, reference="", force=False):
     created = []
     muted = _muted_user_ids(event_code, recipients)
     for user in recipients:
         if user is None or user.pk is None or user._state.adding:
             continue
         if user.pk in muted:
+            continue
+        if force:
+            created.append(
+                Notification.objects.create(
+                    recipient=user,
+                    event_code=event_code,
+                    target_type=target_type,
+                    target_id=str(target_id) if target_id else "",
+                    due_date=due_date,
+                )
+            )
             continue
         notification, created_flag = Notification.objects.get_or_create(
             recipient=user,

@@ -15,7 +15,7 @@
 | 9 | الملاحظات والتوصيات | `findings-recommendations` | [`findings-recommendations.md`](findings-recommendations.md) | ✅ منفذة v1.0 — 449 اختباراً (الإجمالي) — PR #24 |
 | 10 | ردود عميل التدقيق | `auditee-response` | [`auditee-response.md`](auditee-response.md) | ✅ منفذة v1.0 — 547 اختباراً (الإجمالي) — PR #25 |
 | 11 | المتابعة | `followup` | [`followup.md`](followup.md) | ✅ منفذة v1.0 — 610 اختبارات ناجحة (الإجمالي) |
-| 12 | التنبيهات | `notifications` | [`notifications.md`](notifications.md) | ✅ منفذة v1.0 — 644 اختباراً ناجحاً (الإجمالي) |
+| 12 | التنبيهات | `notifications` | [`notifications.md`](notifications.md) | ✅ منفذة v1.0 — 644 اختباراً ناجحاً (الإجمالي)؛ ✅ توسعة v1.1 (تنبيهات السعة 70%/85% مع فجوة إعادة التسلح D-09) — M6-02 |
 | 13 | التقارير ولوحات المؤشرات | `reporting` | [`reporting.md`](reporting.md) | ✅ منفَّذة v1.0 — 680 اختبارًا ناجحًا (الإجمالي) — PR #29 |
 | 14 | سجل الأعمال الرقابية الدورية (M5 — قرار §3.1) | `periodic-review` | [`periodic-review.md`](periodic-review.md) | ✅ منفَّذة v1.0 — 692 اختبارًا ناجحًا (الإجمالي) — PR #30؛ ✅ إضافة v1.1 (لوحة مؤشرات ق6 — ضمن `/reports/kpis/`) — PR #31 |
 | 15 | الصحة وحالة التشغيل (M6 — PR 2) | `ops` | تُكتب عند بدء مهمتها وفق خارطة الطريق §7 | ⏳ مخططة |

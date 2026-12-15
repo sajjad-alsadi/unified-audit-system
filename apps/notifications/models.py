@@ -16,6 +16,9 @@ class Event(models.TextChoices):
     TASK_OVERDUE = "task_overdue", _("مهمة متأخرة")
     AUDIT_DUE_APPROACHING = "audit_due_approaching", _("اقتراب موعد التدقيق")
     SECURITY_ALERT = "security_alert", _("تنبيه أمني")
+    STORAGE_CAPACITY_WARNING = "storage_capacity_warning", _("تجاوز عتبة السعة 70%")
+    STORAGE_CAPACITY_CRITICAL = "storage_capacity_critical", _("تجاوز عتبة السعة 85%")
+    STORAGE_CAPACITY_CHECK_FAILED = "storage_capacity_check_failed", _("فشل فحص السعة")
 
 
 EMAIL_EVENTS = frozenset(
@@ -98,3 +101,37 @@ class Notification(models.Model):
         self.read_at = timezone.now()
         self.save(update_fields=["read_at"])
         return True
+
+
+class StorageCapacityState(models.Model):
+    """
+    حالة السعة لكل مكوّن تخزين (الوسائط هنا؛ pgdata والنسخ عبر تغذية PR 2).
+    """
+
+    class Status(models.TextChoices):
+        OK = "ok", _("سليم")
+        FAILED = "failed", _("فشل الفحص")
+
+    class AlertLevel(models.TextChoices):
+        NONE = "none", _("بلا تنبيه")
+        WARNING = "70", _("عتبة 70%")
+        CRITICAL = "85", _("عتبة 85%")
+
+    component = models.CharField(max_length=32, unique=True, default="media")
+    last_used_bytes = models.BigIntegerField(null=True, blank=True)
+    last_total_bytes = models.BigIntegerField(null=True, blank=True)
+    last_percent = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    last_checked_at = models.DateTimeField(null=True, blank=True)
+    last_success_at = models.DateTimeField(null=True, blank=True)
+    last_status = models.CharField(max_length=16, choices=Status.choices, default=Status.OK)
+    last_alert_level = models.CharField(
+        max_length=8, choices=AlertLevel.choices, default=AlertLevel.NONE
+    )
+    last_error = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        verbose_name = _("حالة السعة")
+        verbose_name_plural = _("حالات السعة")
+
+    def __str__(self):
+        return f"{self.component}: {self.last_status} ({self.last_alert_level})"

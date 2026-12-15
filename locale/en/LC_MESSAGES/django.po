@@ -5143,3 +5143,36 @@ msgstr "Reset reason exceeds the maximum length (500 characters)."
 
 msgid "علامة الاستيراد التاريخي تُضبط عبر مسار استيراد التقارير فقط."
 msgstr "Historical import flag can only be set through the report import path."
+msgid "تجاوز عتبة السعة 70%"
+msgstr "Storage capacity 70% threshold exceeded"
+
+msgid "تجاوز عتبة السعة 85%"
+msgstr "Storage capacity 85% threshold exceeded"
+
+msgid "فشل فحص السعة"
+msgstr "Storage capacity check failed"
+
+msgid "فشل الفحص"
+msgstr "Check failed"
+
+msgid "بلا تنبيه"
+msgstr "No alert"
+
+msgid "عتبة 70%"
+msgstr "70% threshold"
+
+msgid "عتبة 85%"
+msgstr "85% threshold"
+
+msgid "آخر فحص للسعة (وحدة الوسائط)"
+msgstr "Last storage capacity check (media unit)"
+
+msgid "فشل قراءة السعة"
+msgstr "Storage capacity read failure"
+
+msgid "حالة السعة"
+msgstr "Storage capacity state"
+
+msgid "حالات السعة"
+msgstr "Storage capacity states"
+
