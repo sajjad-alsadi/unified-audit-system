@@ -3,10 +3,27 @@
 تُوثَّق في هذا الملف كل التغييرات الجوهرية في المستودع، بأحدث التغييرات أولاً.
 
 - الصيغة مبنية على [Keep a Changelog](https://keepachangelog.com/ar/1.1.0/).
-- إصدارات الوثائق (v0.x) هي إصدارات وثيقة PRD؛ وسجل تعديلاتها المفصّل في القسم 0 من [`PRD-unified-audit-system-v0.6.md`](docs/PRD-unified-audit-system-v0.6.md).
+- إصدارات الوثائق (v0.x) هي إصدارات وثيقة PRD؛ وسجل تعديلاتها المفصّل في القسم 0 من [`PRD-unified-audit-system-v0.7.md`](docs/PRD-unified-audit-system-v0.7.md).
 - تصنيف المشروع «محدود التداول» (PRD 12.5 و12.6).
 
 ## [غير منشور]
+### تعديل PRD إلى v0.7: اعتماد D-02 وتفصيل D11 وتسجيل صلاحيات M6/M7 وعتبات التنبيه (M0-01 / البند 0.8) — 2026-12-15
+
+#### غُيِّرَت
+- **الوثيقة**: إعادة تسمية `docs/PRD-unified-audit-system-v0.6.md` إلى `PRD-unified-audit-system-v0.7.md` مع تحديث الترويسة («الحالة: v0.7») وجدول §0 («الإصدار: 0.7») وإضافة صف سجل التعديلات `0.8 — 2026-12-15`، وتحديث جميع مراجع اسم الملف في README وAGENTS وCLAUDE وPRODUCT وdocs وtasks.
+- **فحص البرمجيات الخبيثة (D-02/D-03)**: قرار س11.1 الجديد في PRD — ClamAV عبر مقبس INSTREAM (لا اعتمادات Python جديدة) على مسارات الرفع غير الموثوقة الثلاثة (`workpapers.EvidenceFile` و`responses.ResponseAttachment` و`reports.ReportImportBatch.source_file`)، وحالات `pending_scan → clean|infected|scan_failed`، وعدم توافر الملف — بما فيه حزمة `engagement_bundle` والتصديرات — إلا في `clean`، و`legacy_unscanned` للملفات السابقة بقراءة بتحذير ثم فحص دفعي رجعي، ومهمة `scan_pending` دورية، وإلغاء صريح لقرار SEC-003 (توثيق فقط؛ التنفيذ في PR3 مشروط بموافقة تقنية المعلومات).
+- **تفصيل D11**: قرار س8.5 الجديد — فئات سجل الاحتفاظ ومُدَّة الاحتفاظ ونقطة البدء والجهة الموافقة وسياسة الإتلاف بفصل مهام (الطالب ≠ المعتمد ≠ المنفِّذ) وفق POL-IS05؛ وتُعتمد القيم النهائية عند بدء M6-03a (D-04..D-07).
+- **صلاحيات 9.2**: 8 صفوف جديدة بتوزيع مبدئي مع ملاحظة اعتماد التوزيع النهائي عند بدء كل مهمة: `system.health_view` (sysadmin فقط)، `retention.review`، `retention.approve_destruction` (head فقط)، `report.opinion_write` (head فقط)، `rcm.author`/`rcm.review`/`rcm.approve` (لا يعتمد المنشئ قالبَه)، `sampling.execute`.
+- **تنبيهات السعة (قرار س11.2)**: تنبيه عند أول تجاوز 70% وتصعيد عند أول تجاوز 85%، وإعادة تسلح بفجوة هسترة تُعتمد في D-09، ومصدر القياس `shutil.disk_usage` على `MEDIA_ROOT` (وحدة الوسائط فقط؛ pgdata والنسخ الاحتياطي عبر تغذية الحالة PR 2)، والمستلمون دور `sysadmin`، وفشل القياس يُسجَّل تشغيليًا بلا قيمة مضلِّلة، وعتبات حداثة لكل مكوّن تُعتمد في D-10.
+- **القرارات**: إغلاق D-02/D-03 في `tasks/decisions-m6-m8.md`.
+
+#### وُثِّقَت
+- خطتا `tasks/plan-prd-v0.7.md` و`tasks/todo-prd-v0.7.md`.
+
+#### نتائج التحقق (2026-12-15)
+- `python manage.py check` و`makemigrations --check --dry-run`: نظيفة (وثيقة فقط — لا كود ولا هجرات).
+- `grep -rn "PRD-unified-audit-system-v0.6"`: صفر إشارات متبقية.
+
 ### توثيق تحقق تشغيل اختبارات PostgreSQL التكاملية في CI (M0-01 / البند 0.6) — 2026-12-15
 
 #### وُثِّقَت
@@ -311,12 +328,12 @@
 - **منع الإرسال المزدوج** في `static/js/app.js`: تعطيل أزرار الإرسال عند إرسال نماذج POST (دون المساس بأزرار تُرسل قيمًا مسماة)، مع الإبقاء على سلوك طيّ الشريط الجانبي.
 - **`static/css/app.css`:** أنماط المكوّنات الجديدة (`uas-spinner`، `uas-toast`، `uas-pager`، أصناف تبديل المظهر) وكتلة الجوال و`@keyframes uas-spin` داخل حارس `prefers-reduced-motion` — بلا أي hex خارج `tokens.css`.
 - **أيقونات sprite:** إضافة `i-moon` و`i-sun` (Lucide رسمي) إلى `templates/components/_icons.html`.
-- **PRD:** تعديل §10.3 في `docs/PRD-unified-audit-system-v0.6.md` (سجل التعديلات 0.7 بتاريخ 2026-12-06) — قبول وضعين فاتح/داكن مع تثبيت ألوان الوضع الفاتح ودرجات الخطورة؛ وتحديث `docs/design-system.md` و`AGENTS.md` و`DESIGN.md` لتوثيق الآلية والمكوّنات الجديدة.
+- **PRD:** تعديل §10.3 في `docs/PRD-unified-audit-system-v0.7.md` (سجل التعديلات 0.7 بتاريخ 2026-12-06) — قبول وضعين فاتح/داكن مع تثبيت ألوان الوضع الفاتح ودرجات الخطورة؛ وتحديث `docs/design-system.md` و`AGENTS.md` و`DESIGN.md` لتوثيق الآلية والمكوّنات الجديدة.
 
 ### توحيد رقم إصدار وثيقة PRD (2026-12-06)
 
 #### غُيِّرت
-- **إعادة تسمية الوثيقة الحاكمة:** `docs/PRD-unified-audit-system-v0.4.md` أصبحت [`docs/PRD-unified-audit-system-v0.6.md`](docs/PRD-unified-audit-system-v0.6.md) ليعكس اسم الملف الإصدار الفعلي للوثيقة (v0.6 — جاهزة للاعتماد النهائي وفق القسم 0 وسجل إصداراتها)، بعد أن ظل الاسم جامدًا على v0.4 منذ النقل إلى `docs/` بينما ترقّت الوثيقة إلى v0.5 ثم v0.6.
+- **إعادة تسمية الوثيقة الحاكمة:** `docs/PRD-unified-audit-system-v0.4.md` أصبحت [`docs/PRD-unified-audit-system-v0.7.md`](docs/PRD-unified-audit-system-v0.7.md) ليعكس اسم الملف الإصدار الفعلي للوثيقة (v0.6 — جاهزة للاعتماد النهائي وفق القسم 0 وسجل إصداراتها)، بعد أن ظل الاسم جامدًا على v0.4 منذ النقل إلى `docs/` بينما ترقّت الوثيقة إلى v0.5 ثم v0.6.
 - **تحديث كل الإشارات إليها** في `README.md` و`docs/README.md` و`AGENTS.md` و`CLAUDE.md` و`CHANGELOG.md` و`PRODUCT.md` ومواصفات الوحدات في `docs/specs/` وخطط/قوائم `tasks/`.
 - **المرجع الحاكم في المواصفات:** «PRD v0.4» أصبح «PRD v0.6» في ترويسات `docs/specs/` (followup وnotifications وperiodic-review وreporting وsettings-i18n وsystem-audit-log)، وحالة الاعتماد في `README.md` و`docs/README.md` صارت v0.6.
 - **سجل تاريخ الإصدارات (v0.1–v0.6)** في القسم 0 من PRD وفي مدخلات CHANGELOG التاريخية بقي كما هو دون تعديل كسجل تاريخي.
@@ -574,7 +591,7 @@
 ### تنظيم المستودع
 
 #### أُغيِّر
-- **نقل ملف PRD إلى `docs/`:** أصبح [`docs/PRD-unified-audit-system-v0.6.md`](docs/PRD-unified-audit-system-v0.6.md) موضع الوثيقة الحاكمة بدلاً من جذر المستودع، وحُدِّثت كل الإشارات إليها (README وAGENTS وCLAUDE وCHANGELOG ومواصفة identity-access).
+- **نقل ملف PRD إلى `docs/`:** أصبح [`docs/PRD-unified-audit-system-v0.7.md`](docs/PRD-unified-audit-system-v0.7.md) موضع الوثيقة الحاكمة بدلاً من جذر المستودع، وحُدِّثت كل الإشارات إليها (README وAGENTS وCLAUDE وCHANGELOG ومواصفة identity-access).
 - **نقل `nginx.conf` إلى `deploy/nginx.conf`:** لجعل الجذر رموز إطلاق المشروع فقط، وحُدِّث مسار الربط في `docker-compose.yml`.
 
 #### أُضيف
