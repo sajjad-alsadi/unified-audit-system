@@ -5562,3 +5562,111 @@ msgstr "Execute destruction"
 
 msgid "لا طلبات إتلاف حاليًا."
 msgstr "No destruction requests currently."
+
+msgid "التقرير السنوي للتدقيق الداخلي"
+msgstr "Annual Internal Audit Report"
+
+msgid "الرأي المهني المستقل"
+msgstr "Independent Professional Opinion"
+
+msgid "الرأي المهني المستقل — التقرير السنوي"
+msgstr "Independent Professional Opinion — Annual Report"
+
+msgid "نص يدوي مستقل لا يُولَّد آليًا؛ يُكتبه حامل صلاحية إعداد التقارير ويُعتمده رئيس القسم مع فصل المهام (معتمد ≠ مُعِدّ)."
+msgstr "Independent manual text, never auto-generated; drafted by the report-creator permission holder and approved by the head of department with separation of duties (approver ≠ preparer)."
+
+msgid "نص الرأي المهني"
+msgstr "Opinion text"
+
+msgid "حفظ المسودة"
+msgstr "Save draft"
+
+msgid "عودة إلى تفاصيل التقرير"
+msgstr "Back to report details"
+
+msgid "نص الرأي"
+msgstr "Opinion text"
+
+msgid "مُعِدّ الرأي"
+msgstr "Opinion preparer"
+
+msgid "معتمد الرأي"
+msgstr "Opinion approver"
+
+msgid "وقت الاعتماد"
+msgstr "Approval time"
+
+msgid "اعتماد الرأي المهني"
+msgstr "Approve professional opinion"
+
+msgid "اعتماد الرأي المهني إجراء رسمي يُجمّد نصه ولا يمكن التراجع عنه."
+msgstr "Approving the professional opinion is a formal action that freezes its text and cannot be undone."
+
+msgid "لا رأي مهني مسجّل بعد."
+msgstr "No professional opinion recorded yet."
+
+msgid "تعديل مسودة الرأي"
+msgstr "Edit opinion draft"
+
+msgid "كتابة الرأي المهني"
+msgstr "Write professional opinion"
+
+msgid "خطة تدقيق السنة التالية"
+msgstr "Next-year audit plan"
+
+msgid "خطة"
+msgstr "Plan"
+
+msgid "غير مرتبطة — لا خطة معتمدة فعّالة لسنة"
+msgstr "Not linked — no approved effective plan for year"
+
+msgid "حُفظ مسودة الرأي المهني."
+msgstr "Professional opinion draft saved."
+
+msgid "اعتمُد الرأي المهني المستقل."
+msgstr "Independent professional opinion approved."
+
+msgid "لا يُعتمد التقرير السنوي دون رأي مهني مكتمل ومعتمد (D-08)."
+msgstr "The annual report cannot be approved without a complete, approved professional opinion (D-08)."
+
+msgid "الرأي المهني المعتمد مُجمَّد ولا يقبل التعديل بعد الاعتماد."
+msgstr "The approved professional opinion is frozen and cannot be modified after approval."
+
+msgid "معتمد الرأي المهني يجب أن يختلف عن مُعِدّه (فصل المهام)."
+msgstr "The professional opinion approver must differ from its preparer (separation of duties)."
+
+msgid "وقت اعتماد الرأي المهني إلزامي عند الاعتماد."
+msgstr "Opinion approval time is mandatory upon approval."
+
+msgid "مؤشرات المتابعة §4.7 — السنة كاملة"
+msgstr "KPIs §4.7 — full year"
+
+
+
+msgid "حد التحمّل"
+msgstr "Tolerance"
+
+
+msgid "أقدم"
+msgstr "Oldest"
+
+msgid "يومًا"
+msgstr "days"
+
+msgid "ملتزم"
+msgstr "Compliant"
+
+msgid "تجاوز"
+msgstr "Exceeded"
+
+msgid "لا رأي مهني معتمد حتى تاريخ اللقطة."
+msgstr "No approved professional opinion as of the snapshot date."
+
+msgid "مرجع قرار الإدارة العليا"
+msgstr "Senior management decision reference"
+
+msgid "المدير المفوض"
+msgstr "Delegated Manager"
+
+msgid "مؤشرات §4.7 + الرأي المهني المستقل + خطة السنة التالية"
+msgstr "§4.7 KPIs + independent professional opinion + next-year plan"
