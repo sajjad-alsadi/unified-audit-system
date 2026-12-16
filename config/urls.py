@@ -30,6 +30,7 @@ urlpatterns += i18n_patterns(
     path("retention/", include("apps.retention.urls")),
     path("settings/", include("apps.settings_i18n.urls")),
     path("rcm/", include("apps.rcm.urls")),
+    path("sampling/", include("apps.sampling.urls")),
     prefix_default_language=False,
 )
 

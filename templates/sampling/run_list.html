@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% load i18n ui account_tags %}
+{% block title %}{% translate "العينات" %}{% endblock %}
+{% block content %}
+<h1>{% translate "العينات" %}</h1>
+<p><a class="linklike" href="{% url 'engagements:engagement_list' %}">{% translate "العودة إلى قائمة مهام التدقيق" %}</a></p>
+<div class="uas-actions">
+<a class="btn" href="{% url 'reports:kpis' %}">{% translate "لوحة المؤشرات" %}</a>
+</div>
+{% if runs %}
+<table>
+<caption class="sr-only">{% translate "سجلات العينات" %}</caption>
+<thead><tr>
+<th scope="col">{% translate "المهمة" %}</th>
+<th scope="col">{% translate "الأسلوب" %}</th>
+<th scope="col">{% translate "حجم المجتمع" %}</th>
+<th scope="col">{% translate "حجم العينة" %}</th>
+<th scope="col">{% translate "الخوارزمية" %}</th>
+<th scope="col">{% translate "المنفّذ" %}</th>
+<th scope="col">{% translate "وقت التنفيذ" %}</th>
+<th scope="col"><span class="sr-only">{% translate "الإجراءات" %}</span></th>
+</tr></thead>
+<tbody>
+{% for run in runs %}
+<tr>
+<td data-label="{% translate "المهمة" %}"><a class="linklike" href="{% url 'engagements:engagement_detail' run.engagement.pk %}">{{ run.engagement.title_ar }}</a></td>
+<td data-label="{% translate "الأسلوب" %}">{{ run.get_method_display }}</td>
+<td data-label="{% translate "حجم المجتمع" %}">{{ run.population_count|bdi }}</td>
+<td data-label="{% translate "حجم العينة" %}">{{ run.sample_size|bdi }}</td>
+<td data-label="{% translate "الخوارزمية" %}">{{ run.algorithm_version|bdi }}</td>
+<td data-label="{% translate "المنفّذ" %}">{{ run.executed_by.username|bdi }}</td>
+<td data-label="{% translate "وقت التنفيذ" %}">{{ run.executed_at|bdi }}</td>
+<td><a class="linklike" href="{% url 'sampling:run_detail' run.pk %}">{% translate "التفاصيل" %}</a></td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}
+{% translate "لا سجلات عينات بعد." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
+{% endif %}
+{% endblock %}

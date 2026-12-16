@@ -1,0 +1,96 @@
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
+
+from apps.accounts.permissions import require_permission
+from apps.engagements.models import Engagement
+from apps.sampling import services
+from apps.sampling.models import SamplingMethod, SamplingRun, SamplingSizeMethod
+
+
+@login_required
+@require_permission("sampling.execute")
+def run_list(request):
+    runs = SamplingRun.objects.select_related("engagement", "executed_by")
+    engagement_pk = request.GET.get("engagement")
+    if engagement_pk:
+        runs = runs.filter(engagement__pk=engagement_pk)
+    return render(request, "sampling/run_list.html", {"runs": runs})
+
+
+@login_required
+@require_permission("sampling.execute")
+def run_create(request, engagement_pk):
+    engagement = get_object_or_404(Engagement, pk=engagement_pk)
+    if request.method == "POST":
+        file = request.FILES.get("community_file")
+        if file is None:
+            messages.error(request, _("ملف المجتمع مطلوب."))
+            return redirect("sampling:run_create", engagement_pk=engagement.pk)
+        try:
+            run = services.execute_run(
+                request.user,
+                engagement,
+                method=request.POST.get("method"),
+                population_file=file,
+                sample_size=request.POST.get("sample_size"),
+                population_source=request.POST.get("population_source") or "",
+                confidence_level=request.POST.get("confidence_level") or None,
+                margin_of_error=request.POST.get("margin_of_error") or None,
+                size_method=request.POST.get("size_method") or "",
+            )
+        except (ValueError, ValidationError) as exc:
+            messages.error(request, str(exc))
+            return redirect("sampling:run_create", engagement_pk=engagement.pk)
+        messages.success(request, _("نُفِّذت العينة وحُفظ السجل إلحاقياً غير قابل للتعديل."))
+        return redirect("sampling:run_detail", pk=run.pk)
+    return render(
+        request,
+        "sampling/run_form.html",
+        {
+            "engagement": engagement,
+            "method_choices": SamplingMethod.choices,
+            "size_method_choices": SamplingSizeMethod.choices,
+        },
+    )
+
+
+@login_required
+@require_permission("sampling.execute")
+def run_detail(request, pk):
+    run = get_object_or_404(
+        SamplingRun.objects.select_related("engagement", "executed_by"), pk=pk
+    )
+    return render(
+        request,
+        "sampling/run_detail.html",
+        {"run": run, "items": run.items.all()},
+    )
+
+
+@login_required
+@require_POST
+@require_permission("sampling.execute")
+def run_reproduce(request, pk):
+    run = get_object_or_404(SamplingRun, pk=pk)
+    if run.method != SamplingMethod.STATISTICAL:
+        messages.error(request, _("إعادة الإنتاج متاحة للأسلوب الإحصائي فقط."))
+        return redirect("sampling:run_detail", pk=run.pk)
+    refs = [item.item_ref for item in run.items.order_by("selection_order")]
+    try:
+        expected = services.select_sample(run.seed, refs, run.sample_size)
+    except ValidationError as exc:
+        messages.error(request, str(exc))
+        return redirect("sampling:run_detail", pk=run.pk)
+    actual = [
+        (item.item_ref, item.selection_hash)
+        for item in run.items.order_by("selection_order")
+    ]
+    if actual == expected:
+        messages.success(request, _("أعادت الخوارزمية %s نفس العينة من نفس البذرة." % run.algorithm_version))
+    else:
+        messages.error(request, _("اختلف ترتيب الخوارزمية %s عن المخزَّن — يلزم مراجعة." % run.algorithm_version))
+    return redirect("sampling:run_detail", pk=run.pk)
