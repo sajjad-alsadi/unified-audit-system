@@ -6,5 +6,5 @@
 - [x] 4. الخدمة ونقاط النهاية (طلب/اعتماد/رفض/تنفيذ بمعاملة واحدة) + القوالب + nav + أيقونة إن لزم.
 - [x] 5. seed_roles (صلاحية واحدة جديدة `retention.approve_destruction` لـ head — 35 إجمالًا) + `test_seeds` + `PRD_9_2_MATRIX`.
 - [x] 6. التوثيق (`docs/specs/retention.md` §03b + `docs/deployment.md` D-21 + specs README + CHANGELOG) + الترجمات (48 msgid جديد + po_tools compile).
-- [ ] 7. التحقق الشامل: `manage.py check` + `makemigrations --check --dry-run` + المجموعة الكاملة عبر nohup (الأساس 1447؛ المتوقع +24 تقريبًا).
-- [ ] 8. Commit برسالة عربية + Push + Draft PR (نمط HEREDOC) + الإبلاغ فورًا + متابعة CI حتى الخضرة.
+- [x] 7. التحقق الشامل: `manage.py check` نظيف + `makemigrations --check --dry-run`: No changes detected + المجموعة الكاملة 1475 اختبارًا OK (skipped=13).
+- [x] 8. Commit `b2fead0` برسالة عربية + Push + Draft PR #108 + متابعة CI: كل الفحوص خضراء (CodeQL، codeql، image-scan، tests 17m45s، tests-postgres 20m3s).
