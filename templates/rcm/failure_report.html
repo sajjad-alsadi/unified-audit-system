@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "تقرير إخفاق الضوابط" %}{% endblock %}
+{% block content %}
+{% translate "تقرير إخفاق الضوابط" as page_title %}
+{% translate "المتابعة" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
+<p>{% translate "الضوابط المنسوخة الأكثر إخفاقاً وتكراراً عبر المهام — استعلامات تجميعية قراءة فقط." %}</p>
+{% if controls %}
+<div class="card">
+<section class="uas-tablewrap">
+<table class="table uas-cards">
+<caption class="sr-only">{% translate "تقرير إخفاق الضوابط" %}</caption>
+  <thead>
+    <tr>
+      <th scope="col">{% translate "المهمة" %}</th>
+      <th scope="col">{% translate "الضابط" %}</th>
+      <th scope="col">{% translate "الملاحظات المرتبطة" %}</th>
+      <th scope="col">{% translate "ملاحظات مفتوحة" %}</th>
+      <th scope="col">{% translate "ملاحظات متكررة" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for control in controls %}
+    <tr>
+      <td data-label="{% translate 'المهمة' %}"><a href="{% url 'rcm:engagement_rcm' control.engagement_id %}">{{ control.engagement }}</a></td>
+      <td data-label="{% translate 'الضابط' %}">{{ control.title_ar }}</td>
+      <td data-label="{% translate 'الملاحظات المرتبطة' %}" class="uas-num">{{ control.findings_count }}</td>
+      <td data-label="{% translate 'ملاحظات مفتوحة' %}" class="uas-num">{{ control.open_findings }}</td>
+      <td data-label="{% translate 'ملاحظات متكررة' %}" class="uas-num">{{ control.repeated_findings }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</section>
+</div>
+{% else %}
+{% translate "لا ضوابط منسوخة بعد." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
+{% endif %}
+{% endblock %}

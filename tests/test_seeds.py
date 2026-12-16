@@ -226,6 +226,7 @@ class SeedTests(BaseUserTestCase):
             "workpaper.approve", "finding.write", "finding.approve", "finding.send_to_auditee",
             "reports.view_all", "report.review", "followup.update", "dashboard.view",
             "task.assign", "task.execute", "periodic_review.write", "retention.review",
+            "rcm.author", "rcm.review",
         ]))
 
     def test_report_permissions_match_approved_spec_matrix(self):

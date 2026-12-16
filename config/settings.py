@@ -71,6 +71,7 @@ INSTALLED_APPS = [
     "apps.settings_i18n",
     "apps.ops",
     "apps.retention",
+    "apps.rcm",
 ]
 
 MIDDLEWARE = [
