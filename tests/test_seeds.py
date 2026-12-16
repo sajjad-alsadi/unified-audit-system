@@ -181,6 +181,19 @@ class SeedTests(BaseUserTestCase):
                 code,
             )
 
+    def test_retention_approve_destruction_permission_head_only(self):
+        call_command("seed_roles", stdout=StringIO())
+        head = Role.objects.get(code="head")
+        self.assertTrue(
+            RolePermission.objects.filter(role=head, permission__code="retention.approve_destruction").exists()
+        )
+        for code in ("supervisor", "auditor", "viewer", "sysadmin", "auditee"):
+            role = Role.objects.get(code=code)
+            self.assertFalse(
+                RolePermission.objects.filter(role=role, permission__code="retention.approve_destruction").exists(),
+                code,
+            )
+
     def test_seed_roles_revokes_stale_grants(self):
         call_command("seed_roles", stdout=StringIO())
         viewer = Role.objects.get(code="viewer")

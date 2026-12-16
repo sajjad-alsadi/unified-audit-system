@@ -359,10 +359,16 @@ class RetentionNoAutoDeleteTests(RetentionSetup):
         for model, count in counts.items():
             self.assertEqual(model.objects.count(), count, model.__name__)
 
-    def test_no_deletion_endpoints_in_app(self):
+    def test_url_surface_is_read_only_plus_workflow(self):
+        """03a: عرض فقط؛ 03b: أفعال سير الإتلاف (POST) — لا نقطة حذف مباشرة إطلاقًا."""
         from apps.retention.urls import urlpatterns
 
-        self.assertEqual([p.name for p in urlpatterns], ["register"])
+        names = [p.name for p in urlpatterns]
+        self.assertEqual(
+            names,
+            ["register", "requests", "request_create", "request_approve", "request_reject", "request_execute", "records"],
+        )
+        self.assertFalse(any("delete" in name for name in names))
 
 
 class RetentionViewTests(RetentionSetup):

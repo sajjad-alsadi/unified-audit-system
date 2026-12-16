@@ -36,6 +36,15 @@
 </section>
 {% translate "العنصر" as h_item %}{% translate "المهمة" as h_engagement %}{% translate "تاريخ بدء الاحتفاظ" as h_from %}{% translate "تاريخ الأهلية" as h_eligible %}
 <h2>{% translate "مرشحو الإتلاف" %}</h2>
+{% if eligible_engagements %}
+<h3>{% translate "طلب إتلاف لمهمة" %}</h3>
+<p class="uas-hint">{% translate "يُنشأ طلب واحد لكل مهمة يشمل كل بنودها المؤهلة، ثم يُعتمد من مدير القسم ويُنفّذ من مستخدم مختلف عن الطالب والمعتمد." %}</p>
+<div class="uas-actions">
+  {% for num in eligible_engagements %}
+  <form method="post" action="{% url 'retention:request_create' num %}" class="uas-inline-form">{% csrf_token %}<button type="submit" class="btn">{% blocktranslate trimmed %}طلب إتلاف لمهمة {{ num }}{% endblocktranslate %}</button></form>
+  {% endfor %}
+</div>
+{% endif %}
 <section class="uas-tablewrap">
 <table class="table uas-cards">
 <caption class="sr-only">{% translate "مرشحو الإتلاف بعد انتهاء مدة الاحتفاظ" %}</caption>
@@ -87,4 +96,8 @@
   </tbody>
 </table>
 </section>
+<p class="uas-actions">
+  <a class="btn" href="{% url 'retention:requests' %}">{% translate "طلبات الإتلاف" %}</a>
+  <a class="btn" href="{% url 'retention:records' %}">{% translate "سجل الإتلاف" %}</a>
+</p>
 {% endblock %}

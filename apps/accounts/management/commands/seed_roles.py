@@ -46,6 +46,7 @@ PERMISSIONS = [
     ("periodic_review.write", "إدارة سجل الأعمال الرقابية الدورية", "Manage periodic review register"),
     ("followup.update", "تحديث حالة المتابعة", "Update follow-up"),
     ("retention.review", "مراجعة سجل الاحتفاظ", "Review retention register"),
+    ("retention.approve_destruction", "اعتماد الإتلاف بعد انتهاء الاحتفاظ", "Approve destruction after retention expiry"),
     ("dashboard.view", "لوحات المؤشرات والتقارير", "View dashboards"),
     ("system.health_view", "عرض الصحة التشغيلية للنظام", "View system operational health"),
 ]
