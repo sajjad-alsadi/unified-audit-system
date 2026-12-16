@@ -6,7 +6,7 @@ from apps.auditlog.models import AuditEvent
 from apps.auditlog.service import record
 from apps.engagements.models import Engagement, next_sequence
 from apps.findings.import_attribution import correct_legacy_imported_approvals
-from apps.findings.models import Finding, Impact, Likelihood, RiskCategory, Source, Status
+from apps.findings.models import Finding, Impact, Likelihood, RiskCategory, RootCauseCategory, Source, Status
 from apps.planning.models import AnnualPlan, MandatoryReference, PlanItem
 from apps.universe.models import AuditableEntity
 
@@ -63,6 +63,7 @@ class ImportApproverMigrationBase(BaseUserTestCase):
             effect="الأثر",
             statement="نص الملاحظة",
             recommendation_summary="التوصية",
+            root_cause_category=RootCauseCategory.objects.get(code="procedures"),
             prepared_by=self.importer,
         )
         params.update(overrides)

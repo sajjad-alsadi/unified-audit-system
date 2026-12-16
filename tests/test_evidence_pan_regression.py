@@ -22,6 +22,7 @@ from apps.findings.models import (
     Recommendation,
     RiskCategory,
     Source,
+    RootCauseCategory,
 )
 from apps.planning.models import AnnualPlan, MandatoryReference, PlanItem
 from apps.universe.models import AuditableEntity
@@ -303,6 +304,7 @@ class CrossEntityAccessRegressionTests(BaseUserTestCase):
             source=Source.INTERNAL_AUDIT,
             risk_category=RiskCategory.INFOSEC,
             cause="سبب",
+            root_cause_category=RootCauseCategory.objects.get(code="procedures"),
             effect="أثر",
             statement="بيان",
             recommendation_summary="توصية",

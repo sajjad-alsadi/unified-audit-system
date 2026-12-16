@@ -20,6 +20,7 @@ from apps.findings.models import (
     Impact,
     Likelihood,
     RiskCategory,
+    RootCauseCategory,
     Source,
     Status,
     allow_historical_import,
@@ -48,6 +49,7 @@ TEMPLATE_COLUMNS = [
     ("opened_at", _("تاريخ الفتح (yyyy-mm-dd)")),
     ("closed_at", _("تاريخ الإغلاق (اتركه فارغًا إن لم تُغلق)")),
     ("is_repeat", _("متكررة (yes/no)")),
+    ("root_cause_category", _("تصنيف السبب الجذري (individuals/procedures/systems/governance)")),
 ]
 
 
@@ -182,6 +184,11 @@ def _validate_row(row, index):
         errors.append(_("تاريخ الإغلاق مطلوب للملاحظة المغلقة."))
     if value("is_repeat") and value("is_repeat").lower() not in ("yes", "no", "true", "false"):
         errors.append(_("حقل المتكررة يقبل yes/no فقط."))
+    root_cause_code = value("root_cause_category").lower()
+    if not root_cause_code:
+        errors.append(_("تصنيف السبب الجذري مطلوب (M7-01)."))
+    elif not RootCauseCategory.selectable().filter(code=root_cause_code).exists():
+        errors.append(_("تصنيف السبب الجذري غير معروف (individuals/procedures/systems/governance)."))
     engagement = None
     if engagement_number:
         engagement = Engagement.objects.filter(engagement_number=engagement_number).first()
@@ -208,6 +215,7 @@ def _validate_row(row, index):
             "opened_at": opened,
             "closed_at": closed,
             "is_repeat": value("is_repeat").lower() in ("yes", "true"),
+            "root_cause_category": root_cause_code,
         },
     }
 
@@ -322,6 +330,8 @@ def commit_batch(batch, committed_by, actor_ip=None):
             status = data.pop("status")
             opened_at = data.pop("opened_at")
             closed_at = data.pop("closed_at")
+            root_cause_code = data.pop("root_cause_category")
+            root_cause = RootCauseCategory.objects.get(code=root_cause_code)
             finding = Finding.objects.filter(
                 engagement=item["engagement"], finding_number=data["finding_number"]
             ).first()
@@ -329,6 +339,7 @@ def commit_batch(batch, committed_by, actor_ip=None):
                 instance = Finding(
                     engagement=item["engagement"],
                     prepared_by=committed_by,
+                    root_cause_category=root_cause,
                     **data,
                 )
                 instance._refresh_derived()
@@ -355,11 +366,13 @@ def commit_batch(batch, committed_by, actor_ip=None):
                     engagement_number=item["engagement"].engagement_number,
                     batch_id=str(locked.pk),
                     historically_imported=instance.historically_imported,
+                    root_cause_category=root_cause_code,
                     **data,
                 )
             else:
                 changes = dict(data)
                 changes["status"] = status
+                changes["root_cause_category"] = root_cause
                 if closed_at is not None:
                     changes["closed_at"] = closed_at
                 if status == Status.APPROVED and finding.approved_by_id is None:

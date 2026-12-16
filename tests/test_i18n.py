@@ -320,7 +320,7 @@ class I18nTests(BaseUserTestCase):
     def test_engagement_findings_tab_renders_in_english(self):
         from apps.accounts.management.commands.seed_roles import Command as SeedRoles
         from apps.engagements.models import Engagement, EngagementMember, next_sequence
-        from apps.findings.models import Finding, Impact, Likelihood, Recommendation, RiskCategory, Source
+        from apps.findings.models import Finding, Impact, Likelihood, Recommendation, RiskCategory, RootCauseCategory, Source
         from apps.planning.models import AnnualPlan, MandatoryReference, PlanItem
         from apps.universe.models import AuditableEntity
 
@@ -369,6 +369,7 @@ class I18nTests(BaseUserTestCase):
             source=Source.INTERNAL_AUDIT,
             risk_category=RiskCategory.INFOSEC,
             cause="لم تُحدَّث المصفوفة منذ عامين.",
+            root_cause_category=RootCauseCategory.objects.get(code="procedures"),
             effect="وصول غير مصرَّح به إلى الأنظمة الحساسة.",
             statement="لا توجد مصفوفة صلاحيات معتمدة ومُحدَّثة.",
             recommendation_summary="تحديث المصفوفة واعتمادها سنوياً.",
@@ -425,7 +426,7 @@ class I18nTests(BaseUserTestCase):
 
         from apps.accounts.management.commands.seed_roles import Command as SeedRoles
         from apps.engagements.models import Engagement, EngagementMember, next_sequence
-        from apps.findings.models import Finding, Impact, Likelihood, Recommendation, RiskCategory, Source, Status
+        from apps.findings.models import Finding, Impact, Likelihood, Recommendation, RiskCategory, RootCauseCategory, Source, Status
         from apps.planning.models import AnnualPlan, MandatoryReference, PlanItem
         from apps.universe.models import AuditableEntity
 
@@ -475,6 +476,7 @@ class I18nTests(BaseUserTestCase):
             source=Source.INTERNAL_AUDIT,
             risk_category=RiskCategory.INFOSEC,
             cause="لم تُحدَث المصفوفة منذ عامين.",
+            root_cause_category=RootCauseCategory.objects.get(code="procedures"),
             effect="وصول غير مُصرَّح به إلى الأنظمة الحساسة.",
             statement="لا توجد مصفوفة صلاحيات معتمدة ومُحدَثة.",
             recommendation_summary="تحديث المصفوفة واعتمادها سنوياً.",

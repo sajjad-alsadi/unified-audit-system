@@ -6,7 +6,7 @@ from django.utils import timezone
 from apps.accounts.management.commands.seed_roles import Command as SeedRoles
 from apps.engagements.models import Engagement
 from apps.engagements.models import EngagementMember
-from apps.findings.models import Finding
+from apps.findings.models import Finding, RootCauseCategory
 from apps.findings.models import FollowupRound
 from apps.findings.models import FollowupRoundStatus
 from apps.findings.models import Impact
@@ -101,6 +101,7 @@ class ResponseLifecycleSetup(BaseUserTestCase):
             source=Source.INTERNAL_AUDIT,
             risk_category=RiskCategory.INFOSEC,
             cause="لم تُحدَّث المصفوفة منذ عامين.",
+            root_cause_category=RootCauseCategory.objects.get(code="procedures"),
             effect="وصول غير مصرَّح به إلى الأنظمة الحساسة.",
             statement="لا توجد مصفوفة صلاحيات معتمدة ومُحدَثة.",
             recommendation_summary="تحديث المصفوفة واعتمادها سنوياً.",

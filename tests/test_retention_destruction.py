@@ -30,6 +30,7 @@ from apps.findings.models import (
     RiskCategory,
     Source,
     Status,
+    RootCauseCategory,
 )
 from apps.planning.models import AnnualPlan, MandatoryReference, PlanItem
 from apps.responses.models import ManagementResponse, ResponseAttachment, Stance
@@ -133,6 +134,7 @@ class DestructionSetup(BaseUserTestCase):
             source=Source.INTERNAL_AUDIT,
             risk_category=RiskCategory.INFOSEC,
             cause="لم تُحدَّث المصفوفة منذ عامين.",
+            root_cause_category=RootCauseCategory.objects.get(code="procedures"),
             effect="وصول غير مُصرَّح به إلى الأنظمة الحساسة.",
             statement="لا توجد مصفوفة صلاحيات معتمدة ومُحدَّثة.",
             recommendation_summary="تحديث المصفوفة واعتمادها سنويًا.",

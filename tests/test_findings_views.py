@@ -22,6 +22,7 @@ from apps.findings.models import Impact
 from apps.findings.models import Likelihood
 from apps.findings.models import Recommendation
 from apps.findings.models import RiskCategory
+from apps.findings.models import RootCauseCategory
 from apps.findings.models import Source
 from apps.findings.models import Status
 from apps.planning.models import AnnualPlan
@@ -60,6 +61,10 @@ class FindingFixtureMixin:
         self.auditee = make_user("auditee1", "auditee")
         self.entity = AuditableEntity.objects.create(name_ar="قسم تقنية المعلومات", entity_type="department")
         self.reference = MandatoryReference.objects.get(code="iso_27001")
+        self.root_cause, _ = RootCauseCategory.objects.get_or_create(
+            code="procedures",
+            defaults={"name_ar": "إجراءات", "name_en": "Processes"},
+        )
         plan = AnnualPlan.objects.create(year=2026, title_ar="الخطة السنوية", created_by=self.head)
         item = PlanItem.objects.create(
             annual_plan=plan,
@@ -113,6 +118,7 @@ class FindingFixtureMixin:
             "source": Source.INTERNAL_AUDIT,
             "risk_category": RiskCategory.INFOSEC,
             "cause": "لم تُحدَّث المصفوفة منذ عامين.",
+            "root_cause_category": self.root_cause.pk,
             "effect": "وصول غير مصرَّح به إلى الأنظمة الحساسة.",
             "statement": "لا توجد مصفوفة صلاحيات معتمدة ومُحدَّثة.",
             "recommendation_summary": "تحديث المصفوفة واعتمادها سنوياً.",

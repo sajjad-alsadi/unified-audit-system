@@ -8,7 +8,7 @@ from apps.accounts.models import User
 from apps.engagements.models import Engagement
 from apps.engagements.models import EngagementMember
 from apps.engagements.models import next_sequence
-from apps.findings.models import Finding
+from apps.findings.models import Finding, RootCauseCategory
 from apps.findings.models import Impact
 from apps.findings.models import Likelihood
 from apps.findings.models import RiskCategory
@@ -95,6 +95,7 @@ class PeriodicReviewSetup(BaseUserTestCase):
             source=Source.INTERNAL_AUDIT,
             risk_category=RiskCategory.INFOSEC,
             cause="لم تُنفَّذ المطابقة في موعدها.",
+            root_cause_category=RootCauseCategory.objects.get(code="procedures"),
             effect="عدم اكتشاف الفروقات في حينها.",
             statement="توجد فروقات غير مُسوَّاة بين أرصدة الصناديق والبنوك.",
             recommendation_summary="تنفيذ المطابقة دوريًا وتوثيقها.",

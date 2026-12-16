@@ -10,7 +10,7 @@ from apps.auditlog.models import AuditEvent
 from apps.engagements.models import Engagement
 from apps.engagements.models import EngagementMember
 from apps.engagements.models import next_sequence
-from apps.findings.models import Finding
+from apps.findings.models import Finding, RootCauseCategory
 from apps.findings.models import FollowupRound
 from apps.findings.models import FollowupRoundStatus
 from apps.findings.models import Impact
@@ -106,6 +106,7 @@ class RoleDashboardTests(BaseUserTestCase):
             source=Source.INTERNAL_AUDIT,
             risk_category=RiskCategory.INFOSEC,
             cause="لم تُنفَّذ المطابقة في موعدها.",
+            root_cause_category=RootCauseCategory.objects.get(code="procedures"),
             effect="عدم اكتشاف الفروقات في حينها.",
             statement="توجد فروقات غير مُسوَّاة.",
             recommendation_summary="تنفيذ المطابقة دوريًا.",
@@ -233,6 +234,7 @@ def _make_finding(engagement, title_ar, prepared_by):
         source=Source.INTERNAL_AUDIT,
         risk_category=RiskCategory.INFOSEC,
         cause="سبب.",
+        root_cause_category=RootCauseCategory.objects.get(code="procedures"),
         effect="أثر.",
         statement="بيان.",
         recommendation_summary="توصية.",

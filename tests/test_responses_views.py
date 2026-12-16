@@ -20,6 +20,7 @@ from apps.findings.models import (
     RiskCategory,
     Source,
     Status,
+    RootCauseCategory,
 )
 from apps.planning.models import AnnualPlan, MandatoryReference, PlanItem
 from apps.responses.models import ManagementResponse
@@ -58,6 +59,11 @@ class ResponseCycleFixtureMixin:
         self.reference, _ = MandatoryReference.objects.get_or_create(
             code="iso_27001",
             defaults={"name_ar": "ISO 27001", "name_en": "ISO 27001"},
+        )
+        # يزيل التفريغ بعد TransactionTestCase بيانات الترحيلات، لذا تُعاد زراعة التصنيف إن غاب.
+        self.root_cause, _ = RootCauseCategory.objects.get_or_create(
+            code="procedures",
+            defaults={"name_ar": "إجراءات", "name_en": "Processes"},
         )
         plan = AnnualPlan.objects.create(
             year=2026, title_ar="الخطة السنوية", created_by=self.head
@@ -104,6 +110,7 @@ class ResponseCycleFixtureMixin:
             source=Source.INTERNAL_AUDIT,
             risk_category=RiskCategory.INFOSEC,
             cause="لم تُحدَث المصفوفة منذ عامين.",
+            root_cause_category=self.root_cause,
             effect="وصول غير مُصرَّح به إلى الأنظمة الحساسة.",
             statement="لا توجد مصفوفة صلاحيات معتمدة ومُحدَثة.",
             recommendation_summary="تحديث المصفوفة واعتمادها سنوياً.",

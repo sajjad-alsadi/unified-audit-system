@@ -5670,3 +5670,36 @@ msgstr "Delegated Manager"
 
 msgid "مؤشرات §4.7 + الرأي المهني المستقل + خطة السنة التالية"
 msgstr "§4.7 KPIs + independent professional opinion + next-year plan"
+
+msgid "تصنيف السبب الجذري"
+msgstr "Root cause category"
+
+msgid "تصنيف السبب الجذري (إلزامي)"
+msgstr "Root cause category (required)"
+
+msgid "تصنيف السبب الجذري إلزامي."
+msgstr "Root cause category is required."
+
+msgid "تصنيف السبب الجذري إلزامي عند الإنشاء."
+msgstr "Root cause category is required when creating a finding."
+
+msgid "لا يُنشأ تصنيف «غير مصنف» — اختر تصنيفاً مرجعياً حقيقياً."
+msgstr "«Unclassified» cannot be chosen for a new finding — select a real reference category."
+
+msgid "لا يُعاد تصنيف ملاحظة إلى «غير مصنف»."
+msgstr "A finding cannot be reclassified back to «Unclassified»."
+
+msgid "تصنيف «غير مصنف» للسجلات التاريخية فقط — اختر تصنيفاً مرجعياً حقيقياً (M7-01/D-12)."
+msgstr "«Unclassified» is reserved for historical records — select a real reference category (M7-01/D-12)."
+
+msgid "تصنيف السبب الجذري مطلوب (M7-01)."
+msgstr "Root cause category is required (M7-01)."
+
+msgid "تصنيف السبب الجذري غير معروف (individuals/procedures/systems/governance)."
+msgstr "Unknown root cause category (individuals/procedures/systems/governance)."
+
+msgid "تصنيف السبب الجذري (individuals/procedures/systems/governance)"
+msgstr "Root cause category (individuals/procedures/systems/governance)"
+
+msgid "تصنيفات الأسباب الجذرية"
+msgstr "Root cause categories"
