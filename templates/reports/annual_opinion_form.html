@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "الرأي المهني المستقل" %}{% endblock %}
+{% block content %}
+{% translate "التقارير" as crumb %}
+{% include "components/page_header.html" with title=report crumb=crumb %}
+<div class="card">
+  <section>
+    <h2>{% translate "الرأي المهني المستقل — التقرير السنوي" %}</h2>
+    <p>{% translate "نص يدوي مستقل لا يُولَّد آليًا؛ يُكتبه حامل صلاحية إعداد التقارير ويُعتمده رئيس القسم مع فصل المهام (معتمد ≠ مُعِدّ)." %}</p>
+    <form method="post">
+      {% csrf_token %}
+      <div class="field">
+        <label class="label" for="id_body">{% translate "نص الرأي المهني" %}</label>
+        <textarea class="textarea" name="body" id="id_body" rows="8" required>{{ opinion.body|default:"" }}</textarea>
+      </div>
+      <button type="submit" class="btn" data-variant="primary">{% translate "حفظ المسودة" %}</button>
+    </form>
+  </section>
+</div>
+<div class="uas-actions"><a class="btn" data-variant="outline" href="{% url 'reports:report_detail' report.pk %}">{% translate "عودة إلى تفاصيل التقرير" %}</a></div>
+{% endblock %}

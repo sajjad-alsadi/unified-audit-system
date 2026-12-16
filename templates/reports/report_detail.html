@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n ui %}
+{% load i18n ui account_tags %}
 {% block title %}{% translate "تفاصيل التقرير" %}{% endblock %}
 {% block content %}
 {% translate "المتابعة" as crumb %}
@@ -43,6 +43,44 @@
     {% endif %}
     <a class="btn" href="{% url 'reports:report_pdf' report.pk %}">{% translate "معاينة PDF" %}</a>
 </div>
+{% if report.report_type == 'annual_internal_audit' %}
+<h2>{% translate "الرأي المهني المستقل" %}</h2>
+{% if annual_opinion %}
+<div class="card">
+<section class="uas-tablewrap">
+<table class="table">
+  <caption class="sr-only">{% translate "الرأي المهني المستقل" %}</caption>
+  <tbody>
+    <tr><th scope="row">{% translate "نص الرأي" %}</th><td>{{ annual_opinion.body }}</td></tr>
+    <tr><th scope="row">{% translate "مُعِدّ الرأي" %}</th><td>{{ annual_opinion.prepared_by }}</td></tr>
+    <tr><th scope="row">{% translate "معتمد الرأي" %}</th><td>{{ annual_opinion.approved_by|default:"—" }}</td></tr>
+    <tr><th scope="row">{% translate "وقت الاعتماد" %}</th><td>{{ annual_opinion.approved_at|date:"Y/m/d H:i"|default:"—"|bdi }}</td></tr>
+  </tbody>
+</table>
+</section>
+</div>
+{% if not annual_opinion.is_complete %}
+{% has_permission request.user 'report.approve' as can_approve_opinion %}
+{% if can_approve_opinion and annual_opinion.prepared_by != request.user %}
+<div class="uas-actions">
+  <form method="post" action="{% url 'reports:annual_opinion_approve' report.pk %}" data-hold-confirm="{% translate 'اعتماد الرأي المهني إجراء رسمي يُجمّد نصه ولا يمكن التراجع عنه.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "اعتماد الرأي المهني" %}</button></form>
+</div>
+{% endif %}
+{% endif %}
+{% else %}
+<p>{% translate "لا رأي مهني مسجّل بعد." %}</p>
+{% endif %}
+{% has_permission request.user 'report.create' as can_write_opinion %}
+{% if can_write_opinion and not annual_opinion.is_complete and report.state != 'approved' and report.state != 'issued' and report.state != 'corrected' %}
+<div class="uas-actions"><a class="btn" href="{% url 'reports:annual_opinion_write' report.pk %}">{% if annual_opinion %}{% translate "تعديل مسودة الرأي" %}{% else %}{% translate "كتابة الرأي المهني" %}{% endif %}</a></div>
+{% endif %}
+<h2>{% translate "خطة تدقيق السنة التالية" %}</h2>
+{% if next_year_plan %}
+<p><a href="{% url 'planning:plan_detail' next_year_plan.pk %}">{% translate "خطة" %} {{ next_year_plan.year }} — {{ next_year_plan.title_ar }}</a> — {{ next_year_plan.get_status_display }}</p>
+{% else %}
+<p>{% translate "غير مرتبطة — لا خطة معتمدة فعّالة لسنة" %} {{ report.period_year|add:1 }}.</p>
+{% endif %}
+{% endif %}
 <h2>{% translate "الإصدارات" %}</h2>
 {% if versions %}
 <div class="card">
