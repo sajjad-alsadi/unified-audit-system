@@ -205,12 +205,67 @@ def kpi_dashboard(request):
             "performance_cards": _performance_cards(kpis["performance"]),
             "periodic_summary": periodic_summary,
             "periodic_cards": periodic_cards,
+            "charts": _kpi_charts(kpis, periodic_summary),
             "selected_year": year,
             "selected_quarter": quarter,
             "year_options": range(timezone.localdate().year - 2, timezone.localdate().year + 2),
             "quarter_options": Quarter.choices,
         },
     )
+
+
+def _kpi_charts(kpis, periodic_summary):
+    """رسوم لوحة المؤشرات — نفس مصدر أرقام البطاقات والجداول والتصدير (M7-02)."""
+    from apps.reports.charts import UI_PALETTE, bar_chart, line_chart
+
+    by_key = {kpi["key"]: kpi for kpi in kpis["performance"]}
+    relative_items = [
+        (str(PERFORMANCE_LABELS["closure_rate"]), by_key["closure_rate"]["value"]),
+        (str(PERFORMANCE_LABELS["repeat_rate"]), by_key["repeat_rate"]["value"]),
+        (str(PERFORMANCE_LABELS["plan_compliance"]), by_key["plan_compliance"]["value"]),
+    ]
+    trend_items = [
+        (entry["quarter"].upper(), entry["count"])
+        for entry in by_key["high_severity_trend"]["series"]
+    ]
+    monthly_items = [(str(row["month"]), row["count"]) for row in periodic_summary["monthly"]]
+    return {
+        "performance_bars": bar_chart(
+            chart_id="kpi-perf-bars",
+            title=str(_("مؤشرات الأداء النسبية")),
+            description=str(_("نسبة إغلاق الملاحظات وتكرار الملاحظات والالتزام بالخطة (%)")),
+            items=relative_items,
+            palette=UI_PALETTE,
+            value_suffix="%",
+        ),
+        "high_severity_trend": line_chart(
+            chart_id="kpi-high-severity",
+            title=str(_("اتجاه الملاحظات عالية الخطورة")),
+            description=str(_("عدد الملاحظات عالية الخطورة المفتوحة في كل ربع")),
+            points=trend_items,
+            palette=UI_PALETTE,
+        ),
+        "periodic_monthly": line_chart(
+            chart_id="kpi-periodic-monthly",
+            title=str(_("الاتجاه الشهري للقيود الدورية")),
+            description=str(_("عدد القيود في سجل الأعمال الرقابية الدورية لكل شهر")),
+            points=monthly_items,
+            palette=UI_PALETTE,
+        ),
+        "performance_rows": [
+            (
+                label,
+                "—" if value is None else f"{value}%",
+                by_key[key].get("target"),
+            )
+            for (key, label, value) in (
+                ("closure_rate", PERFORMANCE_LABELS["closure_rate"], by_key["closure_rate"]["value"]),
+                ("repeat_rate", PERFORMANCE_LABELS["repeat_rate"], by_key["repeat_rate"]["value"]),
+                ("plan_compliance", PERFORMANCE_LABELS["plan_compliance"], by_key["plan_compliance"]["value"]),
+            )
+        ],
+        "high_severity_rows": trend_items,
+    }
 
 
 @login_required
