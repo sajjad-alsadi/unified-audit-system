@@ -181,8 +181,11 @@ class EvidenceViewTests(BaseUserTestCase):
     def _withdraw_url(self, evidence):
         return reverse("workpapers:evidence_withdraw", args=[self.workpaper.pk, evidence.pk])
 
-    def _upload(self, name="txt.txt", filename=None, attest=True, **login_as):
-        content, content_type = _sample_files()[name]
+    def _upload(self, name="txt.txt", filename=None, attest=True, content=None, **login_as):
+        if content is None:
+            content, content_type = _sample_files()[name]
+        else:
+            content_type = _sample_files()[name][1]
         _login(self.client, login_as.get("user", "auditor1"))
         data = {}
         if attest:
@@ -205,7 +208,7 @@ class EvidenceViewTests(BaseUserTestCase):
 
     def test_upload_records_sha256_size_and_original_name(self):
         content, content_type = _sample_files()["pdf.pdf"]
-        self._upload("pdf.pdf")
+        self._upload("pdf.pdf", content=content)
         evidence = EvidenceFile.objects.get(workpaper=self.workpaper)
         self.assertEqual(evidence.original_filename, "pdf.pdf")
         self.assertEqual(evidence.size_bytes, len(content))
