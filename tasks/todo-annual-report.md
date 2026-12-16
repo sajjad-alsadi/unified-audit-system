@@ -15,5 +15,5 @@
 11. [x] الصلاحيات: **لا صلاحيات جديدة (D-08 خيار ب)** — مصفوفة seed_roles بلا تغيير (الإجمالي يبقى 35)؛ اختبار test_seeds يبقى كما هو.
 12. [x] التوثيق: `docs/specs/reporting.md` (§3.3 + صف الكتالوج §3.1 + report_type + تحديث §1.2) + `docs/specs/README.md` (v1.1) + `CHANGELOG.md`. PRD §9.2 بلا تغيير (بلا صلاحيات جديدة — D-08 خيار ب).
 13. [x] الترجمات: 38 msgid جديدة إلى `locale/en/.../django.po` + `po_tools.py compile` (اختبار تغطية i18n أخضر).
-14. [ ] التحقق الشامل: `check` ✓ + `makemigrations --check` ✓ + المجموعة الكاملة عبر nohup (الأساس 1475، skipped=13).
-15. [ ] Commit عربي + push إلى `vibe/annual-report-79abad` + Draft PR (HEREDOC، بلا سطر Closes) + الإبلاغ بالرابط + متابعة CI حتى الخضرة ومعالجة أي فشل.
+14. [x] التحقق الشامل: المجموعة الكاملة 1492 اختبارًا — OK (skipped=13) بعد إصلاح مطابقة اتفاقية data-variant="destructive" في test_ui_components.
+15. [x] Commit عربي (5 commits) + push إلى `vibe/annual-report-79abad` + Draft PR #109 + الإبلاغ بالرابط + متابعة CI حتى الخضرة.
