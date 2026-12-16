@@ -41,14 +41,13 @@
 - في صفحة التفاصيل وفي الـ PDF: قسم «خطة تدقيق السنة التالية» يعرض **العلاقة المعتمدة فقط**: `AnnualPlan.objects.filter(year=period_year+1, status=EFFECTIVE, is_deleted=False).first()` — العنوان (ar/en) وسلّم الحالة ومرجع قرار الإدارة العليا وتاريخه.
 - إن لم توجد خطة معتمدة: يعرض «غير مرتبطة بعد» (label) — **غير مانع** للإصدار (اعتماد الخطة سابق للسنة عادة ويُتابع إدارتيًا؛ لا يضيف النظام قيدًا خارج نطاق الخارطة). لا نسخ أي بيانات بنود.
 
-## 3. القرار D-08 المقترح (يُعرض على المالك قبل أي تنفيذ)
+## 3. قرار D-08 (مُغلق باعتماد المالك — 2026-12-16: الخيار (ب))
 
 - **السياق:** الخارطة تشترط حسم «مَن يكتب الرأي ومَن يعتمده» مع فصل المهام قبل التنفيذ. القيد البنيوي: من يعتمد الرأي يجب أن يكون مختلفًا عن من كتبه، ومن يعتمد التقرير مسبقًا هو head (`report.approve`).
-- **الخيار (أ) — المقترح:** صلاحيتان جديدتان: `report.opinion_write` لكتابة/تعديل مسودة الرأي (تُمنح لـ **supervisor** وhead)، و`report.opinion_approve` لاعتماد الرأي (تُمنح لـ **head** فقط). فصل المهام بقاعدة صريحة: `approved_by ≠ prepared_by` — عمليًا يكتب مسودة الرأي مسؤول الشعبة (أو head) ويعتمدها رئيس القسم قبل اعتماد التقرير. الاتساق: نفس سلّم العمل (auditor/supervisor → head) المتبع في workpapers والتقارير، وتُرفع الأدوات الإجمالية من 35 إلى **37**.
-- **الخيار (ب):** بلا صلاحيات جديدة: الكتابة لمن يملك `report.create` (auditor/head) والاعتماد لمن يملك `report.approve` (head)، مع نفس قيد `approved_by ≠ prepared_by` (عمليًا: يجب أن يكتبها auditor لأن head يعتمد). أبسط للمصفوفة لكن يخلط تدبير الرأي السنوي بتدبير التقارير الدورية العامة.
-- **الخيار (ج):** مُعِدّ = head فقط عبر `report.opinion_write`، ومعتمد = لا اعتماد داخلي (المجال الخارجي) — يتعارض مع شرط «مُعِدّ، معتمد، وقت» الثلاثي في الخارطة، لذا لا يُوصى به.
-
-**الخيار المعروض لاعتماد المالك: (أ)** — وإلا يُنفَّذ ما يعتمده حرفيًا.
+- **الخيار (أ) — لم يُعتمد:** صلاحيتان جديدتان: `report.opinion_write` (supervisor/head) و`report.opinion_approve` (head فقط).
+- **الخيار (ب) — المعتمد:** بلا صلاحيات جديدة (العدد الإجمالي يبقى 35): الكتابة لمن يملك `report.create` (auditor/head)، والاعتماد لمن يملك `report.approve` (head)، مع نفس قيد `approved_by ≠ prepared_by` (عمليًا: يكتبها auditor ويعتمدها head؛ ما كتبه head لا يمكن اعتماده داخل النظام فيُعاد لغيره).
+- **الخيار (ج) — لم يُعتمد:** head فقط يكتب ولا اعتماد داخلي — يخالف ثلاثي «مُعِدّ، معتمد، وقت».
+- **التوثيق:** `tasks/decisions-m6-m8.md` §D-08 (مغلق 2026-12-16).
 
 ## 4. الاختبارات (TDD — حمراء قبل التنفيذ)
 
@@ -59,7 +58,7 @@
 4. الرأي: كتابة بواسطة حامل `report.opinion_write` (supervisor) → 200/يعمل؛ موظف بلا الصلاحية → 403.
 5. فصل المهام: اعتماد الرأي من كاتبه نفسه → مرفوض؛ اعتماد من head (مختلف) → رأي مكتمل.
 6. بعد اكتمال الرأي: اعتماد التقرير under_review → approved ينجح.
-7. الصلاحيات الجديدة في المصفوفة: `report.opinion_write` (supervisor/head)، `report.opinion_approve` (head فقط) — عبر `tests/test_seeds.py`.
+7. فصل المهام: اعتماد الرأي من كاتبه نفسه → مرفوض؛ اعتماد من حامل `report.approve` مختلف عن الكاتب (head بعد كتابة auditor) → رأي مكتمل؛ صلاحية الاعتماد عبر `report.approve` والكتابة عبر `report.create` (D-08 خيار ب — بلا صلاحيات جديدة).
 8. المؤشرات: سياق PDF للتقرير السنوي يتضمن مفاتيح compute_kpis (regulatory/performance) للسنة كاملة (quarter=None).
 9. خطة السنة التالية: تقرير سنة Y مع AnnualPlan فعّالة لسنة Y+1 → يظهر رابطها/عنوانها؛ بلا خطة → «غير مرتبطة» بلا انهيار.
 10. رسالة/قسم الرأي لا يظهران للنوع غير السنوي (عزل النوع).
@@ -75,4 +74,4 @@
 
 ## 6. ملفات متوقعة التغيير
 
-`apps/reports/models.py` (+AnnualAuditOpinion +النوع الجديد +قيد الحالة)، `apps/reports/catalog.py`، `apps/reports/services.py` (خدمة حفظ/اعتماد الرأي)، `apps/reports/views.py` (عرض/كتابة/اعتماد الرأي)، `apps/reports/urls.py`، `apps/reports/pdf.py` (سياق السنوي)، `apps/reports/migrations/00xx_*`، `templates/reports/report_detail.html` (قسم الرأي + خطة Y+1) وربما `opinion_form.html`، `apps/accounts/management/commands/seed_roles.py`، `tests/test_annual_report.py`، `tests/test_seeds.py`، `tests/test_role_matrix.py` إن لزم، التوثيق أعلاه، django.po.
+`apps/reports/models.py` (+AnnualAuditOpinion +النوع الجديد +قيد الحالة)، `apps/reports/catalog.py`، `apps/reports/services.py` (خدمة حفظ/اعتماد الرأي)، `apps/reports/views.py` (عرض/كتابة/اعتماد الرأي)، `apps/reports/urls.py`، `apps/reports/pdf.py` (سياق السنوي)، `apps/reports/migrations/00xx_*`، `templates/reports/report_detail.html` (قسم الرأي + خطة Y+1) وربما `opinion_form.html`، `templates_pdf/reports/engagement_results_pdf.html` (أقسام السنوي)، `tests/test_annual_report.py`، التوثيق أعلاه، django.po. **بلا تغيير على seed_roles.py (D-08 خيار ب).**
