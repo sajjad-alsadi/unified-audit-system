@@ -24,6 +24,32 @@
   {% include "components/kpi_card.html" with label=card.label value=card.value hint=card.hint tone=card.tone icon=card.icon %}
   {% endfor %}
 </div>
+<div class="card"><header><h2>{% translate "مؤشرات الأداء النسبية" %}</h2></header>
+  {{ charts.performance_bars|safe }}
+  <section class="uas-tablewrap">
+<table class="table"><caption class="sr-only">{% translate "جدول بديل: مؤشرات الأداء النسبية" %}</caption>
+    <thead><tr><th scope="col">{% translate "المؤشر" %}</th><th scope="col">{% translate "القيمة" %}</th><th scope="col">{% translate "الحد المعتمد" %}</th></tr></thead>
+    <tbody>
+      {% for label, value, target in charts.performance_rows %}
+      <tr><td>{{ label }}</td><td class="uas-num">{{ value }}</td><td class="uas-num">{% if target %}{{ target }}%{% else %}—{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+</div>
+<div class="card"><header><h2>{% translate "اتجاه الملاحظات عالية الخطورة" %}</h2></header>
+  {{ charts.high_severity_trend|safe }}
+  <section class="uas-tablewrap">
+<table class="table"><caption class="sr-only">{% translate "جدول بديل: اتجاه الملاحظات عالية الخطورة" %}</caption>
+    <thead><tr><th scope="col">{% translate "الربع" %}</th><th scope="col">{% translate "العدد" %}</th></tr></thead>
+    <tbody>
+      {% for quarter_label, count in charts.high_severity_rows %}
+      <tr><td>{{ quarter_label }}</td><td class="uas-num">{{ count }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+</div>
 <h2>{% translate "مؤشرات سجل الأعمال الرقابية الدورية" %}</h2>
 <div class="uas-kpis">
   {% for card in periodic_cards %}
@@ -75,6 +101,7 @@
   {% endif %}
 </div>
 <div class="card"><header><h2>{% translate "الاتجاه الشهري" %}</h2></header>
+  {{ charts.periodic_monthly|safe }}
   <section class="uas-tablewrap">
 <table class="table"><caption class="sr-only">{% translate "القيود الشهرية" %}</caption>
     <thead><tr><th scope="col">{% translate "الشهر" %}</th><th scope="col">{% translate "القيود" %}</th></tr></thead>

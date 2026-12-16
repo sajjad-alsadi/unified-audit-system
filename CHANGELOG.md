@@ -17,6 +17,16 @@
 - **مؤشرات التكرار بالاستعلام (قرار D-13)**: `apps/findings/services.py::repeat_counts` — لكل (الجهة المرتبطة، التصنيف): عدد مرات التكرار (`is_repeat=True`) ونسبة التكرار بالمعادلة الموثقة في `docs/specs/findings-recommendations.md` §7، مع إبقاء قيد منع سلاسل التكرار وعرض التصنيف في صفحة تفاصيل الملاحظة.
 - 19 اختباراً جديدًا في `tests/test_root_cause_taxonomy.py` + التوثيق: `docs/specs/findings-recommendations.md` §7 و`docs/specs/README.md` والترجمات في `locale/en`.
 
+
+### رسوم KPI بصيغة SVG بلوحتَي ألوان (M7-02) — 2026-12-16
+
+#### أُضيفت
+- **مولّد `apps/reports/charts.py`**: دوال نقية (`bar_chart`/`line_chart`) تعيد SVG نصياً بلوحة ألوان مُمرَّرة — لوحة الواجهة `UI_PALETTE` بقيم `var(--…)` من `tokens.css` (بلا `style=` ولا hex)، ولوحة PDF `PDF_PALETTE` بقيم قالب `templates_pdf` والخط `Noto Naskh Arabic`.
+- **إتاحة وRTL**: كل رسم `role="img"` + `<title>/<desc>` بمعرّفات فريدة + `aria-labelledby` + جدول بديل من نفس البيانات + ترتيب من اليمين في RTL، والفترات الخالية بملاحظة «لا بيانات» وقيم `None` بـ«—».
+- **تطابق الأرقام**: الرسم والجدول البديل والتصدير من `compute_kpis`/`compute_periodic_review_summary` نفسها؛ نقاط الرسم تحمل `data-value` يُختبَر تطابقه (اختبارات مخصصة).
+- **دمج لوحة المؤشرات**: ثلاثة رسوم (مؤشرات الأداء النسبية، اتجاه الملاحظات عالية الخطورة، الاتجاه الشهري للقيود الدورية) مع جداولها البديلة في المسارين `ar/en`.
+- 19 اختبارًا جديدًا في `tests/test_kpi_svg.py` (بنية الإتاحة، لوحتان بلا hex، تطابق الأرقام، RTL/LTR، فترات خالية وحدية، تهريب النصوص، اختبار PDF عربي مشروط بتوفر WeasyPrint) + التوثيق: `docs/specs/reporting.md` §5 و`docs/specs/README.md`.
+
 ### التقرير السنوي للتدقيق الداخلي والرأي المهني المستقل (M6-06 — PR 8) — 2026-12-16
 
 #### أُضيفت

@@ -5703,3 +5703,35 @@ msgstr "Root cause category (individuals/procedures/systems/governance)"
 
 msgid "تصنيفات الأسباب الجذرية"
 msgstr "Root cause categories"
+msgid "لا بيانات ضمن الفترة المحددة."
+msgstr "No data for the selected period."
+
+msgid "مؤشرات الأداء النسبية"
+msgstr "Relative performance indicators"
+
+msgid "اتجاه الملاحظات عالية الخطورة"
+msgstr "High-severity findings trend"
+
+msgid "الاتجاه الشهري للقيود الدورية"
+msgstr "Periodic reviews monthly trend"
+
+msgid "نسبة إغلاق الملاحظات وتكرار الملاحظات والالتزام بالخطة (%)"
+msgstr "Findings closure rate, findings repeat rate and plan compliance (%)"
+
+msgid "عدد الملاحظات عالية الخطورة المفتوحة في كل ربع"
+msgstr "Open high-severity findings per quarter"
+
+msgid "عدد القيود في سجل الأعمال الرقابية الدورية لكل شهر"
+msgstr "Periodic reviews per month"
+
+msgid "جدول بديل: مؤشرات الأداء النسبية"
+msgstr "Fallback table: relative performance indicators"
+
+msgid "الحد المعتمد"
+msgstr "Approved threshold"
+
+msgid "جدول بديل: اتجاه الملاحظات عالية الخطورة"
+msgstr "Fallback table: high-severity findings trend"
+
+msgid "العدد"
+msgstr "Count"
