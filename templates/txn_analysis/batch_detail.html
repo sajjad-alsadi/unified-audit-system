@@ -1,0 +1,82 @@
+{% extends "base.html" %}{% load i18n ui account_tags %}
+{% block title %}{% translate "دفعة معاملات" %} — {{ batch.source_filename }}{% endblock %}
+{% block content %}
+<h1>{% translate "دفعة معاملات" %} — {{ batch.engagement.title_ar }}</h1>
+<p><a class="linklike" href="{% url 'engagements:engagement_detail' batch.engagement.pk %}">{% translate "عودة إلى المهمة" %}</a></p>
+<div class="uas-actions">
+<a class="btn" href="{% url 'txn_analysis:batch_list' %}">{% translate "دفعات المعاملات" %}</a>
+</div>
+<div class="card">
+<dl class="uas-dl">
+<dt>{% translate "الملف" %}</dt><dd>{{ batch.source_filename }} — <code>{{ batch.file_sha256|bdi }}</code></dd>
+<dt>{% translate "الحالة" %}</dt><dd>{{ batch.get_state_display }}</dd>
+<dt>{% translate "الصفوف" %}</dt><dd>{{ batch.rows_total|bdi }} — {% translate "سليمة" %}: {{ batch.rows_ok|bdi }} — {% translate "فاشلة" %}: {{ batch.rows_failed|bdi }}</dd>
+<dt>{% translate "المستورد" %}</dt><dd>{{ batch.created_by.username|bdi }}</dd>
+<dt>{% translate "وقت المعاينة" %}</dt><dd>{{ batch.created_at|bdi }}</dd>
+{% if batch.committed_at %}<dt>{% translate "وقت الالتزام" %}</dt><dd>{{ batch.committed_at|bdi }} — {{ batch.committed_by.username|bdi }}</dd>{% endif %}
+</dl>
+{% if can_commit %}
+<form method="post" action="{% url 'txn_analysis:batch_commit' batch.pk %}" data-confirm="{% translate 'الالتزام يخزّن صفوف الدفعة ويشغّل القواعد المفعّلة ويسجَّل في سجل التدقيق ولا يمكن التراجع عنه.' %}">
+  {% csrf_token %}
+  <button type="submit" class="btn" data-variant="destructive">{% translate "التزام الدفعة" %}</button>
+</form>
+{% endif %}
+</div>
+{% if failed_rows %}
+<h2>{% translate "الصفوف الفاشلة — تمنع الالتزام" %}</h2>
+<table>
+<caption class="sr-only">{% translate "الصفوف الفاشلة" %}</caption>
+<thead><tr>
+<th scope="col">{% translate "الصف" %}</th>
+<th scope="col">{% translate "البيانات" %}</th>
+<th scope="col">{% translate "الأخطاء" %}</th>
+</tr></thead>
+<tbody>
+{% for row in failed_rows %}
+<tr>
+<td data-label="{% translate "الصف" %}">{{ row.row_index|bdi }}</td>
+<td data-label="{% translate "البيانات" %}"><code>{{ row.data.reference }} — {{ row.data.occurred_at }} — {{ row.data.amount|bdi }}</code></td>
+<td data-label="{% translate "الأخطاء" %}">{% translate "؛ " as sep %}{{ row.errors|join:sep }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% endif %}
+<h2>{% translate "الاستثناءات المقترحة" %}</h2>
+<p>{% translate "مخرج القواعد استثناء مقترح فقط — لا ملاحظة آلية ولا إرسال لعميل التدقيق؛ التحويل ينشئ ملاحظة مسودة تمر بدورة حياة الملاحظات وتصنيف سبب جذري إلزامي." %}</p>
+{% if exemptions %}
+<table>
+<caption class="sr-only">{% translate "الاستثناءات المقترحة" %}</caption>
+<thead><tr>
+<th scope="col">{% translate "المرجع" %}</th>
+<th scope="col">{% translate "القاعدة" %}</th>
+<th scope="col">{% translate "الإصدار" %}</th>
+<th scope="col">{% translate "التفصيل" %}</th>
+<th scope="col">{% translate "وقت المعاملة" %}</th>
+<th scope="col">{% translate "المبلغ" %}</th>
+<th scope="col"><span class="sr-only">{% translate "الإجراءات" %}</span></th>
+</tr></thead>
+<tbody>
+{% for exemption in exemptions %}
+<tr>
+<td data-label="{% translate "المرجع" %}"><code>{{ exemption.record.reference|bdi }}</code></td>
+<td data-label="{% translate "القاعدة" %}">{{ exemption.get_rule_code_display }}</td>
+<td data-label="{% translate "الإصدار" %}">{{ exemption.rule_version|bdi }}</td>
+<td data-label="{% translate "التفصيل" %}">{{ exemption.detail }}</td>
+<td data-label="{% translate "وقت المعاملة" %}">{{ exemption.record.occurred_at|bdi }}</td>
+<td data-label="{% translate "المبلغ" %}">{{ exemption.record.amount|bdi }}</td>
+<td>
+  {% if exemption.converted_finding_id %}
+  <a class="linklike" href="{% url 'findings:finding_detail' exemption.converted_finding.pk %}">{% translate "ملاحظة مسودة" %}</a>
+  {% else %}
+  <form method="post" action="{% url 'txn_analysis:exemption_convert' exemption.pk %}" data-hold-confirm="{% translate 'التحويل ينشئ ملاحظة مسودة لمراجعة بشرية ويُسجَّل في سجل التدقيق.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "تحويل إلى ملاحظة" %}</button></form>
+  {% endif %}
+</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}
+{% translate "لا استثناءات مقترحة لهذه الدفعة." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
+{% endif %}
+{% endblock %}

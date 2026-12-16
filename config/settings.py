@@ -73,6 +73,7 @@ INSTALLED_APPS = [
     "apps.retention",
     "apps.rcm",
     "apps.sampling",
+    "apps.txn_analysis",
 ]
 
 MIDDLEWARE = [

@@ -5572,8 +5572,13 @@ msgstr "Independent Professional Opinion"
 msgid "الرأي المهني المستقل — التقرير السنوي"
 msgstr "Independent Professional Opinion — Annual Report"
 
-msgid "نص يدوي مستقل لا يُولَّد آليًا؛ يُكتبه حامل صلاحية إعداد التقارير ويُعتمده رئيس القسم مع فصل المهام (معتمد ≠ مُعِدّ)."
-msgstr "Independent manual text, never auto-generated; drafted by the report-creator permission holder and approved by the head of department with separation of duties (approver ≠ preparer)."
+msgid ""
+"نص يدوي مستقل لا يُولَّد آليًا؛ يُكتبه حامل صلاحية إعداد التقارير ويُعتمده "
+"رئيس القسم مع فصل المهام (معتمد ≠ مُعِدّ)."
+msgstr ""
+"Independent manual text, never auto-generated; drafted by the report-creator"
+" permission holder and approved by the head of department with separation of"
+" duties (approver ≠ preparer)."
 
 msgid "نص الرأي المهني"
 msgstr "Opinion text"
@@ -5600,7 +5605,9 @@ msgid "اعتماد الرأي المهني"
 msgstr "Approve professional opinion"
 
 msgid "اعتماد الرأي المهني إجراء رسمي يُجمّد نصه ولا يمكن التراجع عنه."
-msgstr "Approving the professional opinion is a formal action that freezes its text and cannot be undone."
+msgstr ""
+"Approving the professional opinion is a formal action that freezes its text "
+"and cannot be undone."
 
 msgid "لا رأي مهني مسجّل بعد."
 msgstr "No professional opinion recorded yet."
@@ -5627,13 +5634,19 @@ msgid "اعتمُد الرأي المهني المستقل."
 msgstr "Independent professional opinion approved."
 
 msgid "لا يُعتمد التقرير السنوي دون رأي مهني مكتمل ومعتمد (D-08)."
-msgstr "The annual report cannot be approved without a complete, approved professional opinion (D-08)."
+msgstr ""
+"The annual report cannot be approved without a complete, approved "
+"professional opinion (D-08)."
 
 msgid "الرأي المهني المعتمد مُجمَّد ولا يقبل التعديل بعد الاعتماد."
-msgstr "The approved professional opinion is frozen and cannot be modified after approval."
+msgstr ""
+"The approved professional opinion is frozen and cannot be modified after "
+"approval."
 
 msgid "معتمد الرأي المهني يجب أن يختلف عن مُعِدّه (فصل المهام)."
-msgstr "The professional opinion approver must differ from its preparer (separation of duties)."
+msgstr ""
+"The professional opinion approver must differ from its preparer (separation "
+"of duties)."
 
 msgid "وقت اعتماد الرأي المهني إلزامي عند الاعتماد."
 msgstr "Opinion approval time is mandatory upon approval."
@@ -5641,11 +5654,8 @@ msgstr "Opinion approval time is mandatory upon approval."
 msgid "مؤشرات المتابعة §4.7 — السنة كاملة"
 msgstr "KPIs §4.7 — full year"
 
-
-
 msgid "حد التحمّل"
 msgstr "Tolerance"
-
 
 msgid "أقدم"
 msgstr "Oldest"
@@ -5684,25 +5694,34 @@ msgid "تصنيف السبب الجذري إلزامي عند الإنشاء."
 msgstr "Root cause category is required when creating a finding."
 
 msgid "لا يُنشأ تصنيف «غير مصنف» — اختر تصنيفاً مرجعياً حقيقياً."
-msgstr "«Unclassified» cannot be chosen for a new finding — select a real reference category."
+msgstr ""
+"«Unclassified» cannot be chosen for a new finding — select a real reference "
+"category."
 
 msgid "لا يُعاد تصنيف ملاحظة إلى «غير مصنف»."
 msgstr "A finding cannot be reclassified back to «Unclassified»."
 
-msgid "تصنيف «غير مصنف» للسجلات التاريخية فقط — اختر تصنيفاً مرجعياً حقيقياً (M7-01/D-12)."
-msgstr "«Unclassified» is reserved for historical records — select a real reference category (M7-01/D-12)."
+msgid ""
+"تصنيف «غير مصنف» للسجلات التاريخية فقط — اختر تصنيفاً مرجعياً حقيقياً "
+"(M7-01/D-12)."
+msgstr ""
+"«Unclassified» is reserved for historical records — select a real reference "
+"category (M7-01/D-12)."
 
 msgid "تصنيف السبب الجذري مطلوب (M7-01)."
 msgstr "Root cause category is required (M7-01)."
 
-msgid "تصنيف السبب الجذري غير معروف (individuals/procedures/systems/governance)."
-msgstr "Unknown root cause category (individuals/procedures/systems/governance)."
+msgid ""
+"تصنيف السبب الجذري غير معروف (individuals/procedures/systems/governance)."
+msgstr ""
+"Unknown root cause category (individuals/procedures/systems/governance)."
 
 msgid "تصنيف السبب الجذري (individuals/procedures/systems/governance)"
 msgstr "Root cause category (individuals/procedures/systems/governance)"
 
 msgid "تصنيفات الأسباب الجذرية"
 msgstr "Root cause categories"
+
 msgid "لا بيانات ضمن الفترة المحددة."
 msgstr "No data for the selected period."
 
@@ -5742,11 +5761,17 @@ msgstr "Management report pack"
 msgid "رئيس التدقيق الداخلي"
 msgstr "Head of Internal Audit"
 
-msgid "الملخص التنفيذي + مؤشرات §4.7 + الجوهرية + المتأخرات + الخطة السنوية + رسوم M7-02"
-msgstr "Executive summary + §4.7 indicators + material findings + overdue + annual plan + M7-02 charts"
+msgid ""
+"الملخص التنفيذي + مؤشرات §4.7 + الجوهرية + المتأخرات + الخطة السنوية + رسوم "
+"M7-02"
+msgstr ""
+"Executive summary + §4.7 indicators + material findings + overdue + annual "
+"plan + M7-02 charts"
 
 msgid "وُلِّدت حزمة التقرير الإداري وسُجِّل توزيعها — بدون إرسال بريدي."
-msgstr "The management report pack was generated and its distribution recorded — no email sending."
+msgstr ""
+"The management report pack was generated and its distribution recorded — no "
+"email sending."
 
 msgid "قناة التوزيع مطلوبة."
 msgstr "Distribution channel is required."
@@ -5754,8 +5779,15 @@ msgstr "Distribution channel is required."
 msgid "محرك PDF (WeasyPrint) غير متاح على هذا الخادم."
 msgstr "The PDF engine (WeasyPrint) is unavailable on this server."
 
-msgid "ملخص تنفيذي موحّد: مؤشرات §4.7 مقابل حدود التحمل، الملاحظات الجوهرية، المتأخرات، الخطة السنوية، ورسوم المؤشرات — يُولَّد PDF محمي وتُسجَّل توزيعه عبر سجل التوزيع."
-msgstr "A unified executive summary: §4.7 indicators against tolerance limits, material findings, overdue items, the annual plan, and KPI charts — generates a protected PDF and records its distribution in the distribution log."
+msgid ""
+"ملخص تنفيذي موحّد: مؤشرات §4.7 مقابل حدود التحمل، الملاحظات الجوهرية، "
+"المتأخرات، الخطة السنوية، ورسوم المؤشرات — يُولَّد PDF محمي وتُسجَّل توزيعه "
+"عبر سجل التوزيع."
+msgstr ""
+"A unified executive summary: §4.7 indicators against tolerance limits, "
+"material findings, overdue items, the annual plan, and KPI charts — "
+"generates a protected PDF and records its distribution in the distribution "
+"log."
 
 msgid "الملخص التنفيذي"
 msgstr "Executive summary"
@@ -5775,8 +5807,13 @@ msgstr "Distribution date"
 msgid "قناة التوزيع"
 msgstr "Distribution channel"
 
-msgid "المستلم: رئيس التدقيق الداخلي — نطاق التداول: محدود التداول. كل توليد ينتج نسخة جديدة مرقّمة ببصمة SHA-256، وكلمة المرور تظهر مرة واحدة."
-msgstr "Recipient: Head of Internal Audit — handling scope: restricted circulation. Each generation produces a new numbered copy with an SHA-256 fingerprint; the password is shown once."
+msgid ""
+"المستلم: رئيس التدقيق الداخلي — نطاق التداول: محدود التداول. كل توليد ينتج "
+"نسخة جديدة مرقّمة ببصمة SHA-256، وكلمة المرور تظهر مرة واحدة."
+msgstr ""
+"Recipient: Head of Internal Audit — handling scope: restricted circulation. "
+"Each generation produces a new numbered copy with an SHA-256 fingerprint; "
+"the password is shown once."
 
 msgid "جارٍ توليد الحزمة…"
 msgstr "Generating the pack…"
@@ -5854,13 +5891,17 @@ msgid "معتمدة"
 msgstr "Approved"
 
 msgid "النسخة المعتمدة مجمّدة — أي تعديل يعني إصداراً جديداً."
-msgstr "The approved version is frozen — any modification means a new version."
+msgstr ""
+"The approved version is frozen — any modification means a new version."
 
 msgid "لا يُربط إجراء برنامج العمل إلا بإجراء اختبار من نفس المهمة."
-msgstr "A work program procedure can only be linked to a test procedure from the same engagement."
+msgstr ""
+"A work program procedure can only be linked to a test procedure from the "
+"same engagement."
 
 msgid "انتقال حالة نسخة القالب غير مسموح وفق المسار المعتمد."
-msgstr "Template version state transition is not allowed under the approved path."
+msgstr ""
+"Template version state transition is not allowed under the approved path."
 
 msgid "عنوان القالب مطلوب."
 msgstr "Template title is required."
@@ -5932,16 +5973,23 @@ msgid "نوع التدقيق غير معروف."
 msgstr "Unknown audit type."
 
 msgid "إجراء برنامج العمل وإجراء الاختبار المنسوخ مطلوبان."
-msgstr "Both the work program procedure and the copied test procedure are required."
+msgstr ""
+"Both the work program procedure and the copied test procedure are required."
 
 msgid "الملاحظة والضابط مطلوبان ومن نفس المهمة."
-msgstr "Both the finding and the control are required and must belong to the same engagement."
+msgstr ""
+"Both the finding and the control are required and must belong to the same "
+"engagement."
 
 msgid "نوع إضافة غير معروف."
 msgstr "Unknown item type."
 
-msgid "قوالب مصفوفة المخاطر والضوابط: قالب ← نسخة مجمّدة عند الاعتماد ← نسخ عميق إلى المهمة بمرجع المصدر."
-msgstr "Risk and control matrix templates: template → version frozen at approval → deep copy to the engagement with source references."
+msgid ""
+"قوالب مصفوفة المخاطر والضوابط: قالب ← نسخة مجمّدة عند الاعتماد ← نسخ عميق "
+"إلى المهمة بمرجع المصدر."
+msgstr ""
+"Risk and control matrix templates: template → version frozen at approval → "
+"deep copy to the engagement with source references."
 
 msgid "تقرير إخفاق الضوابط"
 msgstr "Control failure report"
@@ -5971,7 +6019,8 @@ msgid "إنشاء القالب"
 msgstr "Create template"
 
 msgid "إنشاء القوالب متاح لمن يملك صلاحية rcm.author."
-msgstr "Template creation is available to holders of the rcm.author permission."
+msgstr ""
+"Template creation is available to holders of the rcm.author permission."
 
 msgid "نسخة قالب RCM"
 msgstr "RCM template version"
@@ -5988,8 +6037,12 @@ msgstr "Submit for review"
 msgid "إقرار النسخة للاعتماد"
 msgstr "Clear version for approval"
 
-msgid "الاعتماد يجمّد النسخة ولا يمكن التراجع عنه؛ أي تعديل لاحق يعني إصداراً جديداً."
-msgstr "Approval freezes the version and cannot be undone; any later modification means a new version."
+msgid ""
+"الاعتماد يجمّد النسخة ولا يمكن التراجع عنه؛ أي تعديل لاحق يعني إصداراً "
+"جديداً."
+msgstr ""
+"Approval freezes the version and cannot be undone; any later modification "
+"means a new version."
 
 msgid "اعتماد النسخة"
 msgstr "Approve version"
@@ -6052,7 +6105,9 @@ msgid "مصفوفة الرقابة للمهمة"
 msgstr "Engagement control matrix"
 
 msgid "نسخة عميقة من قالب RCM بمرجع المصدر — تحديث القالب لا يمس هذه المهمة."
-msgstr "A deep copy of an RCM template with source references — template updates do not touch this engagement."
+msgstr ""
+"A deep copy of an RCM template with source references — template updates do "
+"not touch this engagement."
 
 msgid "المخاطر والضوابط"
 msgstr "Risks and controls"
@@ -6072,8 +6127,11 @@ msgstr "Copy an approved template to the engagement"
 msgid "النسخ المعتمدة المطابقة لنوع التدقيق:"
 msgstr "Approved versions matching the audit type:"
 
-msgid "يُنفَّذ النسخ العميق من صفحة النسخة في المكتبة لمن يملك صلاحية rcm.author."
-msgstr "Deep copying is performed from the version page in the library by holders of the rcm.author permission."
+msgid ""
+"يُنفَّذ النسخ العميق من صفحة النسخة في المكتبة لمن يملك صلاحية rcm.author."
+msgstr ""
+"Deep copying is performed from the version page in the library by holders of"
+" the rcm.author permission."
 
 msgid "ربط إجراءات برنامج العمل"
 msgstr "Link work program procedures"
@@ -6084,8 +6142,12 @@ msgstr "Work program procedure"
 msgid "إجراء الاختبار المنسوخ"
 msgstr "Copied test procedure"
 
-msgid "الضوابط المنسوخة الأكثر إخفاقاً وتكراراً عبر المهام — استعلامات تجميعية قراءة فقط."
-msgstr "Copied controls with the most failures and repeats across engagements — read-only aggregate queries."
+msgid ""
+"الضوابط المنسوخة الأكثر إخفاقاً وتكراراً عبر المهام — استعلامات تجميعية "
+"قراءة فقط."
+msgstr ""
+"Copied controls with the most failures and repeats across engagements — "
+"read-only aggregate queries."
 
 msgid "ملاحظات مفتوحة"
 msgstr "Open findings"
@@ -6121,7 +6183,9 @@ msgid "الأسلوب الحكمي لا يستخدم بذرة."
 msgstr "The judgmental method does not use a seed."
 
 msgid "قيم مستوى الثقة وهامش الخطأ وطريقة الحجم إدخال صريح إلزامي (D-15)."
-msgstr "Confidence level, margin of error and size method are mandatory explicit inputs (D-15)."
+msgstr ""
+"Confidence level, margin of error and size method are mandatory explicit "
+"inputs (D-15)."
 
 msgid "البذرة مطلوبة للأسلوب الإحصائي."
 msgstr "A seed is required for the statistical method."
@@ -6154,13 +6218,17 @@ msgid "أسلوب العينة غير معروف."
 msgstr "Unknown sampling method."
 
 msgid "نُفِّذت عينة سابقة من نفس ملف المجتمع لهذه المهمة."
-msgstr "A previous sample from the same community file was already executed for this engagement."
+msgstr ""
+"A previous sample from the same community file was already executed for this"
+" engagement."
 
 msgid "محتوى الملف لا يطابق امتداده."
 msgstr "The file content does not match its extension."
 
 msgid "ملف المجتمع يحوي رقم بطاقة كاملاً (PAN) — مرفوض قبل أي حفظ."
-msgstr "The community file contains a full card number (PAN) — rejected before any storage."
+msgstr ""
+"The community file contains a full card number (PAN) — rejected before any "
+"storage."
 
 msgid "يوجد صف بلا معرّف عنصر — مطلوب في كل الصفوف."
 msgstr "A row has no item reference — required in every row."
@@ -6169,10 +6237,14 @@ msgid "عدد صفوف المجتمع يتجاوز الحد المسموح."
 msgstr "The population row count exceeds the allowed limit."
 
 msgid "تعذّرت قراءة ملف xlsx — قد يكون تالفاً أو مضغوطاً بشكل زائد."
-msgstr "The xlsx file could not be read — it may be corrupt or excessively compressed."
+msgstr ""
+"The xlsx file could not be read — it may be corrupt or excessively "
+"compressed."
 
 msgid "تعذّرت قراءة ملف xlsx — قد يكون تالفاً أو بصيغة غير مدعومة."
-msgstr "The xlsx file could not be read — it may be corrupt or in an unsupported format."
+msgstr ""
+"The xlsx file could not be read — it may be corrupt or in an unsupported "
+"format."
 
 msgid "معرّف العنصر مكرر في ملف المجتمع: %s."
 msgstr "Duplicate item reference in the community file: %s."
@@ -6181,7 +6253,9 @@ msgid "حجم العينة يجب أن يكون رقماً."
 msgstr "The sample size must be a number."
 
 msgid "نُفِّذت العينة وحُفظ السجل إلحاقياً غير قابل للتعديل."
-msgstr "The sample was executed and the record saved as an immutable append-only entry."
+msgstr ""
+"The sample was executed and the record saved as an immutable append-only "
+"entry."
 
 msgid "إعادة الإنتاج متاحة للأسلوب الإحصائي فقط."
 msgstr "Reproduction is available for the statistical method only."
@@ -6193,7 +6267,9 @@ msgid "أعادت الخوارزمية %s نفس العينة من نفس الب
 msgstr "Algorithm %s reproduced the same sample from the same seed."
 
 msgid "اختلف ترتيب الخوارزمية %s عن المخزَّن — يلزم مراجعة."
-msgstr "The order produced by algorithm %s differs from the stored one — review required."
+msgstr ""
+"The order produced by algorithm %s differs from the stored one — review "
+"required."
 
 msgid "تنفيذ عينة"
 msgstr "Execute sample"
@@ -6252,8 +6328,13 @@ msgstr "Selection hash SHA-256"
 msgid "لا عناصر مختارة."
 msgstr "No selected items."
 
-msgid "مخرج الأداة وثيقة اختيار فقط — تبرير المدقق وأعماله تُوثَّق في ورقة العمل، ولا يُعدَّل هذا السجل بعد تنفيذه."
-msgstr "The tool output is a selection document only — the auditor's rationale and work are documented in the workpaper, and this record cannot be modified after execution."
+msgid ""
+"مخرج الأداة وثيقة اختيار فقط — تبرير المدقق وأعماله تُوثَّق في ورقة العمل، "
+"ولا يُعدَّل هذا السجل بعد تنفيذه."
+msgstr ""
+"The tool output is a selection document only — the auditor's rationale and "
+"work are documented in the workpaper, and this record cannot be modified "
+"after execution."
 
 msgid "ملف المجتمع (csv أو xlsx)"
 msgstr "Community file (csv or xlsx)"
@@ -6262,10 +6343,14 @@ msgid "مصدر المجتمع (النظام أو الورقة المصدر)"
 msgstr "Population source (system or source document)"
 
 msgid "إرشاد فقط: يُقترح 95% — لا تُحفظ قيمة قبل اختيارك (D-15)."
-msgstr "Guidance only: 95% is suggested — no value is saved before you choose it (D-15)."
+msgstr ""
+"Guidance only: 95% is suggested — no value is saved before you choose it "
+"(D-15)."
 
 msgid "إرشاد فقط: يُقترح 5% — لا تُحفظ قيمة قبل اختيارك (D-15)."
-msgstr "Guidance only: 5% is suggested — no value is saved before you choose it (D-15)."
+msgstr ""
+"Guidance only: 5% is suggested — no value is saved before you choose it "
+"(D-15)."
 
 msgid "تنفيذ العينة"
 msgstr "Execute sample"
@@ -6281,3 +6366,349 @@ msgstr "Actions"
 
 msgid "سجلات العينات"
 msgstr "Sampling records"
+
+msgid "تكرار المرجع"
+msgstr "Duplicate reference"
+
+msgid "تجاوز الحد"
+msgstr "Amount threshold"
+
+msgid "خارج أوقات العمل"
+msgstr "Outside business hours"
+
+msgid "فجوات التسلسل"
+msgstr "Sequence gaps"
+
+msgid "مُعايَنة"
+msgstr "Previewed"
+
+msgid "ملتزَمة"
+msgstr "Committed"
+
+msgid "مرفوضة"
+msgstr "Rejected"
+
+msgid "القاعدة المعتمدة مجمّدة — أي تعديل يعني إصداراً جديداً."
+msgstr "The approved rule is frozen — any change means a new version."
+
+msgid "ملف المعاملات يجب أن يكون csv أو xlsx."
+msgstr "The transactions file must be csv or xlsx."
+
+msgid "حجم الملف يتجاوز الحد المسموح (10 ميغابايت)."
+msgstr "The file size exceeds the allowed limit (10 MB)."
+
+msgid "ملف المعاملات فارغ."
+msgstr "The transactions file is empty."
+
+msgid "وقت المعاملة مطلوب بصيغة yyyy-mm-dd hh:mm."
+msgstr "The transaction time is required in yyyy-mm-dd hh:mm format."
+
+msgid "لا توجد صفوف معاملات بعد صف العناوين."
+msgstr "No transaction rows after the header row."
+
+msgid "يجب تمرير ملف معاملات مرفوع."
+msgstr "An uploaded transactions file must be provided."
+
+msgid "نُفِّذت معاينة سابقة لنفس الملف لهذه المهمة — الاستيراد idempotent."
+msgstr ""
+"A previous preview of the same file exists for this engagement — import is "
+"idempotent."
+
+msgid "لا يُشتق إصدار جديد إلا من قاعدة معتمدة."
+msgstr "A new version can only be derived from an approved rule."
+
+msgid "القاعدة معتمدة مسبقاً."
+msgstr "The rule is already approved."
+
+msgid "لا يعتمد المنشئ قاعدته (D-16)."
+msgstr "The creator cannot approve their own rule (D-16)."
+
+msgid "القاعدة غير معتمدة أصلًا."
+msgstr "The rule was never approved."
+
+msgid "الاستثناء محوَّل مسبقاً إلى ملاحظة مسودة."
+msgstr "The exemption has already been converted into a draft finding."
+
+msgid "لا توجد تصنيفات أسباب جذرية مرجعية مفعّلة."
+msgstr "No active reference root-cause categories exist."
+
+msgid "مراجعة الاستثناء وتحديد المعالجة."
+msgstr "Review the exemption and determine treatment."
+
+msgid "الملف يحوي رقم بطاقة كاملاً صالحاً (Luhn) — مرفوض قبل أي حفظ."
+msgstr ""
+"The file contains a full valid card number (Luhn) — rejected before any "
+"storage."
+
+msgid "الأعمدة الإلزامية غائبة: %(cols)s."
+msgstr "Required columns are missing: %(cols)s."
+
+msgid "عدد صفوف المعاملات يتجاوز الحد المسموح."
+msgstr "The number of transaction rows exceeds the allowed limit."
+
+msgid "المرجع مطلوب."
+msgstr "The reference is required."
+
+msgid "استثناء مقترح: %(rule)s — %(ref)s"
+msgstr "Suggested exemption: %(rule)s — %(ref)s"
+
+msgid "استثناء مقترح من تحليل المعاملات الدورية: %(detail)s"
+msgstr "Suggested exemption from periodic transaction analysis: %(detail)s"
+
+msgid "مخرج قاعدة آلية %(code)s v%(version)s — يتطلب تدقيقاً بشرياً."
+msgstr ""
+"Output of automated rule %(code)s v%(version)s — requires human review."
+
+msgid ""
+"استثناء آلي دون تأكيد بشري: مخالفة محتملة لقاعدة التحليل v%(version)s تستدعي"
+" تقييم الأثر قبل اعتماد أي معالجة."
+msgstr ""
+"Automated exemption without human confirmation: a potential breach of "
+"analysis rule v%(version)s calls for impact assessment before any treatment "
+"is approved."
+
+msgid "تعذّرت قراءة ملف xlsx — قد يكون مضغوطاً بشكل زائد."
+msgstr "The xlsx file could not be read — it may be over-compressed."
+
+msgid "المبلغ يجب أن يكون رقماً."
+msgstr "The amount must be a number."
+
+msgid "التسلسل يجب أن يكون رقماً."
+msgstr "The sequence must be a number."
+
+msgid "المرجع مكرر %(count)s مرات في الدفعة."
+msgstr "The reference is repeated %(count)s times in the batch."
+
+msgid "المبلغ تجاوز الحد %(limit)s."
+msgstr "The amount exceeded the threshold %(limit)s."
+
+msgid "خارج أوقات العمل حسب توقيت %(tz)s."
+msgstr "Outside business hours per timezone %(tz)s."
+
+msgid "فجوة في التسلسل بعد %(prev)s."
+msgstr "Sequence gap after %(prev)s."
+
+msgid "أُنشئ إصدار القاعدة كمسودة معطّلة — يفعّل الاعتماد."
+msgstr ""
+"The rule version was created as a disabled draft — approval activates it."
+
+msgid "رمز القاعدة غير معروف."
+msgstr "Unknown rule code."
+
+msgid "اعتُمدت القاعدة وتفعّلت — لا تُعدَّل بعدها إلا بإصدار جديد."
+msgstr ""
+"The rule was approved and activated — it can only change through a new "
+"version."
+
+msgid "عُطّلت القاعدة."
+msgstr "The rule was disabled."
+
+msgid "أُنجزت المعاينة — راجع الصفوف قبل الالتزام."
+msgstr "The preview is complete — review the rows before committing."
+
+msgid "التُزمت الدفعة: %(rows)s سجلاً و%(exemptions)s استثناءً مقترحاً."
+msgstr ""
+"The batch was committed: %(rows)s records and %(exemptions)s suggested "
+"exemptions."
+
+msgid "المهمة وملف المعاملات مطلوبان."
+msgstr "The engagement and the transactions file are both required."
+
+msgid "القاعدة موجودة — أي تعديل يعني إصداراً جديداً من القاعدة المعتمدة."
+msgstr ""
+"The rule exists — any change means a new version of the approved rule."
+
+msgid "استيراد معاملات"
+msgstr "Import transactions"
+
+msgid "دفعة معاملات"
+msgstr "Transactions batch"
+
+msgid "دفعات المعاملات"
+msgstr "Transactions batches"
+
+msgid "قواعد التحليل"
+msgstr "Analysis rules"
+
+msgid "دفعات المعاملات المستوردة"
+msgstr "Imported transactions batches"
+
+msgid "الصفوف"
+msgstr "Rows"
+
+msgid "سليمة"
+msgstr "Valid"
+
+msgid "المستورد"
+msgstr "Imported by"
+
+msgid "وقت المعاينة"
+msgstr "Preview time"
+
+msgid "وقت الالتزام"
+msgstr "Commit time"
+
+msgid ""
+"الالتزام يخزّن صفوف الدفعة ويشغّل القواعد المفعّلة ويسجَّل في سجل التدقيق "
+"ولا يمكن التراجع عنه."
+msgstr ""
+"Committing stores the batch rows, runs the enabled rules, and is recorded in"
+" the audit log — it cannot be undone."
+
+msgid "التزام الدفعة"
+msgstr "Commit batch"
+
+msgid "الصفوف الفاشلة — تمنع الالتزام"
+msgstr "Failed rows — they block committing"
+
+msgid "الصفوف الفاشلة"
+msgstr "Failed rows"
+
+msgid "البيانات"
+msgstr "Data"
+
+msgid "الاستثناءات المقترحة"
+msgstr "Suggested exemptions"
+
+msgid ""
+"مخرج القواعد استثناء مقترح فقط — لا ملاحظة آلية ولا إرسال لعميل التدقيق؛ "
+"التحويل ينشئ ملاحظة مسودة تمر بدورة حياة الملاحظات وتصنيف سبب جذري إلزامي."
+msgstr ""
+"Rule output is a suggested exemption only — no automated finding and no "
+"sending to the auditee; conversion creates a draft finding that goes through"
+" the findings lifecycle with a mandatory root-cause category."
+
+msgid "القاعدة"
+msgstr "Rule"
+
+msgid "التفصيل"
+msgstr "Detail"
+
+msgid "وقت المعاملة"
+msgstr "Transaction time"
+
+msgid "المبلغ"
+msgstr "Amount"
+
+msgid "ملاحظة مسودة"
+msgstr "Draft finding"
+
+msgid "التحويل ينشئ ملاحظة مسودة لمراجعة بشرية ويُسجَّل في سجل التدقيق."
+msgstr ""
+"Conversion creates a draft finding for human review and is recorded in the "
+"audit log."
+
+msgid "تحويل إلى ملاحظة"
+msgstr "Convert to finding"
+
+msgid "لا استثناءات مقترحة لهذه الدفعة."
+msgstr "No suggested exemptions for this batch."
+
+msgid "لا دفعات مستوردة بعد."
+msgstr "No imported batches yet."
+
+msgid "؛ "
+msgstr "; "
+
+msgid "استيراد دفعة معاملات"
+msgstr "Import transactions batch"
+
+msgid "استيراد دفعة معاملات (معاينة ← التزام)"
+msgstr "Import transactions batch (preview → commit)"
+
+msgid ""
+"الاستيراد بنمط معاينة ← التزام وidempotent: لا تُلتزم صفوف قبل مراجعتك، ولا "
+"يُقبل الملف نفسه مرتين لنفس المهمة. يُرفض أي رقم بطاقة كامل صالح قبل أي حفظ،"
+" وتُقنَّع المتتاليات الرقمية في الوصف (أول 6/آخر 4)."
+msgstr ""
+"Import follows a preview → commit pattern and is idempotent: no rows are "
+"committed before your review, and the same file is not accepted twice for "
+"the same engagement. Any full valid card number is rejected before any "
+"storage, and digit sequences in the description are masked (first 6/last 4)."
+
+msgid "ملف المعاملات (csv أو xlsx — حتى 10 ميغابايت و100 ألف صف)"
+msgstr "Transactions file (csv or xlsx — up to 10 MB and 100k rows)"
+
+msgid "معاينة الدفعة"
+msgstr "Preview batch"
+
+msgid "قواعد تحليل المعاملات"
+msgstr "Transaction analysis rules"
+
+msgid "قواعد تحليل المعاملات الدورية"
+msgstr "Periodic transaction analysis rules"
+
+msgid ""
+"تُشحن كل قاعدة مسودةً معطّلة، ويفعّلها الاعتماد فقط (D-16) — لا يعتمد المنشئ"
+" قاعدته، والقاعدة المعتمدة مجمّدة وأي تعديل يعني إصداراً جديداً."
+msgstr ""
+"Every rule ships as a disabled draft and only approval activates it (D-16) —"
+" the creator cannot approve their own rule, and the approved rule is frozen:"
+" any change means a new version."
+
+msgid "إنشاء قاعدة أو إصدار جديد"
+msgstr "Create a rule or a new version"
+
+msgid "حد المبلغ (لقاعدة تجاوز الحد)"
+msgstr "Amount threshold (for the amount-threshold rule)"
+
+msgid "بداية أوقات العمل"
+msgstr "Business hours start"
+
+msgid "نهاية أوقات العمل"
+msgstr "Business hours end"
+
+msgid "أيام العطلة (أرقام أيام الأسبوع مفصولة بفاصلة؛ 4=الجمعة)"
+msgstr "Weekend days (weekday numbers separated by commas; 4=Friday)"
+
+msgid "التوقيت"
+msgstr "Timezone"
+
+msgid "مشتقة من إصدار (اتركه فارغاً لإنشاء قاعدة أولى)"
+msgstr "Derived from version (leave empty to create a first rule)"
+
+msgid "إنشاء الإصدار"
+msgstr "Create version"
+
+msgid "إصدارات القواعد"
+msgstr "Rule versions"
+
+msgid "إصدارات قواعد تحليل المعاملات"
+msgstr "Transaction analysis rule versions"
+
+msgid "المنشئ"
+msgstr "Created by"
+
+msgid "المعتمِد"
+msgstr "Approved by"
+
+msgid "حد المبلغ"
+msgstr "Amount threshold"
+
+msgid "أوقات العمل"
+msgstr "Business hours"
+
+msgid "أيام العطلة"
+msgstr "Weekend days"
+
+msgid "معتمدة ومفعّلة"
+msgstr "Approved and enabled"
+
+msgid "معتمدة معطّلة"
+msgstr "Approved and disabled"
+
+msgid "مسودة معطّلة"
+msgstr "Disabled draft"
+
+msgid ""
+"اعتماد القاعدة يفعّلها ويجمّد إعداداتها ولا يمكن التراجع عنه إلا بإصدار "
+"جديد."
+msgstr ""
+"Approving the rule activates it and freezes its settings — it can only be "
+"undone through a new version."
+
+msgid "تعطيل القاعدة يوقف توليد الاستثناءات المقترحة بها."
+msgstr "Disabling the rule stops generating suggested exemptions with it."
+
+msgid "لا قواعد بعد — أنشئ الإصدار الأول."
+msgstr "No rules yet — create the first version."

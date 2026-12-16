@@ -31,6 +31,7 @@ urlpatterns += i18n_patterns(
     path("settings/", include("apps.settings_i18n.urls")),
     path("rcm/", include("apps.rcm.urls")),
     path("sampling/", include("apps.sampling.urls")),
+    path("txn/", include("apps.txn_analysis.urls")),
     prefix_default_language=False,
 )
 

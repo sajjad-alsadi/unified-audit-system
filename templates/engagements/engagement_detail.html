@@ -14,6 +14,7 @@
 <a class="btn" data-size="sm" href="{% url 'engagements:engagement_bundle' engagement.pk %}" data-loading="1">{% translate "تصدير حزمة الأدلة" %}</a>
 <a class="btn" data-size="sm" href="{% url 'rcm:engagement_rcm' engagement.pk %}">{% translate "مصفوفة الرقابة" %}</a>
 {% has_permission request.user 'sampling.execute' as can_sample %}{% if can_sample %}<a class="btn" data-size="sm" href="{% url 'sampling:run_create' engagement.pk %}">{% translate "تنفيذ عينة" %}</a>{% endif %}
+{% has_permission request.user 'finding.write' as can_txn %}{% if can_txn %}<a class="btn" data-size="sm" href="{% url 'txn_analysis:import_create' %}">{% translate "استيراد معاملات" %}</a>{% endif %}
 </div>
 
 <p>
