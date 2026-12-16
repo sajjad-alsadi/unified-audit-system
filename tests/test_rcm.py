@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from apps.accounts.models import Permission
 from apps.engagements.models import WorkProgramProcedure
-from apps.findings.models import Impact, Likelihood, RiskCategory, Severity, Source, Status
+from apps.findings.models import Impact, Likelihood, RiskCategory, RootCauseCategory, Severity, Source, Status
 from apps.rcm import services
 from apps.rcm.models import (
     EngagementControl,
@@ -112,6 +112,7 @@ class RcmBaseCase(TestCase):
             impact=Impact.HIGH,
             source=Source.INTERNAL_AUDIT,
             risk_category=RiskCategory.INFOSEC,
+            root_cause_category=RootCauseCategory.objects.get(code="procedures"),
             severity=Severity.HIGH,
         )
         fields.update(extra)
