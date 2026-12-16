@@ -115,6 +115,15 @@
 - **خطة السنة التالية:** عرض علاقة `AnnualPlan` الفعّالة لسنة `period_year + 1` (العنوان، الحالة، مرجع قرار الإدارة العليا) في التفاصيل وPDF — **ربط لا نسخ**؛ غيابها يعرض «غير مرتبطة» ولا يمنع الإصدار.
 - **سجل التدقيق:** `annual_opinion_saved` و`annual_opinion_approved` يُسجَّلان في سجل تدقيق النظام.
 
+### 3.4 حزمة التقرير الإداري (M7-03 — إضافة 2026-12-16، قرار D-14)
+
+- **النوع `management_pack`:** نوع تقرير جديد عند الطلب (`on_demand`)، مستلمه رئيس التدقيق الداخلي (قيمة `internal_audit_head` الجديدة في `RecipientEntity`)، وصيغته PDF؛ يُنشأ ويُدار حصريًا عبر شاشة الحزمة ولا يظهر في نموذج إنشاء التقارير العام.
+- **المحتويات (D-14):** الملخص التنفيذي، مؤشرات §4.7 (الرقابية الأربعة والأداء الخمسة) مقابل حدود التحمل، الملاحظات الجوهرية المفتوحة بأعمارها، المتأخرات (الملاحظات المفتوحة التي تجاوزت `closure_due_date`)، الخطة السنوية (الفعّالة لسنة الحزمة وسنة Y+1 — ربط لا نسخ)، ورسوم M7-02 الثلاثة بلوحة `PDF_PALETTE`؛ كل الأرقام من دوال الحساب نفسها (`compute_kpis`/`compute_periodic_review_summary`) بلا إعادة احتساب.
+- **التوليد والتوزيع:** إجراء واحد بقيادة `report.distribute` (رئيس التدقيق الداخلي) داخل معاملة واحدة: إنشاء/إيجاد تقرير الحزمة للسنة → نسخة `ReportVersion` جديدة ببصمة SHA-256 (append-only — لا استبدال صامت؛ كل توليد نسخة مرقّمة جديدة) → تسجيل توزيع عبر `ReportDistribution` بالمستلم المعتمد وقناة خارجية وتاريخ، وكلمة المرور مشفَّرة على مستوى الحقل وتظهر لحامل `report.distribute` مرة واحدة، والحماية `pikepdf` عند التنزيل عبر `reports.distribution` القائم. لا إرسال بريدي من داخل النظام.
+- **نطاق التداول:** «محدود التداول» في ترويسة وتذييل القالب (نطاق تداول لا تصنيف — س12.6).
+- **سجل التدقيق:** `management_pack_generated` (بالنسخة والبصمة) و`report_distributed` داخل نفس المعاملة.
+- **الشاشات:** `reports:management_pack` (معاينة المحتويات + نموذج التوليد + سجل النسخ والتوزيعات، بقيادة `report.distribute`) ورابط من لوحة المؤشرات؛ مسار التوليد `reports:management_pack_generate` (POST فقط).
+
 ## 4. توليد PDF وحماية التوزيع
 
 - **المحرك (B13):** WeasyPrint على الخادم دون إنترنت، بقوالب HTML/CSS عربية RTL وجداول ملونة؛ تُعتمد محاكاة القالب على تقرير حقيقي قبل الإنتاج.
@@ -149,7 +158,7 @@
 
 ## 7. سجل التدقيق وi18n
 
-- أحداث append-only عبر `apps.auditlog.service.record` داخل نفس `transaction.atomic` لكل إجراء: `report_created`، `report_submitted_review`، `report_approved`، `report_issued`، `report_corrected`، `report_distributed`، `report_texts_updated`، وأحداث الترحيل في §6.
+- أحداث append-only عبر `apps.auditlog.service.record` داخل نفس `transaction.atomic` لكل إجراء: `report_created`، `report_submitted_review`، `report_approved`، `report_issued`، `report_corrected`، `report_distributed`، `report_texts_updated`، `management_pack_generated` (M7-03)، وأحداث الترحيل في §6.
 - الإعداد والمراجعة والاعتماد والإصدار إجراءات مستخدم مصوَّبة بالصلاحيات: مصفوفة 9.2 مع صلاحية العرض `reports.view_all` القائمة، والاعتماد/الإصدار لمدير القسم، والمراجعة لمسؤول الشعبة، والإعداد للمدقق. التحديث اللازم لـ`seed_roles.py` و`tests/test_seeds.py` (أمر البذر يحذف أي صلاحية غير مدرجة) يوثَّق في خطة التنفيذ.
 - i18n: كل نصوص الوحدة عبر كتالوج الترجمة، تُلحق يدويًا بـ`locale/en/LC_MESSAGES/django.po` (إضافات فقط دون إعادة ترتيب) ثم تجميع عبر `python scripts/po_tools.py compile locale/en/LC_MESSAGES/django.po`، ويُختبَر المساران `ar`/`en`.
 

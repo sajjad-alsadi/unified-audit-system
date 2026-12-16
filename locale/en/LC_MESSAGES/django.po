@@ -5735,3 +5735,105 @@ msgstr "Fallback table: high-severity findings trend"
 
 msgid "العدد"
 msgstr "Count"
+
+msgid "حزمة التقرير الإداري"
+msgstr "Management report pack"
+
+msgid "رئيس التدقيق الداخلي"
+msgstr "Head of Internal Audit"
+
+msgid "الملخص التنفيذي + مؤشرات §4.7 + الجوهرية + المتأخرات + الخطة السنوية + رسوم M7-02"
+msgstr "Executive summary + §4.7 indicators + material findings + overdue + annual plan + M7-02 charts"
+
+msgid "وُلِّدت حزمة التقرير الإداري وسُجِّل توزيعها — بدون إرسال بريدي."
+msgstr "The management report pack was generated and its distribution recorded — no email sending."
+
+msgid "قناة التوزيع مطلوبة."
+msgstr "Distribution channel is required."
+
+msgid "محرك PDF (WeasyPrint) غير متاح على هذا الخادم."
+msgstr "The PDF engine (WeasyPrint) is unavailable on this server."
+
+msgid "ملخص تنفيذي موحّد: مؤشرات §4.7 مقابل حدود التحمل، الملاحظات الجوهرية، المتأخرات، الخطة السنوية، ورسوم المؤشرات — يُولَّد PDF محمي وتُسجَّل توزيعه عبر سجل التوزيع."
+msgstr "A unified executive summary: §4.7 indicators against tolerance limits, material findings, overdue items, the annual plan, and KPI charts — generates a protected PDF and records its distribution in the distribution log."
+
+msgid "الملخص التنفيذي"
+msgstr "Executive summary"
+
+msgid "المتأخرات"
+msgstr "Overdue items"
+
+msgid "مؤشرات §4.7 مقابل حدود التحمل"
+msgstr "§4.7 indicators against tolerance limits"
+
+msgid "توليد الحزمة وتوزيعها"
+msgstr "Generate and distribute the pack"
+
+msgid "تاريخ التوزيع"
+msgstr "Distribution date"
+
+msgid "قناة التوزيع"
+msgstr "Distribution channel"
+
+msgid "المستلم: رئيس التدقيق الداخلي — نطاق التداول: محدود التداول. كل توليد ينتج نسخة جديدة مرقّمة ببصمة SHA-256، وكلمة المرور تظهر مرة واحدة."
+msgstr "Recipient: Head of Internal Audit — handling scope: restricted circulation. Each generation produces a new numbered copy with an SHA-256 fingerprint; the password is shown once."
+
+msgid "جارٍ توليد الحزمة…"
+msgstr "Generating the pack…"
+
+msgid "توليد وتوزيع"
+msgstr "Generate and distribute"
+
+msgid "نسخ الحزمة الصادرة"
+msgstr "Issued pack copies"
+
+msgid "أُنشئت"
+msgstr "Created"
+
+msgid "التوزيعات"
+msgstr "Distributions"
+
+msgid "الملاحظات المفتوحة خلال السنة"
+msgstr "Findings opened during the year"
+
+msgid "المغلقة منها"
+msgstr "Closed among them"
+
+msgid "المتأخرات (تجاوزت تاريخ الإغلاق المستهدف)"
+msgstr "Overdue (past targeted closure date)"
+
+msgid "الحد"
+msgstr "Limit"
+
+msgid "تجاوزات حدود التحمل"
+msgstr "Tolerance-limit breaches"
+
+msgid "رقابية"
+msgstr "Regulatory"
+
+msgid "أداء"
+msgstr "Performance"
+
+msgid "تاريخ الفتح"
+msgstr "Opened on"
+
+msgid "العمر (يوم)"
+msgstr "Age (days)"
+
+msgid "لا ملاحظات جوهرية مفتوحة."
+msgstr "No open material findings."
+
+msgid "تاريخ الإغلاق المستهدف"
+msgstr "Targeted closure date"
+
+msgid "أيام التأخر"
+msgstr "Days overdue"
+
+msgid "لا متأخرات."
+msgstr "No overdue items."
+
+msgid "غير مرتبطة — لا خطة فعّالة لهذه السنة."
+msgstr "Not linked — no effective plan for this year."
+
+msgid "غير مرتبطة — لا خطة فعّالة لسنة"
+msgstr "Not linked — no effective plan for year"

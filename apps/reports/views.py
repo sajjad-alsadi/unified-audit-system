@@ -24,6 +24,11 @@ from apps.reports import distribution as distribution_service
 from apps.reports import importer as importer_service
 from apps.reports import pdf as pdf_service
 from apps.reports.catalog import CATALOG
+from apps.reports.labels import (
+    PERFORMANCE_LABELS,
+    REGULATORY_HINTS,
+    REGULATORY_LABELS,
+)
 from apps.reports.models import (
     STATE_TRANSITIONS,
     AnnualAuditOpinion,
@@ -34,6 +39,7 @@ from apps.reports.models import (
     ReportState,
     ReportTextVersion,
     ReportType,
+    ReportVersion,
     TextKey,
 )
 from apps.reports.services import (
@@ -42,20 +48,6 @@ from apps.reports.services import (
     compute_periodic_review_summary,
     save_annual_opinion,
 )
-
-REGULATORY_LABELS = {
-    "regulatory_unprocessed": _("ملاحظات الجهة الرقابية غير المعالجة"),
-    "material_open": _("الملاحظات الجوهرية المفتوحة"),
-    "aml_material_open": _("قصور AML/CFT الجوهري"),
-    "aml_minor_open": _("ضعف التوثيق غير الجوهري (AML/CFT)"),
-}
-
-REGULATORY_HINTS = {
-    "regulatory_unprocessed": _("الحد: صفر"),
-    "material_open": _("الحد: 3 حالات، وعمر أي منها ≤ 30 يوماً"),
-    "aml_material_open": _("غير مقبول"),
-    "aml_minor_open": _("الحد: 3 حالات خلال 30 يوماً"),
-}
 
 PERIODIC_LABELS = {
     "total": _("إجمالي القيود"),
@@ -86,14 +78,6 @@ PERIODIC_ICONS = {
     "returned": "inbox",
     "violation": "alert-triangle",
     "violation_rate": "alert-triangle",
-}
-
-PERFORMANCE_LABELS = {
-    "closure_rate": _("نسبة إغلاق الملاحظات"),
-    "avg_closure_days": _("متوسط مدة الإغلاق"),
-    "repeat_rate": _("تكرار الملاحظات"),
-    "plan_compliance": _("الالتزام بالخطة"),
-    "high_severity_trend": _("ملاحظات عالية الخطورة — الاتجاه الربعي"),
 }
 
 
@@ -393,7 +377,11 @@ def _report_form_context(request, errors=None):
         "quarter_choices": Quarter.choices,
         "engagements": Engagement.objects.filter(is_deleted=False).order_by("-engagement_year", "sequence"),
         "errors": errors or {},
-        "report_type_choices": ReportType.choices,
+        "report_type_choices": [
+            choice
+            for choice in ReportType.choices
+            if choice[0] != ReportType.MANAGEMENT_PACK
+        ],
     }
 
 
@@ -407,7 +395,7 @@ def report_create(request):
         quarter = request.POST.get("period_quarter") or ""
         month = request.POST.get("period_month") or None
         engagement_id = request.POST.get("engagement") or None
-        if report_type not in ReportType.values:
+        if report_type not in ReportType.values or report_type == ReportType.MANAGEMENT_PACK:
             errors["report_type"] = _("نوع التقرير غير معروف.")
         try:
             year = int(year)
@@ -916,3 +904,72 @@ def annual_opinion_approve(request, pk):
             )
         messages.success(request, _("اعتمُد الرأي المهني المستقل."), extra_tags="celebrate")
     return redirect("reports:report_detail", pk=report.pk)
+
+
+@login_required
+@require_permission("report.distribute")
+def management_pack(request):
+    from apps.reports import management_pack as pack_service
+
+    year = request.GET.get("year")
+    try:
+        year = int(year)
+    except (TypeError, ValueError):
+        year = timezone.localdate().year
+    pack_reports = PeriodicReport.objects.filter(
+        report_type=ReportType.MANAGEMENT_PACK, period_year=year
+    )
+    versions = (
+        ReportVersion.objects.filter(report__in=pack_reports)
+        .select_related("report", "created_by")
+        .order_by("-created_at")
+    )
+    distributions = ReportDistribution.objects.filter(version__in=versions).select_related("version")
+    return render(
+        request,
+        "reports/management_pack.html",
+        {
+            "context": pack_service.build_pack_context(year=year),
+            "selected_year": year,
+            "year_options": range(timezone.localdate().year - 2, timezone.localdate().year + 2),
+            "versions": versions,
+            "distributions": distributions,
+        },
+    )
+
+
+@login_required
+@require_POST
+@require_permission("report.distribute")
+def management_pack_generate(request):
+    from apps.reports import management_pack as pack_service
+    from apps.reports.pdf import PdfUnavailableError
+
+    year = request.POST.get("year")
+    try:
+        year = int(year)
+    except (TypeError, ValueError):
+        year = timezone.localdate().year
+    channel = (request.POST.get("channel") or "").strip()
+    distributed_on_raw = request.POST.get("distributed_on") or timezone.localdate().isoformat()
+    try:
+        distributed_on = date.fromisoformat(distributed_on_raw)
+    except ValueError:
+        messages.error(request, _("تاريخ التوزيع غير صالح؛ استخدم صيغة yyyy/mm/dd."))
+        return redirect("reports:management_pack")
+    if not channel:
+        messages.error(request, _("قناة التوزيع مطلوبة."))
+        return redirect("reports:management_pack")
+    try:
+        report = pack_service.get_or_create_pack_report(year, request.user)
+        version, distribution, _password = pack_service.generate_and_distribute(
+            report, request.user, distributed_on, channel
+        )
+    except PdfUnavailableError:
+        messages.error(request, _("محرك PDF (WeasyPrint) غير متاح على هذا الخادم."))
+        return redirect("reports:management_pack")
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
+        return redirect("reports:management_pack")
+    messages.success(request, _("وُلِّدت حزمة التقرير الإداري وسُجِّل توزيعها — بدون إرسال بريدي."))
+    return redirect("reports:distribution_password", pk=distribution.pk)
