@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load i18n ui account_tags %}
+{% block title %}{% translate "مكتبة قوالب RCM" %}{% endblock %}
+{% block content %}
+{% translate "مكتبة قوالب RCM" as page_title %}
+{% translate "مهام التدقيق" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
+<p>{% translate "قوالب مصفوفة المخاطر والضوابط: قالب ← نسخة مجمّدة عند الاعتماد ← نسخ عميق إلى المهمة بمرجع المصدر." %}</p>
+<div class="uas-actions">
+  <a class="btn" href="{% url 'rcm:failure_report' %}">{% translate "تقرير إخفاق الضوابط" %}</a>
+</div>
+<h2>{% translate "القوالب" %}</h2>
+{% if templates %}
+<div class="card">
+<section class="uas-tablewrap">
+<table class="table uas-cards">
+<caption class="sr-only">{% translate "القوالب" %}</caption>
+  <thead>
+    <tr>
+      <th scope="col">{% translate "القالب" %}</th>
+      <th scope="col">{% translate "نوع التدقيق" %}</th>
+      <th scope="col">{% translate "الإصدارات" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for template in templates %}
+    <tr>
+      <td data-label="{% translate 'القالب' %}">{{ template.title_ar }}</td>
+      <td data-label="{% translate 'نوع التدقيق' %}">{{ template.get_audit_type_display }}</td>
+      <td data-label="{% translate 'الإصدارات' %}">
+        {% for version in template.versions.all %}<a class="btn" href="{% url 'rcm:version_detail' version.pk %}">v{{ version.version_no }} — {{ version.get_state_display }}</a> {% endfor %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</section>
+</div>
+{% else %}
+{% translate "لا قوالب بعد." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
+{% endif %}
+<h2>{% translate "قالب جديد" %}</h2>
+<div class="card">
+{% has_permission request.user 'rcm.author' as can_author %}
+{% if can_author %}
+<form method="post" action="{% url 'rcm:template_create' %}">
+  {% csrf_token %}
+  <div class="field"><label class="label" for="id_title_ar">{% translate "عنوان القالب" %} <span class="uas-required" aria-hidden="true">*</span></label><input type="text" name="title_ar" id="id_title_ar" maxlength="200" required></div>
+  <div class="field"><label class="label" for="id_audit_type">{% translate "نوع التدقيق" %} <span class="uas-required" aria-hidden="true">*</span></label>
+    <select name="audit_type" id="id_audit_type" required>{% for value, label in audit_type_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+  </div>
+  <div class="field"><label class="label" for="id_description">{% translate "الوصف" %}</label><textarea name="description" id="id_description" rows="3"></textarea></div>
+  <button type="submit" class="btn" data-variant="primary">{% translate "إنشاء القالب" %}</button>
+</form>
+{% else %}
+<p>{% translate "إنشاء القوالب متاح لمن يملك صلاحية rcm.author." %}</p>
+{% endif %}
+</div>
+{% endblock %}

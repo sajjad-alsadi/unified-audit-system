@@ -23,6 +23,7 @@ EXPECTED_MATRIX = {
         "workpaper.approve", "finding.write", "finding.approve", "finding.send_to_auditee",
         "reports.view_all", "report.review", "followup.update", "dashboard.view", "task.assign", "task.execute",
         "periodic_review.write", "retention.review",
+        "rcm.author", "rcm.review",
     },
     "auditor": {
         "universe.view", "engagement.view_all", "engagement.export_bundle", "workpaper.execute",
