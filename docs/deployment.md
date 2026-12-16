@@ -299,7 +299,9 @@ docker compose exec -T web python manage.py record_ops_status \
   --component backup --status ok --source "scripts/backup.sh" --detail "stamp=uas-20261215-023000"
 ```
 
-يفشل الأمر بـ `CommandError` عند مكوِّن غير معروف أو حالة غير صالحة. المكوِّن `clamav` محجوز لمهمة الحجر الوقائي (M6 — PR 3)، والـ لوحة قراءة الحالات مع أدلة التفريط (D-10/D-11) في M6 — PR 5.
+يفشل الأمر بـ `CommandError` عند مكوِّن غير معروف أو حالة غير صالحة. المكوِّن `clamav` محجوز لمهمة الحجر الوقائي (M6 — PR 3).
+
+لوحة الصحة التشغيلية (M6 — PR 5): صفحة قراءة فقط على `GET /ops/health/` لدور `sysadmin` الذي يملك الصلاحية `system.health_view` (تُزرع عبر `manage.py seed_roles`). تعرض الصفحة حالة كل مكوِّن مع وقت آخر مراقبة والمصدر، وتطبق عتبات القِدَم (D-10): تجاوز العتبة — `ntp` ساعة، `backup`/`notifications_scan`/`clamav` 26 ساعة، `audit_chain` 8 أيام، `restore_test` 32 يومًا — يجعل الحالة المعروضة «غير معروف (قِدَم)» وليس «سليم». غياب البيانات يعني `unknown` ليس `ok`.
 
 ---
 

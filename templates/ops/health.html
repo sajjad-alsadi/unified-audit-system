@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% load ui %}
+{% block title %}{% translate "الصحة التشغيلية للنظام" %}{% endblock %}
+{% block content %}
+{% translate "الصحة التشغيلية للنظام" as page_title %}
+{% translate "الإدارة والرقابة" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
+{% translate "المكوِّن" as h_component %}{% translate "الحالة" as h_status %}{% translate "وقت المراقبة" as h_checked %}{% translate "المصدر" as h_source %}{% translate "وصف قصير" as h_detail %}
+<p class="uas-hint">{% blocktranslate trimmed with dt=generated_at %}آخر تحديث: {{ dt }}{% endblocktranslate %}</p>
+<section class="uas-tablewrap">
+<table class="table uas-cards">
+<caption class="sr-only">{% translate "الصحة التشغيلية للنظام" %}</caption>
+  <thead>
+    <tr>
+      <th scope="col">{% translate "المكوِّن" %}</th>
+      <th scope="col">{% translate "الحالة" %}</th>
+      <th scope="col">{% translate "وقت المراقبة" %}</th>
+      <th scope="col">{% translate "المصدر" %}</th>
+      <th scope="col">{% translate "وصف قصير" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in components %}
+    <tr>
+      <td data-label="{{ h_component }}">{{ row.label }}</td>
+      <td data-label="{{ h_status }}">
+        {% if row.status == "ok" %}<span class="badge" data-variant="success">{% translate "سليم" %}</span>
+        {% elif row.status == "failed" %}<span class="badge" data-variant="destructive">{% translate "فشل" %}</span>
+        {% else %}<span class="badge" data-variant="warning">{% if row.stale %}{% translate "قِدَم — تجاوزت عتبة المراقبة" %}{% else %}{% translate "غير معروف" %}{% endif %}</span>{% endif %}
+      </td>
+      <td data-label="{{ h_checked }}">{% if row.checked_at %}{{ row.checked_at }}{% else %}—{% endif %}</td>
+      <td data-label="{{ h_source }}">{% if row.source %}{{ row.source }}{% else %}—{% endif %}</td>
+      <td data-label="{{ h_detail }}">{% if row.detail %}{{ row.detail }}{% else %}—{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</section>
+{% endblock %}

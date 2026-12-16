@@ -2,7 +2,7 @@ from django.core.management.base import BaseCommand
 
 from apps.accounts.models import Permission, Role, RolePermission
 
-ADMIN_PERMISSIONS = ("users.manage", "mfa.reset", "settings.edit")
+ADMIN_PERMISSIONS = ("users.manage", "mfa.reset", "settings.edit", "system.health_view")
 
 ROLES = [
     ("head", "مدير القسم ومعاونه", "Head of Department"),
@@ -46,6 +46,7 @@ PERMISSIONS = [
     ("periodic_review.write", "إدارة سجل الأعمال الرقابية الدورية", "Manage periodic review register"),
     ("followup.update", "تحديث حالة المتابعة", "Update follow-up"),
     ("dashboard.view", "لوحات المؤشرات والتقارير", "View dashboards"),
+    ("system.health_view", "عرض الصحة التشغيلية للنظام", "View system operational health"),
 ]
 
 MATRIX = {
@@ -65,7 +66,7 @@ MATRIX = {
     "viewer": [
         "universe.view", "plan.view", "engagement.view_all", "reports.view_all", "dashboard.view",
     ],
-    "sysadmin": ["users.manage", "mfa.reset", "settings.edit", "auditlog.view"],
+    "sysadmin": ["users.manage", "mfa.reset", "settings.edit", "auditlog.view", "system.health_view"],
     "auditee": [],
 }
 

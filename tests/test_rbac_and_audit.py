@@ -13,7 +13,7 @@ from tests.base import make_user
 from tests.base import totp_now
 
 
-HEAD_EXCLUDED_PERMISSIONS = {"users.manage", "mfa.reset", "settings.edit"}
+HEAD_EXCLUDED_PERMISSIONS = {"users.manage", "mfa.reset", "settings.edit", "system.health_view"}
 
 EXPECTED_MATRIX = {
     "head": "all_except_admin",
@@ -30,7 +30,7 @@ EXPECTED_MATRIX = {
         "task.execute", "periodic_review.write",
     },
     "viewer": {"universe.view", "plan.view", "engagement.view_all", "reports.view_all", "dashboard.view"},
-    "sysadmin": {"users.manage", "mfa.reset", "settings.edit", "auditlog.view"},
+    "sysadmin": {"users.manage", "mfa.reset", "settings.edit", "auditlog.view", "system.health_view"},
     "auditee": set(),
 }
 

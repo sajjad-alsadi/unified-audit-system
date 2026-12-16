@@ -5212,3 +5212,15 @@ msgstr "Operational status"
 
 msgid "الحالات التشغيلية"
 msgstr "Operational statuses"
+
+msgid "الصحة التشغيلية للنظام"
+msgstr "System operational health"
+
+msgid "الصحة التشغيلية"
+msgstr "Operational health"
+
+msgid "آخر تحديث: %(dt)s"
+msgstr "Last updated: {{ dt }}"
+
+msgid "قِدَم — تجاوزت عتبة المراقبة"
+msgstr "Stale — monitoring threshold exceeded"
