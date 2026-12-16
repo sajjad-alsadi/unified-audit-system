@@ -29,6 +29,7 @@ def nav_label(app_name, url_name=""):
         "app_settings": "الإعدادات",
         "responses": "ملاحظات جهتي",
         "notifications": "التنبيهات",
+        "retention": "سجل الاحتفاظ",
     }
     return gettext(labels[app_name]) if app_name in labels else ""
 

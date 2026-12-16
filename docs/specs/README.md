@@ -19,6 +19,7 @@
 | 13 | التقارير ولوحات المؤشرات | `reporting` | [`reporting.md`](reporting.md) | ✅ منفَّذة v1.0 — 680 اختبارًا ناجحًا (الإجمالي) — PR #29 |
 | 14 | سجل الأعمال الرقابية الدورية (M5 — قرار §3.1) | `periodic-review` | [`periodic-review.md`](periodic-review.md) | ✅ منفَّذة v1.0 — 692 اختبارًا ناجحًا (الإجمالي) — PR #30؛ ✅ إضافة v1.1 (لوحة مؤشرات ق6 — ضمن `/reports/kpis/`) — PR #31 |
 | 15 | الصحة وحالة التشغيل (M6 — PR 2) | `ops` | [`ops.md`](ops.md) | ✅ منفذة v1.0 — M6 PR 2؛ ✅ إضافة v1.1 (لوحة الصحة التشغيلية مع عتبات القِدَم D-10 والصلاحية `system.health_view` D-11) — M6 PR 5 |
+| 16 | سجل الاحتفاظ (M6-03a) | `retention` | [`retention.md`](retention.md) | ✅ منفذة v1.0 (قراءة فقط — الفئات والمدد D-04/D-05 + اكتشاف المرشحين والحجوز الرقابية §8.2) — M6 PR 6؛ سير الإتلاف 03b في PR 7 |
 
 ترتيب البناء كامل: `identity-access` ← `system-audit-log` + `settings-i18n` ← `audit-universe` ← `annual-plan` ← `engagements` ← `tasks` + `workpapers-evidence` ← `findings-recommendations` ← `auditee-response` + `followup` ← `notifications` ← `reporting`
 

@@ -1,0 +1,122 @@
+from datetime import timedelta
+
+from django.utils import timezone, translation
+from django.utils.translation import gettext as _
+
+from apps.engagements.models import Engagement, EngagementStatus
+from apps.findings.models import Finding, FollowupRound, Recommendation
+from apps.responses.models import ManagementResponse, ResponseAttachment
+from apps.retention.models import RetentionCategory
+from apps.workpapers.models import EvidenceFile, Workpaper
+
+FINDINGS_RESPONSES = "findings_responses"
+WORKPAPERS_EVIDENCE = "workpapers_evidence"
+
+CATEGORY_CODES_WITH_CANDIDATES = (FINDINGS_RESPONSES, WORKPAPERS_EVIDENCE)
+
+
+def _eligible_at(start_point, years):
+    return start_point + timedelta(days=365 * years)
+
+
+def build_candidates(now=None):
+    """اكتشاف مرشحي الإتلاف — قراءة فقط (M6-03a).
+
+    القاعدة المحافظة: لا يُقترح للإتلاف أي سجل داخل مهمة فيها ملاحظة ذات
+    حجز رقابي فعّال (regulatory_hold بلا رفع)، ولا أي سجل يرتبط بها.
+    الفئات ذات destruction_allowed=False لا تولّد مرشحين أبدًا.
+    """
+    now = timezone.now() if now is None else now
+    language = translation.get_language() or "ar"
+    categories = [
+        {
+            "code": cat.code,
+            "name": cat.display_name(language),
+            "years": cat.retention_years,
+            "start_event": cat.start_event,
+            "start_event_label": cat.get_start_event_display(),
+            "destruction_allowed": cat.destruction_allowed,
+        }
+        for cat in RetentionCategory.objects.order_by("id")
+    ]
+    candidates = []
+    holds = []
+    completed = Engagement.objects.filter(
+        status=EngagementStatus.COMPLETED,
+        is_deleted=False,
+        completed_at__isnull=False,
+    )
+    held_engagement_ids = set(
+        Finding.objects.filter(
+            engagement__in=completed,
+            regulatory_hold=True,
+            regulatory_hold_lifted_at__isnull=True,
+        ).values_list("engagement_id", flat=True)
+    )
+    categories_by_code = {cat["code"]: cat for cat in categories}
+    for engagement in completed:
+        for code in CATEGORY_CODES_WITH_CANDIDATES:
+            category = categories_by_code[code]
+            eligible = _eligible_at(engagement.completed_at, category["years"])
+            if now < eligible:
+                continue
+            if engagement.pk in held_engagement_ids:
+                holds.append(
+                    {
+                        "engagement_number": engagement.engagement_number,
+                        "engagement_title": engagement.title_ar,
+                        "eligible_at": eligible,
+                    }
+                )
+                continue
+            candidates.extend(_category_items(category, engagement, eligible))
+    return {"categories": categories, "candidates": candidates, "holds": holds}
+
+
+def _category_items(category, engagement, eligible):
+    code = category["code"]
+    start_point = engagement.completed_at
+    if code == FINDINGS_RESPONSES:
+        findings = Finding.objects.filter(engagement=engagement, is_deleted=False)
+        items = [(finding.pk, _("ملاحظة"), finding) for finding in findings]
+        items += [
+            (rec.pk, _("توصية"), rec)
+            for rec in Recommendation.objects.filter(finding__engagement=engagement, is_deleted=False)
+        ]
+        items += [
+            (round_.pk, _("جولة متابعة"), round_)
+            for round_ in FollowupRound.objects.filter(
+                recommendation__finding__engagement=engagement, is_deleted=False
+            )
+        ]
+        items += [
+            (resp.pk, _("رد الإدارة"), resp)
+            for resp in ManagementResponse.objects.filter(finding__engagement=engagement, is_deleted=False)
+        ]
+        items += [
+            (att.pk, _("مرفق رد"), att)
+            for att in ResponseAttachment.objects.filter(
+                response__finding__engagement=engagement, is_deleted=False
+            )
+        ]
+    else:
+        workpapers = Workpaper.objects.filter(
+            procedure__work_program__engagement=engagement, is_deleted=False
+        )
+        items = [(wp.pk, _("ورقة عمل"), wp) for wp in workpapers]
+        items += [
+            (ev.pk, _("دليل إثبات"), ev)
+            for ev in EvidenceFile.objects.filter(workpaper__in=workpapers, is_deleted=False)
+        ]
+    return [
+        {
+            "category_code": code,
+            "category_name": category["name"],
+            "kind": str(kind),
+            "object_id": str(pk),
+            "engagement_number": engagement.engagement_number,
+            "start_point": start_point,
+            "eligible_at": eligible,
+        }
+        for pk, kind, _obj in items
+    ]

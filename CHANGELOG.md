@@ -7,6 +7,17 @@
 - تصنيف المشروع «محدود التداول» (PRD 12.5 و12.6).
 
 ## [غير منشور]
+### سجل الاحتفاظ — قراءة فقط (M6-03a — PR 6) — 2026-12-16
+
+#### أُضيفت
+- **تطبيق `apps/retention`** بنموذج `RetentionCategory` تُبذر فئاته بترحيل بيانات وفق PRD §8.5 (قرارات D-04/D-05 المعتمدة 2026-12-16): `audit_log` دائم بلا إتلاف، `findings_responses` و`workpapers_evidence` 10 سنوات من إقفال المهمة، `reports` 10 سنوات من الصدور دون إتلاف (D15)، `destruction_register` دائم.
+- **اكتشاف مرشحي الإتلاف قراءة فقط** `build_candidates`: من المهم المكتملة عبر سلاسل العلاقات (`WorkProgram → Procedure → Workpaper → EvidenceFile`، `Finding → Recommendation → FollowupRound`، `Finding → Response → Attachment`)، بلا أي حذف أو حذف تلقائي أو مسار حذف.
+- **القاعدة المحافظة (§8.2):** لا يُقترح للإتلاف أي سجل داخل مهمة فيها ملاحظة ذات حجز رقابي فعّال (`regulatory_hold` بلا رفع) ولا أي سجل يرتبط بها؛ رفع الحجز يُعيد الأهلية.
+- **صفحة `GET /retention/register/`** بصلاحية `retention.review` (head كاملًا؛ supervisor/auditor قراءة — دون صلاحية جديدة) تعرض الفئات والمدد والمرشحين مع تواريخ الأهلية والحجوزات الرقابية المستثناة، مع رابط تنقل وأيقونة `archive`.
+- **صلاحية `retention.review`** في `seed_roles.py` ومصفوفة PRD 9.2 والصفوف الثابتة للاختبارات (test_seeds/test_role_matrix/test_rbac_and_audit).
+- 20 اختبارًا جديدًا: `tests/test_retention_register.py` (الفئات، الصلاحيات، الحجز المباشر/غير المباشر/المرفوع، العلاقات التابعة، اختلاف الفئات، لا حذف تلقائي، العرض ar/en) و`tests/test_seeds.py` (منح retention.review للأدوار الثلاثة فقط).
+- التوثيق: `docs/specs/retention.md` (جديدة، تشمل رسم العلاقات الإلزامي وقرارات 03b) و`docs/specs/README.md`.
+
 ### لوحة الصحة التشغيلية (M6-05 — PR 5) — 2026-12-15
 
 #### أُضيفت

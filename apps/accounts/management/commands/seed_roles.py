@@ -45,6 +45,7 @@ PERMISSIONS = [
     ("report.import_run", "ترحيل بيانات Excel للتقارير", "Run Excel data import"),
     ("periodic_review.write", "إدارة سجل الأعمال الرقابية الدورية", "Manage periodic review register"),
     ("followup.update", "تحديث حالة المتابعة", "Update follow-up"),
+    ("retention.review", "مراجعة سجل الاحتفاظ", "Review retention register"),
     ("dashboard.view", "لوحات المؤشرات والتقارير", "View dashboards"),
     ("system.health_view", "عرض الصحة التشغيلية للنظام", "View system operational health"),
 ]
@@ -56,12 +57,12 @@ MATRIX = {
         "engagement.create", "engagement.view_all", "engagement.export_bundle", "workpaper.execute", "workpaper.review",
         "workpaper.approve", "finding.write", "finding.approve", "finding.send_to_auditee",
         "reports.view_all", "report.review", "followup.update", "dashboard.view",
-        "task.assign", "task.execute", "periodic_review.write",
+        "task.assign", "task.execute", "periodic_review.write", "retention.review",
     ],
     "auditor": [
         "universe.view", "engagement.view_all", "engagement.export_bundle", "workpaper.execute",
         "finding.write", "reports.view_all", "report.create", "followup.update",
-        "dashboard.view", "task.execute", "periodic_review.write",
+        "dashboard.view", "task.execute", "periodic_review.write", "retention.review",
     ],
     "viewer": [
         "universe.view", "plan.view", "engagement.view_all", "reports.view_all", "dashboard.view",

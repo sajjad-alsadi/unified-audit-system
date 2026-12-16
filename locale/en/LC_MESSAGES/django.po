@@ -5224,3 +5224,96 @@ msgstr "Last updated: {{ dt }}"
 
 msgid "قِدَم — تجاوزت عتبة المراقبة"
 msgstr "Stale — monitoring threshold exceeded"
+
+msgid "سجل الاحتفاظ"
+msgstr "Retention register"
+
+msgid "فئات الاحتفاظ والمدد وفق PRD §8.5"
+msgstr "Retention categories and durations per PRD §8.5"
+
+msgid "المدة (سنوات)"
+msgstr "Duration (years)"
+
+msgid "نقطة البدء"
+msgstr "Start point"
+
+msgid "السياسة"
+msgstr "Policy"
+
+msgid "دائم"
+msgstr "Permanent"
+
+msgid "إتلاف مسموح بعد انتهاء المدة"
+msgstr "Destruction allowed after retention ends"
+
+msgid "بلا إتلاف (إلحاق دائم)"
+msgstr "No destruction (permanent append-only)"
+
+msgid "مرشحو الإتلاف"
+msgstr "Destruction candidates"
+
+msgid "مرشحو الإتلاف بعد انتهاء مدة الاحتفاظ"
+msgstr "Destruction candidates after the retention period ends"
+
+msgid "العنصر"
+msgstr "Item"
+
+msgid "تاريخ بدء الاحتفاظ"
+msgstr "Retention start date"
+
+msgid "تاريخ الأهلية"
+msgstr "Eligibility date"
+
+msgid "لا مرشحين حاليًا."
+msgstr "No candidates at this time."
+
+msgid "حجوزات رقابية فعّالة"
+msgstr "Active regulatory holds"
+
+msgid "لا يُقترح للإتلاف أي سجل داخل مهمة فيها حجز رقابي فعّال ولا أي سجل يرتبط بها."
+msgstr "No record inside an engagement with an active regulatory hold, nor any record related to it, is proposed for destruction."
+
+msgid "المهام المحجوزة رقابيًا والمستثناة من الإتلاف"
+msgstr "Engagements under regulatory hold excluded from destruction"
+
+msgid "محجوز رقابيًا"
+msgstr "Under regulatory hold"
+
+msgid "لا حجوزات رقابية على المهام المستحقة."
+msgstr "No regulatory holds on eligible engagements."
+
+msgid "توصية"
+msgstr "Recommendation"
+
+msgid "جولة متابعة"
+msgstr "Follow-up round"
+
+msgid "مرفق رد"
+msgstr "Response attachment"
+
+msgid "ورقة عمل"
+msgstr "Workpaper"
+
+msgid "دليل إثبات"
+msgstr "Evidence file"
+
+msgid "إقفال المهمة"
+msgstr "Engagement closure"
+
+msgid "صدور التقرير"
+msgstr "Report issuance"
+
+msgid "دائم — بلا نقطة بداية"
+msgstr "Permanent — no start point"
+
+msgid "فئة احتفاظ"
+msgstr "Retention category"
+
+msgid "فئات الاحتفاظ"
+msgstr "Retention categories"
+
+msgid "عدد سنوات الاحتفاظ؛ اتركه فارغًا للاحتفاظ الدائم."
+msgstr "Retention duration in years; leave empty for permanent retention."
+
+msgid "الفئة"
+msgstr "Category"

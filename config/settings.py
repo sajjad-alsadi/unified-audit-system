@@ -70,6 +70,7 @@ INSTALLED_APPS = [
     "apps.periodic_review",
     "apps.settings_i18n",
     "apps.ops",
+    "apps.retention",
 ]
 
 MIDDLEWARE = [

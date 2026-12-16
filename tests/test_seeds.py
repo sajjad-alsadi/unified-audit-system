@@ -166,6 +166,21 @@ class SeedTests(BaseUserTestCase):
                 RolePermission.objects.filter(role=role, permission__code="system.health_view").exists()
             )
 
+    def test_retention_review_permission_head_supervisor_auditor_only(self):
+        call_command("seed_roles", stdout=StringIO())
+        for code in ("head", "supervisor", "auditor"):
+            role = Role.objects.get(code=code)
+            self.assertTrue(
+                RolePermission.objects.filter(role=role, permission__code="retention.review").exists(),
+                code,
+            )
+        for code in ("viewer", "sysadmin", "auditee"):
+            role = Role.objects.get(code=code)
+            self.assertFalse(
+                RolePermission.objects.filter(role=role, permission__code="retention.review").exists(),
+                code,
+            )
+
     def test_seed_roles_revokes_stale_grants(self):
         call_command("seed_roles", stdout=StringIO())
         viewer = Role.objects.get(code="viewer")
@@ -197,7 +212,7 @@ class SeedTests(BaseUserTestCase):
             "engagement.create", "engagement.view_all", "engagement.export_bundle", "workpaper.execute", "workpaper.review",
             "workpaper.approve", "finding.write", "finding.approve", "finding.send_to_auditee",
             "reports.view_all", "report.review", "followup.update", "dashboard.view",
-            "task.assign", "task.execute", "periodic_review.write",
+            "task.assign", "task.execute", "periodic_review.write", "retention.review",
         ]))
 
     def test_report_permissions_match_approved_spec_matrix(self):
