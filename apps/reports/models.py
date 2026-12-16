@@ -21,6 +21,7 @@ class ReportType(models.TextChoices):
     OPS_CRITICAL = "ops_critical", _("تقرير خاص عند ظهور ملاحظات جوهرية أو مخاطر عالية")
     ROLE_EXCHANGE = "role_exchange", _("تقرير تبادل الأدوار")
     ANNUAL_INTERNAL_AUDIT = "annual_internal_audit", _("التقرير السنوي للتدقيق الداخلي")
+    MANAGEMENT_PACK = "management_pack", _("حزمة التقرير الإداري")
 
 
 class ReportState(models.TextChoices):
@@ -44,6 +45,7 @@ class RecipientEntity(models.TextChoices):
     DELEGATED_MANAGER = "delegated_manager", _("المدير المفوَّض")
     COMPLIANCE = "compliance", _("قسم الامتثال")
     RISK_MANAGEMENT = "risk_management", _("إدارة المخاطر")
+    INTERNAL_AUDIT_HEAD = "internal_audit_head", _("رئيس التدقيق الداخلي")
     OTHER = "other", _("جهة أخرى")
 
 

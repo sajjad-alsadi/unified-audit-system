@@ -1,0 +1,268 @@
+{% load i18n %}<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>{% translate "حزمة التقرير الإداري" %} — {{ year }}</title>
+<style>
+  :root {
+    --uas-pdf-text: #1f2933;
+    --uas-pdf-muted: #52606d;
+    --uas-pdf-border: #9fb3c8;
+    --uas-pdf-tint: #e8f6f8;
+    --uas-pdf-accent: #5bc2d1;
+    --uas-pdf-on-accent: #0b3b44;
+    --uas-pdf-risk-critical: #EE0000;       --uas-pdf-risk-critical-text: #ffffff;
+    --uas-pdf-risk-high: #FFC000;           --uas-pdf-risk-high-text: #1f2933;
+    --uas-pdf-risk-medium: #FFFF00;         --uas-pdf-risk-medium-text: #1f2933;
+    --uas-pdf-risk-low: #92D050;            --uas-pdf-risk-low-text: #1f2933;
+    --uas-pdf-risk-very-low: #00B050;       --uas-pdf-risk-very-low-text: #1f2933;
+  }
+  @font-face {
+    font-family: "Noto Naskh Arabic";
+    src: url("{{ font_dir }}/NotoNaskhArabic-Regular.ttf");
+    font-weight: normal;
+  }
+  @font-face {
+    font-family: "Noto Naskh Arabic";
+    src: url("{{ font_dir }}/NotoNaskhArabic-Bold.ttf");
+    font-weight: bold;
+  }
+  @page {
+    size: A4 landscape;
+    margin: 14mm 12mm 18mm 12mm;
+    @bottom-center {
+      content: "محدود التداول — Internal Audit Report — صفحة " counter(page) " من " counter(pages);
+      font-family: "Noto Naskh Arabic";
+      font-size: 9pt;
+      color: var(--uas-pdf-text);
+    }
+  }
+  body {
+    font-family: "Noto Naskh Arabic", serif;
+    font-size: 10.5pt;
+    color: var(--uas-pdf-text);
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2pt solid var(--uas-pdf-accent);
+    padding-bottom: 4mm;
+    margin-bottom: 5mm;
+  }
+  .header .logo {
+    width: 30mm;
+    height: 14mm;
+    border: 0.5pt solid var(--uas-pdf-border);
+    text-align: center;
+    font-size: 8pt;
+    color: var(--uas-pdf-muted);
+    padding-top: 4mm;
+  }
+  .header h1 {
+    font-size: 16pt;
+    margin: 0;
+    text-align: center;
+  }
+  .doc-no { font-size: 9pt; color: var(--uas-pdf-muted); }
+  table.data {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 5mm;
+  }
+  table.data th, table.data td {
+    border: 0.5pt solid var(--uas-pdf-border);
+    padding: 1.5mm 2.5mm;
+    text-align: right;
+    vertical-align: top;
+  }
+  table.data th {
+    background-color: var(--uas-pdf-accent);
+    color: var(--uas-pdf-on-accent);
+    font-weight: bold;
+  }
+  .severity-critical { background-color: var(--uas-pdf-risk-critical); color: var(--uas-pdf-risk-critical-text); }
+  .severity-high { background-color: var(--uas-pdf-risk-high); color: var(--uas-pdf-risk-high-text); }
+  .severity-medium { background-color: var(--uas-pdf-risk-medium); color: var(--uas-pdf-risk-medium-text); }
+  .severity-low { background-color: var(--uas-pdf-risk-low); color: var(--uas-pdf-risk-low-text); }
+  .severity-very_low { background-color: var(--uas-pdf-risk-very-low); color: var(--uas-pdf-risk-very-low-text); }
+  h2 {
+    font-size: 12pt;
+    background-color: var(--uas-pdf-tint);
+    padding: 1.5mm 2.5mm;
+    border-right: 2pt solid var(--uas-pdf-accent);
+  }
+  .watermark {
+    position: fixed;
+    top: 45%;
+    right: 20%;
+    transform: rotate(-30deg);
+    font-size: 60pt;
+    color: rgba(31, 41, 51, 0.12);
+    font-weight: bold;
+    z-index: -1;
+  }
+  .chart-figure { margin: 0 0 5mm 0; }
+  .chart-figure svg { max-width: 100%; }
+</style>
+</head>
+<body>
+{% if watermarked %}<div class="watermark">مسودة</div>{% endif %}
+<div class="header">
+  <div class="logo">{% translate "شعار القسم" %}</div>
+  <div>
+    <h1>{% translate "حزمة التقرير الإداري" %}</h1>
+    <div class="doc-no">
+      {% translate "السنة" %}: {{ year }}
+      {% if version_no %}— {% translate "نسخة" %}: v{{ version_no }}{% endif %}
+      — {% translate "نطاق التداول" %}: {% translate "محدود التداول" %}
+    </div>
+  </div>
+  <div class="logo">{% translate "شعار المؤسسة" %}</div>
+</div>
+
+<h2>{% translate "الملخص التنفيذي" %}</h2>
+<table class="data">
+  <tr>
+    <th>{% translate "الملاحظات المفتوحة خلال السنة" %}</th>
+    <td>{{ summary.opened_count }}</td>
+    <th>{% translate "المغلقة منها" %}</th>
+    <td>{{ summary.closed_count }}</td>
+  </tr>
+  <tr>
+    <th>{% translate "الملاحظات الجوهرية المفتوحة" %}</th>
+    <td>{{ summary.material_open }} — {% translate "أقدم" %}: {{ summary.material_max_age }} {% translate "يومًا" %} ({% translate "الحد" %}: {{ summary.material_age_limit }})</td>
+    <th>{% translate "المتأخرات (تجاوزت تاريخ الإغلاق المستهدف)" %}</th>
+    <td>{{ summary.overdue_count }}</td>
+  </tr>
+  <tr>
+    <th>{% translate "نسبة إغلاق الملاحظات" %}</th>
+    <td>{% if summary.closure_rate %}{{ summary.closure_rate }}%{% else %}—{% endif %}</td>
+    <th>{% translate "متوسط مدة الإغلاق" %}</th>
+    <td>{% if summary.avg_closure_days %}{{ summary.avg_closure_days }} {% translate "يومًا" %}{% else %}—{% endif %}</td>
+  </tr>
+  <tr>
+    <th>{% translate "الالتزام بالخطة" %}</th>
+    <td>{% if summary.plan_compliance %}{{ summary.plan_compliance }}%{% else %}—{% endif %}</td>
+    <th>{% translate "تجاوزات حدود التحمل" %}</th>
+    <td>{% translate "رقابية" %}: {{ summary.regulatory_breaches }} — {% translate "أداء" %}: {{ summary.performance_misses }}</td>
+  </tr>
+</table>
+
+<h2>{% translate "مؤشرات §4.7 مقابل حدود التحمل" %}</h2>
+<table class="data">
+  <thead>
+    <tr>
+      <th>{% translate "المؤشر" %}</th>
+      <th>{% translate "القيمة" %}</th>
+      <th>{% translate "حد التحمّل" %}</th>
+      <th>{% translate "الحالة" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in kpi_rows %}
+    <tr>
+      <td>{{ row.label }}</td>
+      <td>{% if row.value != None %}{{ row.value }}{% else %}—{% endif %}</td>
+      <td>{{ row.target|default:"—" }}</td>
+      <td>{% if row.ok %}{% translate "ملتزم" %}{% else %}{% translate "تجاوز" %}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<div class="chart-figure">{{ charts.performance_bars }}</div>
+<div class="chart-figure">{{ charts.high_severity_trend }}</div>
+<div class="chart-figure">{{ charts.periodic_monthly }}</div>
+
+<h2>{% translate "الملاحظات الجوهرية المفتوحة" %}</h2>
+<table class="data">
+  <thead>
+    <tr>
+      <th>{% translate "رقم الملاحظة" %}</th>
+      <th>{% translate "الملاحظة" %}</th>
+      <th>{% translate "الخطورة" %}</th>
+      <th>{% translate "فئة الخطر" %}</th>
+      <th>{% translate "الحالة" %}</th>
+      <th>{% translate "تاريخ الفتح" %}</th>
+      <th>{% translate "العمر (يوم)" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for f in material_findings %}
+    <tr>
+      <td>{{ f.finding_number }}</td>
+      <td>{{ f.title }}</td>
+      <td class="severity-{{ f.severity }}">{{ f.severity_label }}</td>
+      <td>{{ f.risk_category_label }}</td>
+      <td>{{ f.status_label }}</td>
+      <td>{{ f.opened_at|date:"Y/m/d" }}</td>
+      <td>{{ f.age_days }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="7">{% translate "لا ملاحظات جوهرية مفتوحة." %}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h2>{% translate "المتأخرات" %}</h2>
+<table class="data">
+  <thead>
+    <tr>
+      <th>{% translate "رقم الملاحظة" %}</th>
+      <th>{% translate "الملاحظة" %}</th>
+      <th>{% translate "الجهة" %}</th>
+      <th>{% translate "تاريخ الإغلاق المستهدف" %}</th>
+      <th>{% translate "أيام التأخر" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for f in overdue_findings %}
+    <tr>
+      <td>{{ f.finding_number }}</td>
+      <td>{{ f.title }}</td>
+      <td>{{ f.entity }}</td>
+      <td>{{ f.closure_due_date|date:"Y/m/d" }}</td>
+      <td>{{ f.days_late }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5">{% translate "لا متأخرات." %}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h2>{% translate "الخطة السنوية" %}</h2>
+<table class="data">
+  <thead>
+    <tr>
+      <th>{% translate "السنة" %}</th>
+      <th>{% translate "الخطة" %}</th>
+      <th>{% translate "الحالة" %}</th>
+      <th>{% translate "مرجع قرار الإدارة العليا" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>{{ year }}</td>
+      {% if current_plan %}
+      <td>{{ current_plan.title_ar }}</td>
+      <td>{{ current_plan.get_status_display }}</td>
+      <td>{{ current_plan.external_decision_ref|default:"—" }}</td>
+      {% else %}
+      <td colspan="3">{% translate "غير مرتبطة — لا خطة فعّالة لهذه السنة." %}</td>
+      {% endif %}
+    </tr>
+    <tr>
+      <td>{{ year|add:1 }}</td>
+      {% if next_plan %}
+      <td>{{ next_plan.title_ar }}</td>
+      <td>{{ next_plan.get_status_display }}</td>
+      <td>{{ next_plan.external_decision_ref|default:"—" }}</td>
+      {% else %}
+      <td colspan="3">{% translate "غير مرتبطة — لا خطة فعّالة لسنة" %} {{ year|add:1 }}.</td>
+      {% endif %}
+    </tr>
+  </tbody>
+</table>
+</body>
+</html>

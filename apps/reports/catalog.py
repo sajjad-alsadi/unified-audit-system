@@ -81,4 +81,10 @@ CATALOG = {
         "source": _("مؤشرات §4.7 + الرأي المهني المستقل + خطة السنة التالية"),
         "format": CatalogFormat.PDF,
     },
+    ReportType.MANAGEMENT_PACK: {
+        "periodicity": CatalogPeriodicity.ON_DEMAND,
+        "recipient": _("رئيس التدقيق الداخلي"),
+        "source": _("الملخص التنفيذي + مؤشرات §4.7 + الجوهرية + المتأخرات + الخطة السنوية + رسوم M7-02"),
+        "format": CatalogFormat.PDF,
+    },
 }

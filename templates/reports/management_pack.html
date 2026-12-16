@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "حزمة التقرير الإداري" %}{% endblock %}
+{% block content %}
+{% translate "حزمة التقرير الإداري" as page_title %}
+{% translate "المتابعة" as crumb %}
+{% translate "تجاوز" as lbl_breach %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
+<p>{% translate "ملخص تنفيذي موحّد: مؤشرات §4.7 مقابل حدود التحمل، الملاحظات الجوهرية، المتأخرات، الخطة السنوية، ورسوم المؤشرات — يُولَّد PDF محمي وتُسجَّل توزيعه عبر سجل التوزيع." %}</p>
+<div class="uas-tabs" role="group" aria-label="{% translate 'السنة' %}">
+  {% for y in year_options %}<a class="btn" href="?year={{ y }}"{% if y == selected_year %} aria-current="true"{% endif %}>{{ y }}</a>{% endfor %}
+</div>
+<div class="uas-actions"><a class="btn" href="{% url 'reports:kpi_dashboard' %}?year={{ selected_year }}">{% translate "لوحة المؤشرات" %}</a></div>
+
+<h2>{% translate "الملخص التنفيذي" %}</h2>
+{% translate "الملاحظات الجوهرية المفتوحة" as lbl_material %}
+{% translate "المتأخرات" as lbl_overdue %}
+{% translate "نسبة إغلاق الملاحظات" as lbl_closure %}
+{% translate "الالتزام بالخطة" as lbl_plan %}
+<div class="uas-kpis">
+  {% include "components/kpi_card.html" with label=lbl_material value=context.summary.material_open %}
+  {% include "components/kpi_card.html" with label=lbl_overdue value=context.summary.overdue_count %}
+  {% include "components/kpi_card.html" with label=lbl_closure value=context.summary.closure_rate %}
+  {% include "components/kpi_card.html" with label=lbl_plan value=context.summary.plan_compliance %}
+</div>
+
+<h2>{% translate "مؤشرات §4.7 مقابل حدود التحمل" %}</h2>
+<div class="card">
+<section class="uas-tablewrap">
+<table class="table uas-cards">
+<caption class="sr-only">{% translate "مؤشرات §4.7 مقابل حدود التحمل" %}</caption>
+  <thead>
+    <tr>
+      <th scope="col">{% translate "المؤشر" %}</th>
+      <th scope="col">{% translate "القيمة" %}</th>
+      <th scope="col">{% translate "حد التحمّل" %}</th>
+      <th scope="col">{% translate "الحالة" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in context.kpi_rows %}
+    <tr>
+      <td data-label="{% translate 'المؤشر' %}">{{ row.label }}</td>
+      <td data-label="{% translate 'القيمة' %}" class="uas-num">{{ row.value|default:"—" }}</td>
+      <td data-label="{% translate 'حد التحمّل' %}">{{ row.hint|default:row.target|default:"—" }}</td>
+      <td data-label="{% translate 'الحالة' %}">{% if row.ok %}{% translate "ملتزم" %}{% else %}{% status_badge "rejected" lbl_breach %}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</section>
+</div>
+
+<h2>{% translate "توليد الحزمة وتوزيعها" %}</h2>
+<div class="card">
+<form method="post" action="{% url 'reports:management_pack_generate' %}">
+  {% csrf_token %}
+  <input type="hidden" name="year" value="{{ selected_year }}">
+  <div class="field"><label class="label" for="id_distributed_on">{% translate "تاريخ التوزيع" %} <span class="uas-required" aria-hidden="true">*</span></label><input type="date" name="distributed_on" id="id_distributed_on" value="{% now 'Y-m-d' %}" required></div>
+  <div class="field"><label class="label" for="id_channel">{% translate "قناة التوزيع" %} <span class="uas-required" aria-hidden="true">*</span></label><input type="text" name="channel" id="id_channel" maxlength="128" required></div>
+  <p class="uas-hint">{% translate "المستلم: رئيس التدقيق الداخلي — نطاق التداول: محدود التداول. كل توليد ينتج نسخة جديدة مرقّمة ببصمة SHA-256، وكلمة المرور تظهر مرة واحدة." %}</p>
+  <button type="submit" class="btn" data-variant="primary" data-loading data-loading-label="{% translate 'جارٍ توليد الحزمة…' %}"><span data-btn-text>{% translate "توليد وتوزيع" %}</span></button>
+</form>
+</div>
+
+{% if versions %}
+<h2>{% translate "نسخ الحزمة الصادرة" %}</h2>
+<div class="card">
+<section class="uas-tablewrap">
+<table class="table uas-cards">
+<caption class="sr-only">{% translate "نسخ الحزمة الصادرة" %}</caption>
+  <thead>
+    <tr>
+      <th scope="col">{% translate "التقرير" %}</th>
+      <th scope="col">{% translate "النسخة" %}</th>
+      <th scope="col">{% translate "البصمة (SHA-256)" %}</th>
+      <th scope="col">{% translate "أُنشئت" %}</th>
+      <th scope="col">{% translate "التوزيعات" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for version in versions %}
+    <tr>
+      <td data-label="{% translate 'التقرير' %}"><a href="{% url 'reports:report_detail' version.report_id %}">{{ version.report }}</a></td>
+      <td data-label="{% translate 'النسخة' %}">v{{ version.version_no }}</td>
+      <td data-label="{% translate 'البصمة (SHA-256)' %}"><code>{{ version.sha256|slice:":16" }}…</code></td>
+      <td data-label="{% translate 'أُنشئت' %}">{{ version.created_at|date:"Y/m/d H:i"|bdi }}</td>
+      <td data-label="{% translate 'التوزيعات' %}">{{ version.distributions.count }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</section>
+</div>
+{% endif %}
+{% endblock %}

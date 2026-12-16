@@ -29,4 +29,6 @@ urlpatterns = [
     path("texts/new/", views.text_create, name="text_create"),
     path("kpis/", views.kpi_dashboard, name="kpi_dashboard"),
     path("kpis/export/", views.kpi_export, name="kpi_export"),
+    path("management-pack/", views.management_pack, name="management_pack"),
+    path("management-pack/generate/", views.management_pack_generate, name="management_pack_generate"),
 ]
