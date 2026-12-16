@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% load i18n ui account_tags %}
+{% block title %}{% translate "دفعات المعاملات" %}{% endblock %}
+{% block content %}
+<h1>{% translate "دفعات المعاملات المستوردة" %}</h1>
+<div class="uas-actions">
+<a class="btn" href="{% url 'txn_analysis:import_create' %}">{% translate "استيراد دفعة معاملات" %}</a>
+<a class="btn" href="{% url 'txn_analysis:rule_list' %}">{% translate "قواعد التحليل" %}</a>
+</div>
+{% if batches %}
+<table>
+<caption class="sr-only">{% translate "دفعات المعاملات المستوردة" %}</caption>
+<thead><tr>
+<th scope="col">{% translate "المهمة" %}</th>
+<th scope="col">{% translate "الملف" %}</th>
+<th scope="col">{% translate "الحالة" %}</th>
+<th scope="col">{% translate "الصفوف" %}</th>
+<th scope="col">{% translate "سليمة" %}</th>
+<th scope="col">{% translate "فاشلة" %}</th>
+<th scope="col">{% translate "المستورد" %}</th>
+<th scope="col">{% translate "وقت المعاينة" %}</th>
+<th scope="col"><span class="sr-only">{% translate "الإجراءات" %}</span></th>
+</tr></thead>
+<tbody>
+{% for batch in batches %}
+<tr>
+<td data-label="{% translate "المهمة" %}"><a class="linklike" href="{% url 'engagements:engagement_detail' batch.engagement.pk %}">{{ batch.engagement.title_ar }}</a></td>
+<td data-label="{% translate "الملف" %}">{{ batch.source_filename }}</td>
+<td data-label="{% translate "الحالة" %}">{{ batch.get_state_display }}</td>
+<td data-label="{% translate "الصفوف" %}">{{ batch.rows_total|bdi }}</td>
+<td data-label="{% translate "سليمة" %}">{{ batch.rows_ok|bdi }}</td>
+<td data-label="{% translate "فاشلة" %}">{{ batch.rows_failed|bdi }}</td>
+<td data-label="{% translate "المستورد" %}">{{ batch.created_by.username|bdi }}</td>
+<td data-label="{% translate "وقت المعاينة" %}">{{ batch.created_at|bdi }}</td>
+<td><a class="linklike" href="{% url 'txn_analysis:batch_detail' batch.pk %}">{% translate "التفاصيل" %}</a></td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}
+{% translate "لا دفعات مستوردة بعد." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
+{% endif %}
+{% endblock %}

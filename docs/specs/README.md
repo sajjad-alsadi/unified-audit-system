@@ -22,6 +22,7 @@
 | 16 | سجل الاحتفاظ وسير الإتلاف (M6-03a/b) | `retention` | [`retention.md`](retention.md) | ✅ منفذة v1.0 (الفئات والمدد D-04/D-05 + اكتشاف المرشحين والحجوزات الرقابية §8.2 — M6 PR 6)؛ ✅ إضافة v1.1 (سير عمل الإتلاف بثلاثي فصل المهام D-18..D-21 وسجل إتلاف إلحاقي بمحفّز PostgreSQL وصلاحية `retention.approve_destruction` لـ head) — M6 PR 7 |
 | 17 | مكتبة قوالب RCM (M8-01/02 — PRD §9.3) | `rcm` | [`rcm.md`](rcm.md) | ✅ منفذة v1.0 (قالب ← نسخة مجمّدة عند الاعتماد ← نسخ عميق إلى المهمة بمرجع المصدر، وفصل المهام author/review/approve D-17) — M8-01/02 |
 | 18 | أداة العينات (M8-03 — PRD §9.2) | `sampling` | [`sampling.md`](sampling.md) | ✅ منفذة v1.0 (اختيار قابل لإعادة الإنتاج SHA-256(seed‖id) v1 بلا افتراضيات إحصائية D-15، وملف مجتمع بحدود ومسح PAN/Luhn، وسجل إلحاقي غير قابل للتعديل) — M8-03 |
+| 19 | تحليل المعاملات الدورية (M8-04) | `txn-analysis` | [`txn-analysis.md`](txn-analysis.md) | ✅ منفذة v1.0 (استيراد معاينة←التزام idempotent بمسح PAN/Luhn وتقنيع الوصف، وقواعد أربع قابلة للإصدار تُشحن معطّلة ويعتمدها غير المنشئ D-16/D-17، والمخرج استثناء مقترح يُحوَّل ملاحظة مسودة بتصنيف سبب جذري إلزامي) — M8-04 |
 
 ترتيب البناء كامل: `identity-access` ← `system-audit-log` + `settings-i18n` ← `audit-universe` ← `annual-plan` ← `engagements` ← `tasks` + `workpapers-evidence` ← `findings-recommendations` ← `auditee-response` + `followup` ← `notifications` ← `reporting`
 
