@@ -24,19 +24,19 @@ PRD_9_2_MATRIX = {
         "finding.write", "finding.approve", "finding.send_to_auditee", "tolerance.approve",
         "report.approve", "reports.view_all", "report.create", "report.review", "report.issue",
         "report.distribute", "report.texts_manage", "report.import_run",
-        "periodic_review.write", "followup.update", "dashboard.view",
+        "periodic_review.write", "followup.update", "dashboard.view", "retention.review",
     },
     "supervisor": {
         "auditlog.view", "universe.manage", "universe.view", "plan.manage", "plan.view",
         "engagement.create", "engagement.view_all", "engagement.export_bundle", "workpaper.execute", "workpaper.review",
         "workpaper.approve", "finding.write", "finding.approve", "finding.send_to_auditee",
         "reports.view_all", "report.review", "followup.update", "dashboard.view",
-        "task.assign", "task.execute", "periodic_review.write",
+        "task.assign", "task.execute", "periodic_review.write", "retention.review",
     },
     "auditor": {
         "universe.view", "engagement.view_all", "engagement.export_bundle", "workpaper.execute",
         "finding.write", "reports.view_all", "report.create", "followup.update",
-        "dashboard.view", "task.execute", "periodic_review.write",
+        "dashboard.view", "task.execute", "periodic_review.write", "retention.review",
     },
     "viewer": {
         "universe.view", "plan.view", "engagement.view_all", "reports.view_all", "dashboard.view",
