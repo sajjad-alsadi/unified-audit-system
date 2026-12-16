@@ -1,3 +1,4 @@
+from unittest import mock
 import csv
 import io
 
@@ -146,6 +147,19 @@ class ParsingTests(TxnBaseCase):
         self.assertEqual(len(parsed[0]["errors"]), 0)
         self.assertEqual(len(parsed[1]["errors"]), 3)
 
+    def test_empty_amount_cell_is_reported_as_error(self):
+        rows = [_row(1, "T-1", "2026-03-08 10:30", "")]
+        parsed = parse_txn_rows(self._csv(rows))
+        self.assertEqual(len(parsed[0]["errors"]), 1)
+        self.assertIsNone(parsed[0]["data"]["amount"])
+
+    def test_rows_over_limit_rejected_not_truncated(self):
+        rows = [_row(i, f"T-{i}", "2026-03-08 10:30", "100") for i in range(1, 5)]
+        with mock.patch("apps.txn_analysis.services.MAX_TXN_ROWS", 3):
+            with self.assertRaises(ValidationError):
+                parse_txn_rows(self._csv(rows))
+        self.assertEqual(TxnBatch.objects.count(), 0)
+
     def test_rejects_non_csv_extension(self):
         file = SimpleUploadedFile("txns.txt", b"reference\nT-1\n", "text/plain")
         with self.assertRaises(ValidationError):
@@ -186,6 +200,22 @@ class PreviewCommitTests(TxnBaseCase):
         preview_batch(self.engagement, self._csv(rows), self.head)
         with self.assertRaises(ValidationError):
             preview_batch(self.engagement, self._csv(rows), self.head)
+
+    def test_preview_failure_rolls_back_batch(self):
+        rows = [_row(1, "T-1", "2026-03-08 10:30", "100")]
+        with mock.patch("apps.txn_analysis.services.record", side_effect=RuntimeError("audit unavailable")):
+            with self.assertRaises(RuntimeError):
+                preview_batch(self.engagement, self._csv(rows), self.head)
+        self.assertEqual(TxnBatch.objects.count(), 0)
+
+    def test_rule_approval_failure_rolls_back_activation(self):
+        rule = TxnRule.objects.get(code="amount_threshold")
+        with mock.patch("apps.txn_analysis.services.record", side_effect=RuntimeError("audit unavailable")):
+            with self.assertRaises(RuntimeError):
+                approve_rule(rule, self.supervisor)
+        rule.refresh_from_db()
+        self.assertFalse(rule.is_enabled)
+        self.assertIsNone(rule.approved_by_id)
 
     def test_commit_creates_records_and_runs_rules(self):
         rows = [
@@ -421,6 +451,8 @@ class TxnViewTests(TxnBaseCase):
         _login_client(self.client, "txn_aud")
         response = self.client.get(reverse("txn_analysis:rule_list"))
         self.assertEqual(response.status_code, 200)
+        self.assertIn("rule_codes", response.context)
+        self.assertContains(response, 'value="duplicate_reference"')
 
     def test_approve_requires_finding_approve(self):
         rule = TxnRule.objects.get(code="sequence_gap")

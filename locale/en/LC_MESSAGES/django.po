@@ -6712,3 +6712,6 @@ msgstr "Disabling the rule stops generating suggested exemptions with it."
 
 msgid "لا قواعد بعد — أنشئ الإصدار الأول."
 msgstr "No rules yet — create the first version."
+
+msgid "المبلغ مطلوب."
+msgstr "The amount is required."

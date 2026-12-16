@@ -21,7 +21,11 @@ from apps.txn_analysis.models import (
 @require_permission("finding.write")
 def rule_list(request):
     rules = TxnRule.objects.select_related("created_by", "approved_by")
-    return render(request, "txn_analysis/rule_list.html", {"rules": rules})
+    return render(
+        request,
+        "txn_analysis/rule_list.html",
+        {"rules": rules, "rule_codes": TxnRuleCode.choices},
+    )
 
 
 @login_required

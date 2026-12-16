@@ -143,11 +143,15 @@ def parse_txn_rows(uploaded_file):
             occurred_at = None
             errors.append(str(exc))
         amount_raw = cell("amount")
-        try:
-            amount = round(float(str(amount_raw).replace(",", "")), 2) if amount_raw not in (None, "") else None
-        except ValueError:
+        if amount_raw in (None, ""):
             amount = None
-            errors.append(_("المبلغ يجب أن يكون رقماً."))
+            errors.append(_("المبلغ مطلوب."))
+        else:
+            try:
+                amount = round(float(str(amount_raw).replace(",", "")), 2)
+            except ValueError:
+                amount = None
+                errors.append(_("المبلغ يجب أن يكون رقماً."))
         seq_raw = cell("seq")
         try:
             seq = int(seq_raw) if seq_raw not in (None, "") else None
@@ -155,6 +159,8 @@ def parse_txn_rows(uploaded_file):
             seq = None
             errors.append(_("التسلسل يجب أن يكون رقماً."))
         description = mask_pans(str(cell("description") or "").strip())[:300]
+        if len(parsed) >= MAX_TXN_ROWS:
+            raise ValidationError(_("عدد صفوف المعاملات يتجاوز الحد المسموح."))
         parsed.append(
             {
                 "row_index": index,
@@ -168,13 +174,12 @@ def parse_txn_rows(uploaded_file):
                 },
             }
         )
-        if len(parsed) > MAX_TXN_ROWS:
-            break
     if not parsed:
         raise ValidationError(_("لا توجد صفوف معاملات بعد صف العناوين."))
     return parsed
 
 
+@transaction.atomic
 def preview_batch(engagement, uploaded_file, created_by):
     from .models import TxnBatch, TxnBatchState
 
@@ -328,6 +333,7 @@ def commit_batch(batch, committed_by):
     return created, exemptions_count
 
 
+@transaction.atomic
 def new_rule_version(previous, creator):
     from .models import TxnRule
 
@@ -358,6 +364,7 @@ def new_rule_version(previous, creator):
     return rule
 
 
+@transaction.atomic
 def approve_rule(rule, approver):
     from .models import TxnRule
 
@@ -380,6 +387,7 @@ def approve_rule(rule, approver):
     return rule
 
 
+@transaction.atomic
 def disable_rule(rule, actor):
     from .models import TxnRule
 
