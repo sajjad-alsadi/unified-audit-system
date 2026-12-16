@@ -12,7 +12,7 @@ from django.utils import timezone, translation
 from apps.accounts.models import User
 from apps.auditlog.models import AuditEvent
 from apps.engagements.models import Engagement, next_sequence
-from apps.findings.models import Finding
+from apps.findings.models import Finding, RootCauseCategory
 from apps.planning.models import AnnualPlan, MandatoryReference, PlanItem
 from apps.reports import importer
 from apps.reports.models import ImportState, ReportImportBatch
@@ -98,6 +98,7 @@ class ReportImportBase(TestCase):
             "2025-02-01",
             "2025-06-01",
             "no",
+            "procedures",
         ]
 
     def test_template_generation(self):
@@ -108,7 +109,7 @@ class ReportImportBase(TestCase):
         self.assertEqual(len(header), len(importer.TEMPLATE_COLUMNS))
 
     def test_preview_reports_errors_and_writes_nothing(self):
-        path = _csv_path([["مهمة-غير-موجودة", "1", "عنوان", "w", "c", "e", "r", "x", "x", "x", "x", "x", "x", "bad-date", "", "maybe"]])
+        path = _csv_path([["مهمة-غير-موجودة", "1", "عنوان", "w", "c", "e", "r", "x", "x", "x", "x", "x", "x", "bad-date", "", "maybe", "x"]])
         try:
             batch, parsed = importer.preview_batch(path.open("rb"), self.head)
         finally:
@@ -202,6 +203,7 @@ class ImporterCoverageTests(ReportImportBase):
             "2025-03-01",
             "",
             "no",
+            "procedures",
         ]
 
     def test_xlsx_template_generation(self):
@@ -406,6 +408,7 @@ class ImporterCoverageTests(ReportImportBase):
             impact="high",
             source="internal_audit",
             risk_category="infosec",
+            root_cause_category=RootCauseCategory.objects.get(code="procedures"),
             prepared_by=self.head,
         )
         from apps.findings.models import Recommendation

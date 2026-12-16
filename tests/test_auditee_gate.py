@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from apps.engagements.models import Engagement
 from apps.engagements.models import next_sequence
-from apps.findings.models import Finding
+from apps.findings.models import Finding, RootCauseCategory
 from apps.findings.models import Impact
 from apps.findings.models import Likelihood
 from apps.findings.models import Recommendation
@@ -61,6 +61,7 @@ class AuditeeGateSetup(ResponseCycleSetup):
             source=Source.INTERNAL_AUDIT,
             risk_category=RiskCategory.INFOSEC,
             cause="سبب اختبار.",
+            root_cause_category=RootCauseCategory.objects.get(code="procedures"),
             effect="أثر اختبار.",
             statement="نص ملاحظة اختبار.",
             recommendation_summary="توصية اختبار.",

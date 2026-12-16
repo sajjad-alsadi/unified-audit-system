@@ -12,7 +12,7 @@
 | 6 | مهام التدقيق | `engagements` | [`engagements.md`](engagements.md) | ✅ منفذة v1.1 — 201 اختباراً |
 | 7 | المهام المسندة | `tasks` | [`tasks.md`](tasks.md) | ✅ منفذة v1.1 — 234 اختباراً (الإجمالي) |
 | 8 | أوراق العمل والأدلة | `workpapers-evidence` | [`workpapers-evidence.md`](workpapers-evidence.md) | ✅ منفذة v1.0 — 335 اختباراً (الإجمالي) |
-| 9 | الملاحظات والتوصيات | `findings-recommendations` | [`findings-recommendations.md`](findings-recommendations.md) | ✅ منفذة v1.0 — 449 اختباراً (الإجمالي) — PR #24 |
+| 9 | الملاحظات والتوصيات | `findings-recommendations` | [`findings-recommendations.md`](findings-recommendations.md) | ✅ منفذة v1.0 — 449 اختباراً (الإجمالي) — PR #24؛ ✅ إضافة v1.1 (تصنيف الأسباب الجذرية بقائمة مرجعية وإلزامية الإنشاء والاستيراد D-12 + مؤشرات التكرار بالاستعلام D-13 — M7-01) |
 | 10 | ردود عميل التدقيق | `auditee-response` | [`auditee-response.md`](auditee-response.md) | ✅ منفذة v1.0 — 547 اختباراً (الإجمالي) — PR #25 |
 | 11 | المتابعة | `followup` | [`followup.md`](followup.md) | ✅ منفذة v1.0 — 610 اختبارات ناجحة (الإجمالي) |
 | 12 | التنبيهات | `notifications` | [`notifications.md`](notifications.md) | ✅ منفذة v1.0 — 644 اختباراً ناجحاً (الإجمالي)؛ ✅ توسعة v1.1 (تنبيهات السعة 70%/85% مع فجوة إعادة التسلح D-09) — M6-02 |

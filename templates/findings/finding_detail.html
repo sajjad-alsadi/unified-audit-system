@@ -25,6 +25,7 @@
     <tr><th scope="row">{% translate "تجاوز حد التحمّل" %}</th><td>{% if finding.tolerance_breach %}{% translate "نعم" %}{% else %}{% translate "لا" %}{% endif %}</td></tr>
     <tr><th scope="row">{% translate "الحجز الرقابي" %}</th><td>{% if finding.regulatory_hold %}{% translate "نعم" %}{% else %}{% translate "لا" %}{% endif %}</td></tr>
     <tr><th scope="row">{% translate "السبب الجذري" %}</th><td>{{ finding.cause }}</td></tr>
+    <tr><th scope="row">{% translate "تصنيف السبب الجذري" %}</th><td>{{ finding.root_cause_category|display_name }}</td></tr>
     <tr><th scope="row">{% translate "الأثر الوصفي" %}</th><td>{{ finding.effect }}</td></tr>
     <tr><th scope="row">{% translate "نص الملاحظة" %}</th><td>{{ finding.statement }}</td></tr>
     <tr><th scope="row">{% translate "التوصية المختصرة" %}</th><td>{{ finding.recommendation_summary }}</td></tr>

@@ -1,7 +1,7 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
-from apps.findings.models import Finding, FollowupRound, Recommendation
+from apps.findings.models import Finding, FollowupRound, Recommendation, RootCauseCategory
 
 
 class FindingForm(forms.ModelForm):
@@ -17,6 +17,7 @@ class FindingForm(forms.ModelForm):
             "source",
             "risk_category",
             "cause",
+            "root_cause_category",
             "effect",
             "statement",
             "recommendation_summary",
@@ -31,10 +32,31 @@ class FindingForm(forms.ModelForm):
             "source": _("المصدر (إلزامي)"),
             "risk_category": _("فئة الخطورة"),
             "cause": _("السبب الجذري (إلزامي)"),
+            "root_cause_category": _("تصنيف السبب الجذري (إلزامي)"),
             "effect": _("الأثر الوصفي (إلزامي)"),
             "statement": _("نص الملاحظة (إلزامي)"),
             "recommendation_summary": _("التوصية المختصرة (إلزامي)"),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["root_cause_category"].queryset = RootCauseCategory.selectable()
+
+    def clean_root_cause_category(self):
+        category = self.cleaned_data.get("root_cause_category")
+        if (
+            category is not None
+            and self.instance.pk
+            and self.instance.root_cause_category_id
+            and self.instance.root_cause_category.code == "unclassified"
+            and category.code == "unclassified"
+        ):
+            raise forms.ValidationError(
+                _(
+                    "تصنيف «غير مصنف» للسجلات التاريخية فقط — اختر تصنيفاً مرجعياً حقيقياً (M7-01/D-12)."
+                )
+            )
+        return category
 
 
 class FindingReturnForm(forms.Form):

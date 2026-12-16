@@ -173,6 +173,33 @@ def compute_severity(likelihood, impact):
         raise ValidationError(_("لا تُحسب درجة الخطورة خارج مصفوفة 4.2.2."))
 
 
+ROOT_CAUSE_UNCLASSIFIED = "unclassified"
+
+
+class RootCauseCategory(models.Model):
+    """قائمة مرجعية لتصنيف الأسباب الجذرية (M7-01 — قرارات D-12/D-13)."""
+
+    code = models.CharField(max_length=64, unique=True)
+    name_ar = models.CharField(max_length=128)
+    name_en = models.CharField(max_length=128)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = _("تصنيف السبب الجذري")
+        verbose_name_plural = _("تصنيفات الأسباب الجذرية")
+        ordering = ["id"]
+
+    def __str__(self):
+        return self.name_ar
+
+    def display_name(self, language):
+        return self.name_en if language == "en" else self.name_ar
+
+    @classmethod
+    def selectable(cls):
+        return cls.objects.filter(is_active=True).exclude(code=ROOT_CAUSE_UNCLASSIFIED)
+
+
 class Finding(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     engagement = models.ForeignKey(
@@ -222,6 +249,11 @@ class Finding(models.Model):
     )
     regulatory_hold_lifted_at = models.DateTimeField(null=True, blank=True)
     cause = models.TextField()
+    root_cause_category = models.ForeignKey(
+        "findings.RootCauseCategory",
+        on_delete=models.PROTECT,
+        related_name="findings",
+    )
     effect = models.TextField()
     statement = models.TextField()
     recommendation_summary = models.TextField()
@@ -322,6 +354,25 @@ class Finding(models.Model):
             errors["statement"] = _("نص الملاحظة إلزامي.")
         if not self.cause.strip():
             errors["cause"] = _("السبب الجذري إلزامي.")
+        if self._state.adding:
+            if self.root_cause_category_id is None:
+                errors["root_cause_category"] = _("تصنيف السبب الجذري إلزامي عند الإنشاء.")
+            elif self.root_cause_category.code == ROOT_CAUSE_UNCLASSIFIED:
+                errors["root_cause_category"] = _(
+                    "لا يُنشأ تصنيف «غير مصنف» — اختر تصنيفاً مرجعياً حقيقياً."
+                )
+        elif self.root_cause_category_id is None:
+            errors["root_cause_category"] = _("تصنيف السبب الجذري إلزامي.")
+        elif self.pk and self.root_cause_category_id:
+            current = RootCauseCategory.objects.filter(pk=self.root_cause_category_id).first()
+            if current is not None and current.code == ROOT_CAUSE_UNCLASSIFIED:
+                existing = Finding.objects.filter(pk=self.pk).values_list(
+                    "root_cause_category_id", flat=True
+                ).first()
+                if existing != self.root_cause_category_id:
+                    errors["root_cause_category"] = _(
+                        "لا يُعاد تصنيف ملاحظة إلى «غير مصنف»."
+                    )
         if not self.effect.strip():
             errors["effect"] = _("الأثر الوصفي إلزامي.")
         if not self.recommendation_summary.strip():

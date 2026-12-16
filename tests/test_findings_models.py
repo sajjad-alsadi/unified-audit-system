@@ -12,6 +12,7 @@ from apps.engagements.models import next_sequence
 from apps.findings.models import RISK_CATEGORY_APPETITE
 from apps.findings.models import RISK_SEVERITY_MATRIX
 from apps.findings.models import STANDARD_CLOSURE_DAYS
+from apps.findings.models import RootCauseCategory
 from apps.findings.models import allow_historical_import
 from apps.findings.models import Finding
 from apps.findings.models import Impact
@@ -104,6 +105,7 @@ class FindingModelTests(BaseUserTestCase):
             source=Source.INTERNAL_AUDIT,
             risk_category=RiskCategory.INFOSEC,
             cause="لم تُحدَّث المصفوفة منذ عامين.",
+            root_cause_category=RootCauseCategory.objects.get(code="procedures"),
             effect="وصول غير مصرَّح به إلى الأنظمة الحساسة.",
             statement="لا توجد مصفوفة صلاحيات معتمدة ومُحدَّثة.",
             recommendation_summary="تحديث المصفوفة واعتمادها سنوياً.",

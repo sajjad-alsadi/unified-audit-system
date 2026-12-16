@@ -16,7 +16,7 @@ from apps.accounts.models import User
 from apps.auditlog.models import AuditEvent
 from apps.engagements.models import Engagement
 from apps.engagements.models import next_sequence
-from apps.findings.models import Finding
+from apps.findings.models import Finding, RootCauseCategory
 from apps.findings.models import Impact
 from apps.findings.models import Likelihood
 from apps.findings.models import RiskCategory
@@ -101,6 +101,7 @@ class ReportsBase(TestCase):
             title_ar="ملاحظة اختبار",
             statement="الواقع",
             cause="السبب",
+            root_cause_category=RootCauseCategory.objects.get(code="procedures"),
             effect="الأثر",
             recommendation_summary="التوصية",
             finding_type="operating_deficiency",

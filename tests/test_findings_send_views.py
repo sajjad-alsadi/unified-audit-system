@@ -8,7 +8,7 @@ from apps.accounts.models import User
 from apps.engagements.models import Engagement
 from apps.engagements.models import EngagementMember
 from apps.engagements.models import next_sequence
-from apps.findings.models import Finding
+from apps.findings.models import Finding, RootCauseCategory
 from apps.findings.models import Impact
 from apps.findings.models import Likelihood
 from apps.findings.models import Recommendation
@@ -92,6 +92,7 @@ class FindingSendViewSetup(BaseUserTestCase):
             source=Source.INTERNAL_AUDIT,
             risk_category=RiskCategory.INFOSEC,
             cause="لم تُحدَث المصفوفة منذ عامين.",
+            root_cause_category=RootCauseCategory.objects.get(code="procedures"),
             effect="وصول غير مُصرَّح به إلى الأنظمة الحساسة.",
             statement="لا توجد مصفوفة صلاحيات معتمدة ومُحدَثة.",
             recommendation_summary="تحديث المصفوفة واعتمادها سنوياً.",
@@ -158,6 +159,7 @@ class FindingSendToAuditeeViewTests(FindingSendViewSetup):
             source=Source.INTERNAL_AUDIT,
             risk_category=RiskCategory.INFOSEC,
             cause="لم تُحدَث المصفوفة منذ عامين.",
+            root_cause_category=RootCauseCategory.objects.get(code="procedures"),
             effect="وصول غير مُصرّح به إلى الأنظمة الحساسة.",
             statement="لا توجد مصفوفة صلاحيات معتمدة ومُحدَثة.",
             recommendation_summary="تحديث المصفوفة واعتمادها سنوياً.",
