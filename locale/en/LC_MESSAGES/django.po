@@ -6095,3 +6095,189 @@ msgstr "Repeated findings"
 
 msgid "لا ضوابط منسوخة بعد."
 msgstr "No copied controls yet."
+
+msgid "إحصائي"
+msgstr "Statistical"
+
+msgid "حكمي"
+msgstr "Judgmental"
+
+msgid "حجم ثابت"
+msgstr "Fixed size"
+
+msgid "معادلة كوكران"
+msgstr "Cochran formula"
+
+msgid "جداول العينات الخصائص"
+msgstr "Attribute sampling tables"
+
+msgid "سجل العينة إلحاقي — لا يُحذف."
+msgstr "The sampling record is append-only — it cannot be deleted."
+
+msgid "سجل العينة غير قابل للتعديل بعد التنفيذ."
+msgstr "The sampling record cannot be modified after execution."
+
+msgid "الأسلوب الحكمي لا يستخدم بذرة."
+msgstr "The judgmental method does not use a seed."
+
+msgid "قيم مستوى الثقة وهامش الخطأ وطريقة الحجم إدخال صريح إلزامي (D-15)."
+msgstr "Confidence level, margin of error and size method are mandatory explicit inputs (D-15)."
+
+msgid "البذرة مطلوبة للأسلوب الإحصائي."
+msgstr "A seed is required for the statistical method."
+
+msgid "ملف المجتمع يجب أن يكون csv أو xlsx."
+msgstr "The community file must be csv or xlsx."
+
+msgid "حجم ملف المجتمع يتجاوز الحد المسموح (10 ميغابايت)."
+msgstr "The community file exceeds the allowed limit (10 MB)."
+
+msgid "يجب تمرير ملف مجتمع مرفوع."
+msgstr "An uploaded community file must be provided."
+
+msgid "ملف المجتمع فارغ."
+msgstr "The community file is empty."
+
+msgid "لا توجد عناصر في ملف المجتمع بعد صف العناوين."
+msgstr "No items in the community file after the header row."
+
+msgid "البذرة مطلوبة للاختيار القابل لإعادة الإنتاج."
+msgstr "A seed is required for reproducible selection."
+
+msgid "حجم العينة يجب أن يكون 1 على الأقل."
+msgstr "The sample size must be at least 1."
+
+msgid "حجم العينة أكبر من عدد عناصر المجتمع."
+msgstr "The sample size exceeds the population count."
+
+msgid "أسلوب العينة غير معروف."
+msgstr "Unknown sampling method."
+
+msgid "نُفِّذت عينة سابقة من نفس ملف المجتمع لهذه المهمة."
+msgstr "A previous sample from the same community file was already executed for this engagement."
+
+msgid "محتوى الملف لا يطابق امتداده."
+msgstr "The file content does not match its extension."
+
+msgid "ملف المجتمع يحوي رقم بطاقة كاملاً (PAN) — مرفوض قبل أي حفظ."
+msgstr "The community file contains a full card number (PAN) — rejected before any storage."
+
+msgid "يوجد صف بلا معرّف عنصر — مطلوب في كل الصفوف."
+msgstr "A row has no item reference — required in every row."
+
+msgid "عدد صفوف المجتمع يتجاوز الحد المسموح."
+msgstr "The population row count exceeds the allowed limit."
+
+msgid "تعذّرت قراءة ملف xlsx — قد يكون تالفاً أو مضغوطاً بشكل زائد."
+msgstr "The xlsx file could not be read — it may be corrupt or excessively compressed."
+
+msgid "تعذّرت قراءة ملف xlsx — قد يكون تالفاً أو بصيغة غير مدعومة."
+msgstr "The xlsx file could not be read — it may be corrupt or in an unsupported format."
+
+msgid "معرّف العنصر مكرر في ملف المجتمع: %s."
+msgstr "Duplicate item reference in the community file: %s."
+
+msgid "حجم العينة يجب أن يكون رقماً."
+msgstr "The sample size must be a number."
+
+msgid "نُفِّذت العينة وحُفظ السجل إلحاقياً غير قابل للتعديل."
+msgstr "The sample was executed and the record saved as an immutable append-only entry."
+
+msgid "إعادة الإنتاج متاحة للأسلوب الإحصائي فقط."
+msgstr "Reproduction is available for the statistical method only."
+
+msgid "ملف المجتمع مطلوب."
+msgstr "The community file is required."
+
+msgid "أعادت الخوارزمية %s نفس العينة من نفس البذرة."
+msgstr "Algorithm %s reproduced the same sample from the same seed."
+
+msgid "اختلف ترتيب الخوارزمية %s عن المخزَّن — يلزم مراجعة."
+msgstr "The order produced by algorithm %s differs from the stored one — review required."
+
+msgid "تنفيذ عينة"
+msgstr "Execute sample"
+
+msgid "سجل عينة"
+msgstr "Sampling record"
+
+msgid "سجل العينات"
+msgstr "Sampling records"
+
+msgid "مصدر المجتمع"
+msgstr "Population source"
+
+msgid "ملف المجتمع"
+msgstr "Community file"
+
+msgid "حجم المجتمع"
+msgstr "Population size"
+
+msgid "حجم العينة"
+msgstr "Sample size"
+
+msgid "البذرة"
+msgstr "Seed"
+
+msgid "مستوى الثقة (%)"
+msgstr "Confidence level (%)"
+
+msgid "هامش الخطأ (%)"
+msgstr "Margin of error (%)"
+
+msgid "طريقة تحديد الحجم"
+msgstr "Size determination method"
+
+msgid "الخوارزمية"
+msgstr "Algorithm"
+
+msgid "المنفّذ"
+msgstr "Executed by"
+
+msgid "وقت التنفيذ"
+msgstr "Executed at"
+
+msgid "التحقق من إعادة الإنتاج"
+msgstr "Verify reproduction"
+
+msgid "العناصر المختارة"
+msgstr "Selected items"
+
+msgid "معرّف العنصر"
+msgstr "Item reference"
+
+msgid "بصمة الاختيار SHA-256"
+msgstr "Selection hash SHA-256"
+
+msgid "لا عناصر مختارة."
+msgstr "No selected items."
+
+msgid "مخرج الأداة وثيقة اختيار فقط — تبرير المدقق وأعماله تُوثَّق في ورقة العمل، ولا يُعدَّل هذا السجل بعد تنفيذه."
+msgstr "The tool output is a selection document only — the auditor's rationale and work are documented in the workpaper, and this record cannot be modified after execution."
+
+msgid "ملف المجتمع (csv أو xlsx)"
+msgstr "Community file (csv or xlsx)"
+
+msgid "مصدر المجتمع (النظام أو الورقة المصدر)"
+msgstr "Population source (system or source document)"
+
+msgid "إرشاد فقط: يُقترح 95% — لا تُحفظ قيمة قبل اختيارك (D-15)."
+msgstr "Guidance only: 95% is suggested — no value is saved before you choose it (D-15)."
+
+msgid "إرشاد فقط: يُقترح 5% — لا تُحفظ قيمة قبل اختيارك (D-15)."
+msgstr "Guidance only: 5% is suggested — no value is saved before you choose it (D-15)."
+
+msgid "تنفيذ العينة"
+msgstr "Execute sample"
+
+msgid "العينات"
+msgstr "Sampling"
+
+msgid "لا سجلات عينات بعد."
+msgstr "No sampling records yet."
+
+msgid "الإجراءات"
+msgstr "Actions"
+
+msgid "سجلات العينات"
+msgstr "Sampling records"

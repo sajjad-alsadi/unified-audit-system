@@ -1,0 +1,56 @@
+{% extends "base.html" %}{% load i18n ui account_tags %}
+{% block title %}{% translate "سجل عينة" %} — {{ run.engagement.title_ar }}{% endblock %}
+{% block content %}
+<h1>{% translate "سجل عينة" %} — {{ run.engagement.title_ar }}</h1>
+<p><a class="linklike" href="{% url 'engagements:engagement_detail' run.engagement.pk %}">{% translate "عودة إلى المهمة" %}</a></p>
+<div class="uas-actions">
+<a class="btn" href="{% url 'sampling:run_list' %}">{% translate "سجل العينات" %}</a>
+</div>
+<div class="card">
+<dl class="uas-dl">
+<dt>{% translate "الأسلوب" %}</dt><dd>{{ run.get_method_display }}</dd>
+<dt>{% translate "مصدر المجتمع" %}</dt><dd>{{ run.population_source }}</dd>
+<dt>{% translate "ملف المجتمع" %}</dt><dd>{{ run.community_filename }} — <code>{{ run.community_sha256|bdi }}</code></dd>
+<dt>{% translate "حجم المجتمع" %}</dt><dd>{{ run.population_count|bdi }}</dd>
+<dt>{% translate "حجم العينة" %}</dt><dd>{{ run.sample_size|bdi }}</dd>
+{% if run.method == 'statistical' %}
+<dt>{% translate "البذرة" %}</dt><dd><code>{{ run.seed|bdi }}</code></dd>
+<dt>{% translate "مستوى الثقة (%)" %}</dt><dd>{{ run.confidence_level|bdi }}</dd>
+<dt>{% translate "هامش الخطأ (%)" %}</dt><dd>{{ run.margin_of_error|bdi }}</dd>
+<dt>{% translate "طريقة تحديد الحجم" %}</dt><dd>{{ run.get_size_method_display }}</dd>
+<dt>{% translate "الخوارزمية" %}</dt><dd>{{ run.algorithm_version|bdi }}</dd>
+{% endif %}
+<dt>{% translate "المنفّذ" %}</dt><dd>{{ run.executed_by.username|bdi }}</dd>
+<dt>{% translate "وقت التنفيذ" %}</dt><dd>{{ run.executed_at|bdi }}</dd>
+</dl>
+{% if run.method == 'statistical' %}{% has_permission request.user 'sampling.execute' as can_execute %}{% if can_execute %}
+<form method="post" action="{% url 'sampling:run_reproduce' run.pk %}">
+  {% csrf_token %}
+  <button type="submit" class="btn">{% translate "التحقق من إعادة الإنتاج" %}</button>
+</form>
+{% endif %}{% endif %}
+</div>
+<h2>{% translate "العناصر المختارة" %}</h2>
+{% if items %}
+<table>
+<caption class="sr-only">{% translate "العناصر المختارة" %}</caption>
+<thead><tr>
+<th scope="col">{% translate "الترتيب" %}</th>
+<th scope="col">{% translate "معرّف العنصر" %}</th>
+<th scope="col">{% translate "بصمة الاختيار SHA-256" %}</th>
+</tr></thead>
+<tbody>
+{% for item in items %}
+<tr>
+<td data-label="{% translate "الترتيب" %}">{{ item.selection_order|bdi }}</td>
+<td data-label="{% translate "معرّف العنصر" %}"><code>{{ item.item_ref|bdi }}</code></td>
+<td data-label="{% translate "بصمة الاختيار SHA-256" %}"><code>{{ item.selection_hash|bdi }}</code></td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}
+{% translate "لا عناصر مختارة." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
+{% endif %}
+<p>{% translate "مخرج الأداة وثيقة اختيار فقط — تبرير المدقق وأعماله تُوثَّق في ورقة العمل، ولا يُعدَّل هذا السجل بعد تنفيذه." %}</p>
+{% endblock %}
