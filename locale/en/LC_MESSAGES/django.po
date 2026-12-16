@@ -5837,3 +5837,261 @@ msgstr "Not linked — no effective plan for this year."
 
 msgid "غير مرتبطة — لا خطة فعّالة لسنة"
 msgstr "Not linked — no effective plan for year"
+
+msgid "مكتبة قوالب RCM"
+msgstr "RCM template library"
+
+msgid "مسودة"
+msgstr "Draft"
+
+msgid "قيد المراجعة"
+msgstr "Under review"
+
+msgid "مُراجعة"
+msgstr "Reviewed"
+
+msgid "معتمدة"
+msgstr "Approved"
+
+msgid "النسخة المعتمدة مجمّدة — أي تعديل يعني إصداراً جديداً."
+msgstr "The approved version is frozen — any modification means a new version."
+
+msgid "لا يُربط إجراء برنامج العمل إلا بإجراء اختبار من نفس المهمة."
+msgstr "A work program procedure can only be linked to a test procedure from the same engagement."
+
+msgid "انتقال حالة نسخة القالب غير مسموح وفق المسار المعتمد."
+msgstr "Template version state transition is not allowed under the approved path."
+
+msgid "عنوان القالب مطلوب."
+msgstr "Template title is required."
+
+msgid "تُرسل للمراجعة النسخ المسودة فقط."
+msgstr "Only draft versions can be submitted for review."
+
+msgid "القالب محذوف."
+msgstr "The template is deleted."
+
+msgid "تُراجَع النسخ قيد المراجعة فقط."
+msgstr "Only versions under review can be reviewed."
+
+msgid "لا يراجع المنشئ نسخته (§9.3)."
+msgstr "The creator does not review their own version (§9.3)."
+
+msgid "تُعتمد النسخ المُراجعة فقط."
+msgstr "Only reviewed versions can be approved."
+
+msgid "لا يعتمد المنشئ قالبه (D-17)."
+msgstr "The creator does not approve their own template (D-17)."
+
+msgid "يُشتق الإصدار الجديد من نسخة معتمدة فقط."
+msgstr "A new version is derived from an approved version only."
+
+msgid "تُنسخ إلى المهمة النسخ المعتمدة فقط."
+msgstr "Only approved versions are copied to an engagement."
+
+msgid "هذه النسخة منسوخة مسبقاً إلى هذه المهمة."
+msgstr "This version is already copied to this engagement."
+
+msgid "لا يُربط أحد بضابط من مهمة أخرى."
+msgstr "Nothing is linked to a control from another engagement."
+
+msgid "الربط موجود مسبقاً."
+msgstr "The link already exists."
+
+msgid "أُنشئ القالب بنسخة مسودة رقم 1."
+msgstr "The template was created with draft version 1."
+
+msgid "أُضيف العنصر إلى النسخة."
+msgstr "The item was added to the version."
+
+msgid "أُرسلت النسخة لمراجعة."
+msgstr "The version was submitted for review."
+
+msgid "أُقرّت النسخة للاعتماد."
+msgstr "The version was cleared for approval."
+
+msgid "اعتُمدت النسخة وأُجمِّدت."
+msgstr "The version was approved and frozen."
+
+msgid "أُنشئت مسودة إصدار جديد من النسخة المعتمدة."
+msgstr "A new draft version was created from the approved version."
+
+msgid "نُسخت النسخة إلى المهمة بنسخ عميق بمرجع المصدر."
+msgstr "The version was deep-copied to the engagement with source references."
+
+msgid "رُبط إجراء برنامج العمل بإجراء الاختبار المنسوخ."
+msgstr "The work program procedure was linked to the copied test procedure."
+
+msgid "رُبطت الملاحظة بالضابط."
+msgstr "The finding was linked to the control."
+
+msgid "فُصِل ربط الملاحظة بالضابط."
+msgstr "The finding-control link was removed."
+
+msgid "نوع التدقيق غير معروف."
+msgstr "Unknown audit type."
+
+msgid "إجراء برنامج العمل وإجراء الاختبار المنسوخ مطلوبان."
+msgstr "Both the work program procedure and the copied test procedure are required."
+
+msgid "الملاحظة والضابط مطلوبان ومن نفس المهمة."
+msgstr "Both the finding and the control are required and must belong to the same engagement."
+
+msgid "نوع إضافة غير معروف."
+msgstr "Unknown item type."
+
+msgid "قوالب مصفوفة المخاطر والضوابط: قالب ← نسخة مجمّدة عند الاعتماد ← نسخ عميق إلى المهمة بمرجع المصدر."
+msgstr "Risk and control matrix templates: template → version frozen at approval → deep copy to the engagement with source references."
+
+msgid "تقرير إخفاق الضوابط"
+msgstr "Control failure report"
+
+msgid "القوالب"
+msgstr "Templates"
+
+msgid "القالب"
+msgstr "Template"
+
+msgid "لا قوالب بعد."
+msgstr "No templates yet."
+
+msgid "قالب جديد"
+msgstr "New template"
+
+msgid "عنوان القالب"
+msgstr "Template title"
+
+msgid "نوع التدقيق"
+msgstr "Audit type"
+
+msgid "الوصف"
+msgstr "Description"
+
+msgid "إنشاء القالب"
+msgstr "Create template"
+
+msgid "إنشاء القوالب متاح لمن يملك صلاحية rcm.author."
+msgstr "Template creation is available to holders of the rcm.author permission."
+
+msgid "نسخة قالب RCM"
+msgstr "RCM template version"
+
+msgid "اعتمدها"
+msgstr "Approved by"
+
+msgid "نافذ من"
+msgstr "Effective from"
+
+msgid "إرسال للمراجعة"
+msgstr "Submit for review"
+
+msgid "إقرار النسخة للاعتماد"
+msgstr "Clear version for approval"
+
+msgid "الاعتماد يجمّد النسخة ولا يمكن التراجع عنه؛ أي تعديل لاحق يعني إصداراً جديداً."
+msgstr "Approval freezes the version and cannot be undone; any later modification means a new version."
+
+msgid "اعتماد النسخة"
+msgstr "Approve version"
+
+msgid "مسودة إصدار جديد"
+msgstr "New draft version"
+
+msgid "عودة إلى المكتبة"
+msgstr "Back to the library"
+
+msgid "المخاطر والضوابط وإجراءات الاختبار"
+msgstr "Risks, controls and test procedures"
+
+msgid "ضوابط الخطر"
+msgstr "Risk controls"
+
+msgid "الضابط"
+msgstr "Control"
+
+msgid "إجراءات الاختبار"
+msgstr "Test procedures"
+
+msgid "لا ضوابط لهذا الخطر."
+msgstr "No controls for this risk."
+
+msgid "عنوان الضابط"
+msgstr "Control title"
+
+msgid "إضافة ضابط"
+msgstr "Add control"
+
+msgid "لا مخاطر في هذه النسخة بعد."
+msgstr "No risks in this version yet."
+
+msgid "إضافة خطر"
+msgstr "Add risk"
+
+msgid "عنوان الخطر"
+msgstr "Risk title"
+
+msgid "الترتيب"
+msgstr "Sequence"
+
+msgid "نسخ إلى مهمة"
+msgstr "Copy to engagement"
+
+msgid "نسخ عميق إلى المهمة"
+msgstr "Deep copy to the engagement"
+
+msgid "المهمة"
+msgstr "Engagement"
+
+msgid "مصفوفة الرقابة"
+msgstr "Control matrix"
+
+msgid "مصفوفة الرقابة — المهمة"
+msgstr "Control matrix — engagement"
+
+msgid "مصفوفة الرقابة للمهمة"
+msgstr "Engagement control matrix"
+
+msgid "نسخة عميقة من قالب RCM بمرجع المصدر — تحديث القالب لا يمس هذه المهمة."
+msgstr "A deep copy of an RCM template with source references — template updates do not touch this engagement."
+
+msgid "المخاطر والضوابط"
+msgstr "Risks and controls"
+
+msgid "الملاحظات المرتبطة"
+msgstr "Linked findings"
+
+msgid "ربط"
+msgstr "Link"
+
+msgid "لم تُنسخ أي نسخة قالب إلى هذه المهمة بعد."
+msgstr "No template version has been copied to this engagement yet."
+
+msgid "نسخ قالب معتمد إلى المهمة"
+msgstr "Copy an approved template to the engagement"
+
+msgid "النسخ المعتمدة المطابقة لنوع التدقيق:"
+msgstr "Approved versions matching the audit type:"
+
+msgid "يُنفَّذ النسخ العميق من صفحة النسخة في المكتبة لمن يملك صلاحية rcm.author."
+msgstr "Deep copying is performed from the version page in the library by holders of the rcm.author permission."
+
+msgid "ربط إجراءات برنامج العمل"
+msgstr "Link work program procedures"
+
+msgid "إجراء برنامج العمل"
+msgstr "Work program procedure"
+
+msgid "إجراء الاختبار المنسوخ"
+msgstr "Copied test procedure"
+
+msgid "الضوابط المنسوخة الأكثر إخفاقاً وتكراراً عبر المهام — استعلامات تجميعية قراءة فقط."
+msgstr "Copied controls with the most failures and repeats across engagements — read-only aggregate queries."
+
+msgid "ملاحظات مفتوحة"
+msgstr "Open findings"
+
+msgid "ملاحظات متكررة"
+msgstr "Repeated findings"
+
+msgid "لا ضوابط منسوخة بعد."
+msgstr "No copied controls yet."

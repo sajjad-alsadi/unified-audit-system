@@ -26,6 +26,7 @@ PRD_9_2_MATRIX = {
         "report.distribute", "report.texts_manage", "report.import_run",
         "periodic_review.write", "followup.update", "dashboard.view", "retention.review",
         "retention.approve_destruction",
+        "rcm.author", "rcm.review", "rcm.approve",
     },
     "supervisor": {
         "auditlog.view", "universe.manage", "universe.view", "plan.manage", "plan.view",
@@ -33,6 +34,7 @@ PRD_9_2_MATRIX = {
         "workpaper.approve", "finding.write", "finding.approve", "finding.send_to_auditee",
         "reports.view_all", "report.review", "followup.update", "dashboard.view",
         "task.assign", "task.execute", "periodic_review.write", "retention.review",
+        "rcm.author", "rcm.review",
     },
     "auditor": {
         "universe.view", "engagement.view_all", "engagement.export_bundle", "workpaper.execute",

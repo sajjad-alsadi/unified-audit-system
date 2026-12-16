@@ -47,6 +47,9 @@ PERMISSIONS = [
     ("followup.update", "تحديث حالة المتابعة", "Update follow-up"),
     ("retention.review", "مراجعة سجل الاحتفاظ", "Review retention register"),
     ("retention.approve_destruction", "اعتماد الإتلاف بعد انتهاء الاحتفاظ", "Approve destruction after retention expiry"),
+    ("rcm.author", "إنشاء قوالب برامج العمل (RCM)", "Author RCM templates"),
+    ("rcm.review", "مراجعة قوالب برامج العمل (RCM)", "Review RCM templates"),
+    ("rcm.approve", "اعتماد قوالب برامج العمل (RCM)", "Approve RCM templates"),
     ("dashboard.view", "لوحات المؤشرات والتقارير", "View dashboards"),
     ("system.health_view", "عرض الصحة التشغيلية للنظام", "View system operational health"),
 ]
@@ -59,6 +62,7 @@ MATRIX = {
         "workpaper.approve", "finding.write", "finding.approve", "finding.send_to_auditee",
         "reports.view_all", "report.review", "followup.update", "dashboard.view",
         "task.assign", "task.execute", "periodic_review.write", "retention.review",
+        "rcm.author", "rcm.review",
     ],
     "auditor": [
         "universe.view", "engagement.view_all", "engagement.export_bundle", "workpaper.execute",

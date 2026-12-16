@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load i18n ui account_tags %}
+{% block title %}{% translate "مصفوفة الرقابة — المهمة" %} {{ engagement }}{% endblock %}
+{% block content %}
+{% translate "مصفوفة الرقابة للمهمة" as page_title %}
+{% translate "مهام التدقيق" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
+<p>{% translate "نسخة عميقة من قالب RCM بمرجع المصدر — تحديث القالب لا يمس هذه المهمة." %}</p>
+<div class="uas-actions"><a class="btn" href="{% url 'engagements:engagement_detail' engagement.pk %}">{% translate "عودة إلى المهمة" %}</a><a class="btn" href="{% url 'rcm:failure_report' %}">{% translate "تقرير إخفاق الضوابط" %}</a></div>
+
+<h2>{% translate "المخاطر والضوابط" %}</h2>
+{% for risk in risks %}
+<div class="card"><header><h2>{{ risk.sequence }}. {{ risk.title_ar }}</h2></header>
+  <section class="uas-tablewrap">
+  <table class="table uas-cards">
+  <caption class="sr-only">{% translate "ضوابط الخطر" %}</caption>
+    <thead><tr><th scope="col">#</th><th scope="col">{% translate "الضابط" %}</th><th scope="col">{% translate "إجراءات الاختبار" %}</th><th scope="col">{% translate "الملاحظات المرتبطة" %}</th></tr></thead>
+    <tbody>
+      {% for control in risk.controls.all %}
+      <tr>
+        <td data-label="#">{{ control.sequence }}</td>
+        <td data-label="{% translate 'الضابط' %}">{{ control.title_ar }}</td>
+        <td data-label="{% translate 'إجراءات الاختبار' %}">
+          <ul>{% for procedure in control.procedures.all %}<li>{{ procedure.sequence }}. {{ procedure.description }}</li>{% empty %}<li>—</li>{% endfor %}</ul>
+        </td>
+        <td data-label="{% translate 'الملاحظات المرتبطة' %}">
+          <ul>{% for link in control.finding_links.all %}<li>{{ link.finding.finding_number }} — {{ link.finding.title_ar }}</li>{% empty %}<li>—</li>{% endfor %}</ul>
+          {% if can_write_finding %}
+          <form method="post" action="{% url 'rcm:link_finding' engagement.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="control" value="{{ control.pk }}">
+            <select name="finding" aria-label="{% translate 'الملاحظة' %}" required>{% for f in findings %}<option value="{{ f.pk }}">{{ f.finding_number }} — {{ f.title_ar }}</option>{% endfor %}</select>
+            <button type="submit" class="btn">{% translate "ربط" %}</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4">{% translate "لا ضوابط لهذا الخطر." %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </section>
+</div>
+{% empty %}
+{% translate "لم تُنسخ أي نسخة قالب إلى هذه المهمة بعد." as empty_text %}
+{% include "components/empty_state.html" with text=empty_text %}
+{% endfor %}
+
+{% if approved_versions and not risks %}
+<h2>{% translate "نسخ قالب معتمد إلى المهمة" %}</h2>
+<div class="card">
+  <p>{% translate "النسخ المعتمدة المطابقة لنوع التدقيق:" %}</p>
+  <ul>{% for version in approved_versions %}<li><a class="linklike" href="{% url 'rcm:version_detail' version.pk %}">{{ version.template.title_ar }} — v{{ version.version_no }}</a></li>{% endfor %}</ul>
+  <p class="uas-hint">{% translate "يُنفَّذ النسخ العميق من صفحة النسخة في المكتبة لمن يملك صلاحية rcm.author." %}</p>
+</div>
+{% endif %}
+
+{% if can_edit_work_program and procedures %}
+<h2>{% translate "ربط إجراءات برنامج العمل" %}</h2>
+<div class="card">
+<form method="post" action="{% url 'rcm:link_work_procedure' engagement.pk %}">
+  {% csrf_token %}
+  <div class="field"><label class="label" for="id_wp">{% translate "إجراء برنامج العمل" %}</label>
+    <select name="work_procedure" id="id_wp" required>{% for wp in work_procedures %}<option value="{{ wp.pk }}">{{ wp.sequence }}. {{ wp.description }}</option>{% endfor %}</select>
+  </div>
+  <div class="field"><label class="label" for="id_rcm_p">{% translate "إجراء الاختبار المنسوخ" %}</label>
+    <select name="rcm_procedure" id="id_rcm_p" required>{% for procedure in procedures %}<option value="{{ procedure.pk }}">{{ procedure.sequence }}. {{ procedure.description }}</option>{% endfor %}</select>
+  </div>
+  <button type="submit" class="btn" data-variant="primary">{% translate "ربط" %}</button>
+</form>
+</div>
+{% endif %}
+{% endblock %}
