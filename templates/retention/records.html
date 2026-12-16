@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% load ui %}
+{% block title %}{% translate "سجل الإتلاف" %}{% endblock %}
+{% block content %}
+{% translate "سجل الإتلاف" as page_title %}
+{% translate "الإدارة والرقابة" as crumb %}
+{% include "components/page_header.html" with title=page_title crumb=crumb %}
+<p class="uas-hint">{% translate "سجل دائم إلحاق فقط يوثق نوع البيانات وتاريخ الإتلاف وطريقته والمسؤول والموافقة (PRD D11/POL-IS05)." %}</p>
+{% translate "المهمة" as h_engagement %}{% translate "نوع البيانات" as h_type %}{% translate "البند" as h_kind %}{% translate "المرجع" as h_ref %}{% translate "الطريقة" as h_method %}{% translate "الطالب" as h_requestor %}{% translate "المعتمد" as h_approver %}{% translate "المنفِّذ" as h_executor %}{% translate "تاريخ الإتلاف" as h_date %}
+<section class="uas-tablewrap">
+<table class="table uas-cards">
+<caption class="sr-only">{% translate "سجل الإتلاف الإلحاقي الدائم" %}</caption>
+  <thead>
+    <tr>
+      <th scope="col">{% translate "المهمة" %}</th>
+      <th scope="col">{% translate "نوع البيانات" %}</th>
+      <th scope="col">{% translate "البند" %}</th>
+      <th scope="col">{% translate "المرجع" %}</th>
+      <th scope="col">{% translate "الطريقة" %}</th>
+      <th scope="col">{% translate "الطالب" %}</th>
+      <th scope="col">{% translate "المعتمد" %}</th>
+      <th scope="col">{% translate "المنفِّذ" %}</th>
+      <th scope="col">{% translate "تاريخ الإتلاف" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in records %}
+    <tr>
+      <td data-label="{{ h_engagement }}">{{ row.engagement_number }}</td>
+      <td data-label="{{ h_type }}">{{ row.data_type }}</td>
+      <td data-label="{{ h_kind }}">{{ row.kind }}</td>
+      <td data-label="{{ h_ref }}">{{ row.object_ref }}</td>
+      <td data-label="{{ h_method }}">{{ row.method }}</td>
+      <td data-label="{{ h_requestor }}">{{ row.requested_by.username }}</td>
+      <td data-label="{{ h_approver }}">{{ row.approver.username }}</td>
+      <td data-label="{{ h_executor }}">{{ row.executor.username }}</td>
+      <td data-label="{{ h_date }}">{{ row.destroyed_at }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="9" data-label="{{ h_engagement }}">{% translate "لا سجلات إتلاف بعد." %}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</section>
+{% endblock %}

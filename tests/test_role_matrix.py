@@ -25,6 +25,7 @@ PRD_9_2_MATRIX = {
         "report.approve", "reports.view_all", "report.create", "report.review", "report.issue",
         "report.distribute", "report.texts_manage", "report.import_run",
         "periodic_review.write", "followup.update", "dashboard.view", "retention.review",
+        "retention.approve_destruction",
     },
     "supervisor": {
         "auditlog.view", "universe.manage", "universe.view", "plan.manage", "plan.view",

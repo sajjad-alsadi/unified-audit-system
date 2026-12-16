@@ -3058,10 +3058,16 @@ msgid "إلغاء الرفع"
 msgstr "Cancel upload"
 
 msgid "تعذّر رفع الدليل. تحقق من الاتصال بالخادم وحجم الملف ثم أعد المحاولة."
-msgstr "Evidence upload failed. Check the server connection and file size, then retry."
+msgstr ""
+"Evidence upload failed. Check the server connection and file size, then "
+"retry."
 
-msgid "حجم الملف يتجاوز الحد الأقصى (%(mb)s ميجابايت). اختر ملفاً أصغر أو قسّمه إلى أجزاء."
-msgstr "The file exceeds the maximum size of %(mb)s MB. Choose a smaller file or split it into parts."
+msgid ""
+"حجم الملف يتجاوز الحد الأقصى (%(mb)s ميجابايت). اختر ملفاً أصغر أو قسّمه إلى"
+" أجزاء."
+msgstr ""
+"The file exceeds the maximum size of %(mb)s MB. Choose a smaller file or "
+"split it into parts."
 
 msgid "مراحل ورقة العمل"
 msgstr "Workpaper lifecycle"
@@ -3110,6 +3116,7 @@ msgstr "hour"
 
 msgid "%(n)s رمزاً على الأقل"
 msgstr "At least %(n)s characters"
+
 msgid "هل تريد سحب هذا الدليل؟ لا يمكن التراجع عنه بعد الحفظ."
 msgstr "Withdraw this evidence? This cannot be undone once saved."
 
@@ -3117,16 +3124,26 @@ msgid "هل تريد إلغاء هذه الملاحظة؟ لا يمكن التر
 msgstr "Archive this finding? Archiving cannot be undone."
 
 msgid "اعتماد التقرير إجراء رسمي مسجَّل في سجل التدقيق ولا يمكن التراجع عنه."
-msgstr "Approving the report is an official action recorded in the audit trail and cannot be undone."
+msgstr ""
+"Approving the report is an official action recorded in the audit trail and "
+"cannot be undone."
 
-msgid "إصدار التقرير يرسله للمدير المفوض ويُسجَّل في سجل التدقيق ولا يمكن التراجع عنه."
-msgstr "Issuing the report sends it to the delegated manager, is recorded in the audit trail, and cannot be undone."
+msgid ""
+"إصدار التقرير يرسله للمدير المفوض ويُسجَّل في سجل التدقيق ولا يمكن التراجع "
+"عنه."
+msgstr ""
+"Issuing the report sends it to the delegated manager, is recorded in the "
+"audit trail, and cannot be undone."
 
 msgid "هل تريد تعطيل هذا المستخدم؟ ستُبطل جلساته النشطة."
 msgstr "Deactivate this user? Their active sessions will be terminated."
 
-msgid "هل تريد إعادة ضبط MFA لهذا المستخدم؟ ستُبطل جلساته النشطة وستُحذف رموز الاستعادة ولا يمكن التراجع."
-msgstr "Reset MFA for this user? Their active sessions will be terminated, recovery codes will be deleted, and this cannot be undone."
+msgid ""
+"هل تريد إعادة ضبط MFA لهذا المستخدم؟ ستُبطل جلساته النشطة وستُحذف رموز "
+"الاستعادة ولا يمكن التراجع."
+msgstr ""
+"Reset MFA for this user? Their active sessions will be terminated, recovery "
+"codes will be deleted, and this cannot be undone."
 
 msgid "استمر بالضغط لإتمام الإجراء؛ ارفع الإصبع أو اضغط Esc للإلغاء."
 msgstr "Keep pressing to confirm; release or press Esc to cancel."
@@ -3135,7 +3152,10 @@ msgid "تم التأكيد؛ جارٍ التنفيذ."
 msgstr "Confirmed; executing."
 
 msgid "إظهار تأثير الجسيمات عند لحظات الإنجاز (يُحفظ محلياً في هذا المتصفح)."
-msgstr "Show the particle effect on completion moments (stored locally in this browser)."
+msgstr ""
+"Show the particle effect on completion moments (stored locally in this "
+"browser)."
+
 msgid "حرف كبير لاتيني"
 msgstr "An uppercase Latin letter"
 
@@ -4816,7 +4836,9 @@ msgid "عدد المهام المطابقة"
 msgstr "Matching tasks"
 
 msgid "بعد تقديم الرد يمكنك رفع أدلة المعالجة من صفحة الرد."
-msgstr "After submitting the response, you can upload treatment evidence from the response page."
+msgstr ""
+"After submitting the response, you can upload treatment evidence from the "
+"response page."
 
 msgid "آخر 30 يومًا"
 msgstr "Last 30 days"
@@ -4920,8 +4942,12 @@ msgstr "one platform"
 msgid "أدخل بيانات حسابك للمتابعة."
 msgstr "Enter your account credentials to continue."
 
-msgid "بعد هذه الخطوة سيُطلب منك رمز المصادقة الثنائية. الدخول مقتصر على المخوّلين، وجميع العمليات مسجّلة."
-msgstr "You will be asked for your two-factor authentication code after this step. Access is limited to authorized personnel, and all operations are logged."
+msgid ""
+"بعد هذه الخطوة سيُطلب منك رمز المصادقة الثنائية. الدخول مقتصر على المخوّلين،"
+" وجميع العمليات مسجّلة."
+msgstr ""
+"You will be asked for your two-factor authentication code after this step. "
+"Access is limited to authorized personnel, and all operations are logged."
 
 msgid "تخطيط مبني على المخاطر"
 msgstr "Risk-based planning"
@@ -4938,14 +4964,23 @@ msgstr "System version"
 msgid "ما معنى رقم الإصدار؟"
 msgstr "What does the version number mean?"
 
-msgid "يتكوّن من ثلاثة أجزاء: رئيسي.فرعي.تصحيح. الأول يتغيّر عند تحديث جوهري، والثاني عند إضافة ميزات، والثالث عند إصلاح الأخطاء. الرقم 0.x يعني أن النظام ما زال قيد التطوير. اذكر هذا الرقم عند الإبلاغ عن أي مشكلة."
-msgstr "It has three parts: major.minor.patch. The first changes on a major update, the second when features are added, and the third when bugs are fixed. The 0.x prefix means the system is still under development. Mention this number when reporting any issue."
+msgid ""
+"يتكوّن من ثلاثة أجزاء: رئيسي.فرعي.تصحيح. الأول يتغيّر عند تحديث جوهري، "
+"والثاني عند إضافة ميزات، والثالث عند إصلاح الأخطاء. الرقم 0.x يعني أن النظام"
+" ما زال قيد التطوير. اذكر هذا الرقم عند الإبلاغ عن أي مشكلة."
+msgstr ""
+"It has three parts: major.minor.patch. The first changes on a major update, "
+"the second when features are added, and the third when bugs are fixed. The "
+"0.x prefix means the system is still under development. Mention this number "
+"when reporting any issue."
 
 msgid "جارٍ التحقق…"
 msgstr "Verifying…"
 
 msgid "من التخطيط وتقييم المخاطر إلى الملاحظات والتقرير ومتابعة المعالجة."
-msgstr "From planning and risk assessment to findings, reporting, and remediation follow-up."
+msgstr ""
+"From planning and risk assessment to findings, reporting, and remediation "
+"follow-up."
 
 msgid "جميع الحقوق محفوظة"
 msgstr "All rights reserved"
@@ -5001,14 +5036,20 @@ msgstr "A selection is required, limited to 100 tasks at a time."
 msgid "بدأ تنفيذ المهام المحددة."
 msgstr "Execution started for the selected tasks."
 
-msgid "بدأ تنفيذ بعض المهام المحددة، وتعذّر الباقي لعدم كونك مسؤولاً عنها أو لحالتها الحالية."
-msgstr "Execution started for some selected tasks; the rest could not start because you are not their assignee or their current status prevents it."
+msgid ""
+"بدأ تنفيذ بعض المهام المحددة، وتعذّر الباقي لعدم كونك مسؤولاً عنها أو "
+"لحالتها الحالية."
+msgstr ""
+"Execution started for some selected tasks; the rest could not start because "
+"you are not their assignee or their current status prevents it."
 
 msgid "تعذّر بدء تنفيذ المهام المحددة."
 msgstr "Could not start execution for the selected tasks."
 
 msgid "حدِّد المهام (بحد أقصى 100) واختر مسؤولاً صالحاً من أعضاء فريق المهمة."
-msgstr "Select the tasks (up to 100) and choose a valid assignee from the engagement team."
+msgstr ""
+"Select the tasks (up to 100) and choose a valid assignee from the engagement"
+" team."
 
 msgid "لم تُطابق المهام المحددة أي مهمة قائمة."
 msgstr "The selected tasks matched no existing task."
@@ -5016,21 +5057,35 @@ msgstr "The selected tasks matched no existing task."
 msgid "أُسندت المهام المحددة إلى المسؤول المختار."
 msgstr "The selected tasks were assigned to the chosen assignee."
 
-msgid "أُسندت بعض المهام المحددة، وتعذّر الباقي لعدم صلاحيتك عليها أو لخروج المسؤول عن فريقها."
-msgstr "Some selected tasks were assigned; the rest could not be assigned because you lack authority over them or the assignee is not on their team."
+msgid ""
+"أُسندت بعض المهام المحددة، وتعذّر الباقي لعدم صلاحيتك عليها أو لخروج المسؤول"
+" عن فريقها."
+msgstr ""
+"Some selected tasks were assigned; the rest could not be assigned because "
+"you lack authority over them or the assignee is not on their team."
 
 msgid "تعذّر إسناد المهام المحددة."
 msgstr "Could not assign the selected tasks."
 
-msgid "المهام المحددة تابعة لمهمات تدقيق مختلفة — أسندها في دفعة لكل مهمة تدقيق."
-msgstr "The selected tasks belong to different engagements — assign them in one batch per engagement."
+msgid ""
+"المهام المحددة تابعة لمهمات تدقيق مختلفة — أسندها في دفعة لكل مهمة تدقيق."
+msgstr ""
+"The selected tasks belong to different engagements — assign them in one "
+"batch per engagement."
 
-msgid "توقّف بدء التنفيذ الجماعي بسبب خطأ غير متوقع؛ أُنجزت %(done)s من %(total)s المهام. أعد المحاولة للباقي."
-msgstr "Bulk execution stopped due to an unexpected error; %(done)s of %(total)s tasks were completed. Retry for the rest."
+msgid ""
+"توقّف بدء التنفيذ الجماعي بسبب خطأ غير متوقع؛ أُنجزت %(done)s من %(total)s "
+"المهام. أعد المحاولة للباقي."
+msgstr ""
+"Bulk execution stopped due to an unexpected error; %(done)s of %(total)s "
+"tasks were completed. Retry for the rest."
 
-msgid "توقّف الإسناد الجماعي بسبب خطأ غير متوقع؛ أُسندت %(done)s من %(total)s المهام. أعد المحاولة للباقي."
-msgstr "Bulk assignment stopped due to an unexpected error; %(done)s of %(total)s tasks were assigned. Retry for the rest."
-
+msgid ""
+"توقّف الإسناد الجماعي بسبب خطأ غير متوقع؛ أُسندت %(done)s من %(total)s "
+"المهام. أعد المحاولة للباقي."
+msgstr ""
+"Bulk assignment stopped due to an unexpected error; %(done)s of %(total)s "
+"tasks were assigned. Retry for the rest."
 
 msgid "إصدارات التقارير الرسمية append-only — لا حذف نهائي."
 msgstr "Official report versions are append-only — no hard deletion."
@@ -5060,19 +5115,27 @@ msgid "الملف فارغ — لا توجد أعمدة للاستيراد."
 msgstr "The file is empty — there are no columns to import."
 
 msgid "النافذة مفتوحة أصلاً أو انتقلت الملاحظة إلى حالة أخرى."
-msgstr "The response window is already open or the finding has moved to another state."
+msgstr ""
+"The response window is already open or the finding has moved to another "
+"state."
 
 msgid "الهدف"
 msgstr "Target"
 
 msgid "بصمة نسخة التقرير غير قابلة للتعديل بعد الحفظ (سلامة السجل الرسمي)."
-msgstr "The report version hash cannot be edited after saving (official record integrity)."
+msgstr ""
+"The report version hash cannot be edited after saving (official record "
+"integrity)."
 
 msgid "تعذّرت قراءة الملف — قد يكون تالفاً أو بصيغة غير مدعومة."
-msgstr "The file could not be read — it may be corrupted or in an unsupported format."
+msgstr ""
+"The file could not be read — it may be corrupted or in an unsupported "
+"format."
 
 msgid "يجب تمرير ملف مرفوع للقراءة — لا تُقبل مسارات نظام الملفات."
-msgstr "An uploaded file must be passed for reading — filesystem paths are not accepted."
+msgstr ""
+"An uploaded file must be passed for reading — filesystem paths are not "
+"accepted."
 
 msgid "حجم الملف يتجاوز الحد المسموح للاستيراد."
 msgstr "The file size exceeds the allowed import limit."
@@ -5092,7 +5155,6 @@ msgstr "Open the response window and start the response deadline"
 msgid "فُتحت نافذة الرد وبدأ احتساب المهلة."
 msgstr "The response window was opened and the response deadline has started."
 
-
 msgid "لا تُعتمد الملاحظة دون تقديم سابق للاعتماد."
 msgstr "A finding cannot be approved without a prior submission for approval."
 
@@ -5100,31 +5162,46 @@ msgid "لا تُعتمد ملاحظات في مهمة مكتملة أو ملغا
 msgstr "Findings cannot be approved in a completed or cancelled engagement."
 
 msgid "لا يجوز لصاحب الطلب أن ينفّذه (فصل المهام)."
-msgstr "The requester is not allowed to execute their own request (separation of duties)."
+msgstr ""
+"The requester is not allowed to execute their own request (separation of "
+"duties)."
 
 msgid "لا يمكن إسناد دور عميل التدقيق لحساب غير مرتبط بكيان."
-msgstr "The auditee role cannot be assigned to an account not linked to an entity."
+msgstr ""
+"The auditee role cannot be assigned to an account not linked to an entity."
 
-msgid "لا يُرفَق دليل على نسخة رد سُجّل قرار مراجعتها؛ ارفع الأدلة على النسخة الجديدة."
-msgstr "Evidence cannot be attached to a response version whose review decision has been recorded; upload evidence to the new version."
+msgid ""
+"لا يُرفَق دليل على نسخة رد سُجّل قرار مراجعتها؛ ارفع الأدلة على النسخة "
+"الجديدة."
+msgstr ""
+"Evidence cannot be attached to a response version whose review decision has "
+"been recorded; upload evidence to the new version."
 
 msgid "لا يُقدَّم للاعتماد في مهمة مكتملة أو ملغاة."
-msgstr "Findings cannot be submitted for approval in a completed or cancelled engagement."
+msgstr ""
+"Findings cannot be submitted for approval in a completed or cancelled "
+"engagement."
 
 msgid "ملف نسخة التقرير غير قابل للاستبدال بعد الحفظ؛ أنشئ نسخة جديدة."
-msgstr "The report version file cannot be replaced after saving; create a new version."
+msgstr ""
+"The report version file cannot be replaced after saving; create a new "
+"version."
 
 msgid "نوع طلب غير معروف."
 msgstr "Unknown request type."
 
 msgid "نُفِّذ الطلب وسُجِّل التغيير الفعلي في سجل التدقيق."
-msgstr "The request was executed and the actual change was recorded in the audit log."
+msgstr ""
+"The request was executed and the actual change was recorded in the audit "
+"log."
 
 msgid "يجب تحديد الدور المطلوب عند طلب تغيير دور."
 msgstr "The requested role must be specified when requesting a role change."
 
 msgid "يجب تحديد الصلاحية المطلوبة عند طلب منح صلاحية."
-msgstr "The requested permission must be specified when requesting a permission grant."
+msgstr ""
+"The requested permission must be specified when requesting a permission "
+"grant."
 
 msgid "لا يمكن إعادة ضبط المصادقة الثنائية دون سبب موثّق."
 msgstr "MFA cannot be reset without a documented reason."
@@ -5142,7 +5219,9 @@ msgid "سبب إعادة الضبط يتجاوز الحد الأقصى (500 حر
 msgstr "Reset reason exceeds the maximum length (500 characters)."
 
 msgid "علامة الاستيراد التاريخي تُضبط عبر مسار استيراد التقارير فقط."
-msgstr "Historical import flag can only be set through the report import path."
+msgstr ""
+"Historical import flag can only be set through the report import path."
+
 msgid "تجاوز عتبة السعة 70%"
 msgstr "Storage capacity 70% threshold exceeded"
 
@@ -5175,7 +5254,6 @@ msgstr "Storage capacity state"
 
 msgid "حالات السعة"
 msgstr "Storage capacity states"
-
 
 msgid "غير معروف"
 msgstr "Unknown"
@@ -5270,8 +5348,12 @@ msgstr "No candidates at this time."
 msgid "حجوزات رقابية فعّالة"
 msgstr "Active regulatory holds"
 
-msgid "لا يُقترح للإتلاف أي سجل داخل مهمة فيها حجز رقابي فعّال ولا أي سجل يرتبط بها."
-msgstr "No record inside an engagement with an active regulatory hold, nor any record related to it, is proposed for destruction."
+msgid ""
+"لا يُقترح للإتلاف أي سجل داخل مهمة فيها حجز رقابي فعّال ولا أي سجل يرتبط "
+"بها."
+msgstr ""
+"No record inside an engagement with an active regulatory hold, nor any "
+"record related to it, is proposed for destruction."
 
 msgid "المهام المحجوزة رقابيًا والمستثناة من الإتلاف"
 msgstr "Engagements under regulatory hold excluded from destruction"
@@ -5317,3 +5399,166 @@ msgstr "Retention duration in years; leave empty for permanent retention."
 
 msgid "الفئة"
 msgstr "Category"
+
+msgid "الطلب"
+msgstr "Requested"
+
+msgid "الاعتماد"
+msgstr "Approved"
+
+msgid "الرفض"
+msgstr "Rejected"
+
+msgid "التنفيذ"
+msgstr "Executed"
+
+msgid "الإتلاف متاح فقط لبنود مهام مكتملة بعد انتهاء مدة الاحتفاظ."
+msgstr ""
+"Destruction is available only for items of engagements completed after the "
+"retention period ends."
+
+msgid "توجد معالجة إتلاف جارية لهذه المهمة."
+msgstr "A destruction process is already in progress for this engagement."
+
+msgid ""
+"البند محجوز رقابيًا: يُمنع إتلاف ما عليه حجز رقابي فعال أو ما يرتبط به."
+msgstr ""
+"Item under regulatory hold: destruction is prohibited for anything under an "
+"active regulatory hold or related to it."
+
+msgid "لا توجد بنود مؤهلة للإتلاف في هذه المهمة."
+msgstr "No items eligible for destruction in this engagement."
+
+msgid "المهمة لم تعد مؤهلة."
+msgstr "The engagement is no longer eligible."
+
+msgid "لا يُعتمد إلا طلب في حالة «مطلوب» ولم يُرفض أو يُنفَّذ."
+msgstr ""
+"Only a request in “Requested” state that has not been rejected or executed "
+"can be approved."
+
+msgid "لا يُرفض إلا طلب في حالة «مطلوب»."
+msgstr "Only a request in “Requested” state can be rejected."
+
+msgid "سبب الرفض إلزامي."
+msgstr "A rejection reason is required."
+
+msgid "لا يُنفَّذ إلا طلب معتمد ولم يُنفَّذ مسبقًا."
+msgstr ""
+"Only an approved request that has not been executed before can be executed."
+
+msgid "فصل المهام: لا يجوز أن يجمع المستخدم نفسه أكثر من دور في سير الإتلاف."
+msgstr ""
+"Separation of duties: a single user must not combine more than one role in "
+"the destruction workflow."
+
+msgid "%(label)s: لا تملك الصلاحية المطلوبة لهذا الإجراء."
+msgstr "%(label)s: you lack the permission required for this action."
+
+msgid "فئة بند غير مسموحة للإتلاف."
+msgstr "Item category not allowed for destruction."
+
+msgid "بند لم يستحق بعد انتهاء مدة الاحتفاظ."
+msgstr "Item has not yet reached retention expiry."
+
+msgid "بند من الطلب لم يعد موجودًا أو ملغى منطقيًا: %(ref)s."
+msgstr "A request item no longer exists or was logically deleted: %(ref)s."
+
+msgid "طلب إتلاف"
+msgstr "Destruction request"
+
+msgid "طلبات الإتلاف"
+msgstr "Destruction requests"
+
+msgid "بند طلب إتلاف"
+msgstr "Destruction request item"
+
+msgid "بنود طلبات الإتلاف"
+msgstr "Destruction request items"
+
+msgid "سجل إتلاف"
+msgstr "Destruction record"
+
+msgid "سجل الإتلاف"
+msgstr "Destruction log"
+
+msgid "مطلوب"
+msgstr "Requested"
+
+msgid "سجل الإتلاف إلحاق فقط: لا حذف."
+msgstr "The destruction log is append-only: no deletion."
+
+msgid "انتقال حالة غير مسموح لطلب الإتلاف."
+msgstr "Disallowed status transition for a destruction request."
+
+msgid "سجل الإتلاف إلحاق فقط: لا تعديل بعد الإنشاء."
+msgstr "The destruction log is append-only: no modification after creation."
+
+msgid "تم إنشاء طلب الإتلاف بنجاح."
+msgstr "Destruction request created successfully."
+
+msgid "تم اعتماد طلب الإتلاف."
+msgstr "Destruction request approved."
+
+msgid "تم رفض طلب الإتلاف."
+msgstr "Destruction request rejected."
+
+msgid "تم تنفيذ الإتلاف وتسجيله في سجل الإتلاف."
+msgstr "Destruction executed and recorded in the destruction log."
+
+msgid ""
+"سجل دائم إلحاق فقط يوثق نوع البيانات وتاريخ الإتلاف وطريقته والمسؤول "
+"والموافقة (PRD D11/POL-IS05)."
+msgstr ""
+"A permanent append-only log documenting the data type, destruction date, "
+"method, responsible parties, and approval (PRD D11/POL-IS05)."
+
+msgid "نوع البيانات"
+msgstr "Data type"
+
+msgid "الطريقة"
+msgstr "Method"
+
+msgid "الطالب"
+msgstr "Requester"
+
+msgid "تاريخ الإتلاف"
+msgstr "Destruction date"
+
+msgid "سجل الإتلاف الإلحاقي الدائم"
+msgstr "Permanent append-only destruction log"
+
+msgid "لا سجلات إتلاف بعد."
+msgstr "No destruction records yet."
+
+msgid "طلب إتلاف لمهمة"
+msgstr "Destruction request for an engagement"
+
+msgid ""
+"يُنشأ طلب واحد لكل مهمة يشمل كل بنودها المؤهلة، ثم يُعتمد من مدير القسم "
+"ويُنفّذ من مستخدم مختلف عن الطالب والمعتمد."
+msgstr ""
+"One request is created per engagement covering all its eligible items; it is"
+" then approved by the division manager and executed by a user different from"
+" the requester and the approver."
+
+msgid "طلب إتلاف لمهمة %(num)s"
+msgstr "Destruction request for engagement %(num)s"
+
+msgid "عدد البنود"
+msgstr "Items count"
+
+msgid "تاريخ الطلب"
+msgstr "Request date"
+
+msgid "طلبات الإتلاف وفصل المهام الثلاثي"
+msgstr "Destruction requests and the three-way separation of duties"
+
+msgid "سبب الرفض"
+msgstr "Rejection reason"
+
+msgid "تنفيذ الإتلاف"
+msgstr "Execute destruction"
+
+msgid "لا طلبات إتلاف حاليًا."
+msgstr "No destruction requests currently."
