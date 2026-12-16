@@ -176,6 +176,53 @@
   </tbody>
 </table>
 
+{% if report.report_type == 'annual_internal_audit' %}
+<h2>{% translate "مؤشرات المتابعة §4.7 — السنة كاملة" %}</h2>
+<table class="data">
+  <thead>
+    <tr>
+      <th>{% translate "المؤشر" %}</th>
+      <th>{% translate "القيمة" %}</th>
+      <th>{% translate "حد التحمّل" %}</th>
+      <th>{% translate "الحالة" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for kpi in annual_kpis.regulatory %}
+    <tr>
+      <td>{{ kpi.key }}</td>
+      <td>{{ kpi.value }}{% if kpi.extra %} — {% translate "أقدم" %}: {{ kpi.extra }} {% translate "يومًا" %}{% endif %}</td>
+      <td>{{ kpi.target }}</td>
+      <td>{% if kpi.ok %}{% translate "ملتزم" %}{% else %}{% translate "تجاوز" %}{% endif %}</td>
+    </tr>
+    {% endfor %}
+    {% for kpi in annual_kpis.performance %}
+    <tr>
+      <td>{{ kpi.key }}</td>
+      <td>{% if kpi.series %}{% for point in kpi.series %}{{ point.quarter }}: {{ point.count }}{% if not forloop.last %}؛ {% endif %}{% endfor %}{% else %}{{ kpi.value|default:"—" }}{% endif %}</td>
+      <td>{{ kpi.target|default:"—" }}</td>
+      <td>{% if kpi.ok %}{% translate "ملتزم" %}{% else %}{% translate "تجاوز" %}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h2>{% translate "الرأي المهني المستقل" %}</h2>
+{% if annual_opinion %}
+<p>{{ annual_opinion.body|linebreaksbr }}</p>
+<p class="doc-no">{% translate "مُعِدّ الرأي" %}: {{ annual_opinion.prepared_by }} — {% translate "معتمد الرأي" %}: {{ annual_opinion.approved_by }} — {{ annual_opinion.approved_at|date:"Y/m/d" }}</p>
+{% else %}
+<p>{% translate "لا رأي مهني معتمد حتى تاريخ اللقطة." %}</p>
+{% endif %}
+
+<h2>{% translate "خطة تدقيق السنة التالية" %}</h2>
+{% if next_year_plan %}
+<p>{{ next_year_plan.title_ar }} ({{ next_year_plan.year }}) — {{ next_year_plan.get_status_display }} — {% translate "مرجع قرار الإدارة العليا" %}: {{ next_year_plan.external_decision_ref|default:"—" }}</p>
+{% else %}
+<p>{% translate "غير مرتبطة — لا خطة معتمدة فعّالة لسنة" %} {{ report.period_year|add:1 }}.</p>
+{% endif %}
+{% endif %}
+
 <div class="signature-row">
   <div class="signature-box">
     <div class="signature-line">{% translate "مسؤول الشعبة المشرف" %}</div>

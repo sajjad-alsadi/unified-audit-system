@@ -75,4 +75,10 @@ CATALOG = {
         "source": _("engagements (تاريخ التدقيق)"),
         "format": CatalogFormat.SCREEN_EXCEL,
     },
+    ReportType.ANNUAL_INTERNAL_AUDIT: {
+        "periodicity": CatalogPeriodicity.ANNUAL,
+        "recipient": _("المدير المفوض"),
+        "source": _("مؤشرات §4.7 + الرأي المهني المستقل + خطة السنة التالية"),
+        "format": CatalogFormat.PDF,
+    },
 }

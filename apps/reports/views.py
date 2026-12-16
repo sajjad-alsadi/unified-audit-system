@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, models, transaction
-from django.http import FileResponse, HttpResponse
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -19,13 +19,14 @@ from apps.core.pagination import paginate
 from apps.core.sorting import apply_sort
 from apps.engagements.models import Engagement
 from apps.findings.models import Status
-from apps.planning.models import Quarter
+from apps.planning.models import AnnualPlan, PlanStatus, Quarter
 from apps.reports import distribution as distribution_service
 from apps.reports import importer as importer_service
 from apps.reports import pdf as pdf_service
 from apps.reports.catalog import CATALOG
 from apps.reports.models import (
     STATE_TRANSITIONS,
+    AnnualAuditOpinion,
     PeriodicReport,
     RecipientEntity,
     ReportDistribution,
@@ -35,7 +36,12 @@ from apps.reports.models import (
     ReportType,
     TextKey,
 )
-from apps.reports.services import compute_kpis, compute_periodic_review_summary
+from apps.reports.services import (
+    approve_annual_opinion,
+    compute_kpis,
+    compute_periodic_review_summary,
+    save_annual_opinion,
+)
 
 REGULATORY_LABELS = {
     "regulatory_unprocessed": _("ملاحظات الجهة الرقابية غير المعالجة"),
@@ -435,6 +441,20 @@ def report_detail(request, pk):
             "texts": texts,
             "transitions": STATE_TRANSITIONS.get(report.state, set()),
             "state_choices": ReportState.choices,
+            "annual_opinion": (
+                AnnualAuditOpinion.objects.filter(report=report).select_related("prepared_by", "approved_by").first()
+                if report.report_type == ReportType.ANNUAL_INTERNAL_AUDIT
+                else None
+            ),
+            "next_year_plan": (
+                AnnualPlan.objects.filter(
+                    year=report.period_year + 1,
+                    status=PlanStatus.EFFECTIVE,
+                    is_deleted=False,
+                ).first()
+                if report.report_type == ReportType.ANNUAL_INTERNAL_AUDIT
+                else None
+            ),
         },
     )
 
@@ -491,7 +511,11 @@ def report_approve(request, pk):
         raise PermissionDenied()
     report.state = ReportState.APPROVED
     report.approved_by = request.user
-    report.save()
+    try:
+        report.save()
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
+        return redirect("reports:report_detail", pk=report.pk)
     with transaction.atomic():
         record(
             "report_approved",
@@ -780,3 +804,60 @@ def import_reject(request, pk):
         return redirect("reports:import_batch", batch.pk)
     messages.success(request, _("رُفضت الدفعة ولم تُكتب أي بيانات."))
     return redirect("reports:import_dashboard")
+
+
+@login_required
+@require_permission("report.create")
+def annual_opinion_write(request, pk):
+    report = get_object_or_404(PeriodicReport, pk=pk)
+    if report.report_type != ReportType.ANNUAL_INTERNAL_AUDIT:
+        raise Http404()
+    opinion = AnnualAuditOpinion.objects.filter(report=report).first()
+    if request.method == "POST":
+        body = request.POST.get("body", "")
+        try:
+            save_annual_opinion(report, request.user, body)
+        except PermissionDenied:
+            raise
+        except (ValueError, ValidationError) as exc:
+            messages.error(request, exc.messages[0] if isinstance(exc, ValidationError) else str(exc))
+        else:
+            with transaction.atomic():
+                record(
+                    "annual_opinion_saved",
+                    actor=request.user,
+                    ip=client_ip(request),
+                    object_type="reports.AnnualAuditOpinion",
+                    object_id=report.pk,
+                )
+            messages.success(request, _("حُفظ مسودة الرأي المهني."))
+            return redirect("reports:report_detail", pk=report.pk)
+    return render(
+        request,
+        "reports/annual_opinion_form.html",
+        {"report": report, "opinion": opinion},
+    )
+
+
+@login_required
+@require_POST
+@require_permission("report.approve")
+def annual_opinion_approve(request, pk):
+    report = get_object_or_404(PeriodicReport, pk=pk)
+    try:
+        approve_annual_opinion(report, request.user)
+    except PermissionDenied:
+        raise
+    except (ValueError, ValidationError) as exc:
+        messages.error(request, exc.messages[0] if isinstance(exc, ValidationError) else str(exc))
+    else:
+        with transaction.atomic():
+            record(
+                "annual_opinion_approved",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="reports.AnnualAuditOpinion",
+                object_id=report.pk,
+            )
+        messages.success(request, _("اعتمُد الرأي المهني المستقل."), extra_tags="celebrate")
+    return redirect("reports:report_detail", pk=report.pk)

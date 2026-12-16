@@ -289,3 +289,52 @@ def compute_periodic_review_summary(year, quarter=None):
         "by_auditor": by_auditor,
         "monthly": monthly,
     }
+
+
+def save_annual_opinion(report, user, body):
+    """كتابة/تعديل مسودة الرأي المهني السنوي — حامل report.create فقط (D-08 خيار ب)."""
+    from django.core.exceptions import PermissionDenied
+
+    from apps.reports.models import AnnualAuditOpinion, ReportState, ReportType
+
+    if not user.has_permission("report.create"):
+        raise PermissionDenied()
+    if report.report_type != ReportType.ANNUAL_INTERNAL_AUDIT:
+        raise ValueError("annual opinion applies to annual_internal_audit reports only")
+    if report.state not in {ReportState.DRAFT, ReportState.UNDER_REVIEW}:
+        raise ValueError("opinion editable only before report approval")
+    body = (body or "").strip()
+    if not body:
+        raise ValueError("opinion body is required")
+    opinion = AnnualAuditOpinion.objects.filter(report=report).first()
+    if opinion is None:
+        opinion = AnnualAuditOpinion(report=report, body=body, prepared_by=user)
+    else:
+        if opinion.approved_at is not None:
+            raise ValueError("approved opinion is frozen")
+        opinion.body = body
+    opinion.save()
+    return opinion
+
+
+def approve_annual_opinion(report, user):
+    """اعتماد الرأي المهني السنوي — حامل report.approve مختلف عن مُعِدّه (D-08 خيار ب)."""
+    from django.core.exceptions import PermissionDenied
+
+    from apps.reports.models import AnnualAuditOpinion, ReportType
+
+    if not user.has_permission("report.approve"):
+        raise PermissionDenied()
+    if report.report_type != ReportType.ANNUAL_INTERNAL_AUDIT:
+        raise ValueError("annual opinion applies to annual_internal_audit reports only")
+    opinion = AnnualAuditOpinion.objects.filter(report=report).first()
+    if opinion is None or not opinion.body.strip():
+        raise ValueError("a drafted opinion is required before approval")
+    if opinion.approved_at is not None:
+        raise ValueError("opinion already approved")
+    if opinion.prepared_by_id == user.pk:
+        raise PermissionDenied()
+    opinion.approved_by = user
+    opinion.approved_at = timezone.now()
+    opinion.save()
+    return opinion

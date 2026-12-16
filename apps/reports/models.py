@@ -20,6 +20,7 @@ class ReportType(models.TextChoices):
     OPS_FOLLOWUP = "ops_followup", _("تقرير متابعة إغلاق الملاحظات")
     OPS_CRITICAL = "ops_critical", _("تقرير خاص عند ظهور ملاحظات جوهرية أو مخاطر عالية")
     ROLE_EXCHANGE = "role_exchange", _("تقرير تبادل الأدوار")
+    ANNUAL_INTERNAL_AUDIT = "annual_internal_audit", _("التقرير السنوي للتدقيق الداخلي")
 
 
 class ReportState(models.TextChoices):
@@ -141,6 +142,17 @@ class PeriodicReport(models.Model):
             if old_state is not None and old_state != self.state:
                 if self.state not in STATE_TRANSITIONS.get(old_state, set()):
                     raise ValidationError(_("انتقال حالة التقرير غير مسموح وفق المسار المعتمد."))
+                if (
+                    self.state == ReportState.APPROVED
+                    and self.report_type == ReportType.ANNUAL_INTERNAL_AUDIT
+                    and not AnnualAuditOpinion.objects.filter(
+                        report=self,
+                        approved_at__isnull=False,
+                    ).exclude(body="").exists()
+                ):
+                    raise ValidationError(
+                        _("لا يُعتمد التقرير السنوي دون رأي مهني مكتمل ومعتمد (D-08).")
+                    )
         super().save(*args, **kwargs)
 
     @property
@@ -324,3 +336,73 @@ class ReportImportBatch(models.Model):
 
     def __str__(self):
         return f"دفعة ترحيل {self.id} — {self.get_state_display()}"
+
+
+def _opinion_freeze_guard(instance):
+    if instance._state.adding:
+        return
+    old = AnnualAuditOpinion.objects.get(pk=instance.pk)
+    if old.approved_at is not None:
+        if (
+            old.body != instance.body
+            or old.prepared_by_id != instance.prepared_by_id
+            or old.approved_by_id != instance.approved_by_id
+            or old.approved_at != instance.approved_at
+        ):
+            raise ValidationError(
+                _("الرأي المهني المعتمد مُجمَّد ولا يقبل التعديل بعد الاعتماد.")
+            )
+
+
+class AnnualAuditOpinion(models.Model):
+    """الرأي المهني المستقل في التقرير السنوي — إدخال يدوي بالكامل (D-08)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    report = models.OneToOneField(
+        PeriodicReport,
+        on_delete=models.PROTECT,
+        related_name="annual_opinion",
+    )
+    body = models.TextField()
+    prepared_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="annual_opinions_prepared",
+    )
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="annual_opinions_approved",
+    )
+    approved_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                check=~models.Q(approved_by=models.F("prepared_by")),
+                name="annual_opinion_approver_differs_from_preparer",
+            ),
+        ]
+
+    def __str__(self):
+        return f"الرأي المهني — {self.report}"
+
+    @property
+    def is_complete(self):
+        return bool(self.body.strip()) and self.approved_by_id is not None and self.approved_at is not None
+
+    def clean(self):
+        if self.approved_by_id is not None:
+            if self.approved_by_id == self.prepared_by_id:
+                raise ValidationError(_("معتمد الرأي المهني يجب أن يختلف عن مُعِدّه (فصل المهام)."))
+            if self.approved_at is None:
+                raise ValidationError(_("وقت اعتماد الرأي المهني إلزامي عند الاعتماد."))
+
+    def save(self, *args, **kwargs):
+        _opinion_freeze_guard(self)
+        self.clean()
+        super().save(*args, **kwargs)

@@ -62,6 +62,28 @@ def _findings_rows(report):
     return rows
 
 
+def _annual_extras(report):
+    from apps.planning.models import AnnualPlan, PlanStatus
+    from apps.reports.models import AnnualAuditOpinion, ReportType
+    from apps.reports.services import compute_kpis
+
+    if report.report_type != ReportType.ANNUAL_INTERNAL_AUDIT:
+        return {}
+    return {
+        "annual_kpis": compute_kpis(year=report.period_year, quarter=None),
+        "annual_opinion": AnnualAuditOpinion.objects.filter(
+            report=report, approved_at__isnull=False
+        )
+        .select_related("prepared_by", "approved_by")
+        .first(),
+        "next_year_plan": AnnualPlan.objects.filter(
+            year=report.period_year + 1,
+            status=PlanStatus.EFFECTIVE,
+            is_deleted=False,
+        ).first(),
+    }
+
+
 def build_report_context(report, watermarked=True, version_no=None):
     engagement = report.engagement
     return {
@@ -73,6 +95,7 @@ def build_report_context(report, watermarked=True, version_no=None):
         "watermarked": watermarked and not report.is_issued,
         "version_no": version_no,
         "font_dir": settings.PDF_FONTS_DIR.as_uri(),
+        **_annual_extras(report),
     }
 
 
