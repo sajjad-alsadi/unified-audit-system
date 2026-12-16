@@ -63,7 +63,7 @@
 {% has_permission request.user 'report.approve' as can_approve_opinion %}
 {% if can_approve_opinion and annual_opinion.prepared_by != request.user %}
 <div class="uas-actions">
-  <form method="post" action="{% url 'reports:annual_opinion_approve' report.pk %}" data-hold-confirm="{% translate 'اعتماد الرأي المهني إجراء رسمي يُجمّد نصه ولا يمكن التراجع عنه.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "اعتماد الرأي المهني" %}</button></form>
+  <form method="post" action="{% url 'reports:annual_opinion_approve' report.pk %}" data-hold-confirm="{% translate 'اعتماد الرأي المهني إجراء رسمي يُجمّد نصه ولا يمكن التراجع عنه.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "اعتماد الرأي المهني" %}</button></form>
 </div>
 {% endif %}
 {% endif %}
