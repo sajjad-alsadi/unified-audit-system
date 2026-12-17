@@ -187,5 +187,6 @@ class NoStoreMiddleware:
 
     def __call__(self, request):
         response = self.get_response(request)
-        add_never_cache_headers(response)
+        if "no-store" not in response.headers.get("Cache-Control", ""):  # قرار العرض الصريح (_sensitive_page) يبقى كما هو
+            add_never_cache_headers(response)
         return response
