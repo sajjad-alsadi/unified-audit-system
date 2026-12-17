@@ -110,6 +110,20 @@ class AdminTemplatesTests(BaseUserTestCase):
         self.assertContains(english, ">Active</span>")
         self.assertContains(english, ">Disabled</span>")
 
+    def test_search_box_shown_only_to_roles_allowed_to_search(self):
+        # انحدار: مربع البحث كان يظهر للجميع بينما /search/ يتطلب dashboard.view فيعيد 403 لمدير النظام وعميل التدقيق
+        self.assertEqual(self.client.get(reverse("core:search"), {"q": "x"}).status_code, 403)
+        self.assertNotContains(self.client.get(reverse("accounts:profile")), 'role="search"')
+        make_user("search_auditee", "auditee")
+        self.client.logout()
+        _login(self.client, "search_auditee")
+        self.assertNotContains(self.client.get(reverse("accounts:profile")), 'role="search"')
+        make_user("search_head", "head")
+        self.client.logout()
+        _login(self.client, "search_head")
+        self.assertContains(self.client.get(reverse("accounts:profile")), 'role="search"')
+        self.assertEqual(self.client.get(reverse("core:search"), {"q": "x"}).status_code, 200)
+
     def test_english_add_button_reads_add_not_addition(self):
         response = self.client.get("/en/settings/")
         self.assertEqual(response.status_code, 200)
