@@ -149,7 +149,6 @@ class JourneyTests(BrowserTestCase):
         self.assertEqual(page.evaluate("document.documentElement.getAttribute('data-theme-state')"), after)
 
     # J8 (J-A)
-    @unittest.expectedFailure  # J-A حرج: تنبيه الخمول خارج الشاشة في RTL؛ يُصلَح في P0-ج
     def test_idle_warning_is_visible_inside_the_viewport(self):
         user = account("idle1", "head")
         page = self.new_page(cookies=[session_cookie(user, self.live_server_url)])
