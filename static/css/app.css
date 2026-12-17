@@ -136,7 +136,6 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .uas-tablewrap table tr:last-child td{border-bottom:0}
 .uas-tablewrap tbody tr{transition:background .12s ease-out}
 /* نظام أعمدة الجداول (P1-ج): الأعمدة الصغيرة بحجم محتواها ولا تُلتف، والفائض لأعمدة النص؛ جدول بلا عمود نص لا يُمدَّد قسراً */
-.uas-tablewrap table :is(.col-id,.col-date,.col-num,.col-status,.col-actions){width:1%}
 .uas-tablewrap table :is(.col-id,.col-date,.col-num){white-space:nowrap}
 /* التفاف معتدل وحشو أضيق (قرار المالك): الحالة والإجراءات تلتفّ، والتاريخ والمعرّف والرقم لا تُلتف */
 .uas-tablewrap table :is(th,td){padding-inline:var(--space-3);white-space:normal}
@@ -168,11 +167,12 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .field .uas-dirty,.field textarea.uas-dirty,.field select.uas-dirty{border-color:var(--color-warning)}
 
 /* ===== الفلاتر: بطاقة سطح ثانوية موحّدة ===== */
-.uas-filters{display:flex;gap:var(--space-3);flex-wrap:wrap;align-items:end;padding:.9rem var(--space-4);background:var(--card);border:1px solid var(--border-soft);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm)}
+.uas-filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));gap:var(--space-3);align-items:end;padding:.9rem var(--space-4);background:var(--card);border:1px solid var(--border-soft);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm)}
 /* الفلاتر ابنٌ مباشر لشبكة uas-main: الإيقاع الرأسي من gap الشبكة (--space-5) حصراً — أي margin-block-end يُضاف إلى الفجوة ولا يحلّ محلها (docs/spacing-system.md §3). داخل البطاقات (خارج الشبكة) يبقى الفاصل var(--space-4) */
 .card .uas-filters{margin-block-end:var(--space-4)}
-.uas-filters .field,.uas-filters label{width:auto;flex:1 1 12rem;max-width:18rem;min-width:0}
-.uas-filters .uas-hint{flex-basis:100%;margin:0}
+.uas-filters .field,.uas-filters label{width:auto;min-width:0}
+.uas-filters .uas-hint{grid-column:1/-1;margin:0}
+.uas-filters>.btn{justify-self:start}
 .uas-filters label select,.uas-filters label input{width:100%;min-width:0}
 
 /* ===== الشارات: درجات الخطورة بكثافة PRD (مقفلة) ===== */
@@ -224,7 +224,8 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .btn:not([data-size]),.btn[data-size=default]{height:var(--control-h)}
 .btn[data-size=sm]{height:var(--control-h-sm)}
 :is(.uas-main,.uas-auth__box) select:where(:not([multiple]):not([size])),:is(.uas-main,.uas-auth__box) input:where(:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range]):not([type=color]):not([type=submit]):not([type=button])){height:var(--control-h)}
-.uas-main td select,.uas-main td input,.uas-main th select,.uas-main th input{height:auto}
+/* cell-control (P1-ج.3): عنصر تحكم داخل خلية مدمج 32px ولا يحدد عرض العمود (حدّه الأقصى 14rem، ويُقصّ النص بنقاط) */
+.uas-main :is(td,th) :is(select,input:where(:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range]):not([type=color]):not([type=submit]):not([type=button]))){height:var(--control-h-sm);width:100%;min-width:6rem;max-width:14rem;padding-block:0;padding-inline:var(--space-2);padding-inline-end:var(--space-6);border:1px solid var(--input,var(--border));border-radius:var(--radius-sm);background-color:var(--color-surface);color:inherit;font:inherit;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 @media(max-width:640px){.btn,:is(.uas-main,.uas-auth__box) select:where(:not([multiple]):not([size])),:is(.uas-main,.uas-auth__box) input:where(:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range]):not([type=color]):not([type=submit]):not([type=button])){min-height:var(--touch-min)}.uas-otp input{min-height:0}}
 .btn:not([data-variant]),.btn[data-variant=outline]{background:var(--color-surface);border-color:var(--border-soft);color:var(--color-text)}
 .btn:not([data-variant]):hover,.btn[data-variant=outline]:hover{background:var(--color-tint)}
@@ -430,6 +431,8 @@ body:has(>main.uas-auth){display:flex;flex-direction:column;min-height:100vh}
 /* عرض الحقول: الحقل بعرض حاويته حتى حدّ مقروء لا بعرض الصفحة (P1-ب). */
 .field input:where(:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=submit]):not([type=button])),.field select,form p>input:where(:not([type=checkbox]):not([type=radio]):not([type=submit])),form p>select{max-width:var(--field-w)}
 .field>input:where(:not([type=checkbox]):not([type=radio]):not([type=hidden])),.field>select,.field>textarea{display:block}
+/* حقول المرشحات بمظهر الحقول نفسه (كانت بلا إطار فتبدو عائمة)، بقيم السلّم فقط */
+.uas-filters label>input:where(:not([type=checkbox]):not([type=radio])),.uas-filters label>select{width:100%;padding:0 var(--space-3);padding-inline-end:var(--space-6);border:1px solid var(--input,var(--border));border-radius:var(--radius-md);font:inherit;background-color:var(--color-surface);color:var(--color-text)}
 .field input[type=number],.field input[type=date],.field input[type=time],.field input[type=datetime-local],form p>input[type=number],form p>input[type=date],form p>input[type=time]{max-width:var(--field-w-sm)}
 .field textarea,form p>textarea{max-width:var(--field-w-wide)}
 .field input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=number]),.field textarea,form p>input:not([type=checkbox]):not([type=radio]):not([type=submit]){padding-inline-end:.8rem}

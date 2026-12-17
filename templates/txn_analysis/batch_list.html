@@ -18,7 +18,7 @@
 <th class="col-text" scope="col">{% translate "سليمة" %}</th>
 <th class="col-num" scope="col">{% translate "فاشلة" %}</th>
 <th class="col-text" scope="col">{% translate "المستورد" %}</th>
-<th class="col-text" scope="col">{% translate "وقت المعاينة" %}</th>
+<th class="col-date" scope="col">{% translate "وقت المعاينة" %}</th>
 <th class="col-actions" scope="col"><span class="sr-only">{% translate "الإجراءات" %}</span></th>
 </tr></thead>
 <tbody>
@@ -31,7 +31,7 @@
 <td class="col-text" data-label="{% translate "سليمة" %}">{{ batch.rows_ok|bdi }}</td>
 <td class="col-num" data-label="{% translate "فاشلة" %}">{{ batch.rows_failed|bdi }}</td>
 <td class="col-text" data-label="{% translate "المستورد" %}">{{ batch.created_by.username|bdi }}</td>
-<td class="col-text" data-label="{% translate "وقت المعاينة" %}">{{ batch.created_at|bdi }}</td>
+<td class="col-date" data-label="{% translate "وقت المعاينة" %}">{{ batch.created_at|bdi }}</td>
 <td class="col-actions"><a class="linklike" href="{% url 'txn_analysis:batch_detail' batch.pk %}">{% translate "التفاصيل" %}</a></td>
 </tr>
 {% endfor %}

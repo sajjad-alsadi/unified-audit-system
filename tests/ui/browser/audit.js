@@ -95,6 +95,13 @@
     if (![32, 40, 44].some((size) => Math.abs(h - size) <= 1.5)) add('control_height_off_scale', `${desc(e)} h=${Math.round(h)}`);
   }
 
+  // 7هـ) حقل بلا إطار مرئي (يبدو عائماً): كل حقل نص/اختيار/تاريخ يحمل حداً مرئياً (ما عدا صناديق OTP)
+  for (const e of els.filter((x) => x.matches('select, textarea, input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=image]):not([type=file]):not([type=range]):not([type=color])'))) {
+    if (e.closest('.uas-otp')) continue;
+    const cs = getComputedStyle(e);
+    if (parseFloat(cs.borderTopWidth) < 1 || cs.borderTopStyle === 'none' || cs.borderTopStyle === 'hidden') add('control_without_border', desc(e));
+  }
+
   // 7ب) حقل ممتد بعرض الصفحة: الحد من رموز عرض الحقول (--field-w 32rem، --field-w-sm 12rem، --field-w-wide 48rem) مع هامش
   // (خارج الفلاتر والخلايا وOTP والحوارات)
   for (const e of els.filter((x) => x.matches('select, textarea, input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=image])'))) {

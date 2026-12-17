@@ -30,9 +30,10 @@ class SortHeaderClassTests(SimpleTestCase):
 class ColumnSystemCssTests(SimpleTestCase):
     CSS = (__import__("pathlib").Path(__file__).resolve().parents[2] / "static/css/app.css").read_text(encoding="utf-8")
 
-    def test_small_column_types_shrink_to_content_and_only_short_tokens_do_not_wrap(self):
-        self.assertRegex(self.CSS, r"\.uas-tablewrap table :is\(\.col-id,\.col-date,\.col-num,\.col-status,\.col-actions\)\{width:1%\}")
+    def test_short_tokens_do_not_wrap_and_no_percentage_width_widens_the_table(self):
         self.assertRegex(self.CSS, r"\.uas-tablewrap table :is\(\.col-id,\.col-date,\.col-num\)\{white-space:nowrap\}")
+        # width:1% على الأعمدة الصغيرة كان يجعل Chrome يمدّ الجدول (width:auto) بعرض الحاوية كله
+        self.assertNotRegex(self.CSS, r"\.col-(?:id|date|num|status|actions)[^{]*\{width:1%")
 
     def test_tables_fit_their_content_and_text_columns_are_capped(self):
         self.assertIn(".uas-tablewrap table{width:auto}", self.CSS)

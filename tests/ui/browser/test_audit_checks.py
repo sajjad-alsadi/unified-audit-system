@@ -129,6 +129,16 @@ class AuditCheckProofs(BrowserTestCase):
         self.assertClean("primary_not_first", "<form><button class='btn' data-variant='primary'>حفظ</button></form>")
         self.assertClean("primary_not_first", "<form class='uas-filters'><a class='btn' data-variant='outline' href='#'>تصفير</a><button class='btn' data-variant='primary'>تطبيق</button></form>")
 
+    def test_control_without_border(self):
+        self.assertFlags("control_without_border", "<select style='border:0'><option>أ</option></select>")
+        self.assertFlags("control_without_border", "<input type='date' style='border:0'>")
+        self.assertFlags("control_without_border", "<table><tr><td><select style='border:none'><option>أ</option></select></td></tr></table>")
+        self.assertClean("control_without_border", "<select style='border:1px solid #888'><option>أ</option></select><input type='text' style='border:1px solid #888'>")
+
+    def test_control_without_border_ignores_non_text_controls_and_otp(self):
+        for html in ("<input type='checkbox' style='border:0'>", "<input type='radio' style='border:0'>", "<input type='hidden'>", "<div class='uas-otp'><input type='text' style='border:0'></div>"):
+            self.assertClean("control_without_border", html)
+
     def test_multiple_primary_buttons(self):
         css = "<style>:root{--color-primary:#127d8e}.p{background:#127d8e;color:#fff;border:0;padding:8px}</style>"
         self.assertFlags("multiple_primary_buttons", css + "<button class='p'>أ</button><button class='p'>ب</button>")

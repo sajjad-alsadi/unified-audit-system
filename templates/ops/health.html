@@ -15,7 +15,7 @@
     <tr>
       <th class="col-text" scope="col">{% translate "المكوِّن" %}</th>
       <th class="col-status" scope="col">{% translate "الحالة" %}</th>
-      <th class="col-text" scope="col">{% translate "وقت المراقبة" %}</th>
+      <th class="col-date" scope="col">{% translate "وقت المراقبة" %}</th>
       <th class="col-text" scope="col">{% translate "المصدر" %}</th>
       <th class="col-text" scope="col">{% translate "وصف قصير" %}</th>
     </tr>
@@ -29,7 +29,7 @@
         {% elif row.status == "failed" %}<span class="badge" data-variant="destructive">{% translate "فشل" %}</span>
         {% else %}<span class="badge" data-variant="warning">{% if row.stale %}{% translate "قِدَم — تجاوزت عتبة المراقبة" %}{% else %}{% translate "غير معروف" %}{% endif %}</span>{% endif %}
       </td>
-      <td class="col-text" data-label="{{ h_checked }}">{% if row.checked_at %}{{ row.checked_at }}{% else %}—{% endif %}</td>
+      <td class="col-date" data-label="{{ h_checked }}">{% if row.checked_at %}{{ row.checked_at }}{% else %}—{% endif %}</td>
       <td class="col-text" data-label="{{ h_source }}">{% if row.source %}{{ row.source }}{% else %}—{% endif %}</td>
       <td class="col-text" data-label="{{ h_detail }}">{% if row.detail %}{{ row.detail }}{% else %}—{% endif %}</td>
     </tr>

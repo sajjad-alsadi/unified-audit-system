@@ -49,8 +49,7 @@
   },
   "auditlog:detail#0": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "table_stretched_columns": 1
+    "axe:label-content-name-mismatch": 1
    },
    "role": "head1"
   },
@@ -63,8 +62,7 @@
   },
   "auditlog:object_history#0": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "table_stretched_columns": 1
+    "axe:label-content-name-mismatch": 1
    },
    "role": "head1"
   },
@@ -95,8 +93,7 @@
   },
   "engagements:engagement_detail#1": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "table_stretched_columns": 1
+    "axe:label-content-name-mismatch": 1
    },
    "role": "head1"
   },
@@ -141,8 +138,7 @@
   "findings:finding_detail#2": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "multiple_primary_buttons": 1,
-    "table_stretched_columns": 1
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
@@ -186,9 +182,7 @@
    "role": "head1"
   },
   "ops:health#0": {
-   "checks": {
-    "table_stretched_columns": 1
-   },
+   "checks": {},
    "role": "sys1"
   },
   "periodic_review:create#0": {
@@ -261,8 +255,7 @@
   "rcm:template_list#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "multiple_primary_buttons": 1,
-    "table_stretched_columns": 1
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
@@ -287,8 +280,7 @@
   },
   "reports:kpi_dashboard#0": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "table_stretched_columns": 5
+    "axe:label-content-name-mismatch": 1
    },
    "role": "head1"
   },
@@ -558,8 +550,7 @@
   },
   "auditlog:detail#0": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "table_stretched_columns": 1
+    "axe:label-content-name-mismatch": 1
    },
    "role": "head1"
   },
@@ -572,8 +563,7 @@
   },
   "auditlog:object_history#0": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "table_stretched_columns": 1
+    "axe:label-content-name-mismatch": 1
    },
    "role": "head1"
   },
@@ -604,8 +594,7 @@
   },
   "engagements:engagement_detail#1": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "table_stretched_columns": 1
+    "axe:label-content-name-mismatch": 1
    },
    "role": "head1"
   },
@@ -650,8 +639,7 @@
   "findings:finding_detail#2": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "multiple_primary_buttons": 1,
-    "table_stretched_columns": 1
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
@@ -695,9 +683,7 @@
    "role": "head1"
   },
   "ops:health#0": {
-   "checks": {
-    "table_stretched_columns": 1
-   },
+   "checks": {},
    "role": "sys1"
   },
   "periodic_review:create#0": {
@@ -770,8 +756,7 @@
   "rcm:template_list#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "multiple_primary_buttons": 1,
-    "table_stretched_columns": 1
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
@@ -796,8 +781,7 @@
   },
   "reports:kpi_dashboard#0": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "table_stretched_columns": 5
+    "axe:label-content-name-mismatch": 1
    },
    "role": "head1"
   },
@@ -1062,9 +1046,7 @@
    "role": "sys1"
   },
   "auditlog:detail#0": {
-   "checks": {
-    "table_stretched_columns": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "auditlog:list#0": {
@@ -1074,9 +1056,7 @@
    "role": "head1"
   },
   "auditlog:object_history#0": {
-   "checks": {
-    "table_stretched_columns": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "core:dashboard#0": {
@@ -1098,9 +1078,7 @@
    "role": "head1"
   },
   "engagements:engagement_detail#1": {
-   "checks": {
-    "table_stretched_columns": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "engagements:engagement_edit#0": {
@@ -1127,15 +1105,13 @@
   },
   "findings:finding_detail#1": {
    "checks": {
-    "multiple_primary_buttons": 1,
-    "table_stretched_columns": 1
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
   "findings:finding_detail#2": {
    "checks": {
-    "multiple_primary_buttons": 1,
-    "table_stretched_columns": 1
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
@@ -1221,8 +1197,7 @@
   },
   "rcm:template_list#0": {
    "checks": {
-    "multiple_primary_buttons": 1,
-    "table_stretched_columns": 1
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
@@ -1241,9 +1216,7 @@
    "role": "head1"
   },
   "reports:kpi_dashboard#0": {
-   "checks": {
-    "table_stretched_columns": 5
-   },
+   "checks": {},
    "role": "head1"
   },
   "reports:list#0": {
@@ -1738,8 +1711,7 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "clipped_text": 3,
-    "table_stretched_columns": 2
+    "clipped_text": 3
    },
    "role": "head1"
   },
