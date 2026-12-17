@@ -26,7 +26,7 @@ from apps.accounts.forms import (
     TotpForm,
     UserCreateForm,
 )
-from apps.accounts.middleware import client_ip
+from apps.accounts.middleware import client_ip, safe_next_url
 from apps.accounts.models import (
     AccessRequest,
     PasswordHistory,
@@ -62,6 +62,19 @@ RECOVERY_THROTTLE_ERROR = _lazy("تم تجاوز الحد المسموح لمح�
 THROTTLE_LOGIN_ERROR = _lazy("تم تعطيل تسجيل الدخول مؤقتاً بعد محاولات متكررة؛ حاول بعد قليل.")
 MISSING_RESET_REASON_MSG = _lazy("لا يمكن إعادة ضبط المصادقة الثنائية دون سبب موثّق.")
 NO_APPROVED_REQUEST_MSG = _lazy("لا يوجد طلب معتمد من جهة أخرى لهذا المستخدم؛ لا حساب بلا طلب موافق عليه.")
+
+
+POST_LOGIN_NEXT = "post_login_next"
+
+
+def _remember_next(request):
+    """يحفظ وجهة ما بعد الدخول بعد نجاح كلمة المرور فقط، ويمسح أي وجهة قديمة إن لم تصلح."""
+
+    safe = safe_next_url(request, request.GET.get("next", ""))
+    if safe:
+        request.session[POST_LOGIN_NEXT] = safe
+    else:
+        request.session.pop(POST_LOGIN_NEXT, None)
 
 
 def _pending_user(request):
@@ -143,6 +156,7 @@ def login_view(request):
                 user.save(update_fields=["failed_login_count"])
                 request.session.cycle_key()
                 request.session["pending_user_id"] = str(user.id)
+                _remember_next(request)
                 if not user.mfa_enabled:
                     return redirect("accounts:mfa_setup")
                 return redirect("accounts:login_totp")
@@ -249,6 +263,7 @@ def login_recovery(request):
 
 
 def _complete_login(request, user):
+    next_url = request.session.pop(POST_LOGIN_NEXT, "")
     with transaction.atomic():
         _clear_pending(request)
         old_key = request.session.session_key
@@ -264,17 +279,20 @@ def _complete_login(request, user):
         record("login_success", actor=user, ip=client_ip(request))
     if user.must_change_password:
         return redirect("accounts:force_change_password")
-    return redirect("core:dashboard")
+    return redirect(next_url or "core:dashboard")
 
 
 @require_POST
 def logout_view(request):
-    if request.user.is_authenticated:
+    was_authenticated = request.user.is_authenticated
+    if was_authenticated:
         with transaction.atomic():
             UserSession.invalidate_user_sessions(request.user, UserSession.REASON_LOGOUT, exclude_key=request.session.session_key)
             record("session_invalidated", actor=request.user, ip=client_ip(request), reason="logout")
             record("logout", actor=request.user, ip=client_ip(request))
     logout(request)
+    if was_authenticated:
+        messages.success(request, _("تم تسجيل خروجك."))
     return redirect("accounts:login")
 
 

@@ -2,12 +2,16 @@
 
 لا تغيير في منطق المصادقة: الاختبارات تثبّت الرسائل والترويسات ووجهة ما بعد الدخول فقط.
 """
+from datetime import timedelta
+from urllib.parse import quote
+
 from django.conf import settings
 from django.test import TestCase, override_settings
+from django.utils import timezone
 
 from apps.accounts.management.commands.seed_roles import Command as SeedRoles
 from apps.accounts.models import UserSession
-from tests.base import TEST_PASSWORD, enable_mfa, make_user
+from tests.base import TEST_PASSWORD, enable_mfa, make_user, totp_now
 
 FAST_HASHER = override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
 
@@ -65,3 +69,184 @@ class NoStoreTests(TestCase):
         enable_mfa(user)
         sign_in(self.client, user)
         self.assertEqual(self.client.get("/").headers.get("Referrer-Policy"), "same-origin")
+
+
+def expire(user):
+    UserSession.objects.filter(user=user).update(last_seen_at=timezone.now() - timedelta(minutes=settings.IDLE_SESSION_MINUTES + 1))
+
+
+IDLE_MESSAGE = "انتهت جلستك بسبب الخمول"
+ENDED_MESSAGE = "انتهت جلستك؛ سجّل الدخول من جديد."
+LOGOUT_MESSAGE = "تم تسجيل خروجك."
+
+
+@FAST_HASHER
+class SessionEndedMessageTests(TestCase):
+    """J-B/J-B2: لماذا هبطت على الدخول، ومن أين أتيت."""
+
+    def setUp(self):
+        SeedRoles().handle()
+        self.user = make_user("se_user", "head")
+        enable_mfa(self.user)
+        sign_in(self.client, self.user)
+
+    def test_idle_expiry_explains_why_and_keeps_the_destination(self):
+        expire(self.user)
+        response = self.client.get("/engagements/", follow=True)
+        self.assertEqual(response.redirect_chain, [("/login/?next=/engagements/", 302)])
+        self.assertContains(response, IDLE_MESSAGE)
+
+    def test_the_explanation_is_shown_once(self):
+        expire(self.user)
+        self.client.get("/engagements/", follow=True)
+        self.assertNotContains(self.client.get("/login/"), IDLE_MESSAGE)
+
+    def test_idle_expiry_keeps_the_query_string_of_a_get(self):
+        expire(self.user)
+        response = self.client.get("/engagements/?page=2", follow=True)
+        self.assertEqual(response.redirect_chain[0][0], "/login/?next=/engagements/%3Fpage%3D2")
+
+    def test_idle_expiry_on_post_does_not_keep_a_destination(self):
+        expire(self.user)
+        response = self.client.post("/policy-ack/", follow=True)
+        self.assertEqual(response.redirect_chain, [("/login/", 302)])
+        self.assertContains(response, IDLE_MESSAGE)
+
+    def test_idle_expiry_on_auth_endpoints_does_not_loop_or_keep_next(self):
+        expire(self.user)
+        response = self.client.get("/login/", follow=True)
+        self.assertEqual(response.redirect_chain, [("/login/", 302)])
+        self.assertContains(response, IDLE_MESSAGE)
+
+    def test_idle_expiry_for_htmx_asks_the_browser_to_navigate_instead_of_swapping_a_login_page(self):
+        expire(self.user)
+        response = self.client.get("/engagements/?page=2", HTTP_HX_REQUEST="true")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["HX-Redirect"], "/login/")
+        self.assertNotIn("<html", response.content.decode().lower())
+        self.assertContains(self.client.get("/login/"), IDLE_MESSAGE)
+
+    def test_idle_expiry_for_a_json_fetch_returns_401_and_keeps_the_message_for_the_navigation(self):
+        expire(self.user)
+        response = self.client.get("/session/keepalive/", HTTP_ACCEPT="application/json")
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.json(), {"authenticated": False})
+        self.assertContains(self.client.get("/login/"), IDLE_MESSAGE)
+
+    def test_a_session_ended_for_another_reason_gets_a_generic_message_without_the_reason(self):
+        UserSession.objects.filter(user=self.user).update(invalidated_reason=UserSession.REASON_NEW_LOGIN)
+        response = self.client.get("/engagements/", follow=True)
+        self.assertEqual(response.redirect_chain, [("/login/?next=/engagements/", 302)])
+        self.assertContains(response, ENDED_MESSAGE)
+        self.assertNotContains(response, IDLE_MESSAGE)
+
+    def test_logout_confirms_to_the_user(self):
+        response = self.client.post("/logout/", follow=True)
+        self.assertEqual(response.redirect_chain, [("/login/", 302)])
+        self.assertContains(response, LOGOUT_MESSAGE)
+        self.assertNotContains(self.client.get("/login/"), LOGOUT_MESSAGE)
+
+    def test_anonymous_logout_post_shows_no_confirmation(self):
+        self.client.logout()
+        self.assertNotContains(self.client.post("/logout/", follow=True), LOGOUT_MESSAGE)
+
+    def test_messages_follow_the_language_of_the_request(self):
+        expire(self.user)
+        response = self.client.get("/en/engagements/", follow=True)
+        self.assertEqual(response.redirect_chain, [("/en/login/?next=/en/engagements/", 302)])
+        self.assertContains(response, "Your session ended because of inactivity. Please sign in again.")
+
+
+@FAST_HASHER
+class PostLoginDestinationTests(TestCase):
+    """J-B2: next يمرّ بخطوات الدخول كلها ويُستهلك مرة واحدة، ولا يقبل إلا وجهة داخلية آمنة."""
+
+    def setUp(self):
+        SeedRoles().handle()
+        self.user = make_user("pn_user", "head")
+        self.codes = enable_mfa(self.user)
+        self.user.policy_notice_version = settings.POLICY_NOTICE_VERSION
+        self.user.save()
+
+    def password_step(self, next_url=None, password=TEST_PASSWORD):
+        suffix = f"?next={quote(next_url, safe='/')}" if next_url is not None else ""
+        return self.client.post("/login/" + suffix, {"username": "pn_user", "password": password})
+
+    def totp_step(self):
+        self.user.refresh_from_db()
+        return self.client.post("/login/totp/", {"code": totp_now(self.user)})
+
+    def test_destination_survives_password_and_totp_steps(self):
+        self.assertRedirects(self.password_step("/engagements/"), "/login/totp/", fetch_redirect_response=False)
+        self.assertRedirects(self.totp_step(), "/engagements/", fetch_redirect_response=False)
+
+    def test_destination_survives_the_recovery_code_path(self):
+        self.password_step("/findings/followup/")
+        response = self.client.post("/login/recovery/", {"code": self.codes[0]})
+        self.assertRedirects(response, "/findings/followup/", fetch_redirect_response=False)
+
+    def test_destination_keeps_its_query_string(self):
+        self.password_step("/engagements/?page=2")
+        self.assertRedirects(self.totp_step(), "/engagements/?page=2", fetch_redirect_response=False)
+
+    def test_without_a_destination_the_dashboard_is_used(self):
+        self.password_step()
+        self.assertRedirects(self.totp_step(), "/", fetch_redirect_response=False)
+
+    def test_destination_is_used_once(self):
+        self.password_step("/engagements/")
+        self.totp_step()
+        self.client.post("/logout/")
+        self.password_step()
+        self.assertRedirects(self.totp_step(), "/", fetch_redirect_response=False)
+
+    def test_a_later_login_without_next_clears_a_stale_destination(self):
+        self.password_step("/engagements/")
+        self.password_step()
+        self.assertRedirects(self.totp_step(), "/", fetch_redirect_response=False)
+
+    def test_destination_is_not_remembered_when_the_password_is_wrong(self):
+        self.password_step("/engagements/", password="wrong-password-1!")
+        self.assertNotIn("post_login_next", self.client.session)
+
+    def test_forced_password_change_takes_precedence_over_the_destination(self):
+        self.user.must_change_password = True
+        self.user.save()
+        self.password_step("/engagements/")
+        self.assertRedirects(self.totp_step(), "/password/force-change/", fetch_redirect_response=False)
+
+    def test_hostile_or_unusable_destinations_are_ignored(self):
+        hostile = [
+            "//evil.example/x",
+            "https://evil.example/x",
+            "http://testserver/engagements/",
+            "/\\evil.example",
+            "javascript:alert(1)",
+            "/login/",
+            "/logout/",
+            "/login/totp/",
+            "/no-such-path/",
+            "engagements/",
+        ]
+        for candidate in hostile:
+            with self.subTest(candidate=candidate):
+                self.client.logout()
+                self.password_step(candidate)
+                self.assertRedirects(self.totp_step(), "/", fetch_redirect_response=False)
+                self.client.post("/logout/")
+
+    def test_the_destination_is_not_echoed_into_the_login_page(self):
+        response = self.client.get("/login/?next=/engagements/<b>x</b>")
+        self.assertNotContains(response, "<b>x</b>")  # يظهر مرمَّزاً في رابط تبديل اللغة القائم فقط
+        self.assertNotContains(response, 'name="next"')
+
+    def test_destination_without_permission_still_gets_the_server_side_refusal(self):
+        auditee = make_user("pn_auditee", "auditee")
+        enable_mfa(auditee)
+        auditee.policy_notice_version = settings.POLICY_NOTICE_VERSION
+        auditee.save()
+        self.client.post("/login/?next=/admin/users/", {"username": "pn_auditee", "password": TEST_PASSWORD})
+        auditee.refresh_from_db()
+        response = self.client.post("/login/totp/", {"code": totp_now(auditee)})
+        self.assertRedirects(response, "/admin/users/", fetch_redirect_response=False)
+        self.assertEqual(self.client.get("/admin/users/").status_code, 403)
