@@ -148,7 +148,12 @@
       if (act) { const ar = act.getBoundingClientRect(), wr = wrap.getBoundingClientRect(); if (ar.width > 0 && ar.left < wr.left - 1 || ar.right > wr.right + 1) add('table_actions_hidden', `${Math.round(ar.left)},${Math.round(ar.right)} خارج ${Math.round(wr.left)},${Math.round(wr.right)}`); }
     }
     const ths = [...t.querySelectorAll('thead th')]; const rows = [...t.querySelectorAll('tbody tr')].slice(0, 40);
+    let firstText = true;
     const stretched = ths.filter((th, i) => {
+      // العمود المرن بالتصميم يمتص فائض الجدول: أول col-text وكل col-long؛ بقية الأعمدة يجب ألا تمتد
+      const flexible = th.classList.contains('col-long') || (th.classList.contains('col-text') && firstText);
+      if (th.classList.contains('col-text')) firstText = false;
+      if (flexible) return false;
       let mx = 0; rows.forEach((r) => { const td = r.children[i]; if (!td) return; const rg = document.createRange(); rg.selectNodeContents(td); mx = Math.max(mx, rg.getBoundingClientRect().width); });
       const hr = document.createRange(); hr.selectNodeContents(th); mx = Math.max(mx, hr.getBoundingClientRect().width); // نص الرأس يحدد حدّ العرض الأدنى أيضاً
       const w = th.getBoundingClientRect().width;

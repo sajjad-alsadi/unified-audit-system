@@ -33,7 +33,7 @@
     <tr>
       <th class="col-text" scope="col">{% translate "المؤشر" %}</th>
       <th class="col-num" scope="col">{% translate "القيمة" %}</th>
-      <th class="col-text" scope="col">{% translate "حد التحمّل" %}</th>
+      <th class="col-long" scope="col">{% translate "حد التحمّل" %}</th>
       <th class="col-status" scope="col">{% translate "الحالة" %}</th>
     </tr>
   </thead>
@@ -42,7 +42,7 @@
     <tr>
       <td class="col-text" data-label="{% translate 'المؤشر' %}">{{ row.label }}</td>
       <td data-label="{% translate 'القيمة' %}" class="uas-num col-num">{{ row.value|default:"—" }}</td>
-      <td class="col-text" data-label="{% translate 'حد التحمّل' %}">{{ row.hint|default:row.target|default:"—" }}</td>
+      <td class="col-long" data-label="{% translate 'حد التحمّل' %}">{{ row.hint|default:row.target|default:"—" }}</td>
       <td class="col-status" data-label="{% translate 'الحالة' %}">{% if row.ok %}{% translate "ملتزم" %}{% else %}{% status_badge "rejected" lbl_breach %}{% endif %}</td>
     </tr>
     {% endfor %}

@@ -16,7 +16,7 @@
       <th class="col-text" scope="col">{% translate "الفئة" %}</th>
       <th class="col-text" scope="col">{% translate "المدة (سنوات)" %}</th>
       <th class="col-text" scope="col">{% translate "نقطة البدء" %}</th>
-      <th class="col-text" scope="col">{% translate "السياسة" %}</th>
+      <th class="col-long" scope="col">{% translate "السياسة" %}</th>
     </tr>
   </thead>
   <tbody>
@@ -25,7 +25,7 @@
       <td class="col-text" data-label="{{ h_category }}">{{ cat.name }}</td>
       <td class="col-text" data-label="{{ h_years }}">{% if cat.years %}{{ cat.years }}{% else %}{% translate "دائم" %}{% endif %}</td>
       <td class="col-text" data-label="{{ h_start }}">{{ cat.start_event_label }}</td>
-      <td class="col-text" data-label="{{ h_policy }}">
+      <td class="col-long" data-label="{{ h_policy }}">
         {% if cat.destruction_allowed %}<span class="badge" data-variant="primary">{% translate "إتلاف مسموح بعد انتهاء المدة" %}</span>
         {% else %}<span class="badge" data-variant="outline">{% translate "بلا إتلاف (إلحاق دائم)" %}</span>{% endif %}
       </td>
@@ -53,8 +53,8 @@
       <th class="col-text" scope="col">{% translate "الفئة" %}</th>
       <th class="col-text" scope="col">{% translate "العنصر" %}</th>
       <th class="col-text" scope="col">{% translate "المهمة" %}</th>
-      <th class="col-text" scope="col">{% translate "تاريخ بدء الاحتفاظ" %}</th>
-      <th class="col-text" scope="col">{% translate "تاريخ الأهلية" %}</th>
+      <th class="col-date" scope="col">{% translate "تاريخ بدء الاحتفاظ" %}</th>
+      <th class="col-date" scope="col">{% translate "تاريخ الأهلية" %}</th>
     </tr>
   </thead>
   <tbody>
@@ -63,8 +63,8 @@
       <td class="col-text" data-label="{{ h_category }}">{{ row.category_name }}</td>
       <td class="col-text" data-label="{{ h_item }}">{{ row.kind }} #{{ row.object_id }}</td>
       <td class="col-text" data-label="{{ h_engagement }}">{{ row.engagement_number }}</td>
-      <td class="col-text" data-label="{{ h_from }}">{{ row.start_point }}</td>
-      <td class="col-text" data-label="{{ h_eligible }}">{{ row.eligible_at }}</td>
+      <td class="col-date" data-label="{{ h_from }}">{{ row.start_point }}</td>
+      <td class="col-date" data-label="{{ h_eligible }}">{{ row.eligible_at }}</td>
     </tr>
     {% empty %}
     <tr><td colspan="5" data-label="{{ h_item }}">{% translate "لا مرشحين حاليًا." %}</td></tr>
@@ -81,14 +81,14 @@
   <thead>
     <tr>
       <th class="col-text" scope="col">{% translate "المهمة" %}</th>
-      <th class="col-text" scope="col">{% translate "تاريخ الأهلية" %}</th>
+      <th class="col-date" scope="col">{% translate "تاريخ الأهلية" %}</th>
     </tr>
   </thead>
   <tbody>
     {% for hold in holds %}
     <tr>
       <td class="col-text" data-label="{{ h_engagement }}"><span class="badge" data-variant="warning">{% translate "محجوز رقابيًا" %}</span> {{ hold.engagement_number }} — {{ hold.engagement_title }}</td>
-      <td class="col-text" data-label="{{ h_eligible }}">{{ hold.eligible_at }}</td>
+      <td class="col-date" data-label="{{ h_eligible }}">{{ hold.eligible_at }}</td>
     </tr>
     {% empty %}
     <tr><td colspan="2" data-label="{{ h_engagement }}">{% translate "لا حجوزات رقابية على المهام المستحقة." %}</td></tr>

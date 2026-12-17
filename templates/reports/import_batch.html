@@ -24,7 +24,7 @@
     <tr>
       <th class="col-id" scope="col">{% translate "الصف" %}</th>
       <th class="col-text" scope="col">{% translate "المفتاح (رقم المهمة/رقم الملاحظة)" %}</th>
-      <th class="col-text" scope="col">{% translate "العنوان" %}</th>
+      <th class="col-long" scope="col">{% translate "العنوان" %}</th>
       <th class="col-status" scope="col">{% translate "الحالة" %}</th>
       <th class="col-num" scope="col">{% translate "الأخطاء" %}</th>
     </tr>
@@ -34,7 +34,7 @@
     <tr>
       <td class="col-id" data-label="{% translate 'الصف' %}">{{ row.row_index|bdi }}</td>
       <td class="col-text" data-label="{% translate 'المفتاح (رقم المهمة/رقم الملاحظة)' %}">{{ row.source_key|bdi }}</td>
-      <td class="col-text" data-label="{% translate 'العنوان' %}">{{ row.data.title_ar }}</td>
+      <td class="col-long" data-label="{% translate 'العنوان' %}">{{ row.data.title_ar }}</td>
       <td class="col-status" data-label="{% translate 'الحالة' %}">{% status_badge row.data.status status_labels|lookup:row.data.status %}</td>
       <td class="col-num" data-label="{% translate 'الأخطاء' %}">
         {% if row.errors %}

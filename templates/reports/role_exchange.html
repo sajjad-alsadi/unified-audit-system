@@ -17,7 +17,7 @@
   <thead>
     <tr>
       <th class="col-text" scope="col">{% translate "السنة" %}</th>
-      <th class="col-text" scope="col">{% translate "الجهة" %}</th>
+      <th class="col-long" scope="col">{% translate "الجهة" %}</th>
       <th class="col-text" scope="col">{% translate "مسؤول الشعبة المشرف" %}</th>
       <th class="col-text" scope="col">{% translate "أعضاء الفريق" %}</th>
     </tr>
@@ -26,7 +26,7 @@
     {% for row in rows %}
     <tr>
       <td class="col-text">{{ row.year }}</td>
-      <td class="col-text">{{ row.entity|display_name }}</td>
+      <td class="col-long">{{ row.entity|display_name }}</td>
       <td class="col-text">{{ row.lead_supervisor.full_name }}</td>
       <td class="col-text">{% for member in row.members %}{{ member.full_name }}{% if not forloop.last %}{% translate "،" %} {% endif %}{% endfor %}</td>
     </tr>

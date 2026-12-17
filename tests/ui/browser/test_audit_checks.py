@@ -177,6 +177,18 @@ class AuditCheckProofs(BrowserTestCase):
         stretched = f"<table style='width:1000px;table-layout:fixed'><thead><tr><th>{head}</th><th>ب</th></tr></thead><tbody><tr><td>—</td><td>y</td></tr></tbody></table>"
         self.assertFlags("table_stretched_columns", stretched)
 
+    def test_flexible_columns_are_exempt_from_stretched_by_design_but_others_are_not(self):
+        # عمود النص الأول (والأعمدة col-long) يمتص فائض الجدول بالتصميم؛ أي عمود آخر ممتد يبقى مخالفة
+        wide = "style='width:1000px;table-layout:fixed'"
+        flex_first = f"<table {wide}><thead><tr><th class='col-text'>أ</th><th class='col-id' style='width:50px'>ب</th></tr></thead><tbody><tr><td class='col-text'>x</td><td class='col-id'>y</td></tr></tbody></table>"
+        self.assertClean("table_stretched_columns", flex_first)
+        long_col = f"<table {wide}><thead><tr><th class='col-long'>أ</th><th class='col-id' style='width:50px'>ب</th></tr></thead><tbody><tr><td class='col-long'>x</td><td class='col-id'>y</td></tr></tbody></table>"
+        self.assertClean("table_stretched_columns", long_col)
+        second_text = f"<table {wide}><thead><tr><th class='col-text' style='width:50px'>أ</th><th class='col-text'>ب</th></tr></thead><tbody><tr><td class='col-text'>x</td><td class='col-text'>y</td></tr></tbody></table>"
+        self.assertFlags("table_stretched_columns", second_text)
+        small_stretched = f"<table {wide}><thead><tr><th class='col-text' style='width:50px'>أ</th><th class='col-status'>ب</th></tr></thead><tbody><tr><td class='col-text'>x</td><td class='col-status'>y</td></tr></tbody></table>"
+        self.assertFlags("table_stretched_columns", small_stretched)
+
     def test_axe_reports_serious_violations(self):
         result = self.audit("<img src='x.png'><a href='#'></a>", axe=True)
         self.assertTrue(any(k.startswith("axe:") for k in result.checks), result.checks)

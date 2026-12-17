@@ -30,13 +30,13 @@ class SortHeaderClassTests(SimpleTestCase):
 class ColumnSystemCssTests(SimpleTestCase):
     CSS = (__import__("pathlib").Path(__file__).resolve().parents[2] / "static/css/app.css").read_text(encoding="utf-8")
 
-    def test_short_tokens_do_not_wrap_and_no_percentage_width_widens_the_table(self):
-        self.assertRegex(self.CSS, r"\.uas-tablewrap table :is\(\.col-id,\.col-date,\.col-num\)\{white-space:nowrap\}")
-        # width:1% على الأعمدة الصغيرة كان يجعل Chrome يمدّ الجدول (width:auto) بعرض الحاوية كله
-        self.assertNotRegex(self.CSS, r"\.col-(?:id|date|num|status|actions)[^{]*\{width:1%")
+    def test_one_flexible_text_column_absorbs_the_surplus_and_other_columns_fit_their_content(self):
+        self.assertRegex(self.CSS, r"\.uas-tablewrap table :is\(\.col-id,\.col-date,\.col-num,\.col-status,\.col-actions\)\{width:1%;white-space:nowrap\}")
+        self.assertIn(".uas-tablewrap table .col-text ~ .col-text{width:1%;white-space:nowrap}", self.CSS)
+        self.assertIn(".uas-tablewrap table .col-long{width:auto;white-space:normal;max-width:40ch;overflow-wrap:anywhere}", self.CSS)
 
-    def test_tables_fit_their_content_and_text_columns_are_capped(self):
-        self.assertIn(".uas-tablewrap table{width:auto}", self.CSS)
+    def test_tables_fill_their_card_so_no_empty_space_is_left(self):
+        self.assertIn(".uas-tablewrap table{width:100%}", self.CSS)
         self.assertIn(".uas-tablewrap table .col-text{max-width:40ch;overflow-wrap:anywhere}", self.CSS)
 
     def test_table_wrapper_is_the_positioning_context_so_absolute_children_are_clipped(self):

@@ -38,14 +38,14 @@
 <thead><tr>
 <th class="col-text" scope="col">{% translate "الترتيب" %}</th>
 <th class="col-text" scope="col">{% translate "معرّف العنصر" %}</th>
-<th class="col-text" scope="col">{% translate "بصمة الاختيار SHA-256" %}</th>
+<th class="col-long" scope="col">{% translate "بصمة الاختيار SHA-256" %}</th>
 </tr></thead>
 <tbody>
 {% for item in items %}
 <tr>
 <td class="col-text" data-label="{% translate "الترتيب" %}">{{ item.selection_order|bdi }}</td>
 <td class="col-text" data-label="{% translate "معرّف العنصر" %}"><code>{{ item.item_ref|bdi }}</code></td>
-<td class="col-text" data-label="{% translate "بصمة الاختيار SHA-256" %}"><code>{{ item.selection_hash|bdi }}</code></td>
+<td class="col-long" data-label="{% translate "بصمة الاختيار SHA-256" %}"><code>{{ item.selection_hash|bdi }}</code></td>
 </tr>
 {% endfor %}
 </tbody>

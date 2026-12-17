@@ -22,8 +22,8 @@
     <tr>
       <th class="col-text" scope="col">{% translate "التقرير" %}</th>
       <th class="col-text" scope="col">{% translate "الدورية" %}</th>
-      <th class="col-text" scope="col">{% translate "الجهة المستلمة" %}</th>
-      <th class="col-text" scope="col">{% translate "المصدر" %}</th>
+      <th class="col-long" scope="col">{% translate "الجهة المستلمة" %}</th>
+      <th class="col-long" scope="col">{% translate "المصدر" %}</th>
       <th class="col-text" scope="col">{% translate "الصيغة" %}</th>
     </tr>
   </thead>
@@ -32,8 +32,8 @@
     <tr>
       <td class="col-text" data-label="{% translate 'التقرير' %}">{{ row.label }}</td>
       <td class="col-text" data-label="{% translate 'الدورية' %}">{{ row.meta.periodicity_label }}</td>
-      <td class="col-text" data-label="{% translate 'الجهة المستلمة' %}">{{ row.meta.recipient }}</td>
-      <td class="col-text" data-label="{% translate 'المصدر' %}">{{ row.meta.source }}</td>
+      <td class="col-long" data-label="{% translate 'الجهة المستلمة' %}">{{ row.meta.recipient }}</td>
+      <td class="col-long" data-label="{% translate 'المصدر' %}">{{ row.meta.source }}</td>
       <td class="col-text" data-label="{% translate 'الصيغة' %}">{{ row.meta.format_label }}</td>
     </tr>
     {% endfor %}

@@ -34,7 +34,7 @@
   <th class="col-text" scope="col">{% translate "المُنشئ" %}</th>
   <th class="col-text" scope="col">{% translate "المعتمد" %}</th>
   <th class="col-text" scope="col">{% translate "المنفِّذ" %}</th>
-  <th class="col-text" scope="col">{% translate "تاريخ الإنشاء" %}</th>
+  <th class="col-date" scope="col">{% translate "تاريخ الإنشاء" %}</th>
   <th class="col-actions" scope="col">{% translate "الإجراءات" %}</th>
 </tr>
 </thead>
@@ -49,7 +49,7 @@
   <td class="col-text" data-label="{% translate 'المُنشئ' %}">{{ row.requested_by.username|default:"—" }}</td>
   <td class="col-text" data-label="{% translate 'المعتمد' %}">{% if row.status == "rejected" %}{{ row.rejected_by.username|default:"—" }}{% else %}{{ row.approved_by.username|default:"—" }}{% endif %}</td>
   <td class="col-text" data-label="{% translate 'المنفِّذ' %}">{{ row.executed_by.username|default:"—" }}</td>
-  <td class="col-text" data-label="{% translate 'تاريخ الإنشاء' %}">{{ row.created_at|date:"Y/m/d"|bdi }}</td>
+  <td class="col-date" data-label="{% translate 'تاريخ الإنشاء' %}">{{ row.created_at|date:"Y/m/d"|bdi }}</td>
   <td class="actions col-actions">
     {% if row.status == "pending" %}
       {% if row.requested_by_id == request.user.id %}

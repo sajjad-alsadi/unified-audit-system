@@ -30,7 +30,7 @@
 <thead><tr>
 <th class="col-text" scope="col">{% translate "القاعدة" %}</th>
 <th class="col-num" scope="col">{% translate "الإصدار" %}</th>
-<th class="col-text" scope="col">{% translate "الإعدادات" %}</th>
+<th class="col-long" scope="col">{% translate "الإعدادات" %}</th>
 <th class="col-status" scope="col">{% translate "الحالة" %}</th>
 <th class="col-text" scope="col">{% translate "المنشئ" %}</th>
 <th class="col-text" scope="col">{% translate "المعتمِد" %}</th>
@@ -41,7 +41,7 @@
 <tr>
 <td class="col-text" data-label="{% translate "القاعدة" %}">{{ rule.get_code_display }}</td>
 <td class="col-num" data-label="{% translate "الإصدار" %}">{{ rule.version_no|bdi }}</td>
-<td class="col-text" data-label="{% translate "الإعدادات" %}">{% if rule.amount_threshold %}{% translate "حد المبلغ" %}: {{ rule.amount_threshold|bdi }}{% endif %} {% if rule.business_start or rule.business_end %}{% translate "أوقات العمل" %}: {{ rule.business_start|bdi }}–{{ rule.business_end|bdi }}{% endif %} {% if rule.weekend_days %}{% translate "أيام العطلة" %}: {{ rule.weekend_days|bdi }}{% endif %} {{ rule.timezone_name|bdi }}</td>
+<td class="col-long" data-label="{% translate "الإعدادات" %}">{% if rule.amount_threshold %}{% translate "حد المبلغ" %}: {{ rule.amount_threshold|bdi }}{% endif %} {% if rule.business_start or rule.business_end %}{% translate "أوقات العمل" %}: {{ rule.business_start|bdi }}–{{ rule.business_end|bdi }}{% endif %} {% if rule.weekend_days %}{% translate "أيام العطلة" %}: {{ rule.weekend_days|bdi }}{% endif %} {{ rule.timezone_name|bdi }}</td>
 <td class="col-status" data-label="{% translate "الحالة" %}">{% if rule.approved_by_id %}{% if rule.is_enabled %}{% translate "معتمدة ومفعّلة" %}{% else %}{% translate "معتمدة معطّلة" %}{% endif %}{% else %}{% translate "مسودة معطّلة" %}{% endif %}</td>
 <td class="col-text" data-label="{% translate "المنشئ" %}">{{ rule.created_by.username|default:"—"|bdi }}</td>
 <td class="col-text" data-label="{% translate "المعتمِد" %}">{{ rule.approved_by.username|default:"—"|bdi }}</td>

@@ -42,8 +42,8 @@
   <thead>
     <tr>
       {% sort_header "key" h_key cls="col-text" %}
-      {% sort_header "effective" h_effective cls="col-text" %}
-      <th class="col-text" scope="col">{% translate "النص" %}</th>
+      {% sort_header "effective" h_effective cls="col-date" %}
+      <th class="col-long" scope="col">{% translate "النص" %}</th>
       <th class="col-text" scope="col">{% translate "أضافه" %}</th>
     </tr>
   </thead>
@@ -51,8 +51,8 @@
     {% for text in page_obj.object_list %}
     <tr>
       <td class="col-text" data-label="{% translate 'المفتاح' %}">{{ text.get_text_key_display }}</td>
-      <td class="col-text" data-label="{% translate 'تاريخ النفاذ' %}">{{ text.effective_from|date:"Y/m/d"|bdi }}</td>
-      <td class="col-text" data-label="{% translate 'النص' %}">{{ text.body|truncatechars:80 }}</td>
+      <td class="col-date" data-label="{% translate 'تاريخ النفاذ' %}">{{ text.effective_from|date:"Y/m/d"|bdi }}</td>
+      <td class="col-long" data-label="{% translate 'النص' %}">{{ text.body|truncatechars:80 }}</td>
       <td class="col-text" data-label="{% translate 'أضافه' %}">{{ text.created_by }}</td>
     </tr>
     {% endfor %}

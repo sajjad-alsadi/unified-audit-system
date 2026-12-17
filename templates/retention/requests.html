@@ -21,7 +21,7 @@
       <th class="col-text" scope="col">{% translate "الطالب" %}</th>
       <th class="col-text" scope="col">{% translate "المعتمد" %}</th>
       <th class="col-text" scope="col">{% translate "المنفِّذ" %}</th>
-      <th class="col-text" scope="col">{% translate "تاريخ الطلب" %}</th>
+      <th class="col-date" scope="col">{% translate "تاريخ الطلب" %}</th>
       <th class="col-actions" scope="col">{% translate "الإجراءات" %}</th>
     </tr>
   </thead>
@@ -34,7 +34,7 @@
       <td class="col-text" data-label="{{ h_requestor }}">{{ row.requested_by.username }}</td>
       <td class="col-text" data-label="{{ h_approver }}">{{ row.approver.username|default:"—" }}</td>
       <td class="col-text" data-label="{{ h_executor }}">{{ row.executor.username|default:"—" }}</td>
-      <td class="col-text" data-label="{{ h_date }}">{{ row.requested_at }}</td>
+      <td class="col-date" data-label="{{ h_date }}">{{ row.requested_at }}</td>
       <td class="col-actions" data-label="{{ h_actions }}">
         {% if row.status == 'requested' and can_approve and request.user.id != row.requested_by_id %}
         <form method="post" action="{% url 'retention:request_approve' row.pk %}" class="uas-inline-form">{% csrf_token %}<button type="submit" class="btn" data-variant="primary" data-size="sm">{% translate "اعتماد" %}</button></form>

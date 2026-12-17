@@ -286,8 +286,7 @@
   },
   "reports:list#0": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "axe:scrollable-region-focusable": 1
+    "axe:label-content-name-mismatch": 1
    },
    "role": "head1"
   },
@@ -787,8 +786,7 @@
   },
   "reports:list#0": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "axe:scrollable-region-focusable": 1
+    "axe:label-content-name-mismatch": 1
    },
    "role": "head1"
   },

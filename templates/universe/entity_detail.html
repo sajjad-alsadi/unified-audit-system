@@ -34,11 +34,11 @@
 {% if assessments %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards"><caption class="sr-only">{% translate "تقييمات المخاطر" %}</caption>
-<thead><tr><th class="col-text" scope="col">{% translate "تاريخ التقييم" %}</th><th class="col-text" scope="col">{% translate "الأثر" %}</th><th class="col-text" scope="col">{% translate "الاحتمال" %}</th><th class="col-text" scope="col">{% translate "مستوى الخطر" %}</th><th class="col-text" scope="col">{% translate "الأولوية" %}</th><th class="col-text" scope="col">{% translate "التكرار" %}</th><th class="col-status" scope="col">{% translate "الحالة" %}</th><th class="col-text" scope="col">{% translate "السبب والمعايير" %}</th></tr></thead>
+<thead><tr><th class="col-date" scope="col">{% translate "تاريخ التقييم" %}</th><th class="col-text" scope="col">{% translate "الأثر" %}</th><th class="col-text" scope="col">{% translate "الاحتمال" %}</th><th class="col-text" scope="col">{% translate "مستوى الخطر" %}</th><th class="col-text" scope="col">{% translate "الأولوية" %}</th><th class="col-text" scope="col">{% translate "التكرار" %}</th><th class="col-status" scope="col">{% translate "الحالة" %}</th><th class="col-text" scope="col">{% translate "السبب والمعايير" %}</th></tr></thead>
 <tbody>
 {% for assessment in assessments %}
 <tr>
-  <td class="col-text" data-label="{% translate "تاريخ التقييم" %}">{{ assessment.assessment_date|date:"Y/m/d"|bdi }}</td>
+  <td class="col-date" data-label="{% translate "تاريخ التقييم" %}">{{ assessment.assessment_date|date:"Y/m/d"|bdi }}</td>
   <td class="col-text" data-label="{% translate "الأثر" %}">{{ assessment.get_impact_display }}</td>
   <td class="col-text" data-label="{% translate "الاحتمالية" %}">{{ assessment.get_likelihood_display }}</td>
   <td class="col-text" data-label="{% translate "مستوى الخطر" %}">{{ assessment.get_inherent_risk_level_display|default:assessment.get_proposed_level_display|default:"—" }}</td>
