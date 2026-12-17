@@ -53,3 +53,11 @@ class ColumnSystemCssTests(SimpleTestCase):
     def test_text_wraps_by_default_because_basecoat_makes_every_td_nowrap(self):
         # td{white-space:nowrap} من Basecoat كان يمنع أي التفاف نصي فتتمرّر الجداول وتتراكب الخلايا
         self.assertIn(".uas-tablewrap table :is(th,td){padding-inline:var(--space-3);white-space:normal}", self.CSS)
+
+
+class FilterCheckboxCssTests(SimpleTestCase):
+    CSS = ColumnSystemCssTests.CSS
+
+    def test_filter_checkbox_does_not_inherit_the_select_arrow_padding(self):
+        # .uas-filters input{padding-inline-end} (سهم القائمة) كان يدفع خانة «المتأخرة فقط» بعيداً عن نصها
+        self.assertIn(".uas-filters label.uas-check input{width:auto;padding:0}", self.CSS)
