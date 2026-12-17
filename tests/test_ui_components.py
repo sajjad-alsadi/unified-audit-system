@@ -791,14 +791,12 @@ class FooterPlacementTest(TestCase):
 class ButtonHierarchyTest(TestCase):
     """هرمية الأزرار: ثانوي هادئ افتراضيًا داخل صفوف الإجراءات والتبويبات والفلاتر، ورئيسي معلَّم صراحة."""
 
-    def test_default_button_is_quiet_outline_inside_action_rows_and_filters(self):
+    def test_default_button_is_quiet_outline_everywhere_without_context_rules(self):
+        """Q7 (P1-أ): الثانوي الهادئ هو الافتراضي في كل مكان، فلا حاجة لقواعد سياقية داخل الصفوف والتبويبات والفلاتر."""
         css = APP_CSS.read_text(encoding="utf-8")
-        self.assertIn(
-            ".uas-actions .btn:not([data-variant]):not([aria-current])",
-            css,
-        )
-        self.assertIn(".uas-tabs .btn:not([data-variant]):not([aria-current])", css)
-        self.assertIn(".uas-filters .btn:not([data-variant])", css)
+        self.assertRegex(css, r"(?m)^\.btn:not\(\[data-variant\]\),\.btn\[data-variant=outline\]\{background:var\(--color-surface\)")
+        for context in (".uas-actions", ".uas-tabs", ".uas-filters"):
+            self.assertNotIn(f"{context} .btn:not([data-variant])", css)
 
     def test_buttons_use_radius_scale_not_pill(self):
         css = APP_CSS.read_text(encoding="utf-8")
