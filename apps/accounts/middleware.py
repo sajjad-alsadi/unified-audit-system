@@ -5,6 +5,7 @@ from django.contrib.auth import logout
 from django.shortcuts import redirect
 from django.utils import timezone
 from django.utils import translation
+from django.utils.cache import add_never_cache_headers
 
 from apps.accounts.models import UserSession
 from apps.auditlog.service import record
@@ -106,3 +107,20 @@ class LocaleResetMiddleware:
             return self.get_response(request)
         finally:
             translation.activate(settings.LANGUAGE_CODE)
+
+
+class NoStoreMiddleware:
+    """J-C: لا تُخزَّن أي استجابة ديناميكية (no-store, private).
+
+    شاملٌ لا مشروطٌ بالمصادقة عمداً: صفحتا إعداد MFA ورموز الاسترداد تحملان سراً وتُخدمان لمستخدم
+    «معلَّق» غير مصادَق بعد، ويفشل هذا الوسيط مغلقاً لأي صفحة تُضاف لاحقاً. موضعه بعد WhiteNoise فلا
+    تتأثر الملفات الثابتة.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        add_never_cache_headers(response)
+        return response
