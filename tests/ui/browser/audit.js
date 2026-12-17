@@ -1,0 +1,90 @@
+// فاحص صفحة الواجهة (حاجز G4، tasks/plan-ui-reimagine.md §1.3). يُمرَّر كدالة إلى page.evaluate(opts).
+// يعيد { check: [وصف...] }؛ المفاتيح الغائبة = لا مخالفة. لا يعدّل الصفحة إلا مؤقتاً (مسبار العناصر العائمة).
+(opts) => {
+  const mobile = !!(opts && opts.mobile);
+  const out = {};
+  const add = (k, v) => { (out[k] = out[k] || []).push(v); };
+  const visible = (e) => {
+    const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+    return r.width > 2 && r.height > 2 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05;
+  };
+  const inClosedDetails = (e) => { const d = e.closest('details'); return !!d && !d.open && !e.closest('summary'); };
+  const decorative = (e) => !!e.closest('[aria-hidden="true"], svg');
+  const desc = (e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') +
+    (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/)[0] : '') +
+    ':' + ((e.value || e.textContent || '').trim().slice(0, 16));
+  const main = document.querySelector('main') || document.body;
+  const els = [...main.querySelectorAll('*')].filter((e) => visible(e) && !inClosedDetails(e) && !decorative(e));
+
+  // 1) فيض أفقي للصفحة
+  if (document.documentElement.scrollWidth > innerWidth + 1) add('page_overflow_x', `${document.documentElement.scrollWidth}>${innerWidth}`);
+
+  // 2) تراكب عناصر متجاورة (ورقية) — يستثني العناصر العائمة والثابتة والمخفية والمغلقة
+  const floating = (e) => { for (let n = e; n && n !== document.body; n = n.parentElement) { const p = getComputedStyle(n).position; if (p === 'fixed' || p === 'sticky') return true; } return false; };
+  const leaves = els.filter((e) => !floating(e) && (![...e.children].some((c) => visible(c)) || ['INPUT', 'SELECT', 'BUTTON', 'A', 'TEXTAREA', 'IMG'].includes(e.tagName))).slice(0, 600);
+  for (let i = 0; i < leaves.length; i++) for (let j = i + 1; j < leaves.length; j++) {
+    const a = leaves[i], b = leaves[j]; if (a.contains(b) || b.contains(a)) continue;
+    const r1 = a.getBoundingClientRect(), r2 = b.getBoundingClientRect();
+    const w = Math.min(r1.right, r2.right) - Math.max(r1.left, r2.left), h = Math.min(r1.bottom, r2.bottom) - Math.max(r1.top, r2.top);
+    if (w > 4 && h > 4) add('overlap', `${desc(a)} ⨯ ${desc(b)} (${Math.round(w)}x${Math.round(h)})`);
+  }
+
+  // 3) نص مقتطع بلا تلميح
+  for (const e of els) {
+    const s = getComputedStyle(e);
+    if (['INPUT', 'SELECT', 'TEXTAREA', 'HTML', 'BODY', 'TABLE'].includes(e.tagName)) continue;
+    if (s.overflowX === 'auto' || s.overflowX === 'scroll' || s.overflowX === 'visible') continue;
+    if (e.scrollWidth > e.clientWidth + 2 && (e.textContent || '').trim() && !e.title) add('clipped_text', desc(e));
+  }
+
+  // 4) عناصر ثابتة ظاهرة خارج الإطار الأفقي
+  for (const e of document.querySelectorAll('body *')) {
+    if (getComputedStyle(e).position !== 'fixed' || !visible(e)) continue;
+    const r = e.getBoundingClientRect();
+    if (r.left < -1 || r.right > innerWidth + 1) add('fixed_outside_viewport', `${desc(e)} [${Math.round(r.left)},${Math.round(r.right)}]/${innerWidth}`);
+  }
+
+  // 5) مسبار العناصر العائمة: التوست وتنبيه الخمول يُعرضان مؤقتاً لقياس موضعهما الحقيقي
+  const probes = [];
+  const toast = document.createElement('div'); toast.className = 'uas-toast alert alert-success'; toast.setAttribute('role', 'status'); toast.textContent = 'اختبار'; toast.dataset.auditProbe = '1';
+  document.body.appendChild(toast); probes.push([toast, null]);
+  const banner = document.getElementById('uas-session-banner');
+  if (banner) { probes.push([banner, banner.hidden]); banner.hidden = false; }
+  for (const [e] of probes) {
+    const r = e.getBoundingClientRect();
+    if (r.left < -1 || r.right > innerWidth + 1) add('floating_probe_outside_viewport', `${desc(e)} [${Math.round(r.left)},${Math.round(r.right)}]/${innerWidth}`);
+  }
+  toast.remove(); if (banner) banner.hidden = probes.find((p) => p[0] === banner)[1];
+
+  // 6) أهداف اللمس (الجوال): عناصر تفاعلية رئيسية أصغر من 44px
+  if (mobile) {
+    for (const e of els.filter((x) => x.matches('.btn, button, select, input:not([type=hidden]):not([type=checkbox]):not([type=radio]), .uas-nav__link, .uas-topbar__btn'))) {
+      const r = e.getBoundingClientRect(); if (Math.min(r.width, r.height) < 44) add('touch_target_small', `${desc(e)} ${Math.round(r.width)}x${Math.round(r.height)}`);
+    }
+  }
+
+  // 7) حقول أقصر من ارتفاع التحكم المدمج
+  for (const e of els.filter((x) => x.matches('select, input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=file])'))) {
+    const h = e.getBoundingClientRect().height; if (h < 30) add('control_too_short', `${desc(e)} h=${Math.round(h)}`);
+  }
+
+  // 8) أكثر من زر بمظهر رئيسي في الشاشة
+  const primary = getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim();
+  const probeColor = (() => { const t = document.createElement('i'); t.style.color = primary; document.body.appendChild(t); const c = getComputedStyle(t).color; t.remove(); return c; })();
+  const solids = els.filter((e) => e.matches('.btn, button, a.btn') && getComputedStyle(e).backgroundColor === probeColor);
+  if (solids.length > 1) add('multiple_primary_buttons', `${solids.length} أزرار بمظهر رئيسي`);
+
+  // 9) الجداول: مقصوصة (تمرير أفقي) وأعمدة ممتدة
+  for (const t of main.querySelectorAll('table')) {
+    if (!visible(t) || inClosedDetails(t)) continue;
+    const wrap = t.closest('.uas-tablewrap') || t.parentElement;
+    if (wrap.scrollWidth > wrap.clientWidth + 2) add('table_cut', `${Math.round(t.getBoundingClientRect().width)}>${wrap.clientWidth}`);
+    const ths = [...t.querySelectorAll('thead th')]; const rows = [...t.querySelectorAll('tbody tr')].slice(0, 40);
+    const stretched = ths.filter((th, i) => {
+      let mx = 0; rows.forEach((r) => { const td = r.children[i]; if (!td) return; const rg = document.createRange(); rg.selectNodeContents(td); mx = Math.max(mx, rg.getBoundingClientRect().width); });
+      const w = th.getBoundingClientRect().width; return w > 2 * mx + 80 && w > 140;
+    }).length;
+    if (stretched) add('table_stretched_columns', `${stretched} من ${ths.length}`);
+  }
+  return out;
+}
