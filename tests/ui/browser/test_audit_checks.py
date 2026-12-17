@@ -147,7 +147,6 @@ class AuditCheckProofs(BrowserTestCase):
         self.assertClean("table_cut", shadowed)
 
     def test_table_actions_hidden_when_the_scrolling_table_loses_its_actions_column(self):
-        cells = "<tr><td style='min-width:700px'>x</td><td class='col-actions'>{}</td></tr>"
         sticky = "<td class='col-actions' style='position:sticky;inset-inline-end:0;background:#fff'>تعديل</td>"
         wrap = "<div class='uas-tablewrap' style='width:300px;overflow-x:auto;background:linear-gradient(to right,red,transparent) left/20px 100% no-repeat scroll'><table>{}</table></div>"
         hidden = wrap.format("<tr><td style='min-width:700px'>x</td><td class='col-actions'>تعديل</td></tr>")
