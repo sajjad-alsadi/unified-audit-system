@@ -139,7 +139,7 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .uas-tablewrap table :is(.col-id,.col-date,.col-num,.col-status,.col-actions){width:1%}
 .uas-tablewrap table :is(.col-id,.col-date,.col-num){white-space:nowrap}
 /* التفاف معتدل وحشو أضيق (قرار المالك): الحالة والإجراءات تلتفّ، والتاريخ والمعرّف والرقم لا تُلتف */
-.uas-tablewrap table :is(th,td){padding-inline:.8rem;white-space:normal}
+.uas-tablewrap table :is(th,td){padding-inline:var(--space-3);white-space:normal}
 /* تمرير احتياطي: عمود الإجراءات لاصق في النهاية فلا يُقصّ، وظلال حواف تدل على محتوى مخفي (CSS فقط) */
 .uas-tablewrap table .col-actions{position:sticky;inset-inline-end:0;z-index:2;background:var(--color-surface);border-inline-start:1px solid var(--border-soft)}
 .uas-tablewrap table thead .col-actions{background:var(--color-surface-2)}

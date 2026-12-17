@@ -115,7 +115,7 @@
 {% if tasks %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards"><caption class="sr-only">{% translate "المهام الفرعية" %}</caption>
-<thead><tr>{% if can_manage_tasks %}<th scope="col" class="uas-bulk-col col-actions"><span class="sr-only">{% translate "إجراءات" %}</span></th>{% endif %}<th class="col-text" scope="col">{% translate "المهمة" %}</th><th class="col-text" scope="col">{% translate "المسؤول" %}</th><th class="col-date" scope="col">{% translate "الاستحقاق" %}</th><th class="col-status" scope="col">{% translate "الحالة" %}</th><th class="col-num" scope="col">{% translate "الساعات (مخططة/فعلية)" %}</th><th class="col-actions" scope="col"><span class="sr-only">{% translate "إجراءات" %}</span></th></tr></thead>
+<thead><tr>{% if can_manage_tasks %}<th scope="col" class="uas-bulk-col"><input type="checkbox" data-bulk-all form="uas-bulk-assign" aria-label="{% translate 'تحديد كل المهام الظاهرة' %}"></th>{% endif %}<th class="col-text" scope="col">{% translate "المهمة" %}</th><th class="col-text" scope="col">{% translate "المسؤول" %}</th><th class="col-date" scope="col">{% translate "الاستحقاق" %}</th><th class="col-status" scope="col">{% translate "الحالة" %}</th><th class="col-num" scope="col">{% translate "الساعات (مخططة/فعلية)" %}</th><th class="col-actions" scope="col"><span class="sr-only">{% translate "إجراءات" %}</span></th></tr></thead>
 {% for task in tasks %}
 <tr>
   {% if can_manage_tasks %}<td class="uas-bulk-col" data-label="{% translate 'تحديد' %}"><input type="checkbox" name="ids" value="{{ task.pk }}" form="uas-bulk-assign" data-label="{{ task.title_ar }}" aria-label="{% translate 'تحديد' %} {{ task.title_ar }}"></td>{% endif %}

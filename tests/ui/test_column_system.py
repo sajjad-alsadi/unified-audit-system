@@ -51,4 +51,4 @@ class ColumnSystemCssTests(SimpleTestCase):
 
     def test_text_wraps_by_default_because_basecoat_makes_every_td_nowrap(self):
         # td{white-space:nowrap} من Basecoat كان يمنع أي التفاف نصي فتتمرّر الجداول وتتراكب الخلايا
-        self.assertIn(".uas-tablewrap table :is(th,td){padding-inline:.8rem;white-space:normal}", self.CSS)
+        self.assertIn(".uas-tablewrap table :is(th,td){padding-inline:var(--space-3);white-space:normal}", self.CSS)
