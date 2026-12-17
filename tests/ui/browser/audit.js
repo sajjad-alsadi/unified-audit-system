@@ -70,6 +70,16 @@
     const h = e.getBoundingClientRect().height; if (h < 30) add('control_too_short', `${desc(e)} h=${Math.round(h)}`);
   }
 
+  // 7ب) حقل ممتد بعرض الصفحة: الحد من رموز عرض الحقول (--field-w 32rem، --field-w-sm 12rem، --field-w-wide 48rem) مع هامش
+  // (خارج الفلاتر والخلايا وOTP والحوارات)
+  for (const e of els.filter((x) => x.matches('select, textarea, input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=image])'))) {
+    if (e.closest('.uas-filters, td, th, .uas-otp, dialog')) continue;
+    const w = e.getBoundingClientRect().width;
+    const short = ['number', 'date', 'time', 'datetime-local'].includes(e.type);
+    const limit = e.tagName === 'TEXTAREA' ? 776 : short ? 220 : 520;
+    if (w > limit) add('field_too_wide', `${desc(e)} w=${Math.round(w)}>${limit}`);
+  }
+
   // 8) أكثر من زر بمظهر رئيسي في الشاشة
   const primary = getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim();
   const probeColor = (() => { const t = document.createElement('i'); t.style.color = primary; document.body.appendChild(t); const c = getComputedStyle(t).color; t.remove(); return c; })();

@@ -407,6 +407,11 @@ body:has(>main.uas-auth){display:flex;flex-direction:column;min-height:100vh}
 .uas-dl dt{font-weight:700;color:var(--muted-foreground);font-size:.85rem}
 .uas-dl dd{margin:0}
 .field input:not([type=checkbox]):not([type=radio]),.field select,.field textarea,form p>input:not([type=checkbox]):not([type=radio]):not([type=submit]),form p>select,form p>textarea{width:100%;padding:.55rem .8rem;padding-inline-end:2.25rem;border:1px solid var(--input,var(--border));border-radius:var(--radius-md);font:inherit;background:var(--color-surface);color:var(--color-text);transition:border-color .15s ease-out,box-shadow .15s ease-out}
+/* عرض الحقول: الحقل بعرض حاويته حتى حدّ مقروء لا بعرض الصفحة (P1-ب). */
+.field input:where(:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=submit]):not([type=button])),.field select,form p>input:where(:not([type=checkbox]):not([type=radio]):not([type=submit])),form p>select{max-width:var(--field-w)}
+.field>input:where(:not([type=checkbox]):not([type=radio]):not([type=hidden])),.field>select,.field>textarea{display:block}
+.field input[type=number],.field input[type=date],.field input[type=time],.field input[type=datetime-local],form p>input[type=number],form p>input[type=date],form p>input[type=time]{max-width:var(--field-w-sm)}
+.field textarea,form p>textarea{max-width:var(--field-w-wide)}
 .field input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=number]),.field textarea,form p>input:not([type=checkbox]):not([type=radio]):not([type=submit]){padding-inline-end:.8rem}
 .field input:not([type=checkbox]):not([type=radio]):not([type=submit]),.field select,form p>input:not([type=checkbox]):not([type=radio]):not([type=submit]),form p>select,.uas-filters input,.uas-filters select{line-height:normal}
 [dir="rtl"] select.field,[dir="rtl"] .field select,[dir="rtl"] form p>select,[dir="rtl"] .uas-filters select{background-position:center left .625rem}

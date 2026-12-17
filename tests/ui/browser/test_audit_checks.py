@@ -71,6 +71,18 @@ class AuditCheckProofs(BrowserTestCase):
         self.assertFlags("control_too_short", "<select style='height:18px'><option>أ</option></select>")
         self.assertClean("control_too_short", "<select style='height:36px'><option>أ</option></select>")
 
+    def test_field_too_wide(self):
+        self.assertFlags("field_too_wide", "<input type='text' style='width:900px'>")
+        self.assertFlags("field_too_wide", "<select style='width:900px'><option>أ</option></select>")
+        self.assertFlags("field_too_wide", "<textarea style='width:900px'></textarea>")
+        self.assertFlags("field_too_wide", "<input type='date' style='width:400px'>")
+        self.assertClean("field_too_wide", "<input type='text' style='width:500px'><textarea style='width:770px'></textarea><input type='date' style='width:200px'>")
+
+    def test_field_too_wide_ignores_filters_cells_and_otp(self):
+        wide = "style='width:900px'"
+        for wrapper in ("<div class='uas-filters'>{}</div>", "<table><tr><td>{}</td></tr></table>", "<div class='uas-otp'>{}</div>"):
+            self.assertClean("field_too_wide", wrapper.replace("{}", f"<input type='text' {wide}>"))
+
     def test_multiple_primary_buttons(self):
         css = "<style>:root{--color-primary:#127d8e}.p{background:#127d8e;color:#fff;border:0;padding:8px}</style>"
         self.assertFlags("multiple_primary_buttons", css + "<button class='p'>أ</button><button class='p'>ب</button>")
