@@ -96,6 +96,26 @@ class AdminTemplatesTests(BaseUserTestCase):
         self.assertContains(response, 'data-confirm')
         self.assertContains(response, "إعادة ضبط MFA لهذا المستخدم")
 
+    def test_user_status_badges_show_text_not_empty(self):
+        # انحدار: translate-as خارج block جعل نص الشارة فارغاً فلا يرى المدير حالة الحساب
+        inactive = make_user("inactive_target", "auditor")
+        inactive.is_active = False
+        inactive.save(update_fields=["is_active"])
+        response = self.client.get(reverse("accounts:admin_users"))
+        self.assertNotContains(response, '<span class="badge" data-variant="primary"></span>')
+        self.assertNotContains(response, '<span class="badge" data-variant="secondary"></span>')
+        self.assertContains(response, '>نشط</span>')
+        self.assertContains(response, '>معطّل</span>')
+        english = self.client.get("/en/admin/users/")
+        self.assertContains(english, ">Active</span>")
+        self.assertContains(english, ">Disabled</span>")
+
+    def test_english_add_button_reads_add_not_addition(self):
+        response = self.client.get("/en/settings/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, ">Add</button>")
+        self.assertNotContains(response, "Addition")
+
     def test_roles_page_renders_matrix_matching_grants(self):
         response = self.client.get(reverse("accounts:admin_roles"))
         self.assertEqual(response.status_code, 200)

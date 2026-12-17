@@ -198,7 +198,7 @@ msgid "إسناد مهمة فرعية"
 msgstr "Assign a sub-task"
 
 msgid "إضافة"
-msgstr "Addition"
+msgstr "Add"
 
 msgid "إضافة إجراء"
 msgstr "Add procedure"

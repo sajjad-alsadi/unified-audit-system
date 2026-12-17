@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% load i18n ui %}
-{% translate "نشط" as t_active %}{% translate "معطّل" as t_inactive %}{% translate "مقفل مؤقتاً" as t_locked %}
 {% block title %}{% translate "إدارة المستخدمين" %}{% endblock %}
 {% block content %}
+{% translate "نشط" as t_active %}{% translate "معطّل" as t_inactive %}{% translate "مقفل مؤقتاً" as t_locked %}
 {% translate "إدارة المستخدمين" as page_title %}
 {% translate "الإدارة والرقابة" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}

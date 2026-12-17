@@ -130,7 +130,5 @@
   "templates/txn_analysis/batch_list.html": 1,
   "templates/txn_analysis/rule_list.html": 1
  },
- "translate_as_outside_block": {
-  "templates/accounts/admin_users.html": 3
- }
+ "translate_as_outside_block": {}
 }
