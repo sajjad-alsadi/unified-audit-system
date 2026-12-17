@@ -100,6 +100,25 @@
     if (w > limit) add('field_too_wide', `${desc(e)} w=${Math.round(w)}>${limit}`);
   }
 
+  // 7د) مواضع الأزرار (Q8): الهدّام لا يجاور الرئيسي (أقل من 16px على الصف نفسه)، والرئيسي أول مجموعة إجراءات النموذج عند بداية السطر
+  const rtl = getComputedStyle(document.documentElement).direction === 'rtl';
+  const btns = els.filter((e) => e.matches('.btn')).map((e) => ({ e, r: e.getBoundingClientRect(), v: e.getAttribute('data-variant') }));
+  for (let i = 0; i < btns.length; i++) for (let j = i + 1; j < btns.length; j++) {
+    const [a, b] = [btns[i], btns[j]]; if (!((a.v === 'primary' && b.v === 'destructive') || (a.v === 'destructive' && b.v === 'primary'))) continue;
+    const sameRow = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 4;
+    const gap = Math.max(a.r.left, b.r.left) - Math.min(a.r.right, b.r.right);
+    if (sameRow && gap < 16) add('destructive_next_to_primary', `${desc(a.e)} ↔ ${desc(b.e)} gap=${Math.round(gap)}`);
+  }
+  for (const f of main.querySelectorAll('form')) {
+    if (f.closest('.uas-filters') || f.matches('.uas-filters, .uas-command-form') || inClosedDetails(f)) continue;
+    const mine = btns.filter((x) => f.contains(x.e));
+    for (const p of mine.filter((x) => x.v === 'primary')) {
+      const row = mine.filter((x) => x !== p && Math.min(x.r.bottom, p.r.bottom) - Math.max(x.r.top, p.r.top) > 4);
+      const earlier = row.some((x) => (rtl ? x.r.right > p.r.right : x.r.left < p.r.left));
+      if (earlier) add('primary_not_first', `${desc(p.e)}`);
+    }
+  }
+
   // 8) أكثر من زر بمظهر رئيسي في الشاشة
   const primary = getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim();
   const probeColor = (() => { const t = document.createElement('i'); t.style.color = primary; document.body.appendChild(t); const c = getComputedStyle(t).color; t.remove(); return c; })();

@@ -19,6 +19,6 @@
   {{ form.non_field_errors }}
 {% for f in form %}{% field f %}{% endfor %}
   <button type="submit" class="btn" data-variant="primary">{% translate "حفظ" %}</button>
-  <a class="btn" data-variant="primary" href="{% if entity %}{% url 'universe:entity_detail' entity.pk %}{% else %}{% url 'universe:entity_list' %}{% endif %}">{% translate "إلغاء" %}</a>
+  <a class="btn" data-variant="outline" href="{% if entity %}{% url 'universe:entity_detail' entity.pk %}{% else %}{% url 'universe:entity_list' %}{% endif %}">{% translate "إلغاء" %}</a>
 </form>
 {% endblock %}

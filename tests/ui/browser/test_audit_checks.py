@@ -105,6 +105,22 @@ class AuditCheckProofs(BrowserTestCase):
         for html in (f"<table><tr><td><input type='text' {odd}></td></tr></table>", f"<div class='uas-otp'><input type='text' {odd}></div>", f"<input type='checkbox' {odd}>", "<textarea style='height:90px'></textarea>"):
             self.assertClean("control_height_off_scale", html)
 
+    def test_destructive_next_to_primary(self):
+        near = "<button class='btn' data-variant='primary'>حفظ</button><button class='btn' data-variant='destructive'>حذف</button>"
+        far = "<div style='display:flex'><button class='btn' data-variant='primary'>حفظ</button><span style='flex:1'></span><button class='btn' data-variant='destructive'>حذف</button></div>"
+        self.assertFlags("destructive_next_to_primary", near)
+        self.assertClean("destructive_next_to_primary", far)
+        self.assertClean("destructive_next_to_primary", "<button class='btn' data-variant='outline'>إلغاء</button><button class='btn' data-variant='destructive'>حذف</button>")
+
+    def test_primary_not_first_in_form_actions(self):
+        # الصفحة الاصطناعية RTL: أول عنصر في DOM هو الأقصى يميناً (بداية السطر)
+        bad = "<form><a class='btn' data-variant='outline' href='#'>إلغاء</a><button class='btn' data-variant='primary'>حفظ</button></form>"
+        good = "<form><button class='btn' data-variant='primary'>حفظ</button><a class='btn' data-variant='outline' href='#'>إلغاء</a></form>"
+        self.assertFlags("primary_not_first", bad)
+        self.assertClean("primary_not_first", good)
+        self.assertClean("primary_not_first", "<form><button class='btn' data-variant='primary'>حفظ</button></form>")
+        self.assertClean("primary_not_first", "<form class='uas-filters'><a class='btn' data-variant='outline' href='#'>تصفير</a><button class='btn' data-variant='primary'>تطبيق</button></form>")
+
     def test_multiple_primary_buttons(self):
         css = "<style>:root{--color-primary:#127d8e}.p{background:#127d8e;color:#fff;border:0;padding:8px}</style>"
         self.assertFlags("multiple_primary_buttons", css + "<button class='p'>أ</button><button class='p'>ب</button>")
