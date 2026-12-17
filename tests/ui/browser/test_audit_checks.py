@@ -35,6 +35,17 @@ class AuditCheckProofs(BrowserTestCase):
         self.assertFlags("overlap", bad)
         self.assertClean("overlap", good)
 
+    def test_overlap_ignores_parts_clipped_by_a_scroll_container(self):
+        # صف مقصوص داخل حاوية تمرير لا يُرى، فلا يُعدّ متراكباً مع زر خارج الحاوية يقع تحت مستطيله الهندسي
+        clipped = ("<div style='position:absolute;top:0;left:0;width:300px;height:50px;overflow:auto'>"
+                   "<div style='height:200px;position:relative'><button style='position:absolute;top:70px;left:10px;width:100px;height:40px'>مقصوص</button></div></div>"
+                   "<button style='position:absolute;top:60px;left:10px;width:100px;height:40px'>خارج</button>")
+        self.assertClean("overlap", clipped)
+        visible_overlap = ("<div style='position:absolute;top:0;left:0;width:300px;height:100px;overflow:auto'>"
+                           "<div style='height:200px;position:relative'><button style='position:absolute;top:60px;left:10px;width:100px;height:40px'>داخل</button></div></div>"
+                           "<button style='position:absolute;top:70px;left:10px;width:100px;height:40px'>فوقه</button>")
+        self.assertFlags("overlap", visible_overlap)
+
     def test_overlap_ignores_closed_details_but_not_open(self):
         inner = "<button style='display:block;width:100px;height:40px'>a</button><button style='display:block;width:100px;height:40px;margin-top:-20px'>b</button>"
         self.assertClean("overlap", f"<details><summary>s</summary>{inner}</details>")
@@ -82,6 +93,17 @@ class AuditCheckProofs(BrowserTestCase):
         wide = "style='width:900px'"
         for wrapper in ("<div class='uas-filters'>{}</div>", "<table><tr><td>{}</td></tr></table>", "<div class='uas-otp'>{}</div>"):
             self.assertClean("field_too_wide", wrapper.replace("{}", f"<input type='text' {wide}>"))
+
+    def test_control_height_off_scale(self):
+        self.assertFlags("control_height_off_scale", "<select style='height:36px'><option>أ</option></select>")
+        self.assertFlags("control_height_off_scale", "<input type='text' style='height:21px'>")
+        self.assertFlags("control_height_off_scale", "<button class='btn' style='height:28px'>x</button>")
+        self.assertClean("control_height_off_scale", "<button class='btn' style='box-sizing:border-box;height:40px'>x</button><button class='btn' style='box-sizing:border-box;height:32px'>y</button><input type='text' style='box-sizing:border-box;height:40px'><select style='box-sizing:border-box;height:44px'><option>أ</option></select>")
+
+    def test_control_height_ignores_cells_otp_and_non_single_line_controls(self):
+        odd = "style='height:21px'"
+        for html in (f"<table><tr><td><input type='text' {odd}></td></tr></table>", f"<div class='uas-otp'><input type='text' {odd}></div>", f"<input type='checkbox' {odd}>", "<textarea style='height:90px'></textarea>"):
+            self.assertClean("control_height_off_scale", html)
 
     def test_multiple_primary_buttons(self):
         css = "<style>:root{--color-primary:#127d8e}.p{background:#127d8e;color:#fff;border:0;padding:8px}</style>"

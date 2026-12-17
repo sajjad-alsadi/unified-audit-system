@@ -24,9 +24,22 @@
   // 2) تراكب عناصر متجاورة (ورقية) — يستثني العناصر العائمة والثابتة والمخفية والمغلقة
   const floating = (e) => { for (let n = e; n && n !== document.body; n = n.parentElement) { const p = getComputedStyle(n).position; if (p === 'fixed' || p === 'sticky') return true; } return false; };
   const leaves = els.filter((e) => !floating(e) && (![...e.children].some((c) => visible(c)) || ['INPUT', 'SELECT', 'BUTTON', 'A', 'TEXTAREA', 'IMG'].includes(e.tagName))).slice(0, 600);
+  // مستطيل العنصر مقصوصاً بحاويات التمرير/الإخفاء المحيطة؛ فالصف المقصوص داخل جدول بتمرير ليس متراكباً مع ما خارجه
+  const visibleRect = (e) => {
+    let r = e.getBoundingClientRect(); let left = r.left, top = r.top, right = r.right, bottom = r.bottom;
+    for (let p = e.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+      const cs = getComputedStyle(p);
+      if (['visible'].includes(cs.overflowX) && ['visible'].includes(cs.overflowY)) continue;
+      const c = p.getBoundingClientRect();
+      left = Math.max(left, c.left); top = Math.max(top, c.top); right = Math.min(right, c.right); bottom = Math.min(bottom, c.bottom);
+      if (right <= left || bottom <= top) return null;
+    }
+    return { left, top, right, bottom };
+  };
+
   for (let i = 0; i < leaves.length; i++) for (let j = i + 1; j < leaves.length; j++) {
     const a = leaves[i], b = leaves[j]; if (a.contains(b) || b.contains(a)) continue;
-    const r1 = a.getBoundingClientRect(), r2 = b.getBoundingClientRect();
+    const r1 = visibleRect(a), r2 = visibleRect(b); if (!r1 || !r2) continue;
     const w = Math.min(r1.right, r2.right) - Math.max(r1.left, r2.left), h = Math.min(r1.bottom, r2.bottom) - Math.max(r1.top, r2.top);
     if (w > 8 && h > 8) add('overlap', `${desc(a)} ⨯ ${desc(b)} (${Math.round(w)}x${Math.round(h)})`);
   }
@@ -68,6 +81,13 @@
   // 7) حقول أقصر من ارتفاع التحكم المدمج
   for (const e of els.filter((x) => x.matches('select, input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=file])'))) {
     const h = e.getBoundingClientRect().height; if (h < 30) add('control_too_short', `${desc(e)} h=${Math.round(h)}`);
+  }
+
+  // 7ج) ارتفاع التحكمات على سلّم الأحجام (--control-h 40 · --control-h-sm 32 · --touch-min 44) خارج خلايا الجداول وOTP؛ الخلايا لـ cell-control (P1-ج)
+  for (const e of els.filter((x) => x.matches('.btn, select, input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=color])'))) {
+    if (e.closest('td, th, .uas-otp')) continue;
+    const h = e.getBoundingClientRect().height;
+    if (![32, 40, 44].some((size) => Math.abs(h - size) <= 1.5)) add('control_height_off_scale', `${desc(e)} h=${Math.round(h)}`);
   }
 
   // 7ب) حقل ممتد بعرض الصفحة: الحد من رموز عرض الحقول (--field-w 32rem، --field-w-sm 12rem، --field-w-wide 48rem) مع هامش

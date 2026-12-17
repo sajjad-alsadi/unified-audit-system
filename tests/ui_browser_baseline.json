@@ -49,7 +49,6 @@
   },
   "app_settings:page#0": {
    "checks": {
-    "control_too_short": 1,
     "multiple_primary_buttons": 1
    },
    "role": "sys1"
@@ -64,7 +63,6 @@
   "auditlog:list#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "control_too_short": 6,
     "multiple_primary_buttons": 1
    },
    "role": "head1"
@@ -230,9 +228,7 @@
   "periodic_review:list#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "control_too_short": 6,
     "multiple_primary_buttons": 1,
-    "overlap": 4,
     "table_cut": 1
    },
    "role": "head1"
@@ -437,8 +433,7 @@
   },
   "tasks:my_tasks#0": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "control_too_short": 2
+    "axe:label-content-name-mismatch": 1
    },
    "role": "head1"
   },
@@ -516,7 +511,6 @@
   "universe:entity_list#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "control_too_short": 2,
     "table_stretched_columns": 1
    },
    "role": "head1"
@@ -607,7 +601,6 @@
   },
   "app_settings:page#0": {
    "checks": {
-    "control_too_short": 1,
     "multiple_primary_buttons": 1
    },
    "role": "sys1"
@@ -622,7 +615,6 @@
   "auditlog:list#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "control_too_short": 6,
     "multiple_primary_buttons": 1
    },
    "role": "head1"
@@ -788,9 +780,7 @@
   "periodic_review:list#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "control_too_short": 6,
     "multiple_primary_buttons": 1,
-    "overlap": 4,
     "table_cut": 1
    },
    "role": "head1"
@@ -995,8 +985,7 @@
   },
   "tasks:my_tasks#0": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "control_too_short": 2
+    "axe:label-content-name-mismatch": 1
    },
    "role": "head1"
   },
@@ -1074,7 +1063,6 @@
   "universe:entity_list#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "control_too_short": 2,
     "table_stretched_columns": 1
    },
    "role": "head1"
@@ -1162,7 +1150,6 @@
   },
   "app_settings:page#0": {
    "checks": {
-    "control_too_short": 1,
     "multiple_primary_buttons": 1
    },
    "role": "sys1"
@@ -1175,7 +1162,6 @@
   },
   "auditlog:list#0": {
    "checks": {
-    "control_too_short": 6,
     "multiple_primary_buttons": 1
    },
    "role": "head1"
@@ -1299,9 +1285,7 @@
   },
   "periodic_review:list#0": {
    "checks": {
-    "control_too_short": 6,
     "multiple_primary_buttons": 1,
-    "overlap": 5,
     "table_cut": 1
    },
    "role": "head1"
@@ -1464,9 +1448,7 @@
    "role": "head1"
   },
   "tasks:my_tasks#0": {
-   "checks": {
-    "control_too_short": 2
-   },
+   "checks": {},
    "role": "head1"
   },
   "tasks:task_create#0": {
@@ -1527,7 +1509,6 @@
   },
   "universe:entity_list#0": {
    "checks": {
-    "control_too_short": 2,
     "table_stretched_columns": 1
    },
    "role": "head1"
@@ -1562,8 +1543,7 @@
  "mobile-ar": {
   "accounts:admin_access_requests#0": {
    "checks": {
-    "axe:link-name": 1,
-    "touch_target_small": 6
+    "axe:link-name": 1
    },
    "role": "sys1"
   },
@@ -1577,36 +1557,31 @@
   },
   "accounts:admin_user_create#0": {
    "checks": {
-    "axe:link-name": 1,
-    "touch_target_small": 9
+    "axe:link-name": 1
    },
    "role": "sys1"
   },
   "accounts:admin_users#0": {
    "checks": {
-    "axe:link-name": 1,
-    "touch_target_small": 24
+    "axe:link-name": 1
    },
    "role": "sys1"
   },
   "accounts:forgot_password#0": {
-   "checks": {
-    "touch_target_small": 2
-   },
+   "checks": {},
    "role": "anonymous"
   },
   "accounts:login#0": {
    "checks": {
     "overlap": 1,
-    "touch_target_small": 4
+    "touch_target_small": 1
    },
    "role": "anonymous"
   },
   "accounts:password_change#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "touch_target_small": 4
+    "axe:link-name": 1
    },
    "role": "head1"
   },
@@ -1616,25 +1591,21 @@
   "accounts:profile#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "touch_target_small": 3
+    "axe:link-name": 1
    },
    "role": "head1"
   },
   "app_settings:page#0": {
    "checks": {
     "axe:link-name": 1,
-    "control_too_short": 1,
-    "multiple_primary_buttons": 1,
-    "touch_target_small": 9
+    "multiple_primary_buttons": 1
    },
    "role": "sys1"
   },
   "auditlog:detail#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "touch_target_small": 1
+    "axe:link-name": 1
    },
    "role": "head1"
   },
@@ -1642,9 +1613,7 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "control_too_short": 6,
-    "multiple_primary_buttons": 1,
-    "touch_target_small": 12
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
@@ -1660,24 +1629,21 @@
   "core:dashboard#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "touch_target_small": 4
+    "axe:link-name": 1
    },
    "role": "head1"
   },
   "core:search#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "touch_target_small": 2
+    "axe:link-name": 1
    },
    "role": "head1"
   },
   "engagements:engagement_create#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "touch_target_small": 6
+    "axe:link-name": 1
    },
    "role": "head1"
   },
@@ -1686,8 +1652,7 @@
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
     "multiple_primary_buttons": 1,
-    "table_cut": 3,
-    "touch_target_small": 14
+    "table_cut": 3
    },
    "role": "head1"
   },
@@ -1695,16 +1660,14 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "table_cut": 1,
-    "touch_target_small": 5
+    "table_cut": 1
    },
    "role": "head1"
   },
   "engagements:engagement_edit#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "touch_target_small": 5
+    "axe:link-name": 1
    },
    "role": "head1"
   },
@@ -1712,8 +1675,7 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "table_cut": 1,
-    "touch_target_small": 2
+    "table_cut": 1
    },
    "role": "head1"
   },
@@ -1721,16 +1683,14 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "table_cut": 1,
-    "touch_target_small": 7
+    "table_cut": 1
    },
    "role": "head1"
   },
   "findings:finding_create#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "touch_target_small": 11
+    "axe:link-name": 1
    },
    "role": "head1"
   },
@@ -1741,8 +1701,7 @@
     "axe:link-name": 1,
     "axe:scrollable-region-focusable": 2,
     "multiple_primary_buttons": 1,
-    "table_cut": 3,
-    "touch_target_small": 8
+    "table_cut": 3
    },
    "role": "head1"
   },
@@ -1753,8 +1712,7 @@
     "axe:link-name": 1,
     "axe:scrollable-region-focusable": 2,
     "multiple_primary_buttons": 1,
-    "table_cut": 3,
-    "touch_target_small": 9
+    "table_cut": 3
    },
    "role": "head1"
   },
@@ -1765,8 +1723,7 @@
     "axe:link-name": 1,
     "axe:scrollable-region-focusable": 2,
     "multiple_primary_buttons": 1,
-    "table_cut": 3,
-    "touch_target_small": 10
+    "table_cut": 3
    },
    "role": "head1"
   },
@@ -1777,8 +1734,7 @@
     "axe:link-name": 1,
     "axe:scrollable-region-focusable": 2,
     "multiple_primary_buttons": 1,
-    "table_cut": 2,
-    "touch_target_small": 6
+    "table_cut": 2
    },
    "role": "head1"
   },
@@ -1789,8 +1745,7 @@
     "axe:link-name": 1,
     "axe:scrollable-region-focusable": 2,
     "multiple_primary_buttons": 1,
-    "table_cut": 3,
-    "touch_target_small": 8
+    "table_cut": 3
    },
    "role": "head1"
   },
@@ -1798,8 +1753,7 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "table_cut": 1,
-    "touch_target_small": 11
+    "table_cut": 1
    },
    "role": "head1"
   },
@@ -1810,24 +1764,21 @@
     "axe:link-name": 1,
     "axe:scrollable-region-focusable": 2,
     "multiple_primary_buttons": 1,
-    "table_cut": 3,
-    "touch_target_small": 8
+    "table_cut": 3
    },
    "role": "head1"
   },
   "notifications:list#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "touch_target_small": 8
+    "axe:link-name": 1
    },
    "role": "head1"
   },
   "notifications:preferences#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "touch_target_small": 3
+    "axe:link-name": 1
    },
    "role": "head1"
   },
@@ -1840,16 +1791,14 @@
   "periodic_review:create#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "touch_target_small": 9
+    "axe:link-name": 1
    },
    "role": "head1"
   },
   "periodic_review:edit#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "touch_target_small": 9
+    "axe:link-name": 1
    },
    "role": "head1"
   },
@@ -1857,27 +1806,23 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "control_too_short": 6,
     "multiple_primary_buttons": 1,
-    "overlap": 7,
     "table_cut": 1,
-    "touch_target_small": 38
+    "touch_target_small": 2
    },
    "role": "head1"
   },
   "planning:item_create#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "touch_target_small": 11
+    "axe:link-name": 1
    },
    "role": "head1"
   },
   "planning:item_edit#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "touch_target_small": 11
+    "axe:link-name": 1
    },
    "role": "head1"
   },
@@ -1885,8 +1830,7 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "multiple_primary_buttons": 1,
-    "touch_target_small": 5
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
@@ -1895,8 +1839,7 @@
     "axe:empty-table-header": 4,
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "table_cut": 4,
-    "touch_target_small": 1
+    "table_cut": 4
    },
    "role": "head1"
   },
@@ -1905,24 +1848,21 @@
     "axe:empty-table-header": 4,
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "table_cut": 4,
-    "touch_target_small": 1
+    "table_cut": 4
    },
    "role": "head1"
   },
   "planning:plan_list#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "touch_target_small": 2
+    "axe:link-name": 1
    },
    "role": "head1"
   },
   "rcm:engagement_rcm#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "touch_target_small": 2
+    "axe:link-name": 1
    },
    "role": "head1"
   },
@@ -1937,8 +1877,7 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "multiple_primary_buttons": 1,
-    "touch_target_small": 7
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
@@ -1948,16 +1887,14 @@
     "axe:link-name": 1,
     "axe:scrollable-region-focusable": 3,
     "multiple_primary_buttons": 1,
-    "table_cut": 3,
-    "touch_target_small": 14
+    "table_cut": 3
    },
    "role": "head1"
   },
   "reports:annual_opinion_write#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "touch_target_small": 2
+    "axe:link-name": 1
    },
    "role": "head1"
   },
@@ -1965,7 +1902,7 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "touch_target_small": 2
+    "touch_target_small": 1
    },
    "role": "head1"
   },
@@ -1976,8 +1913,7 @@
     "axe:scrollable-region-focusable": 2,
     "clipped_text": 3,
     "table_cut": 3,
-    "table_stretched_columns": 2,
-    "touch_target_small": 11
+    "table_stretched_columns": 2
    },
    "role": "head1"
   },
@@ -1986,17 +1922,14 @@
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
     "axe:scrollable-region-focusable": 1,
-    "overlap": 3,
-    "table_cut": 1,
-    "touch_target_small": 5
+    "table_cut": 1
    },
    "role": "head1"
   },
   "reports:management_pack#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "touch_target_small": 8
+    "axe:link-name": 1
    },
    "role": "head1"
   },
@@ -2004,8 +1937,7 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "multiple_primary_buttons": 1,
-    "touch_target_small": 7
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
@@ -2013,8 +1945,7 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "multiple_primary_buttons": 1,
-    "touch_target_small": 7
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
@@ -2022,24 +1953,21 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "multiple_primary_buttons": 1,
-    "touch_target_small": 7
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
   "reports:role_exchange#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "touch_target_small": 2
+    "axe:link-name": 1
    },
    "role": "head1"
   },
   "reports:text_list#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "touch_target_small": 4
+    "axe:link-name": 1
    },
    "role": "head1"
   },
@@ -2047,8 +1975,7 @@
    "checks": {
     "axe:link-name": 1,
     "axe:scrollable-region-focusable": 1,
-    "table_cut": 1,
-    "touch_target_small": 3
+    "table_cut": 1
    },
    "role": "client1"
   },
@@ -2056,8 +1983,7 @@
    "checks": {
     "axe:link-name": 1,
     "axe:scrollable-region-focusable": 1,
-    "table_cut": 1,
-    "touch_target_small": 3
+    "table_cut": 1
    },
    "role": "client1"
   },
@@ -2070,8 +1996,7 @@
   },
   "responses:response_create#0": {
    "checks": {
-    "axe:link-name": 1,
-    "touch_target_small": 4
+    "axe:link-name": 1
    },
    "role": "client1"
   },
@@ -2094,8 +2019,7 @@
   "retention:register#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "touch_target_small": 2
+    "axe:link-name": 1
    },
    "role": "head1"
   },
@@ -2110,7 +2034,7 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "touch_target_small": 9
+    "touch_target_small": 1
    },
    "role": "head1"
   },
@@ -2120,8 +2044,7 @@
     "axe:link-name": 1,
     "axe:scrollable-region-focusable": 1,
     "clipped_text": 1,
-    "table_cut": 1,
-    "touch_target_small": 1
+    "table_cut": 1
    },
    "role": "head1"
   },
@@ -2129,33 +2052,28 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "table_cut": 1,
-    "touch_target_small": 1
+    "table_cut": 1
    },
    "role": "head1"
   },
   "tasks:my_tasks#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "control_too_short": 2,
-    "touch_target_small": 7
+    "axe:link-name": 1
    },
    "role": "head1"
   },
   "tasks:task_create#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "touch_target_small": 7
+    "axe:link-name": 1
    },
    "role": "head1"
   },
   "tasks:task_edit#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "touch_target_small": 6
+    "axe:link-name": 1
    },
    "role": "head1"
   },
@@ -2163,8 +2081,7 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "clipped_text": 1,
-    "touch_target_small": 2
+    "clipped_text": 1
    },
    "role": "head1"
   },
@@ -2172,8 +2089,7 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "table_cut": 1,
-    "touch_target_small": 2
+    "table_cut": 1
    },
    "role": "head1"
   },
@@ -2181,7 +2097,7 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "touch_target_small": 4
+    "touch_target_small": 1
    },
    "role": "head1"
   },
@@ -2189,16 +2105,14 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "table_cut": 1,
-    "touch_target_small": 13
+    "table_cut": 1
    },
    "role": "head1"
   },
   "universe:assessment_create#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "touch_target_small": 5
+    "axe:link-name": 1
    },
    "role": "head1"
   },
@@ -2206,8 +2120,7 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "multiple_primary_buttons": 1,
-    "touch_target_small": 7
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
@@ -2215,8 +2128,7 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "multiple_primary_buttons": 1,
-    "touch_target_small": 5
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
@@ -2224,8 +2136,7 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "multiple_primary_buttons": 1,
-    "touch_target_small": 5
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
@@ -2233,8 +2144,7 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "multiple_primary_buttons": 1,
-    "touch_target_small": 7
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
@@ -2242,10 +2152,8 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "control_too_short": 2,
     "table_cut": 1,
-    "table_stretched_columns": 1,
-    "touch_target_small": 6
+    "table_stretched_columns": 1
    },
    "role": "head1"
   },
@@ -2254,8 +2162,7 @@
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
     "multiple_primary_buttons": 1,
-    "table_cut": 3,
-    "touch_target_small": 14
+    "table_cut": 3
    },
    "role": "head1"
   },
@@ -2269,8 +2176,7 @@
   "workpapers:workpaper_detail#1": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "touch_target_small": 1
+    "axe:link-name": 1
    },
    "role": "head1"
   },
@@ -2278,8 +2184,7 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "multiple_primary_buttons": 1,
-    "touch_target_small": 2
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
