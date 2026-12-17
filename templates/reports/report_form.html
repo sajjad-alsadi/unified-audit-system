@@ -54,7 +54,7 @@
     {% if errors.engagement %}<ul class="errorlist" role="alert"><li>{{ errors.engagement }}</li></ul>{% endif %}
   </div>
   <button type="submit" class="btn" data-variant="primary">{% translate "إنشاء" %}</button>
-  <a class="btn" href="{% url 'reports:list' %}">{% translate "إلغاء" %}</a>
+  <a class="btn" data-variant="primary" href="{% url 'reports:list' %}">{% translate "إلغاء" %}</a>
 </form>
 </div>
 {% endblock %}

@@ -8,13 +8,13 @@
 <p>{% translate "المؤشرات الرقابية الأربعة وفق حدودها المعتمدة، ومؤشرات الأداء الخمسة المعروضة ربع سنوياً." %}</p>
 {% has_permission request.user 'report.distribute' as can_distribute %}
 <div class="uas-actions">
-  {% if can_distribute %}<a class="btn uas-end" href="{% url 'reports:management_pack' %}">{% translate "حزمة التقرير الإداري" %}</a>{% endif %}
-  <a class="btn uas-end" href="{% url 'reports:kpi_export' %}?year={{ selected_year }}{% if selected_quarter %}&amp;quarter={{ selected_quarter }}{% endif %}">{% translate "تصدير XLSX" %}</a>
+  {% if can_distribute %}<a class="btn uas-end" data-variant="outline" href="{% url 'reports:management_pack' %}">{% translate "حزمة التقرير الإداري" %}</a>{% endif %}
+  <a class="btn uas-end" data-variant="outline" href="{% url 'reports:kpi_export' %}?year={{ selected_year }}{% if selected_quarter %}&amp;quarter={{ selected_quarter }}{% endif %}">{% translate "تصدير XLSX" %}</a>
 </div>
 <div class="uas-tabs" role="group" aria-label="{% translate 'الفترة الزمنية' %}">
-  {% for y in year_options %}<a class="btn" href="?year={{ y }}{% if selected_quarter %}&amp;quarter={{ selected_quarter }}{% endif %}"{% if y == selected_year and not selected_quarter %} aria-current="true"{% endif %}>{{ y }}</a>{% endfor %}
-  <a class="btn" href="?year={{ selected_year }}"{% if not selected_quarter %} aria-current="true"{% endif %}>{% translate "كل الأرباع" %}</a>
-  {% for value, label in quarter_options %}<a class="btn" href="?year={{ selected_year }}&amp;quarter={{ value }}"{% if value == selected_quarter %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+  {% for y in year_options %}<a class="btn" data-variant="outline" href="?year={{ y }}{% if selected_quarter %}&amp;quarter={{ selected_quarter }}{% endif %}"{% if y == selected_year and not selected_quarter %} aria-current="true"{% endif %}>{{ y }}</a>{% endfor %}
+  <a class="btn" data-variant="outline" href="?year={{ selected_year }}"{% if not selected_quarter %} aria-current="true"{% endif %}>{% translate "كل الأرباع" %}</a>
+  {% for value, label in quarter_options %}<a class="btn" data-variant="outline" href="?year={{ selected_year }}&amp;quarter={{ value }}"{% if value == selected_quarter %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
 </div>
 <h2>{% translate "المؤشرات الرقابية" %}</h2>
 <div class="uas-kpis">

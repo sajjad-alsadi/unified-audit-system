@@ -14,10 +14,10 @@
 </div>
 {% endif %}
 <div class="uas-tabs" role="group" aria-label="{% translate 'الفترة الزمنية' %}">
-  <a class="btn" data-size="sm" href="?"{% if period == 'all' %} aria-current="true"{% endif %}>{% translate "الكل" %}</a>
-  <a class="btn" data-size="sm" href="?period=month"{% if period == 'month' %} aria-current="true"{% endif %}>{% translate "آخر 30 يومًا" %}</a>
-  <a class="btn" data-size="sm" href="?period=quarter"{% if period == 'quarter' %} aria-current="true"{% endif %}>{% translate "آخر 90 يومًا" %}</a>
-  <a class="btn" data-size="sm" href="?period=year"{% if period == 'year' %} aria-current="true"{% endif %}>{% translate "آخر سنة" %}</a>
+  <a class="btn" data-variant="outline" data-size="sm" href="?"{% if period == 'all' %} aria-current="true"{% endif %}>{% translate "الكل" %}</a>
+  <a class="btn" data-variant="outline" data-size="sm" href="?period=month"{% if period == 'month' %} aria-current="true"{% endif %}>{% translate "آخر 30 يومًا" %}</a>
+  <a class="btn" data-variant="outline" data-size="sm" href="?period=quarter"{% if period == 'quarter' %} aria-current="true"{% endif %}>{% translate "آخر 90 يومًا" %}</a>
+  <a class="btn" data-variant="outline" data-size="sm" href="?period=year"{% if period == 'year' %} aria-current="true"{% endif %}>{% translate "آخر سنة" %}</a>
 </div>
 <div class="uas-kpis">
   {% include "core/dashboard/_"|add:role|add:".html" %}

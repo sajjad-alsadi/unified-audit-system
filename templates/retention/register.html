@@ -27,7 +27,7 @@
       <td data-label="{{ h_start }}">{{ cat.start_event_label }}</td>
       <td data-label="{{ h_policy }}">
         {% if cat.destruction_allowed %}<span class="badge" data-variant="primary">{% translate "إتلاف مسموح بعد انتهاء المدة" %}</span>
-        {% else %}<span class="badge" data-variant="secondary">{% translate "بلا إتلاف (إلحاق دائم)" %}</span>{% endif %}
+        {% else %}<span class="badge" data-variant="outline">{% translate "بلا إتلاف (إلحاق دائم)" %}</span>{% endif %}
       </td>
     </tr>
     {% endfor %}
@@ -41,7 +41,7 @@
 <p class="uas-hint">{% translate "يُنشأ طلب واحد لكل مهمة يشمل كل بنودها المؤهلة، ثم يُعتمد من مدير القسم ويُنفّذ من مستخدم مختلف عن الطالب والمعتمد." %}</p>
 <div class="uas-actions">
   {% for num in eligible_engagements %}
-  <form method="post" action="{% url 'retention:request_create' num %}" class="uas-inline-form">{% csrf_token %}<button type="submit" class="btn">{% blocktranslate trimmed %}طلب إتلاف لمهمة {{ num }}{% endblocktranslate %}</button></form>
+  <form method="post" action="{% url 'retention:request_create' num %}" class="uas-inline-form">{% csrf_token %}<button type="submit" class="btn" data-variant="outline">{% blocktranslate trimmed %}طلب إتلاف لمهمة {{ num }}{% endblocktranslate %}</button></form>
   {% endfor %}
 </div>
 {% endif %}
@@ -97,7 +97,7 @@
 </table>
 </section>
 <p class="uas-actions">
-  <a class="btn" href="{% url 'retention:requests' %}">{% translate "طلبات الإتلاف" %}</a>
-  <a class="btn" href="{% url 'retention:records' %}">{% translate "سجل الإتلاف" %}</a>
+  <a class="btn" data-variant="outline" href="{% url 'retention:requests' %}">{% translate "طلبات الإتلاف" %}</a>
+  <a class="btn" data-variant="outline" href="{% url 'retention:records' %}">{% translate "سجل الإتلاف" %}</a>
 </p>
 {% endblock %}

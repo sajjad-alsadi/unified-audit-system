@@ -8,9 +8,9 @@
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
 <p>{% translate "ملخص تنفيذي موحّد: مؤشرات §4.7 مقابل حدود التحمل، الملاحظات الجوهرية، المتأخرات، الخطة السنوية، ورسوم المؤشرات — يُولَّد PDF محمي وتُسجَّل توزيعه عبر سجل التوزيع." %}</p>
 <div class="uas-tabs" role="group" aria-label="{% translate 'السنة' %}">
-  {% for y in year_options %}<a class="btn" href="?year={{ y }}"{% if y == selected_year %} aria-current="true"{% endif %}>{{ y }}</a>{% endfor %}
+  {% for y in year_options %}<a class="btn" data-variant="outline" href="?year={{ y }}"{% if y == selected_year %} aria-current="true"{% endif %}>{{ y }}</a>{% endfor %}
 </div>
-<div class="uas-actions"><a class="btn" href="{% url 'reports:kpi_dashboard' %}?year={{ selected_year }}">{% translate "لوحة المؤشرات" %}</a></div>
+<div class="uas-actions"><a class="btn" data-variant="outline" href="{% url 'reports:kpi_dashboard' %}?year={{ selected_year }}">{% translate "لوحة المؤشرات" %}</a></div>
 
 <h2>{% translate "الملخص التنفيذي" %}</h2>
 {% translate "الملاحظات الجوهرية المفتوحة" as lbl_material %}

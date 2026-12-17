@@ -4,7 +4,7 @@
 <h1>{% translate "دفعة معاملات" %} — {{ batch.engagement.title_ar }}</h1>
 <p><a class="linklike" href="{% url 'engagements:engagement_detail' batch.engagement.pk %}">{% translate "عودة إلى المهمة" %}</a></p>
 <div class="uas-actions">
-<a class="btn" href="{% url 'txn_analysis:batch_list' %}">{% translate "دفعات المعاملات" %}</a>
+<a class="btn" data-variant="outline" href="{% url 'txn_analysis:batch_list' %}">{% translate "دفعات المعاملات" %}</a>
 </div>
 <div class="card">
 <dl class="uas-dl">

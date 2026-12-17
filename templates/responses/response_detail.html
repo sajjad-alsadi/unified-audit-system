@@ -37,7 +37,7 @@
 <form method="post" enctype="multipart/form-data" action="{% url 'responses:attachment_upload' response.pk %}">
   {% csrf_token %}
   {{ attachment_form.non_field_errors }}{% for f in attachment_form %}{% field f %}{% endfor %}
-  <button type="submit" class="btn">{% translate "رفع دليل" %}</button>
+  <button type="submit" class="btn" data-variant="primary">{% translate "رفع دليل" %}</button>
 </form>
 {% endif %}
 {% if attachments %}

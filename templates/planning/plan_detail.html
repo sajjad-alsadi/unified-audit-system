@@ -11,10 +11,10 @@
 <p>{{ plan|display_name }} — {% status_badge plan.status plan.get_status_display %}</p>
 <p>
 {% if can_manage and plan.status == 'draft' %}
-<a class="btn" href="{% url 'planning:plan_edit' plan.pk %}">{% translate "تعديل بيانات الخطة" %}</a>
+<a class="btn" data-variant="primary" href="{% url 'planning:plan_edit' plan.pk %}">{% translate "تعديل بيانات الخطة" %}</a>
 {% endif %}
 {% if is_head and plan.status == 'draft' %}
-<form method="post" action="{% url 'planning:plan_internal_approve' plan.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn">{% translate "اعتماد داخلي (مدير القسم)" %}</button></form>
+<form method="post" action="{% url 'planning:plan_internal_approve' plan.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "اعتماد داخلي (مدير القسم)" %}</button></form>
 {% endif %}
 </p>
 
@@ -32,13 +32,13 @@
 <form method="post" action="{% url 'planning:plan_record_decision' plan.pk %}">
   {% csrf_token %}
   <div class="uas-command-form">{{ decision_form.as_p }}</div>
-  <button type="submit" class="btn">{% translate "تسجيل القرار وتفعيل الخطة" %}</button>
+  <button type="submit" class="btn" data-variant="primary">{% translate "تسجيل القرار وتفعيل الخطة" %}</button>
 </form>
 {% endif %}
 
 <p>
 {% if can_manage and plan.status != 'archived' %}
-<a class="btn" href="{% url 'planning:item_create' plan.pk %}">{% translate "بند نشاط جديد" %}</a>
+<a class="btn" data-variant="primary" href="{% url 'planning:item_create' plan.pk %}">{% translate "بند نشاط جديد" %}</a>
 {% endif %}
 </p>
 

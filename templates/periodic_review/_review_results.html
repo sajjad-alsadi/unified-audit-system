@@ -32,7 +32,7 @@
       <td data-label="{% translate 'النتيجة' %}">{{ review.get_result_display }}</td>
       <td data-label="{% translate 'ملاحظة مرتبطة' %}">{% if review.finding %}<a href="{% url 'findings:finding_detail' review.finding.pk %}">{{ review.finding|display_name }}</a>{% else %}—{% endif %}</td>
       <td data-label="{% translate 'آخر تعديل' %}">{{ review.updated_at|date:"Y/m/d H:i"|bdi }}</td>
-      {% if can_write %}<td><a class="btn" href="{% url 'periodic_review:edit' review.pk %}">{% translate "تعديل" %}</a></td>{% endif %}
+      {% if can_write %}<td><a class="btn" data-variant="primary" href="{% url 'periodic_review:edit' review.pk %}">{% translate "تعديل" %}</a></td>{% endif %}
     </tr>
     {% endfor %}
   </tbody>

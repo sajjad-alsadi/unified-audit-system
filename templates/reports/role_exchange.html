@@ -8,7 +8,7 @@
 <p>{% translate "من دقّق أي جهة في السنوات السابقة — مصفوفة تاريخ التدقيق عن سنة:" %} {{ selected_year }}</p>
 <p>
   {% now 'Y' as current_year %}
-  <a class="btn" href="?year={{ current_year }}">{% translate "السنة الحالية" %}</a>
+  <a class="btn" data-variant="primary" href="?year={{ current_year }}">{% translate "السنة الحالية" %}</a>
 </p>
 {% if rows %}
 <div class="card">
@@ -38,5 +38,5 @@
 {% else %}
 <p>{% translate "لا مهام في السنوات السابقة." %}</p>
 {% endif %}
-<div class="uas-actions"><a class="btn" href="{% url 'reports:list' %}">{% translate "عودة إلى القائمة" %}</a></div>
+<div class="uas-actions"><a class="btn" data-variant="outline" href="{% url 'reports:list' %}">{% translate "عودة إلى القائمة" %}</a></div>
 {% endblock %}

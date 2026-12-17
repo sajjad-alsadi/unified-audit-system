@@ -29,10 +29,10 @@
     <label class="uas-check"><input type="checkbox" name="events" value="{{ value }}" {% if value not in disabled_events %}checked{% endif %}> {{ label }}</label>
     {% endif %}
     {% endfor %}
-    <button type="submit" class="btn">{% translate "حفظ التفضيلات" %}</button>
+    <button type="submit" class="btn" data-variant="primary">{% translate "حفظ التفضيلات" %}</button>
   </form>
   <label class="uas-check"><input type="checkbox" id="particles-toggle" checked> {% translate "إظهار تأثير الجسيمات عند لحظات الإنجاز (يُحفظ محلياً في هذا المتصفح)." %}</label>
 </section></div>
-<div class="uas-actions"><a class="btn" href="{% url 'accounts:password_change' %}">{% translate "تغيير كلمة المرور" %}</a>
-<a class="btn" href="{% url 'accounts:mfa_recovery_codes' %}">{% translate "رموز الاسترداد" %}</a></div>
+<div class="uas-actions"><a class="btn" data-variant="outline" href="{% url 'accounts:password_change' %}">{% translate "تغيير كلمة المرور" %}</a>
+<a class="btn" data-variant="outline" href="{% url 'accounts:mfa_recovery_codes' %}">{% translate "رموز الاسترداد" %}</a></div>
 {% endblock %}

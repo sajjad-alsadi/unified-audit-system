@@ -22,8 +22,8 @@
     </select>
   </label>
   <label>{% translate "بحث" %} <input type="text" name="q" value="{{ query }}"></label>
-  <button type="submit" class="btn">{% translate "تطبيق" %}</button>
-  <a class="btn" href="{% url 'universe:entity_list' %}">{% translate "تصفير" %}</a>
+  <button type="submit" class="btn" data-variant="outline">{% translate "تطبيق" %}</button>
+  <a class="btn" data-variant="outline" href="{% url 'universe:entity_list' %}">{% translate "تصفير" %}</a>
 {% endfilters %}
 <div id="entity-results">{% include "universe/_entity_results.html" %}</div>
 {% endblock %}

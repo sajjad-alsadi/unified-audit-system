@@ -67,7 +67,7 @@
 {% if can_open_window %}
 <form method="post" action="{% url 'responses:response_window_open' finding.pk %}">
   {% csrf_token %}
-  <button type="submit" class="btn">{% translate "فتح نافذة الرد وبدء احتساب المهلة" %}</button>
+  <button type="submit" class="btn" data-variant="primary">{% translate "فتح نافذة الرد وبدء احتساب المهلة" %}</button>
 </form>
 {% endif %}
 
@@ -80,7 +80,7 @@
   {% csrf_token %}
   {% field response_form.stance %}{% field response_form.objection_justification %}{% field response_form.processing_plan %}{% field response_form.target_date %}
   <p class="uas-hint">{% translate "بعد تقديم الرد يمكنك رفع أدلة المعالجة من صفحة الرد." %}</p>
-  <button type="submit" class="btn">{% translate "تقديم الرد بنسخة مرقمة" %}</button>
+  <button type="submit" class="btn" data-variant="primary">{% translate "تقديم الرد بنسخة مرقمة" %}</button>
 </form>
 {% endif %}
 {% endblock %}

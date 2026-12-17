@@ -8,7 +8,7 @@
 {% translate "الإدارة والرقابة" as crumb %}
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
 <div class="uas-actions">
-  <a class="btn uas-end" href="{% url 'auditlog:export' %}{% if querystring %}?{{ querystring }}{% endif %}">{% translate "تصدير Excel" %}</a>
+  <a class="btn uas-end" data-variant="outline" href="{% url 'auditlog:export' %}{% if querystring %}?{{ querystring }}{% endif %}">{% translate "تصدير Excel" %}</a>
 </div>
 {% url 'auditlog:list' as audit_list_url %}
 {% filters action_url=audit_list_url hx_get=audit_list_url hx_target="#log-results" %}
@@ -39,8 +39,8 @@
   </label>
   <label>{% translate "من" %} <input type="date" name="from" value="{{ request.GET.from }}"></label>
   <label>{% translate "إلى" %} <input type="date" name="to" value="{{ request.GET.to }}"></label>
-  <button type="submit" class="btn">{% translate "تطبيق" %}</button>
-  <a class="btn" href="{% url 'auditlog:list' %}">{% translate "تصفير" %}</a>
+  <button type="submit" class="btn" data-variant="outline">{% translate "تطبيق" %}</button>
+  <a class="btn" data-variant="outline" href="{% url 'auditlog:list' %}">{% translate "تصفير" %}</a>
 {% endfilters %}
 <div id="log-results">{% include "auditlog/_log_results.html" %}</div>
 {% endblock %}

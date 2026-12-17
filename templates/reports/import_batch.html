@@ -16,7 +16,7 @@
   </form>
 </div>
 {% else %}
-<div class="uas-actions"><a class="btn" href="{% url 'reports:import_dashboard' %}">{% translate "عودة إلى لوحة الترحيل" %}</a></div>
+<div class="uas-actions"><a class="btn" data-variant="outline" href="{% url 'reports:import_dashboard' %}">{% translate "عودة إلى لوحة الترحيل" %}</a></div>
 {% endif %}
 <section class="uas-tablewrap">
 <table class="table uas-cards"><caption class="sr-only">{% translate "صفوف الدفعة المستوردة" %}</caption>

@@ -10,7 +10,7 @@
 <div class="uas-actions">
 {% if can_manage %}
 <a class="btn" data-variant="primary" href="{% url 'engagements:engagement_create' %}?kind=scheduled">{% translate "مهمة من الخطة" %}</a>
-<a class="btn" href="{% url 'engagements:engagement_create' %}?kind=unscheduled">{% translate "مهمة غير مجدولة (تكليف)" %}</a>
+<a class="btn" data-variant="outline" href="{% url 'engagements:engagement_create' %}?kind=unscheduled">{% translate "مهمة غير مجدولة (تكليف)" %}</a>
 {% endif %}
 </div>
 {% if page_obj.object_list %}

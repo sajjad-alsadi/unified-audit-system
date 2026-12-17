@@ -18,7 +18,7 @@
   {% csrf_token %}
   {{ form.non_field_errors }}
 {% for f in form %}{% field f %}{% endfor %}
-  <button type="submit" class="btn">{% translate "حفظ" %}</button>
-  <a class="btn" href="{% if plan %}{% url 'planning:plan_detail' plan.pk %}{% else %}{% url 'planning:plan_list' %}{% endif %}">{% translate "إلغاء" %}</a>
+  <button type="submit" class="btn" data-variant="primary">{% translate "حفظ" %}</button>
+  <a class="btn" data-variant="primary" href="{% if plan %}{% url 'planning:plan_detail' plan.pk %}{% else %}{% url 'planning:plan_list' %}{% endif %}">{% translate "إلغاء" %}</a>
 </form>
 {% endblock %}

@@ -20,7 +20,7 @@
       <form method="post" action="{% url 'tasks:task_done' task.pk %}" class="inline">{% csrf_token %}<div class="uas-command-form">{{ task_done_form.as_p }}</div><button type="submit" class="linklike">{% translate "إنجاز" %}</button></form>
       <details>
         <summary class="linklike">{% translate "حجب" %}</summary>
-        <form method="post" action="{% url 'tasks:task_block' task.pk %}">{% csrf_token %}<div class="uas-command-form">{{ task_block_form.as_p }}</div><button type="submit" class="btn">{% translate "تأكيد الحجب" %}</button></form>
+        <form method="post" action="{% url 'tasks:task_block' task.pk %}">{% csrf_token %}<div class="uas-command-form">{{ task_block_form.as_p }}</div><button type="submit" class="btn" data-variant="primary">{% translate "تأكيد الحجب" %}</button></form>
       </details>
       {% endif %}
       {% if task.status == 'blocked' %}
@@ -56,7 +56,7 @@
     <form method="post" action="{% url 'tasks:task_done' task.pk %}" class="inline">{% csrf_token %}<div class="uas-command-form">{{ task_done_form.as_p }}</div><button type="submit" class="linklike">{% translate "إنجاز" %}</button></form>
     <details class="inline">
       <summary class="linklike">{% translate "حجب" %}</summary>
-      <form method="post" action="{% url 'tasks:task_block' task.pk %}">{% csrf_token %}<div class="uas-command-form">{{ task_block_form.as_p }}</div><button type="submit" class="btn">{% translate "تأكيد الحجب" %}</button></form>
+      <form method="post" action="{% url 'tasks:task_block' task.pk %}">{% csrf_token %}<div class="uas-command-form">{{ task_block_form.as_p }}</div><button type="submit" class="btn" data-variant="primary">{% translate "تأكيد الحجب" %}</button></form>
     </details>
     {% endif %}
     {% if task.status == 'blocked' %}
@@ -74,7 +74,7 @@
   <div class="uas-toolbar__chips" data-bulk-chips hidden></div>
   <p class="uas-toolbar__count" role="status" aria-live="polite" data-bulk-count data-count-zero="{{ count_zero }}" data-count-one="{{ count_one }}" data-count-two="{{ count_two }}" data-count-few="{{ count_few }}" data-count-many="{{ count_many }}"></p>
   <button type="submit" class="btn" data-variant="primary" data-bulk-submit>{{ bulk_start }}</button>
-  <button type="button" class="btn" data-bulk-clear>{{ bulk_clear }}</button>
+  <button type="button" class="btn" data-variant="primary" data-bulk-clear>{{ bulk_clear }}</button>
   <p class="uas-toolbar__limit" data-bulk-limit hidden>{{ bulk_limit }}</p>
 </form>
 {% else %}

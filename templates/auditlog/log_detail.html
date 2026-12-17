@@ -38,5 +38,5 @@
 {% else %}
 <p>{% translate "لا تفاصيل إضافية لهذا الحدث." %}</p>
 {% endif %}
-<div class="uas-actions"><a class="btn" href="{% url 'auditlog:list' %}">{% translate "عودة إلى القائمة" %}</a></div>
+<div class="uas-actions"><a class="btn" data-variant="outline" href="{% url 'auditlog:list' %}">{% translate "عودة إلى القائمة" %}</a></div>
 {% endblock %}

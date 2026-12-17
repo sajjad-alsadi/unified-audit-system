@@ -14,7 +14,7 @@
   <form method="post" data-dirty-guard>
     {% csrf_token %}
     {{ form.non_field_errors }}{% for f in form %}{% field f %}{% endfor %}
-    <button type="submit" class="btn">{% translate "حفظ الإعدادات" %}</button>
+    <button type="submit" class="btn" data-variant="primary">{% translate "حفظ الإعدادات" %}</button>
   </form>
 </div>
 <div class="card">
@@ -26,7 +26,7 @@
   {% url 'app_settings:page' as settings_url %}
   {% filters action_url=settings_url %}
     <label>{% translate "السنة" %} <input type="number" name="year" value="{{ year }}"></label>
-    <button type="submit" class="btn">{% translate "تطبيق" %}</button>
+    <button type="submit" class="btn" data-variant="outline">{% translate "تطبيق" %}</button>
   {% endfilters %}
   {% if holidays %}
   <section class="uas-tablewrap">
@@ -63,7 +63,7 @@
     {% csrf_token %}
     <input type="hidden" name="year" value="{{ year }}">
     {{ holiday_form.non_field_errors }}{% for f in holiday_form %}{% field f %}{% endfor %}
-    <button type="submit" class="btn">{% translate "إضافة" %}</button>
+    <button type="submit" class="btn" data-variant="primary">{% translate "إضافة" %}</button>
   </form>
 </div>
 {% endblock %}
