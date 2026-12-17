@@ -231,7 +231,7 @@ def _extra_modules(d, rng, head, auditor, now):
             risk = rcm.add_risk(head, version, r, f"خطر {r}: وصول غير مصرّح به إلى بيانات حساسة دون موافقة موثقة")
             for c in range(1, 3):
                 rcm.add_control(head, risk, c, f"ضابط {c}: مراجعة دورية للصلاحيات من مالك النظام وتوثيقها")
-    for i, report_type in enumerate(["department_monthly", "quarterly", "compliance_semiannual", "engagement_results", "external_event", "ops_progress"], 1):
+    for i, report_type in enumerate(["department_monthly", "quarterly", "compliance_semiannual", "engagement_results", "external_event", "ops_progress", "annual_internal_audit"], 1):
         PeriodicReport.objects.create(report_type=report_type, period_year=2026, report_number=i, created_by=head)
     done = next((e for e in d.engagements if e.status == "completed"), None)
     if done:

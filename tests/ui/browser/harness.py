@@ -1,38 +1,48 @@
 """جهاز اختبارات المتصفح: خادم Django حي + Chromium عبر Playwright (حاجزا G4/G5).
 
 Playwright أداة تطوير فقط (`requirements-dev.in`). محلياً: غيابه أو غياب Chromium يتخطى الاختبارات برسالة صريحة؛
-وفي CI (متغير `UI_BROWSER_REQUIRED=1` أو `CI=true`) يُفشلها فلا يمر شيء بصمت.
+وفي وظيفة CI المخصصة (`UI_BROWSER_REQUIRED=1`) يُفشلها فلا يمر شيء بصمت. (لا يُستدل بـ`CI=true` لأن وظيفة
+الاختبارات العادية تعمل في CI بلا Playwright وتتخطاها عمداً.)
 """
 import os
 from unittest import SkipTest
 
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from django.db import connections
 
 # Playwright المتزامن يشغّل حلقة أحداث في الخيط الرئيسي؛ Django يرفض الوصول إلى قاعدة البيانات
 # من خيط فيه حلقة تعمل إلا بهذا الاستثناء (نمط معتمد لاختبارات المتصفح، ولا أثر له خارج الاختبارات).
 os.environ.setdefault("DJANGO_ALLOW_ASYNC_UNSAFE", "true")
 
-REQUIRED = os.environ.get("UI_BROWSER_REQUIRED") == "1" or os.environ.get("CI") == "true"
+REQUIRED = os.environ.get("UI_BROWSER_REQUIRED") == "1"
 
 
 class BrowserTestCase(StaticLiveServerTestCase):
+    # LiveServerTestCase يفرّغ القاعدة بعد كل اختبار فيمحو بيانات الترحيلات (المراجع الإلزامية، تصنيفات الأسباب…)؛
+    # هذا الخيار يستعيدها لكل اختبار، وإلا يفشل أي اختبار يلي اختباراً آخر في الصنف نفسه أو غيره.
+    serialized_rollback = True
     _pw = None
     _browser = None
 
     @classmethod
     def setUpClass(cls):
+        # بعد تشغيل Playwright يصير اتصال القاعدة في خيط الاختبار كائناً آخر لا يحمل ما سلسله المشغّل من بيانات
+        # الترحيلات، فلا تعمل serialized_rollback؛ نلتقطه قبل التشغيل ونُسنده إلى الاتصال الجديد بعده.
+        serialized = {alias: connections[alias]._test_serialized_contents for alias in connections if hasattr(connections[alias], "_test_serialized_contents")}
         try:
             from playwright.sync_api import sync_playwright
 
             cls._pw = sync_playwright().start()
             cls._browser = cls._pw.chromium.launch()
-        except Exception as exc:  # noqa: BLE001 — أي فشل تشغيل يُعامل بسياسة التخطي/الإلزام نفسها
+        except Exception as exc:  # أي فشل تشغيل (غياب الحزمة أو المتصفح) يُعامل بسياسة التخطي/الإلزام نفسها
             if cls._pw is not None:
                 cls._pw.stop()
                 cls._pw = None
             if REQUIRED:
                 raise
-            raise SkipTest(f"اختبارات المتصفح تحتاج Playwright وChromium ({type(exc).__name__}: {exc}); إلزامية في CI") from exc
+            raise SkipTest(f"اختبارات المتصفح تحتاج Playwright وChromium ({type(exc).__name__}: {exc}); إلزامية في وظيفة ui-audit") from exc
+        for alias, contents in serialized.items():
+            connections[alias]._test_serialized_contents = contents
         try:
             super().setUpClass()
         except Exception:
@@ -48,15 +58,13 @@ class BrowserTestCase(StaticLiveServerTestCase):
         if cls._pw is not None:
             cls._pw.stop()
 
-    def new_context(self, *, width=1440, height=900, locale="ar", dark=False, cookies=None):
+    def new_context(self, *, width=1440, height=900, locale="ar", dark=False, cookies=None, pin_theme=True):
         context = self._browser.new_context(
             viewport={"width": width, "height": height}, locale="ar-IQ" if locale == "ar" else "en-US",
             color_scheme="dark" if dark else "light",
         )
-        if dark:
-            context.add_init_script("try{localStorage.setItem('uas-theme','dark')}catch(e){}")
-        else:
-            context.add_init_script("try{localStorage.setItem('uas-theme','light')}catch(e){}")
+        if pin_theme:  # يثبّت المظهر عند كل تحميل؛ يُعطَّل في اختبار ثبات المظهر نفسه
+            context.add_init_script(f"try{{localStorage.setItem('uas-theme','{'dark' if dark else 'light'}')}}catch(e){{}}")
         if cookies:
             context.add_cookies(cookies)
         self.addCleanup(context.close)
