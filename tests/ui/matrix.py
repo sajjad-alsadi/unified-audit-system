@@ -144,3 +144,33 @@ def matrix_plan(dataset=None):
             for i, kwargs in enumerate(PARAMS[key](dataset)):
                 plan.append(MatrixPage(key, i, reverse(key, kwargs=kwargs)))
     return plan
+
+
+def compare_with_baseline(current, base):
+    """يقارن نتيجة المصفوفة بخط الأساس ويعيد (worse, better): قائمتا سطور نصية.
+
+    كل خانة إمّا {"role", "checks"} لصفحة أجابت 200، أو {"status"} لصفحة لم تُجب 200.
+    دالة نقية تُثبَت بقصاصات اصطناعية في الحزمة العادية بلا متصفح (tests/ui/test_matrix_compare.py).
+    """
+    worse, better = [], []
+    for variant in current.keys() | base.keys():
+        cur, old = current.get(variant, {}), base.get(variant, {})
+        for key in cur.keys() | old.keys():
+            c, o = cur.get(key), old.get(key)
+            if c is None or o is None:
+                (worse if o is None else better).append(f"{variant} {key}: {'صفحة جديدة غير مسجَّلة في الخط الأساس' if o is None else 'صفحة لم تعد في المصفوفة'}")
+                continue
+            if ("status" in c) != ("status" in o):
+                (worse if "status" in c else better).append(f"{variant} {key}: {'أصبحت غير متاحة' if 'status' in c else 'صارت متاحة'} ({o.get('status', 200)} → {c.get('status', 200)})")
+                continue
+            if "status" in c:
+                if c["status"] != o["status"]:  # الرمز الأعلى أسوأ (400 ← 500 أخطرها)؛ وأي تغيّر يوجب قراراً صريحاً
+                    (worse if c["status"] > o["status"] else better).append(f"{variant} {key}: تغيّر رمز الاستجابة ({o['status']} → {c['status']})")
+                continue
+            for check in c["checks"].keys() | o["checks"].keys():
+                a, b = c["checks"].get(check, 0), o["checks"].get(check, 0)
+                if a > b:
+                    worse.append(f"{variant} {key} {check}: {b} ← {a}")
+                elif a < b:
+                    better.append(f"{variant} {key} {check}: {b} → {a}")
+    return worse, better

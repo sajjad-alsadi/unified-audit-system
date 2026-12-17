@@ -126,7 +126,7 @@
 | الحاجز | الملف | ما يفعله |
 |---|---|---|
 | G4 فاحص الصفحة | `tests/ui/browser/audit.js` + `audit.py` | تراكب، اقتطاع، فيض، عناصر ثابتة وعائمة في RTL، أهداف لمس، تحكمات، أزرار، جداول، axe |
-| G4 مصفوفة التغطية | `tests/ui/matrix.py` + `browser/test_matrix.py` + `tests/ui_browser_baseline.json` | كل صفحة × أعلى دور × 4 أنماط؛ ratchet بـ`UPDATE_UI_BROWSER_BASELINE=1` |
+| G4 مصفوفة التغطية | `tests/ui/matrix.py` + `browser/test_matrix.py` + `tests/ui_browser_baseline.json` | كل صفحة × أعلى دور × 4 أنماط؛ ratchet بـ`UPDATE_UI_BROWSER_BASELINE=1` يشمل رمز استجابة الصفحة غير المتاحة (المقارنة في `matrix.compare_with_baseline` مثبَتة بـ`tests/ui/test_matrix_compare.py`) |
 | G5 الرحلة | `tests/ui/browser/test_journey.py` + `test_cache_headers.py` | الدخول ← العمل ← الخمول ← الخروج؛ العيوب المعروفة `expectedFailure` |
 
 التشغيل المحلي (يتطلب `pip install -r requirements-dev.txt` و`playwright install chromium`): `python manage.py test tests.ui`. التشخيص الجزئي: `UI_MATRIX_ONLY=engagements,findings UI_MATRIX_VARIANTS=desktop-ar UI_MATRIX_VERBOSE=1 python manage.py test tests.ui.browser.test_matrix`. بدون Playwright تُتخطى اختبارات المتصفح بسبب صريح؛ في وظيفة CI `ui-audit` تُفرض (`UI_BROWSER_REQUIRED=1`).

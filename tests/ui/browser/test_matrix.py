@@ -15,7 +15,7 @@ from tests.ui.browser.audit import audit_counts, run_audit
 from tests.ui.browser.harness import BrowserTestCase
 from tests.ui.browser.sessions import session_cookie
 from tests.ui.fixtures import build_demo_dataset
-from tests.ui.matrix import ROLE_ORDER, matrix_plan
+from tests.ui.matrix import ROLE_ORDER, compare_with_baseline, matrix_plan
 
 BASELINE = Path(__file__).resolve().parents[2] / "ui_browser_baseline.json"
 FAST_HASHER = override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
@@ -106,25 +106,6 @@ class CoverageMatrixTests(BrowserTestCase):
         if os.environ.get("UPDATE_UI_BROWSER_BASELINE"):
             BASELINE.write_text(json.dumps(current, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
             return
-        base = json.loads(BASELINE.read_text(encoding="utf-8"))
-        worse, better = [], []
-        for variant in current.keys() | base.keys():
-            cur, old = current.get(variant, {}), base.get(variant, {})
-            for key in cur.keys() | old.keys():
-                c, o = cur.get(key), old.get(key)
-                if c is None or o is None:
-                    (worse if o is None else better).append(f"{variant} {key}: {'صفحة جديدة غير مسجَّلة في الخط الأساس' if o is None else 'صفحة لم تعد في المصفوفة'}")
-                    continue
-                if ("status" in c) != ("status" in o):
-                    (worse if "status" in c else better).append(f"{variant} {key}: {'أصبحت غير متاحة' if 'status' in c else 'صارت متاحة'} ({o.get('status', 200)} → {c.get('status', 200)})")
-                    continue
-                if "status" in c:
-                    continue
-                for check in c["checks"].keys() | o["checks"].keys():
-                    a, b = c["checks"].get(check, 0), o["checks"].get(check, 0)
-                    if a > b:
-                        worse.append(f"{variant} {key} {check}: {b} ← {a}")
-                    elif a < b:
-                        better.append(f"{variant} {key} {check}: {b} → {a}")
+        worse, better = compare_with_baseline(current, json.loads(BASELINE.read_text(encoding="utf-8")))
         self.assertFalse(worse, "مخالفات واجهة جديدة في مصفوفة التغطية (tasks/plan-ui-reimagine.md §1.3):\n" + "\n".join(sorted(worse)))
         self.assertFalse(better, "انخفضت المخالفات؛ حدّث الخط الأساس بتشغيل UPDATE_UI_BROWSER_BASELINE=1:\n" + "\n".join(sorted(better)))
