@@ -24,13 +24,13 @@
   <section class="uas-tablewrap">
   <table class="table uas-cards">
   <caption class="sr-only">{% translate "ضوابط الخطر" %}</caption>
-    <thead><tr><th scope="col">#</th><th scope="col">{% translate "الضابط" %}</th><th scope="col">{% translate "إجراءات الاختبار" %}</th></tr></thead>
+    <thead><tr><th class="col-id" scope="col">#</th><th class="col-text" scope="col">{% translate "الضابط" %}</th><th class="col-text" scope="col">{% translate "إجراءات الاختبار" %}</th></tr></thead>
     <tbody>
       {% for control in risk.controls.all %}
       <tr>
-        <td data-label="#">{{ control.sequence }}</td>
-        <td data-label="{% translate 'الضابط' %}">{{ control.title_ar }}<br><small>{{ control.description|default:"—" }}</small></td>
-        <td data-label="{% translate 'إجراءات الاختبار' %}">
+        <td class="col-id" data-label="#">{{ control.sequence }}</td>
+        <td class="col-text" data-label="{% translate 'الضابط' %}">{{ control.title_ar }}<br><small>{{ control.description|default:"—" }}</small></td>
+        <td class="col-text" data-label="{% translate 'إجراءات الاختبار' %}">
           <ul>{% for procedure in control.procedures.all %}<li>{{ procedure.sequence }}. {{ procedure.description }}</li>{% empty %}<li>—</li>{% endfor %}</ul>
         </td>
       </tr>

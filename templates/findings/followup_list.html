@@ -30,29 +30,29 @@
 <caption class="sr-only">{% translate "متابعة الملاحظات" %}</caption>
   <thead>
     <tr>
-      {% sort_header "number" h_number %}
-      <th scope="col">{{ h_engagement }}</th>
-      {% sort_header "entity" h_entity %}
-      <th scope="col">{{ h_severity }}</th>
-      <th scope="col">{{ h_repeat }}</th>
-      {% sort_header "due_date" h_due %}
-      <th scope="col">{{ h_overdue }}</th>
-      {% sort_header "status" h_status %}
+      {% sort_header "number" h_number cls="col-id" %}
+      <th class="col-actions" scope="col"><span class="sr-only">{% translate "إجراءات" %}</span></th>
+      {% sort_header "entity" h_entity cls="col-text" %}
+      <th class="col-actions" scope="col"><span class="sr-only">{% translate "إجراءات" %}</span></th>
+      <th class="col-actions" scope="col"><span class="sr-only">{% translate "إجراءات" %}</span></th>
+      {% sort_header "due_date" h_due cls="col-text" %}
+      <th class="col-actions" scope="col"><span class="sr-only">{% translate "إجراءات" %}</span></th>
+      {% sort_header "status" h_status cls="col-status" %}
     </tr>
   </thead>
   <tbody>
     {% for finding in page_obj.object_list %}
     <tr data-swipe>
-      <td data-label="{{ h_number }}"><a href="{% url 'findings:finding_detail' finding.pk %}">{{ finding.finding_number|bdi }}</a></td>
-      <td data-label="{{ h_engagement }}">{{ finding.engagement|display_name }}</td>
-      <td data-label="{{ h_entity }}">{{ finding.engagement.linked_entity|display_name }}</td>
-      <td data-label="{{ h_severity }}">{% risk_badge finding.severity %}</td>
-      <td data-label="{{ h_repeat }}">
+      <td class="col-id" data-label="{{ h_number }}"><a href="{% url 'findings:finding_detail' finding.pk %}">{{ finding.finding_number|bdi }}</a></td>
+      <td class="col-actions" data-label="{{ h_engagement }}">{{ finding.engagement|display_name }}</td>
+      <td class="col-text" data-label="{{ h_entity }}">{{ finding.engagement.linked_entity|display_name }}</td>
+      <td class="col-actions" data-label="{{ h_severity }}">{% risk_badge finding.severity %}</td>
+      <td class="col-actions" data-label="{{ h_repeat }}">
         {% if finding.is_repeat %}{% translate "نعم — عن" %} <a href="{% url 'findings:finding_detail' finding.previous_finding.pk %}">{{ finding.previous_finding.finding_number }}</a>{% else %}{% translate "لا" %}{% endif %}
       </td>
-      <td data-label="{{ h_due }}">{{ finding.closure_due_date|date:"Y/m/d"|default:"—"|bdi }}</td>
-      <td data-label="{{ h_overdue }}">{% if finding.is_overdue %}{% translate "نعم" %}{% else %}{% translate "لا" %}{% endif %}</td>
-      <td data-label="{{ h_status }}">{% status_badge finding.status finding.get_status_display %}</td>
+      <td class="col-text" data-label="{{ h_due }}">{{ finding.closure_due_date|date:"Y/m/d"|default:"—"|bdi }}</td>
+      <td class="col-actions" data-label="{{ h_overdue }}">{% if finding.is_overdue %}{% translate "نعم" %}{% else %}{% translate "لا" %}{% endif %}</td>
+      <td class="col-status" data-label="{{ h_status }}">{% status_badge finding.status finding.get_status_display %}</td>
     </tr>
     {% endfor %}
   </tbody>

@@ -33,17 +33,17 @@
 <table class="table"><caption class="sr-only">{% translate "سجل العطل الرسمية" %}</caption>
     <thead>
       <tr>
-        <th scope="col">{% translate "التاريخ" %}</th>
-        <th scope="col">{% translate "اسم العطلة" %}</th>
-        <th scope="col"></th>
+        <th class="col-date" scope="col">{% translate "التاريخ" %}</th>
+        <th class="col-text" scope="col">{% translate "اسم العطلة" %}</th>
+        <th class="col-actions" scope="col"><span class="sr-only">{% translate "إجراءات" %}</span></th>
       </tr>
     </thead>
     <tbody>
       {% for holiday in holidays %}
       <tr>
-        <td>{{ holiday.date|date:"Y/m/d"|bdi }}</td>
-        <td>{{ holiday|display_name }}</td>
-        <td>
+        <td class="col-date">{{ holiday.date|date:"Y/m/d"|bdi }}</td>
+        <td class="col-text">{{ holiday|display_name }}</td>
+        <td class="col-actions">
           <form method="post" action="{% url 'app_settings:holiday_delete' holiday.pk %}" data-confirm="{% translate 'هل تريد حذف هذه الإجازة؟' %}">
             {% csrf_token %}
             <input type="hidden" name="year" value="{{ year }}">

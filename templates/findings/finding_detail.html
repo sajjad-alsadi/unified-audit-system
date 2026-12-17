@@ -81,16 +81,16 @@
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards"><caption class="sr-only">{% translate "إرسالات الملاحظة" %}</caption>
   <thead>
-    <tr><th scope="col">{% translate "النسخة" %}</th><th scope="col">{% translate "الموقف" %}</th><th scope="col">{% translate "تاريخ التقديم" %}</th><th scope="col">{% translate "قرار المراجعة" %}</th><th scope="col">{% translate "تعليق المدقق" %}</th></tr>
+    <tr><th class="col-num" scope="col">{% translate "النسخة" %}</th><th class="col-status" scope="col">{% translate "الموقف" %}</th><th class="col-text" scope="col">{% translate "تاريخ التقديم" %}</th><th class="col-text" scope="col">{% translate "قرار المراجعة" %}</th><th class="col-text" scope="col">{% translate "تعليق المدقق" %}</th></tr>
   </thead>
   <tbody>
     {% for response in responses_list %}
     <tr>
-      <td data-label="{% translate "النسخة" %}"><a href="{% url 'responses:response_detail' response.pk %}">v{{ response.version|bdi }}</a></td>
-      <td data-label="{% translate "الموقف" %}">{{ response.get_stance_display }}</td>
-      <td data-label="{% translate "تاريخ التقديم" %}">{{ response.submitted_at|date:"Y/m/d H:i"|bdi }}</td>
-      <td data-label="{% translate "قرار المراجعة" %}">{% if response.review_decision %}{{ response.get_review_decision_display }}{% else %}—{% endif %}</td>
-      <td data-label="{% translate "تعليق المدقق" %}">{{ response.auditor_comment }}</td>
+      <td class="col-num" data-label="{% translate "النسخة" %}"><a href="{% url 'responses:response_detail' response.pk %}">v{{ response.version|bdi }}</a></td>
+      <td class="col-status" data-label="{% translate "الموقف" %}">{{ response.get_stance_display }}</td>
+      <td class="col-text" data-label="{% translate "تاريخ التقديم" %}">{{ response.submitted_at|date:"Y/m/d H:i"|bdi }}</td>
+      <td class="col-text" data-label="{% translate "قرار المراجعة" %}">{% if response.review_decision %}{{ response.get_review_decision_display }}{% else %}—{% endif %}</td>
+      <td class="col-text" data-label="{% translate "تعليق المدقق" %}">{{ response.auditor_comment }}</td>
     </tr>
     {% endfor %}
   </tbody>
@@ -119,15 +119,15 @@
 <div class="card"><section class="uas-tablewrap">
 <table class="table"><caption class="sr-only">{% translate "التوصيات" %}</caption>
   <thead>
-    <tr><th scope="col">{% translate "العنوان" %}</th><th scope="col">{% translate "النص" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col"></th></tr>
+    <tr><th class="col-text" scope="col">{% translate "العنوان" %}</th><th class="col-text" scope="col">{% translate "النص" %}</th><th class="col-status" scope="col">{% translate "الحالة" %}</th><th class="col-actions" scope="col"><span class="sr-only">{% translate "إجراءات" %}</span></th></tr>
   </thead>
   <tbody>
     {% for recommendation in recommendations %}
     <tr>
-      <td>{{ recommendation|display_name }}</td>
-      <td>{{ recommendation.text_ar }}</td>
-      <td>{% status_badge recommendation.status recommendation.get_status_display %}</td>
-      <td>
+      <td class="col-text">{{ recommendation|display_name }}</td>
+      <td class="col-text">{{ recommendation.text_ar }}</td>
+      <td class="col-status">{% status_badge recommendation.status recommendation.get_status_display %}</td>
+      <td class="col-actions">
         {% if can_write_finding and user.id == finding.prepared_by_id and finding.status == "draft" %}
         <a class="btn" data-variant="primary" data-size="sm" href="{% url 'findings:recommendation_edit' finding.pk recommendation.pk %}">{% translate "تعديل" %}</a>
         <form method="post" action="{% url 'findings:recommendation_archive' finding.pk recommendation.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذه التوصية؟' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "إلغاء" %}</button></form>
@@ -164,16 +164,16 @@
   <div class="card"><section class="uas-tablewrap">
 <table class="table"><caption class="sr-only">{% translate "جولات المتابعة" %}</caption>
     <thead>
-      <tr><th scope="col">{% translate "الجولة" %}</th><th scope="col">{% translate "الموقف" %}</th><th scope="col">{% translate "ملاحظات التقدم" %}</th><th scope="col">{% translate "التاريخ المستهدف" %}</th><th scope="col"></th></tr>
+      <tr><th class="col-text" scope="col">{% translate "الجولة" %}</th><th class="col-status" scope="col">{% translate "الموقف" %}</th><th class="col-text" scope="col">{% translate "ملاحظات التقدم" %}</th><th class="col-date" scope="col">{% translate "التاريخ المستهدف" %}</th><th class="col-actions" scope="col"><span class="sr-only">{% translate "إجراءات" %}</span></th></tr>
     </thead>
     <tbody>
       {% for round_item in rounds %}
       <tr>
-        <td class="uas-num">{{ round_item.round_number }}</td>
-        <td>{% status_badge round_item.status round_item.get_status_display %}</td>
-        <td>{{ round_item.progress_notes }}</td>
-        <td>{{ round_item.target_date|date:"Y/m/d"|default:"—"|bdi }}</td>
-        <td>
+        <td class="uas-num col-text">{{ round_item.round_number }}</td>
+        <td class="col-status">{% status_badge round_item.status round_item.get_status_display %}</td>
+        <td class="col-text">{{ round_item.progress_notes }}</td>
+        <td class="col-date">{{ round_item.target_date|date:"Y/m/d"|default:"—"|bdi }}</td>
+        <td class="col-actions">
           {% if can_update_followup and can_add_rounds %}
           <form method="post" action="{% url 'findings:followup_round_cancel' round_item.pk %}" data-confirm="{% translate 'هل تريد إلغاء جولة المتابعة هذه؟' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "إلغاء الجولة" %}</button></form>
           {% endif %}

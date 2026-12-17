@@ -13,29 +13,29 @@
 <caption class="sr-only">{% translate "سجل الإتلاف الإلحاقي الدائم" %}</caption>
   <thead>
     <tr>
-      <th scope="col">{% translate "المهمة" %}</th>
-      <th scope="col">{% translate "نوع البيانات" %}</th>
-      <th scope="col">{% translate "البند" %}</th>
-      <th scope="col">{% translate "المرجع" %}</th>
-      <th scope="col">{% translate "الطريقة" %}</th>
-      <th scope="col">{% translate "الطالب" %}</th>
-      <th scope="col">{% translate "المعتمد" %}</th>
-      <th scope="col">{% translate "المنفِّذ" %}</th>
-      <th scope="col">{% translate "تاريخ الإتلاف" %}</th>
+      <th class="col-text" scope="col">{% translate "المهمة" %}</th>
+      <th class="col-text" scope="col">{% translate "نوع البيانات" %}</th>
+      <th class="col-text" scope="col">{% translate "البند" %}</th>
+      <th class="col-id" scope="col">{% translate "المرجع" %}</th>
+      <th class="col-text" scope="col">{% translate "الطريقة" %}</th>
+      <th class="col-text" scope="col">{% translate "الطالب" %}</th>
+      <th class="col-text" scope="col">{% translate "المعتمد" %}</th>
+      <th class="col-text" scope="col">{% translate "المنفِّذ" %}</th>
+      <th class="col-text" scope="col">{% translate "تاريخ الإتلاف" %}</th>
     </tr>
   </thead>
   <tbody>
     {% for row in records %}
     <tr>
-      <td data-label="{{ h_engagement }}">{{ row.engagement_number }}</td>
-      <td data-label="{{ h_type }}">{{ row.data_type }}</td>
-      <td data-label="{{ h_kind }}">{{ row.kind }}</td>
-      <td data-label="{{ h_ref }}">{{ row.object_ref }}</td>
-      <td data-label="{{ h_method }}">{{ row.method }}</td>
-      <td data-label="{{ h_requestor }}">{{ row.requested_by.username }}</td>
-      <td data-label="{{ h_approver }}">{{ row.approver.username }}</td>
-      <td data-label="{{ h_executor }}">{{ row.executor.username }}</td>
-      <td data-label="{{ h_date }}">{{ row.destroyed_at }}</td>
+      <td class="col-text" data-label="{{ h_engagement }}">{{ row.engagement_number }}</td>
+      <td class="col-text" data-label="{{ h_type }}">{{ row.data_type }}</td>
+      <td class="col-text" data-label="{{ h_kind }}">{{ row.kind }}</td>
+      <td class="col-id" data-label="{{ h_ref }}">{{ row.object_ref }}</td>
+      <td class="col-text" data-label="{{ h_method }}">{{ row.method }}</td>
+      <td class="col-text" data-label="{{ h_requestor }}">{{ row.requested_by.username }}</td>
+      <td class="col-text" data-label="{{ h_approver }}">{{ row.approver.username }}</td>
+      <td class="col-text" data-label="{{ h_executor }}">{{ row.executor.username }}</td>
+      <td class="col-text" data-label="{{ h_date }}">{{ row.destroyed_at }}</td>
     </tr>
     {% empty %}
     <tr><td colspan="9" data-label="{{ h_engagement }}">{% translate "لا سجلات إتلاف بعد." %}</td></tr>

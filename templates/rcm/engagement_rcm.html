@@ -14,16 +14,16 @@
   <section class="uas-tablewrap">
   <table class="table uas-cards">
   <caption class="sr-only">{% translate "ضوابط الخطر" %}</caption>
-    <thead><tr><th scope="col">#</th><th scope="col">{% translate "الضابط" %}</th><th scope="col">{% translate "إجراءات الاختبار" %}</th><th scope="col">{% translate "الملاحظات المرتبطة" %}</th></tr></thead>
+    <thead><tr><th class="col-id" scope="col">#</th><th class="col-text" scope="col">{% translate "الضابط" %}</th><th class="col-text" scope="col">{% translate "إجراءات الاختبار" %}</th><th class="col-text" scope="col">{% translate "الملاحظات المرتبطة" %}</th></tr></thead>
     <tbody>
       {% for control in risk.controls.all %}
       <tr>
-        <td data-label="#">{{ control.sequence }}</td>
-        <td data-label="{% translate 'الضابط' %}">{{ control.title_ar }}</td>
-        <td data-label="{% translate 'إجراءات الاختبار' %}">
+        <td class="col-id" data-label="#">{{ control.sequence }}</td>
+        <td class="col-text" data-label="{% translate 'الضابط' %}">{{ control.title_ar }}</td>
+        <td class="col-text" data-label="{% translate 'إجراءات الاختبار' %}">
           <ul>{% for procedure in control.procedures.all %}<li>{{ procedure.sequence }}. {{ procedure.description }}</li>{% empty %}<li>—</li>{% endfor %}</ul>
         </td>
-        <td data-label="{% translate 'الملاحظات المرتبطة' %}">
+        <td class="col-text" data-label="{% translate 'الملاحظات المرتبطة' %}">
           <ul>{% for link in control.finding_links.all %}<li>{{ link.finding.finding_number }} — {{ link.finding.title_ar }}</li>{% empty %}<li>—</li>{% endfor %}</ul>
           {% if can_write_finding %}
           <form method="post" action="{% url 'rcm:link_finding' engagement.pk %}">

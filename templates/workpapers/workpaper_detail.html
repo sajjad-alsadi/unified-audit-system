@@ -69,17 +69,17 @@
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards"><caption class="sr-only">{% translate "ملفات ورقة العمل" %}</caption>
   <thead>
-    <tr><th scope="col">{% translate "الاسم الأصلي" %}</th><th scope="col">{% translate "الحجم" %}</th><th scope="col">{% translate "البصمة (SHA-256)" %}</th><th scope="col">{% translate "الرافع" %}</th><th scope="col">{% translate "التاريخ" %}</th><th scope="col"></th></tr>
+    <tr><th class="col-text" scope="col">{% translate "الاسم الأصلي" %}</th><th class="col-num" scope="col">{% translate "الحجم" %}</th><th class="col-text" scope="col">{% translate "البصمة (SHA-256)" %}</th><th class="col-text" scope="col">{% translate "الرافع" %}</th><th class="col-date" scope="col">{% translate "التاريخ" %}</th><th class="col-actions" scope="col"><span class="sr-only">{% translate "إجراءات" %}</span></th></tr>
   </thead>
   <tbody>
     {% for evidence in evidence_files %}
     <tr>
-      <td data-label="{% translate "الاسم الأصلي" %}">{{ evidence.original_filename }}</td>
-      <td data-label="{% translate "الحجم" %}">{{ evidence.size_bytes|filesizeformat }}</td>
-      <td data-label="{% translate "البصمة (SHA-256)" %}"><code>{{ evidence.sha256|slice:":12" }}</code></td>
-      <td data-label="{% translate "الرافع" %}">{{ evidence.uploaded_by.full_name }}</td>
-      <td data-label="{% translate "التاريخ" %}">{{ evidence.uploaded_at|date:"Y/m/d"|bdi }}</td>
-      <td>
+      <td class="col-text" data-label="{% translate "الاسم الأصلي" %}">{{ evidence.original_filename }}</td>
+      <td class="col-num" data-label="{% translate "الحجم" %}">{{ evidence.size_bytes|filesizeformat }}</td>
+      <td class="col-text" data-label="{% translate "البصمة (SHA-256)" %}"><code>{{ evidence.sha256|slice:":12" }}</code></td>
+      <td class="col-text" data-label="{% translate "الرافع" %}">{{ evidence.uploaded_by.full_name }}</td>
+      <td class="col-date" data-label="{% translate "التاريخ" %}">{{ evidence.uploaded_at|date:"Y/m/d"|bdi }}</td>
+      <td class="col-actions">
         <a class="btn" data-variant="primary" data-size="sm" href="{% url 'workpapers:evidence_download' workpaper.pk evidence.pk %}">{% translate "تنزيل" %}</a>
         {% if user.id == evidence.uploaded_by_id and workpaper.status != "reviewed" %}
         <form method="post" action="{% url 'workpapers:evidence_withdraw' workpaper.pk evidence.pk %}" data-hold-confirm="{% translate 'هل تريد سحب هذا الدليل؟ لا يمكن التراجع عنه بعد الحفظ.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "سحب" %}</button></form>

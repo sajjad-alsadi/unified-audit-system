@@ -32,10 +32,10 @@
   {{ charts.performance_bars|safe }}
   <section class="uas-tablewrap">
 <table class="table"><caption class="sr-only">{% translate "جدول بديل: مؤشرات الأداء النسبية" %}</caption>
-    <thead><tr><th scope="col">{% translate "المؤشر" %}</th><th scope="col">{% translate "القيمة" %}</th><th scope="col">{% translate "الحد المعتمد" %}</th></tr></thead>
+    <thead><tr><th class="col-text" scope="col">{% translate "المؤشر" %}</th><th class="col-num" scope="col">{% translate "القيمة" %}</th><th class="col-text" scope="col">{% translate "الحد المعتمد" %}</th></tr></thead>
     <tbody>
       {% for label, value, target in charts.performance_rows %}
-      <tr><td>{{ label }}</td><td class="uas-num">{{ value }}</td><td class="uas-num">{% if target %}{{ target }}%{% else %}—{% endif %}</td></tr>
+      <tr><td class="col-text">{{ label }}</td><td class="uas-num col-num">{{ value }}</td><td class="uas-num col-text">{% if target %}{{ target }}%{% else %}—{% endif %}</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -45,10 +45,10 @@
   {{ charts.high_severity_trend|safe }}
   <section class="uas-tablewrap">
 <table class="table"><caption class="sr-only">{% translate "جدول بديل: اتجاه الملاحظات عالية الخطورة" %}</caption>
-    <thead><tr><th scope="col">{% translate "الربع" %}</th><th scope="col">{% translate "العدد" %}</th></tr></thead>
+    <thead><tr><th class="col-text" scope="col">{% translate "الربع" %}</th><th class="col-num" scope="col">{% translate "العدد" %}</th></tr></thead>
     <tbody>
       {% for quarter_label, count in charts.high_severity_rows %}
-      <tr><td>{{ quarter_label }}</td><td class="uas-num">{{ count }}</td></tr>
+      <tr><td class="col-text">{{ quarter_label }}</td><td class="uas-num col-num">{{ count }}</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -63,10 +63,10 @@
 <div class="card"><header><h2>{% translate "التوزيع حسب نوع المعاملة" %}</h2></header>
   <section class="uas-tablewrap">
 <table class="table"><caption class="sr-only">{% translate "مؤشرات المعاملات حسب النوع" %}</caption>
-    <thead><tr><th scope="col">{% translate "نوع المعاملة" %}</th><th scope="col">{% translate "الإجمالي" %}</th><th scope="col">{% translate "مقبولة" %}</th><th scope="col">{% translate "أُعيدت لاستيفاء" %}</th><th scope="col">{% translate "مخالفة" %}</th></tr></thead>
+    <thead><tr><th class="col-text" scope="col">{% translate "نوع المعاملة" %}</th><th class="col-num" scope="col">{% translate "الإجمالي" %}</th><th class="col-text" scope="col">{% translate "مقبولة" %}</th><th class="col-text" scope="col">{% translate "أُعيدت لاستيفاء" %}</th><th class="col-num" scope="col">{% translate "مخالفة" %}</th></tr></thead>
     <tbody>
       {% for row in periodic_summary.by_type %}
-      <tr><td>{{ row.label }}</td><td class="uas-num">{{ row.total }}</td><td class="uas-num">{{ row.accepted }}</td><td class="uas-num">{{ row.returned }}</td><td class="uas-num">{{ row.violation }}</td></tr>
+      <tr><td class="col-text">{{ row.label }}</td><td class="uas-num col-num">{{ row.total }}</td><td class="uas-num col-text">{{ row.accepted }}</td><td class="uas-num col-text">{{ row.returned }}</td><td class="uas-num col-num">{{ row.violation }}</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -76,10 +76,10 @@
   {% if periodic_summary.by_entity %}
   <section class="uas-tablewrap">
 <table class="table"><caption class="sr-only">{% translate "المخالفات حسب الشعبة" %}</caption>
-    <thead><tr><th scope="col">{% translate "الشعبة" %}</th><th scope="col">{% translate "الإجمالي" %}</th><th scope="col">{% translate "مخالفة" %}</th></tr></thead>
+    <thead><tr><th class="col-text" scope="col">{% translate "الشعبة" %}</th><th class="col-num" scope="col">{% translate "الإجمالي" %}</th><th class="col-num" scope="col">{% translate "مخالفة" %}</th></tr></thead>
     <tbody>
       {% for row in periodic_summary.by_entity %}
-      <tr><td>{{ row.entity__name_ar }}</td><td class="uas-num">{{ row.total }}</td><td class="uas-num">{{ row.violation }}</td></tr>
+      <tr><td class="col-text">{{ row.entity__name_ar }}</td><td class="uas-num col-num">{{ row.total }}</td><td class="uas-num col-num">{{ row.violation }}</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -92,10 +92,10 @@
   {% if periodic_summary.by_auditor %}
   <section class="uas-tablewrap">
 <table class="table"><caption class="sr-only">{% translate "المخالفات حسب المدقق" %}</caption>
-    <thead><tr><th scope="col">{% translate "المدقق" %}</th><th scope="col">{% translate "الإجمالي" %}</th><th scope="col">{% translate "مخالفة" %}</th></tr></thead>
+    <thead><tr><th class="col-text" scope="col">{% translate "المدقق" %}</th><th class="col-num" scope="col">{% translate "الإجمالي" %}</th><th class="col-num" scope="col">{% translate "مخالفة" %}</th></tr></thead>
     <tbody>
       {% for row in periodic_summary.by_auditor %}
-      <tr><td>{{ row.auditor__full_name }}</td><td class="uas-num">{{ row.total }}</td><td class="uas-num">{{ row.violation }}</td></tr>
+      <tr><td class="col-text">{{ row.auditor__full_name }}</td><td class="uas-num col-num">{{ row.total }}</td><td class="uas-num col-num">{{ row.violation }}</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -108,10 +108,10 @@
   {{ charts.periodic_monthly|safe }}
   <section class="uas-tablewrap">
 <table class="table"><caption class="sr-only">{% translate "القيود الشهرية" %}</caption>
-    <thead><tr><th scope="col">{% translate "الشهر" %}</th><th scope="col">{% translate "القيود" %}</th></tr></thead>
+    <thead><tr><th class="col-date" scope="col">{% translate "الشهر" %}</th><th class="col-text" scope="col">{% translate "القيود" %}</th></tr></thead>
     <tbody>
       {% for row in periodic_summary.monthly %}
-      <tr><td>{{ row.month }}</td><td class="uas-num">{{ row.count }}</td></tr>
+      <tr><td class="col-date">{{ row.month }}</td><td class="uas-num col-text">{{ row.count }}</td></tr>
       {% endfor %}
     </tbody>
   </table>

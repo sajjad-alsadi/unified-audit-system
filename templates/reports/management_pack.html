@@ -31,19 +31,19 @@
 <caption class="sr-only">{% translate "مؤشرات §4.7 مقابل حدود التحمل" %}</caption>
   <thead>
     <tr>
-      <th scope="col">{% translate "المؤشر" %}</th>
-      <th scope="col">{% translate "القيمة" %}</th>
-      <th scope="col">{% translate "حد التحمّل" %}</th>
-      <th scope="col">{% translate "الحالة" %}</th>
+      <th class="col-text" scope="col">{% translate "المؤشر" %}</th>
+      <th class="col-num" scope="col">{% translate "القيمة" %}</th>
+      <th class="col-text" scope="col">{% translate "حد التحمّل" %}</th>
+      <th class="col-status" scope="col">{% translate "الحالة" %}</th>
     </tr>
   </thead>
   <tbody>
     {% for row in context.kpi_rows %}
     <tr>
-      <td data-label="{% translate 'المؤشر' %}">{{ row.label }}</td>
-      <td data-label="{% translate 'القيمة' %}" class="uas-num">{{ row.value|default:"—" }}</td>
-      <td data-label="{% translate 'حد التحمّل' %}">{{ row.hint|default:row.target|default:"—" }}</td>
-      <td data-label="{% translate 'الحالة' %}">{% if row.ok %}{% translate "ملتزم" %}{% else %}{% status_badge "rejected" lbl_breach %}{% endif %}</td>
+      <td class="col-text" data-label="{% translate 'المؤشر' %}">{{ row.label }}</td>
+      <td data-label="{% translate 'القيمة' %}" class="uas-num col-num">{{ row.value|default:"—" }}</td>
+      <td class="col-text" data-label="{% translate 'حد التحمّل' %}">{{ row.hint|default:row.target|default:"—" }}</td>
+      <td class="col-status" data-label="{% translate 'الحالة' %}">{% if row.ok %}{% translate "ملتزم" %}{% else %}{% status_badge "rejected" lbl_breach %}{% endif %}</td>
     </tr>
     {% endfor %}
   </tbody>
@@ -71,21 +71,21 @@
 <caption class="sr-only">{% translate "نسخ الحزمة الصادرة" %}</caption>
   <thead>
     <tr>
-      <th scope="col">{% translate "التقرير" %}</th>
-      <th scope="col">{% translate "النسخة" %}</th>
-      <th scope="col">{% translate "البصمة (SHA-256)" %}</th>
-      <th scope="col">{% translate "أُنشئت" %}</th>
-      <th scope="col">{% translate "التوزيعات" %}</th>
+      <th class="col-text" scope="col">{% translate "التقرير" %}</th>
+      <th class="col-num" scope="col">{% translate "النسخة" %}</th>
+      <th class="col-text" scope="col">{% translate "البصمة (SHA-256)" %}</th>
+      <th class="col-text" scope="col">{% translate "أُنشئت" %}</th>
+      <th class="col-text" scope="col">{% translate "التوزيعات" %}</th>
     </tr>
   </thead>
   <tbody>
     {% for version in versions %}
     <tr>
-      <td data-label="{% translate 'التقرير' %}"><a href="{% url 'reports:report_detail' version.report_id %}">{{ version.report }}</a></td>
-      <td data-label="{% translate 'النسخة' %}">v{{ version.version_no }}</td>
-      <td data-label="{% translate 'البصمة (SHA-256)' %}"><code>{{ version.sha256|slice:":16" }}…</code></td>
-      <td data-label="{% translate 'أُنشئت' %}">{{ version.created_at|date:"Y/m/d H:i"|bdi }}</td>
-      <td data-label="{% translate 'التوزيعات' %}">{{ version.distributions.count }}</td>
+      <td class="col-text" data-label="{% translate 'التقرير' %}"><a href="{% url 'reports:report_detail' version.report_id %}">{{ version.report }}</a></td>
+      <td class="col-num" data-label="{% translate 'النسخة' %}">v{{ version.version_no }}</td>
+      <td class="col-text" data-label="{% translate 'البصمة (SHA-256)' %}"><code>{{ version.sha256|slice:":16" }}…</code></td>
+      <td class="col-text" data-label="{% translate 'أُنشئت' %}">{{ version.created_at|date:"Y/m/d H:i"|bdi }}</td>
+      <td class="col-text" data-label="{% translate 'التوزيعات' %}">{{ version.distributions.count }}</td>
     </tr>
     {% endfor %}
   </tbody>

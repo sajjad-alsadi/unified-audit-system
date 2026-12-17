@@ -7,7 +7,7 @@
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-tree">
 <caption class="sr-only">{% translate "عالم التدقيق" %}</caption>
-<thead><tr><th scope="col">{% translate "الرمز" %}</th><th scope="col">{% translate "الاسم" %}</th><th scope="col">{% translate "النوع" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "آخر تدقيق" %}</th><th scope="col">{% translate "التدقيق المستحق التالي" %}</th></tr></thead>
+<thead><tr><th class="col-text" scope="col">{% translate "الرمز" %}</th><th class="col-text" scope="col">{% translate "الاسم" %}</th><th class="col-text" scope="col">{% translate "النوع" %}</th><th class="col-status" scope="col">{% translate "الحالة" %}</th><th class="col-text" scope="col">{% translate "آخر تدقيق" %}</th><th class="col-text" scope="col">{% translate "التدقيق المستحق التالي" %}</th></tr></thead>
 {% for entity, depth in rows %}
 <tr>
   <td><code>{{ entity.code|bdi }}</code></td>

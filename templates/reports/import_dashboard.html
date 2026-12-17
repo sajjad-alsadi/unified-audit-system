@@ -23,23 +23,23 @@
 <table class="table"><caption class="sr-only">{% translate "دفعات ترحيل الملاحظات" %}</caption>
   <thead>
     <tr>
-      <th scope="col">{% translate "الدفعة" %}</th>
-      <th scope="col">{% translate "الحالة" %}</th>
-      <th scope="col">{% translate "إجمالي الصفوف" %}</th>
-      <th scope="col">{% translate "ناجحة" %}</th>
-      <th scope="col">{% translate "فاشلة" %}</th>
-      <th scope="col">{% translate "أنشأها" %}</th>
+      <th class="col-text" scope="col">{% translate "الدفعة" %}</th>
+      <th class="col-status" scope="col">{% translate "الحالة" %}</th>
+      <th class="col-text" scope="col">{% translate "إجمالي الصفوف" %}</th>
+      <th class="col-text" scope="col">{% translate "ناجحة" %}</th>
+      <th class="col-num" scope="col">{% translate "فاشلة" %}</th>
+      <th class="col-text" scope="col">{% translate "أنشأها" %}</th>
     </tr>
   </thead>
   <tbody>
     {% for batch in batches %}
     <tr>
-      <td><a href="{% url 'reports:import_batch' batch.pk %}">{{ batch.created_at|date:"Y/m/d H:i"|bdi }}</a></td>
-      <td>{% status_badge batch.state batch.get_state_display %}</td>
-      <td class="uas-num">{{ batch.rows_total }}</td>
-      <td class="uas-num">{{ batch.rows_ok }}</td>
-      <td class="uas-num">{{ batch.rows_failed }}</td>
-      <td>{{ batch.created_by }}</td>
+      <td class="col-text"><a href="{% url 'reports:import_batch' batch.pk %}">{{ batch.created_at|date:"Y/m/d H:i"|bdi }}</a></td>
+      <td class="col-status">{% status_badge batch.state batch.get_state_display %}</td>
+      <td class="uas-num col-text">{{ batch.rows_total }}</td>
+      <td class="uas-num col-text">{{ batch.rows_ok }}</td>
+      <td class="uas-num col-num">{{ batch.rows_failed }}</td>
+      <td class="col-text">{{ batch.created_by }}</td>
     </tr>
     {% endfor %}
   </tbody>

@@ -15,27 +15,27 @@
 <caption class="sr-only">{% translate "طلبات الإتلاف وفصل المهام الثلاثي" %}</caption>
   <thead>
     <tr>
-      <th scope="col">{% translate "المهمة" %}</th>
-      <th scope="col">{% translate "الحالة" %}</th>
-      <th scope="col">{% translate "عدد البنود" %}</th>
-      <th scope="col">{% translate "الطالب" %}</th>
-      <th scope="col">{% translate "المعتمد" %}</th>
-      <th scope="col">{% translate "المنفِّذ" %}</th>
-      <th scope="col">{% translate "تاريخ الطلب" %}</th>
-      <th scope="col">{% translate "الإجراءات" %}</th>
+      <th class="col-text" scope="col">{% translate "المهمة" %}</th>
+      <th class="col-status" scope="col">{% translate "الحالة" %}</th>
+      <th class="col-text" scope="col">{% translate "عدد البنود" %}</th>
+      <th class="col-text" scope="col">{% translate "الطالب" %}</th>
+      <th class="col-text" scope="col">{% translate "المعتمد" %}</th>
+      <th class="col-text" scope="col">{% translate "المنفِّذ" %}</th>
+      <th class="col-text" scope="col">{% translate "تاريخ الطلب" %}</th>
+      <th class="col-actions" scope="col">{% translate "الإجراءات" %}</th>
     </tr>
   </thead>
   <tbody>
     {% for row in requests %}
     <tr>
-      <td data-label="{{ h_engagement }}">{{ row.engagement_number }}</td>
-      <td data-label="{{ h_status }}"><span class="badge" data-variant="{% if row.status == 'requested' %}warning{% elif row.status == 'approved' %}primary{% elif row.status == 'executed' %}success{% else %}secondary{% endif %}">{{ row.get_status_display }}</span></td>
-      <td data-label="{{ h_items }}">{{ row.items.count }}</td>
-      <td data-label="{{ h_requestor }}">{{ row.requested_by.username }}</td>
-      <td data-label="{{ h_approver }}">{{ row.approver.username|default:"—" }}</td>
-      <td data-label="{{ h_executor }}">{{ row.executor.username|default:"—" }}</td>
-      <td data-label="{{ h_date }}">{{ row.requested_at }}</td>
-      <td data-label="{{ h_actions }}">
+      <td class="col-text" data-label="{{ h_engagement }}">{{ row.engagement_number }}</td>
+      <td class="col-status" data-label="{{ h_status }}"><span class="badge" data-variant="{% if row.status == 'requested' %}warning{% elif row.status == 'approved' %}primary{% elif row.status == 'executed' %}success{% else %}secondary{% endif %}">{{ row.get_status_display }}</span></td>
+      <td class="col-text" data-label="{{ h_items }}">{{ row.items.count }}</td>
+      <td class="col-text" data-label="{{ h_requestor }}">{{ row.requested_by.username }}</td>
+      <td class="col-text" data-label="{{ h_approver }}">{{ row.approver.username|default:"—" }}</td>
+      <td class="col-text" data-label="{{ h_executor }}">{{ row.executor.username|default:"—" }}</td>
+      <td class="col-text" data-label="{{ h_date }}">{{ row.requested_at }}</td>
+      <td class="col-actions" data-label="{{ h_actions }}">
         {% if row.status == 'requested' and can_approve and request.user.id != row.requested_by_id %}
         <form method="post" action="{% url 'retention:request_approve' row.pk %}" class="uas-inline-form">{% csrf_token %}<button type="submit" class="btn" data-variant="primary" data-size="sm">{% translate "اعتماد" %}</button></form>
         <form method="post" action="{% url 'retention:request_reject' row.pk %}" class="uas-inline-form">{% csrf_token %}<input type="text" name="rejection_reason" placeholder="{% translate "سبب الرفض" %}" required><button type="submit" class="btn" data-variant="primary" data-size="sm">{% translate "رفض" %}</button></form>

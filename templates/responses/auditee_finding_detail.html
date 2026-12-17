@@ -29,25 +29,25 @@
 <table class="table"><caption class="sr-only">{% translate "إرسالات الملاحظة" %}</caption>
   <thead>
     <tr>
-      <th scope="col">{% translate "النسخة" %}</th>
-      <th scope="col">{% translate "الموقف" %}</th>
-      <th scope="col">{% translate "خطة المعالجة" %}</th>
-      <th scope="col">{% translate "التاريخ المستهدف" %}</th>
-      <th scope="col">{% translate "قرار المراجعة" %}</th>
-      <th scope="col">{% translate "تعليق المدقق" %}</th>
-      <th scope="col">{% translate "إجراء" %}</th>
+      <th class="col-num" scope="col">{% translate "النسخة" %}</th>
+      <th class="col-status" scope="col">{% translate "الموقف" %}</th>
+      <th class="col-text" scope="col">{% translate "خطة المعالجة" %}</th>
+      <th class="col-date" scope="col">{% translate "التاريخ المستهدف" %}</th>
+      <th class="col-text" scope="col">{% translate "قرار المراجعة" %}</th>
+      <th class="col-text" scope="col">{% translate "تعليق المدقق" %}</th>
+      <th class="col-actions" scope="col">{% translate "إجراء" %}</th>
     </tr>
   </thead>
   <tbody>
     {% for response in responses_list %}
     <tr>
-      <td>v{{ response.version }}</td>
-      <td>{{ response.get_stance_display }}{% if response.objection_justification %} — {{ response.objection_justification }}{% endif %}</td>
-      <td>{{ response.processing_plan }}</td>
-      <td>{{ response.target_date|date:"Y/m/d"|bdi }}</td>
-      <td>{% if response.review_decision %}{{ response.get_review_decision_display }}{% else %}&mdash;{% endif %}</td>
-      <td>{{ response.auditor_comment }}</td>
-      <td>
+      <td class="col-num">v{{ response.version }}</td>
+      <td class="col-status">{{ response.get_stance_display }}{% if response.objection_justification %} — {{ response.objection_justification }}{% endif %}</td>
+      <td class="col-text">{{ response.processing_plan }}</td>
+      <td class="col-date">{{ response.target_date|date:"Y/m/d"|bdi }}</td>
+      <td class="col-text">{% if response.review_decision %}{{ response.get_review_decision_display }}{% else %}&mdash;{% endif %}</td>
+      <td class="col-text">{{ response.auditor_comment }}</td>
+      <td class="col-actions">
         {% if response == pending_response and can_cancel %}
         <form method="post" action="{% url 'responses:response_cancel' response.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذا الرد؟' %}">
           {% csrf_token %}

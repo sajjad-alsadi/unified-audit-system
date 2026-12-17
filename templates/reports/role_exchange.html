@@ -16,19 +16,19 @@
 <table class="table"><caption class="sr-only">{% translate "تبادل الأدوار" %}</caption>
   <thead>
     <tr>
-      <th scope="col">{% translate "السنة" %}</th>
-      <th scope="col">{% translate "الجهة" %}</th>
-      <th scope="col">{% translate "مسؤول الشعبة المشرف" %}</th>
-      <th scope="col">{% translate "أعضاء الفريق" %}</th>
+      <th class="col-text" scope="col">{% translate "السنة" %}</th>
+      <th class="col-text" scope="col">{% translate "الجهة" %}</th>
+      <th class="col-text" scope="col">{% translate "مسؤول الشعبة المشرف" %}</th>
+      <th class="col-text" scope="col">{% translate "أعضاء الفريق" %}</th>
     </tr>
   </thead>
   <tbody>
     {% for row in rows %}
     <tr>
-      <td>{{ row.year }}</td>
-      <td>{{ row.entity|display_name }}</td>
-      <td>{{ row.lead_supervisor.full_name }}</td>
-      <td>{% for member in row.members %}{{ member.full_name }}{% if not forloop.last %}{% translate "،" %} {% endif %}{% endfor %}</td>
+      <td class="col-text">{{ row.year }}</td>
+      <td class="col-text">{{ row.entity|display_name }}</td>
+      <td class="col-text">{{ row.lead_supervisor.full_name }}</td>
+      <td class="col-text">{% for member in row.members %}{{ member.full_name }}{% if not forloop.last %}{% translate "،" %} {% endif %}{% endfor %}</td>
     </tr>
     {% endfor %}
   </tbody>

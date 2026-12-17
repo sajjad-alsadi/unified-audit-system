@@ -13,14 +13,14 @@
 {% if users %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards"><caption class="sr-only">{% translate "قائمة المستخدمين" %}</caption>
-<thead><tr>{% sort_header "username" h_username %}{% sort_header "name" h_name %}<th scope="col">{% translate "الدور" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "المصادقة الثنائية" %}</th><th scope="col">{% translate "إجراءات" %}</th></tr></thead>
+<thead><tr>{% sort_header "username" h_username cls="col-text" %}{% sort_header "name" h_name cls="col-text" %}<th class="col-text" scope="col">{% translate "الدور" %}</th><th class="col-status" scope="col">{% translate "الحالة" %}</th><th class="col-status" scope="col">{% translate "المصادقة الثنائية" %}</th><th class="col-actions" scope="col">{% translate "إجراءات" %}</th></tr></thead>
 <tbody>
 {% for user in users %}
 <tr>
-  <td data-label="{% translate 'اسم المستخدم' %}">{{ user.username }}</td><td data-label="{% translate 'الاسم' %}">{{ user.full_name }}</td><td data-label="{% translate 'الدور' %}">{{ user.role|display_name|default:"—" }}</td>
-  <td data-label="{% translate 'الحالة' %}">{% if user.is_active %}{% status_badge "active" t_active %}{% else %}{% status_badge "inactive" t_inactive %}{% endif %} {% if user.is_locked %}{% status_badge "locked" t_locked %}{% endif %}</td>
-  <td data-label="{% translate 'المصادقة الثنائية' %}">{% if user.mfa_enabled %}{% translate "مفعّلة" %}{% else %}{% translate "غير مفعّلة" %}{% endif %}</td>
-  <td class="actions">
+  <td class="col-text" data-label="{% translate 'اسم المستخدم' %}">{{ user.username }}</td><td class="col-text" data-label="{% translate 'الاسم' %}">{{ user.full_name }}</td><td class="col-text" data-label="{% translate 'الدور' %}">{{ user.role|display_name|default:"—" }}</td>
+  <td class="col-status" data-label="{% translate 'الحالة' %}">{% if user.is_active %}{% status_badge "active" t_active %}{% else %}{% status_badge "inactive" t_inactive %}{% endif %} {% if user.is_locked %}{% status_badge "locked" t_locked %}{% endif %}</td>
+  <td class="col-status" data-label="{% translate 'المصادقة الثنائية' %}">{% if user.mfa_enabled %}{% translate "مفعّلة" %}{% else %}{% translate "غير مفعّلة" %}{% endif %}</td>
+  <td class="actions col-actions">
     {% if user.is_locked %}<form method="post" action="{% url 'accounts:admin_user_unlock' user.id %}">{% csrf_token %}<button class="btn" data-variant="primary" data-size="sm">{% translate "فتح القفل" %}</button></form>{% endif %}
     <details class="uas-inline-form">
     <summary class="btn" data-variant="destructive" data-size="sm">{% translate "إعادة ضبط MFA" %}</summary>

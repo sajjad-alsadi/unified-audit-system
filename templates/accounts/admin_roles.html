@@ -9,16 +9,16 @@
 <table class="table uas-cards"><caption class="sr-only">{% translate "مصفوفة الأدوار والصلاحيات" %}</caption>
 <thead>
 <tr>
-  <th scope="col">{% translate "الصلاحية" %}</th>
-  {% for role in roles %}<th scope="col">{% if LANGUAGE_CODE == "en" %}{{ role.name_en|default:role.name_ar }}{% else %}{{ role.name_ar }}{% endif %}</th>{% endfor %}
+  <th class="col-text" scope="col">{% translate "الصلاحية" %}</th>
+  {% for role in roles %}<th class="col-actions" scope="col"><span class="sr-only">{% translate "إجراءات" %}</span></th>{% endfor %}
 </tr>
 </thead>
 <tbody>
 {% for row in rows %}
 <tr>
-  <td data-label="{% translate "الصلاحية" %}">{% if LANGUAGE_CODE == "en" %}{{ row.permission.name_en|default:row.permission.name_ar }}{% else %}{{ row.permission.name_ar }}{% endif %} <code>{{ row.permission.code }}</code></td>
+  <td class="col-text" data-label="{% translate "الصلاحية" %}">{% if LANGUAGE_CODE == "en" %}{{ row.permission.name_en|default:row.permission.name_ar }}{% else %}{{ row.permission.name_ar }}{% endif %} <code>{{ row.permission.code }}</code></td>
   {% for cell in row.cells %}
-  <td data-label="{% if LANGUAGE_CODE == "en" %}{{ cell.role.name_en|default:cell.role.name_ar }}{% else %}{{ cell.role.name_ar }}{% endif %}">{% if cell.granted %}<span role="img" aria-label="{% translate 'ممنوحة' %}">✓</span>{% else %}<span role="img" aria-label="{% translate 'غير ممنوحة' %}">—</span>{% endif %}</td>
+  <td class="col-actions" data-label="{% if LANGUAGE_CODE == "en" %}{{ cell.role.name_en|default:cell.role.name_ar }}{% else %}{{ cell.role.name_ar }}{% endif %}">{% if cell.granted %}<span role="img" aria-label="{% translate 'ممنوحة' %}">✓</span>{% else %}<span role="img" aria-label="{% translate 'غير ممنوحة' %}">—</span>{% endif %}</td>
   {% endfor %}
 </tr>
 {% endfor %}

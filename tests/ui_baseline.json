@@ -1,15 +1,7 @@
 {
+ "button_invalid_variant": {},
  "button_without_variant": {},
- "empty_th": {
-  "templates/engagements/engagement_detail.html": 3,
-  "templates/engagements/work_program.html": 1,
-  "templates/findings/finding_detail.html": 2,
-  "templates/planning/plan_detail.html": 1,
-  "templates/responses/response_detail.html": 1,
-  "templates/settings_i18n/settings_page.html": 1,
-  "templates/tasks/_my_results.html": 1,
-  "templates/workpapers/workpaper_detail.html": 1
- },
+ "empty_th": {},
  "form_in_cell": {
   "templates/accounts/admin_access_requests.html": 1,
   "templates/accounts/admin_users.html": 1,
@@ -64,6 +56,7 @@
   "templates/txn_analysis/import_form.html": 1,
   "templates/txn_analysis/rule_list.html": 1
  },
+ "table_button_not_compact": {},
  "table_without_class": {},
  "translate_as_outside_block": {}
 }

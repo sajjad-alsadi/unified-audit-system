@@ -20,21 +20,21 @@
 <caption class="sr-only">{% translate "كتالوج التقارير" %}</caption>
   <thead>
     <tr>
-      <th scope="col">{% translate "التقرير" %}</th>
-      <th scope="col">{% translate "الدورية" %}</th>
-      <th scope="col">{% translate "الجهة المستلمة" %}</th>
-      <th scope="col">{% translate "المصدر" %}</th>
-      <th scope="col">{% translate "الصيغة" %}</th>
+      <th class="col-text" scope="col">{% translate "التقرير" %}</th>
+      <th class="col-text" scope="col">{% translate "الدورية" %}</th>
+      <th class="col-text" scope="col">{% translate "الجهة المستلمة" %}</th>
+      <th class="col-text" scope="col">{% translate "المصدر" %}</th>
+      <th class="col-text" scope="col">{% translate "الصيغة" %}</th>
     </tr>
   </thead>
   <tbody>
     {% for row in catalog_rows %}
     <tr>
-      <td data-label="{% translate 'التقرير' %}">{{ row.label }}</td>
-      <td data-label="{% translate 'الدورية' %}">{{ row.meta.periodicity_label }}</td>
-      <td data-label="{% translate 'الجهة المستلمة' %}">{{ row.meta.recipient }}</td>
-      <td data-label="{% translate 'المصدر' %}">{{ row.meta.source }}</td>
-      <td data-label="{% translate 'الصيغة' %}">{{ row.meta.format_label }}</td>
+      <td class="col-text" data-label="{% translate 'التقرير' %}">{{ row.label }}</td>
+      <td class="col-text" data-label="{% translate 'الدورية' %}">{{ row.meta.periodicity_label }}</td>
+      <td class="col-text" data-label="{% translate 'الجهة المستلمة' %}">{{ row.meta.recipient }}</td>
+      <td class="col-text" data-label="{% translate 'المصدر' %}">{{ row.meta.source }}</td>
+      <td class="col-text" data-label="{% translate 'الصيغة' %}">{{ row.meta.format_label }}</td>
     </tr>
     {% endfor %}
   </tbody>
@@ -49,25 +49,25 @@
 <caption class="sr-only">{% translate "التقارير المُنشأة" %}</caption>
   <thead>
     <tr>
-      {% sort_header "number" h_number %}
-      {% sort_header "type" h_type %}
-      {% sort_header "year" h_year %}
-      <th scope="col">{% translate "الفصل" %}</th>
-      <th scope="col">{% translate "الشهر" %}</th>
-      <th scope="col">{% translate "المهمة" %}</th>
-      <th scope="col">{% translate "الحالة" %}</th>
+      {% sort_header "number" h_number cls="col-id" %}
+      {% sort_header "type" h_type cls="col-text" %}
+      {% sort_header "year" h_year cls="col-text" %}
+      <th class="col-text" scope="col">{% translate "الفصل" %}</th>
+      <th class="col-date" scope="col">{% translate "الشهر" %}</th>
+      <th class="col-text" scope="col">{% translate "المهمة" %}</th>
+      <th class="col-status" scope="col">{% translate "الحالة" %}</th>
     </tr>
   </thead>
   <tbody>
     {% for report in page_obj.object_list %}
     <tr>
-      <td data-label="{% translate 'الرقم' %}"><a href="{% url 'reports:report_detail' report.pk %}">{{ report.report_number }}</a></td>
-      <td data-label="{% translate 'النوع' %}">{{ report.get_report_type_display }}</td>
-      <td data-label="{% translate 'السنة' %}">{{ report.period_year }}</td>
-      <td data-label="{% translate 'الفصل' %}">{{ report.get_period_quarter_display|default:"—" }}</td>
-      <td data-label="{% translate 'الشهر' %}">{{ report.period_month|default:"—" }}</td>
-      <td data-label="{% translate 'المهمة' %}">{{ report.engagement_ref }}</td>
-      <td data-label="{% translate 'الحالة' %}">{% status_badge report.state report.get_state_display %}</td>
+      <td class="col-id" data-label="{% translate 'الرقم' %}"><a href="{% url 'reports:report_detail' report.pk %}">{{ report.report_number }}</a></td>
+      <td class="col-text" data-label="{% translate 'النوع' %}">{{ report.get_report_type_display }}</td>
+      <td class="col-text" data-label="{% translate 'السنة' %}">{{ report.period_year }}</td>
+      <td class="col-text" data-label="{% translate 'الفصل' %}">{{ report.get_period_quarter_display|default:"—" }}</td>
+      <td class="col-date" data-label="{% translate 'الشهر' %}">{{ report.period_month|default:"—" }}</td>
+      <td class="col-text" data-label="{% translate 'المهمة' %}">{{ report.engagement_ref }}</td>
+      <td class="col-status" data-label="{% translate 'الحالة' %}">{% status_badge report.state report.get_state_display %}</td>
     </tr>
     {% endfor %}
   </tbody>

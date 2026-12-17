@@ -128,13 +128,18 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 
 /* ===== الجداول: رأس ثانوي + حدود رقيقة + صفوف مريحة ===== */
 .uas-num{font-variant-numeric:tabular-nums;text-align:end}
-.uas-tablewrap{overflow-x:auto;border-radius:var(--radius-lg)}
+.uas-tablewrap{position:relative;overflow-x:auto;border-radius:var(--radius-lg)}
 .card>.uas-tablewrap{border-radius:inherit}
 .uas-tablewrap table{font-size:.9rem}
 .uas-tablewrap table th{text-align:start;font-size:.78rem;font-weight:700;color:var(--muted-foreground);background:var(--color-surface-2);border-bottom:1px solid var(--border-soft);padding:.65rem 1rem;white-space:nowrap}
 .uas-tablewrap table td{padding:.7rem 1rem;border-bottom:1px solid var(--border-soft);vertical-align:middle;overflow-wrap:break-word}
 .uas-tablewrap table tr:last-child td{border-bottom:0}
 .uas-tablewrap tbody tr{transition:background .12s ease-out}
+/* نظام أعمدة الجداول (P1-ج): الأعمدة الصغيرة بحجم محتواها ولا تُلتف، والفائض لأعمدة النص؛ جدول بلا عمود نص لا يُمدَّد قسراً */
+.uas-tablewrap table :is(.col-id,.col-date,.col-num,.col-status,.col-actions){width:1%;white-space:nowrap}
+.uas-tablewrap table :is(.col-id,.col-date,.col-num){font-variant-numeric:tabular-nums}
+.uas-tablewrap table :is(.col-num,.col-actions){text-align:end}
+.uas-tablewrap table:not(:has(.col-text)){width:auto}
 .uas-tablewrap tbody tr:hover{background:var(--color-surface-2)}
 .uas-tablewrap--sticky{max-height:70vh;overflow:auto}
 .uas-tablewrap--sticky th{position:sticky;top:0;background:var(--color-surface-2);z-index:1}
@@ -536,3 +541,4 @@ body.uas-has-toolbar{padding-bottom:4.5rem}
  .uas-cards tr[data-swipe]::after{content:"›";position:absolute;inset-inline-end:.25rem;top:50%;translate:0 -50%;color:var(--muted-foreground);font-size:.9rem;opacity:.55;pointer-events:none}
  [dir="rtl"] .uas-cards tr[data-swipe]::after{content:"‹"}
 }
+@media(max-width:640px){.uas-cards :is(.col-id,.col-date,.col-num,.col-status,.col-actions){width:auto;white-space:normal}.uas-cards .col-num,.uas-cards .col-actions{text-align:start}}

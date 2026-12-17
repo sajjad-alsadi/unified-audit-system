@@ -44,16 +44,16 @@
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards"><caption class="sr-only">{% translate "مرفقات الأدلة" %}</caption>
   <thead>
-    <tr><th scope="col">{% translate "الملف" %}</th><th scope="col">{% translate "الحجم" %}</th><th scope="col">{% translate "بصمة SHA-256" %}</th><th scope="col">{% translate "الرافع" %}</th><th scope="col"></th></tr>
+    <tr><th class="col-text" scope="col">{% translate "الملف" %}</th><th class="col-num" scope="col">{% translate "الحجم" %}</th><th class="col-text" scope="col">{% translate "بصمة SHA-256" %}</th><th class="col-text" scope="col">{% translate "الرافع" %}</th><th class="col-actions" scope="col"><span class="sr-only">{% translate "إجراءات" %}</span></th></tr>
   </thead>
   <tbody>
     {% for attachment in attachments %}
     <tr>
-      <td data-label="{% translate "الملف" %}"><a href="{% url 'responses:attachment_download' attachment.pk %}">{{ attachment.original_name }}</a></td>
-      <td data-label="{% translate "الحجم" %}">{{ attachment.size_bytes|filesizeformat }}</td>
-      <td data-label="{% translate "بصمة SHA-256" %}"><code>{{ attachment.sha256|truncatechars:16 }}</code></td>
-      <td data-label="{% translate "الرافع" %}">{{ attachment.uploaded_by.full_name }}</td>
-      <td>
+      <td class="col-text" data-label="{% translate "الملف" %}"><a href="{% url 'responses:attachment_download' attachment.pk %}">{{ attachment.original_name }}</a></td>
+      <td class="col-num" data-label="{% translate "الحجم" %}">{{ attachment.size_bytes|filesizeformat }}</td>
+      <td class="col-text" data-label="{% translate "بصمة SHA-256" %}"><code>{{ attachment.sha256|truncatechars:16 }}</code></td>
+      <td class="col-text" data-label="{% translate "الرافع" %}">{{ attachment.uploaded_by.full_name }}</td>
+      <td class="col-actions">
         {% if can_manage %}
         <form method="post" action="{% url 'responses:attachment_delete' attachment.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذا المرفق؟' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "إلغاء" %}</button></form>
         {% endif %}

@@ -28,16 +28,16 @@
 <table class="table uas-cards">
 <caption class="sr-only">{% translate "الصفوف الفاشلة" %}</caption>
 <thead><tr>
-<th scope="col">{% translate "الصف" %}</th>
-<th scope="col">{% translate "البيانات" %}</th>
-<th scope="col">{% translate "الأخطاء" %}</th>
+<th class="col-id" scope="col">{% translate "الصف" %}</th>
+<th class="col-text" scope="col">{% translate "البيانات" %}</th>
+<th class="col-num" scope="col">{% translate "الأخطاء" %}</th>
 </tr></thead>
 <tbody>
 {% for row in failed_rows %}
 <tr>
-<td data-label="{% translate "الصف" %}">{{ row.row_index|bdi }}</td>
-<td data-label="{% translate "البيانات" %}"><code>{{ row.data.reference }} — {{ row.data.occurred_at }} — {{ row.data.amount|bdi }}</code></td>
-<td data-label="{% translate "الأخطاء" %}">{% translate "؛ " as sep %}{{ row.errors|join:sep }}</td>
+<td class="col-id" data-label="{% translate "الصف" %}">{{ row.row_index|bdi }}</td>
+<td class="col-text" data-label="{% translate "البيانات" %}"><code>{{ row.data.reference }} — {{ row.data.occurred_at }} — {{ row.data.amount|bdi }}</code></td>
+<td class="col-num" data-label="{% translate "الأخطاء" %}">{% translate "؛ " as sep %}{{ row.errors|join:sep }}</td>
 </tr>
 {% endfor %}
 </tbody>
@@ -51,24 +51,24 @@
 <table class="table uas-cards">
 <caption class="sr-only">{% translate "الاستثناءات المقترحة" %}</caption>
 <thead><tr>
-<th scope="col">{% translate "المرجع" %}</th>
-<th scope="col">{% translate "القاعدة" %}</th>
-<th scope="col">{% translate "الإصدار" %}</th>
-<th scope="col">{% translate "التفصيل" %}</th>
-<th scope="col">{% translate "وقت المعاملة" %}</th>
-<th scope="col">{% translate "المبلغ" %}</th>
-<th scope="col"><span class="sr-only">{% translate "الإجراءات" %}</span></th>
+<th class="col-id" scope="col">{% translate "المرجع" %}</th>
+<th class="col-text" scope="col">{% translate "القاعدة" %}</th>
+<th class="col-num" scope="col">{% translate "الإصدار" %}</th>
+<th class="col-text" scope="col">{% translate "التفصيل" %}</th>
+<th class="col-text" scope="col">{% translate "وقت المعاملة" %}</th>
+<th class="col-text" scope="col">{% translate "المبلغ" %}</th>
+<th class="col-actions" scope="col"><span class="sr-only">{% translate "الإجراءات" %}</span></th>
 </tr></thead>
 <tbody>
 {% for exemption in exemptions %}
 <tr>
-<td data-label="{% translate "المرجع" %}"><code>{{ exemption.record.reference|bdi }}</code></td>
-<td data-label="{% translate "القاعدة" %}">{{ exemption.get_rule_code_display }}</td>
-<td data-label="{% translate "الإصدار" %}">{{ exemption.rule_version|bdi }}</td>
-<td data-label="{% translate "التفصيل" %}">{{ exemption.detail }}</td>
-<td data-label="{% translate "وقت المعاملة" %}">{{ exemption.record.occurred_at|bdi }}</td>
-<td data-label="{% translate "المبلغ" %}">{{ exemption.record.amount|bdi }}</td>
-<td>
+<td class="col-id" data-label="{% translate "المرجع" %}"><code>{{ exemption.record.reference|bdi }}</code></td>
+<td class="col-text" data-label="{% translate "القاعدة" %}">{{ exemption.get_rule_code_display }}</td>
+<td class="col-num" data-label="{% translate "الإصدار" %}">{{ exemption.rule_version|bdi }}</td>
+<td class="col-text" data-label="{% translate "التفصيل" %}">{{ exemption.detail }}</td>
+<td class="col-text" data-label="{% translate "وقت المعاملة" %}">{{ exemption.record.occurred_at|bdi }}</td>
+<td class="col-text" data-label="{% translate "المبلغ" %}">{{ exemption.record.amount|bdi }}</td>
+<td class="col-actions">
   {% if exemption.converted_finding_id %}
   <a class="linklike" href="{% url 'findings:finding_detail' exemption.converted_finding.pk %}">{% translate "ملاحظة مسودة" %}</a>
   {% else %}

@@ -7,11 +7,7 @@
    "role": "sys1"
   },
   "accounts:admin_roles#0": {
-   "checks": {
-    "axe:scrollable-region-focusable": 1,
-    "table_cut": 1,
-    "table_stretched_columns": 1
-   },
+   "checks": {},
    "role": "sys1"
   },
   "accounts:admin_user_create#0": {
@@ -94,7 +90,6 @@
   },
   "engagements:engagement_detail#0": {
    "checks": {
-    "axe:empty-table-header": 3,
     "axe:label-content-name-mismatch": 1,
     "multiple_primary_buttons": 1,
     "table_cut": 2,
@@ -104,7 +99,6 @@
   },
   "engagements:engagement_detail#1": {
    "checks": {
-    "axe:empty-table-header": 2,
     "axe:label-content-name-mismatch": 1,
     "table_stretched_columns": 2
    },
@@ -124,7 +118,6 @@
   },
   "engagements:work_program#0": {
    "checks": {
-    "axe:empty-table-header": 1,
     "axe:label-content-name-mismatch": 1
    },
    "role": "head1"
@@ -137,34 +130,28 @@
   },
   "findings:finding_detail#0": {
    "checks": {
-    "axe:empty-table-header": 2,
     "axe:label-content-name-mismatch": 1,
-    "multiple_primary_buttons": 1,
-    "table_stretched_columns": 1
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
   "findings:finding_detail#1": {
    "checks": {
-    "axe:empty-table-header": 2,
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "findings:finding_detail#2": {
+   "checks": {
     "axe:label-content-name-mismatch": 1,
     "multiple_primary_buttons": 1,
     "table_stretched_columns": 1
    },
    "role": "head1"
   },
-  "findings:finding_detail#2": {
-   "checks": {
-    "axe:empty-table-header": 2,
-    "axe:label-content-name-mismatch": 1,
-    "multiple_primary_buttons": 1,
-    "table_stretched_columns": 2
-   },
-   "role": "head1"
-  },
   "findings:finding_detail#3": {
    "checks": {
-    "axe:empty-table-header": 1,
     "axe:label-content-name-mismatch": 1,
     "multiple_primary_buttons": 1
    },
@@ -172,10 +159,8 @@
   },
   "findings:finding_edit#0": {
    "checks": {
-    "axe:empty-table-header": 2,
     "axe:label-content-name-mismatch": 1,
-    "multiple_primary_buttons": 1,
-    "table_stretched_columns": 1
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
@@ -188,10 +173,8 @@
   },
   "findings:recommendation_edit#0": {
    "checks": {
-    "axe:empty-table-header": 2,
     "axe:label-content-name-mismatch": 1,
-    "multiple_primary_buttons": 1,
-    "table_stretched_columns": 1
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
@@ -253,7 +236,6 @@
   },
   "planning:plan_detail#0": {
    "checks": {
-    "axe:empty-table-header": 4,
     "axe:label-content-name-mismatch": 1,
     "table_cut": 1
    },
@@ -261,7 +243,6 @@
   },
   "planning:plan_edit#0": {
    "checks": {
-    "axe:empty-table-header": 4,
     "axe:label-content-name-mismatch": 1,
     "table_cut": 1
    },
@@ -513,7 +494,6 @@
   },
   "workpapers:workpaper_create#0": {
    "checks": {
-    "axe:empty-table-header": 3,
     "axe:label-content-name-mismatch": 1,
     "multiple_primary_buttons": 1,
     "table_cut": 2,
@@ -555,11 +535,7 @@
    "role": "sys1"
   },
   "accounts:admin_roles#0": {
-   "checks": {
-    "axe:scrollable-region-focusable": 1,
-    "table_cut": 1,
-    "table_stretched_columns": 1
-   },
+   "checks": {},
    "role": "sys1"
   },
   "accounts:admin_user_create#0": {
@@ -642,7 +618,6 @@
   },
   "engagements:engagement_detail#0": {
    "checks": {
-    "axe:empty-table-header": 3,
     "axe:label-content-name-mismatch": 1,
     "multiple_primary_buttons": 1,
     "table_cut": 2,
@@ -652,7 +627,6 @@
   },
   "engagements:engagement_detail#1": {
    "checks": {
-    "axe:empty-table-header": 2,
     "axe:label-content-name-mismatch": 1,
     "table_stretched_columns": 2
    },
@@ -672,7 +646,6 @@
   },
   "engagements:work_program#0": {
    "checks": {
-    "axe:empty-table-header": 1,
     "axe:label-content-name-mismatch": 1
    },
    "role": "head1"
@@ -685,34 +658,28 @@
   },
   "findings:finding_detail#0": {
    "checks": {
-    "axe:empty-table-header": 2,
     "axe:label-content-name-mismatch": 1,
-    "multiple_primary_buttons": 1,
-    "table_stretched_columns": 1
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
   "findings:finding_detail#1": {
    "checks": {
-    "axe:empty-table-header": 2,
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "findings:finding_detail#2": {
+   "checks": {
     "axe:label-content-name-mismatch": 1,
     "multiple_primary_buttons": 1,
     "table_stretched_columns": 1
    },
    "role": "head1"
   },
-  "findings:finding_detail#2": {
-   "checks": {
-    "axe:empty-table-header": 2,
-    "axe:label-content-name-mismatch": 1,
-    "multiple_primary_buttons": 1,
-    "table_stretched_columns": 2
-   },
-   "role": "head1"
-  },
   "findings:finding_detail#3": {
    "checks": {
-    "axe:empty-table-header": 1,
     "axe:label-content-name-mismatch": 1,
     "multiple_primary_buttons": 1
    },
@@ -720,10 +687,8 @@
   },
   "findings:finding_edit#0": {
    "checks": {
-    "axe:empty-table-header": 2,
     "axe:label-content-name-mismatch": 1,
-    "multiple_primary_buttons": 1,
-    "table_stretched_columns": 1
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
@@ -736,10 +701,8 @@
   },
   "findings:recommendation_edit#0": {
    "checks": {
-    "axe:empty-table-header": 2,
     "axe:label-content-name-mismatch": 1,
-    "multiple_primary_buttons": 1,
-    "table_stretched_columns": 1
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
@@ -801,7 +764,6 @@
   },
   "planning:plan_detail#0": {
    "checks": {
-    "axe:empty-table-header": 4,
     "axe:label-content-name-mismatch": 1,
     "table_cut": 1
    },
@@ -809,7 +771,6 @@
   },
   "planning:plan_edit#0": {
    "checks": {
-    "axe:empty-table-header": 4,
     "axe:label-content-name-mismatch": 1,
     "table_cut": 1
    },
@@ -1061,7 +1022,6 @@
   },
   "workpapers:workpaper_create#0": {
    "checks": {
-    "axe:empty-table-header": 3,
     "axe:label-content-name-mismatch": 1,
     "multiple_primary_buttons": 1,
     "table_cut": 2,
@@ -1103,10 +1063,7 @@
    "role": "sys1"
   },
   "accounts:admin_roles#0": {
-   "checks": {
-    "table_cut": 1,
-    "table_stretched_columns": 1
-   },
+   "checks": {},
    "role": "sys1"
   },
   "accounts:admin_user_create#0": {
@@ -1114,9 +1071,7 @@
    "role": "sys1"
   },
   "accounts:admin_users#0": {
-   "checks": {
-    "table_stretched_columns": 1
-   },
+   "checks": {},
    "role": "sys1"
   },
   "accounts:forgot_password#0": {
@@ -1180,13 +1135,13 @@
    "checks": {
     "multiple_primary_buttons": 1,
     "table_cut": 2,
-    "table_stretched_columns": 3
+    "table_stretched_columns": 2
    },
    "role": "head1"
   },
   "engagements:engagement_detail#1": {
    "checks": {
-    "table_stretched_columns": 2
+    "table_stretched_columns": 1
    },
    "role": "head1"
   },
@@ -1208,22 +1163,20 @@
   },
   "findings:finding_detail#0": {
    "checks": {
-    "multiple_primary_buttons": 1,
-    "table_stretched_columns": 1
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
   "findings:finding_detail#1": {
    "checks": {
-    "multiple_primary_buttons": 1,
-    "table_stretched_columns": 1
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
   "findings:finding_detail#2": {
    "checks": {
     "multiple_primary_buttons": 1,
-    "table_stretched_columns": 2
+    "table_stretched_columns": 1
    },
    "role": "head1"
   },
@@ -1235,8 +1188,7 @@
   },
   "findings:finding_edit#0": {
    "checks": {
-    "multiple_primary_buttons": 1,
-    "table_stretched_columns": 1
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
@@ -1248,8 +1200,7 @@
   },
   "findings:recommendation_edit#0": {
    "checks": {
-    "multiple_primary_buttons": 1,
-    "table_stretched_columns": 1
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
@@ -1501,7 +1452,7 @@
    "checks": {
     "multiple_primary_buttons": 1,
     "table_cut": 2,
-    "table_stretched_columns": 3
+    "table_stretched_columns": 2
    },
    "role": "head1"
   },
@@ -1680,7 +1631,6 @@
   },
   "findings:finding_detail#0": {
    "checks": {
-    "axe:empty-table-header": 2,
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
     "axe:scrollable-region-focusable": 2,
@@ -1691,7 +1641,6 @@
   },
   "findings:finding_detail#1": {
    "checks": {
-    "axe:empty-table-header": 2,
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
     "axe:scrollable-region-focusable": 2,
@@ -1702,7 +1651,6 @@
   },
   "findings:finding_detail#2": {
    "checks": {
-    "axe:empty-table-header": 2,
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
     "axe:scrollable-region-focusable": 2,
@@ -1713,7 +1661,6 @@
   },
   "findings:finding_detail#3": {
    "checks": {
-    "axe:empty-table-header": 1,
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
     "axe:scrollable-region-focusable": 2,
@@ -1724,7 +1671,6 @@
   },
   "findings:finding_edit#0": {
    "checks": {
-    "axe:empty-table-header": 2,
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
     "axe:scrollable-region-focusable": 2,
@@ -1743,7 +1689,6 @@
   },
   "findings:recommendation_edit#0": {
    "checks": {
-    "axe:empty-table-header": 2,
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
     "axe:scrollable-region-focusable": 2,
@@ -1819,7 +1764,6 @@
   },
   "planning:plan_detail#0": {
    "checks": {
-    "axe:empty-table-header": 4,
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
     "table_cut": 4
@@ -1828,7 +1772,6 @@
   },
   "planning:plan_edit#0": {
    "checks": {
-    "axe:empty-table-header": 4,
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
     "table_cut": 4

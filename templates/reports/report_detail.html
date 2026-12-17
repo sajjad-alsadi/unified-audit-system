@@ -88,19 +88,19 @@
 <table class="table uas-cards"><caption class="sr-only">{% translate "إصدارات التقرير" %}</caption>
   <thead>
     <tr>
-      <th scope="col">{% translate "الإصدار" %}</th>
-      <th scope="col">{% translate "SHA-256" %}</th>
-      <th scope="col">{% translate "علامة مائية" %}</th>
-      <th scope="col">{% translate "أُنشئ بواسطة" %}</th>
+      <th class="col-num" scope="col">{% translate "الإصدار" %}</th>
+      <th class="col-text" scope="col">{% translate "SHA-256" %}</th>
+      <th class="col-text" scope="col">{% translate "علامة مائية" %}</th>
+      <th class="col-text" scope="col">{% translate "أُنشئ بواسطة" %}</th>
     </tr>
   </thead>
   <tbody>
     {% for version in versions %}
     <tr>
-      <td data-label="{% translate 'الإصدار' %}">{{ version.version_no }}</td>
-      <td data-label="{% translate 'SHA-256' %}">{% if version.sha256 %}<code title="{{ version.sha256 }}">{{ version.sha256|slice:":12"|bdi }}…</code>{% else %}—{% endif %}</td>
-      <td data-label="{% translate 'علامة مائية' %}">{% if version.is_watermarked %}{% translate "نعم" %}{% else %}{% translate "لا" %}{% endif %}</td>
-      <td data-label="{% translate 'أُنشئ بواسطة' %}">{{ version.created_by }}</td>
+      <td class="col-num" data-label="{% translate 'الإصدار' %}">{{ version.version_no }}</td>
+      <td class="col-text" data-label="{% translate 'SHA-256' %}">{% if version.sha256 %}<code title="{{ version.sha256 }}">{{ version.sha256|slice:":12"|bdi }}…</code>{% else %}—{% endif %}</td>
+      <td class="col-text" data-label="{% translate 'علامة مائية' %}">{% if version.is_watermarked %}{% translate "نعم" %}{% else %}{% translate "لا" %}{% endif %}</td>
+      <td class="col-text" data-label="{% translate 'أُنشئ بواسطة' %}">{{ version.created_by }}</td>
     </tr>
     {% endfor %}
   </tbody>
@@ -117,21 +117,21 @@
 <table class="table uas-cards"><caption class="sr-only">{% translate "سجل التوزيع" %}</caption>
   <thead>
     <tr>
-      <th scope="col">{% translate "الجهة المستلمة" %}</th>
-      <th scope="col">{% translate "التاريخ" %}</th>
-      <th scope="col">{% translate "الوسيلة" %}</th>
-      <th scope="col">{% translate "الإصدار" %}</th>
-      <th scope="col">{% translate "إجراءات" %}</th>
+      <th class="col-text" scope="col">{% translate "الجهة المستلمة" %}</th>
+      <th class="col-date" scope="col">{% translate "التاريخ" %}</th>
+      <th class="col-text" scope="col">{% translate "الوسيلة" %}</th>
+      <th class="col-num" scope="col">{% translate "الإصدار" %}</th>
+      <th class="col-actions" scope="col">{% translate "إجراءات" %}</th>
     </tr>
   </thead>
   <tbody>
     {% for distribution in distributions %}
     <tr>
-      <td data-label="{% translate 'الجهة المستلمة' %}">{{ distribution.get_recipient_entity_display }}</td>
-      <td data-label="{% translate 'التاريخ' %}">{{ distribution.distributed_on|date:"Y/m/d"|bdi }}</td>
-      <td data-label="{% translate 'الوسيلة' %}">{{ distribution.channel }}</td>
-      <td data-label="{% translate 'الإصدار' %}">{{ distribution.version.version_no|bdi }}</td>
-      <td data-label="{% translate 'إجراءات' %}">
+      <td class="col-text" data-label="{% translate 'الجهة المستلمة' %}">{{ distribution.get_recipient_entity_display }}</td>
+      <td class="col-date" data-label="{% translate 'التاريخ' %}">{{ distribution.distributed_on|date:"Y/m/d"|bdi }}</td>
+      <td class="col-text" data-label="{% translate 'الوسيلة' %}">{{ distribution.channel }}</td>
+      <td class="col-num" data-label="{% translate 'الإصدار' %}">{{ distribution.version.version_no|bdi }}</td>
+      <td class="col-actions" data-label="{% translate 'إجراءات' %}">
         <a class="btn" data-variant="primary" data-size="sm" href="{% url 'reports:distribution_password' distribution.pk %}">{% translate "كلمة المرور" %}</a>
         <a class="btn" data-variant="primary" data-size="sm" href="{% url 'reports:distribution_download' distribution.pk %}">{% translate "PDF محمي" %}</a>
       </td>

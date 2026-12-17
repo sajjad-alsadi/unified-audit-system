@@ -26,31 +26,31 @@
 <table class="table uas-cards"><caption class="sr-only">{% translate "طلبات الصلاحيات" %}</caption>
 <thead>
 <tr>
-  <th scope="col">{% translate "نوع الطلب" %}</th>
-  <th scope="col">{% translate "اسم المستخدم المستهدف" %}</th>
-  <th scope="col">{% translate "الهدف" %}</th>
-  <th scope="col">{% translate "المرجع" %}</th>
-  <th scope="col">{% translate "الحالة" %}</th>
-  <th scope="col">{% translate "المُنشئ" %}</th>
-  <th scope="col">{% translate "المعتمد" %}</th>
-  <th scope="col">{% translate "المنفِّذ" %}</th>
-  <th scope="col">{% translate "تاريخ الإنشاء" %}</th>
-  <th scope="col">{% translate "الإجراءات" %}</th>
+  <th class="col-text" scope="col">{% translate "نوع الطلب" %}</th>
+  <th class="col-text" scope="col">{% translate "اسم المستخدم المستهدف" %}</th>
+  <th class="col-text" scope="col">{% translate "الهدف" %}</th>
+  <th class="col-id" scope="col">{% translate "المرجع" %}</th>
+  <th class="col-status" scope="col">{% translate "الحالة" %}</th>
+  <th class="col-text" scope="col">{% translate "المُنشئ" %}</th>
+  <th class="col-text" scope="col">{% translate "المعتمد" %}</th>
+  <th class="col-text" scope="col">{% translate "المنفِّذ" %}</th>
+  <th class="col-text" scope="col">{% translate "تاريخ الإنشاء" %}</th>
+  <th class="col-actions" scope="col">{% translate "الإجراءات" %}</th>
 </tr>
 </thead>
 <tbody>
 {% for row in requests_list %}
 <tr>
-  <td data-label="{% translate 'نوع الطلب' %}">{{ row.get_request_type_display }}</td>
-  <td data-label="{% translate 'اسم المستخدم المستهدف' %}">{{ row.target_username }}</td>
-  <td data-label="{% translate 'الهدف' %}">{% if row.target_role %}{{ row.target_role.name_ar }}{% elif row.target_permission %}{{ row.target_permission.code }}{% else %}—{% endif %}</td>
-  <td data-label="{% translate 'المرجع' %}">{{ row.reference|default:"—" }}</td>
-  <td data-label="{% translate 'الحالة' %}">{% status_badge row.status row.get_status_display %}</td>
-  <td data-label="{% translate 'المُنشئ' %}">{{ row.requested_by.username|default:"—" }}</td>
-  <td data-label="{% translate 'المعتمد' %}">{% if row.status == "rejected" %}{{ row.rejected_by.username|default:"—" }}{% else %}{{ row.approved_by.username|default:"—" }}{% endif %}</td>
-  <td data-label="{% translate 'المنفِّذ' %}">{{ row.executed_by.username|default:"—" }}</td>
-  <td data-label="{% translate 'تاريخ الإنشاء' %}">{{ row.created_at|date:"Y/m/d"|bdi }}</td>
-  <td class="actions">
+  <td class="col-text" data-label="{% translate 'نوع الطلب' %}">{{ row.get_request_type_display }}</td>
+  <td class="col-text" data-label="{% translate 'اسم المستخدم المستهدف' %}">{{ row.target_username }}</td>
+  <td class="col-text" data-label="{% translate 'الهدف' %}">{% if row.target_role %}{{ row.target_role.name_ar }}{% elif row.target_permission %}{{ row.target_permission.code }}{% else %}—{% endif %}</td>
+  <td class="col-id" data-label="{% translate 'المرجع' %}">{{ row.reference|default:"—" }}</td>
+  <td class="col-status" data-label="{% translate 'الحالة' %}">{% status_badge row.status row.get_status_display %}</td>
+  <td class="col-text" data-label="{% translate 'المُنشئ' %}">{{ row.requested_by.username|default:"—" }}</td>
+  <td class="col-text" data-label="{% translate 'المعتمد' %}">{% if row.status == "rejected" %}{{ row.rejected_by.username|default:"—" }}{% else %}{{ row.approved_by.username|default:"—" }}{% endif %}</td>
+  <td class="col-text" data-label="{% translate 'المنفِّذ' %}">{{ row.executed_by.username|default:"—" }}</td>
+  <td class="col-text" data-label="{% translate 'تاريخ الإنشاء' %}">{{ row.created_at|date:"Y/m/d"|bdi }}</td>
+  <td class="actions col-actions">
     {% if row.status == "pending" %}
       {% if row.requested_by_id == request.user.id %}
         <span class="hint">{% translate "بانتظار اعتماد جهة أخرى." %}</span>
