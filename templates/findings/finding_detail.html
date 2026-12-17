@@ -129,8 +129,8 @@
       <td>{% status_badge recommendation.status recommendation.get_status_display %}</td>
       <td>
         {% if can_write_finding and user.id == finding.prepared_by_id and finding.status == "draft" %}
-        <a class="btn" data-variant="primary" href="{% url 'findings:recommendation_edit' finding.pk recommendation.pk %}">{% translate "تعديل" %}</a>
-        <form method="post" action="{% url 'findings:recommendation_archive' finding.pk recommendation.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذه التوصية؟' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "إلغاء" %}</button></form>
+        <a class="btn" data-variant="primary" data-size="sm" href="{% url 'findings:recommendation_edit' finding.pk recommendation.pk %}">{% translate "تعديل" %}</a>
+        <form method="post" action="{% url 'findings:recommendation_archive' finding.pk recommendation.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذه التوصية؟' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "إلغاء" %}</button></form>
         {% endif %}
       </td>
     </tr>
@@ -175,7 +175,7 @@
         <td>{{ round_item.target_date|date:"Y/m/d"|default:"—"|bdi }}</td>
         <td>
           {% if can_update_followup and can_add_rounds %}
-          <form method="post" action="{% url 'findings:followup_round_cancel' round_item.pk %}" data-confirm="{% translate 'هل تريد إلغاء جولة المتابعة هذه؟' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "إلغاء الجولة" %}</button></form>
+          <form method="post" action="{% url 'findings:followup_round_cancel' round_item.pk %}" data-confirm="{% translate 'هل تريد إلغاء جولة المتابعة هذه؟' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "إلغاء الجولة" %}</button></form>
           {% endif %}
         </td>
       </tr>

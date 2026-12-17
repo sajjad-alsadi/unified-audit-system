@@ -21,18 +21,18 @@
   <td data-label="{% translate 'الحالة' %}">{% if user.is_active %}{% status_badge "active" t_active %}{% else %}{% status_badge "inactive" t_inactive %}{% endif %} {% if user.is_locked %}{% status_badge "locked" t_locked %}{% endif %}</td>
   <td data-label="{% translate 'المصادقة الثنائية' %}">{% if user.mfa_enabled %}{% translate "مفعّلة" %}{% else %}{% translate "غير مفعّلة" %}{% endif %}</td>
   <td class="actions">
-    {% if user.is_locked %}<form method="post" action="{% url 'accounts:admin_user_unlock' user.id %}">{% csrf_token %}<button class="btn" data-variant="primary">{% translate "فتح القفل" %}</button></form>{% endif %}
+    {% if user.is_locked %}<form method="post" action="{% url 'accounts:admin_user_unlock' user.id %}">{% csrf_token %}<button class="btn" data-variant="primary" data-size="sm">{% translate "فتح القفل" %}</button></form>{% endif %}
     <details class="uas-inline-form">
-    <summary class="btn" data-variant="destructive">{% translate "إعادة ضبط MFA" %}</summary>
+    <summary class="btn" data-variant="destructive" data-size="sm">{% translate "إعادة ضبط MFA" %}</summary>
     <form method="post" action="{% url 'accounts:admin_user_mfa_reset' user.id %}" data-hold-confirm="{% translate 'هل تريد إعادة ضبط MFA لهذا المستخدم؟ ستُبطل جلساته النشطة وستُحذف رموز الاستعادة ولا يمكن التراجع.' %}">
     {% csrf_token %}
     <label class="sr-only" for="mfa-reset-reason-{{ user.id }}">{% translate "سبب إعادة الضبط" %}</label>
     <input type="text" id="mfa-reset-reason-{{ user.id }}" name="reason" required maxlength="500" placeholder="{% translate 'سبب إعادة الضبط (إلزامي)' %}">
-    <button class="btn" data-variant="destructive">{% translate "تأكيد إعادة الضبط" %}</button>
+    <button class="btn" data-variant="destructive" data-size="sm">{% translate "تأكيد إعادة الضبط" %}</button>
     </form>
     </details>
-    {% if user.is_active and user.id != request.user.id %}<form method="post" action="{% url 'accounts:admin_user_deactivate' user.id %}" data-hold-confirm="{% translate 'هل تريد تعطيل هذا المستخدم؟ ستُبطل جلساته النشطة.' %}">{% csrf_token %}<button class="btn" data-variant="destructive">{% translate "تعطيل" %}</button></form>{% endif %}
-    {% if not user.is_active %}<form method="post" action="{% url 'accounts:admin_user_activate' user.id %}" data-confirm="{% translate 'هل تريد تفعيل هذا المستخدم؟' %}">{% csrf_token %}<button class="btn" data-variant="destructive">{% translate "تفعيل" %}</button></form>{% endif %}
+    {% if user.is_active and user.id != request.user.id %}<form method="post" action="{% url 'accounts:admin_user_deactivate' user.id %}" data-hold-confirm="{% translate 'هل تريد تعطيل هذا المستخدم؟ ستُبطل جلساته النشطة.' %}">{% csrf_token %}<button class="btn" data-variant="destructive" data-size="sm">{% translate "تعطيل" %}</button></form>{% endif %}
+    {% if not user.is_active %}<form method="post" action="{% url 'accounts:admin_user_activate' user.id %}" data-confirm="{% translate 'هل تريد تفعيل هذا المستخدم؟' %}">{% csrf_token %}<button class="btn" data-variant="destructive" data-size="sm">{% translate "تفعيل" %}</button></form>{% endif %}
   </td>
 </tr>
 {% endfor %}

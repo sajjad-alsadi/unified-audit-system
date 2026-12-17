@@ -49,7 +49,7 @@
     {% elif assessment.approved_at %}{% translate "حالية (تجاوز معتمد)" %}
     {% else %}{% translate "اقتراح بانتظار الاعتماد" %}{% endif %}
     {% if can_manage and not assessment.matrix_defined and not assessment.approved_at %}
-    <form method="post" action="{% url 'universe:assessment_approve' entity.pk assessment.pk %}" class="inline">{% csrf_token %}<button class="btn" data-variant="primary">{% translate "اعتماد" %}</button></form>
+    <form method="post" action="{% url 'universe:assessment_approve' entity.pk assessment.pk %}" class="inline">{% csrf_token %}<button class="btn" data-variant="primary" data-size="sm">{% translate "اعتماد" %}</button></form>
     {% endif %}
   </td>
   <td data-label="{% translate "السبب والمعايير" %}">

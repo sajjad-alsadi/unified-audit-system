@@ -47,9 +47,9 @@
 <td data-label="{% translate "المعتمِد" %}">{{ rule.approved_by.username|default:"—"|bdi }}</td>
 <td>
   {% if not rule.approved_by_id %}
-  <form method="post" action="{% url 'txn_analysis:rule_approve' rule.pk %}" data-hold-confirm="{% translate 'اعتماد القاعدة يفعّلها ويجمّد إعداداتها ولا يمكن التراجع عنه إلا بإصدار جديد.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "اعتماد" %}</button></form>
+  <form method="post" action="{% url 'txn_analysis:rule_approve' rule.pk %}" data-hold-confirm="{% translate 'اعتماد القاعدة يفعّلها ويجمّد إعداداتها ولا يمكن التراجع عنه إلا بإصدار جديد.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "اعتماد" %}</button></form>
   {% elif rule.is_enabled %}
-  <form method="post" action="{% url 'txn_analysis:rule_disable' rule.pk %}" data-hold-confirm="{% translate 'تعطيل القاعدة يوقف توليد الاستثناءات المقترحة بها.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "تعطيل" %}</button></form>
+  <form method="post" action="{% url 'txn_analysis:rule_disable' rule.pk %}" data-hold-confirm="{% translate 'تعطيل القاعدة يوقف توليد الاستثناءات المقترحة بها.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "تعطيل" %}</button></form>
   {% endif %}
 </td>
 </tr>

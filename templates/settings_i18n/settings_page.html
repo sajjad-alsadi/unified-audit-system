@@ -47,7 +47,7 @@
           <form method="post" action="{% url 'app_settings:holiday_delete' holiday.pk %}" data-confirm="{% translate 'هل تريد حذف هذه الإجازة؟' %}">
             {% csrf_token %}
             <input type="hidden" name="year" value="{{ year }}">
-            <button type="submit" class="btn" data-variant="destructive">{% translate "حذف" %}</button>
+            <button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "حذف" %}</button>
           </form>
         </td>
       </tr>

@@ -132,8 +132,8 @@
       <td data-label="{% translate 'الوسيلة' %}">{{ distribution.channel }}</td>
       <td data-label="{% translate 'الإصدار' %}">{{ distribution.version.version_no|bdi }}</td>
       <td data-label="{% translate 'إجراءات' %}">
-        <a class="btn" data-variant="primary" href="{% url 'reports:distribution_password' distribution.pk %}">{% translate "كلمة المرور" %}</a>
-        <a class="btn" data-variant="primary" href="{% url 'reports:distribution_download' distribution.pk %}">{% translate "PDF محمي" %}</a>
+        <a class="btn" data-variant="primary" data-size="sm" href="{% url 'reports:distribution_password' distribution.pk %}">{% translate "كلمة المرور" %}</a>
+        <a class="btn" data-variant="primary" data-size="sm" href="{% url 'reports:distribution_download' distribution.pk %}">{% translate "PDF محمي" %}</a>
       </td>
     </tr>
     {% endfor %}

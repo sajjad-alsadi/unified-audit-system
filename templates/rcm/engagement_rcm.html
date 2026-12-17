@@ -30,7 +30,7 @@
             {% csrf_token %}
             <input type="hidden" name="control" value="{{ control.pk }}">
             <select name="finding" aria-label="{% translate 'الملاحظة' %}" required>{% for f in findings %}<option value="{{ f.pk }}">{{ f.finding_number }} — {{ f.title_ar }}</option>{% endfor %}</select>
-            <button type="submit" class="btn" data-variant="primary">{% translate "ربط" %}</button>
+            <button type="submit" class="btn" data-variant="primary" data-size="sm">{% translate "ربط" %}</button>
           </form>
           {% endif %}
         </td>

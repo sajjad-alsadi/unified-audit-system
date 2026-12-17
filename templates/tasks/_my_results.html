@@ -56,7 +56,7 @@
     <form method="post" action="{% url 'tasks:task_done' task.pk %}" class="inline">{% csrf_token %}<div class="uas-command-form">{{ task_done_form.as_p }}</div><button type="submit" class="linklike">{% translate "إنجاز" %}</button></form>
     <details class="inline">
       <summary class="linklike">{% translate "حجب" %}</summary>
-      <form method="post" action="{% url 'tasks:task_block' task.pk %}">{% csrf_token %}<div class="uas-command-form">{{ task_block_form.as_p }}</div><button type="submit" class="btn" data-variant="primary">{% translate "تأكيد الحجب" %}</button></form>
+      <form method="post" action="{% url 'tasks:task_block' task.pk %}">{% csrf_token %}<div class="uas-command-form">{{ task_block_form.as_p }}</div><button type="submit" class="btn" data-variant="primary" data-size="sm">{% translate "تأكيد الحجب" %}</button></form>
     </details>
     {% endif %}
     {% if task.status == 'blocked' %}

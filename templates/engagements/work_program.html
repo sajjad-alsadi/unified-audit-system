@@ -44,7 +44,7 @@
         {% csrf_token %}
         <input type="number" name="sequence" value="{{ procedure.sequence }}" min="1" required aria-label="{% translate 'الترتيب' %}">
         <textarea name="description" rows="2" required aria-label="{% translate 'الوصف' %}">{{ procedure.description }}</textarea>
-        <button type="submit" class="btn" data-variant="primary">{% translate "حفظ" %}</button>
+        <button type="submit" class="btn" data-variant="primary" data-size="sm">{% translate "حفظ" %}</button>
       </form>
     </details>
     <form method="post" action="{% url 'engagements:procedure_remove' engagement.pk procedure.pk %}" class="inline" data-confirm="{% translate 'هل تريد حذف هذا الإجراء من برنامج العمل؟' %}">{% csrf_token %}<button type="submit" class="btn" data-size="sm" data-variant="destructive">{% translate "حذف" %}</button></form>
@@ -56,7 +56,7 @@
         <input type="number" name="sequence" value="{{ procedure.sequence }}" min="1" required aria-label="{% translate 'الترتيب' %}">
         <textarea name="description" rows="2" required aria-label="{% translate 'الوصف' %}">{{ procedure.description }}</textarea>
         <textarea name="change_reason" rows="2" placeholder="{% translate "سبب التعديل (إلزامي بعد الاعتماد)" %}" required aria-label="{% translate 'سبب التعديل' %}"></textarea>
-        <button type="submit" class="btn" data-variant="primary">{% translate "حفظ التعديل الموثَّق" %}</button>
+        <button type="submit" class="btn" data-variant="primary" data-size="sm">{% translate "حفظ التعديل الموثَّق" %}</button>
       </form>
     </details>
     {% endif %}

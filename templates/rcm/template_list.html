@@ -28,7 +28,7 @@
       <td data-label="{% translate 'القالب' %}">{{ template.title_ar }}</td>
       <td data-label="{% translate 'نوع التدقيق' %}">{{ template.get_audit_type_display }}</td>
       <td data-label="{% translate 'الإصدارات' %}">
-        {% for version in template.versions.all %}<a class="btn" data-variant="primary" href="{% url 'rcm:version_detail' version.pk %}">v{{ version.version_no }} — {{ version.get_state_display }}</a> {% endfor %}
+        {% for version in template.versions.all %}<a class="btn" data-variant="primary" data-size="sm" href="{% url 'rcm:version_detail' version.pk %}">v{{ version.version_no }} — {{ version.get_state_display }}</a> {% endfor %}
       </td>
     </tr>
     {% endfor %}

@@ -1,5 +1,6 @@
 """قواعد مدقق قوالب الواجهة (حاجزا G1/G2). كل دالة تعيد أرقام الأسطر (من 1) للمخالفات."""
 import re
+from html.parser import HTMLParser
 
 RULES = (
     "translate_as_outside_block",  # متغير ترجمة خارج block في قالب وارث ← يصير فارغاً (خلل شارة حالة المستخدم)
@@ -11,6 +12,8 @@ RULES = (
     "raw_h1",                     # <h1> خام بدل components/page_header.html
     "table_without_class",        # جدول بلا صنف (يخرج عن نظام الجداول)
     "button_without_variant",     # زر بلا data-variant ← مظهره يحدده سياق الحاوية لا الزر
+    "button_invalid_variant",     # درجة زر خارج الدرجات الأربع (primary/outline/ghost/destructive)
+    "table_button_not_compact",   # زر داخل خلية جدول بحجم غير مدمج (يضخّم الصف: 40px بدل 32px)
 )
 
 _TEMPLATE_VAR = re.compile(r"\{\{.*?\}\}|\{%.*?%\}", re.S)
@@ -79,6 +82,39 @@ def raw_h1(text):
 
 def table_without_class(text):
     return [_line(text, m.start()) for m in re.finditer(r"<table\b(?![^>]*\bclass\s*=)[^>]*>", text)]
+
+
+_VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+COMPACT_SIZES = {"sm", "xs", "icon-xs", "icon-sm"}
+
+
+class _CellButtons(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self.stack, self.hits = [], []
+
+    def handle_starttag(self, tag, attrs):
+        raw = self.get_starttag_text() or ""
+        d = dict(attrs)
+        if "btn" in (d.get("class") or "").split() and "td" in self.stack:
+            size = re.search(r"data-size\s*=\s*\"([^\"]*)\"", raw)
+            if not size or size.group(1) not in COMPACT_SIZES:
+                self.hits.append(self.getpos()[0])
+        if tag not in _VOID and not raw.rstrip().endswith("/>"):
+            self.stack.append(tag)
+
+    def handle_endtag(self, tag):
+        for i in range(len(self.stack) - 1, -1, -1):
+            if self.stack[i] == tag:
+                del self.stack[i:]
+                break
+
+
+def table_button_not_compact(text):
+    """زر داخل خلية جدول بحجم غير مدمج: صفوف الجدول تحتفظ بكثافتها (--control-h-sm 32px)."""
+    parser = _CellButtons()
+    parser.feed(text)
+    return parser.hits
 
 
 BUTTON_VARIANTS = {"primary", "outline", "ghost", "destructive"}
