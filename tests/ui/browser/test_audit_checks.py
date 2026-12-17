@@ -136,6 +136,14 @@ class AuditCheckProofs(BrowserTestCase):
         self.assertFlags("table_stretched_columns", f"<table style='width:1000px;table-layout:fixed'>{rows}</table>")
         self.assertClean("table_stretched_columns", f"<table>{rows}</table>")
 
+    def test_stretched_column_is_judged_against_its_header_text_too(self):
+        # عمود رأسه طويل ومحتواه شرطة: عرضه يحدده الرأس فلا يُعدّ ممتداً (كان يُعدّ لأن المقارنة بالمحتوى وحده)
+        head = "عنوان عمود طويل جداً يحدد العرض"
+        sparse = f"<table style='width:auto'><thead><tr><th>{head}</th></tr></thead><tbody><tr><td>—</td></tr></tbody></table>"
+        self.assertClean("table_stretched_columns", sparse)
+        stretched = f"<table style='width:1000px;table-layout:fixed'><thead><tr><th>{head}</th><th>ب</th></tr></thead><tbody><tr><td>—</td><td>y</td></tr></tbody></table>"
+        self.assertFlags("table_stretched_columns", stretched)
+
     def test_axe_reports_serious_violations(self):
         result = self.audit("<img src='x.png'><a href='#'></a>", axe=True)
         self.assertTrue(any(k.startswith("axe:") for k in result.checks), result.checks)

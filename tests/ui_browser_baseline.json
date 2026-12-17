@@ -1,9 +1,7 @@
 {
  "desktop-ar": {
   "accounts:admin_access_requests#0": {
-   "checks": {
-    "table_stretched_columns": 1
-   },
+   "checks": {},
    "role": "sys1"
   },
   "accounts:admin_roles#0": {
@@ -92,15 +90,14 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "multiple_primary_buttons": 1,
-    "table_cut": 2,
-    "table_stretched_columns": 2
+    "table_cut": 2
    },
    "role": "head1"
   },
   "engagements:engagement_detail#1": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "table_stretched_columns": 2
+    "table_stretched_columns": 1
    },
    "role": "head1"
   },
@@ -191,9 +188,7 @@
    "role": "head1"
   },
   "ops:health#0": {
-   "checks": {
-    "table_stretched_columns": 1
-   },
+   "checks": {},
    "role": "sys1"
   },
   "periodic_review:create#0": {
@@ -250,8 +245,7 @@
   },
   "planning:plan_list#0": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "table_stretched_columns": 1
+    "axe:label-content-name-mismatch": 1
    },
    "role": "head1"
   },
@@ -297,7 +291,7 @@
   "reports:kpi_dashboard#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "table_stretched_columns": 6
+    "table_stretched_columns": 5
    },
    "role": "head1"
   },
@@ -373,22 +367,19 @@
   },
   "retention:records#0": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "table_stretched_columns": 1
+    "axe:label-content-name-mismatch": 1
    },
    "role": "head1"
   },
   "retention:register#0": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "table_stretched_columns": 3
+    "axe:label-content-name-mismatch": 1
    },
    "role": "head1"
   },
   "retention:requests#0": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "table_stretched_columns": 1
+    "axe:label-content-name-mismatch": 1
    },
    "role": "head1"
   },
@@ -487,8 +478,7 @@
   },
   "universe:entity_list#0": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "table_stretched_columns": 1
+    "axe:label-content-name-mismatch": 1
    },
    "role": "head1"
   },
@@ -496,8 +486,7 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "multiple_primary_buttons": 1,
-    "table_cut": 2,
-    "table_stretched_columns": 2
+    "table_cut": 2
    },
    "role": "head1"
   },
@@ -529,9 +518,7 @@
  },
  "desktop-dark": {
   "accounts:admin_access_requests#0": {
-   "checks": {
-    "table_stretched_columns": 1
-   },
+   "checks": {},
    "role": "sys1"
   },
   "accounts:admin_roles#0": {
@@ -620,15 +607,14 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "multiple_primary_buttons": 1,
-    "table_cut": 2,
-    "table_stretched_columns": 2
+    "table_cut": 2
    },
    "role": "head1"
   },
   "engagements:engagement_detail#1": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "table_stretched_columns": 2
+    "table_stretched_columns": 1
    },
    "role": "head1"
   },
@@ -719,9 +705,7 @@
    "role": "head1"
   },
   "ops:health#0": {
-   "checks": {
-    "table_stretched_columns": 1
-   },
+   "checks": {},
    "role": "sys1"
   },
   "periodic_review:create#0": {
@@ -778,8 +762,7 @@
   },
   "planning:plan_list#0": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "table_stretched_columns": 1
+    "axe:label-content-name-mismatch": 1
    },
    "role": "head1"
   },
@@ -825,7 +808,7 @@
   "reports:kpi_dashboard#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "table_stretched_columns": 6
+    "table_stretched_columns": 5
    },
    "role": "head1"
   },
@@ -901,22 +884,19 @@
   },
   "retention:records#0": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "table_stretched_columns": 1
+    "axe:label-content-name-mismatch": 1
    },
    "role": "head1"
   },
   "retention:register#0": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "table_stretched_columns": 3
+    "axe:label-content-name-mismatch": 1
    },
    "role": "head1"
   },
   "retention:requests#0": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "table_stretched_columns": 1
+    "axe:label-content-name-mismatch": 1
    },
    "role": "head1"
   },
@@ -1015,8 +995,7 @@
   },
   "universe:entity_list#0": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "table_stretched_columns": 1
+    "axe:label-content-name-mismatch": 1
    },
    "role": "head1"
   },
@@ -1024,8 +1003,7 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "multiple_primary_buttons": 1,
-    "table_cut": 2,
-    "table_stretched_columns": 2
+    "table_cut": 2
    },
    "role": "head1"
   },
@@ -1057,9 +1035,7 @@
  },
  "desktop-en": {
   "accounts:admin_access_requests#0": {
-   "checks": {
-    "table_stretched_columns": 1
-   },
+   "checks": {},
    "role": "sys1"
   },
   "accounts:admin_roles#0": {
@@ -1134,8 +1110,7 @@
   "engagements:engagement_detail#0": {
    "checks": {
     "multiple_primary_buttons": 1,
-    "table_cut": 2,
-    "table_stretched_columns": 2
+    "table_cut": 2
    },
    "role": "head1"
   },
@@ -1213,9 +1188,7 @@
    "role": "head1"
   },
   "ops:health#0": {
-   "checks": {
-    "table_stretched_columns": 1
-   },
+   "checks": {},
    "role": "sys1"
   },
   "periodic_review:create#0": {
@@ -1258,9 +1231,7 @@
    "role": "head1"
   },
   "planning:plan_list#0": {
-   "checks": {
-    "table_stretched_columns": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "rcm:engagement_rcm#0": {
@@ -1294,7 +1265,7 @@
   },
   "reports:kpi_dashboard#0": {
    "checks": {
-    "table_stretched_columns": 6
+    "table_stretched_columns": 5
    },
    "role": "head1"
   },
@@ -1355,21 +1326,15 @@
    "role": "head1"
   },
   "retention:records#0": {
-   "checks": {
-    "table_stretched_columns": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "retention:register#0": {
-   "checks": {
-    "table_stretched_columns": 2
-   },
+   "checks": {},
    "role": "head1"
   },
   "retention:requests#0": {
-   "checks": {
-    "table_stretched_columns": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "sampling:run_create#0": {
@@ -1443,16 +1408,13 @@
    "role": "head1"
   },
   "universe:entity_list#0": {
-   "checks": {
-    "table_stretched_columns": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "workpapers:workpaper_create#0": {
    "checks": {
     "multiple_primary_buttons": 1,
-    "table_cut": 2,
-    "table_stretched_columns": 2
+    "table_cut": 2
    },
    "role": "head1"
   },
@@ -2075,8 +2037,7 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "table_cut": 1,
-    "table_stretched_columns": 1
+    "table_cut": 1
    },
    "role": "head1"
   },

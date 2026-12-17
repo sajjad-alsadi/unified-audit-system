@@ -133,6 +133,7 @@
     const ths = [...t.querySelectorAll('thead th')]; const rows = [...t.querySelectorAll('tbody tr')].slice(0, 40);
     const stretched = ths.filter((th, i) => {
       let mx = 0; rows.forEach((r) => { const td = r.children[i]; if (!td) return; const rg = document.createRange(); rg.selectNodeContents(td); mx = Math.max(mx, rg.getBoundingClientRect().width); });
+      const hr = document.createRange(); hr.selectNodeContents(th); mx = Math.max(mx, hr.getBoundingClientRect().width); // نص الرأس يحدد حدّ العرض الأدنى أيضاً
       const w = th.getBoundingClientRect().width;
       // منطقة عازلة 25px: فارق عرض الخط بين Chromium المحلي وCI (بضعة بكسلات) كان يقلب النتيجة عند حدّ العتبة
       // فيفشل الـratchet في بيئة دون أخرى؛ لا يُحسب العمود ممتداً إلا بتجاوز واضح للعتبة.
