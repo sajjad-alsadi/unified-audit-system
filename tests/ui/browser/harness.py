@@ -8,6 +8,7 @@ import os
 from unittest import SkipTest
 
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from django.core.management import call_command
 from django.db import connections
 
 # Playwright المتزامن يشغّل حلقة أحداث في الخيط الرئيسي؛ Django يرفض الوصول إلى قاعدة البيانات
@@ -43,6 +44,9 @@ class BrowserTestCase(StaticLiveServerTestCase):
             raise SkipTest(f"اختبارات المتصفح تحتاج Playwright وChromium ({type(exc).__name__}: {exc}); إلزامية في وظيفة ui-audit") from exc
         for alias, contents in serialized.items():
             connections[alias]._test_serialized_contents = contents
+            # اختبار TransactionTestCase سابق قد يفرّغ القاعدة مع post_migrate فيعيد أنواع المحتوى بمعرّفات جديدة،
+            # فتتعارض مع المحتوى المسلسل عند الاستعادة؛ نبدأ من قاعدة فارغة كما يتوقع Django ثم يستعيدها هو.
+            call_command("flush", verbosity=0, interactive=False, database=alias, inhibit_post_migrate=True)
         try:
             super().setUpClass()
         except Exception:
