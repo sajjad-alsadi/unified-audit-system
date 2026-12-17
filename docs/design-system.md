@@ -106,3 +106,16 @@
 ## 9. التفاعلات الدقيقة (2026-12-12)
 
 أحد عشر تفاعلاً هادئاً (سمة ثلاثية الحالة، مؤشرات تقدم، هياكل عظمية، تغذية إدخال، ارتداد مرن مقيَّد، سحب صفوف لمسي، ضغط مطوّل للتأكيد، شريط إجراءات جماعية عائم، جسيمات إنجاز اختيارية، تكديس تحديد، انتقال حالة فارغة) منفّذة بCSS/JS خالصين فوق الطبقة القائمة، بلا أي لون أو خط جديد خارج الهوية، وبحركة `transform`/`opacity` فقط على متغيرات `--motion-*`/`--ease-*` وسلّم `--z-*`. المرجع الكامل وموضع كل تفاعل وطريقة تعطيله وخطة التراجع: [`microinteractions.md`](microinteractions.md)، والاختبارات في `tests/test_ui_microinteractions.py`.
+
+## 10. حواجز اتساق الواجهة (`tests/ui`، 2026-12-17)
+
+حواجز آلية تعمل ضمن الحزمة الحالية (`python manage.py test tests`) وتمنع الانحدار؛ خطة الحواجز الكاملة في `tasks/plan-ui-reimagine.md` §1.3.
+
+| الحاجز | الملف | ما يفعله |
+|---|---|---|
+| G3 سجل المسارات | `tests/ui/test_route_registry.py` + `route_kinds.py` | كل مسار قابل لـGET يجب أن يُصنَّف (`page/auth_page/download/data/debug`)؛ مسار جديد غير مصنَّف يُفشل الاختبار |
+| G1/G2 مدقق القوالب | `tests/ui/test_template_lint.py` + `lint.py` + `tests/ui_baseline.json` | ratchet: لا زيادة في المخالفات، وعند الانخفاض يُحدَّث الحد بـ`UPDATE_UI_BASELINE=1` |
+| بيانات الفحص | `tests/ui/fixtures.py` | `build_demo_dataset(seed, scale)` بأسماء وهمية للأدوار الستة وكل الحالات |
+
+عند إضافة مسار: أضفه إلى `route_kinds.py`. عند ترحيل قالب: شغّل `UPDATE_UI_BASELINE=1 python manage.py test tests.ui.test_template_lint` وارفق نقصان الحد في الـPR. لا يُرفع الحد لتبرير مخالفة جديدة.
+
