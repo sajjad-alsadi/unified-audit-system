@@ -30,3 +30,18 @@ class MobileRegressionTests(BrowserTestCase):
         for key in ("txn_analysis:rule_list", "txn_analysis:batch_list", "sampling:run_detail", "sampling:run_list", "txn_analysis:batch_detail"):
             result = self.audit(self.mobile_page(), paths[key])
             self.assertNotIn("page_overflow_x", result.checks, f"{key}: {result.checks.get('page_overflow_x')}")
+
+    def test_bottom_nav_shows_several_links_on_mobile(self):
+        # كان كل رابط بعرض 100% (374px) داخل شريط 390px فيظهر رابط واحد فقط من 15
+        page = self.mobile_page()
+        page.goto(self.live_server_url + "/", wait_until="networkidle")
+        stats = page.evaluate("""() => {
+          const links = [...document.querySelectorAll('.uas-nav .uas-nav__link')].filter(l => l.offsetParent !== null);
+          const vw = innerWidth;
+          const rects = links.map(l => l.getBoundingClientRect());
+          return { total: links.length, visible: rects.filter(r => r.left >= -1 && r.right <= vw + 1).length,
+                   widest: Math.max(...rects.map(r => r.width)), shortest: Math.min(...rects.map(r => r.height)) };
+        }""")
+        self.assertGreaterEqual(stats["visible"], 4, stats)
+        self.assertLess(stats["widest"], 160, stats)
+        self.assertGreaterEqual(stats["shortest"], 44, stats)
