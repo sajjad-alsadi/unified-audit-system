@@ -250,3 +250,58 @@ class PostLoginDestinationTests(TestCase):
         response = self.client.post("/login/totp/", {"code": totp_now(auditee)})
         self.assertRedirects(response, "/admin/users/", fetch_redirect_response=False)
         self.assertEqual(self.client.get("/admin/users/").status_code, 403)
+
+
+LOCK_MESSAGE = "تم تجاوز عدد المحاولات. أعد المحاولة بعد 15 دقيقة."
+
+
+@FAST_HASHER
+class TotpLockAnnouncementTests(TestCase):
+    """J-D: المحاولة الثالثة نفسها تُعلن القفل ومدته (لا الرابعة)؛ المنطق والعدّادات كما هي."""
+
+    def setUp(self):
+        SeedRoles().handle()
+
+    def wrong_attempts(self, url, count):
+        return [self.client.post(url, {"code": "000000"}) for _ in range(count)]
+
+    def test_third_wrong_totp_code_announces_the_lock_and_its_duration(self):
+        user = make_user("tl_user", "auditor")
+        enable_mfa(user)
+        self.client.post("/login/", {"username": "tl_user", "password": TEST_PASSWORD})
+        first, second, third = self.wrong_attempts("/login/totp/", 3)
+        self.assertNotContains(first, LOCK_MESSAGE)
+        self.assertContains(first, "المحاولات المتبقية: 2")
+        self.assertNotContains(second, LOCK_MESSAGE)
+        self.assertContains(second, "المحاولات المتبقية: 1")
+        self.assertContains(third, LOCK_MESSAGE)
+        self.assertNotContains(third, "المحاولات المتبقية")
+        user.refresh_from_db()
+        self.assertTrue(user.is_totp_blocked())
+        self.assertEqual(user.totp_failed_count, 0)
+
+    def test_the_lock_is_still_enforced_on_the_next_attempt(self):
+        user = make_user("tl_user2", "auditor")
+        enable_mfa(user)
+        self.client.post("/login/", {"username": "tl_user2", "password": TEST_PASSWORD})
+        self.wrong_attempts("/login/totp/", 3)
+        fourth = self.client.post("/login/totp/", {"code": totp_now(user)})
+        self.assertContains(fourth, LOCK_MESSAGE)
+        self.assertEqual(fourth.status_code, 200)
+
+    def test_third_wrong_code_during_mfa_enrolment_announces_the_lock(self):
+        user = make_user("tl_setup", "auditor")
+        self.client.post("/login/", {"username": "tl_setup", "password": TEST_PASSWORD})
+        first, second, third = self.wrong_attempts("/mfa/setup/", 3)
+        self.assertNotContains(first, LOCK_MESSAGE)
+        self.assertNotContains(second, LOCK_MESSAGE)
+        self.assertContains(third, LOCK_MESSAGE)
+        user.refresh_from_db()
+        self.assertTrue(user.is_totp_blocked())
+
+    def test_the_announcement_is_translated(self):
+        user = make_user("tl_en", "auditor")
+        enable_mfa(user)
+        self.client.post("/en/login/", {"username": "tl_en", "password": TEST_PASSWORD})
+        third = self.wrong_attempts("/en/login/totp/", 3)[2]
+        self.assertContains(third, "Too many attempts. Please try again in 15 minutes.")

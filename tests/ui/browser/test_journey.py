@@ -1,9 +1,9 @@
 """حاجز G5: رحلة المستخدم من الدخول إلى الخروج (tasks/plan-ui-reimagine.md §1.2).
 
-العيوب المؤكدة (J-A..J-D) مُعلَّمة `expectedFailure` بمرجع الشريحة التي تصلحها: حين تُصلَح يصير
-الاختبار «نجاحاً غير متوقع» فتفشل الحزمة حتى يُزال التعليم، فلا يبقى عيب مُصلَح بلا حارس.
+العيوب المؤكدة تُعلَّم `expectedFailure` بمرجع الشريحة التي تصلحها: حين تُصلَح يصير الاختبار «نجاحاً
+غير متوقع» فتفشل الحزمة حتى يُزال التعليم، فلا يبقى عيب مُصلَح بلا حارس. (J-A..J-D أُصلحت في P0-ج وP0-د
+فصارت اختبارات عادية.)
 """
-import unittest
 from datetime import timedelta
 
 from django.conf import settings
@@ -91,7 +91,6 @@ class JourneyTests(BrowserTestCase):
         self.assertIn("/login/totp/", page.url, "الرمز الصحيح قُبل أثناء القفل")
         self.assertIn("15 دقيقة", page.inner_text("body"))
 
-    @unittest.expectedFailure  # J-D: الرسالة في المحاولة الثالثة لا تقول إنه قُفل؛ تُصلَح في P0-د
     def test_third_wrong_code_announces_the_lock(self):
         account("totp2")
         page = self.new_page()
@@ -169,7 +168,6 @@ class JourneyTests(BrowserTestCase):
         page.goto(self.url("/engagements/"))
         self.assertIn("/login/", page.url)
 
-    @unittest.expectedFailure  # J-B2: وسيط الجلسة يعيد إلى /login/ بلا next فيفقد المستخدم وجهته؛ يُصلَح في P0-د
     def test_idle_expiry_preserves_destination(self):
         user = account("idle4", "head")
         page = self.logged_in_page(user)
@@ -177,7 +175,6 @@ class JourneyTests(BrowserTestCase):
         page.goto(self.url("/engagements/"))
         self.assertIn("next=/engagements/", page.url)
 
-    @unittest.expectedFailure  # J-B: لا رسالة تشرح سبب الهبوط على الدخول؛ تُصلَح في P0-د
     def test_idle_expiry_explains_why(self):
         user = account("idle3", "head")
         page = self.logged_in_page(user)
@@ -197,7 +194,6 @@ class JourneyTests(BrowserTestCase):
         page.wait_for_load_state("networkidle")
         self.assertIn("/login/", page.url, "زر الرجوع بعد الخروج يعرض صفحة محمية")
 
-    @unittest.expectedFailure  # J-B: لا رسالة «تم تسجيل الخروج»؛ تُصلَح في P0-د
     def test_logout_confirms_to_the_user(self):
         user = account("out2", "head")
         page = self.logged_in_page(user)

@@ -200,7 +200,9 @@ def login_totp(request):
                 record("login_failed", actor=locked, ip=client_ip(request), result="failed", step="totp")
             form.add_error(None, GENERIC_TOTP_ERROR)
             remaining = settings.TOTP_MAX_ATTEMPTS - locked.totp_failed_count
-            if remaining > 0 and not locked.is_totp_blocked():
+            if locked.is_totp_blocked():
+                form.add_error(None, _("تم تجاوز عدد المحاولات. أعد المحاولة بعد %(minutes)s دقيقة.") % {"minutes": settings.TOTP_BLOCK_MINUTES})
+            elif remaining > 0:
                 form.add_error(None, _("المحاولات المتبقية: %(n)s.") % {"n": remaining})
     return render(request, "accounts/login_totp.html", {"form": form})
 
@@ -348,6 +350,8 @@ def mfa_setup(request):
                 locked.totp_failed_count = new_count
             locked.save(update_fields=["totp_failed_count", "totp_blocked_until"])
             form.add_error(None, GENERIC_TOTP_ERROR)
+            if locked.is_totp_blocked():
+                form.add_error(None, _("تم تجاوز عدد المحاولات. أعد المحاولة بعد %(minutes)s دقيقة.") % {"minutes": settings.TOTP_BLOCK_MINUTES})
     return render(
         request,
         "accounts/mfa_setup.html",
