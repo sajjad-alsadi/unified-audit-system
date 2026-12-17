@@ -24,7 +24,8 @@
 </div>
 <h2>{% translate "إصدارات القواعد" %}</h2>
 {% if rules %}
-<table>
+<div class="card"><section class="uas-tablewrap">
+<table class="table uas-cards">
 <caption class="sr-only">{% translate "إصدارات قواعد تحليل المعاملات" %}</caption>
 <thead><tr>
 <th scope="col">{% translate "القاعدة" %}</th>
@@ -55,6 +56,7 @@
 {% endfor %}
 </tbody>
 </table>
+</section></div>
 {% else %}
 {% translate "لا قواعد بعد — أنشئ الإصدار الأول." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
 {% endif %}

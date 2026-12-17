@@ -123,12 +123,6 @@
   "templates/txn_analysis/import_form.html": 1,
   "templates/txn_analysis/rule_list.html": 1
  },
- "table_without_class": {
-  "templates/sampling/run_detail.html": 1,
-  "templates/sampling/run_list.html": 1,
-  "templates/txn_analysis/batch_detail.html": 2,
-  "templates/txn_analysis/batch_list.html": 1,
-  "templates/txn_analysis/rule_list.html": 1
- },
+ "table_without_class": {},
  "translate_as_outside_block": {}
 }
