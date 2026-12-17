@@ -142,6 +142,7 @@ def collect_lint():
         add("form_in_cell", p, lint.form_in_cell(t))
         add("table_without_class", p, lint.table_without_class(t))
         add("button_without_variant", p, lint.button_without_variant(t))
+        add("button_invalid_variant", p, lint.button_invalid_variant(t))
         if not is_component:
             add("raw_h1", p, lint.raw_h1(t))
     for p in sorted((ROOT / "apps").rglob("forms.py")):

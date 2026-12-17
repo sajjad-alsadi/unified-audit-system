@@ -81,6 +81,24 @@ def table_without_class(text):
     return [_line(text, m.start()) for m in re.finditer(r"<table\b(?![^>]*\bclass\s*=)[^>]*>", text)]
 
 
+BUTTON_VARIANTS = {"primary", "outline", "ghost", "destructive"}
+
+
+def button_invalid_variant(text):
+    """زر بدرجة خارج الدرجات الأربع (قيم ثابتة فقط؛ القيم الديناميكية خارج النطاق)."""
+    hits = []
+    for m in re.finditer(r"<(?:a|button)\b[^>]*>", text):
+        tag = m.group(0)
+        cls = re.search(r"class\s*=\s*\"([^\"]*)\"", tag)
+        var = re.search(r"data-variant\s*=\s*\"([^\"]*)\"", tag)
+        if not cls or not var or "btn" not in _TEMPLATE_VAR.sub(" ", cls.group(1)).split():
+            continue
+        value = var.group(1)
+        if "{" not in value and value not in BUTTON_VARIANTS:
+            hits.append(_line(text, m.start()))
+    return hits
+
+
 def button_without_variant(text):
     hits = []
     for m in re.finditer(r"<(?:a|button)\b[^>]*>", text):

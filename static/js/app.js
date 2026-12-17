@@ -155,7 +155,7 @@
     box.hidden = true;
     box.innerHTML = '<div class="uas-upload-progress__bar"><span></span></div>' +
       '<p class="uas-upload-progress__text" role="status"></p>' +
-      '<button type="button" class="btn" data-size="sm" data-upload-cancel hidden></button>';
+      '<button type="button" class="btn" data-variant="outline" data-size="sm" data-upload-cancel hidden></button>';
     var err = document.createElement("p");
     err.className = "uas-upload-progress__error alert alert-error";
     err.setAttribute("role", "alert");
@@ -307,6 +307,7 @@
     var retry = document.createElement("button");
     retry.type = "button";
     retry.className = "btn";
+    retry.setAttribute("data-variant", "outline");
     retry.setAttribute("data-size", "sm");
     retry.textContent = retryLabel;
     retry.addEventListener("click", function () {
