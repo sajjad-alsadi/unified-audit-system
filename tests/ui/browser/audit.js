@@ -82,7 +82,10 @@
     const ths = [...t.querySelectorAll('thead th')]; const rows = [...t.querySelectorAll('tbody tr')].slice(0, 40);
     const stretched = ths.filter((th, i) => {
       let mx = 0; rows.forEach((r) => { const td = r.children[i]; if (!td) return; const rg = document.createRange(); rg.selectNodeContents(td); mx = Math.max(mx, rg.getBoundingClientRect().width); });
-      const w = th.getBoundingClientRect().width; return w > 2 * mx + 80 && w > 140;
+      const w = th.getBoundingClientRect().width;
+      // منطقة عازلة 25px: فارق عرض الخط بين Chromium المحلي وCI (بضعة بكسلات) كان يقلب النتيجة عند حدّ العتبة
+      // فيفشل الـratchet في بيئة دون أخرى؛ لا يُحسب العمود ممتداً إلا بتجاوز واضح للعتبة.
+      return w > 2 * mx + 80 + 25 && w > 140;
     }).length;
     if (stretched) add('table_stretched_columns', `${stretched} من ${ths.length}`);
   }
