@@ -24,24 +24,29 @@
   // 2) تراكب عناصر متجاورة (ورقية) — يستثني العناصر العائمة والثابتة والمخفية والمغلقة
   const floating = (e) => { for (let n = e; n && n !== document.body; n = n.parentElement) { const p = getComputedStyle(n).position; if (p === 'fixed' || p === 'sticky') return true; } return false; };
   const leaves = els.filter((e) => !floating(e) && (![...e.children].some((c) => visible(c)) || ['INPUT', 'SELECT', 'BUTTON', 'A', 'TEXTAREA', 'IMG'].includes(e.tagName))).slice(0, 600);
-  // مستطيل العنصر مقصوصاً بحاويات التمرير/الإخفاء المحيطة؛ فالصف المقصوص داخل جدول بتمرير ليس متراكباً مع ما خارجه
-  const visibleRect = (e) => {
-    let r = e.getBoundingClientRect(); let left = r.left, top = r.top, right = r.right, bottom = r.bottom;
-    for (let p = e.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
-      const cs = getComputedStyle(p);
-      if (['visible'].includes(cs.overflowX) && ['visible'].includes(cs.overflowY)) continue;
-      const c = p.getBoundingClientRect();
-      left = Math.max(left, c.left); top = Math.max(top, c.top); right = Math.min(right, c.right); bottom = Math.min(bottom, c.bottom);
-      if (right <= left || bottom <= top) return null;
+  // شظايا العنصر (سطر لكل جزء إن التفّ) مقصوصة بحاويات التمرير/الإخفاء المحيطة؛ فالصف المقصوص داخل جدول بتمرير ليس متراكباً
+  // مع ما خارجه، والعنصر المضمَّن الملتفّ لا يُحسب متراكباً مع جاره بمستطيله الموحَّد (بل بأسطره الفعلية)
+  const clipBoxes = (e) => {
+    const chain = []; for (let p = e.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+      const cs = getComputedStyle(p); if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue; chain.push(p.getBoundingClientRect());
     }
-    return { left, top, right, bottom };
+    const out = [];
+    for (const r of e.getClientRects()) {
+      let left = r.left, top = r.top, right = r.right, bottom = r.bottom, ok = true;
+      for (const c of chain) { left = Math.max(left, c.left); top = Math.max(top, c.top); right = Math.min(right, c.right); bottom = Math.min(bottom, c.bottom); if (right <= left || bottom <= top) { ok = false; break; } }
+      if (ok) out.push({ left, top, right, bottom });
+    }
+    return out;
   };
 
   for (let i = 0; i < leaves.length; i++) for (let j = i + 1; j < leaves.length; j++) {
     const a = leaves[i], b = leaves[j]; if (a.contains(b) || b.contains(a)) continue;
-    const r1 = visibleRect(a), r2 = visibleRect(b); if (!r1 || !r2) continue;
-    const w = Math.min(r1.right, r2.right) - Math.max(r1.left, r2.left), h = Math.min(r1.bottom, r2.bottom) - Math.max(r1.top, r2.top);
-    if (w > 8 && h > 8) add('overlap', `${desc(a)} ⨯ ${desc(b)} (${Math.round(w)}x${Math.round(h)})`);
+    const fa = clipBoxes(a), fb = clipBoxes(b); let hit = null;
+    for (const r1 of fa) for (const r2 of fb) {
+      const w = Math.min(r1.right, r2.right) - Math.max(r1.left, r2.left), h = Math.min(r1.bottom, r2.bottom) - Math.max(r1.top, r2.top);
+      if (w > 8 && h > 8 && (!hit || w * h > hit.w * hit.h)) hit = { w, h };
+    }
+    if (hit) add('overlap', `${desc(a)} ⨯ ${desc(b)} (${Math.round(hit.w)}x${Math.round(hit.h)})`);
   }
 
   // 3) نص مقتطع بلا تلميح
@@ -129,7 +134,12 @@
   for (const t of main.querySelectorAll('table')) {
     if (!visible(t) || inClosedDetails(t)) continue;
     const wrap = t.closest('.uas-tablewrap') || t.parentElement;
-    if (wrap.scrollWidth > wrap.clientWidth + 6) add('table_cut', `${Math.round(t.getBoundingClientRect().width)}>${wrap.clientWidth}`);
+    // الجدول المتمرِّر مقبول بشرطين (قرار المالك): ظلال حواف تدل على محتوى مخفي (table_cut)، وعمود الإجراءات يبقى ظاهراً لاصقاً (table_actions_hidden)
+    if (wrap.scrollWidth > wrap.clientWidth + 6) {
+      if (!/gradient/.test(getComputedStyle(wrap).backgroundImage)) add('table_cut', `${Math.round(t.getBoundingClientRect().width)}>${wrap.clientWidth}`);
+      const act = t.querySelector('td.col-actions, th.col-actions');
+      if (act) { const ar = act.getBoundingClientRect(), wr = wrap.getBoundingClientRect(); if (ar.width > 0 && ar.left < wr.left - 1 || ar.right > wr.right + 1) add('table_actions_hidden', `${Math.round(ar.left)},${Math.round(ar.right)} خارج ${Math.round(wr.left)},${Math.round(wr.right)}`); }
+    }
     const ths = [...t.querySelectorAll('thead th')]; const rows = [...t.querySelectorAll('tbody tr')].slice(0, 40);
     const stretched = ths.filter((th, i) => {
       let mx = 0; rows.forEach((r) => { const td = r.children[i]; if (!td) return; const rg = document.createRange(); rg.selectNodeContents(td); mx = Math.max(mx, rg.getBoundingClientRect().width); });

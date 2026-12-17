@@ -46,6 +46,14 @@ class AuditCheckProofs(BrowserTestCase):
                            "<button style='position:absolute;top:70px;left:10px;width:100px;height:40px'>فوقه</button>")
         self.assertFlags("overlap", visible_overlap)
 
+    def test_overlap_compares_line_fragments_of_wrapped_inline_elements(self):
+        # عنصر مضمَّن ملتفّ على ثلاثة أسطر آخرها قصير: مستطيله الموحَّد يشمل جاره على السطر الأخير دون أن تتقاطع أسطره معه
+        wrapped = ("<div dir='ltr' style='width:140px;font:16px/24px monospace'><span>aaaa bbbb cccc dddd eeee ffff gg</span> <bdi>x1</bdi></div>")
+        self.assertClean("overlap", wrapped)
+        real = ("<div dir='ltr' style='position:relative;width:140px;font:16px/24px monospace'><span>aaaa bbbb cccc dddd eeee ffff gg</span>"
+                "<bdi style='position:absolute;top:30px;left:10px'>overlapping</bdi></div>")
+        self.assertFlags("overlap", real)
+
     def test_overlap_ignores_closed_details_but_not_open(self):
         inner = "<button style='display:block;width:100px;height:40px'>a</button><button style='display:block;width:100px;height:40px;margin-top:-20px'>b</button>"
         self.assertClean("overlap", f"<details><summary>s</summary>{inner}</details>")
@@ -130,6 +138,22 @@ class AuditCheckProofs(BrowserTestCase):
         table = "<table style='width:600px'><thead><tr><th>أ</th></tr></thead><tbody><tr><td>x</td></tr></tbody></table>"
         self.assertFlags("table_cut", f"<div class='uas-tablewrap' style='overflow-x:auto;width:200px'>{table}</div>")
         self.assertClean("table_cut", f"<div class='uas-tablewrap' style='overflow-x:auto;width:900px'>{table}</div>")
+
+    def test_table_cut_counts_only_scrolling_tables_without_an_edge_shadow_affordance(self):
+        wide = "<table style='width:900px'><tr><td>x</td></tr></table>"
+        plain = f"<div class='uas-tablewrap' style='width:300px;overflow-x:auto'>{wide}</div>"
+        shadowed = f"<div class='uas-tablewrap' style='width:300px;overflow-x:auto;background:linear-gradient(to right,red,transparent) left/20px 100% no-repeat scroll'>{wide}</div>"
+        self.assertFlags("table_cut", plain)
+        self.assertClean("table_cut", shadowed)
+
+    def test_table_actions_hidden_when_the_scrolling_table_loses_its_actions_column(self):
+        cells = "<tr><td style='min-width:700px'>x</td><td class='col-actions'>{}</td></tr>"
+        sticky = "<td class='col-actions' style='position:sticky;inset-inline-end:0;background:#fff'>تعديل</td>"
+        wrap = "<div class='uas-tablewrap' style='width:300px;overflow-x:auto;background:linear-gradient(to right,red,transparent) left/20px 100% no-repeat scroll'><table>{}</table></div>"
+        hidden = wrap.format("<tr><td style='min-width:700px'>x</td><td class='col-actions'>تعديل</td></tr>")
+        pinned = wrap.format(f"<tr><td style='min-width:700px'>x</td>{sticky}</tr>")
+        self.assertFlags("table_actions_hidden", hidden)
+        self.assertClean("table_actions_hidden", pinned)
 
     def test_table_stretched_columns(self):
         rows = "<thead><tr><th>أ</th><th>ب</th></tr></thead><tbody><tr><td>x</td><td>y</td></tr></tbody>"

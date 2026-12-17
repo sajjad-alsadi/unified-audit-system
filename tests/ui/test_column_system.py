@@ -30,12 +30,13 @@ class SortHeaderClassTests(SimpleTestCase):
 class ColumnSystemCssTests(SimpleTestCase):
     CSS = (__import__("pathlib").Path(__file__).resolve().parents[2] / "static/css/app.css").read_text(encoding="utf-8")
 
-    def test_small_column_types_shrink_to_content_and_do_not_wrap(self):
-        self.assertRegex(self.CSS, r"\.uas-tablewrap table :is\(\.col-id,\.col-date,\.col-num,\.col-status,\.col-actions\)\{width:1%;white-space:nowrap\}")
+    def test_small_column_types_shrink_to_content_and_only_short_tokens_do_not_wrap(self):
+        self.assertRegex(self.CSS, r"\.uas-tablewrap table :is\(\.col-id,\.col-date,\.col-num,\.col-status,\.col-actions\)\{width:1%\}")
+        self.assertRegex(self.CSS, r"\.uas-tablewrap table :is\(\.col-id,\.col-date,\.col-num\)\{white-space:nowrap\}")
 
     def test_tables_fit_their_content_and_text_columns_are_capped(self):
         self.assertIn(".uas-tablewrap table{width:auto}", self.CSS)
-        self.assertIn(".uas-tablewrap table .col-text{max-width:60ch}", self.CSS)
+        self.assertIn(".uas-tablewrap table .col-text{max-width:40ch;overflow-wrap:anywhere}", self.CSS)
 
     def test_table_wrapper_is_the_positioning_context_so_absolute_children_are_clipped(self):
         # نص sr-only مطلق خارج حاوية التمرير كان يوسّع الصفحة كلها (page_overflow_x)
@@ -43,3 +44,11 @@ class ColumnSystemCssTests(SimpleTestCase):
 
     def test_cards_mode_restores_wrapping_on_mobile(self):
         self.assertRegex(self.CSS, r"\.uas-cards :is\(\.col-id,\.col-date,\.col-num,\.col-status,\.col-actions\)\{width:auto;white-space:normal\}")
+
+    def test_wide_tables_scroll_with_a_sticky_actions_column_and_edge_shadows(self):
+        self.assertRegex(self.CSS, r"\.uas-tablewrap table \.col-actions\{position:sticky;inset-inline-end:0")
+        self.assertRegex(self.CSS, r"\.uas-tablewrap\{background:linear-gradient\(to right")
+
+    def test_text_wraps_by_default_because_basecoat_makes_every_td_nowrap(self):
+        # td{white-space:nowrap} من Basecoat كان يمنع أي التفاف نصي فتتمرّر الجداول وتتراكب الخلايا
+        self.assertIn(".uas-tablewrap table :is(th,td){padding-inline:.8rem;white-space:normal}", self.CSS)
