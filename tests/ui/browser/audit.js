@@ -1,5 +1,7 @@
 // فاحص صفحة الواجهة (حاجز G4، tasks/plan-ui-reimagine.md §1.3). يُمرَّر كدالة إلى page.evaluate(opts).
 // يعيد { check: [وصف...] }؛ المفاتيح الغائبة = لا مخالفة. لا يعدّل الصفحة إلا مؤقتاً (مسبار العناصر العائمة).
+// هوامش العتبات (فيض 4px، تراكب 8px، اقتطاع 6px، لمس 43px، جدول 6px) أوسع من فارق عرض الخط بين Chromium المحلي وCI؛
+// عتبات ضيقة (2-4px) قلبت نتائج الـratchet بين البيئتين فأفشلت ui-audit مرتين. الانزلاقات الأصغر تُراجَع بشرياً (G7).
 (opts) => {
   const mobile = !!(opts && opts.mobile);
   const out = {};
@@ -17,7 +19,7 @@
   const els = [...main.querySelectorAll('*')].filter((e) => visible(e) && !inClosedDetails(e) && !decorative(e));
 
   // 1) فيض أفقي للصفحة
-  if (document.documentElement.scrollWidth > innerWidth + 1) add('page_overflow_x', `${document.documentElement.scrollWidth}>${innerWidth}`);
+  if (document.documentElement.scrollWidth > innerWidth + 4) add('page_overflow_x', `${document.documentElement.scrollWidth}>${innerWidth}`);
 
   // 2) تراكب عناصر متجاورة (ورقية) — يستثني العناصر العائمة والثابتة والمخفية والمغلقة
   const floating = (e) => { for (let n = e; n && n !== document.body; n = n.parentElement) { const p = getComputedStyle(n).position; if (p === 'fixed' || p === 'sticky') return true; } return false; };
@@ -26,7 +28,7 @@
     const a = leaves[i], b = leaves[j]; if (a.contains(b) || b.contains(a)) continue;
     const r1 = a.getBoundingClientRect(), r2 = b.getBoundingClientRect();
     const w = Math.min(r1.right, r2.right) - Math.max(r1.left, r2.left), h = Math.min(r1.bottom, r2.bottom) - Math.max(r1.top, r2.top);
-    if (w > 4 && h > 4) add('overlap', `${desc(a)} ⨯ ${desc(b)} (${Math.round(w)}x${Math.round(h)})`);
+    if (w > 8 && h > 8) add('overlap', `${desc(a)} ⨯ ${desc(b)} (${Math.round(w)}x${Math.round(h)})`);
   }
 
   // 3) نص مقتطع بلا تلميح
@@ -34,7 +36,7 @@
     const s = getComputedStyle(e);
     if (['INPUT', 'SELECT', 'TEXTAREA', 'HTML', 'BODY', 'TABLE'].includes(e.tagName)) continue;
     if (s.overflowX === 'auto' || s.overflowX === 'scroll' || s.overflowX === 'visible') continue;
-    if (e.scrollWidth > e.clientWidth + 2 && (e.textContent || '').trim() && !e.title) add('clipped_text', desc(e));
+    if (e.scrollWidth > e.clientWidth + 6 && (e.textContent || '').trim() && !e.title) add('clipped_text', desc(e));
   }
 
   // 4) عناصر ثابتة ظاهرة خارج الإطار الأفقي
@@ -59,7 +61,7 @@
   // 6) أهداف اللمس (الجوال): عناصر تفاعلية رئيسية أصغر من 44px
   if (mobile) {
     for (const e of els.filter((x) => x.matches('.btn, button, select, input:not([type=hidden]):not([type=checkbox]):not([type=radio]), .uas-nav__link, .uas-topbar__btn'))) {
-      const r = e.getBoundingClientRect(); if (Math.min(r.width, r.height) < 44) add('touch_target_small', `${desc(e)} ${Math.round(r.width)}x${Math.round(r.height)}`);
+      const r = e.getBoundingClientRect(); if (Math.min(r.width, r.height) < 43) add('touch_target_small', `${desc(e)} ${Math.round(r.width)}x${Math.round(r.height)}`);
     }
   }
 
@@ -78,7 +80,7 @@
   for (const t of main.querySelectorAll('table')) {
     if (!visible(t) || inClosedDetails(t)) continue;
     const wrap = t.closest('.uas-tablewrap') || t.parentElement;
-    if (wrap.scrollWidth > wrap.clientWidth + 2) add('table_cut', `${Math.round(t.getBoundingClientRect().width)}>${wrap.clientWidth}`);
+    if (wrap.scrollWidth > wrap.clientWidth + 6) add('table_cut', `${Math.round(t.getBoundingClientRect().width)}>${wrap.clientWidth}`);
     const ths = [...t.querySelectorAll('thead th')]; const rows = [...t.querySelectorAll('tbody tr')].slice(0, 40);
     const stretched = ths.filter((th, i) => {
       let mx = 0; rows.forEach((r) => { const td = r.children[i]; if (!td) return; const rg = document.createRange(); rg.selectNodeContents(td); mx = Math.max(mx, rg.getBoundingClientRect().width); });

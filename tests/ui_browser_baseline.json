@@ -232,7 +232,7 @@
     "axe:label-content-name-mismatch": 1,
     "control_too_short": 6,
     "multiple_primary_buttons": 1,
-    "overlap": 9,
+    "overlap": 4,
     "table_cut": 1
    },
    "role": "head1"
@@ -790,7 +790,7 @@
     "axe:label-content-name-mismatch": 1,
     "control_too_short": 6,
     "multiple_primary_buttons": 1,
-    "overlap": 9,
+    "overlap": 4,
     "table_cut": 1
    },
    "role": "head1"
@@ -1301,7 +1301,7 @@
    "checks": {
     "control_too_short": 6,
     "multiple_primary_buttons": 1,
-    "overlap": 8,
+    "overlap": 5,
     "table_cut": 1
    },
    "role": "head1"
@@ -1859,7 +1859,7 @@
     "axe:link-name": 1,
     "control_too_short": 6,
     "multiple_primary_buttons": 1,
-    "overlap": 8,
+    "overlap": 7,
     "table_cut": 1,
     "touch_target_small": 38
    },
