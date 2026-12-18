@@ -85,3 +85,59 @@ class OtpComponentSharedTests(SimpleTestCase):
             text = (ROOT / f"templates/accounts/{name}.html").read_text(encoding="utf-8")
             self.assertIn("components/otp_input.html", text, name)
             self.assertNotIn("data-otp-box", text, f"{name}: المربعات من المكوّن لا مكرّرة")
+
+
+class AuthenticatedEnrollmentShowsCodesTests(BaseUserTestCase):
+    """تفعيل المصادقة من جلسة مصادَقة يعرض الرموز مباشرة كالمسار المعلَّق (قرار المالك، الخيار أ)،
+    بدل تحويل إلى صفحة كلمة المرور تُخفيها وتُولِّد غيرها (ظهر في فحص P2-ج)."""
+
+    def setUp(self):
+        super().setUp()
+        from apps.accounts.models import UserSession
+
+        self.user = make_user("authenroll1", "auditor")
+        self.client.force_login(self.user)
+        UserSession.objects.create(session_key=self.client.session.session_key, user=self.user, ip_address="127.0.0.1")
+        self.session_key = self.client.session.session_key
+        self.client.get(reverse("accounts:mfa_setup"))
+        self.user.refresh_from_db()
+
+    def enroll(self):
+        from tests.base import totp_now
+
+        return self.client.post(reverse("accounts:mfa_setup"), {"code": totp_now(self.user)})
+
+    def shown_codes(self, response):
+        return re.findall(r"<li><code>([^<]+)</code></li>", response.content.decode())
+
+    def test_codes_are_shown_in_the_same_response_not_redirected(self):
+        response = self.enroll()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(self.shown_codes(response)), 8)
+        self.assertTemplateUsed(response, "accounts/recovery_codes.html")
+
+    def test_the_shown_codes_are_the_stored_ones(self):
+        from apps.accounts.models import RecoveryCode
+
+        shown = self.shown_codes(self.enroll())
+        rows = list(RecoveryCode.objects.filter(user=self.user))
+        self.assertEqual(len(shown), 8, "الرموز تُعرض في الاستجابة نفسها")
+        self.assertEqual(len(rows), 8)
+        for code in shown:
+            self.assertTrue(any(row.check_and_consume(code) for row in rows), code)
+
+    def test_the_audit_log_records_one_generation_the_user_actually_saw(self):
+        self.enroll()
+        self.assertEqual(AuditEvent.objects.filter(event_code="recovery_codes_generated").count(), 1)
+        self.assertInAuditLog("mfa_enrolled", username="authenroll1")
+
+    def test_the_session_is_kept_and_the_page_is_never_cached(self):
+        response = self.enroll()
+        self.assertEqual(self.client.session.session_key, self.session_key, "لا جلسة جديدة: المستخدم مسجَّل دخوله أصلاً")
+        self.assertIn("no-store", response["Cache-Control"])
+
+    def test_the_regeneration_page_is_still_password_gated(self):
+        self.enroll()
+        page = self.client.get(reverse("accounts:mfa_recovery_codes"))
+        self.assertContains(page, 'name="current_password"')
+        self.assertNotContains(page, 'id="uas-codes"')

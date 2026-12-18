@@ -338,9 +338,8 @@ def mfa_setup(request):
                 record("mfa_enrolled", actor=locked, ip=client_ip(request))
                 record("recovery_codes_generated", actor=locked, ip=client_ip(request))
                 _clear_pending(request)
-                if request.user.is_authenticated and request.user.id == locked.id:
-                    return redirect("accounts:mfa_recovery_codes")
-                _complete_login(request, locked)
+                if not (request.user.is_authenticated and request.user.id == locked.id):
+                    _complete_login(request, locked)  # المستخدم المصادَق مسجَّل دخوله أصلاً: نعرض الرموز له مباشرة لا نحوّله لصفحة تُخفيها
                 return render(request, "accounts/recovery_codes.html", {"codes": plain_codes, "new_codes": False})
             new_count = locked.totp_failed_count + 1
             if new_count >= settings.TOTP_MAX_ATTEMPTS:
