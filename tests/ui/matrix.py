@@ -86,7 +86,7 @@ def _providers():
         "universe:entity_edit": lambda d: _p(pk=d.entities[0].pk),
         "universe:assessment_create": lambda d: _p(entity_pk=d.entities[0].pk),
         "planning:plan_detail": lambda d: _p(pk=d.plan.pk),
-        "planning:plan_edit": lambda d: _p(pk=d.plan.pk),
+        "planning:plan_edit": lambda d: _p(pk=d.draft_plan.pk),  # الخطة غير المسودة تُحوَّل إلى التفاصيل فلا تُفحص صفحة التعديل
         "planning:item_create": lambda d: _p(plan_pk=d.plan.pk),
         "planning:item_edit": lambda d: _p(plan_pk=d.plan.pk, pk=_ordered(PlanItem).first().pk),
         "engagements:engagement_detail": lambda d: [{"pk": e.pk} for e in _diverse(d.engagements, lambda e: e.status, 4)],
@@ -96,11 +96,11 @@ def _providers():
         "tasks:task_edit": lambda d: _p(pk=_ordered(Task).first().pk),
         "workpapers:workpaper_create": lambda d: _p(procedure_pk=_ordered(WorkProgramProcedure).first().pk),
         "workpapers:workpaper_detail": lambda d: [{"pk": w.pk} for w in _diverse(_ordered(Workpaper), lambda w: w.status, 3)],
-        "workpapers:workpaper_edit": lambda d: _p(pk=_ordered(Workpaper).first().pk),
+        "workpapers:workpaper_edit": lambda d: _p(pk=d.edit_workpaper.pk),  # مسودة مُعِدّها aud1: غيرها يُحوَّل إلى التفاصيل
         "findings:finding_create": lambda d: _p(engagement_pk=_in_progress(d).pk),
         "findings:finding_detail": lambda d: [{"pk": f.pk} for f in _diverse(d.findings, lambda f: f.status, 4)],
-        "findings:finding_edit": lambda d: _p(pk=d.findings[0].pk),
-        "findings:recommendation_edit": lambda d: _p(pk=d.findings[0].pk, recommendation_pk=Recommendation.objects.filter(finding=d.findings[0]).first().pk),
+        "findings:finding_edit": lambda d: _p(pk=d.edit_finding.pk),  # مسودة كاتبها aud1: غيرها يُحوَّل إلى التفاصيل
+        "findings:recommendation_edit": lambda d: _p(pk=d.edit_finding.pk, recommendation_pk=Recommendation.objects.filter(finding=d.edit_finding).first().pk),
         "responses:auditee_finding_detail": lambda d: [{"finding_pk": f.pk} for f in sent_to_client(d)],
         "responses:response_create": lambda d: [{"finding_pk": f.pk} for f in sent_to_client(d)[:1]],
         "responses:response_detail": lambda d: _p(pk=_ordered(ManagementResponse).first().pk),
@@ -144,6 +144,13 @@ def matrix_plan(dataset=None):
             for i, kwargs in enumerate(PARAMS[key](dataset)):
                 plan.append(MatrixPage(key, i, reverse(key, kwargs=kwargs)))
     return plan
+
+
+def landed_on_requested(requested_path, final_url, locale_prefix=""):
+    """هل بقي المتصفح في الصفحة المطلوبة؟ 200 بعد تحويل إلى صفحة أخرى لا تعني أن المطلوبة فُحصت."""
+    from urllib.parse import urlsplit
+
+    return urlsplit(final_url).path == f"{locale_prefix}{requested_path}"
 
 
 def compare_with_baseline(current, base):

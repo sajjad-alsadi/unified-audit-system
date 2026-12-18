@@ -47,7 +47,7 @@ ROUTE_KINDS = {
     "findings:recommendation_edit": "page",
     # notifications
     "notifications:list": "page",
-    "notifications:preferences": "page",
+    "notifications:preferences": "data",  # GET يحوّل دائماً إلى الملف الشخصي؛ النموذج في صفحة الملف الشخصي
     # ops
     "ops:health": "page",
     # periodic_review
