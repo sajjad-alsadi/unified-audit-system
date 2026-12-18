@@ -597,6 +597,7 @@ body.uas-has-toolbar{padding-bottom:4.5rem}
 .uas-auth__box :is(.uas-auth__eyebrow,.uas-auth__lead,.uas-links):empty{display:none}
 /* خطوتا تفعيل المصادقة ومفتاح الإعداد ونسخ/طباعة رموز الاسترداد (P2-ج) */
 .uas-steps{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-6)}
+.uas-step{display:grid;gap:var(--space-3);min-width:0}
 .uas-step__title{margin:0 0 var(--space-3);font-size:1rem;color:var(--color-primary-strong)}
 .uas-setupkey{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}
 .uas-setupkey .uas-hint{flex-basis:100%;margin:0}
