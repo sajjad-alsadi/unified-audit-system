@@ -24,4 +24,5 @@ python scripts/po_tools.py compile locale/en/LC_MESSAGES/django.po   # بعد ت
 - **الفرع:** `vibe/<slug-قصير>-<suffix>` (كما في CONTRIBUTING) ثم Draft PR؛ لا دفع مباشر إلى `main`.
 - **المهارات:** `.vibe/skills/` — تُفعَّل بحسب مرحلة المهمة (AGENTS.md §3)، ولا تُفعَّل للمهام الصغيرة (تصحيح نص أو ترجمة).
 - **التناقض:** إن تعارض الكود مع AGENTS.md أو PRD فتوقف وأبلغ باسم البند؛ لا تعدّل أحدهما صامتاً.
+- **الإصدار:** كل تغيير يصل إلى المنتَج يرفع `APP_VERSION` ويضيف قسماً في `CHANGELOG.md` ([`docs/release-policy.md`](docs/release-policy.md))؛ `python scripts/release_policy.py check` و`bump-check --base origin/main`.
 - **قبل اعتبار المهمة منجزة:** قائمة تعريف الإنجاز (AGENTS.md §4) بنداً بنداً، مع دليل تحقق.

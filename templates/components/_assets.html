@@ -1,13 +1,13 @@
-{% load static %}<link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
+{% load static ui %}<link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/tajawal-arabic-400.woff2' %}">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/tajawal-arabic-500.woff2' %}">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/tajawal-arabic-700.woff2' %}">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/tajawal-latin-400.woff2' %}">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/tajawal-latin-500.woff2' %}">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/tajawal-latin-700.woff2' %}">
-<link rel="stylesheet" href="{% static 'vendor/basecoat/basecoat.css' %}">
-<link rel="stylesheet" href="{% static 'css/tokens.css' %}?v={{ app_version }}">
-<link rel="stylesheet" href="{% static 'css/app.css' %}?v={{ app_version }}">
+<link rel="stylesheet" href="{% static_v 'vendor/basecoat/basecoat.css' %}">
+<link rel="stylesheet" href="{% static_v 'css/tokens.css' %}">
+<link rel="stylesheet" href="{% static_v 'css/app.css' %}">
 <meta name="htmx-config" content='{"historyCacheSize":0,"refreshOnHistoryMiss":true,"allowEval":false,"selfRequestsOnly":true,"allowScriptTags":false}'>
-<script src="{% static 'vendor/htmx.min.js' %}" defer></script>
-<script src="{% static 'js/app.js' %}?v={{ app_version }}" defer></script>
+<script src="{% static_v 'vendor/htmx.min.js' %}" defer></script>
+<script src="{% static_v 'js/app.js' %}" defer></script>

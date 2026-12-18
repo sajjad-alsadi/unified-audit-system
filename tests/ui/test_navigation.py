@@ -288,3 +288,60 @@ class DownloadLinkRuleTests(SimpleTestCase):
 
     def test_other_links_are_not_this_rules_business(self):
         self.assertEqual(lint.download_link_boosted("""<a href="{% url 'planning:plan_list' %}">x</a>""", self.NAMES), [])
+
+
+@FAST
+class PaletteMatchesNavigationTests(BaseUserTestCase):
+    """لوحة الأوامر (P3-ج) تُبنى على الخادم من سجل التنقل نفسه: عناصرها = عناصر القائمة لكل دور (+ الملف الشخصي)، لا فلترة صلاحيات على العميل."""
+
+    @classmethod
+    def setUpTestData(cls):
+        SeedRoles().handle()
+
+    def html_for(self, username):
+        user = User.objects.filter(username=username).first() or make_user(username, ROLE_USERS[username])
+        client = Client()
+        client.post(reverse("accounts:login"), {"username": username, "password": TEST_PASSWORD})
+        if not user.mfa_enabled:
+            enable_mfa(user)
+        client.post(reverse("accounts:login_totp"), {"code": totp_now(User.objects.get(pk=user.pk))})
+        return client.get("/").content.decode()
+
+    @staticmethod
+    def palette(html):
+        block = re.search(r'(?s)<dialog id="uas-palette".*?</dialog>', html)
+        return block.group(0) if block else ""
+
+    def test_palette_items_equal_nav_items_for_every_role(self):
+        for username in ROLE_USERS:
+            with self.subTest(role=username):
+                html = self.html_for(username)
+                palette = self.palette(html)
+                self.assertTrue(palette, "لا لوحة أوامر في الصفحة")
+                in_palette = re.findall(r'<a [^>]*class="uas-palette__item"[^>]*href="([^"]+)"', palette)
+                expected = [href for href, _icon, _label in GOLDEN[username]] + ["/profile/"]
+                self.assertEqual(sorted(in_palette), sorted(expected))
+
+    def test_auditee_palette_never_lists_other_modules(self):
+        palette = self.palette(self.html_for("client1"))
+        for forbidden in ("/universe/", "/planning/", "/engagements/", "/audit-log/", "/admin/users/", "/settings/"):
+            self.assertNotIn(forbidden, palette)
+
+    def test_search_entry_only_for_users_who_can_search(self):
+        self.assertIn('data-search-url="/search/"', self.palette(self.html_for("head1")))
+        self.assertNotIn("data-search-url", self.palette(self.html_for("client1")))
+
+    def test_palette_has_the_combobox_listbox_structure(self):
+        palette = self.palette(self.html_for("aud1"))
+        self.assertIn('role="combobox"', palette)
+        self.assertIn('role="listbox"', palette)
+        self.assertIn('role="option"', palette)
+        self.assertIn('aria-controls="uas-palette-list"', palette)
+
+    def test_shortcuts_help_dialog_lists_the_shortcuts(self):
+        html = self.html_for("aud1")
+        block = re.search(r'(?s)<dialog id="uas-shortcuts".*?</dialog>', html)
+        self.assertTrue(block)
+        for key in ("K", "/", "?", "Esc"):
+            self.assertIn(f"<kbd", block.group(0))
+            self.assertIn(key, block.group(0))

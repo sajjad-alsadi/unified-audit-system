@@ -1,5 +1,11 @@
 """وسوم الواجهة المشتركة (الهوية البصرية). ألوان الشارات من tokens.css فقط."""
+import hashlib
+import os
+
 from django import template
+from django.conf import settings
+from django.contrib.staticfiles import finders
+from django.templatetags.static import static
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.utils.translation import get_language
@@ -9,6 +15,30 @@ from apps.core.parsing import parse_ui_date
 from apps.core.widgets import UasDateInput
 
 register = template.Library()
+
+_ASSET_DIGESTS = {}  # (مسار، mtime، حجم) ← بصمة؛ لا تُعاد قراءة الملف ما دام لم يتغير
+
+
+def _asset_digest(path):
+    """بصمة محتوى الأصل (10 خانات)، أو None إن لم يوجد الملف المصدر."""
+    found = finders.find(path)
+    if not found or isinstance(found, (list, tuple)):
+        return None
+    stat = os.stat(found)
+    key = (found, stat.st_mtime_ns, stat.st_size)
+    if key not in _ASSET_DIGESTS:
+        with open(found, "rb") as fh:
+            _ASSET_DIGESTS[key] = hashlib.sha1(fh.read()).hexdigest()[:10]
+    return _ASSET_DIGESTS[key]
+
+
+@register.simple_tag
+def static_v(path):
+    """رابط أصل ثابت `?v=<APP_VERSION>-<بصمة المحتوى>`: رفع الإصدار يكسر الكاش (سياسة الإصدار)، والبصمة تكسره إن نُسي الرفع،
+    فلا يبقى CSS/JS قديم في المتصفح مع HTML جديد (كان يُنتج صفحة دخول داخل الصدفة ومظهراً متصدّعاً)."""
+    url = static(path)
+    digest = _asset_digest(path)
+    return f"{url}?v={settings.APP_VERSION}-{digest}" if digest else f"{url}?v={settings.APP_VERSION}"
 
 # درجات الخطر الخمس وفق نموذج التقرير المعتمد (PRD 4.2.2).
 RISK_LABELS = {

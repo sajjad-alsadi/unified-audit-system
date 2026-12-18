@@ -60,6 +60,7 @@
 - الحزمة كاملة خضراء بلا انحدار في عزل `auditee` أو الصلاحيات، وتحقق بالتشغيل الفعلي لا بالافتراض.
 - `check` و`makemigrations --check`؛ `pip-audit` نظيف؛ و`check --deploy` بإعدادات إنتاجية (`DEBUG=0` ومفاتيح) بلا تحذيرات جديدة.
 - اختبار الهوية، ومسارا `ar`/`en`، وحدث تدقيق لكل إجراء، ووثائق محدثة.
+- **الإصدار إلزامي مع كل تغيير:** ارفع `APP_VERSION` (SemVer) وأضف قسماً مرقّماً في أعلى `CHANGELOG.md` وفق [`docs/release-policy.md`](docs/release-policy.md)؛ يفرضه `tests/test_release_policy.py` ووظيفة CI `release-policy`. لا PR يصل تغييره إلى المنتَج دون رفع.
 - القائمة الكاملة في `CONTRIBUTING.md`.
 
 ## 5. ضوابط رقابية وأمنية لا تُكسر
