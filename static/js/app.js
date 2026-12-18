@@ -942,6 +942,43 @@
     if (otpLabel) otpLabel.addEventListener("click", function () { otpBoxes[0].focus(); });
   });
 
+  /* التصفية الحية (P3-د): الحقول النصية في نماذج {% filters %} تُطبَّق بعد 300ms من آخر كتابة بلا مغادرة الحقل. لا eval (allowEval=false)
+     فلا مرشحات hx-trigger: مؤقّت يستدعي submit النموذج نفسه (يعالجه htmx بـhx-sync=replace فيُلغي الأقدم). التاريخ لا يُرسَل إلا فارغاً أو
+     مكتملاً yyyy/mm/dd (الناقص يثير خطأ تحقق)، والتركيب (IME) لا يُرسَل أثناءه. وchange الناتج عن مغادرة حقل لم تتغير قيمته عمّا أُرسل يُبتلع. */
+  UAS.init("live-filters", "form.uas-filters[hx-get]", function (form) {
+    var DATE_FULL = /^\d{4}\/\d{2}\/\d{2}$/, timer = null, composing = false;
+    var serialize = function () { try { return new URLSearchParams(new FormData(form)).toString(); } catch (e) { return ""; } };
+    var lastSent = serialize();
+    var textual = function (el) {
+      return !!(el && el.matches && el.matches("input, textarea") &&
+        !el.matches("[type=hidden],[type=checkbox],[type=radio],[type=submit],[type=button],[type=reset],[type=file],[type=range],[type=color]"));
+    };
+    var ready = function (el) {
+      if (!textual(el)) return false;
+      if (el.hasAttribute("data-date")) { var v = (el.value || "").trim(); return v === "" || DATE_FULL.test(v); }
+      return true;
+    };
+    var fire = function () {
+      timer = null;
+      if (!form.isConnected) return;
+      if (form.requestSubmit) form.requestSubmit();
+      else form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    };
+    var schedule = function () { clearTimeout(timer); timer = setTimeout(fire, 300); };
+    form.addEventListener("compositionstart", function () { composing = true; });
+    form.addEventListener("compositionend", function (e) { composing = false; if (ready(e.target)) schedule(); });
+    form.addEventListener("input", function (e) {
+      if (composing || e.isComposing || !ready(e.target)) return;
+      schedule();
+    });
+    form.addEventListener("submit", function () { clearTimeout(timer); timer = null; lastSent = serialize(); });
+    form.addEventListener("change", function (e) {
+      if (!textual(e.target)) return;
+      clearTimeout(timer); timer = null; /* change يعالجه htmx بنفسه */
+      if (serialize() === lastSent) e.stopImmediatePropagation(); /* لا طلب مكرر لقيمة أُرسلت */
+    }, true);
+  });
+
   /* لوحة الأوامر (Ctrl/⌘+K) وحوار الاختصارات (?): عناصر اللوحة تأتي من الخادم (نفس عناصر القائمة المصفّاة بالصلاحيات)؛ العميل يصفّي النص ويتنقل
      فقط. لا اختصار أثناء الكتابة في حقل، ولا فتح فوق نافذة مفتوحة. التنقل من اللوحة ينقر الرابط نفسه فيمر بالتعزيز وحارس البيانات. */
   var uasTyping = function (t) {
