@@ -1,0 +1,3 @@
+{# شريط إجراءات النموذج: الرئيسي أولاً ثم الإلغاء. المعاملات: submit_label (إلزامي)، cancel_url، cancel_label #}
+<button type="submit" class="btn" data-variant="primary">{{ submit_label }}</button>
+{% if cancel_url %}<a class="btn" data-variant="outline" href="{{ cancel_url }}">{{ cancel_label }}</a>{% endif %}

@@ -14,6 +14,7 @@ RULES = (
     "button_without_variant",     # زر بلا data-variant ← مظهره يحدده سياق الحاوية لا الزر
     "button_invalid_variant",     # درجة زر خارج الدرجات الأربع (primary/outline/ghost/destructive)
     "table_button_not_compact",   # زر داخل خلية جدول بحجم غير مدمج (يضخّم الصف: 40px بدل 32px)
+    "page_without_archetype",     # صفحة ترث base.html مباشرة بدل هيكل layouts/ (الرأس والإيقاع بيد الصفحة)
 )
 
 _TEMPLATE_VAR = re.compile(r"\{\{.*?\}\}|\{%.*?%\}", re.S)
@@ -145,3 +146,9 @@ def button_without_variant(text):
         if "btn" in _TEMPLATE_VAR.sub(" ", cls.group(1)).split():
             hits.append(_line(text, m.start()))
     return hits
+
+
+def page_without_archetype(text):
+    """قالب صفحة يرث base.html مباشرة (لا هيكلاً من layouts/ ولا base_auth)؛ المرجع: tasks/plan-ui-archetypes.md."""
+    m = re.search(r"\{%\s*extends\s+[\"']base\.html[\"']\s*%\}", text)
+    return [_line(text, m.start())] if m else []

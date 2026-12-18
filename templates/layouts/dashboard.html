@@ -1,0 +1,9 @@
+{# هيكل لوحة المؤشرات: رأس ← مرشحات ← مؤشرات ← لوحات. الفتحات: رأس + dashboard_filters kpis panels #}
+{% extends "base.html" %}
+{% block content %}
+<div class="uas-head"><div><p class="uas-head__crumb">{% block page_crumb %}{% endblock %}</p><h1>{% block page_title %}{% endblock %}</h1><p class="uas-head__sub">{% block page_subtitle %}{% endblock %}</p></div>
+<div class="uas-head__actions">{% block page_actions %}{% endblock %}</div></div>
+{% block dashboard_filters %}{% endblock %}
+<div class="uas-kpis">{% block kpis %}{% endblock %}</div>
+{% block panels %}{% endblock %}
+{% endblock %}

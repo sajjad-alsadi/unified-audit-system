@@ -121,6 +121,10 @@ class SmallRulesTests(SimpleTestCase):
 TOKEN_FIELDS = {"classification", "circulation_scope"}  # رموز نصية حرّة (secret/limited_distribution) تُعرض بتسمية لا خاماً
 
 
+# صفحات الأخطاء بلا هيكل عمداً (لا رأس ولا إجراءات)
+ARCHETYPE_EXEMPT = {"core/403.html", "core/404.html", "core/_500.html"}
+
+
 def choice_field_names():
     """أسماء حقول التعداد التي لا يلتبس اسمها بحقل عادي في نموذج آخر، لتقليل الضوضاء."""
     choice, plain = set(), set()
@@ -143,7 +147,7 @@ def collect_lint():
         name = p.relative_to(ROOT / "templates").as_posix() if (ROOT / "templates") in p.parents else p.name
         if name == GALLERY:
             continue
-        is_component = "components" in p.parts or p.name.startswith("_")
+        is_component = "components" in p.parts or "layouts" in p.parts or p.name.startswith("_")
         add("translate_as_outside_block", p, lint.translate_as_outside_block(t))
         add("raw_choice_output", p, lint.raw_choice_outputs(t, fields))
         add("empty_th", p, lint.empty_th(t))
@@ -153,6 +157,8 @@ def collect_lint():
         add("button_without_variant", p, lint.button_without_variant(t))
         add("button_invalid_variant", p, lint.button_invalid_variant(t))
         add("table_button_not_compact", p, lint.table_button_not_compact(t))
+        if not is_component and name not in ARCHETYPE_EXEMPT:
+            add("page_without_archetype", p, lint.page_without_archetype(t))
         if not is_component:
             add("raw_h1", p, lint.raw_h1(t))
     for p in sorted((ROOT / "apps").rglob("forms.py")):

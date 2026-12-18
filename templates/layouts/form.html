@@ -1,0 +1,14 @@
+{# هيكل النموذج: رأس ← ملاحظة ← <form> (متن + شريط إجراءات ملصق). الفتحات: رأس + form_notice form_attrs form_body form_actions #}
+{% extends "base.html" %}
+{% load i18n %}
+{% block content %}
+<div class="uas-head"><div><p class="uas-head__crumb">{% block page_crumb %}{% endblock %}</p><h1>{% block page_title %}{% endblock %}</h1><p class="uas-head__sub">{% block page_subtitle %}{% endblock %}</p></div>
+<div class="uas-head__actions">{% block page_actions %}{% endblock %}</div></div>
+{% block form_notice %}{% endblock %}
+{% if form.errors %}<div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>{% endif %}
+<form method="post" class="uas-form" {% block form_attrs %}data-dirty-guard{% endblock %}>
+{% csrf_token %}
+{% block form_body %}{% endblock %}
+<div class="uas-formbar">{% block form_actions %}{% endblock %}</div>
+</form>
+{% endblock %}

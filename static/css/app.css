@@ -55,6 +55,21 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .uas-head__crumb{font-size:.78rem;color:var(--muted-foreground);margin:0 0 .15rem}
 .uas-head h1{margin:0;font-size:1.625rem;color:var(--color-primary-strong)}
 .uas-head p{margin:.15rem 0 0;color:var(--muted-foreground);font-size:.875rem}
+.uas-head :is(.uas-head__crumb,.uas-head__sub,.uas-head__actions):empty{display:none}
+.uas-head__actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}
+/* الهياكل (P1-د): الفتحة الفارغة عنصر فارغ يخفيه :empty؛ الأعمدة والعروض من الرموز حصراً */
+.uas-detail{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-5);align-items:start}
+.uas-detail__main,.uas-detail__side{display:grid;gap:var(--space-5);min-width:0;align-content:start}
+.uas-detail__side:empty{display:none}
+@media(min-width:64rem){.uas-detail:has(>.uas-detail__side:not(:empty)){grid-template-columns:minmax(0,1fr) var(--aside-w)}}
+.uas-form{display:grid;gap:var(--space-5);max-width:var(--field-w-wide);align-content:start}
+.uas-formbar{position:sticky;inset-block-end:0;z-index:var(--z-toolbar);display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);padding-block:var(--space-3);background:var(--color-bg);border-block-start:1px solid var(--border-soft)}
+.uas-formbar:empty{display:none}
+.uas-admin{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-5);align-items:start}
+.uas-admin__body{display:grid;gap:var(--space-5);min-width:0;align-content:start}
+@media(min-width:64rem){.uas-admin{grid-template-columns:var(--nav-w) minmax(0,1fr)}.uas-admin__nav{position:sticky;inset-block-start:var(--space-5)}}
+.uas-admin__nav{display:flex;flex-wrap:wrap;gap:var(--space-1);min-width:0}
+@media(min-width:64rem){.uas-admin__nav{flex-direction:column;flex-wrap:nowrap}}
 
 /* ===== البطاقات ===== */
 .card{background:var(--card);border:1px solid var(--border-soft);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm)}
@@ -404,6 +419,7 @@ body:has(>main.uas-auth){display:flex;flex-direction:column;min-height:100vh}
  .uas-nav form{display:contents}
  .uas-topbar__btn span:not(.uas-topbar__count){display:none}
  .uas-main{padding:1rem;padding-bottom:4.75rem;gap:1rem}
+ .uas-formbar{inset-block-end:calc(var(--space-9) + var(--space-2))}
  .uas-foot{padding-bottom:4.75rem}
  .uas-head h1{font-size:1.35rem}
  .uas-kpis{grid-template-columns:repeat(2,1fr)}

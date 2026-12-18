@@ -6724,3 +6724,6 @@ msgstr "Your session has ended. Please sign in again."
 
 msgid "تم تسجيل خروجك."
 msgstr "You have been signed out."
+
+msgid "أقسام الصفحة"
+msgstr "Page sections"
