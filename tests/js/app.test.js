@@ -81,6 +81,7 @@ function makeStorage() {
   return {
     getItem: function (k) { return k in map ? map[k] : null; },
     setItem: function (k, v) { map[k] = String(v); },
+    removeItem: function (k) { delete map[k]; },
   };
 }
 
@@ -90,9 +91,12 @@ function loadApp(doc, storage, mediaMatches) {
   var src = fs.readFileSync(path.join(__dirname, "..", "..", "static", "js", "app.js"), "utf-8");
   var window = {
     matchMedia: function () { return { matches: !!mediaMatches, addEventListener: function () {} }; },
+    addEventListener: function () {},
+    location: { assign: function () {} },
   };
   var fn = new Function("window", "document", "localStorage", src);
   fn(window, doc, storage);
+  return window;
 }
 
 (async function () {
@@ -132,6 +136,24 @@ var g2 = otpScenario(false, true);
 check("otp calm without error", !g2.classes.has("uas-otp-shake"));
 var g3 = otpScenario(true, false);
 check("otp without form does not crash nor shake", !g3.classes.has("uas-otp-shake"));
+
+/* 1-ب) سجل التهيئة UAS.init: يهيّئ العنصر مرة واحدة حتى لو أُعيد التشغيل، ويهيّئ الجديد عند UAS.run */
+(function () {
+  var doc = makeDocument();
+  var win = loadApp(doc, makeStorage(), false);
+  check("UAS registry is exposed", !!(win.UAS && typeof win.UAS.init === "function" && typeof win.UAS.run === "function"));
+  var first = new FakeNode({ tag: "i" });
+  doc.qsa["[data-probe]"] = [first];
+  var calls = 0;
+  win.UAS.init("probe", "[data-probe]", function () { calls++; });
+  win.UAS.run(doc);
+  win.UAS.run(doc);
+  check("UAS.init initializes an element exactly once", calls === 1);
+  doc.qsa["[data-probe]"] = [first, new FakeNode({ tag: "i" })];
+  win.UAS.run(doc);
+  check("UAS.run initializes only the new element", calls === 2);
+  check("no unsaved changes without guarded forms", win.UAS.hasUnsavedChanges() === false);
+})();
 
 /* 2) مؤشر التقدم: بنية أحداث HTMX الفعلية (detail.xhr) — تزامن بترتيب انتهاء معكوس،
    إجهاض وفشل إرسال، منع الخصم المكرر للطلب نفسه، والإلغاء قبل الإرسال لا يزيد العداد */
