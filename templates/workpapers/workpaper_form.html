@@ -1,19 +1,17 @@
-{% extends "base.html" %}
+{% extends "layouts/form.html" %}
 {% load i18n ui %}
 {% block title %}{% if workpaper %}{% translate "تعديل ورقة العمل" %}{% else %}{% translate "ورقة عمل جديدة" %}{% endif %}{% endblock %}
-{% block content %}
-{% translate "التدقيق" as crumb %}
-{% if workpaper %}{% translate "تعديل ورقة العمل" as page_title %}{% else %}{% translate "ورقة عمل جديدة" as page_title %}{% endif %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-<p>{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }} — {% translate "الإجراء" %} {{ procedure.sequence }}</p>
-{% if form.errors %}
-<div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
-{% endif %}
-<form method="post">
-  {% csrf_token %}
-  {{ form.non_field_errors }}
+{% block page_title %}{% if workpaper %}{% translate "تعديل ورقة العمل" %}{% else %}{% translate "ورقة عمل جديدة" %}{% endif %}{% endblock %}
+{% block page_crumb %}{% translate "التدقيق" %}{% endblock %}
+{% block form_notice %}<p>{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }} — {% translate "الإجراء" %} {{ procedure.sequence }}</p>{% endblock %}
+{% block form_attrs %}{% endblock %}
+{% block form_body %}
+{{ form.non_field_errors }}
 {% for f in form %}{% field f %}{% endfor %}
-  <button type="submit" class="btn" data-variant="primary">{% if workpaper %}{% translate "حفظ التعديلات" %}{% else %}{% translate "إنشاء ورقة العمل" %}{% endif %}</button>
-  <a class="btn" data-variant="outline" href="{% url 'engagements:engagement_detail' engagement.pk %}">{% translate "إلغاء" %}</a>
-</form>
+{% endblock %}
+{% block form_actions %}
+{% if workpaper %}{% translate "حفظ التعديلات" as submit_label %}{% else %}{% translate "إنشاء ورقة العمل" as submit_label %}{% endif %}
+{% url 'engagements:engagement_detail' engagement.pk as cancel_url %}
+{% translate "إلغاء" as cancel_label %}
+{% include "components/form_actions.html" with submit_label=submit_label cancel_url=cancel_url cancel_label=cancel_label %}
 {% endblock %}

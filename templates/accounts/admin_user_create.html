@@ -1,22 +1,24 @@
-{% extends "base.html" %}
+{% extends "layouts/form.html" %}
 {% load i18n ui %}
 {% block title %}{% translate "إنشاء مستخدم" %}{% endblock %}
-{% block content %}
-<div class="card uas-narrow">
-<h1>{% translate "إنشاء مستخدم" %}</h1>
+{% block page_title %}{% translate "إنشاء مستخدم" %}{% endblock %}
+{% block form_notice %}
 {% if available_requests %}
 <p>{% translate "الطلبات المنفَّذة المتاحة:" %} {{ available_requests|join:", " }}</p>
 {% else %}
 {% translate "لا يوجد طلب إنشاء حساب معتمد ومنفَّذ بعد. سجّل الطلب من صفحة طلبات الصلاحية، فليعتمده مستخدم آخر، ثم نفّذه، ثم أنشئ الحساب هنا." as warning_text %}
 {% include "components/alert.html" with tone="warning" text=warning_text %}
 {% endif %}
-<form method="post">
-  {% csrf_token %}
-  {{ form.non_field_errors }}
-  {% for f in form %}{% field f %}{% endfor %}
-  <button type="submit" class="btn" data-variant="primary">{% translate "إنشاء" %}</button>
-  <a class="btn" data-variant="outline" href="{% url 'accounts:admin_users' %}">{% translate "إلغاء" %}</a>
-</form>
+{% endblock %}
+{% block form_attrs %}{% endblock %}
+{% block form_body %}
+{{ form.non_field_errors }}
+{% for f in form %}{% field f %}{% endfor %}
 <p class="hint">{% translate "تُسلَّم بيانات الدخول بقناتين مختلفتين، وتُلزم كلمة المرور المؤقتة بالتغيير عند أول دخول." %}</p>
-</div>
+{% endblock %}
+{% block form_actions %}
+{% translate "إنشاء" as submit_label %}
+{% url 'accounts:admin_users' as cancel_url %}
+{% translate "إلغاء" as cancel_label %}
+{% include "components/form_actions.html" with submit_label=submit_label cancel_url=cancel_url cancel_label=cancel_label %}
 {% endblock %}

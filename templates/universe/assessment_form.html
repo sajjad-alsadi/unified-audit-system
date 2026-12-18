@@ -1,23 +1,12 @@
-{% extends "base.html" %}
+{% extends "layouts/form.html" %}
 {% load i18n ui %}
 {% block title %}{% translate "تقييم مخاطر" %}: {{ entity|display_name }}{% endblock %}
-{% block content %}
-{% translate "تقييم مخاطر" as af_base %}
-{% with t=entity|display_name %}{% with page_title=af_base|add:": "|add:entity.code|add:" — "|add:t %}
-{% translate "التدقيق" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-{% endwith %}{% endwith %}
-
-{% if form.errors %}
-<div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
-{% endif %}
-<form method="post">
-  {% csrf_token %}
-  {{ form.non_field_errors }}
+{% block page_title %}{% translate "تقييم مخاطر" as af_base %}{% with t=entity|display_name %}{% with page_title=af_base|add:": "|add:entity.code|add:" — "|add:t %}{{ page_title }}{% endwith %}{% endwith %}{% endblock %}
+{% block page_crumb %}{% translate "التدقيق" %}{% endblock %}
+{% block form_attrs %}{% endblock %}
+{% block form_body %}
+{{ form.non_field_errors }}
 {% for f in form %}{% field f %}{% endfor %}
-  <button type="submit" class="btn" data-variant="primary">{% translate "حفظ التقييم" %}</button>
-  <a class="btn" data-variant="outline" href="{% url 'universe:entity_detail' entity.pk %}">{% translate "إلغاء" %}</a>
-</form>
 {% if preview %}
 <div class="alert alert-warning">
   <strong>{% translate "تركيبة غير معرَّفة في مصفوفة خطة 2026 — اقتراح النظام:" %}</strong>
@@ -27,4 +16,10 @@
   {% translate "يتطلب سبباً إلزامياً واعتماد مسؤول الشعبة أو مدير القسم لصيرته حالية." %}
 </div>
 {% endif %}
+{% endblock %}
+{% block form_actions %}
+{% translate "حفظ التقييم" as submit_label %}
+{% url 'universe:entity_detail' entity.pk as cancel_url %}
+{% translate "إلغاء" as cancel_label %}
+{% include "components/form_actions.html" with submit_label=submit_label cancel_url=cancel_url cancel_label=cancel_label %}
 {% endblock %}

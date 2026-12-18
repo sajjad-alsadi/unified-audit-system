@@ -219,7 +219,13 @@ class FormsAndAccessibilityTest(TestCase):
             "templates/planning/plan_form.html",
             "templates/planning/item_form.html",
         ):
-            self.assertIn("{% if form.errors %}", (ROOT / path).read_text(encoding="utf-8"), path)
+            # P4-ج1: تنبيه الأخطاء العلوي صار في هيكل النموذج؛ القالب إما يرثه أو يحمله بنفسه
+            src = (ROOT / path).read_text(encoding="utf-8")
+            if '{% extends "layouts/form.html" %}' in src:
+                archetype = (ROOT / "templates/layouts/form.html").read_text(encoding="utf-8")
+                self.assertIn("{% if form.errors %}", archetype, path)
+            else:
+                self.assertIn("{% if form.errors %}", src, path)
 
     def test_logos_have_decoding_async(self):
         for path in ("templates/base.html", "templates/base_auth.html", "templates/components/empty_state.html"):

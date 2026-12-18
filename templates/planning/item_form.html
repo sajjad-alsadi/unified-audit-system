@@ -1,30 +1,21 @@
-{% extends "base.html" %}
+{% extends "layouts/form.html" %}
 {% load i18n ui %}
 {% block title %}{% if item %}{% translate "تعديل بند نشاط" %}{% else %}{% translate "بند نشاط جديد" %}{% endif %}{% endblock %}
-{% block content %}
-{% if item %}
-{% translate "تعديل بند النشاط" as page_title %}
-{% translate "التدقيق" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-{% else %}
-{% translate "بند نشاط جديد في خطة" as it_base %}{% with it_year=plan.year|stringformat:"s" %}{% with page_title=it_base|add:" "|add:it_year %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-{% endwith %}{% endwith %}
-{% endif %}
-{% if form.errors %}
-<div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
-{% endif %}
-<form method="post" data-dirty-guard>
-  {% csrf_token %}
-  {{ form.non_field_errors }}
+{% block page_title %}{% if item %}{% translate "تعديل بند النشاط" %}{% else %}{% translate "بند نشاط جديد في خطة" as it_base %}{% with it_year=plan.year|stringformat:"s" %}{% with page_title=it_base|add:" "|add:it_year %}{{ page_title }}{% endwith %}{% endwith %}{% endif %}{% endblock %}
+{% block page_crumb %}{% translate "التدقيق" %}{% endblock %}
+{% block form_body %}
+{{ form.non_field_errors }}
 {% for f in form %}{% field f %}{% endfor %}
-  {% if change_form %}
-  <h2>{% translate "تسجيل تعديل الملحق التشغيلي" %}</h2>
-  <p>{% translate "الخطة معتمدة؛ يُسجَّل كل تعديل في سجل تعديلات الملحق التشغيلي بالسبب إلزاماً." %}</p>
-  {{ change_form.non_field_errors }}
+{% if change_form %}
+<h2>{% translate "تسجيل تعديل الملحق التشغيلي" %}</h2>
+<p>{% translate "الخطة معتمدة؛ يُسجَّل كل تعديل في سجل تعديلات الملحق التشغيلي بالسبب إلزاماً." %}</p>
+{{ change_form.non_field_errors }}
 {% for f in change_form %}{% field f %}{% endfor %}
-  {% endif %}
-  <button type="submit" class="btn" data-variant="primary">{% translate "حفظ" %}</button>
-  <a class="btn" data-variant="outline" href="{% url 'planning:plan_detail' plan.pk %}">{% translate "إلغاء" %}</a>
-</form>
+{% endif %}
+{% endblock %}
+{% block form_actions %}
+{% translate "حفظ" as submit_label %}
+{% url 'planning:plan_detail' plan.pk as cancel_url %}
+{% translate "إلغاء" as cancel_label %}
+{% include "components/form_actions.html" with submit_label=submit_label cancel_url=cancel_url cancel_label=cancel_label %}
 {% endblock %}
