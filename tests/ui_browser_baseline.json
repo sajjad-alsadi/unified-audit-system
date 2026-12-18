@@ -174,12 +174,9 @@
   },
   "findings:finding_edit#0": {
    "checks": {
-    "axe:empty-table-header": 2,
-    "axe:label-content-name-mismatch": 1,
-    "multiple_primary_buttons": 1,
-    "table_stretched_columns": 1
+    "axe:label-content-name-mismatch": 1
    },
-   "role": "head1"
+   "role": "aud1"
   },
   "findings:followup_list#0": {
    "checks": {
@@ -190,20 +187,11 @@
   },
   "findings:recommendation_edit#0": {
    "checks": {
-    "axe:empty-table-header": 2,
-    "axe:label-content-name-mismatch": 1,
-    "multiple_primary_buttons": 1,
-    "table_stretched_columns": 1
-   },
-   "role": "head1"
-  },
-  "notifications:list#0": {
-   "checks": {
     "axe:label-content-name-mismatch": 1
    },
-   "role": "head1"
+   "role": "aud1"
   },
-  "notifications:preferences#0": {
+  "notifications:list#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1
    },
@@ -266,9 +254,8 @@
   },
   "planning:plan_edit#0": {
    "checks": {
-    "axe:empty-table-header": 4,
     "axe:label-content-name-mismatch": 1,
-    "table_cut": 1
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
@@ -523,13 +510,9 @@
   },
   "workpapers:workpaper_create#0": {
    "checks": {
-    "axe:empty-table-header": 3,
-    "axe:label-content-name-mismatch": 1,
-    "multiple_primary_buttons": 1,
-    "table_cut": 2,
-    "table_stretched_columns": 2
+    "axe:label-content-name-mismatch": 1
    },
-   "role": "head1"
+   "role": "aud1"
   },
   "workpapers:workpaper_detail#0": {
    "checks": {
@@ -554,7 +537,7 @@
    "checks": {
     "axe:label-content-name-mismatch": 1
    },
-   "role": "head1"
+   "role": "aud1"
   }
  },
  "desktop-dark": {
@@ -732,12 +715,9 @@
   },
   "findings:finding_edit#0": {
    "checks": {
-    "axe:empty-table-header": 2,
-    "axe:label-content-name-mismatch": 1,
-    "multiple_primary_buttons": 1,
-    "table_stretched_columns": 1
+    "axe:label-content-name-mismatch": 1
    },
-   "role": "head1"
+   "role": "aud1"
   },
   "findings:followup_list#0": {
    "checks": {
@@ -748,20 +728,11 @@
   },
   "findings:recommendation_edit#0": {
    "checks": {
-    "axe:empty-table-header": 2,
-    "axe:label-content-name-mismatch": 1,
-    "multiple_primary_buttons": 1,
-    "table_stretched_columns": 1
-   },
-   "role": "head1"
-  },
-  "notifications:list#0": {
-   "checks": {
     "axe:label-content-name-mismatch": 1
    },
-   "role": "head1"
+   "role": "aud1"
   },
-  "notifications:preferences#0": {
+  "notifications:list#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1
    },
@@ -824,9 +795,8 @@
   },
   "planning:plan_edit#0": {
    "checks": {
-    "axe:empty-table-header": 4,
     "axe:label-content-name-mismatch": 1,
-    "table_cut": 1
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
@@ -1081,13 +1051,9 @@
   },
   "workpapers:workpaper_create#0": {
    "checks": {
-    "axe:empty-table-header": 3,
-    "axe:label-content-name-mismatch": 1,
-    "multiple_primary_buttons": 1,
-    "table_cut": 2,
-    "table_stretched_columns": 2
+    "axe:label-content-name-mismatch": 1
    },
-   "role": "head1"
+   "role": "aud1"
   },
   "workpapers:workpaper_detail#0": {
    "checks": {
@@ -1112,7 +1078,7 @@
    "checks": {
     "axe:label-content-name-mismatch": 1
    },
-   "role": "head1"
+   "role": "aud1"
   }
  },
  "desktop-en": {
@@ -1256,11 +1222,8 @@
    "role": "head1"
   },
   "findings:finding_edit#0": {
-   "checks": {
-    "multiple_primary_buttons": 1,
-    "table_stretched_columns": 1
-   },
-   "role": "head1"
+   "checks": {},
+   "role": "aud1"
   },
   "findings:followup_list#0": {
    "checks": {
@@ -1269,17 +1232,10 @@
    "role": "head1"
   },
   "findings:recommendation_edit#0": {
-   "checks": {
-    "multiple_primary_buttons": 1,
-    "table_stretched_columns": 1
-   },
-   "role": "head1"
+   "checks": {},
+   "role": "aud1"
   },
   "notifications:list#0": {
-   "checks": {},
-   "role": "head1"
-  },
-  "notifications:preferences#0": {
    "checks": {},
    "role": "head1"
   },
@@ -1328,7 +1284,7 @@
   },
   "planning:plan_edit#0": {
    "checks": {
-    "table_cut": 1
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
@@ -1533,12 +1489,8 @@
    "role": "head1"
   },
   "workpapers:workpaper_create#0": {
-   "checks": {
-    "multiple_primary_buttons": 1,
-    "table_cut": 2,
-    "table_stretched_columns": 3
-   },
-   "role": "head1"
+   "checks": {},
+   "role": "aud1"
   },
   "workpapers:workpaper_detail#0": {
    "checks": {},
@@ -1556,7 +1508,7 @@
   },
   "workpapers:workpaper_edit#0": {
    "checks": {},
-   "role": "head1"
+   "role": "aud1"
   }
  },
  "mobile-ar": {
@@ -1784,15 +1736,11 @@
   },
   "findings:finding_edit#0": {
    "checks": {
-    "axe:empty-table-header": 2,
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "axe:scrollable-region-focusable": 2,
-    "multiple_primary_buttons": 1,
-    "table_cut": 3,
-    "touch_target_small": 8
+    "touch_target_small": 11
    },
-   "role": "head1"
+   "role": "aud1"
   },
   "findings:followup_list#0": {
    "checks": {
@@ -1805,29 +1753,17 @@
   },
   "findings:recommendation_edit#0": {
    "checks": {
-    "axe:empty-table-header": 2,
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "axe:scrollable-region-focusable": 2,
-    "multiple_primary_buttons": 1,
-    "table_cut": 3,
-    "touch_target_small": 8
+    "touch_target_small": 4
    },
-   "role": "head1"
+   "role": "aud1"
   },
   "notifications:list#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
     "touch_target_small": 8
-   },
-   "role": "head1"
-  },
-  "notifications:preferences#0": {
-   "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "touch_target_small": 3
    },
    "role": "head1"
   },
@@ -1902,11 +1838,10 @@
   },
   "planning:plan_edit#0": {
    "checks": {
-    "axe:empty-table-header": 4,
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "table_cut": 4,
-    "touch_target_small": 1
+    "multiple_primary_buttons": 1,
+    "touch_target_small": 5
    },
    "role": "head1"
   },
@@ -2253,11 +2188,9 @@
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1,
-    "multiple_primary_buttons": 1,
-    "table_cut": 3,
-    "touch_target_small": 14
+    "touch_target_small": 4
    },
-   "role": "head1"
+   "role": "aud1"
   },
   "workpapers:workpaper_detail#0": {
    "checks": {
@@ -2286,9 +2219,10 @@
   "workpapers:workpaper_edit#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1
+    "axe:link-name": 1,
+    "touch_target_small": 4
    },
-   "role": "head1"
+   "role": "aud1"
   }
  }
 }
