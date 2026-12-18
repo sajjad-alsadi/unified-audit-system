@@ -1,14 +1,13 @@
-{% extends "base.html" %}
+{% extends "layouts/list.html" %}
 {% load i18n %}
 {% load ui %}
 {% load account_tags %}
 {% block title %}{% translate "طلبات الإتلاف" %}{% endblock %}
-{% block content %}
-{% translate "طلبات الإتلاف" as page_title %}
-{% translate "الإدارة والرقابة" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
+{% block page_title %}{% translate "طلبات الإتلاف" %}{% endblock %}
+{% block page_crumb %}{% translate "الإدارة والرقابة" %}{% endblock %}
+{% block page_subtitle %}{% blocktranslate trimmed with dt=generated_at %}آخر تحديث: {{ dt }}{% endblocktranslate %}{% endblock %}
+{% block results %}
 {% has_permission request.user 'retention.approve_destruction' as can_approve %}
-<p class="uas-hint">{% blocktranslate trimmed with dt=generated_at %}آخر تحديث: {{ dt }}{% endblocktranslate %}</p>
 {% translate "المهمة" as h_engagement %}{% translate "الحالة" as h_status %}{% translate "عدد البنود" as h_items %}{% translate "الطالب" as h_requestor %}{% translate "المعتمد" as h_approver %}{% translate "المنفِّذ" as h_executor %}{% translate "تاريخ الطلب" as h_date %}{% translate "الإجراءات" as h_actions %}
 <section class="uas-tablewrap">
 <table class="table uas-cards">

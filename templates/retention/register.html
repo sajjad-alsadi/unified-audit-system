@@ -1,13 +1,16 @@
-{% extends "base.html" %}
+{% extends "layouts/list.html" %}
 {% load i18n %}
 {% load ui %}
 {% block title %}{% translate "سجل الاحتفاظ" %}{% endblock %}
-{% block content %}
-{% translate "سجل الاحتفاظ" as page_title %}
-{% translate "الإدارة والرقابة" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
+{% block page_title %}{% translate "سجل الاحتفاظ" %}{% endblock %}
+{% block page_crumb %}{% translate "الإدارة والرقابة" %}{% endblock %}
+{% block page_subtitle %}{% blocktranslate trimmed with dt=generated_at %}آخر تحديث: {{ dt }}{% endblocktranslate %}{% endblock %}
+{% block page_actions %}
+  <a class="btn" data-variant="outline" href="{% url 'retention:requests' %}">{% translate "طلبات الإتلاف" %}</a>
+  <a class="btn" data-variant="outline" href="{% url 'retention:records' %}">{% translate "سجل الإتلاف" %}</a>
+{% endblock %}
+{% block results %}
 {% translate "الفئة" as h_category %}{% translate "المدة (سنوات)" as h_years %}{% translate "نقطة البدء" as h_start %}{% translate "السياسة" as h_policy %}
-<p class="uas-hint">{% blocktranslate trimmed with dt=generated_at %}آخر تحديث: {{ dt }}{% endblocktranslate %}</p>
 <section class="uas-tablewrap">
 <table class="table uas-cards">
 <caption class="sr-only">{% translate "فئات الاحتفاظ والمدد وفق PRD §8.5" %}</caption>
@@ -96,8 +99,4 @@
   </tbody>
 </table>
 </section>
-<p class="uas-actions">
-  <a class="btn" data-variant="outline" href="{% url 'retention:requests' %}">{% translate "طلبات الإتلاف" %}</a>
-  <a class="btn" data-variant="outline" href="{% url 'retention:records' %}">{% translate "سجل الإتلاف" %}</a>
-</p>
 {% endblock %}

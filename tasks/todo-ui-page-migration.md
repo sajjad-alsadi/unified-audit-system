@@ -14,10 +14,12 @@
 ## P4-ب1 — القوائم البسيطة (0.4.1)
 - [x] اختبار ساكن أحمر أولاً (`tests/ui/test_list_migration.py`) ثم ترحيل 12 قائمة إلى `layouts/list.html`
 - [x] لقطة قبل/بعد لمحتوى الصفحات (ar/en) بلا فرق؛ ratchet: `page_without_archetype` −12، `raw_h1` −2
-- [ ] المصفوفة G4 والحزمة الكاملة، PR مسودة، الدمج بأمر المالك
+- [x] المصفوفة G4 والحزمة الكاملة، PR #126 مدموج
 
-## P4-ب2 — قوائم نماذج الصفوف
-- [ ] notification_list, rule_list, template_list, text_list, requests, register (تحليل الصلاحيات حيث تعمل نماذج POST في الصفوف)
+## P4-ب2 — قوائم نماذج الصفوف (0.4.2)
+- [x] notification_list, rule_list, template_list, text_list, requests, register: اختبار ساكن أحمر أولاً + حارس يثبّت النماذج وبواباتها وcsrf
+- [x] لقطة قبل/بعد (36 حالة: 3 أدوار × 6 صفحات × ar/en) بلا فرق؛ ratchet: `page_without_archetype` −6، `raw_h1` −1
+- [ ] المصفوفة G4 والحزمة الكاملة، PR مسودة، الدمج بأمر المالك
 
 ## P4-ج … P4-و، والختامي
 - [ ] لم تبدأ (انظر الخطة §2)
