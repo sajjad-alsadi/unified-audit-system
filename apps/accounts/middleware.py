@@ -77,7 +77,13 @@ def session_ended_response(request, text):
     messages.info(request, text)
     if request.headers.get("HX-Request"):
         response = HttpResponse()
-        response["HX-Redirect"] = resolve_url(settings.LOGIN_URL)
+        target = resolve_url(settings.LOGIN_URL)
+        if request.headers.get("HX-Boosted") and request.method in ("GET", "HEAD"):
+            # التنقل المعزَّز وجهته صفحة كاملة: تُحفظ كما في التنقل العادي (الجزئيات كالمرشحات بلا وجهة)
+            next_url = safe_next_url(request, request.get_full_path())
+            if next_url:
+                target = redirect_to_login(next_url).url
+        response["HX-Redirect"] = target
         return response
     if "application/json" in request.headers.get("Accept", ""):
         return JsonResponse({"authenticated": False}, status=401)

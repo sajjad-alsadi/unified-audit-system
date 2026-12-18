@@ -9,6 +9,7 @@ from django.views.decorators.http import require_POST
 import uuid
 import logging
 
+from apps.core.htmx import is_partial_request
 from apps.accounts.middleware import client_ip
 from apps.accounts.models import User
 from apps.accounts.permissions import require_permission
@@ -332,7 +333,7 @@ def my_tasks(request):
         "task_done_form": TaskDoneForm(),
         "task_block_form": TaskBlockedForm(),
     }
-    if request.headers.get("HX-Request"):
+    if is_partial_request(request):
         return render(request, "tasks/_my_results.html", context)
     return render(request, "tasks/my_list.html", context)
 

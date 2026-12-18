@@ -99,6 +99,14 @@
 
 الاستجابات الجزئية تُرسَم بنفس المكونات. رمز CSRF مضبوط على `<body>` عبر `hx-headers`. كل طلب HTMX يمر بفحص الصلاحيات ويُسجَّل في `audit_log` كأي طلب آخر (B2/B7).
 
+### التنقل المعزَّز (`hx-boost`، P3-ب)
+
+- **الآلية:** على `<body>` للمصادَقين: الروابط ونماذج **GET** تُجلَب بـXHR ويُستبدل `#main` وحده (والفتات `#uas-crumbs` عبر `hx-select-oob`)؛ **الخادم يعيد الصفحة كاملة كما كان** — لا قوالب جزئية ولا مسارات جديدة. العروض التي تعيد جزء نتائج للمرشحات تستعمل `apps/core/htmx.is_partial_request(request)` (طلب HTMX **غير** معزَّز).
+- **ضوابط أمنية:** `meta htmx-config`: `historyCacheSize=0` (لا لقطات صفحات في `localStorage`)، `refreshOnHistoryMiss`، `allowEval=false`، `selfRequestsOnly`، `allowScriptTags=false`؛ ويُمحى المفتاح القديم `htmx-history-cache` عند التحميل.
+- **يبقى تنقلاً أصلياً:** نماذج **POST** (حالة/CSRF/رفع/تأكيد)، `a[download]`، تبديل اللغة (`a[lang]`)، وكل رابط مسار من نوع `download` (يجب `hx-boost="false"`؛ يحرسه ratchet `download_link_boosted`). وأي استجابة ليست «صدفة» ناجحة (4xx/5xx، تنزيل، صفحة دخول) تتحول تلقائياً إلى تنقل كامل إلى العنوان نفسه.
+- **سجل التهيئة:** أي سلوك مرتبط بعناصر داخل `#main` يُسجَّل بـ`UAS.init(name, selector, fn)` في `app.js` (يعمل عند التحميل وبعد كل `htmx:afterSettle` مرة لكل عنصر). المستمعات على `document`/`window` تُسجَّل مرة واحدة بتفويض الأحداث. **ممنوع `<script>` داخل `#main`** (لا يُنفَّذ بعد التبديل).
+- **بعد التبديل:** `aria-current` للقائمة من `data-nav-key` على `#main`، إعلان العنوان في `#uas-live`، ونقل التركيز إلى `h1`. حارس البيانات `data-dirty-guard` يعترض `htmx:confirm` بتحذير المغادرة نفسه. انتهاء الجلسة أثناء التنقل يعيد إلى الدخول مع حفظ الوجهة.
+
 ## 7. أصول الهوية
 
 `static/img/logo-full.png` (أفقي، PNG شفاف RGBA منذ 2026-12-07) و`logo-icon.png` (أيقونة، الشريط المطوي) و`favicon.png`. لا يُعاد تلوين الشعار ولا يُشوَّه.

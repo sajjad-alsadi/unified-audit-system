@@ -273,3 +273,18 @@ class NavHardcodedLinkRuleTests(SimpleTestCase):
 
         for path in (Path(__file__).resolve().parents[2] / "templates").rglob("*.html"):
             self.assertEqual(lint.nav_hardcoded_link(path.read_text(encoding="utf-8")), [], str(path))
+
+
+class DownloadLinkRuleTests(SimpleTestCase):
+    NAMES = ["planning:plan_export"]
+
+    def test_unprotected_download_link_is_reported(self):
+        html = """<p>\n<a class="btn" href="{% url 'planning:plan_export' %}">x</a></p>"""
+        self.assertEqual(lint.download_link_boosted(html, self.NAMES), [2])
+
+    def test_link_excluded_from_boost_is_clean(self):
+        html = """<a class="btn" hx-boost="false" href="{% url 'planning:plan_export' %}">x</a>"""
+        self.assertEqual(lint.download_link_boosted(html, self.NAMES), [])
+
+    def test_other_links_are_not_this_rules_business(self):
+        self.assertEqual(lint.download_link_boosted("""<a href="{% url 'planning:plan_list' %}">x</a>""", self.NAMES), [])

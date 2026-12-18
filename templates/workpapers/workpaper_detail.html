@@ -80,7 +80,7 @@
       <td class="col-text" data-label="{% translate "الرافع" %}">{{ evidence.uploaded_by.full_name }}</td>
       <td class="col-date" data-label="{% translate "التاريخ" %}">{{ evidence.uploaded_at|date:"Y/m/d"|bdi }}</td>
       <td class="col-actions">
-        <a class="btn" data-variant="primary" data-size="sm" href="{% url 'workpapers:evidence_download' workpaper.pk evidence.pk %}">{% translate "تنزيل" %}</a>
+        <a class="btn" hx-boost="false" data-variant="primary" data-size="sm" href="{% url 'workpapers:evidence_download' workpaper.pk evidence.pk %}">{% translate "تنزيل" %}</a>
         {% if user.id == evidence.uploaded_by_id and workpaper.status != "reviewed" %}
         <form method="post" action="{% url 'workpapers:evidence_withdraw' workpaper.pk evidence.pk %}" data-hold-confirm="{% translate 'هل تريد سحب هذا الدليل؟ لا يمكن التراجع عنه بعد الحفظ.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "سحب" %}</button></form>
         {% endif %}

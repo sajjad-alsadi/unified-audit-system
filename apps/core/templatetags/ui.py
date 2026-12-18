@@ -212,7 +212,7 @@ class FiltersNode(template.Node):
             attrs.append(format_html('hx-get="{}"', self.opts["hx_get"].resolve(context)))
             attrs.append(format_html('hx-target="{}"', hx_target.resolve(context)))
             attrs.append(format_html('hx-trigger="{}"', self.DEFAULT_TRIGGER))
-            attrs.append(mark_safe('hx-swap="innerHTML" hx-push-url="true"'))
+            attrs.append(mark_safe('hx-swap="innerHTML" hx-select="unset" hx-push-url="true"'))
             attrs.append(format_html('hx-indicator="{}"', hx_target.resolve(context)))
         inner = self.nodelist.render(context)
         return format_html("<form {}>{}</form>", mark_safe(" ".join(str(a) for a in attrs)), mark_safe(inner))

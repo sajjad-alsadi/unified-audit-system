@@ -8,5 +8,6 @@
 <link rel="stylesheet" href="{% static 'vendor/basecoat/basecoat.css' %}">
 <link rel="stylesheet" href="{% static 'css/tokens.css' %}?v={{ app_version }}">
 <link rel="stylesheet" href="{% static 'css/app.css' %}?v={{ app_version }}">
+<meta name="htmx-config" content='{"historyCacheSize":0,"refreshOnHistoryMiss":true,"allowEval":false,"selfRequestsOnly":true,"allowScriptTags":false}'>
 <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
 <script src="{% static 'js/app.js' %}?v={{ app_version }}" defer></script>

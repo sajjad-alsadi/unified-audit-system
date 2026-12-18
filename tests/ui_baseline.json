@@ -2,6 +2,7 @@
  "auth_page_off_auth_layout": {},
  "button_invalid_variant": {},
  "button_without_variant": {},
+ "download_link_boosted": {},
  "empty_th": {},
  "form_in_cell": {
   "templates/accounts/admin_access_requests.html": 1,

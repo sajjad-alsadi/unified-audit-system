@@ -41,7 +41,7 @@
     {% if 'corrected' in transitions %}
     <form method="post" action="{% url 'reports:report_correct' report.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="outline">{% translate "تصحيح بنسخة جديدة" %}</button></form>
     {% endif %}
-    <a class="btn" data-variant="outline" href="{% url 'reports:report_pdf' report.pk %}">{% translate "معاينة PDF" %}</a>
+    <a class="btn" hx-boost="false" data-variant="outline" href="{% url 'reports:report_pdf' report.pk %}">{% translate "معاينة PDF" %}</a>
 </div>
 {% if report.report_type == 'annual_internal_audit' %}
 <h2>{% translate "الرأي المهني المستقل" %}</h2>
@@ -133,7 +133,7 @@
       <td class="col-num" data-label="{% translate 'الإصدار' %}">{{ distribution.version.version_no|bdi }}</td>
       <td class="col-actions" data-label="{% translate 'إجراءات' %}">
         <a class="btn" data-variant="primary" data-size="sm" href="{% url 'reports:distribution_password' distribution.pk %}">{% translate "كلمة المرور" %}</a>
-        <a class="btn" data-variant="primary" data-size="sm" href="{% url 'reports:distribution_download' distribution.pk %}">{% translate "PDF محمي" %}</a>
+        <a class="btn" hx-boost="false" data-variant="primary" data-size="sm" href="{% url 'reports:distribution_download' distribution.pk %}">{% translate "PDF محمي" %}</a>
       </td>
     </tr>
     {% endfor %}

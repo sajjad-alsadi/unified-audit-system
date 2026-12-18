@@ -16,6 +16,7 @@ RULES = (
     "table_button_not_compact",   # زر داخل خلية جدول بحجم غير مدمج (يضخّم الصف: 40px بدل 32px)
     "auth_page_off_auth_layout",  # صفحة مصادقة لا ترث layouts/auth.html (تشريح واحد: بطاقة header + section)
     "page_without_archetype",     # صفحة ترث base.html مباشرة بدل هيكل layouts/ (الرأس والإيقاع بيد الصفحة)
+    "download_link_boosted",      # رابط تنزيل (مسار من نوع download) بلا hx-boost="false": التعزيز يجلب الملف بـXHR بدل تنزيله
     "nav_hardcoded_link",         # رابط قائمة جانبية مكتوب يدوياً بدل سجل apps/core/navigation.py (صلاحياته وأيقونته ونشاطه من مصدر واحد)
 )
 
@@ -154,6 +155,20 @@ def page_without_archetype(text):
     """قالب صفحة يرث base.html مباشرة (لا هيكلاً من layouts/ ولا base_auth)؛ المرجع: tasks/plan-ui-archetypes.md."""
     m = re.search(r"\{%\s*extends\s+[\"']base\.html[\"']\s*%\}", text)
     return [_line(text, m.start())] if m else []
+
+
+def download_link_boosted(text, download_names):
+    """رابط مسار `download` بلا `hx-boost="false"`؛ المرجع: tasks/plan-ui-shell-interaction.md §3.2-5."""
+    hits = []
+    for m in re.finditer(r"<a\b[^>]*>", text):
+        tag = m.group(0)
+        if re.search(r"hx-boost=[\"']false[\"']", tag):
+            continue
+        for name in download_names:
+            if re.search(r"\{%\s*url\s+[\"']" + re.escape(name) + r"[\"']", tag):
+                hits.append(_line(text, m.start()))
+                break
+    return hits
 
 
 def nav_hardcoded_link(text):
