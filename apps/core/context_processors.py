@@ -6,7 +6,7 @@ def app_version(request):
 
 
 def navigation(request):
-    """القائمة الجانبية المصفّاة للمستخدم؛ تُحسب كسولاً فلا تكلّف صفحات المصادقة والأخطاء استعلاماً."""
+    """حالة التنقل للمستخدم؛ تُحسب كسولاً فلا تكلّف صفحات المصادقة والأخطاء استعلاماً."""
     from apps.core import navigation as nav
 
     def build():
@@ -14,11 +14,21 @@ def navigation(request):
         match = getattr(request, "resolver_match", None)
         app_name = getattr(match, "app_name", "") or ""
         url_name = getattr(match, "url_name", "") or ""
-        for group in groups:
-            group["items"] = [
-                {"key": i.key, "label": i.label, "icon": i.icon, "url": nav.resolve(i), "current": nav.is_current(i, app_name, url_name)}
-                for i in group["items"]
-            ]
-        return groups
+        primary, more = nav.mobile_split(groups)
+        more_keys = {i.key for i in more}
 
-    return {"nav_groups": build}
+        def view(item):
+            return {
+                "key": item.key,
+                "label": item.label,
+                "icon": item.icon,
+                "url": nav.resolve(item),
+                "current": nav.is_current(item, app_name, url_name),
+                "bucket": "more" if item.key in more_keys else "primary",
+            }
+
+        shaped = [{"key": g["key"], "label": g["label"], "items": [view(i) for i in g["items"]]} for g in groups]
+        more_items = [i for g in shaped for i in g["items"] if i["bucket"] == "more"]
+        return {"groups": shaped, "more": more_items, "more_current": any(i["current"] for i in more_items)}
+
+    return {"nav_state": build}

@@ -1,11 +1,12 @@
 """القائمة الجانبية لكل دور (P3-أ، tasks/plan-ui-shell-interaction.md): تُبنى من سجل واحد وتُصفّى على الخادم."""
 import re
 
-from django.test import Client, override_settings
+from django.test import Client, SimpleTestCase, override_settings
 from django.urls import reverse
 
 from apps.accounts.management.commands.seed_roles import Command as SeedRoles
 from apps.accounts.models import User
+from tests.ui import lint
 from tests.base import TEST_PASSWORD, BaseUserTestCase, enable_mfa, make_user, totp_now
 
 FAST = override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
@@ -81,7 +82,7 @@ GOLDEN = {
 
 def sidebar_items(html):
     nav = re.search(r'(?s)<nav class="uas-nav".*?</nav>', html).group(0)
-    found = re.findall(r'<a class="uas-nav__link" href="([^"]+)"[^>]*>.*?href="#i-([a-z0-9-]+)".*?<span class="uas-nav__label">([^<(]+)', nav, re.S)
+    found = re.findall(r'<a class="uas-nav__link"[^>]*? href="([^"]+)"[^>]*>.*?href="#i-([a-z0-9-]+)".*?<span class="uas-nav__label">([^<(]+)', nav, re.S)
     return [(href, icon, label.strip()) for href, icon, label in found]
 
 
@@ -211,3 +212,64 @@ class NavRegistryTests(BaseUserTestCase):
         self.assertEqual(str(label_for_app("ops")), "الصحة التشغيلية")
         self.assertEqual(str(label_for_app("notifications")), "التنبيهات")
         self.assertEqual(label_for_app("no_such_app"), "")
+
+
+class MobilePriorityTests(BaseUserTestCase):
+    """شريط الجوال: أربعة عناصر بحسب أولوية السجل والباقي في «المزيد» (Q5 من الخطة)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        SeedRoles().handle()
+
+    def _state(self, username, role):
+        from apps.core.navigation import mobile_split, nav_for
+
+        user = User.objects.select_related("role").get(pk=make_user(username, role).pk)
+        return mobile_split(nav_for(user))
+
+    def test_at_most_four_primary_items_dashboard_always_first(self):
+        for role in ("head", "supervisor", "auditor", "viewer", "sysadmin", "auditee"):
+            with self.subTest(role=role):
+                primary, more = self._state(f"m_{role}", role)
+                self.assertLessEqual(len(primary), 4)
+                self.assertEqual(primary[0].key, "dashboard")
+
+    def test_auditor_primary_items_are_the_daily_work_pages(self):
+        primary, more = self._state("m_aud", "auditor")
+        self.assertEqual([i.key for i in primary], ["dashboard", "tasks", "engagements", "findings"])
+        self.assertIn("universe", [i.key for i in more])
+
+    def test_auditee_sees_only_their_findings_after_dashboard(self):
+        primary, more = self._state("m_cli", "auditee")
+        self.assertEqual([i.key for i in primary], ["dashboard", "responses"])
+        self.assertEqual(more, [])
+
+    def test_sysadmin_primary_items_are_admin_pages(self):
+        primary, more = self._state("m_sys", "sysadmin")
+        self.assertEqual([i.key for i in primary], ["dashboard", "auditlog", "ops", "admin_users"])
+        self.assertEqual([i.key for i in more], ["settings"])
+
+    def test_every_permitted_item_is_in_exactly_one_bucket(self):
+        from apps.core.navigation import mobile_split, nav_for
+
+        user = User.objects.select_related("role").get(pk=make_user("m_all", "head").pk)
+        groups = nav_for(user)
+        flat = [i.key for g in groups for i in g["items"]]
+        primary, more = mobile_split(groups)
+        self.assertEqual(sorted(i.key for i in primary + more), sorted(flat))
+
+
+class NavHardcodedLinkRuleTests(SimpleTestCase):
+    def test_hand_written_sidebar_link_is_reported(self):
+        html = """<nav>\n<a class="uas-nav__link" href="{% url 'universe:entity_list' %}">x</a></nav>"""
+        self.assertEqual(lint.nav_hardcoded_link(html), [2])
+
+    def test_registry_driven_link_and_footer_link_are_clean(self):
+        self.assertEqual(lint.nav_hardcoded_link('<a class="uas-nav__link" data-bucket="x" href="{{ item.url }}">x</a>'), [])
+        self.assertEqual(lint.nav_hardcoded_link("""<a class="uas-nav__link uas-nav__foot" href="{% url 'accounts:profile' %}">x</a>"""), [])
+
+    def test_the_real_templates_have_no_hand_written_sidebar_links(self):
+        from pathlib import Path
+
+        for path in (Path(__file__).resolve().parents[2] / "templates").rglob("*.html"):
+            self.assertEqual(lint.nav_hardcoded_link(path.read_text(encoding="utf-8")), [], str(path))

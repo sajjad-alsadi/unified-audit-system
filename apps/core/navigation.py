@@ -30,24 +30,25 @@ class NavItem:
     role: str = ""  # استثناء قائم: «ملاحظات جهتي» تُحدَّد بدور الجهة لا بصلاحية (لا صلاحية للجهة في seed_roles)
     apps: tuple = ()  # أسماء التطبيقات التي يُعدّ العنصر نشطاً فيها
     url_names: tuple = ()  # إن وُجدت تضيّق التطابق على هذه المسارات (للعناصر المشتركة بتطبيق واحد)
+    mobile: int = 99  # أولوية شريط الجوال: الأصغر أولاً؛ أول أربعة مسموحة تظهر في الشريط والباقي في «المزيد»
 
 
 NAV_ITEMS = (
-    NavItem("dashboard", _("لوحة المؤشرات"), "core:dashboard", "layout-dashboard", GROUP_OPERATIONS, apps=("core",)),
-    NavItem("universe", _("عالم التدقيق"), "universe:entity_list", "building-2", GROUP_OPERATIONS, "universe.view", apps=("universe",)),
-    NavItem("planning", _("الخطة السنوية"), "planning:plan_list", "calendar-days", GROUP_OPERATIONS, "plan.view", apps=("planning",)),
-    NavItem("engagements", _("مهام التدقيق"), "engagements:engagement_list", "clipboard-check", GROUP_OPERATIONS, "engagement.view_all", apps=("engagements",)),
-    NavItem("tasks", _("مهامي"), "tasks:my_tasks", "list-checks", GROUP_OPERATIONS, "task.execute", apps=("tasks",)),
-    NavItem("findings", _("متابعة الملاحظات"), "findings:followup_list", "file-search", GROUP_FOLLOWUP, "reports.view_all", apps=("findings",)),
-    NavItem("responses", _("ملاحظات جهتي"), "responses:my_findings", "inbox", GROUP_FOLLOWUP, role="auditee", apps=("responses",)),
-    NavItem("periodic_review", _("الأعمال الرقابية الدورية"), "periodic_review:list", "calendar-sync", GROUP_ADMIN, "dashboard.view", apps=("periodic_review",)),
-    NavItem("auditlog", _("سجل التدقيق"), "auditlog:list", "shield-check", GROUP_ADMIN, "auditlog.view", apps=("auditlog",)),
-    NavItem("ops", _("الصحة التشغيلية"), "ops:health", "heart-pulse", GROUP_ADMIN, "system.health_view", apps=("ops",)),
-    NavItem("retention_register", _("سجل الاحتفاظ"), "retention:register", "archive", GROUP_ADMIN, "retention.review", apps=("retention",), url_names=("register",)),
-    NavItem("retention_requests", _("طلبات الإتلاف"), "retention:requests", "trash-2", GROUP_ADMIN, "retention.review", apps=("retention",), url_names=("requests", "request_create", "request_approve", "request_reject", "request_execute")),
-    NavItem("retention_records", _("سجل الإتلاف"), "retention:records", "file-x", GROUP_ADMIN, "retention.review", apps=("retention",), url_names=("records",)),
-    NavItem("admin_users", _("الإدارة"), "accounts:admin_users", "users-round", GROUP_ADMIN, "users.manage"),
-    NavItem("settings", _("الإعدادات"), "app_settings:page", "sliders-horizontal", GROUP_ADMIN, "settings.edit", apps=("app_settings",)),
+    NavItem("dashboard", _("لوحة المؤشرات"), "core:dashboard", "layout-dashboard", GROUP_OPERATIONS, apps=("core",), mobile=1),
+    NavItem("universe", _("عالم التدقيق"), "universe:entity_list", "building-2", GROUP_OPERATIONS, "universe.view", apps=("universe",), mobile=9),
+    NavItem("planning", _("الخطة السنوية"), "planning:plan_list", "calendar-days", GROUP_OPERATIONS, "plan.view", apps=("planning",), mobile=10),
+    NavItem("engagements", _("مهام التدقيق"), "engagements:engagement_list", "clipboard-check", GROUP_OPERATIONS, "engagement.view_all", apps=("engagements",), mobile=3),
+    NavItem("tasks", _("مهامي"), "tasks:my_tasks", "list-checks", GROUP_OPERATIONS, "task.execute", apps=("tasks",), mobile=2),
+    NavItem("findings", _("متابعة الملاحظات"), "findings:followup_list", "file-search", GROUP_FOLLOWUP, "reports.view_all", apps=("findings",), mobile=4),
+    NavItem("responses", _("ملاحظات جهتي"), "responses:my_findings", "inbox", GROUP_FOLLOWUP, role="auditee", apps=("responses",), mobile=2),
+    NavItem("periodic_review", _("الأعمال الرقابية الدورية"), "periodic_review:list", "calendar-sync", GROUP_ADMIN, "dashboard.view", apps=("periodic_review",), mobile=11),
+    NavItem("auditlog", _("سجل التدقيق"), "auditlog:list", "shield-check", GROUP_ADMIN, "auditlog.view", apps=("auditlog",), mobile=5),
+    NavItem("ops", _("الصحة التشغيلية"), "ops:health", "heart-pulse", GROUP_ADMIN, "system.health_view", apps=("ops",), mobile=6),
+    NavItem("retention_register", _("سجل الاحتفاظ"), "retention:register", "archive", GROUP_ADMIN, "retention.review", apps=("retention",), url_names=("register",), mobile=12),
+    NavItem("retention_requests", _("طلبات الإتلاف"), "retention:requests", "trash-2", GROUP_ADMIN, "retention.review", apps=("retention",), url_names=("requests", "request_create", "request_approve", "request_reject", "request_execute"), mobile=13),
+    NavItem("retention_records", _("سجل الإتلاف"), "retention:records", "file-x", GROUP_ADMIN, "retention.review", apps=("retention",), url_names=("records",), mobile=14),
+    NavItem("admin_users", _("الإدارة"), "accounts:admin_users", "users-round", GROUP_ADMIN, "users.manage", mobile=7),
+    NavItem("settings", _("الإعدادات"), "app_settings:page", "sliders-horizontal", GROUP_ADMIN, "settings.edit", apps=("app_settings",), mobile=8),
 )
 
 # صفحات لها فتات مسار بلا عنصر في القائمة (الجرس العلوي هو بابها)
@@ -82,6 +83,15 @@ def nav_for(user):
         if items:
             groups.append({"key": key, "label": label, "items": items})
     return groups
+
+
+MOBILE_PRIMARY = 4
+
+
+def mobile_split(groups):
+    """يقسم العناصر المسموحة إلى (أساسية في الشريط السفلي، الباقي في «المزيد») بحسب `mobile`."""
+    flat = sorted((i for g in groups for i in g["items"]), key=lambda i: i.mobile)
+    return flat[:MOBILE_PRIMARY], flat[MOBILE_PRIMARY:]
 
 
 def resolve(item):
