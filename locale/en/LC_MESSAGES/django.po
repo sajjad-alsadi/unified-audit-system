@@ -6826,3 +6826,9 @@ msgstr "This password is too short; it must contain at least %(min_length)d char
 
 msgid "يجب ألا تقل كلمة المرور عن %(min_length)d رمزاً."
 msgstr "Your password must contain at least %(min_length)d characters."
+
+msgid "نظرة عامة"
+msgstr "Overview"
+
+msgid "أقسام المهمة"
+msgstr "Engagement sections"

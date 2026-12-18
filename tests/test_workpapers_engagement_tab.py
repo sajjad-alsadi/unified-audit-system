@@ -91,7 +91,7 @@ class WorkpaperEngagementTabTests(BaseUserTestCase):
 
     def _detail(self, username):
         self._login(self.client, username)
-        return self.client.get(reverse("engagements:engagement_detail", args=[self.engagement.pk]))
+        return self.client.get(reverse("engagements:engagement_detail", args=[self.engagement.pk]), {"tab": "workpapers"})
 
     def _draft(self, user=None):
         return Workpaper.objects.create(

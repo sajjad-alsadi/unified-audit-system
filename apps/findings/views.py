@@ -12,6 +12,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from apps.engagements.tabs import tab_url
 from apps.accounts.middleware import client_ip
 from apps.accounts.models import User
 from apps.accounts.permissions import require_permission
@@ -191,7 +192,7 @@ def _save_transition(request, finding, *, event_code, **detail):
 def finding_create(request, engagement_pk):
     engagement = get_object_or_404(Engagement, pk=engagement_pk, is_deleted=False)
     if _reject_terminal(request, engagement) or _reject_no_write(request, engagement):
-        return redirect("engagements:engagement_detail", engagement.pk)
+        return redirect(tab_url(engagement.pk, "findings"))
     form = FindingForm(request.POST or None)
     _limit_workpaper_choices(form, engagement)
     if request.method == "POST" and form.is_valid():
