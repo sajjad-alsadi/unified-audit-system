@@ -662,6 +662,22 @@
     update();
   });
 
+  /* نموذج طلب الصلاحية: يُظهر حقل الدور أو الصلاحية بحسب نوع الطلب (كان <script> مضمَّناً لا يعمل بعد التنقل المعزَّز) */
+  UAS.init("access-request-fields", "select[name=request_type]", function (typeField) {
+    var form = typeField.form;
+    if (!form) return;
+    var roleField = form.querySelector("select[name=target_role]");
+    var permField = form.querySelector("select[name=target_permission]");
+    if (!roleField || !permField) return;
+    var sync = function () {
+      var t = typeField.value;
+      roleField.parentElement.style.display = t === "change_role" ? "" : "none";
+      permField.parentElement.style.display = t === "grant_permission" ? "" : "none";
+    };
+    typeField.addEventListener("change", sync);
+    sync();
+  });
+
   /* مؤشر قوة كلمة المرور (04): يقرأ سياسة POL-IS02 من الخادم عبر data-* على <body> — الواجهة إرشادية والتحقق الخادمي هو المرجع */
   (function () {
     var LEVELS = (document.body.getAttribute("data-pw-labels") || "ضعيفة جداً,ضعيفة,متوسطة,قوية,قوية جداً").split(",");

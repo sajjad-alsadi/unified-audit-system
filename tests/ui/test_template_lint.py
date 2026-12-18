@@ -13,7 +13,9 @@ from django.test import SimpleTestCase
 
 from tests.test_design_system import GALLERY, ROOT, rel, template_files
 from tests.ui import lint
+from tests.ui.route_kinds import ROUTE_KINDS
 
+DOWNLOAD_ROUTES = sorted(name for name, kind in ROUTE_KINDS.items() if kind == "download")
 BASELINE = Path(__file__).resolve().parent.parent / "ui_baseline.json"
 
 
@@ -158,6 +160,7 @@ def collect_lint():
         add("button_invalid_variant", p, lint.button_invalid_variant(t))
         add("table_button_not_compact", p, lint.table_button_not_compact(t))
         add("nav_hardcoded_link", p, lint.nav_hardcoded_link(t))
+        add("download_link_boosted", p, lint.download_link_boosted(t, DOWNLOAD_ROUTES))
         if name.startswith("accounts/") and p.stem in lint.AUTH_PAGES:
             add("auth_page_off_auth_layout", p, lint.auth_page_off_auth_layout(t))
         if not is_component and name not in ARCHETYPE_EXEMPT:

@@ -175,3 +175,33 @@ class BoostedNavigationTests(BrowserTestCase):
         page.evaluate("document.querySelector('.uas-nav form button[type=submit]').click()")
         page.wait_for_url("**/login/**")
         self.assertFalse([k for k in page.evaluate("Object.keys(localStorage)") if k.startswith("htmx")])
+
+
+@FAST_HASHER
+class InlineScriptReplacementTests(BrowserTestCase):
+    """صفحة طلبات الصلاحية كانت تعتمد على <script> مضمَّن لا يُنفَّذ بعد تبديل معزَّز (allowScriptTags=false)."""
+
+    def setUp(self):
+        SeedRoles().handle()
+        self.user = account("boostadm", "sysadmin")
+        self.cookie = session_cookie(self.user, self.live_server_url)
+
+    def test_request_type_toggles_fields_after_a_boosted_visit(self):
+        page = self.new_context(width=1400, height=820, locale="ar", dark=False, cookies=[self.cookie]).new_page()
+        page.goto(self.live_server_url + "/", wait_until="networkidle")
+        page.evaluate("""() => {
+            const a = document.createElement('a'); a.id = 'go'; a.href = '/admin/access-requests/'; a.textContent = 'x';
+            document.getElementById('main').appendChild(a); htmx.process(a);
+            window.__alive = 'yes';
+        }""")
+        page.click("#go")
+        page.wait_for_url("**/admin/access-requests/")
+        page.wait_for_selector("select[name=request_type]")
+        self.assertEqual(page.evaluate("window.__alive"), "yes", "الزيارة لم تكن معزَّزة")
+        page.select_option("select[name=request_type]", "change_role")
+        role_visible = page.locator("select[name=target_role]").is_visible()
+        perm_visible = page.locator("select[name=target_permission]").is_visible()
+        self.assertTrue(role_visible and not perm_visible, "حقل الدور لم يظهر بعد اختيار «تغيير دور» في زيارة معزَّزة")
+        page.select_option("select[name=request_type]", "grant_permission")
+        self.assertTrue(page.locator("select[name=target_permission]").is_visible())
+        self.assertFalse(page.locator("select[name=target_role]").is_visible())

@@ -13,7 +13,7 @@
   <a class="btn" data-variant="outline" href="{% url 'findings:followup_list' %}?tab=closed{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}"{% if tab == "closed" %} aria-current="true"{% endif %}>{% translate "مغلقة" %} ({{ counters.closed }})</a>
   <a class="btn" data-variant="outline" href="{% url 'findings:followup_list' %}?tab=repeat{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}"{% if tab == "repeat" %} aria-current="true"{% endif %}>{% translate "ملاحظات متكررة" %} ({{ counters.repeat }})</a>
   </div>
-  <a class="btn uas-end" data-variant="outline" href="{% url 'findings:followup_export' %}?tab={{ tab }}{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}{% if request.GET.sort %}&amp;sort={{ request.GET.sort|urlencode }}{% endif %}{% if request.GET.dir %}&amp;dir={{ request.GET.dir|urlencode }}{% endif %}">{% translate "تصدير XLSX" %}</a>
+  <a class="btn uas-end" hx-boost="false" data-variant="outline" href="{% url 'findings:followup_export' %}?tab={{ tab }}{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}{% if request.GET.sort %}&amp;sort={{ request.GET.sort|urlencode }}{% endif %}{% if request.GET.dir %}&amp;dir={{ request.GET.dir|urlencode }}{% endif %}">{% translate "تصدير XLSX" %}</a>
 </div>
 {% if entities %}
 <div class="uas-tabs" role="group" aria-label="{% translate 'الجهة' %}">

@@ -83,21 +83,4 @@
 </section>
 </div>
 
-<script>
-(function () {
-  var form = document.querySelector("form[method=post]");
-  if (!form) return;
-  var typeField = form.querySelector("select[name=request_type]");
-  var roleField = form.querySelector("select[name=target_role]");
-  var permField = form.querySelector("select[name=target_permission]");
-  if (!typeField || !roleField || !permField) return;
-  function sync() {
-    var t = typeField.value;
-    roleField.parentElement.style.display = t === "change_role" ? "" : "none";
-    permField.parentElement.style.display = t === "grant_permission" ? "" : "none";
-  }
-  typeField.addEventListener("change", sync);
-  sync();
-})();
-</script>
 {% endblock %}
