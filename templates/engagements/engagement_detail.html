@@ -1,11 +1,26 @@
-{% extends "base.html" %}
+{% extends "layouts/detail.html" %}
 {% load i18n account_tags ui %}
 {% block title %}{{ engagement.engagement_number|bdi }} — {% translate "مهمة تدقيق" %}{% endblock %}
-{% block content %}
-{% with page_title=engagement.engagement_number|add:" — "|add:engagement.title_ar %}
-{% translate "التدقيق" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-{% endwith %}
+{% block page_title %}{{ engagement.engagement_number|bdi }} — {{ engagement.title_ar }}{% endblock %}
+{% block page_crumb %}{% translate "التدقيق" %}{% endblock %}
+{% block page_actions %}
+{% if can_manage and engagement.status == 'planned' %}
+<form method="post" action="{% url 'engagements:engagement_start' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "بدء التنفيذ" %}</button></form>
+{% endif %}
+{% if can_manage and engagement.status == 'in_progress' %}
+<form method="post" action="{% url 'engagements:engagement_under_review' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إرسال إلى المراجعة" %}</button></form>
+{% endif %}
+{% if is_head and engagement.status == 'under_review' %}
+<form method="post" action="{% url 'engagements:engagement_to_reporting' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "الانتقال إلى التقرير" %}</button></form>
+{% endif %}
+{% if is_head and engagement.status == 'reporting' %}
+<form method="post" action="{% url 'engagements:engagement_complete' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إكمال المهمة" %}</button></form>
+{% endif %}
+{% if can_manage and engagement.status == 'planned' %}
+<a class="btn" data-variant="outline" href="{% url 'engagements:engagement_edit' engagement.pk %}">{% translate "تعديل بيانات المهمة" %}</a>
+{% endif %}
+{% endblock %}
+{% block page_meta %}
 <p><a class="linklike" href="{% url 'engagements:engagement_list' %}">{% translate "العودة إلى قائمة مهام التدقيق" %}</a></p>
 {% if engagement.is_unscheduled %}<p><span class="badge">{% translate "غير مجدولة" %}</span>{% if engagement.commission_ref %} — {% translate "مرجع التكليف" %}: {{ engagement.commission_ref }}{% endif %}</p>{% endif %}
 <p>{% translate "الحالة" %}: {% status_badge engagement.status engagement.get_status_display %}</p>
@@ -17,27 +32,11 @@
 {% has_permission request.user 'finding.write' as can_txn %}{% if can_txn %}<a class="btn" data-variant="outline" data-size="sm" href="{% url 'txn_analysis:import_create' %}">{% translate "استيراد معاملات" %}</a>{% endif %}
 </div>
 
-<p>
-{% if can_manage and engagement.status == 'planned' %}
-<a class="btn" data-variant="primary" href="{% url 'engagements:engagement_edit' engagement.pk %}">{% translate "تعديل بيانات المهمة" %}</a>
-{% endif %}
-{% if can_manage and engagement.status == 'planned' %}
-<form method="post" action="{% url 'engagements:engagement_start' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "بدء التنفيذ" %}</button></form>
-{% endif %}
-{% if can_manage and engagement.status == 'in_progress' %}
-<form method="post" action="{% url 'engagements:engagement_under_review' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إرسال إلى المراجعة" %}</button></form>
-{% endif %}
 {% if can_manage and engagement.status == 'under_review' %}
 <details class="inline">
   <summary class="linklike">{% translate "إعادة الفتح" %}</summary>
   <form method="post" action="{% url 'engagements:engagement_reopen' engagement.pk %}">{% csrf_token %}<div class="uas-command-form">{{ reopen_form.as_p }}</div><button type="submit" class="btn" data-variant="primary">{% translate "تأكيد إعادة الفتح" %}</button></form>
 </details>
-{% endif %}
-{% if is_head and engagement.status == 'under_review' %}
-<form method="post" action="{% url 'engagements:engagement_to_reporting' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "الانتقال إلى التقرير" %}</button></form>
-{% endif %}
-{% if is_head and engagement.status == 'reporting' %}
-<form method="post" action="{% url 'engagements:engagement_complete' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إكمال المهمة" %}</button></form>
 {% endif %}
 {% if is_head and engagement.status == 'planned' or is_head and engagement.status == 'in_progress' %}
 <details class="inline">
@@ -45,8 +44,8 @@
   <form method="post" action="{% url 'engagements:engagement_cancel' engagement.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذه المهمة التدقيقية؟' %}">{% csrf_token %}<div class="uas-command-form">{{ cancel_form.as_p }}</div><button type="submit" class="btn" data-variant="primary">{% translate "تأكيد الإلغاء" %}</button></form>
 </details>
 {% endif %}
-</p>
-
+{% endblock %}
+{% block detail_main %}
 <dl class="uas-dl">
   <dt>{% translate "الشعبة المنفِذة" %}</dt><dd>{{ engagement.get_division_display }}</dd>
   <dt>{% translate "السنة" %}</dt><dd>{{ engagement.engagement_year }}</dd>

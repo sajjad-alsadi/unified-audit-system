@@ -1,10 +1,9 @@
-{% extends "base.html" %}
+{% extends "layouts/dashboard.html" %}
 {% load i18n %}
 {% block title %}{% translate "لوحة المؤشرات" %}{% endblock %}
-{% block content %}
-{% translate "لوحة المؤشرات" as page_title %}
-{% translate "الرئيسية" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
+{% block page_title %}{% translate "لوحة المؤشرات" %}{% endblock %}
+{% block page_crumb %}{% translate "الرئيسية" %}{% endblock %}
+{% block dashboard_filters %}
 {% if policy_notice_pending %}
 <div class="alert alert-info">
   <p>{% translate "تنبيه سياسة الاستخدام الآمن: يُحظر مشاركة حسابك، ويجب الإبلاغ عن أي اشتباه باختراق، وتُطبَّق سياسات أمن المعلومات المعتمدة." %}</p>
@@ -19,13 +18,15 @@
   <a class="btn" data-variant="outline" data-size="sm" href="?period=quarter"{% if period == 'quarter' %} aria-current="true"{% endif %}>{% translate "آخر 90 يومًا" %}</a>
   <a class="btn" data-variant="outline" data-size="sm" href="?period=year"{% if period == 'year' %} aria-current="true"{% endif %}>{% translate "آخر سنة" %}</a>
 </div>
-<div class="uas-kpis">
+{% endblock %}
+{% block kpis %}
   {% include "core/dashboard/_"|add:role|add:".html" %}
   {% if period_label %}
   {% translate "ملاحظات الفترة" as period_kpi_label %}
   {% include "components/kpi_card.html" with label=period_kpi_label value=period_findings icon="file-search" hint=period_label tone=period_critical_tone %}
   {% endif %}
-</div>
+{% endblock %}
+{% block panels %}
 {% if next_steps %}
 <div class="card uas-next-steps"><section>
   <h2>{% translate "خطواتك التالية" %}</h2>

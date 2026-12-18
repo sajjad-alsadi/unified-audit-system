@@ -78,6 +78,12 @@ class ArchetypeContractTests(SimpleTestCase):
         self.assertLess(form.group(1).index("BODY"), form.group(1).index("BAR"))
         self.assertRegex(form.group(1), r'<div class="uas-formbar">\s*BAR\s*</div>')
 
+    def test_detail_meta_strip_is_an_empty_element_when_unfilled_and_ordered_before_main(self):
+        self.assertIn('<div class="uas-meta"></div>', render("detail"))
+        html = render("detail", "{% block page_meta %}META{% endblock %}{% block detail_main %}MAIN{% endblock %}")
+        self.assertIn('<div class="uas-meta">META</div>', html)
+        self.assertLess(html.index("META"), html.index("MAIN"))
+
     def test_detail_side_column_is_an_empty_element_when_unfilled(self):
         self.assertIn('<aside class="uas-detail__side"></aside>', render("detail"))
 
@@ -124,6 +130,9 @@ class ArchetypeCssTests(SimpleTestCase):
         self.assertIsNotNone(rule)
         self.assertIn("position:sticky", rule.group(1))
         self.assertIn("inset-block-end", rule.group(1))
+
+    def test_empty_meta_strip_is_hidden(self):
+        self.assertRegex(CSS, r"\.uas-meta:empty\{[^}]*display:none")
 
     def test_detail_side_column_only_when_filled(self):
         self.assertRegex(CSS, r"\.uas-detail__side:empty[^{]*\{[^}]*display:none")
