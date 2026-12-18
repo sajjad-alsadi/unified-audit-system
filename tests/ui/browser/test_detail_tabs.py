@@ -10,7 +10,7 @@ from tests.ui.browser.sessions import session_cookie
 from tests.ui.fixtures import build_demo_dataset
 
 FAST_HASHER = override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
-TABS = "nav.uas-tabs"
+TABS = "nav.uas-tabnav"
 
 
 @FAST_HASHER
@@ -37,7 +37,7 @@ class DetailTabsJourneyTests(BrowserTestCase):
         self.assertEqual(page.locator("#main h2", has_text="فريق المهمة").count(), 1)
         page.click(f"{TABS} a[href*='tab=workpapers']")
         page.wait_for_url("**tab=workpapers")
-        page.wait_for_function("document.querySelector('nav.uas-tabs a[aria-current=page]').href.includes('workpapers')")
+        page.wait_for_function("document.querySelector('nav.uas-tabnav a[aria-current=page]').href.includes('workpapers')")
         self.assertEqual(page.evaluate("window.__alive"), "yes", "التبويب أعاد تحميل الصفحة كاملة")
         self.assertEqual(page.locator("#main h2", has_text="فريق المهمة").count(), 0)
         self.assertEqual(page.locator("#main h2#workpapers").count(), 1)
@@ -49,7 +49,7 @@ class DetailTabsJourneyTests(BrowserTestCase):
         page.wait_for_url("**tab=findings")
         page.go_back()
         page.wait_for_function("!location.search.includes('tab=findings')")
-        page.wait_for_function("document.querySelector('nav.uas-tabs a[aria-current=page]').href.includes('overview')", timeout=8000)
+        page.wait_for_function("document.querySelector('nav.uas-tabnav a[aria-current=page]').href.includes('overview')", timeout=8000)
         self.assertEqual(self.current(page), "overview")
         self.assertEqual(page.locator("#main h2", has_text="فريق المهمة").count(), 1)
 
@@ -74,7 +74,7 @@ class DetailTabsJourneyTests(BrowserTestCase):
         last = ltr.locator(f"{TABS} li:last-child a").bounding_box()
         self.assertLess(first["x"], last["x"], "في LTR يبدأ التبويب الأول عند الحافة اليسرى")
 
-    def test_phone_width_has_no_page_overflow_and_the_bar_scrolls_itself(self):
+    def test_phone_width_has_no_page_overflow_and_the_bar_wraps(self):
         page = self.open(width=390)
         overflow = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
         self.assertLessEqual(overflow, 0, f"فيض أفقي في الصفحة بسبب شريط التبويب: {overflow}px")

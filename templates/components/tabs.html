@@ -1,4 +1,4 @@
 {# تبويب تنقّل خادمي: كل تبويب رابط حقيقي (يعمل بلا JS ويمر بالتعزيز وزر الرجوع). المتغيرات: tabs = [{key,label,url,active}]، label = اسم المنطقة لقارئ الشاشة #}
-<nav class="uas-tabs" aria-label="{{ label }}">
-<ul>{% for tab in tabs %}<li><a class="uas-tabs__link" href="{{ tab.url }}"{% if tab.active %} aria-current="page"{% endif %}>{{ tab.label }}</a></li>{% endfor %}</ul>
+<nav class="uas-tabnav" aria-label="{{ label }}">
+<ul>{% for tab in tabs %}<li><a class="uas-tabnav__link" href="{{ tab.url }}"{% if tab.active %} aria-current="page"{% endif %}>{{ tab.label }}</a></li>{% endfor %}</ul>
 </nav>

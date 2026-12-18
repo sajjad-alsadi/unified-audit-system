@@ -96,7 +96,7 @@ class EngagementDetailTabsTests(BaseUserTestCase):
         import re
 
         html = response.content.decode()
-        nav = re.search(r'<nav class="uas-tabs".*?</nav>', html, re.S)
+        nav = re.search(r'<nav class="uas-tabnav".*?</nav>', html, re.S)
         self.assertIsNotNone(nav, "شريط التبويب غائب")
         keys = re.findall(r'href="[^"]*[?&]tab=([a-z_]+)"', nav.group(0))
         active = re.findall(r'href="[^"]*[?&]tab=([a-z_]+)"[^>]*aria-current="page"', nav.group(0))
@@ -180,7 +180,7 @@ class EngagementDetailTabsTests(BaseUserTestCase):
     def _tab_hrefs(self, response):
         import re
 
-        nav = re.search(r'<nav class="uas-tabs".*?</nav>', response.content.decode(), re.S).group(0)
+        nav = re.search(r'<nav class="uas-tabnav".*?</nav>', response.content.decode(), re.S).group(0)
         return re.findall(r'href="([^"]+)"', nav)
 
     # الروابط الراجعة تعيد المستخدم إلى تبويبه
