@@ -96,11 +96,11 @@ def _providers():
         "tasks:task_edit": lambda d: _p(pk=_ordered(Task).first().pk),
         "workpapers:workpaper_create": lambda d: _p(procedure_pk=_ordered(WorkProgramProcedure).first().pk),
         "workpapers:workpaper_detail": lambda d: [{"pk": w.pk} for w in _diverse(_ordered(Workpaper), lambda w: w.status, 3)],
-        "workpapers:workpaper_edit": lambda d: _p(pk=_ordered(Workpaper).first().pk),
+        "workpapers:workpaper_edit": lambda d: _p(pk=d.edit_workpaper.pk),  # مسودة مُعِدّها aud1: غيرها يُحوَّل إلى التفاصيل
         "findings:finding_create": lambda d: _p(engagement_pk=_in_progress(d).pk),
         "findings:finding_detail": lambda d: [{"pk": f.pk} for f in _diverse(d.findings, lambda f: f.status, 4)],
-        "findings:finding_edit": lambda d: _p(pk=d.findings[0].pk),
-        "findings:recommendation_edit": lambda d: _p(pk=d.findings[0].pk, recommendation_pk=Recommendation.objects.filter(finding=d.findings[0]).first().pk),
+        "findings:finding_edit": lambda d: _p(pk=d.edit_finding.pk),  # مسودة كاتبها aud1: غيرها يُحوَّل إلى التفاصيل
+        "findings:recommendation_edit": lambda d: _p(pk=d.edit_finding.pk, recommendation_pk=Recommendation.objects.filter(finding=d.edit_finding).first().pk),
         "responses:auditee_finding_detail": lambda d: [{"finding_pk": f.pk} for f in sent_to_client(d)],
         "responses:response_create": lambda d: [{"finding_pk": f.pk} for f in sent_to_client(d)[:1]],
         "responses:response_detail": lambda d: _p(pk=_ordered(ManagementResponse).first().pk),

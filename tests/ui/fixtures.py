@@ -62,6 +62,9 @@ class DemoDataset:
     mfa_secrets: dict = field(default_factory=dict)
     entities: list = field(default_factory=list)
     plan: object = None
+    draft_plan: object = None  # لصفحة تعديل الخطة (غير المسودة تُحوَّل إلى التفاصيل)
+    edit_finding: object = None  # مسودة كاتبها aud1 في مهمة غير مغلقة لصفحتي تعديل الملاحظة والتوصية
+    edit_workpaper: object = None  # مسودة مُعِدّها aud1 لصفحة تعديل ورقة العمل
     engagements: list = field(default_factory=list)
     findings: list = field(default_factory=list)
     auditee_entity_findings: list = field(default_factory=list)
@@ -169,6 +172,11 @@ def build_demo_dataset(seed=7, scale=1):
             extra = {"reviewed_by": sups[0], "reviewed_at": now} if status == "reviewed" else {}
             extra |= {"return_reason": "استكمال الأدلة المطلوبة"} if status == "returned_for_revision" else {}
             Workpaper.objects.filter(pk=w.pk).update(status=status, **extra)
+        if original == "in_progress" and d.edit_workpaper is None:
+            # ورقة عمل مسودة مُعِدّها aud1 (يعدّل المُعِد وحده) في مهمة غير مغلقة، وaud1 عضو فيها ليراها
+            EngagementMember.objects.get_or_create(engagement=e, user=d.users["aud1"])
+            procedure = WorkProgramProcedure.objects.create(work_program=program, sequence=5, description="ورقة عمل قيد الإعداد لفحص صفحة التعديل")
+            d.edit_workpaper = Workpaper.objects.create(procedure=procedure, title_ar="ورقة عمل قيد الإعداد", prepared_by=d.users["aud1"], created_by=d.users["aud1"], updated_by=d.users["aud1"])
         Engagement.objects.filter(pk=e.pk).update(status=original)
 
     # الملاحظات والتوصيات وجولات المتابعة
@@ -191,6 +199,17 @@ def build_demo_dataset(seed=7, scale=1):
         r = Recommendation.objects.create(finding=f, title_ar=f"توصية {i + 1}", text_ar="يُوصى بتنفيذ المطابقة دورياً وتوثيق نتائجها واعتمادها من المسؤول المباشر.")
         if status in (FindingStatus.SENT_TO_AUDITEE, FindingStatus.AWAITING_RESPONSE, FindingStatus.RESPONDED, FindingStatus.IN_TREATMENT):
             FollowupRound.objects.create(recommendation=r, status=rng.choice(list(FollowupRoundStatus)), progress_notes="تم تنفيذ جزء من الإجراءات المطلوبة وتوثيقها.", created_by=rng.choice(auditors))
+
+    # مسودة ملاحظة وتوصية كاتبها aud1 في مهمة غير مغلقة (الباقي موزَّع عشوائياً على الحالات والكتّاب)
+    e_edit = next(e for e in d.engagements if e.status == "in_progress")
+    EngagementMember.objects.get_or_create(engagement=e_edit, user=d.users["aud1"])
+    spec = finding_specs(seed, 1)[0]
+    d.edit_finding = Finding.objects.create(
+        engagement=e_edit, title_ar="مسودة ملاحظة قيد الإعداد", finding_type=spec["finding_type"], likelihood=spec["likelihood"], impact=spec["impact"],
+        source=Source.INTERNAL_AUDIT, risk_category=spec["risk_category"], cause="سبب مسودة قيد الإعداد.", root_cause_category=rng.choice(categories),
+        effect="أثر مسودة قيد الإعداد.", statement="نص مسودة قيد الإعداد.", recommendation_summary="توصية مسودة قيد الإعداد.", prepared_by=d.users["aud1"],
+    )
+    Recommendation.objects.create(finding=d.edit_finding, title_ar="توصية مسودة", text_ar="يُوصى بإكمال التوثيق قبل إرسال الملاحظة للمراجعة.")
 
     # ردّ إداري (للملاحظات بانتظار الرد فقط) وربط مهمتين بجهة عميل التدقيق الأول
     from apps.responses.models import ManagementResponse
