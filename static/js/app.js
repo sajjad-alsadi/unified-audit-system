@@ -14,6 +14,29 @@
     };
   }
 
+  /* سجل التهيئة: كل ما يرتبط بعناصر داخل #main يُسجَّل هنا فيُهيَّأ عند التحميل وبعد كل تبديل HTMX (التنقل المعزَّز يستبدل #main)،
+     مرة واحدة لكل عنصر. المستمعات على document/window تُسجَّل مرة واحدة خارجه (تفويض الأحداث) فلا تتراكم مع التنقل. */
+  var UAS = window.UAS = window.UAS || {};
+  var uasInits = [];
+  function uasRunOne(def, root) {
+    var scope = root && root.querySelectorAll ? root : document;
+    var els = Array.prototype.slice.call(scope.querySelectorAll(def.selector));
+    if (scope !== document && scope.matches && scope.matches(def.selector)) els.unshift(scope);
+    els.forEach(function (el) {
+      var done = el.__uasInit || (el.__uasInit = {});
+      if (done[def.name]) return;
+      done[def.name] = true;
+      try { def.fn(el); } catch (err) { if (window.console) console.error("UAS.init[" + def.name + "]", err); }
+    });
+  }
+  UAS.init = function (name, selector, fn) {
+    var def = { name: name, selector: selector, fn: fn };
+    uasInits.push(def);
+    uasRunOne(def, document);
+  };
+  UAS.run = function (root) { uasInits.forEach(function (def) { uasRunOne(def, root || document); }); };
+  document.addEventListener("htmx:afterSettle", function () { UAS.run(document); });
+
   var shell = document.getElementById("shell"), btn = document.getElementById("nav-toggle");
   if (shell && btn) {
     try { if (localStorage.getItem("uas-nav") === "mini") shell.classList.add("is-mini"); } catch (e) {}
@@ -189,7 +212,7 @@
   }
 
   /* رفع الأدلة عبر XHR بنسبة وحجم وزر إلغاء (تحسين تدريجي: النموذج يعمل بلا JS) */
-  document.querySelectorAll("form[data-upload-progress]").forEach(function (form) {
+  UAS.init("upload-progress", "form[data-upload-progress]", function (form) {
     var fileInput = form.querySelector('input[type="file"]');
     if (!fileInput) return;
     var maxBytes = parseInt(form.getAttribute("data-max-bytes") || "0", 10);
@@ -277,7 +300,7 @@
   });
 
   /* عدّاد مهلة رد عميل التدقيق: عرض بصري فقط من قيمة الخادم؛ منطق الحساب والمسؤولية في الخادم */
-  document.querySelectorAll(".uas-deadline[data-deadline]").forEach(function (el) {
+  UAS.init("deadline", ".uas-deadline[data-deadline]", function (el) {
     var deadline = new Date(el.getAttribute("data-deadline"));
     if (isNaN(deadline.getTime())) return;
     var attr = function (name, fallback) { return el.getAttribute("data-" + name) || fallback; };
@@ -310,7 +333,10 @@
       if (diff < 86400000) el.classList.add("uas-deadline--warn");
     };
     render();
-    setInterval(render, 60000);
+    var deadlineTimer = setInterval(function () {
+      if (!el.isConnected) { clearInterval(deadlineTimer); return; } /* العنصر استُبدل بالتنقل المعزَّز: لا مؤقتات يتيمة */
+      render();
+    }, 60000);
   });
 
   /* الهياكل العظمية (03): aria-busy على حاوية النتائج أثناء طلب HTMX، تلاشٍ متقاطع للمحتوى الجديد، ورسالة فشل مع إعادة محاولة */
@@ -363,7 +389,13 @@
 
   /* الضغط المطوّل للتأكيد (07): للإجراءات غير القابلة للتراجع فقط — 1.2 ثانية بتعبئة تقدّمية،
      إلغاء فوري برفع الإصبع أو Esc، بديل لوحة المفاتيح Enter/Space، وإعلان الحالة لقارئ الشاشة */
-  document.querySelectorAll("form[data-hold-confirm]").forEach(function (form) {
+  var holdCancels = [];
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    holdCancels = holdCancels.filter(function (h) { return h.form.isConnected; });
+    holdCancels.forEach(function (h) { h.cancel(); });
+  });
+  UAS.init("hold-confirm", "form[data-hold-confirm]", function (form) {
     var btn = form.querySelector("button[type=submit]");
     if (!btn) return;
     var HOLD_MS = 1200;
@@ -426,9 +458,7 @@
     btn.addEventListener("keyup", function (e) {
       if (e.key === "Enter" || e.key === " ") cancelHold();
     });
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") cancelHold();
-    });
+    holdCancels.push({ form: form, cancel: cancelHold });
     form.addEventListener("submit", function (e) {
       if (!done && form.dataset.confirmed !== "1") e.preventDefault();
     });
@@ -460,46 +490,45 @@
     document.body.appendChild(host);
     setTimeout(function () { host.remove(); }, 900);
   }
-  document.querySelectorAll("[data-toast].celebrate").forEach(function (toast) {
+  UAS.init("celebrate", "[data-toast].celebrate", function (toast) {
     if (reduceMotion) return;
     celebrate(toast);
   });
 
   /* مفتاح تعطيل الجسيمات في الملف الشخصي: تفضيل محلي غير حساس (لا بيانات تدقيق) */
-  var particlesToggle = document.getElementById("particles-toggle");
-  if (particlesToggle) {
+  UAS.init("particles-toggle", "#particles-toggle", function (particlesToggle) {
     try { particlesToggle.checked = localStorage.getItem("uas-particles") !== "off"; } catch (e) {}
     particlesToggle.addEventListener("change", function () {
       try { localStorage.setItem("uas-particles", particlesToggle.checked ? "on" : "off"); } catch (e) {}
     });
-  }
+  });
 
-  var confirmDlg = document.getElementById("uas-confirm"), pendingConfirm = null;
+  var pendingConfirm = null;
   function openConfirm(form) {
+    var confirmDlg = document.getElementById("uas-confirm");
     if (!confirmDlg) { form.dataset.confirmed = "1"; form.submit(); return; }
     pendingConfirm = form;
     confirmDlg.querySelector("#uas-confirm-text").textContent = form.getAttribute("data-confirm");
     if (confirmDlg.showModal) confirmDlg.showModal(); else confirmDlg.setAttribute("open", "");
   }
-  if (confirmDlg) {
-    confirmDlg.addEventListener("click", function (e) {
-      var action = e.target.closest("[data-confirm-ok],[data-confirm-cancel]");
-      if (!action) return;
-      if (action.hasAttribute("data-confirm-ok") && pendingConfirm) {
-        pendingConfirm.dataset.confirmed = "1";
-        if (pendingConfirm.requestSubmit) pendingConfirm.requestSubmit(); else pendingConfirm.submit();
-      }
-      pendingConfirm = null;
-      if (confirmDlg.close) confirmDlg.close(); else confirmDlg.removeAttribute("open");
-    });
-  }
+  document.addEventListener("click", function (e) {
+    var confirmDlg = document.getElementById("uas-confirm");
+    if (!confirmDlg || !confirmDlg.contains(e.target)) return;
+    var action = e.target.closest("[data-confirm-ok],[data-confirm-cancel]");
+    if (!action) return;
+    if (action.hasAttribute("data-confirm-ok") && pendingConfirm) {
+      pendingConfirm.dataset.confirmed = "1";
+      if (pendingConfirm.requestSubmit) pendingConfirm.requestSubmit(); else pendingConfirm.submit();
+    }
+    pendingConfirm = null;
+    if (confirmDlg.close) confirmDlg.close(); else confirmDlg.removeAttribute("open");
+  });
 
-  document.querySelectorAll("[data-toast]:not(.alert-error):not(.alert-danger)").forEach(function (t) {
+  UAS.init("toast-expire", "[data-toast]:not(.alert-error):not(.alert-danger)", function (t) {
     setTimeout(function () { t.remove(); }, 5000);
   });
 
-  var errBox = document.querySelector("[data-focus-error]");
-  if (errBox) errBox.focus();
+  UAS.init("focus-error", "[data-focus-error]", function (errBox) { errBox.focus(); });
 
   function capsHint(e) {
     var t = e.target;
@@ -553,7 +582,7 @@
   });
 
   /* عدّاد أحرف للحقول النصية الطويلة (04): يُنشأ تلقائياً في النماذج الموسومة data-char-count */
-  document.querySelectorAll("form[data-char-count] textarea, form[data-char-count] input[type=text], form[data-char-count] input[type=url]").forEach(function (input) {
+  UAS.init("char-count", "form[data-char-count] textarea, form[data-char-count] input[type=text], form[data-char-count] input[type=url]", function (input) {
     var counter = document.createElement("p");
     counter.className = "uas-char-count";
     counter.setAttribute("aria-live", "polite");
@@ -587,7 +616,7 @@
       });
       return list;
     }
-    Array.prototype.slice.call(document.querySelectorAll("input[type=password]")).forEach(function (input) {
+    UAS.init("pw-meter", "input[type=password]", function (input) {
       if (!/password1|new_password/.test(input.name || "")) return;
       var meter = document.createElement("div");
       meter.className = "uas-pw-meter";
@@ -693,16 +722,13 @@
         input.focus();
       });
     };
-    return function (root) {
-      Array.prototype.slice.call((root || document).querySelectorAll("input[data-date]")).forEach(enhance);
-    };
+    return enhance;
   })();
-  uasEnhanceDates(document);
-  document.body.addEventListener("htmx:afterSettle", function (event) { uasEnhanceDates(event.target); });
+  UAS.init("date", "input[data-date]", uasEnhanceDates);
 
   /* نسخ إلى الحافظة (data-copy="#id"): Clipboard API في السياق الآمن، وإلا يُحدَّد النص ليُنسخ يدوياً. بلا execCommand ولا طلبات ولا تخزين.
      الزر مخفي حتى يعمل هذا الكود (تحسين تدريجي). المصدر قائمة li (رموز الاسترداد) أو نص (مفتاح الإعداد، وdata-copy-text على الزر يتقدّم). */
-  Array.prototype.slice.call(document.querySelectorAll("[data-copy]")).forEach(function (btn) {
+  UAS.init("copy", "[data-copy]", function (btn) {
     var target = document.querySelector(btn.getAttribute("data-copy"));
     if (!target) return;
     btn.hidden = false;
@@ -727,12 +753,12 @@
       }
     });
   });
-  Array.prototype.slice.call(document.querySelectorAll("[data-print]")).forEach(function (btn) {
+  UAS.init("print", "[data-print]", function (btn) {
     btn.hidden = false;
     btn.addEventListener("click", function () { window.print(); });
   });
   /* بوابة «حفظتها»: رابط المتابعة معطَّل حتى تُحدَّد الخانة (تحقق عرضي فقط؛ بدون JS يبقى الرابط عاملاً) */
-  Array.prototype.slice.call(document.querySelectorAll("[data-ack-gate]")).forEach(function (gate) {
+  UAS.init("ack-gate", "[data-ack-gate]", function (gate) {
     var box = gate.querySelector("input[type=checkbox]");
     var go = gate.querySelector("[data-ack-target]");
     if (!box || !go) return;
@@ -745,7 +771,7 @@
     sync();
   });
 
-  Array.prototype.slice.call(document.querySelectorAll("[data-otp]")).forEach(function (otpGroup) {
+  UAS.init("otp", "[data-otp]", function (otpGroup) {
     otpGroup.hidden = false;
     var otpBoxes = Array.prototype.slice.call(otpGroup.querySelectorAll("[data-otp-box]"));
     var otpValue = otpGroup.querySelector("input[type=hidden]");
@@ -897,9 +923,8 @@
 
   /* حارس البيانات غير المحفوظة: النماذج الموسومة data-dirty-guard تحذّر قبل مغادرة
      الصفحة وتُبرز حقولها المعدّلة حتى يُحفظ (لا يعمل داخل طلبات HTMX الجزئية) */
-  Array.prototype.slice.call(document.querySelectorAll("form[data-dirty-guard]")).forEach(function (form) {
-    var submitted = false;
-    form.addEventListener("submit", function () { submitted = true; });
+  UAS.init("dirty-guard", "form[data-dirty-guard]", function (form) {
+    form.addEventListener("submit", function () { form.dataset.dirtySubmitted = "1"; });
     form.addEventListener("input", function (e) {
       var field = e.target;
       if (!field.name || field.type === "hidden") return;
@@ -914,22 +939,31 @@
       if (!field.name || field.type === "hidden") return;
       field.classList.add("uas-dirty");
     });
-    window.addEventListener("beforeunload", function (e) {
-      if (submitted) return;
+  });
+  /* هل في الصفحة الحالية نموذج محروس معدَّل ولم يُرسَل؟ يُفحص الحي من DOM الحالي (لا مستمعات يتيمة لنماذج استُبدلت) */
+  UAS.hasUnsavedChanges = function () {
+    var forms = document.querySelectorAll("form[data-dirty-guard]");
+    for (var f = 0; f < forms.length; f++) {
+      var form = forms[f];
+      if (form.dataset.dirtySubmitted) continue;
       var controls = form.querySelectorAll("input:not([type=hidden]):not([type=submit]),select,textarea");
       for (var i = 0; i < controls.length; i++) {
         var c = controls[i];
         if (c.type === "checkbox" || c.type === "radio") {
-          if (c.defaultChecked !== c.checked) { e.preventDefault(); e.returnValue = ""; return; }
+          if (c.defaultChecked !== c.checked) return true;
         } else if (c.tagName === "SELECT") {
           for (var j = 0; j < c.options.length; j++) {
-            if (c.options[j].defaultSelected !== c.options[j].selected) { e.preventDefault(); e.returnValue = ""; return; }
+            if (c.options[j].defaultSelected !== c.options[j].selected) return true;
           }
         } else if (c.defaultValue !== c.value) {
-          e.preventDefault(); e.returnValue = ""; return;
+          return true;
         }
       }
-    });
+    }
+    return false;
+  };
+  window.addEventListener("beforeunload", function (e) {
+    if (UAS.hasUnsavedChanges()) { e.preventDefault(); e.returnValue = ""; }
   });
 
   /* الشريط العائم للإجراءات الجماعية (08) وتكديس التحديد المتعدد (10): تحديد بالنقر وShift
@@ -1000,7 +1034,7 @@
     if (all) { all.checked = false; all.indeterminate = false; }
     bulkRefresh(form);
   };
-  document.querySelectorAll("[data-bulk-toolbar]").forEach(function (form) {
+  UAS.init("bulk-toolbar", "[data-bulk-toolbar]", function (form) {
     form.removeAttribute("hidden");
     form.setAttribute("aria-hidden", "true");
     form.setAttribute("data-bulk-js", "");
@@ -1059,7 +1093,7 @@
   /* الارتداد المرن (05): مقيَّد باللوحات الطويلة والنوافذ المنبثقة على أجهزة اللمس حصراً،
      وبتحويل transform خفيف عند الحافة يعود بمنحنى نابض؛ يُعطَّل كلياً تحت reduced-motion */
   if (!reduceMotion && window.matchMedia && window.matchMedia("(pointer: coarse)").matches) {
-    document.querySelectorAll(".uas-tablewrap--sticky,.uas-confirm").forEach(function (el) {
+    UAS.init("elastic", ".uas-tablewrap--sticky,.uas-confirm", function (el) {
       var raf = null, pulling = false, startY = 0, startTop = 0;
       el.classList.add("uas-elastic");
       var release = function () {

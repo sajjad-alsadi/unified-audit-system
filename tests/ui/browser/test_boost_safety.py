@@ -48,3 +48,34 @@ class HtmxHardeningTests(BrowserTestCase):
         page = ctx.new_page()
         page.goto(f"{self.live_server_url}/tasks/", wait_until="networkidle")
         self.assertIsNone(page.evaluate("localStorage.getItem('htmx-history-cache')"), "لقطات صفحات قديمة بقيت في متصفح المستخدم")
+
+
+@FAST_HASHER
+class InitRegistryTests(HtmxHardeningTests):
+    """سجل التهيئة UAS.init: تهيئة العناصر الحالية مرة واحدة، والجديدة بعد كل تبديل HTMX، بلا تراكم."""
+
+    def test_registry_inits_new_elements_once_and_only_once(self):
+        page = self.open("/tasks/")
+        out = page.evaluate("""() => {
+            const calls = [];
+            UAS.init('probe', '[data-probe]', el => calls.push(el.id));
+            const host = document.createElement('div');
+            host.innerHTML = '<i id="a" data-probe></i>';
+            document.getElementById('main').appendChild(host);
+            UAS.run(document); UAS.run(document);      // إعادة التشغيل لا تكرّر التهيئة
+            host.insertAdjacentHTML('beforeend', '<i id="b" data-probe></i>');
+            UAS.run(host);
+            return calls;
+        }""")
+        self.assertEqual(out, ["a", "b"])
+
+    def test_registry_runs_after_every_htmx_settle(self):
+        page = self.open("/tasks/")
+        page.evaluate("window.__n = 0; UAS.init('settle-probe', '[data-settle-probe]', () => window.__n++);")
+        # عنصر جديد خارج الجزء المبدَّل: لا يُهيَّأ إلا حين يُشغَّل السجل بعد htmx:afterSettle
+        page.evaluate("document.getElementById('main').insertAdjacentHTML('beforeend', '<i data-settle-probe></i>')")
+        self.assertEqual(page.evaluate("window.__n"), 0)
+        page.select_option("select[name=status]", index=1)
+        page.wait_for_function("window.__n >= 1", timeout=5000)
+        page.wait_for_timeout(200)
+        self.assertEqual(page.evaluate("window.__n"), 1)  # مرة واحدة لا أكثر
