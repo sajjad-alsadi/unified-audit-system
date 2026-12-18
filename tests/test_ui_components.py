@@ -623,7 +623,8 @@ class MobileCardsAndTreeTest(TestCase):
         )
         for path in converted:
             src = (ROOT / path).read_text(encoding="utf-8")
-            self.assertIn("components/page_header.html", src, path)
+            # الرأس الموحَّد إما بمكوّن page_header أو بوراثة هيكل من layouts/ (P1-د) الذي يملكه
+            self.assertTrue("components/page_header.html" in src or '{% extends "layouts/' in src, path)
             self.assertNotIn("<h1>", src, path)
 
     def test_sort_headers_in_list_templates(self):
