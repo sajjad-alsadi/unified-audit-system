@@ -1,5 +1,6 @@
 """قواعد مدقق قوالب الواجهة (حاجزا G1/G2). كل دالة تعيد أرقام الأسطر (من 1) للمخالفات."""
 import re
+from html.parser import HTMLParser
 
 RULES = (
     "translate_as_outside_block",  # متغير ترجمة خارج block في قالب وارث ← يصير فارغاً (خلل شارة حالة المستخدم)
@@ -11,6 +12,9 @@ RULES = (
     "raw_h1",                     # <h1> خام بدل components/page_header.html
     "table_without_class",        # جدول بلا صنف (يخرج عن نظام الجداول)
     "button_without_variant",     # زر بلا data-variant ← مظهره يحدده سياق الحاوية لا الزر
+    "button_invalid_variant",     # درجة زر خارج الدرجات الأربع (primary/outline/ghost/destructive)
+    "table_button_not_compact",   # زر داخل خلية جدول بحجم غير مدمج (يضخّم الصف: 40px بدل 32px)
+    "page_without_archetype",     # صفحة ترث base.html مباشرة بدل هيكل layouts/ (الرأس والإيقاع بيد الصفحة)
 )
 
 _TEMPLATE_VAR = re.compile(r"\{\{.*?\}\}|\{%.*?%\}", re.S)
@@ -81,6 +85,57 @@ def table_without_class(text):
     return [_line(text, m.start()) for m in re.finditer(r"<table\b(?![^>]*\bclass\s*=)[^>]*>", text)]
 
 
+_VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+COMPACT_SIZES = {"sm", "xs", "icon-xs", "icon-sm"}
+
+
+class _CellButtons(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self.stack, self.hits = [], []
+
+    def handle_starttag(self, tag, attrs):
+        raw = self.get_starttag_text() or ""
+        d = dict(attrs)
+        if "btn" in (d.get("class") or "").split() and "td" in self.stack:
+            size = re.search(r"data-size\s*=\s*\"([^\"]*)\"", raw)
+            if not size or size.group(1) not in COMPACT_SIZES:
+                self.hits.append(self.getpos()[0])
+        if tag not in _VOID and not raw.rstrip().endswith("/>"):
+            self.stack.append(tag)
+
+    def handle_endtag(self, tag):
+        for i in range(len(self.stack) - 1, -1, -1):
+            if self.stack[i] == tag:
+                del self.stack[i:]
+                break
+
+
+def table_button_not_compact(text):
+    """زر داخل خلية جدول بحجم غير مدمج: صفوف الجدول تحتفظ بكثافتها (--control-h-sm 32px)."""
+    parser = _CellButtons()
+    parser.feed(text)
+    return parser.hits
+
+
+BUTTON_VARIANTS = {"primary", "outline", "ghost", "destructive"}
+
+
+def button_invalid_variant(text):
+    """زر بدرجة خارج الدرجات الأربع (قيم ثابتة فقط؛ القيم الديناميكية خارج النطاق)."""
+    hits = []
+    for m in re.finditer(r"<(?:a|button)\b[^>]*>", text):
+        tag = m.group(0)
+        cls = re.search(r"class\s*=\s*\"([^\"]*)\"", tag)
+        var = re.search(r"data-variant\s*=\s*\"([^\"]*)\"", tag)
+        if not cls or not var or "btn" not in _TEMPLATE_VAR.sub(" ", cls.group(1)).split():
+            continue
+        value = var.group(1)
+        if "{" not in value and value not in BUTTON_VARIANTS:
+            hits.append(_line(text, m.start()))
+    return hits
+
+
 def button_without_variant(text):
     hits = []
     for m in re.finditer(r"<(?:a|button)\b[^>]*>", text):
@@ -91,3 +146,9 @@ def button_without_variant(text):
         if "btn" in _TEMPLATE_VAR.sub(" ", cls.group(1)).split():
             hits.append(_line(text, m.start()))
     return hits
+
+
+def page_without_archetype(text):
+    """قالب صفحة يرث base.html مباشرة (لا هيكلاً من layouts/ ولا base_auth)؛ المرجع: tasks/plan-ui-archetypes.md."""
+    m = re.search(r"\{%\s*extends\s+[\"']base\.html[\"']\s*%\}", text)
+    return [_line(text, m.start())] if m else []

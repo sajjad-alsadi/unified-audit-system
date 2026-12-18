@@ -1,52 +1,51 @@
-{% extends "base.html" %}
+{% extends "layouts/detail.html" %}
 {% load i18n account_tags ui %}
 {% block title %}{{ engagement.engagement_number|bdi }} — {% translate "مهمة تدقيق" %}{% endblock %}
-{% block content %}
-{% with page_title=engagement.engagement_number|add:" — "|add:engagement.title_ar %}
-{% translate "التدقيق" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-{% endwith %}
+{% block page_title %}{{ engagement.engagement_number|bdi }} — {{ engagement.title_ar }}{% endblock %}
+{% block page_crumb %}{% translate "التدقيق" %}{% endblock %}
+{% block page_actions %}
+{% if can_manage and engagement.status == 'planned' %}
+<form method="post" action="{% url 'engagements:engagement_start' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "بدء التنفيذ" %}</button></form>
+{% endif %}
+{% if can_manage and engagement.status == 'in_progress' %}
+<form method="post" action="{% url 'engagements:engagement_under_review' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إرسال إلى المراجعة" %}</button></form>
+{% endif %}
+{% if is_head and engagement.status == 'under_review' %}
+<form method="post" action="{% url 'engagements:engagement_to_reporting' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "الانتقال إلى التقرير" %}</button></form>
+{% endif %}
+{% if is_head and engagement.status == 'reporting' %}
+<form method="post" action="{% url 'engagements:engagement_complete' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إكمال المهمة" %}</button></form>
+{% endif %}
+{% if can_manage and engagement.status == 'planned' %}
+<a class="btn" data-variant="outline" href="{% url 'engagements:engagement_edit' engagement.pk %}">{% translate "تعديل بيانات المهمة" %}</a>
+{% endif %}
+{% endblock %}
+{% block page_meta %}
 <p><a class="linklike" href="{% url 'engagements:engagement_list' %}">{% translate "العودة إلى قائمة مهام التدقيق" %}</a></p>
 {% if engagement.is_unscheduled %}<p><span class="badge">{% translate "غير مجدولة" %}</span>{% if engagement.commission_ref %} — {% translate "مرجع التكليف" %}: {{ engagement.commission_ref }}{% endif %}</p>{% endif %}
 <p>{% translate "الحالة" %}: {% status_badge engagement.status engagement.get_status_display %}</p>
 <div class="uas-actions">
-{% has_permission request.user 'auditlog.view' as can_audit %}{% if can_audit %}<a class="btn" data-size="sm" href="{% url 'auditlog:object_history' 'Engagement' engagement.pk %}">{% translate "سجل التغييرات" %}</a>{% endif %}
-<a class="btn" data-size="sm" href="{% url 'engagements:engagement_bundle' engagement.pk %}" data-loading="1">{% translate "تصدير حزمة الأدلة" %}</a>
-<a class="btn" data-size="sm" href="{% url 'rcm:engagement_rcm' engagement.pk %}">{% translate "مصفوفة الرقابة" %}</a>
-{% has_permission request.user 'sampling.execute' as can_sample %}{% if can_sample %}<a class="btn" data-size="sm" href="{% url 'sampling:run_create' engagement.pk %}">{% translate "تنفيذ عينة" %}</a>{% endif %}
-{% has_permission request.user 'finding.write' as can_txn %}{% if can_txn %}<a class="btn" data-size="sm" href="{% url 'txn_analysis:import_create' %}">{% translate "استيراد معاملات" %}</a>{% endif %}
+{% has_permission request.user 'auditlog.view' as can_audit %}{% if can_audit %}<a class="btn" data-variant="outline" data-size="sm" href="{% url 'auditlog:object_history' 'Engagement' engagement.pk %}">{% translate "سجل التغييرات" %}</a>{% endif %}
+<a class="btn" data-variant="outline" data-size="sm" href="{% url 'engagements:engagement_bundle' engagement.pk %}" data-loading="1">{% translate "تصدير حزمة الأدلة" %}</a>
+<a class="btn" data-variant="outline" data-size="sm" href="{% url 'rcm:engagement_rcm' engagement.pk %}">{% translate "مصفوفة الرقابة" %}</a>
+{% has_permission request.user 'sampling.execute' as can_sample %}{% if can_sample %}<a class="btn" data-variant="outline" data-size="sm" href="{% url 'sampling:run_create' engagement.pk %}">{% translate "تنفيذ عينة" %}</a>{% endif %}
+{% has_permission request.user 'finding.write' as can_txn %}{% if can_txn %}<a class="btn" data-variant="outline" data-size="sm" href="{% url 'txn_analysis:import_create' %}">{% translate "استيراد معاملات" %}</a>{% endif %}
 </div>
 
-<p>
-{% if can_manage and engagement.status == 'planned' %}
-<a class="btn" href="{% url 'engagements:engagement_edit' engagement.pk %}">{% translate "تعديل بيانات المهمة" %}</a>
-{% endif %}
-{% if can_manage and engagement.status == 'planned' %}
-<form method="post" action="{% url 'engagements:engagement_start' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn">{% translate "بدء التنفيذ" %}</button></form>
-{% endif %}
-{% if can_manage and engagement.status == 'in_progress' %}
-<form method="post" action="{% url 'engagements:engagement_under_review' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn">{% translate "إرسال إلى المراجعة" %}</button></form>
-{% endif %}
 {% if can_manage and engagement.status == 'under_review' %}
 <details class="inline">
   <summary class="linklike">{% translate "إعادة الفتح" %}</summary>
-  <form method="post" action="{% url 'engagements:engagement_reopen' engagement.pk %}">{% csrf_token %}<div class="uas-command-form">{{ reopen_form.as_p }}</div><button type="submit" class="btn">{% translate "تأكيد إعادة الفتح" %}</button></form>
+  <form method="post" action="{% url 'engagements:engagement_reopen' engagement.pk %}">{% csrf_token %}<div class="uas-command-form">{{ reopen_form.as_p }}</div><button type="submit" class="btn" data-variant="primary">{% translate "تأكيد إعادة الفتح" %}</button></form>
 </details>
-{% endif %}
-{% if is_head and engagement.status == 'under_review' %}
-<form method="post" action="{% url 'engagements:engagement_to_reporting' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn">{% translate "الانتقال إلى التقرير" %}</button></form>
-{% endif %}
-{% if is_head and engagement.status == 'reporting' %}
-<form method="post" action="{% url 'engagements:engagement_complete' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn">{% translate "إكمال المهمة" %}</button></form>
 {% endif %}
 {% if is_head and engagement.status == 'planned' or is_head and engagement.status == 'in_progress' %}
 <details class="inline">
   <summary class="linklike">{% translate "إلغاء المهمة" %}</summary>
-  <form method="post" action="{% url 'engagements:engagement_cancel' engagement.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذه المهمة التدقيقية؟' %}">{% csrf_token %}<div class="uas-command-form">{{ cancel_form.as_p }}</div><button type="submit" class="btn">{% translate "تأكيد الإلغاء" %}</button></form>
+  <form method="post" action="{% url 'engagements:engagement_cancel' engagement.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذه المهمة التدقيقية؟' %}">{% csrf_token %}<div class="uas-command-form">{{ cancel_form.as_p }}</div><button type="submit" class="btn" data-variant="primary">{% translate "تأكيد الإلغاء" %}</button></form>
 </details>
 {% endif %}
-</p>
-
+{% endblock %}
+{% block detail_main %}
 <dl class="uas-dl">
   <dt>{% translate "الشعبة المنفِذة" %}</dt><dd>{{ engagement.get_division_display }}</dd>
   <dt>{% translate "السنة" %}</dt><dd>{{ engagement.engagement_year }}</dd>
@@ -67,7 +66,7 @@
 {% if members %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards"><caption class="sr-only">{% translate "فريق المهمة" %}</caption>
-<thead><tr><th scope="col">{% translate "العضو" %}</th><th scope="col">{% translate "الدور في القسم" %}</th><th scope="col">{% translate "الدور في الفريق" %}</th><th scope="col">{% translate "تاريخ الإسناد" %}</th><th scope="col"></th></tr></thead>
+<thead><tr><th class="col-text" scope="col">{% translate "العضو" %}</th><th class="col-text" scope="col">{% translate "الدور في القسم" %}</th><th class="col-text" scope="col">{% translate "الدور في الفريق" %}</th><th class="col-date" scope="col">{% translate "تاريخ الإسناد" %}</th><th class="col-actions" scope="col"><span class="sr-only">{% translate "إجراءات" %}</span></th></tr></thead>
 {% for member in members %}
 <tr>
   <td data-label="{% translate "العضو" %}">{{ member.user.full_name }}</td>
@@ -88,20 +87,20 @@
 {% endif %}
 {% if can_manage and engagement.status == 'planned' or can_manage and engagement.status == 'in_progress' %}
 <h3>{% translate "إسناد عضو" %}</h3>
-<form method="post" action="{% url 'engagements:member_assign' engagement.pk %}">{% csrf_token %}<div class="uas-command-form">{{ member_form.as_p }}</div><button type="submit" class="btn">{% translate "إسناد" %}</button></form>
+<form method="post" action="{% url 'engagements:member_assign' engagement.pk %}">{% csrf_token %}<div class="uas-command-form">{{ member_form.as_p }}</div><button type="submit" class="btn" data-variant="primary">{% translate "إسناد" %}</button></form>
 {% endif %}
 
 <h2>{% translate "إقرارات الاستقلالية" %}</h2>
 {% if declaration_text and can_sign %}
 <blockquote>{{ declaration_text }}</blockquote>
-<form method="post" action="{% url 'engagements:declaration_sign' engagement.pk %}">{% csrf_token %}<div class="uas-command-form">{{ declaration_form.as_p }}</div><button type="submit" class="btn">{% translate "توقيع الإقرار" %}</button></form>
+<form method="post" action="{% url 'engagements:declaration_sign' engagement.pk %}">{% csrf_token %}<div class="uas-command-form">{{ declaration_form.as_p }}</div><button type="submit" class="btn" data-variant="primary">{% translate "توقيع الإقرار" %}</button></form>
 {% elif is_member and already_signed %}
 <p>{% translate "سُجِّل إقرار استقلاليتك لهذه المهمة." %}</p>
 {% endif %}
 {% if declarations %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards"><caption class="sr-only">{% translate "إقرارات الاستقلالية" %}</caption>
-<thead><tr><th scope="col">{% translate "العضو" %}</th><th scope="col">{% translate "تاريخ الإقرار" %}</th></tr></thead>
+<thead><tr><th class="col-text" scope="col">{% translate "العضو" %}</th><th class="col-date" scope="col">{% translate "تاريخ الإقرار" %}</th></tr></thead>
 {% for declaration in declarations %}
 <tr><td data-label="{% translate "العضو" %}">{{ declaration.member.user.full_name }}</td><td data-label="{% translate "تاريخ الإقرار" %}">{{ declaration.declared_at|date:"Y/m/d"|bdi }}</td></tr>
 {% endfor %}
@@ -115,7 +114,7 @@
 {% if tasks %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards"><caption class="sr-only">{% translate "المهام الفرعية" %}</caption>
-<thead><tr>{% if can_manage_tasks %}<th scope="col" class="uas-bulk-col"><input type="checkbox" data-bulk-all form="uas-bulk-assign" aria-label="{% translate 'تحديد كل المهام الظاهرة' %}"></th>{% endif %}<th scope="col">{% translate "المهمة" %}</th><th scope="col">{% translate "المسؤول" %}</th><th scope="col">{% translate "الاستحقاق" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "الساعات (مخططة/فعلية)" %}</th><th scope="col"></th></tr></thead>
+<thead><tr>{% if can_manage_tasks %}<th scope="col" class="uas-bulk-col"><input type="checkbox" data-bulk-all form="uas-bulk-assign" aria-label="{% translate 'تحديد كل المهام الظاهرة' %}"></th>{% endif %}<th class="col-text" scope="col">{% translate "المهمة" %}</th><th class="col-text" scope="col">{% translate "المسؤول" %}</th><th class="col-date" scope="col">{% translate "الاستحقاق" %}</th><th class="col-status" scope="col">{% translate "الحالة" %}</th><th class="col-num" scope="col">{% translate "الساعات (مخططة/فعلية)" %}</th><th class="col-actions" scope="col"><span class="sr-only">{% translate "إجراءات" %}</span></th></tr></thead>
 {% for task in tasks %}
 <tr>
   {% if can_manage_tasks %}<td class="uas-bulk-col" data-label="{% translate 'تحديد' %}"><input type="checkbox" name="ids" value="{{ task.pk }}" form="uas-bulk-assign" data-label="{{ task.title_ar }}" aria-label="{% translate 'تحديد' %} {{ task.title_ar }}"></td>{% endif %}
@@ -132,7 +131,7 @@
     <form method="post" action="{% url 'tasks:task_done' task.pk %}" class="inline">{% csrf_token %}<div class="uas-command-form">{{ task_done_form.as_p }}</div><button type="submit" class="linklike">{% translate "إنجاز" %}</button></form>
     <details class="inline">
       <summary class="linklike">{% translate "حجب" %}</summary>
-      <form method="post" action="{% url 'tasks:task_block' task.pk %}">{% csrf_token %}<div class="uas-command-form">{{ task_block_form.as_p }}</div><button type="submit" class="btn">{% translate "تأكيد الحجب" %}</button></form>
+      <form method="post" action="{% url 'tasks:task_block' task.pk %}">{% csrf_token %}<div class="uas-command-form">{{ task_block_form.as_p }}</div><button type="submit" class="btn" data-variant="primary" data-size="sm">{% translate "تأكيد الحجب" %}</button></form>
     </details>
     {% endif %}
     {% if user.id == task.assignee_id and task.status == 'blocked' %}
@@ -141,14 +140,14 @@
     {% if can_manage_tasks and task.status == 'done' %}
     <details class="inline">
       <summary class="linklike">{% translate "إعادة فتح" %}</summary>
-      <form method="post" action="{% url 'tasks:task_reopen' task.pk %}">{% csrf_token %}<div class="uas-command-form">{{ task_reopen_form.as_p }}</div><button type="submit" class="btn">{% translate "تأكيد إعادة الفتح" %}</button></form>
+      <form method="post" action="{% url 'tasks:task_reopen' task.pk %}">{% csrf_token %}<div class="uas-command-form">{{ task_reopen_form.as_p }}</div><button type="submit" class="btn" data-variant="primary" data-size="sm">{% translate "تأكيد إعادة الفتح" %}</button></form>
     </details>
     {% endif %}
     {% if can_manage_tasks and task.status != 'done' and task.status != 'cancelled' %}
     <a class="linklike" href="{% url 'tasks:task_edit' task.pk %}">{% translate "تعديل" %}</a>
     <details class="inline">
       <summary class="linklike">{% translate "إلغاء" %}</summary>
-      <form method="post" action="{% url 'tasks:task_cancel' task.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذه المهمة الفرعية؟' %}">{% csrf_token %}<div class="uas-command-form">{{ task_cancel_form.as_p }}</div><button type="submit" class="btn">{% translate "تأكيد الإلغاء" %}</button></form>
+      <form method="post" action="{% url 'tasks:task_cancel' task.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذه المهمة الفرعية؟' %}">{% csrf_token %}<div class="uas-command-form">{{ task_cancel_form.as_p }}</div><button type="submit" class="btn" data-variant="primary" data-size="sm">{% translate "تأكيد الإلغاء" %}</button></form>
     </details>
     {% endif %}
   </td>
@@ -166,7 +165,7 @@
     <select name="assignee">{% for member in members %}<option value="{{ member.user.pk }}">{{ member.user.full_name }}</option>{% endfor %}</select>
   </label>
   <button type="submit" class="btn" data-variant="primary" data-bulk-submit>{{ bulk_assign }}</button>
-  <button type="button" class="btn" data-bulk-clear>{{ bulk_clear }}</button>
+  <button type="button" class="btn" data-variant="primary" data-bulk-clear>{{ bulk_clear }}</button>
   <p class="uas-toolbar__limit" data-bulk-limit hidden>{{ bulk_limit }}</p>
 </form>
 {% endif %}
@@ -174,7 +173,7 @@
 <p>{% translate "لا مهام فرعية بعد." %}</p>
 {% endif %}
 {% if can_manage_tasks and engagement.status != 'completed' and engagement.status != 'cancelled' %}
-<a class="btn" href="{% url 'tasks:task_create' engagement.pk %}">{% translate "إسناد مهمة فرعية" %}</a>
+<a class="btn" data-variant="primary" href="{% url 'tasks:task_create' engagement.pk %}">{% translate "إسناد مهمة فرعية" %}</a>
 {% endif %}
 
 <h2>{% translate "برنامج العمل" %} — <a href="{% url 'engagements:work_program' engagement.pk %}">{% translate "فتح برنامج العمل" %}</a></h2>
@@ -192,7 +191,7 @@
 {% if workpaper_rows %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards"><caption class="sr-only">{% translate "أوراق العمل" %}</caption>
-<thead><tr><th scope="col">#</th><th scope="col">{% translate "الإجراء" %}</th><th scope="col">{% translate "ورقة العمل" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "المُعِد" %}</th><th scope="col">{% translate "عدد الأدلة" %}</th><th scope="col"></th></tr></thead>
+<thead><tr><th class="col-id" scope="col">#</th><th class="col-text" scope="col">{% translate "الإجراء" %}</th><th class="col-text" scope="col">{% translate "ورقة العمل" %}</th><th class="col-status" scope="col">{% translate "الحالة" %}</th><th class="col-text" scope="col">{% translate "المُعِد" %}</th><th class="col-text" scope="col">{% translate "عدد الأدلة" %}</th><th class="col-actions" scope="col"><span class="sr-only">{% translate "إجراءات" %}</span></th></tr></thead>
 {% for row in workpaper_rows %}
 <tr>
   <td data-label="{% translate "الرقم" %}">{{ row.procedure.sequence }}</td>
@@ -214,11 +213,11 @@
     {% if can_review_workpaper and user.id != row.paper.prepared_by_id and row.paper.status == 'submitted_for_review' %}
     <details class="inline">
       <summary class="linklike">{% translate "اعتماد" %}</summary>
-      <form method="post" action="{% url 'workpapers:workpaper_review' row.paper.pk %}">{% csrf_token %}<div class="uas-command-form">{{ wp_review_form.as_p }}</div><button type="submit" class="btn">{% translate "تأكيد الاعتماد" %}</button></form>
+      <form method="post" action="{% url 'workpapers:workpaper_review' row.paper.pk %}">{% csrf_token %}<div class="uas-command-form">{{ wp_review_form.as_p }}</div><button type="submit" class="btn" data-variant="primary" data-size="sm">{% translate "تأكيد الاعتماد" %}</button></form>
     </details>
     <details class="inline">
       <summary class="linklike">{% translate "إعادة للتعديل" %}</summary>
-      <form method="post" action="{% url 'workpapers:workpaper_return' row.paper.pk %}">{% csrf_token %}<div class="uas-command-form">{{ wp_return_form.as_p }}</div><button type="submit" class="btn">{% translate "تأكيد الإعادة" %}</button></form>
+      <form method="post" action="{% url 'workpapers:workpaper_return' row.paper.pk %}">{% csrf_token %}<div class="uas-command-form">{{ wp_return_form.as_p }}</div><button type="submit" class="btn" data-variant="primary" data-size="sm">{% translate "تأكيد الإعادة" %}</button></form>
     </details>
     {% endif %}
   </td>
@@ -227,7 +226,7 @@
   <td data-label="{% translate "الحالة" %}">—</td>
   <td data-label="{% translate "المُعِد" %}">—</td>
   <td class="uas-num" data-label="{% translate "عدد الأدلة" %}">0</td>
-  <td>{% if can_create_workpaper %}<a class="btn" href="{% url 'workpapers:workpaper_create' row.procedure.pk %}">{% translate "ورقة عمل جديدة" %}</a>{% endif %}</td>
+  <td>{% if can_create_workpaper %}<a class="btn" data-variant="primary" data-size="sm" href="{% url 'workpapers:workpaper_create' row.procedure.pk %}">{% translate "ورقة عمل جديدة" %}</a>{% endif %}</td>
   {% endif %}
 </tr>
 {% endfor %}
@@ -247,7 +246,7 @@
 {% if findings_rows %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards"><caption class="sr-only">{% translate "الملاحظات" %}</caption>
-<thead><tr><th scope="col">#</th><th scope="col">{% translate "العنوان" %}</th><th scope="col">{% translate "النوع" %}</th><th scope="col">{% translate "درجة الخطورة" %}</th><th scope="col">{% translate "جوهري" %}</th><th scope="col">{% translate "الحجز الرقابي" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "عدد التوصيات" %}</th><th scope="col">{% translate "الكاتب" %}</th></tr></thead>
+<thead><tr><th class="col-id" scope="col">#</th><th class="col-text" scope="col">{% translate "العنوان" %}</th><th class="col-text" scope="col">{% translate "النوع" %}</th><th class="col-text" scope="col">{% translate "درجة الخطورة" %}</th><th class="col-text" scope="col">{% translate "جوهري" %}</th><th class="col-text" scope="col">{% translate "الحجز الرقابي" %}</th><th class="col-status" scope="col">{% translate "الحالة" %}</th><th class="col-text" scope="col">{% translate "عدد التوصيات" %}</th><th class="col-text" scope="col">{% translate "الكاتب" %}</th></tr></thead>
 {% for finding in findings_rows %}
 <tr>
   <td data-label="{% translate "الرقم" %}"><a class="linklike" href="{% url 'findings:finding_detail' finding.pk %}">{{ finding.finding_number|bdi }}</a></td>
@@ -267,7 +266,7 @@
 <p>{% translate "لا ملاحظات بعد." %}</p>
 {% endif %}
 {% if can_create_finding %}
-<a class="btn" href="{% url 'findings:finding_create' engagement.pk %}">{% translate "ملاحظة جديدة" %}</a>
+<a class="btn" data-variant="primary" href="{% url 'findings:finding_create' engagement.pk %}">{% translate "ملاحظة جديدة" %}</a>
 {% endif %}
 {% endif %}
 {% endblock %}

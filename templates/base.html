@@ -13,7 +13,7 @@
 {% if request.user.is_authenticated %}
 <div id="uas-session-banner" class="alert alert-warning uas-session-banner" role="alert" hidden>
   <span id="uas-session-banner-text"></span>
-  <button type="button" class="btn" data-size="sm" id="uas-session-extend">{% translate "تمديد الجلسة" %}</button>
+  <button type="button" class="btn" data-variant="primary" data-size="sm" id="uas-session-extend">{% translate "تمديد الجلسة" %}</button>
 </div>
 {% endif %}
 {% if request.user.is_authenticated %}

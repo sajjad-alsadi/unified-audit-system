@@ -21,15 +21,15 @@
 <table class="table uas-cards"><caption class="sr-only">{% translate "تفاصيل حقول الحدث" %}</caption>
   <thead>
     <tr>
-      <th scope="col">{% translate "الحقل" %}</th>
-      <th scope="col">{% translate "القيمة" %}</th>
+      <th class="col-text" scope="col">{% translate "الحقل" %}</th>
+      <th class="col-num" scope="col">{% translate "القيمة" %}</th>
     </tr>
   </thead>
   <tbody>
     {% for key, value in event.detail.items %}
     <tr>
-      <td data-label="{% translate "الحقل" %}">{{ key }}</td>
-      <td data-label="{% translate "القيمة" %}">{{ value }}</td>
+      <td class="col-text" data-label="{% translate "الحقل" %}">{{ key }}</td>
+      <td class="col-num" data-label="{% translate "القيمة" %}">{{ value }}</td>
     </tr>
     {% endfor %}
   </tbody>
@@ -38,5 +38,5 @@
 {% else %}
 <p>{% translate "لا تفاصيل إضافية لهذا الحدث." %}</p>
 {% endif %}
-<div class="uas-actions"><a class="btn" href="{% url 'auditlog:list' %}">{% translate "عودة إلى القائمة" %}</a></div>
+<div class="uas-actions"><a class="btn" data-variant="outline" href="{% url 'auditlog:list' %}">{% translate "عودة إلى القائمة" %}</a></div>
 {% endblock %}

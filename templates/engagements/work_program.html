@@ -19,11 +19,11 @@
 </p>
 
 {% if not program and can_manage %}
-<form method="post" action="{% url 'engagements:work_program_create' engagement.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "إنشاء برنامج عمل (مسودة)" %}</button></form>
+<form method="post" action="{% url 'engagements:work_program_create' engagement.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إنشاء برنامج عمل (مسودة)" %}</button></form>
 {% endif %}
 
 {% if can_approve %}
-<form method="post" action="{% url 'engagements:work_program_approve' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn">{% translate "اعتماد برنامج العمل" %}</button></form>
+<form method="post" action="{% url 'engagements:work_program_approve' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "اعتماد برنامج العمل" %}</button></form>
 {% if is_creator %}<p class="alert alert-warning">{% translate "من أنشأ المهمة لا يعتمد برنامج عملها (فصل المهام)." %}</p>{% endif %}
 {% endif %}
 
@@ -31,7 +31,7 @@
 {% if procedures %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards"><caption class="sr-only">{% translate "إجراءات برنامج العمل" %}</caption>
-<thead><tr><th scope="col">#</th><th scope="col">{% translate "الوصف" %}</th><th scope="col"></th></tr></thead>
+<thead><tr><th class="col-id" scope="col">#</th><th class="col-text" scope="col">{% translate "الوصف" %}</th><th class="col-actions" scope="col"><span class="sr-only">{% translate "إجراءات" %}</span></th></tr></thead>
 {% for procedure in procedures %}
 <tr>
   <td data-label="{% translate 'الرقم' %}">{{ procedure.sequence }}</td>
@@ -44,7 +44,7 @@
         {% csrf_token %}
         <input type="number" name="sequence" value="{{ procedure.sequence }}" min="1" required aria-label="{% translate 'الترتيب' %}">
         <textarea name="description" rows="2" required aria-label="{% translate 'الوصف' %}">{{ procedure.description }}</textarea>
-        <button type="submit" class="btn">{% translate "حفظ" %}</button>
+        <button type="submit" class="btn" data-variant="primary" data-size="sm">{% translate "حفظ" %}</button>
       </form>
     </details>
     <form method="post" action="{% url 'engagements:procedure_remove' engagement.pk procedure.pk %}" class="inline" data-confirm="{% translate 'هل تريد حذف هذا الإجراء من برنامج العمل؟' %}">{% csrf_token %}<button type="submit" class="btn" data-size="sm" data-variant="destructive">{% translate "حذف" %}</button></form>
@@ -56,7 +56,7 @@
         <input type="number" name="sequence" value="{{ procedure.sequence }}" min="1" required aria-label="{% translate 'الترتيب' %}">
         <textarea name="description" rows="2" required aria-label="{% translate 'الوصف' %}">{{ procedure.description }}</textarea>
         <textarea name="change_reason" rows="2" placeholder="{% translate "سبب التعديل (إلزامي بعد الاعتماد)" %}" required aria-label="{% translate 'سبب التعديل' %}"></textarea>
-        <button type="submit" class="btn">{% translate "حفظ التعديل الموثَّق" %}</button>
+        <button type="submit" class="btn" data-variant="primary" data-size="sm">{% translate "حفظ التعديل الموثَّق" %}</button>
       </form>
     </details>
     {% endif %}
@@ -74,7 +74,7 @@
 <form method="post" action="{% url 'engagements:procedure_add' engagement.pk %}">
   {% csrf_token %}
   {% field procedure_form.sequence %}{% field procedure_form.description %}
-  <button type="submit" class="btn">{% translate "إضافة" %}</button>
+  <button type="submit" class="btn" data-variant="primary">{% translate "إضافة" %}</button>
 </form>
 {% endif %}
 {% endblock %}

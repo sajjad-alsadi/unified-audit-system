@@ -13,21 +13,21 @@
 <caption class="sr-only">{% translate "فئات الاحتفاظ والمدد وفق PRD §8.5" %}</caption>
   <thead>
     <tr>
-      <th scope="col">{% translate "الفئة" %}</th>
-      <th scope="col">{% translate "المدة (سنوات)" %}</th>
-      <th scope="col">{% translate "نقطة البدء" %}</th>
-      <th scope="col">{% translate "السياسة" %}</th>
+      <th class="col-text" scope="col">{% translate "الفئة" %}</th>
+      <th class="col-text" scope="col">{% translate "المدة (سنوات)" %}</th>
+      <th class="col-text" scope="col">{% translate "نقطة البدء" %}</th>
+      <th class="col-long" scope="col">{% translate "السياسة" %}</th>
     </tr>
   </thead>
   <tbody>
     {% for cat in categories %}
     <tr>
-      <td data-label="{{ h_category }}">{{ cat.name }}</td>
-      <td data-label="{{ h_years }}">{% if cat.years %}{{ cat.years }}{% else %}{% translate "دائم" %}{% endif %}</td>
-      <td data-label="{{ h_start }}">{{ cat.start_event_label }}</td>
-      <td data-label="{{ h_policy }}">
+      <td class="col-text" data-label="{{ h_category }}">{{ cat.name }}</td>
+      <td class="col-text" data-label="{{ h_years }}">{% if cat.years %}{{ cat.years }}{% else %}{% translate "دائم" %}{% endif %}</td>
+      <td class="col-text" data-label="{{ h_start }}">{{ cat.start_event_label }}</td>
+      <td class="col-long" data-label="{{ h_policy }}">
         {% if cat.destruction_allowed %}<span class="badge" data-variant="primary">{% translate "إتلاف مسموح بعد انتهاء المدة" %}</span>
-        {% else %}<span class="badge" data-variant="secondary">{% translate "بلا إتلاف (إلحاق دائم)" %}</span>{% endif %}
+        {% else %}<span class="badge" data-variant="outline">{% translate "بلا إتلاف (إلحاق دائم)" %}</span>{% endif %}
       </td>
     </tr>
     {% endfor %}
@@ -41,7 +41,7 @@
 <p class="uas-hint">{% translate "يُنشأ طلب واحد لكل مهمة يشمل كل بنودها المؤهلة، ثم يُعتمد من مدير القسم ويُنفّذ من مستخدم مختلف عن الطالب والمعتمد." %}</p>
 <div class="uas-actions">
   {% for num in eligible_engagements %}
-  <form method="post" action="{% url 'retention:request_create' num %}" class="uas-inline-form">{% csrf_token %}<button type="submit" class="btn">{% blocktranslate trimmed %}طلب إتلاف لمهمة {{ num }}{% endblocktranslate %}</button></form>
+  <form method="post" action="{% url 'retention:request_create' num %}" class="uas-inline-form">{% csrf_token %}<button type="submit" class="btn" data-variant="outline">{% blocktranslate trimmed %}طلب إتلاف لمهمة {{ num }}{% endblocktranslate %}</button></form>
   {% endfor %}
 </div>
 {% endif %}
@@ -50,21 +50,21 @@
 <caption class="sr-only">{% translate "مرشحو الإتلاف بعد انتهاء مدة الاحتفاظ" %}</caption>
   <thead>
     <tr>
-      <th scope="col">{% translate "الفئة" %}</th>
-      <th scope="col">{% translate "العنصر" %}</th>
-      <th scope="col">{% translate "المهمة" %}</th>
-      <th scope="col">{% translate "تاريخ بدء الاحتفاظ" %}</th>
-      <th scope="col">{% translate "تاريخ الأهلية" %}</th>
+      <th class="col-text" scope="col">{% translate "الفئة" %}</th>
+      <th class="col-text" scope="col">{% translate "العنصر" %}</th>
+      <th class="col-text" scope="col">{% translate "المهمة" %}</th>
+      <th class="col-date" scope="col">{% translate "تاريخ بدء الاحتفاظ" %}</th>
+      <th class="col-date" scope="col">{% translate "تاريخ الأهلية" %}</th>
     </tr>
   </thead>
   <tbody>
     {% for row in candidates %}
     <tr>
-      <td data-label="{{ h_category }}">{{ row.category_name }}</td>
-      <td data-label="{{ h_item }}">{{ row.kind }} #{{ row.object_id }}</td>
-      <td data-label="{{ h_engagement }}">{{ row.engagement_number }}</td>
-      <td data-label="{{ h_from }}">{{ row.start_point }}</td>
-      <td data-label="{{ h_eligible }}">{{ row.eligible_at }}</td>
+      <td class="col-text" data-label="{{ h_category }}">{{ row.category_name }}</td>
+      <td class="col-text" data-label="{{ h_item }}">{{ row.kind }} #{{ row.object_id }}</td>
+      <td class="col-text" data-label="{{ h_engagement }}">{{ row.engagement_number }}</td>
+      <td class="col-date" data-label="{{ h_from }}">{{ row.start_point }}</td>
+      <td class="col-date" data-label="{{ h_eligible }}">{{ row.eligible_at }}</td>
     </tr>
     {% empty %}
     <tr><td colspan="5" data-label="{{ h_item }}">{% translate "لا مرشحين حاليًا." %}</td></tr>
@@ -80,15 +80,15 @@
 <caption class="sr-only">{% translate "المهام المحجوزة رقابيًا والمستثناة من الإتلاف" %}</caption>
   <thead>
     <tr>
-      <th scope="col">{% translate "المهمة" %}</th>
-      <th scope="col">{% translate "تاريخ الأهلية" %}</th>
+      <th class="col-text" scope="col">{% translate "المهمة" %}</th>
+      <th class="col-date" scope="col">{% translate "تاريخ الأهلية" %}</th>
     </tr>
   </thead>
   <tbody>
     {% for hold in holds %}
     <tr>
-      <td data-label="{{ h_engagement }}"><span class="badge" data-variant="warning">{% translate "محجوز رقابيًا" %}</span> {{ hold.engagement_number }} — {{ hold.engagement_title }}</td>
-      <td data-label="{{ h_eligible }}">{{ hold.eligible_at }}</td>
+      <td class="col-text" data-label="{{ h_engagement }}"><span class="badge" data-variant="warning">{% translate "محجوز رقابيًا" %}</span> {{ hold.engagement_number }} — {{ hold.engagement_title }}</td>
+      <td class="col-date" data-label="{{ h_eligible }}">{{ hold.eligible_at }}</td>
     </tr>
     {% empty %}
     <tr><td colspan="2" data-label="{{ h_engagement }}">{% translate "لا حجوزات رقابية على المهام المستحقة." %}</td></tr>
@@ -97,7 +97,7 @@
 </table>
 </section>
 <p class="uas-actions">
-  <a class="btn" href="{% url 'retention:requests' %}">{% translate "طلبات الإتلاف" %}</a>
-  <a class="btn" href="{% url 'retention:records' %}">{% translate "سجل الإتلاف" %}</a>
+  <a class="btn" data-variant="outline" href="{% url 'retention:requests' %}">{% translate "طلبات الإتلاف" %}</a>
+  <a class="btn" data-variant="outline" href="{% url 'retention:records' %}">{% translate "سجل الإتلاف" %}</a>
 </p>
 {% endblock %}

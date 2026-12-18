@@ -12,27 +12,27 @@
 <caption class="sr-only">{% translate "سجل تدقيق النظام" %}</caption>
   <thead>
     <tr>
-      {% sort_header "created_at" h_created %}
-      {% sort_header "event_code" h_event %}
-      {% sort_header "username_snapshot" h_user %}
-      <th scope="col">IP</th>
-      {% sort_header "object_type" h_object %}
-      <th scope="col">{% translate "المعرّف" %}</th>
-      {% sort_header "result" h_result %}
-      <th scope="col">{% translate "التفاصيل" %}</th>
+      {% sort_header "created_at" h_created cls="col-date" %}
+      {% sort_header "event_code" h_event cls="col-text" %}
+      {% sort_header "username_snapshot" h_user cls="col-text" %}
+      <th class="col-id" scope="col">IP</th>
+      {% sort_header "object_type" h_object cls="col-text" %}
+      <th class="col-id" scope="col">{% translate "المعرّف" %}</th>
+      {% sort_header "result" h_result cls="col-status" %}
+      <th class="col-actions" scope="col">{% translate "التفاصيل" %}</th>
     </tr>
   </thead>
   <tbody>
     {% for event in page_obj.object_list %}
     <tr>
-      <td data-label="{{ h_created }}">{{ event.created_at|date:"Y/m/d H:i"|bdi }}</td>
-      <td data-label="{{ h_event }}">{{ event.label }}</td>
-      <td data-label="{{ h_user }}">{{ event.username_snapshot }}</td>
-      <td data-label="IP">{{ event.ip_address|default:"—" }}</td>
-      <td data-label="{{ h_object }}"><code>{{ event.object_type|default:"—"|bdi }}</code></td>
-      <td data-label="{% translate 'المعرّف' %}">{{ event.object_id|default:"—" }}</td>
-      <td data-label="{{ h_result }}">{{ event.get_result_display }}</td>
-      <td><a class="btn" href="{% url 'auditlog:detail' event.pk %}">{% translate "عرض" %}</a></td>
+      <td class="col-date" data-label="{{ h_created }}">{{ event.created_at|date:"Y/m/d H:i"|bdi }}</td>
+      <td class="col-text" data-label="{{ h_event }}">{{ event.label }}</td>
+      <td class="col-text" data-label="{{ h_user }}">{{ event.username_snapshot }}</td>
+      <td class="col-id" data-label="IP">{{ event.ip_address|default:"—" }}</td>
+      <td class="col-text" data-label="{{ h_object }}"><code>{{ event.object_type|default:"—"|bdi }}</code></td>
+      <td class="col-id" data-label="{% translate 'المعرّف' %}">{{ event.object_id|default:"—" }}</td>
+      <td class="col-status" data-label="{{ h_result }}">{{ event.get_result_display }}</td>
+      <td class="col-actions"><a class="btn" data-variant="primary" data-size="sm" href="{% url 'auditlog:detail' event.pk %}">{% translate "عرض" %}</a></td>
     </tr>
     {% endfor %}
   </tbody>

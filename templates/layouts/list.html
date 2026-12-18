@@ -1,0 +1,8 @@
+{# هيكل القائمة: رأس ← أدوات (مرشحات) ← نتائج. الفتحات: page_title page_crumb page_subtitle page_actions toolbar results #}
+{% extends "base.html" %}
+{% block content %}
+<div class="uas-head"><div><p class="uas-head__crumb">{% block page_crumb %}{% endblock %}</p><h1>{% block page_title %}{% endblock %}</h1><p class="uas-head__sub">{% block page_subtitle %}{% endblock %}</p></div>
+<div class="uas-head__actions">{% block page_actions %}{% endblock %}</div></div>
+{% block toolbar %}{% endblock %}
+{% block results %}{% endblock %}
+{% endblock %}

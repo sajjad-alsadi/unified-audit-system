@@ -4,7 +4,7 @@
 <h1>{% translate "استيراد دفعة معاملات (معاينة ← التزام)" %}</h1>
 <p>{% translate "الاستيراد بنمط معاينة ← التزام وidempotent: لا تُلتزم صفوف قبل مراجعتك، ولا يُقبل الملف نفسه مرتين لنفس المهمة. يُرفض أي رقم بطاقة كامل صالح قبل أي حفظ، وتُقنَّع المتتاليات الرقمية في الوصف (أول 6/آخر 4)." %}</p>
 <div class="uas-actions">
-<a class="btn" href="{% url 'txn_analysis:batch_list' %}">{% translate "دفعات المعاملات" %}</a>
+<a class="btn" data-variant="outline" href="{% url 'txn_analysis:batch_list' %}">{% translate "دفعات المعاملات" %}</a>
 </div>
 <div class="card">
 <form method="post" action="{% url 'txn_analysis:import_create' %}" enctype="multipart/form-data">

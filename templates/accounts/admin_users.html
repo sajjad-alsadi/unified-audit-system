@@ -8,31 +8,31 @@
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% translate "اسم المستخدم" as h_username %}{% translate "الاسم" as h_name %}
 <div class="uas-actions"><a class="btn" data-variant="primary" href="{% url 'accounts:admin_user_create' %}">{% translate "إنشاء مستخدم" %}</a>
-<a class="btn" href="{% url 'accounts:admin_access_requests' %}">{% translate "طلبات الصلاحية" %}</a>
-<a class="btn" href="{% url 'accounts:admin_roles' %}">{% translate "الأدوار والصلاحيات" %}</a></div>
+<a class="btn" data-variant="outline" href="{% url 'accounts:admin_access_requests' %}">{% translate "طلبات الصلاحية" %}</a>
+<a class="btn" data-variant="outline" href="{% url 'accounts:admin_roles' %}">{% translate "الأدوار والصلاحيات" %}</a></div>
 {% if users %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards"><caption class="sr-only">{% translate "قائمة المستخدمين" %}</caption>
-<thead><tr>{% sort_header "username" h_username %}{% sort_header "name" h_name %}<th scope="col">{% translate "الدور" %}</th><th scope="col">{% translate "الحالة" %}</th><th scope="col">{% translate "المصادقة الثنائية" %}</th><th scope="col">{% translate "إجراءات" %}</th></tr></thead>
+<thead><tr>{% sort_header "username" h_username cls="col-text" %}{% sort_header "name" h_name cls="col-long" %}<th class="col-text" scope="col">{% translate "الدور" %}</th><th class="col-status" scope="col">{% translate "الحالة" %}</th><th class="col-status" scope="col">{% translate "المصادقة الثنائية" %}</th><th class="col-actions" scope="col">{% translate "إجراءات" %}</th></tr></thead>
 <tbody>
 {% for user in users %}
 <tr>
-  <td data-label="{% translate 'اسم المستخدم' %}">{{ user.username }}</td><td data-label="{% translate 'الاسم' %}">{{ user.full_name }}</td><td data-label="{% translate 'الدور' %}">{{ user.role|display_name|default:"—" }}</td>
-  <td data-label="{% translate 'الحالة' %}">{% if user.is_active %}{% status_badge "active" t_active %}{% else %}{% status_badge "inactive" t_inactive %}{% endif %} {% if user.is_locked %}{% status_badge "locked" t_locked %}{% endif %}</td>
-  <td data-label="{% translate 'المصادقة الثنائية' %}">{% if user.mfa_enabled %}{% translate "مفعّلة" %}{% else %}{% translate "غير مفعّلة" %}{% endif %}</td>
-  <td class="actions">
-    {% if user.is_locked %}<form method="post" action="{% url 'accounts:admin_user_unlock' user.id %}">{% csrf_token %}<button class="btn">{% translate "فتح القفل" %}</button></form>{% endif %}
+  <td class="col-text" data-label="{% translate 'اسم المستخدم' %}">{{ user.username }}</td><td class="col-long" data-label="{% translate 'الاسم' %}">{{ user.full_name }}</td><td class="col-text" data-label="{% translate 'الدور' %}">{{ user.role|display_name|default:"—" }}</td>
+  <td class="col-status" data-label="{% translate 'الحالة' %}">{% if user.is_active %}{% status_badge "active" t_active %}{% else %}{% status_badge "inactive" t_inactive %}{% endif %} {% if user.is_locked %}{% status_badge "locked" t_locked %}{% endif %}</td>
+  <td class="col-status" data-label="{% translate 'المصادقة الثنائية' %}">{% if user.mfa_enabled %}{% translate "مفعّلة" %}{% else %}{% translate "غير مفعّلة" %}{% endif %}</td>
+  <td class="actions col-actions">
+    {% if user.is_locked %}<form method="post" action="{% url 'accounts:admin_user_unlock' user.id %}">{% csrf_token %}<button class="btn" data-variant="primary" data-size="sm">{% translate "فتح القفل" %}</button></form>{% endif %}
     <details class="uas-inline-form">
-    <summary class="btn" data-variant="destructive">{% translate "إعادة ضبط MFA" %}</summary>
+    <summary class="btn" data-variant="destructive" data-size="sm">{% translate "إعادة ضبط MFA" %}</summary>
     <form method="post" action="{% url 'accounts:admin_user_mfa_reset' user.id %}" data-hold-confirm="{% translate 'هل تريد إعادة ضبط MFA لهذا المستخدم؟ ستُبطل جلساته النشطة وستُحذف رموز الاستعادة ولا يمكن التراجع.' %}">
     {% csrf_token %}
     <label class="sr-only" for="mfa-reset-reason-{{ user.id }}">{% translate "سبب إعادة الضبط" %}</label>
     <input type="text" id="mfa-reset-reason-{{ user.id }}" name="reason" required maxlength="500" placeholder="{% translate 'سبب إعادة الضبط (إلزامي)' %}">
-    <button class="btn" data-variant="destructive">{% translate "تأكيد إعادة الضبط" %}</button>
+    <button class="btn" data-variant="destructive" data-size="sm">{% translate "تأكيد إعادة الضبط" %}</button>
     </form>
     </details>
-    {% if user.is_active and user.id != request.user.id %}<form method="post" action="{% url 'accounts:admin_user_deactivate' user.id %}" data-hold-confirm="{% translate 'هل تريد تعطيل هذا المستخدم؟ ستُبطل جلساته النشطة.' %}">{% csrf_token %}<button class="btn" data-variant="destructive">{% translate "تعطيل" %}</button></form>{% endif %}
-    {% if not user.is_active %}<form method="post" action="{% url 'accounts:admin_user_activate' user.id %}" data-confirm="{% translate 'هل تريد تفعيل هذا المستخدم؟' %}">{% csrf_token %}<button class="btn" data-variant="destructive">{% translate "تفعيل" %}</button></form>{% endif %}
+    {% if user.is_active and user.id != request.user.id %}<form method="post" action="{% url 'accounts:admin_user_deactivate' user.id %}" data-hold-confirm="{% translate 'هل تريد تعطيل هذا المستخدم؟ ستُبطل جلساته النشطة.' %}">{% csrf_token %}<button class="btn" data-variant="destructive" data-size="sm">{% translate "تعطيل" %}</button></form>{% endif %}
+    {% if not user.is_active %}<form method="post" action="{% url 'accounts:admin_user_activate' user.id %}" data-confirm="{% translate 'هل تريد تفعيل هذا المستخدم؟' %}">{% csrf_token %}<button class="btn" data-variant="destructive" data-size="sm">{% translate "تفعيل" %}</button></form>{% endif %}
   </td>
 </tr>
 {% endfor %}

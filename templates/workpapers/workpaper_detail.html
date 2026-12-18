@@ -29,12 +29,12 @@
 
 {% if user.id == workpaper.prepared_by_id %}
   {% if workpaper.status == "draft" %}
-  <form method="post" action="{% url 'workpapers:workpaper_submit' workpaper.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "تقديم للمراجعة" %}</button></form>
-  <a class="btn" href="{% url 'workpapers:workpaper_edit' workpaper.pk %}">{% translate "تعديل" %}</a>
+  <form method="post" action="{% url 'workpapers:workpaper_submit' workpaper.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "تقديم للمراجعة" %}</button></form>
+  <a class="btn" data-variant="primary" href="{% url 'workpapers:workpaper_edit' workpaper.pk %}">{% translate "تعديل" %}</a>
   <form method="post" action="{% url 'workpapers:workpaper_archive' workpaper.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذه الورقة؟' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "إلغاء الورقة" %}</button></form>
   {% endif %}
   {% if workpaper.status == "returned_for_revision" %}
-  <form method="post" action="{% url 'workpapers:workpaper_resume' workpaper.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "استئناف التعديل" %}</button></form>
+  <form method="post" action="{% url 'workpapers:workpaper_resume' workpaper.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "استئناف التعديل" %}</button></form>
   {% endif %}
 {% endif %}
 
@@ -42,7 +42,7 @@
 <form method="post" action="{% url 'workpapers:workpaper_review' workpaper.pk %}">
   {% csrf_token %}
   <div class="uas-command-form">{{ review_form.as_p }}</div>
-  <button type="submit" class="btn">{% translate "اعتماد ورقة العمل" %}</button>
+  <button type="submit" class="btn" data-variant="primary">{% translate "اعتماد ورقة العمل" %}</button>
 </form>
 {% endif %}
 
@@ -51,7 +51,7 @@
 <form method="post" action="{% url 'workpapers:workpaper_return' workpaper.pk %}">
   {% csrf_token %}
   <div class="uas-command-form">{{ return_form.as_p }}</div>
-  <button type="submit" class="btn">{% translate "إعادة للتعديل" %}</button>
+  <button type="submit" class="btn" data-variant="primary">{% translate "إعادة للتعديل" %}</button>
 </form>
 {% endif %}
 {% endif %}
@@ -62,27 +62,27 @@
 <form method="post" action="{% url 'workpapers:evidence_upload' workpaper.pk %}" enctype="multipart/form-data" data-upload-progress data-max-bytes="{{ max_upload_bytes }}" data-cancel-label="{% translate 'إلغاء الرفع' %}" data-error-label="{% translate 'تعذّر رفع الدليل. تحقق من الاتصال بالخادم وحجم الملف ثم أعد المحاولة.' %}" data-size-error="{% blocktranslate with mb=50 %}حجم الملف يتجاوز الحد الأقصى ({{ mb }} ميجابايت). اختر ملفاً أصغر أو قسّمه إلى أجزاء.{% endblocktranslate %}">
   {% csrf_token %}
   {{ evidence_form.non_field_errors }}{% for f in evidence_form %}{% field f %}{% endfor %}
-  <button type="submit" class="btn">{% translate "رفع الدليل" %}</button>
+  <button type="submit" class="btn" data-variant="primary">{% translate "رفع الدليل" %}</button>
 </form>
 {% endif %}
 {% if evidence_files %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards"><caption class="sr-only">{% translate "ملفات ورقة العمل" %}</caption>
   <thead>
-    <tr><th scope="col">{% translate "الاسم الأصلي" %}</th><th scope="col">{% translate "الحجم" %}</th><th scope="col">{% translate "البصمة (SHA-256)" %}</th><th scope="col">{% translate "الرافع" %}</th><th scope="col">{% translate "التاريخ" %}</th><th scope="col"></th></tr>
+    <tr><th class="col-text" scope="col">{% translate "الاسم الأصلي" %}</th><th class="col-num" scope="col">{% translate "الحجم" %}</th><th class="col-text" scope="col">{% translate "البصمة (SHA-256)" %}</th><th class="col-text" scope="col">{% translate "الرافع" %}</th><th class="col-date" scope="col">{% translate "التاريخ" %}</th><th class="col-actions" scope="col"><span class="sr-only">{% translate "إجراءات" %}</span></th></tr>
   </thead>
   <tbody>
     {% for evidence in evidence_files %}
     <tr>
-      <td data-label="{% translate "الاسم الأصلي" %}">{{ evidence.original_filename }}</td>
-      <td data-label="{% translate "الحجم" %}">{{ evidence.size_bytes|filesizeformat }}</td>
-      <td data-label="{% translate "البصمة (SHA-256)" %}"><code>{{ evidence.sha256|slice:":12" }}</code></td>
-      <td data-label="{% translate "الرافع" %}">{{ evidence.uploaded_by.full_name }}</td>
-      <td data-label="{% translate "التاريخ" %}">{{ evidence.uploaded_at|date:"Y/m/d"|bdi }}</td>
-      <td>
-        <a class="btn" href="{% url 'workpapers:evidence_download' workpaper.pk evidence.pk %}">{% translate "تنزيل" %}</a>
+      <td class="col-text" data-label="{% translate "الاسم الأصلي" %}">{{ evidence.original_filename }}</td>
+      <td class="col-num" data-label="{% translate "الحجم" %}">{{ evidence.size_bytes|filesizeformat }}</td>
+      <td class="col-text" data-label="{% translate "البصمة (SHA-256)" %}"><code>{{ evidence.sha256|slice:":12" }}</code></td>
+      <td class="col-text" data-label="{% translate "الرافع" %}">{{ evidence.uploaded_by.full_name }}</td>
+      <td class="col-date" data-label="{% translate "التاريخ" %}">{{ evidence.uploaded_at|date:"Y/m/d"|bdi }}</td>
+      <td class="col-actions">
+        <a class="btn" data-variant="primary" data-size="sm" href="{% url 'workpapers:evidence_download' workpaper.pk evidence.pk %}">{% translate "تنزيل" %}</a>
         {% if user.id == evidence.uploaded_by_id and workpaper.status != "reviewed" %}
-        <form method="post" action="{% url 'workpapers:evidence_withdraw' workpaper.pk evidence.pk %}" data-hold-confirm="{% translate 'هل تريد سحب هذا الدليل؟ لا يمكن التراجع عنه بعد الحفظ.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "سحب" %}</button></form>
+        <form method="post" action="{% url 'workpapers:evidence_withdraw' workpaper.pk evidence.pk %}" data-hold-confirm="{% translate 'هل تريد سحب هذا الدليل؟ لا يمكن التراجع عنه بعد الحفظ.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "سحب" %}</button></form>
         {% endif %}
       </td>
     </tr>

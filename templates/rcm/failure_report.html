@@ -13,21 +13,21 @@
 <caption class="sr-only">{% translate "تقرير إخفاق الضوابط" %}</caption>
   <thead>
     <tr>
-      <th scope="col">{% translate "المهمة" %}</th>
-      <th scope="col">{% translate "الضابط" %}</th>
-      <th scope="col">{% translate "الملاحظات المرتبطة" %}</th>
-      <th scope="col">{% translate "ملاحظات مفتوحة" %}</th>
-      <th scope="col">{% translate "ملاحظات متكررة" %}</th>
+      <th class="col-text" scope="col">{% translate "المهمة" %}</th>
+      <th class="col-text" scope="col">{% translate "الضابط" %}</th>
+      <th class="col-text" scope="col">{% translate "الملاحظات المرتبطة" %}</th>
+      <th class="col-text" scope="col">{% translate "ملاحظات مفتوحة" %}</th>
+      <th class="col-text" scope="col">{% translate "ملاحظات متكررة" %}</th>
     </tr>
   </thead>
   <tbody>
     {% for control in controls %}
     <tr>
-      <td data-label="{% translate 'المهمة' %}"><a href="{% url 'rcm:engagement_rcm' control.engagement_id %}">{{ control.engagement }}</a></td>
-      <td data-label="{% translate 'الضابط' %}">{{ control.title_ar }}</td>
-      <td data-label="{% translate 'الملاحظات المرتبطة' %}" class="uas-num">{{ control.findings_count }}</td>
-      <td data-label="{% translate 'ملاحظات مفتوحة' %}" class="uas-num">{{ control.open_findings }}</td>
-      <td data-label="{% translate 'ملاحظات متكررة' %}" class="uas-num">{{ control.repeated_findings }}</td>
+      <td class="col-text" data-label="{% translate 'المهمة' %}"><a href="{% url 'rcm:engagement_rcm' control.engagement_id %}">{{ control.engagement }}</a></td>
+      <td class="col-text" data-label="{% translate 'الضابط' %}">{{ control.title_ar }}</td>
+      <td data-label="{% translate 'الملاحظات المرتبطة' %}" class="uas-num col-text">{{ control.findings_count }}</td>
+      <td data-label="{% translate 'ملاحظات مفتوحة' %}" class="uas-num col-text">{{ control.open_findings }}</td>
+      <td data-label="{% translate 'ملاحظات متكررة' %}" class="uas-num col-text">{{ control.repeated_findings }}</td>
     </tr>
     {% endfor %}
   </tbody>

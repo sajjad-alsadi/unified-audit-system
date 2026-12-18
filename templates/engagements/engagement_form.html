@@ -1,21 +1,12 @@
-{% extends "base.html" %}
+{% extends "layouts/form.html" %}
 {% load i18n ui %}
 {% block title %}{% if kind == 'edit' %}{% translate "تعديل بيانات المهمة" %}{% elif is_unscheduled %}{% translate "مهمة غير مجدولة (تكليف)" %}{% else %}{% translate "مهمة من الخطة" %}{% endif %}{% endblock %}
-{% block content %}
-{% if kind == 'edit' %}{% translate "تعديل بيانات المهمة" as page_title %}{% elif is_unscheduled %}{% translate "مهمة غير مجدولة (تكليف)" as page_title %}{% else %}{% translate "مهمة من الخطة" as page_title %}{% endif %}
-{% translate "التدقيق" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-{% if is_unscheduled and kind != 'edit' %}
-<p>{% translate "المهمة غير المجدولة تُنشأ بتكليف من الإدارة العليا أو البنك المركزي أو لظرف طارئ، مع تسجيل مرجع التكليف." %}</p>
-{% endif %}
-{% if form.errors %}
-<div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
-{% endif %}
-<form method="post" data-dirty-guard>
-  {% csrf_token %}
-  {{ form.non_field_errors }}
-{% for f in form %}{% field f %}{% endfor %}
-  <button type="submit" class="btn" data-variant="primary">{% if kind == 'edit' %}{% translate "حفظ التعديلات" %}{% else %}{% translate "إنشاء المهمة" %}{% endif %}</button>
-  <a class="btn" data-variant="outline" href="{% url 'engagements:engagement_list' %}">{% translate "إلغاء" %}</a>
-</form>
+{% block page_title %}{% if kind == 'edit' %}{% translate "تعديل بيانات المهمة" %}{% elif is_unscheduled %}{% translate "مهمة غير مجدولة (تكليف)" %}{% else %}{% translate "مهمة من الخطة" %}{% endif %}{% endblock %}
+{% block page_crumb %}{% translate "التدقيق" %}{% endblock %}
+{% block form_notice %}{% if is_unscheduled and kind != 'edit' %}<p>{% translate "المهمة غير المجدولة تُنشأ بتكليف من الإدارة العليا أو البنك المركزي أو لظرف طارئ، مع تسجيل مرجع التكليف." %}</p>{% endif %}{% endblock %}
+{% block form_body %}{{ form.non_field_errors }}{% for f in form %}{% field f %}{% endfor %}{% endblock %}
+{% block form_actions %}
+{% if kind == 'edit' %}{% translate "حفظ التعديلات" as submit_label %}{% else %}{% translate "إنشاء المهمة" as submit_label %}{% endif %}
+{% url 'engagements:engagement_list' as cancel_url %}{% translate "إلغاء" as cancel_label %}
+{% include "components/form_actions.html" with submit_label=submit_label cancel_url=cancel_url cancel_label=cancel_label %}
 {% endblock %}

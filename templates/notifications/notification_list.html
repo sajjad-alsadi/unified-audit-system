@@ -23,12 +23,12 @@
 {% endif %}
 <div class="uas-actions">
 <div class="uas-tabs" role="group" aria-label="{% translate 'تصفية الإشعارات' %}">
-  <a class="btn" href="{% url 'notifications:list' %}?show=unread"{% if show == "unread" %} aria-current="true"{% endif %}>{% translate "غير المقروءة" %}</a>
-  <a class="btn" href="{% url 'notifications:list' %}?show=all"{% if show == "all" %} aria-current="true"{% endif %}>{% translate "الكل" %}</a>
+  <a class="btn" data-variant="outline" href="{% url 'notifications:list' %}?show=unread"{% if show == "unread" %} aria-current="true"{% endif %}>{% translate "غير المقروءة" %}</a>
+  <a class="btn" data-variant="outline" href="{% url 'notifications:list' %}?show=all"{% if show == "all" %} aria-current="true"{% endif %}>{% translate "الكل" %}</a>
 </div>
 {% if rows %}
 <form method="post" action="{% url 'notifications:read_all' %}" data-confirm="{% translate 'هل تريد تعليم جميع الإشعارات كمقروءة؟' %}">{% csrf_token %}
-<button type="submit" class="btn">{% translate "تعليم الكل كمقروء" %}</button>
+<button type="submit" class="btn" data-variant="outline">{% translate "تعليم الكل كمقروء" %}</button>
 </form>
 {% endif %}
 </div>
@@ -38,23 +38,23 @@
 <caption class="sr-only">{% translate "التنبيهات" %}</caption>
   <thead>
     <tr>
-      <th scope="col">{% translate "الحدث" %}</th>
-      {% sort_header "created" h_created %}
-      {% sort_header "read" h_read %}
-      <th scope="col">{% translate "البريد" %}</th>
-      <th scope="col">{% translate "إجراء" %}</th>
+      <th class="col-text" scope="col">{% translate "الحدث" %}</th>
+      {% sort_header "created" h_created cls="col-text" %}
+      {% sort_header "read" h_read cls="col-text" %}
+      <th class="col-text" scope="col">{% translate "البريد" %}</th>
+      <th class="col-actions" scope="col">{% translate "إجراء" %}</th>
     </tr>
   </thead>
   <tbody>
     {% for row in rows %}
     <tr>
-      <td data-label="{% translate 'الحدث' %}">
+      <td class="col-text" data-label="{% translate 'الحدث' %}">
         {% if row.url %}<a href="{{ row.url }}">{{ row.notification.title }}</a>{% else %}{{ row.notification.title }}{% endif %}
       </td>
-      <td data-label="{% translate 'وقت التوليد' %}">{{ row.notification.created_at|date:"Y/m/d H:i"|bdi }}</td>
-      <td data-label="{% translate 'حالة القراءة' %}">{% if row.notification.is_read %}{% translate "مقروء" %}{% else %}{% translate "غير مقروء" %}{% endif %}</td>
-      <td data-label="{% translate 'البريد' %}">{% if row.notification.emailed_at %}{% translate "مُرسل" %}{% else %}—{% endif %}</td>
-      <td>
+      <td class="col-text" data-label="{% translate 'وقت التوليد' %}">{{ row.notification.created_at|date:"Y/m/d H:i"|bdi }}</td>
+      <td class="col-text" data-label="{% translate 'حالة القراءة' %}">{% if row.notification.is_read %}{% translate "مقروء" %}{% else %}{% translate "غير مقروء" %}{% endif %}</td>
+      <td class="col-text" data-label="{% translate 'البريد' %}">{% if row.notification.emailed_at %}{% translate "مُرسل" %}{% else %}—{% endif %}</td>
+      <td class="col-actions">
         {% if not row.notification.is_read %}
         <form method="post" action="{% url 'notifications:read' row.notification.pk %}">{% csrf_token %}
         <button type="submit" class="btn" data-variant="outline" data-size="sm">{% translate "تعليم كمقروء" %}</button>

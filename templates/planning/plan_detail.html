@@ -11,10 +11,10 @@
 <p>{{ plan|display_name }} — {% status_badge plan.status plan.get_status_display %}</p>
 <p>
 {% if can_manage and plan.status == 'draft' %}
-<a class="btn" href="{% url 'planning:plan_edit' plan.pk %}">{% translate "تعديل بيانات الخطة" %}</a>
+<a class="btn" data-variant="primary" href="{% url 'planning:plan_edit' plan.pk %}">{% translate "تعديل بيانات الخطة" %}</a>
 {% endif %}
 {% if is_head and plan.status == 'draft' %}
-<form method="post" action="{% url 'planning:plan_internal_approve' plan.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn">{% translate "اعتماد داخلي (مدير القسم)" %}</button></form>
+<form method="post" action="{% url 'planning:plan_internal_approve' plan.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "اعتماد داخلي (مدير القسم)" %}</button></form>
 {% endif %}
 </p>
 
@@ -32,13 +32,13 @@
 <form method="post" action="{% url 'planning:plan_record_decision' plan.pk %}">
   {% csrf_token %}
   <div class="uas-command-form">{{ decision_form.as_p }}</div>
-  <button type="submit" class="btn">{% translate "تسجيل القرار وتفعيل الخطة" %}</button>
+  <button type="submit" class="btn" data-variant="primary">{% translate "تسجيل القرار وتفعيل الخطة" %}</button>
 </form>
 {% endif %}
 
 <p>
 {% if can_manage and plan.status != 'archived' %}
-<a class="btn" href="{% url 'planning:item_create' plan.pk %}">{% translate "بند نشاط جديد" %}</a>
+<a class="btn" data-variant="primary" href="{% url 'planning:item_create' plan.pk %}">{% translate "بند نشاط جديد" %}</a>
 {% endif %}
 </p>
 
@@ -48,7 +48,7 @@
 {% if group.items %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table"><caption class="sr-only">{% translate "بنود الخطة" %}</caption>
-<thead><tr><th scope="col">#</th><th scope="col">{% translate "النشاط" %}</th><th scope="col">{% translate "الجهة" %}</th><th scope="col">{% translate "النوع" %}</th><th scope="col">{% translate "الأسلوب" %}</th><th scope="col">{% translate "المرجعية" %}</th><th scope="col">{% translate "الساعات" %}</th><th scope="col"></th></tr></thead>
+<thead><tr><th class="col-id" scope="col">#</th><th class="col-text" scope="col">{% translate "النشاط" %}</th><th class="col-long" scope="col">{% translate "الجهة" %}</th><th class="col-text" scope="col">{% translate "النوع" %}</th><th class="col-text" scope="col">{% translate "الأسلوب" %}</th><th class="col-long" scope="col">{% translate "المرجعية" %}</th><th class="col-num" scope="col">{% translate "الساعات" %}</th><th class="col-actions" scope="col"><span class="sr-only">{% translate "إجراءات" %}</span></th></tr></thead>
 {% for item in group.items %}
 <tr>
   <td>{{ item.sequence }}</td>
@@ -85,7 +85,7 @@
 {% if changes %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table"><caption class="sr-only">{% translate "تعديلات الخطة" %}</caption>
-<thead><tr><th scope="col">{% translate "النوع" %}</th><th scope="col">{% translate "البند" %}</th><th scope="col">{% translate "السبب" %}</th><th scope="col">{% translate "مرجع المناقشة" %}</th><th scope="col">{% translate "بواسطة" %}</th><th scope="col">{% translate "التاريخ" %}</th></tr></thead>
+<thead><tr><th class="col-text" scope="col">{% translate "النوع" %}</th><th class="col-text" scope="col">{% translate "البند" %}</th><th class="col-text" scope="col">{% translate "السبب" %}</th><th class="col-text" scope="col">{% translate "مرجع المناقشة" %}</th><th class="col-text" scope="col">{% translate "بواسطة" %}</th><th class="col-date" scope="col">{% translate "التاريخ" %}</th></tr></thead>
 {% for change in changes %}
 <tr>
   <td>{{ change.get_change_type_display }}</td>

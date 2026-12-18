@@ -1,0 +1,8 @@
+{# هيكل التفاصيل: رأس ← شريط الحالة ← متن + عمود جانبي اختياري. الفتحات: رأس + page_meta detail_main detail_side #}
+{% extends "base.html" %}
+{% block content %}
+<div class="uas-head"><div><p class="uas-head__crumb">{% block page_crumb %}{% endblock %}</p><h1>{% block page_title %}{% endblock %}</h1><p class="uas-head__sub">{% block page_subtitle %}{% endblock %}</p></div>
+<div class="uas-head__actions">{% block page_actions %}{% endblock %}</div></div>
+<div class="uas-meta">{% block page_meta %}{% endblock %}</div>
+<div class="uas-detail"><div class="uas-detail__main">{% block detail_main %}{% endblock %}</div><aside class="uas-detail__side">{% block detail_side %}{% endblock %}</aside></div>
+{% endblock %}

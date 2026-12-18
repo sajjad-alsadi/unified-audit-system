@@ -4,7 +4,7 @@
 <h1>{% translate "تنفيذ عينة" %} — {{ engagement.title_ar }}</h1>
 <p><a class="linklike" href="{% url 'engagements:engagement_detail' engagement.pk %}">{% translate "عودة إلى المهمة" %}</a></p>
 <div class="uas-actions">
-<a class="btn" href="{% url 'sampling:run_list' %}">{% translate "سجل العينات" %}</a>
+<a class="btn" data-variant="outline" href="{% url 'sampling:run_list' %}">{% translate "سجل العينات" %}</a>
 </div>
 <div class="card">
 <form method="post" action="{% url 'sampling:run_create' engagement.pk %}" enctype="multipart/form-data">

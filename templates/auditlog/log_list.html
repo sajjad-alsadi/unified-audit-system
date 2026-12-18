@@ -1,15 +1,11 @@
-{% extends "base.html" %}
+{% extends "layouts/list.html" %}
 {% load i18n %}
 {% load ui %}
 {% block title %}{% translate "سجل تدقيق النظام" %}{% endblock %}
-{% block content %}
-{% translate "الطابع الزمني" as h_created %}{% translate "الحدث" as h_event %}{% translate "المستخدم" as h_user %}{% translate "نوع الكائن" as h_object %}{% translate "النتيجة" as h_result %}
-{% translate "سجل تدقيق النظام" as page_title %}
-{% translate "الإدارة والرقابة" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-<div class="uas-actions">
-  <a class="btn uas-end" href="{% url 'auditlog:export' %}{% if querystring %}?{{ querystring }}{% endif %}">{% translate "تصدير Excel" %}</a>
-</div>
+{% block page_title %}{% translate "سجل تدقيق النظام" %}{% endblock %}
+{% block page_crumb %}{% translate "الإدارة والرقابة" %}{% endblock %}
+{% block page_actions %}<div class="uas-actions"><a class="btn uas-end" data-variant="outline" href="{% url 'auditlog:export' %}{% if querystring %}?{{ querystring }}{% endif %}">{% translate "تصدير Excel" %}</a></div>{% endblock %}
+{% block toolbar %}
 {% url 'auditlog:list' as audit_list_url %}
 {% filters action_url=audit_list_url hx_get=audit_list_url hx_target="#log-results" %}
   <label>{% translate "الحدث" %}
@@ -39,8 +35,11 @@
   </label>
   <label>{% translate "من" %} <input type="date" name="from" value="{{ request.GET.from }}"></label>
   <label>{% translate "إلى" %} <input type="date" name="to" value="{{ request.GET.to }}"></label>
-  <button type="submit" class="btn">{% translate "تطبيق" %}</button>
-  <a class="btn" href="{% url 'auditlog:list' %}">{% translate "تصفير" %}</a>
+  <button type="submit" class="btn" data-variant="outline">{% translate "تطبيق" %}</button>
+  <a class="btn" data-variant="outline" href="{% url 'auditlog:list' %}">{% translate "تصفير" %}</a>
 {% endfilters %}
+{% endblock %}
+{% block results %}
+{% translate "الطابع الزمني" as h_created %}{% translate "الحدث" as h_event %}{% translate "المستخدم" as h_user %}{% translate "نوع الكائن" as h_object %}{% translate "النتيجة" as h_result %}
 <div id="log-results">{% include "auditlog/_log_results.html" %}</div>
 {% endblock %}

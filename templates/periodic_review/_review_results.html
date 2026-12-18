@@ -12,27 +12,27 @@
 <caption class="sr-only">{% translate "سجل الأعمال الرقابية الدورية" %}</caption>
   <thead>
     <tr>
-      {% sort_header "date" h_date %}
-      {% sort_header "type" h_type %}
-      <th scope="col">{% translate "الشعبة" %}</th>
-      <th scope="col">{% translate "المدقق" %}</th>
-      {% sort_header "result" h_result %}
-      <th scope="col">{% translate "ملاحظة مرتبطة" %}</th>
-      {% sort_header "updated" h_updated %}
-      {% if can_write %}<th scope="col">{% translate "إجراء" %}</th>{% endif %}
+      {% sort_header "date" h_date cls="col-date" %}
+      {% sort_header "type" h_type cls="col-long" %}
+      <th class="col-long" scope="col">{% translate "الشعبة" %}</th>
+      <th class="col-text" scope="col">{% translate "المدقق" %}</th>
+      {% sort_header "result" h_result cls="col-status" %}
+      <th class="col-text" scope="col">{% translate "ملاحظة مرتبطة" %}</th>
+      {% sort_header "updated" h_updated cls="col-date" %}
+      {% if can_write %}<th class="col-actions" scope="col">{% translate "إجراء" %}</th>{% endif %}
     </tr>
   </thead>
   <tbody>
     {% for review in page_obj.object_list %}
     <tr>
-      <td data-label="{% translate 'تاريخ العملية' %}">{{ review.transaction_date|date:"Y/m/d"|bdi }}</td>
-      <td data-label="{% translate 'نوع المعاملة' %}">{{ review.get_transaction_type_display }}</td>
-      <td data-label="{% translate 'الشعبة' %}">{{ review.entity|display_name }}</td>
-      <td data-label="{% translate 'المدقق' %}">{{ review.auditor.full_name }}</td>
-      <td data-label="{% translate 'النتيجة' %}">{{ review.get_result_display }}</td>
-      <td data-label="{% translate 'ملاحظة مرتبطة' %}">{% if review.finding %}<a href="{% url 'findings:finding_detail' review.finding.pk %}">{{ review.finding|display_name }}</a>{% else %}—{% endif %}</td>
-      <td data-label="{% translate 'آخر تعديل' %}">{{ review.updated_at|date:"Y/m/d H:i"|bdi }}</td>
-      {% if can_write %}<td><a class="btn" href="{% url 'periodic_review:edit' review.pk %}">{% translate "تعديل" %}</a></td>{% endif %}
+      <td class="col-date" data-label="{% translate 'تاريخ العملية' %}">{{ review.transaction_date|date:"Y/m/d"|bdi }}</td>
+      <td class="col-long" data-label="{% translate 'نوع المعاملة' %}">{{ review.get_transaction_type_display }}</td>
+      <td class="col-long" data-label="{% translate 'الشعبة' %}">{{ review.entity|display_name }}</td>
+      <td class="col-text" data-label="{% translate 'المدقق' %}">{{ review.auditor.full_name }}</td>
+      <td class="col-status" data-label="{% translate 'النتيجة' %}">{{ review.get_result_display }}</td>
+      <td class="col-text" data-label="{% translate 'ملاحظة مرتبطة' %}">{% if review.finding %}<a href="{% url 'findings:finding_detail' review.finding.pk %}">{{ review.finding|display_name }}</a>{% else %}—{% endif %}</td>
+      <td class="col-date" data-label="{% translate 'آخر تعديل' %}">{{ review.updated_at|date:"Y/m/d H:i"|bdi }}</td>
+      {% if can_write %}<td class="col-actions"><a class="btn" data-variant="primary" data-size="sm" href="{% url 'periodic_review:edit' review.pk %}">{% translate "تعديل" %}</a></td>{% endif %}
     </tr>
     {% endfor %}
   </tbody>

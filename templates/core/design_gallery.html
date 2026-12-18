@@ -5,8 +5,8 @@
 {% block content %}
 {% include "components/page_header.html" with title="معرض مكونات الهوية البصرية" subtitle="المرجع المرئي: انسخ الأنماط من هنا ولا تخترع غيرها (docs/design-system.md)" %}
 <div class="card"><header><h2>الأزرار</h2></header><section>
-<button class="btn" data-variant="primary">رئيسي</button> <button class="btn" data-variant="secondary">ثانوي</button>
-<button class="btn" data-variant="outline">إطار</button> <button class="btn" data-variant="destructive">حذف</button> <button class="btn" data-variant="ghost">شفاف</button></section></div>
+<button class="btn" data-variant="primary">رئيسي</button> <button class="btn" data-variant="outline">ثانوي (outline)</button>
+<button class="btn" data-variant="destructive">حذف</button> <button class="btn" data-variant="ghost">شفاف</button></section></div>
 <div class="card"><header><h2>درجات الخطر (PRD 4.2.2)</h2></header><section class="uas-risks">
 {% risk_badge "critical" %}{% risk_badge "high" %}{% risk_badge "medium" %}{% risk_badge "low" %}{% risk_badge "very_low" %}</section></div>
 <div class="card"><header><h2>شارات الحالة</h2></header><section>
@@ -22,10 +22,10 @@
 <div class="field"><label class="label" for="g1">حقل نصي</label><input class="input" id="g1"></div>
 <div class="field"><label class="label" for="g2">قائمة</label><select class="select" id="g2"><option>خيار</option></select></div></section></div>
 <p class="hint">في القوالب الفعلية تُرسم الحقول عبر وسم {% templatetag openblock %} field f {% templatetag closeblock %} (طبقة components/field.html) بدل {{ form.as_p }}: تسمية + مدخل + تلميح اختياري + قائمة أخطاء، والحقول المخفية تُرسم عارية.</p>
-<div class="card"><header><h2>جدول</h2></header><section class="uas-tablewrap"><table class="table"><caption class="sr-only">جدول تجريبي</caption><thead><tr><th scope="col">العمود</th><th scope="col">الحالة</th></tr></thead><tbody><tr><td>صف</td><td>{% status_badge "effective" "فعّالة" %}</td></tr></tbody></table></section></div>
-<div class="card"><header><h2>بطاقات الجوال</h2></header><section><table class="table uas-cards"><caption class="sr-only">بطاقات الجوال</caption><thead><tr><th scope="col">العنوان</th><th scope="col">الحالة</th><th scope="col"></th></tr></thead><tbody><tr><td data-label="العنوان">مهمة نموذجية</td><td data-label="الحالة">{% status_badge "effective" "فعّالة" %}</td><td><button type="button" class="btn" data-size="sm">إجراء</button></td></tr></tbody></table></section><p class="hint">على الشاشات ≤ 640px يتحول الجدول الحامل للصنف uas-cards إلى بطاقات مكدّسة عبر data-label على الخلايا (منفّذ في جميع قوائم النظام: مهام التدقيق، الخطط، التقارير، المستخدمون، سجل التدقيق، غيرها). خلية بلا data-label تظهر كصف كامل عرض البطاقة.</p></div>
+<div class="card"><header><h2>جدول</h2></header><section class="uas-tablewrap"><table class="table"><caption class="sr-only">جدول تجريبي</caption><thead><tr><th class="col-text" scope="col">العمود</th><th class="col-status" scope="col">الحالة</th></tr></thead><tbody><tr><td class="col-text">صف</td><td class="col-status">{% status_badge "effective" "فعّالة" %}</td></tr></tbody></table></section></div>
+<div class="card"><header><h2>بطاقات الجوال</h2></header><section><table class="table uas-cards"><caption class="sr-only">بطاقات الجوال</caption><thead><tr><th class="col-text" scope="col">العنوان</th><th class="col-status" scope="col">الحالة</th><th class="col-actions" scope="col"><span class="sr-only">{% translate "إجراءات" %}</span></th></tr></thead><tbody><tr><td class="col-text" data-label="العنوان">مهمة نموذجية</td><td class="col-status" data-label="الحالة">{% status_badge "effective" "فعّالة" %}</td><td class="col-actions"><button type="button" class="btn" data-variant="primary" data-size="sm">إجراء</button></td></tr></tbody></table></section><p class="hint">على الشاشات ≤ 640px يتحول الجدول الحامل للصنف uas-cards إلى بطاقات مكدّسة عبر data-label على الخلايا (منفّذ في جميع قوائم النظام: مهام التدقيق، الخطط، التقارير، المستخدمون، سجل التدقيق، غيرها). خلية بلا data-label تظهر كصف كامل عرض البطاقة.</p></div>
 <div class="card"><header><h2>نموذج أمر مدمج</h2></header><section>
-<form method="post" class="uas-command-form">{% csrf_token %}<p><label for="gc1">الساعات الفعلية</label> <input id="gc1" type="number" class="input"></p><button type="submit" class="btn" data-size="sm">إنجاز</button></form>
+<form method="post" class="uas-command-form">{% csrf_token %}<p><label for="gc1">الساعات الفعلية</label> <input id="gc1" type="number" class="input"></p><button type="submit" class="btn" data-variant="primary" data-size="sm">إنجاز</button></form>
 </section><p class="hint">صنف <code>uas-command-form</code> لنماذج الأوامر قصيرة الحقول داخل صفحات التفاصيل والجداول: الحقول والزر في صف واحد مرن، بديل العرض الرأسي المزخرف. نماذج الإدخال الكاملة تبقى على {% templatetag openblock %} field {% templatetag closeblock %}.</p></div>
 <div class="card"><header><h2>حالة فارغة</h2></header><section>
 {% include "components/empty_state.html" with text="لا توجد بيانات بعد." %}
@@ -37,6 +37,7 @@
 <div class="card"><header><h2>تذييل صفحات الدخول</h2></header><section>
 <footer class="uas-foot">{% translate "جميع الحقوق محفوظة لشركة الساقي" %} · <a href="https://alsaqi.iq" target="_blank" rel="noopener">alsaqi.iq</a> · {% translate "محدود التداول" %} · v{{ app_version }}</footer>
 <p class="hint">تذييل موحّد أسفل صفحات الدخول (base.html): الحقوق ورابط الموقع الرسمي للشركة ورقم الإصدار أسفل زاوية اليسار. النص إنجليزي الترجمة، والرابط ضمن قائمة السماح EXTERNAL_URL_ALLOWLIST.</p></section></div>
+<div class="card"><header><h2>شريط إجراءات النموذج</h2></header><section><div class="uas-actions">{% include "components/form_actions.html" with submit_label="حفظ" cancel_url="#" cancel_label="إلغاء" %}</div><p class="hint">الرئيسي أولاً عند بداية السطر ثم الإلغاء (outline). في الصفحات يلصقه هيكل <code>layouts/form.html</code> أسفل الشاشة؛ الهياكل الخمسة موصوفة في docs/design-system.md.</p></section></div>
 <div class="card"><header><h2>مؤشر التحميل</h2></header><section>
 {% include "components/spinner.html" %} {% include "components/spinner.html" with text="جارٍ الحفظ" %}</section></div>
 <div class="card"><header><h2>تنبيه لحظي (Toast)</h2></header><section>
@@ -61,13 +62,13 @@
 {% filters %}
 <div class="field"><label class="label" for="gf1">الحالة</label><select class="select" id="gf1"><option>الكل</option></select></div>
 <div class="field"><label class="label" for="gf2">من</label><input class="input" type="date" id="gf2"></div>
-<button type="submit" class="btn">تطبيق</button>
+<button type="submit" class="btn" data-variant="outline">تطبيق</button>
 {% endfilters %}
 <p class="hint">وسم {% templatetag openblock %} filters {% templatetag closeblock %} يُصدر نموذج GET بصنف uas-filters، ويقبل action_url و hx_get و hx_target لتفعيل التحديث الجزئي عبر HTMX.</p></section></div>
-<div class="card"><header><h2>جدول ثابت الرأس (شاشات عريضة)</h2></header><section class="uas-tablewrap uas-tablewrap--sticky uas-tablewrap--pin"><table class="table"><caption class="sr-only">جدول ثابت الرأس</caption><thead><tr><th scope="col">العمود الأول</th><th scope="col">العمود الثاني</th><th scope="col">العمود الثالث</th></tr></thead><tbody>
-<tr><td>صف ١</td><td>قيمة</td><td>قيمة</td></tr>
-<tr><td>صف ٢</td><td>قيمة</td><td>قيمة</td></tr>
-<tr><td>صف ٣</td><td>قيمة</td><td>قيمة</td></tr>
-<tr><td>صف ٤</td><td>قيمة</td><td>قيمة</td></tr>
+<div class="card"><header><h2>جدول ثابت الرأس (شاشات عريضة)</h2></header><section class="uas-tablewrap uas-tablewrap--sticky uas-tablewrap--pin"><table class="table"><caption class="sr-only">جدول ثابت الرأس</caption><thead><tr><th class="col-text" scope="col">العمود الأول</th><th class="col-text" scope="col">العمود الثاني</th><th class="col-text" scope="col">العمود الثالث</th></tr></thead><tbody>
+<tr><td class="col-text">صف ١</td><td class="col-text">قيمة</td><td class="col-text">قيمة</td></tr>
+<tr><td class="col-text">صف ٢</td><td class="col-text">قيمة</td><td class="col-text">قيمة</td></tr>
+<tr><td class="col-text">صف ٣</td><td class="col-text">قيمة</td><td class="col-text">قيمة</td></tr>
+<tr><td class="col-text">صف ٤</td><td class="col-text">قيمة</td><td class="col-text">قيمة</td></tr>
 </tbody></table></section><p class="hint">uas-tablewrap--sticky يثبّت رأس الجدول داخل حد أقصى 70vh، وuas-tablewrap--pin يثبّت العمود الأول على الشاشات الضيقة (≤640px).</p></div>
 {% endblock %}

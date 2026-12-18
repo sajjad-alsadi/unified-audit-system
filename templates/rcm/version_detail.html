@@ -13,8 +13,8 @@
   {% if version.state == 'draft' %}{% has_permission request.user 'rcm.author' as can_author %}{% if can_author %}<form method="post" action="{% url 'rcm:version_submit' version.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إرسال للمراجعة" %}</button></form>{% endif %}{% endif %}
   {% if version.state == 'under_review' %}{% has_permission request.user 'rcm.review' as can_review %}{% if can_review %}<form method="post" action="{% url 'rcm:version_review' version.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إقرار النسخة للاعتماد" %}</button></form>{% endif %}{% endif %}
   {% if version.state == 'reviewed' %}{% has_permission request.user 'rcm.approve' as can_approve %}{% if can_approve %}<form method="post" action="{% url 'rcm:version_approve' version.pk %}" data-hold-confirm="{% translate 'الاعتماد يجمّد النسخة ولا يمكن التراجع عنه؛ أي تعديل لاحق يعني إصداراً جديداً.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "اعتماد النسخة" %}</button></form>{% endif %}{% endif %}
-  {% if version.state == 'approved' %}{% has_permission request.user 'rcm.author' as can_author2 %}{% if can_author2 %}<form method="post" action="{% url 'rcm:version_new_draft' version.pk %}">{% csrf_token %}<button type="submit" class="btn">{% translate "مسودة إصدار جديد" %}</button></form>{% endif %}{% endif %}
-  <a class="btn" href="{% url 'rcm:template_list' %}">{% translate "عودة إلى المكتبة" %}</a>
+  {% if version.state == 'approved' %}{% has_permission request.user 'rcm.author' as can_author2 %}{% if can_author2 %}<form method="post" action="{% url 'rcm:version_new_draft' version.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="outline">{% translate "مسودة إصدار جديد" %}</button></form>{% endif %}{% endif %}
+  <a class="btn" data-variant="outline" href="{% url 'rcm:template_list' %}">{% translate "عودة إلى المكتبة" %}</a>
 </div>
 
 <h2>{% translate "المخاطر والضوابط وإجراءات الاختبار" %}</h2>
@@ -24,13 +24,13 @@
   <section class="uas-tablewrap">
   <table class="table uas-cards">
   <caption class="sr-only">{% translate "ضوابط الخطر" %}</caption>
-    <thead><tr><th scope="col">#</th><th scope="col">{% translate "الضابط" %}</th><th scope="col">{% translate "إجراءات الاختبار" %}</th></tr></thead>
+    <thead><tr><th class="col-id" scope="col">#</th><th class="col-text" scope="col">{% translate "الضابط" %}</th><th class="col-text" scope="col">{% translate "إجراءات الاختبار" %}</th></tr></thead>
     <tbody>
       {% for control in risk.controls.all %}
       <tr>
-        <td data-label="#">{{ control.sequence }}</td>
-        <td data-label="{% translate 'الضابط' %}">{{ control.title_ar }}<br><small>{{ control.description|default:"—" }}</small></td>
-        <td data-label="{% translate 'إجراءات الاختبار' %}">
+        <td class="col-id" data-label="#">{{ control.sequence }}</td>
+        <td class="col-text" data-label="{% translate 'الضابط' %}">{{ control.title_ar }}<br><small>{{ control.description|default:"—" }}</small></td>
+        <td class="col-text" data-label="{% translate 'إجراءات الاختبار' %}">
           <ul>{% for procedure in control.procedures.all %}<li>{{ procedure.sequence }}. {{ procedure.description }}</li>{% empty %}<li>—</li>{% endfor %}</ul>
         </td>
       </tr>
@@ -48,7 +48,7 @@
     <div class="field"><label class="label" for="id_ctrl_seq_{{ risk.pk }}">{% translate "الترتيب" %}</label><input type="number" name="sequence" id="id_ctrl_seq_{{ risk.pk }}" min="1" required></div>
     <div class="field"><label class="label" for="id_ctrl_title_{{ risk.pk }}">{% translate "عنوان الضابط" %}</label><input type="text" name="title_ar" id="id_ctrl_title_{{ risk.pk }}" maxlength="300" required></div>
     <div class="field"><label class="label" for="id_ctrl_desc_{{ risk.pk }}">{% translate "الوصف" %}</label><textarea name="description" id="id_ctrl_desc_{{ risk.pk }}" rows="2"></textarea></div>
-    <button type="submit" class="btn">{% translate "إضافة ضابط" %}</button>
+    <button type="submit" class="btn" data-variant="primary">{% translate "إضافة ضابط" %}</button>
   </form>
   {% endif %}{% endif %}
 </div>
@@ -65,7 +65,7 @@
   <div class="field"><label class="label" for="id_risk_seq">{% translate "الترتيب" %}</label><input type="number" name="sequence" id="id_risk_seq" min="1" required></div>
   <div class="field"><label class="label" for="id_risk_title">{% translate "عنوان الخطر" %}</label><input type="text" name="title_ar" id="id_risk_title" maxlength="300" required></div>
   <div class="field"><label class="label" for="id_risk_desc">{% translate "الوصف" %}</label><textarea name="description" id="id_risk_desc" rows="2"></textarea></div>
-  <button type="submit" class="btn">{% translate "إضافة خطر" %}</button>
+  <button type="submit" class="btn" data-variant="primary">{% translate "إضافة خطر" %}</button>
 </form>
 </div>
 {% endif %}{% endif %}

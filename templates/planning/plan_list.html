@@ -13,18 +13,18 @@
 {% include "components/page_header.html" with title=page_title crumb=crumb %}
 {% endif %}
 {% if page_obj.object_list %}
-<div class="uas-actions"><a class="btn uas-end" href="{% url 'planning:plan_export' %}{% if request.GET.sort %}?sort={{ request.GET.sort|urlencode }}{% if request.GET.dir %}&amp;dir={{ request.GET.dir|urlencode }}{% endif %}{% endif %}">{% translate "تصدير XLSX" %}</a></div>
+<div class="uas-actions"><a class="btn uas-end" data-variant="outline" href="{% url 'planning:plan_export' %}{% if request.GET.sort %}?sort={{ request.GET.sort|urlencode }}{% if request.GET.dir %}&amp;dir={{ request.GET.dir|urlencode }}{% endif %}{% endif %}">{% translate "تصدير XLSX" %}</a></div>
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards"><caption class="sr-only">{% translate "الخطة السنوية" %}</caption>
-<thead><tr>{% sort_header "year" h_year %}{% sort_header "title" h_title %}{% sort_header "status" h_status %}{% sort_header "internal" h_internal %}{% sort_header "external" h_external %}</tr></thead>
+<thead><tr>{% sort_header "year" h_year cls="col-text" %}{% sort_header "title" h_title cls="col-long" %}{% sort_header "status" h_status cls="col-status" %}{% sort_header "internal" h_internal cls="col-text" %}{% sort_header "external" h_external cls="col-text" %}</tr></thead>
 <tbody>
 {% for plan in page_obj.object_list %}
 <tr>
-  <td data-label="{% translate 'السنة' %}"><a href="{% url 'planning:plan_detail' plan.pk %}">{{ plan.year }}</a></td>
-  <td data-label="{% translate 'العنوان' %}">{{ plan|display_name }}</td>
-  <td data-label="{% translate 'الحالة' %}">{% status_badge plan.status plan.get_status_display %}</td>
-  <td data-label="{% translate 'اعتماد داخلي' %}">{{ plan.internal_approved_at|date:"Y/m/d"|default:"—"|bdi }}</td>
-  <td data-label="{% translate 'قرار الإدارة العليا' %}">{{ plan.external_decision_date|date:"Y/m/d"|default:"—"|bdi }}</td>
+  <td class="col-text" data-label="{% translate 'السنة' %}"><a href="{% url 'planning:plan_detail' plan.pk %}">{{ plan.year }}</a></td>
+  <td class="col-long" data-label="{% translate 'العنوان' %}">{{ plan|display_name }}</td>
+  <td class="col-status" data-label="{% translate 'الحالة' %}">{% status_badge plan.status plan.get_status_display %}</td>
+  <td class="col-text" data-label="{% translate 'اعتماد داخلي' %}">{{ plan.internal_approved_at|date:"Y/m/d"|default:"—"|bdi }}</td>
+  <td class="col-text" data-label="{% translate 'قرار الإدارة العليا' %}">{{ plan.external_decision_date|date:"Y/m/d"|default:"—"|bdi }}</td>
 </tr>
 {% endfor %}
 </tbody></table></section></div>

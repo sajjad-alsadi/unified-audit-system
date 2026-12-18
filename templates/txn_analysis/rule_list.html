@@ -4,7 +4,7 @@
 <h1>{% translate "قواعد تحليل المعاملات الدورية" %}</h1>
 <p>{% translate "تُشحن كل قاعدة مسودةً معطّلة، ويفعّلها الاعتماد فقط (D-16) — لا يعتمد المنشئ قاعدته، والقاعدة المعتمدة مجمّدة وأي تعديل يعني إصداراً جديداً." %}</p>
 <div class="uas-actions">
-<a class="btn" href="{% url 'txn_analysis:batch_list' %}">{% translate "دفعات المعاملات المستوردة" %}</a>
+<a class="btn" data-variant="outline" href="{% url 'txn_analysis:batch_list' %}">{% translate "دفعات المعاملات المستوردة" %}</a>
 </div>
 <div class="card">
 <h2>{% translate "إنشاء قاعدة أو إصدار جديد" %}</h2>
@@ -28,28 +28,28 @@
 <table class="table uas-cards">
 <caption class="sr-only">{% translate "إصدارات قواعد تحليل المعاملات" %}</caption>
 <thead><tr>
-<th scope="col">{% translate "القاعدة" %}</th>
-<th scope="col">{% translate "الإصدار" %}</th>
-<th scope="col">{% translate "الإعدادات" %}</th>
-<th scope="col">{% translate "الحالة" %}</th>
-<th scope="col">{% translate "المنشئ" %}</th>
-<th scope="col">{% translate "المعتمِد" %}</th>
-<th scope="col"><span class="sr-only">{% translate "الإجراءات" %}</span></th>
+<th class="col-text" scope="col">{% translate "القاعدة" %}</th>
+<th class="col-num" scope="col">{% translate "الإصدار" %}</th>
+<th class="col-long" scope="col">{% translate "الإعدادات" %}</th>
+<th class="col-status" scope="col">{% translate "الحالة" %}</th>
+<th class="col-text" scope="col">{% translate "المنشئ" %}</th>
+<th class="col-text" scope="col">{% translate "المعتمِد" %}</th>
+<th class="col-actions" scope="col"><span class="sr-only">{% translate "الإجراءات" %}</span></th>
 </tr></thead>
 <tbody>
 {% for rule in rules %}
 <tr>
-<td data-label="{% translate "القاعدة" %}">{{ rule.get_code_display }}</td>
-<td data-label="{% translate "الإصدار" %}">{{ rule.version_no|bdi }}</td>
-<td data-label="{% translate "الإعدادات" %}">{% if rule.amount_threshold %}{% translate "حد المبلغ" %}: {{ rule.amount_threshold|bdi }}{% endif %} {% if rule.business_start or rule.business_end %}{% translate "أوقات العمل" %}: {{ rule.business_start|bdi }}–{{ rule.business_end|bdi }}{% endif %} {% if rule.weekend_days %}{% translate "أيام العطلة" %}: {{ rule.weekend_days|bdi }}{% endif %} {{ rule.timezone_name|bdi }}</td>
-<td data-label="{% translate "الحالة" %}">{% if rule.approved_by_id %}{% if rule.is_enabled %}{% translate "معتمدة ومفعّلة" %}{% else %}{% translate "معتمدة معطّلة" %}{% endif %}{% else %}{% translate "مسودة معطّلة" %}{% endif %}</td>
-<td data-label="{% translate "المنشئ" %}">{{ rule.created_by.username|default:"—"|bdi }}</td>
-<td data-label="{% translate "المعتمِد" %}">{{ rule.approved_by.username|default:"—"|bdi }}</td>
-<td>
+<td class="col-text" data-label="{% translate "القاعدة" %}">{{ rule.get_code_display }}</td>
+<td class="col-num" data-label="{% translate "الإصدار" %}">{{ rule.version_no|bdi }}</td>
+<td class="col-long" data-label="{% translate "الإعدادات" %}">{% if rule.amount_threshold %}{% translate "حد المبلغ" %}: {{ rule.amount_threshold|bdi }}{% endif %} {% if rule.business_start or rule.business_end %}{% translate "أوقات العمل" %}: {{ rule.business_start|bdi }}–{{ rule.business_end|bdi }}{% endif %} {% if rule.weekend_days %}{% translate "أيام العطلة" %}: {{ rule.weekend_days|bdi }}{% endif %} {{ rule.timezone_name|bdi }}</td>
+<td class="col-status" data-label="{% translate "الحالة" %}">{% if rule.approved_by_id %}{% if rule.is_enabled %}{% translate "معتمدة ومفعّلة" %}{% else %}{% translate "معتمدة معطّلة" %}{% endif %}{% else %}{% translate "مسودة معطّلة" %}{% endif %}</td>
+<td class="col-text" data-label="{% translate "المنشئ" %}">{{ rule.created_by.username|default:"—"|bdi }}</td>
+<td class="col-text" data-label="{% translate "المعتمِد" %}">{{ rule.approved_by.username|default:"—"|bdi }}</td>
+<td class="col-actions">
   {% if not rule.approved_by_id %}
-  <form method="post" action="{% url 'txn_analysis:rule_approve' rule.pk %}" data-hold-confirm="{% translate 'اعتماد القاعدة يفعّلها ويجمّد إعداداتها ولا يمكن التراجع عنه إلا بإصدار جديد.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "اعتماد" %}</button></form>
+  <form method="post" action="{% url 'txn_analysis:rule_approve' rule.pk %}" data-hold-confirm="{% translate 'اعتماد القاعدة يفعّلها ويجمّد إعداداتها ولا يمكن التراجع عنه إلا بإصدار جديد.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "اعتماد" %}</button></form>
   {% elif rule.is_enabled %}
-  <form method="post" action="{% url 'txn_analysis:rule_disable' rule.pk %}" data-hold-confirm="{% translate 'تعطيل القاعدة يوقف توليد الاستثناءات المقترحة بها.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "تعطيل" %}</button></form>
+  <form method="post" action="{% url 'txn_analysis:rule_disable' rule.pk %}" data-hold-confirm="{% translate 'تعطيل القاعدة يوقف توليد الاستثناءات المقترحة بها.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "تعطيل" %}</button></form>
   {% endif %}
 </td>
 </tr>

@@ -162,14 +162,15 @@ def field(bound_field, hint=None):
 
 
 @register.simple_tag(takes_context=True)
-def sort_header(context, field, label):
-    """{% sort_header "created_at" _("الطابع الزمني") %} — رأس عمود قابل للفرز مع aria-sort.
+def sort_header(context, field, label, cls=""):
+    """{% sort_header "created_at" _("الطابع الزمني") cls="col-date" %} — رأس عمود قابل للفرز مع aria-sort (cls: صنف العمود col-*).
 
     يحافظ على بقية معاملات الاستعلام (فلاتر/تبويبات) ويبدّل الاتجاه عند النقر.
     """
     request = context.get("request")
+    class_attr = format_html(' class="{}"', cls) if cls else ""
     if request is None:
-        return format_html('<th scope="col">{}</th>', label)
+        return format_html('<th scope="col"{}>{}</th>', class_attr, label)
     params = request.GET.copy()
     params.pop("page", None)
     active = params.get("sort") == field
@@ -186,7 +187,7 @@ def sort_header(context, field, label):
     params["dir"] = new_dir
     arrow_html = mark_safe(f' <span aria-hidden="true">{arrow}</span>') if arrow else ""
     link = format_html('<a href="?{}">{}{}</a>', params.urlencode(), label, arrow_html)
-    return format_html('<th scope="col"{}>{}</th>', mark_safe(aria), link)
+    return format_html('<th scope="col"{}{}>{}</th>', class_attr, mark_safe(aria), link)
 
 
 class FiltersNode(template.Node):

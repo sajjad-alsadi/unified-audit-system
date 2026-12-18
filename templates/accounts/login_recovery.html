@@ -17,7 +17,7 @@
       <noscript>{{ form.code }}</noscript>
       {% if form.code.errors %}<ul class="errorlist" role="alert">{% for error in form.code.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
     </div>
-    <button type="submit" class="btn">{% translate "تحقق" %}</button>
+    <button type="submit" class="btn" data-variant="primary">{% translate "تحقق" %}</button>
   </form>
   <div class="uas-links">
     <a href="{% url 'accounts:login_totp' %}">{% translate "استخدام تطبيق المصادقة بدلًا من ذلك" %}</a>

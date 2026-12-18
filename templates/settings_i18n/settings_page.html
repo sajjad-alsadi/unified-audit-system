@@ -1,53 +1,62 @@
-{% extends "base.html" %}
+{% extends "layouts/admin.html" %}
 {% load i18n %}
 {% load ui %}
 {% block title %}{% translate "الإعدادات" %}{% endblock %}
-{% block content %}
-{% translate "الإعدادات" as page_title %}
-{% translate "الإدارة والرقابة" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
+{% block page_title %}{% translate "الإعدادات" %}{% endblock %}
+{% block page_crumb %}{% translate "الإدارة والرقابة" %}{% endblock %}
+{% block admin_nav %}
+<a class="btn" data-variant="ghost" href="#org">{% translate "بيانات المؤسسة" %}</a>
+<a class="btn" data-variant="ghost" href="#weekdays">{% translate "أيام العمل الأسبوعية" %}</a>
+<a class="btn" data-variant="ghost" href="#holidays">{% translate "العطل الرسمية" %}</a>
+{% endblock %}
+{% block admin_body %}
 {% if form.errors %}
 <div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
 {% endif %}
-<div class="card">
-  <h2>{% translate "بيانات المؤسسة" %}</h2>
+<div class="card" id="org">
+<header><h2>{% translate "بيانات المؤسسة" %}</h2></header>
+<section>
   <form method="post" data-dirty-guard>
     {% csrf_token %}
     {{ form.non_field_errors }}{% for f in form %}{% field f %}{% endfor %}
-    <button type="submit" class="btn">{% translate "حفظ الإعدادات" %}</button>
+    <button type="submit" class="btn" data-variant="primary">{% translate "حفظ الإعدادات" %}</button>
   </form>
+</section>
 </div>
-<div class="card">
-  <h2>{% translate "أيام العمل الأسبوعية" %}</h2>
+<div class="card" id="weekdays">
+<header><h2>{% translate "أيام العمل الأسبوعية" %}</h2></header>
+<section>
   <p>{{ working_weekdays }}</p>
+</section>
 </div>
-<div class="card">
-  <h2>{% translate "العطل الرسمية" %}</h2>
+<div class="card" id="holidays">
+<header><h2>{% translate "العطل الرسمية" %}</h2></header>
+<section>
   {% url 'app_settings:page' as settings_url %}
   {% filters action_url=settings_url %}
     <label>{% translate "السنة" %} <input type="number" name="year" value="{{ year }}"></label>
-    <button type="submit" class="btn">{% translate "تطبيق" %}</button>
+    <button type="submit" class="btn" data-variant="outline">{% translate "تطبيق" %}</button>
   {% endfilters %}
   {% if holidays %}
   <section class="uas-tablewrap">
 <table class="table"><caption class="sr-only">{% translate "سجل العطل الرسمية" %}</caption>
     <thead>
       <tr>
-        <th scope="col">{% translate "التاريخ" %}</th>
-        <th scope="col">{% translate "اسم العطلة" %}</th>
-        <th scope="col"></th>
+        <th class="col-date" scope="col">{% translate "التاريخ" %}</th>
+        <th class="col-text" scope="col">{% translate "اسم العطلة" %}</th>
+        <th class="col-actions" scope="col"><span class="sr-only">{% translate "إجراءات" %}</span></th>
       </tr>
     </thead>
     <tbody>
       {% for holiday in holidays %}
       <tr>
-        <td>{{ holiday.date|date:"Y/m/d"|bdi }}</td>
-        <td>{{ holiday|display_name }}</td>
-        <td>
+        <td class="col-date">{{ holiday.date|date:"Y/m/d"|bdi }}</td>
+        <td class="col-text">{{ holiday|display_name }}</td>
+        <td class="col-actions">
           <form method="post" action="{% url 'app_settings:holiday_delete' holiday.pk %}" data-confirm="{% translate 'هل تريد حذف هذه الإجازة؟' %}">
             {% csrf_token %}
             <input type="hidden" name="year" value="{{ year }}">
-            <button type="submit" class="btn" data-variant="destructive">{% translate "حذف" %}</button>
+            <button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "حذف" %}</button>
           </form>
         </td>
       </tr>
@@ -58,12 +67,17 @@
   {% else %}
   <p>{% translate "لا عطل رسمية مسجلة لهذه السنة." %}</p>
   {% endif %}
-  <h3>{% translate "إضافة عطلة رسمية" %}</h3>
+</section>
+</div>
+<div class="card" id="add-holiday">
+<header><h2>{% translate "إضافة عطلة رسمية" %}</h2></header>
+<section>
   <form method="post" action="{% url 'app_settings:holiday_create' %}">
     {% csrf_token %}
     <input type="hidden" name="year" value="{{ year }}">
     {{ holiday_form.non_field_errors }}{% for f in holiday_form %}{% field f %}{% endfor %}
-    <button type="submit" class="btn">{% translate "إضافة" %}</button>
+    <button type="submit" class="btn" data-variant="primary">{% translate "إضافة" %}</button>
   </form>
+</section>
 </div>
 {% endblock %}

@@ -4,33 +4,33 @@
 <h1>{% translate "العينات" %}</h1>
 <p><a class="linklike" href="{% url 'engagements:engagement_list' %}">{% translate "العودة إلى قائمة مهام التدقيق" %}</a></p>
 <div class="uas-actions">
-<a class="btn" href="{% url 'reports:kpi_dashboard' %}">{% translate "لوحة المؤشرات" %}</a>
+<a class="btn" data-variant="outline" href="{% url 'reports:kpi_dashboard' %}">{% translate "لوحة المؤشرات" %}</a>
 </div>
 {% if runs %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards">
 <caption class="sr-only">{% translate "سجلات العينات" %}</caption>
 <thead><tr>
-<th scope="col">{% translate "المهمة" %}</th>
-<th scope="col">{% translate "الأسلوب" %}</th>
-<th scope="col">{% translate "حجم المجتمع" %}</th>
-<th scope="col">{% translate "حجم العينة" %}</th>
-<th scope="col">{% translate "الخوارزمية" %}</th>
-<th scope="col">{% translate "المنفّذ" %}</th>
-<th scope="col">{% translate "وقت التنفيذ" %}</th>
-<th scope="col"><span class="sr-only">{% translate "الإجراءات" %}</span></th>
+<th class="col-text" scope="col">{% translate "المهمة" %}</th>
+<th class="col-text" scope="col">{% translate "الأسلوب" %}</th>
+<th class="col-text" scope="col">{% translate "حجم المجتمع" %}</th>
+<th class="col-text" scope="col">{% translate "حجم العينة" %}</th>
+<th class="col-text" scope="col">{% translate "الخوارزمية" %}</th>
+<th class="col-text" scope="col">{% translate "المنفّذ" %}</th>
+<th class="col-text" scope="col">{% translate "وقت التنفيذ" %}</th>
+<th class="col-actions" scope="col"><span class="sr-only">{% translate "الإجراءات" %}</span></th>
 </tr></thead>
 <tbody>
 {% for run in runs %}
 <tr>
-<td data-label="{% translate "المهمة" %}"><a class="linklike" href="{% url 'engagements:engagement_detail' run.engagement.pk %}">{{ run.engagement.title_ar }}</a></td>
-<td data-label="{% translate "الأسلوب" %}">{{ run.get_method_display }}</td>
-<td data-label="{% translate "حجم المجتمع" %}">{{ run.population_count|bdi }}</td>
-<td data-label="{% translate "حجم العينة" %}">{{ run.sample_size|bdi }}</td>
-<td data-label="{% translate "الخوارزمية" %}">{{ run.algorithm_version|bdi }}</td>
-<td data-label="{% translate "المنفّذ" %}">{{ run.executed_by.username|bdi }}</td>
-<td data-label="{% translate "وقت التنفيذ" %}">{{ run.executed_at|bdi }}</td>
-<td><a class="linklike" href="{% url 'sampling:run_detail' run.pk %}">{% translate "التفاصيل" %}</a></td>
+<td class="col-text" data-label="{% translate "المهمة" %}"><a class="linklike" href="{% url 'engagements:engagement_detail' run.engagement.pk %}">{{ run.engagement.title_ar }}</a></td>
+<td class="col-text" data-label="{% translate "الأسلوب" %}">{{ run.get_method_display }}</td>
+<td class="col-text" data-label="{% translate "حجم المجتمع" %}">{{ run.population_count|bdi }}</td>
+<td class="col-text" data-label="{% translate "حجم العينة" %}">{{ run.sample_size|bdi }}</td>
+<td class="col-text" data-label="{% translate "الخوارزمية" %}">{{ run.algorithm_version|bdi }}</td>
+<td class="col-text" data-label="{% translate "المنفّذ" %}">{{ run.executed_by.username|bdi }}</td>
+<td class="col-text" data-label="{% translate "وقت التنفيذ" %}">{{ run.executed_at|bdi }}</td>
+<td class="col-actions"><a class="linklike" href="{% url 'sampling:run_detail' run.pk %}">{% translate "التفاصيل" %}</a></td>
 </tr>
 {% endfor %}
 </tbody>

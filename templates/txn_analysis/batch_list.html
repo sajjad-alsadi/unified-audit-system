@@ -3,36 +3,36 @@
 {% block content %}
 <h1>{% translate "دفعات المعاملات المستوردة" %}</h1>
 <div class="uas-actions">
-<a class="btn" href="{% url 'txn_analysis:import_create' %}">{% translate "استيراد دفعة معاملات" %}</a>
-<a class="btn" href="{% url 'txn_analysis:rule_list' %}">{% translate "قواعد التحليل" %}</a>
+<a class="btn" data-variant="outline" href="{% url 'txn_analysis:import_create' %}">{% translate "استيراد دفعة معاملات" %}</a>
+<a class="btn" data-variant="outline" href="{% url 'txn_analysis:rule_list' %}">{% translate "قواعد التحليل" %}</a>
 </div>
 {% if batches %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards">
 <caption class="sr-only">{% translate "دفعات المعاملات المستوردة" %}</caption>
 <thead><tr>
-<th scope="col">{% translate "المهمة" %}</th>
-<th scope="col">{% translate "الملف" %}</th>
-<th scope="col">{% translate "الحالة" %}</th>
-<th scope="col">{% translate "الصفوف" %}</th>
-<th scope="col">{% translate "سليمة" %}</th>
-<th scope="col">{% translate "فاشلة" %}</th>
-<th scope="col">{% translate "المستورد" %}</th>
-<th scope="col">{% translate "وقت المعاينة" %}</th>
-<th scope="col"><span class="sr-only">{% translate "الإجراءات" %}</span></th>
+<th class="col-text" scope="col">{% translate "المهمة" %}</th>
+<th class="col-text" scope="col">{% translate "الملف" %}</th>
+<th class="col-status" scope="col">{% translate "الحالة" %}</th>
+<th class="col-text" scope="col">{% translate "الصفوف" %}</th>
+<th class="col-text" scope="col">{% translate "سليمة" %}</th>
+<th class="col-num" scope="col">{% translate "فاشلة" %}</th>
+<th class="col-text" scope="col">{% translate "المستورد" %}</th>
+<th class="col-date" scope="col">{% translate "وقت المعاينة" %}</th>
+<th class="col-actions" scope="col"><span class="sr-only">{% translate "الإجراءات" %}</span></th>
 </tr></thead>
 <tbody>
 {% for batch in batches %}
 <tr>
-<td data-label="{% translate "المهمة" %}"><a class="linklike" href="{% url 'engagements:engagement_detail' batch.engagement.pk %}">{{ batch.engagement.title_ar }}</a></td>
-<td data-label="{% translate "الملف" %}">{{ batch.source_filename }}</td>
-<td data-label="{% translate "الحالة" %}">{{ batch.get_state_display }}</td>
-<td data-label="{% translate "الصفوف" %}">{{ batch.rows_total|bdi }}</td>
-<td data-label="{% translate "سليمة" %}">{{ batch.rows_ok|bdi }}</td>
-<td data-label="{% translate "فاشلة" %}">{{ batch.rows_failed|bdi }}</td>
-<td data-label="{% translate "المستورد" %}">{{ batch.created_by.username|bdi }}</td>
-<td data-label="{% translate "وقت المعاينة" %}">{{ batch.created_at|bdi }}</td>
-<td><a class="linklike" href="{% url 'txn_analysis:batch_detail' batch.pk %}">{% translate "التفاصيل" %}</a></td>
+<td class="col-text" data-label="{% translate "المهمة" %}"><a class="linklike" href="{% url 'engagements:engagement_detail' batch.engagement.pk %}">{{ batch.engagement.title_ar }}</a></td>
+<td class="col-text" data-label="{% translate "الملف" %}">{{ batch.source_filename }}</td>
+<td class="col-status" data-label="{% translate "الحالة" %}">{{ batch.get_state_display }}</td>
+<td class="col-text" data-label="{% translate "الصفوف" %}">{{ batch.rows_total|bdi }}</td>
+<td class="col-text" data-label="{% translate "سليمة" %}">{{ batch.rows_ok|bdi }}</td>
+<td class="col-num" data-label="{% translate "فاشلة" %}">{{ batch.rows_failed|bdi }}</td>
+<td class="col-text" data-label="{% translate "المستورد" %}">{{ batch.created_by.username|bdi }}</td>
+<td class="col-date" data-label="{% translate "وقت المعاينة" %}">{{ batch.created_at|bdi }}</td>
+<td class="col-actions"><a class="linklike" href="{% url 'txn_analysis:batch_detail' batch.pk %}">{% translate "التفاصيل" %}</a></td>
 </tr>
 {% endfor %}
 </tbody>

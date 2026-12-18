@@ -12,7 +12,7 @@
   <p>{% translate "لتوليد رموز استرداد جديدة أدخل كلمة المرور الحالية؛ تُبطل الرموز السابقة." %}</p>
   <form method="post">{% csrf_token %}
     <div class="field"><label for="current_password">{% translate "كلمة المرور الحالية" %}</label><input type="password" name="current_password" id="current_password" required></div>
-    <button type="submit" class="btn">{% translate "توليد رموز جديدة" %}</button>
+    <button type="submit" class="btn" data-variant="primary">{% translate "توليد رموز جديدة" %}</button>
   </form>
   {% endif %}
   <p><a href="{% url 'core:dashboard' %}">{% translate "رجوع للوحة" %}</a></p>

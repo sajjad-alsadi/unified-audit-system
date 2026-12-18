@@ -102,6 +102,15 @@ class SmallRulesTests(SimpleTestCase):
         self.assertEqual(lint.table_without_class("<table>\n</table>"), [1])
         self.assertEqual(lint.table_without_class('<table class="table">'), [])
 
+    def test_table_button_not_compact(self):
+        cell = "<table><tr><td>{}</td></tr></table>"
+        self.assertEqual(lint.table_button_not_compact(cell.format('<a class="btn" data-variant="outline" href="#">x</a>')), [1])
+        self.assertEqual(lint.table_button_not_compact(cell.format('<button class="btn" data-variant="primary" data-size="lg">x</button>')), [1])
+        self.assertEqual(lint.table_button_not_compact(cell.format('<a class="btn" data-variant="outline" data-size="sm" href="#">x</a>')), [])
+        self.assertEqual(lint.table_button_not_compact(cell.format('<a class="btn" data-size="icon-sm" href="#">x</a>')), [])
+        self.assertEqual(lint.table_button_not_compact('<div><a class="btn" href="#">x</a></div>'), [])
+        self.assertEqual(lint.table_button_not_compact("<table><tr><th>{% if a %}<a class='x'>{% endif %}</th></tr></table>"), [])
+
     def test_button_without_variant(self):
         self.assertEqual(lint.button_without_variant('<a class="btn" href="#">x</a>'), [1])
         self.assertEqual(lint.button_without_variant('<button class="btn" data-variant="primary">x</button>'), [])
@@ -110,6 +119,10 @@ class SmallRulesTests(SimpleTestCase):
 
 
 TOKEN_FIELDS = {"classification", "circulation_scope"}  # رموز نصية حرّة (secret/limited_distribution) تُعرض بتسمية لا خاماً
+
+
+# صفحات الأخطاء بلا هيكل عمداً (لا رأس ولا إجراءات)
+ARCHETYPE_EXEMPT = {"core/403.html", "core/404.html", "core/_500.html"}
 
 
 def choice_field_names():
@@ -134,7 +147,7 @@ def collect_lint():
         name = p.relative_to(ROOT / "templates").as_posix() if (ROOT / "templates") in p.parents else p.name
         if name == GALLERY:
             continue
-        is_component = "components" in p.parts or p.name.startswith("_")
+        is_component = "components" in p.parts or "layouts" in p.parts or p.name.startswith("_")
         add("translate_as_outside_block", p, lint.translate_as_outside_block(t))
         add("raw_choice_output", p, lint.raw_choice_outputs(t, fields))
         add("empty_th", p, lint.empty_th(t))
@@ -142,6 +155,10 @@ def collect_lint():
         add("form_in_cell", p, lint.form_in_cell(t))
         add("table_without_class", p, lint.table_without_class(t))
         add("button_without_variant", p, lint.button_without_variant(t))
+        add("button_invalid_variant", p, lint.button_invalid_variant(t))
+        add("table_button_not_compact", p, lint.table_button_not_compact(t))
+        if not is_component and name not in ARCHETYPE_EXEMPT:
+            add("page_without_archetype", p, lint.page_without_archetype(t))
         if not is_component:
             add("raw_h1", p, lint.raw_h1(t))
     for p in sorted((ROOT / "apps").rglob("forms.py")):

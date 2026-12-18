@@ -8,7 +8,7 @@
 <p>{% translate "من دقّق أي جهة في السنوات السابقة — مصفوفة تاريخ التدقيق عن سنة:" %} {{ selected_year }}</p>
 <p>
   {% now 'Y' as current_year %}
-  <a class="btn" href="?year={{ current_year }}">{% translate "السنة الحالية" %}</a>
+  <a class="btn" data-variant="primary" href="?year={{ current_year }}">{% translate "السنة الحالية" %}</a>
 </p>
 {% if rows %}
 <div class="card">
@@ -16,19 +16,19 @@
 <table class="table"><caption class="sr-only">{% translate "تبادل الأدوار" %}</caption>
   <thead>
     <tr>
-      <th scope="col">{% translate "السنة" %}</th>
-      <th scope="col">{% translate "الجهة" %}</th>
-      <th scope="col">{% translate "مسؤول الشعبة المشرف" %}</th>
-      <th scope="col">{% translate "أعضاء الفريق" %}</th>
+      <th class="col-text" scope="col">{% translate "السنة" %}</th>
+      <th class="col-long" scope="col">{% translate "الجهة" %}</th>
+      <th class="col-text" scope="col">{% translate "مسؤول الشعبة المشرف" %}</th>
+      <th class="col-text" scope="col">{% translate "أعضاء الفريق" %}</th>
     </tr>
   </thead>
   <tbody>
     {% for row in rows %}
     <tr>
-      <td>{{ row.year }}</td>
-      <td>{{ row.entity|display_name }}</td>
-      <td>{{ row.lead_supervisor.full_name }}</td>
-      <td>{% for member in row.members %}{{ member.full_name }}{% if not forloop.last %}{% translate "،" %} {% endif %}{% endfor %}</td>
+      <td class="col-text">{{ row.year }}</td>
+      <td class="col-long">{{ row.entity|display_name }}</td>
+      <td class="col-text">{{ row.lead_supervisor.full_name }}</td>
+      <td class="col-text">{% for member in row.members %}{{ member.full_name }}{% if not forloop.last %}{% translate "،" %} {% endif %}{% endfor %}</td>
     </tr>
     {% endfor %}
   </tbody>
@@ -38,5 +38,5 @@
 {% else %}
 <p>{% translate "لا مهام في السنوات السابقة." %}</p>
 {% endif %}
-<div class="uas-actions"><a class="btn" href="{% url 'reports:list' %}">{% translate "عودة إلى القائمة" %}</a></div>
+<div class="uas-actions"><a class="btn" data-variant="outline" href="{% url 'reports:list' %}">{% translate "عودة إلى القائمة" %}</a></div>
 {% endblock %}

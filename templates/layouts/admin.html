@@ -1,0 +1,10 @@
+{# هيكل الإدارة: رأس ← قائمة أقسام جانبية + متن. الفتحات: رأس + admin_nav admin_body #}
+{% extends "base.html" %}
+{% load i18n %}
+{% block content %}
+<div class="uas-admin-shell">
+<div class="uas-head"><div><p class="uas-head__crumb">{% block page_crumb %}{% endblock %}</p><h1>{% block page_title %}{% endblock %}</h1><p class="uas-head__sub">{% block page_subtitle %}{% endblock %}</p></div>
+<div class="uas-head__actions">{% block page_actions %}{% endblock %}</div></div>
+<div class="uas-admin"><nav class="uas-admin__nav" aria-label="{% translate "أقسام الصفحة" %}">{% block admin_nav %}{% endblock %}</nav><div class="uas-admin__body">{% block admin_body %}{% endblock %}</div></div>
+</div>
+{% endblock %}
