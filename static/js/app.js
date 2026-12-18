@@ -417,7 +417,8 @@
     var target = event.detail && event.detail.target;
     if (!target) return;
     target.removeAttribute("aria-busy");
-    if (resultsError && resultsError.parentNode === target) resultsError.remove();
+    /* رسالة الفشل لا تُزال إلا بعد نجاح طلب (كانت تُزال فور إدراجها لأن afterRequest يلي responseError فلا يراها المستخدم) */
+    if (event.detail.successful && resultsError && resultsError.parentNode === target) resultsError.remove();
   });
   document.body.addEventListener("htmx:afterSwap", function (event) {
     var t = event.target;
@@ -449,7 +450,13 @@
     retry.textContent = retryLabel;
     retry.addEventListener("click", function () {
       resultsError.remove();
-      if (window.htmx) window.htmx.ajax("GET", path, { target: target, swap: "innerHTML" });
+      if (window.htmx) {
+        /* المصدر الافتراضي لـhtmx.ajax هو body فيرث hx-select=#main وhx-select-oob من التنقل المعزَّز؛ والجزء لا يحوي #main فيُفرَّغ.
+           حاوية النتائج تقطع الوراثة، وهي المصدر. */
+        target.setAttribute("hx-select", "unset");
+        target.setAttribute("hx-select-oob", "unset");
+        window.htmx.ajax("GET", path, { source: target, target: target, swap: "innerHTML" });
+      }
     });
     resultsError.appendChild(retry);
     target.insertBefore(resultsError, target.firstChild);

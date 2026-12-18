@@ -117,6 +117,27 @@ class BoostedNavigationTests(BrowserTestCase):
         self.assertEqual(page.evaluate("document.querySelector('#uas-more').open"), False)
         self.assertEqual(page.evaluate("window.__alive"), "yes")
 
+    def test_results_retry_after_a_failed_filter_request_restores_the_results(self):
+        """ملاحظة Codex على PR #122: إعادة المحاولة كانت ترث hx-select=#main فتُفرَّغ حاوية النتائج رغم نجاح الطلب."""
+        page = self.open("/tasks/")
+        state = {"n": 0}
+
+        def handler(route):
+            req = route.request
+            if "status=" in req.url and req.headers.get("hx-request") and state["n"] == 0:
+                state["n"] = 1
+                route.fulfill(status=500, body="boom")
+            else:
+                route.continue_()
+
+        page.route("**/tasks/?*", handler)
+        page.select_option("select[name=status]", index=1)
+        page.wait_for_selector("#tasks-results .alert-error button")
+        page.click("#tasks-results .alert-error button")
+        page.wait_for_function("!document.querySelector('#tasks-results .alert-error')", timeout=5000)
+        page.wait_for_timeout(600)
+        self.assertGreater(len(page.inner_text("#tasks-results").strip()), 0, "حاوية النتائج فرِّغت بعد إعادة المحاولة")
+
     # J-H
     def test_unsaved_form_asks_before_a_boosted_navigation(self):
         page = self.open("/planning/new/")
