@@ -593,3 +593,5 @@ body.uas-has-toolbar{padding-bottom:4.5rem}
 .uas-date__btn{flex:none;width:var(--control-h);padding-inline:0;justify-content:center}
 .uas-date__native{position:absolute;inset-block-end:0;inset-inline-start:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
 @media(max-width:640px){.uas-date__btn{width:var(--touch-min)}.uas-date{max-width:calc(var(--field-w-sm) + var(--touch-min) + var(--space-2))}}
+/* تشريح المصادقة (P2-ب): الفتحة الفارغة عنصر فارغ يخفيه :empty */
+.uas-auth__box :is(.uas-auth__eyebrow,.uas-auth__lead,.uas-links):empty{display:none}

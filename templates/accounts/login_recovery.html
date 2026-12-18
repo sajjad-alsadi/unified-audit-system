@@ -1,10 +1,9 @@
-{% extends "base_auth.html" %}
+{% extends "layouts/auth.html" %}
 {% load i18n %}
 {% block title %}{% translate "رمز الاسترداد" %}{% endblock %}
-{% block content %}
-<div class="card uas-narrow">
-  <h1>{% translate "رمز الاسترداد" %}</h1>
-  <p>{% translate "رمز الاسترداد أحد الأكواد التي ظهرت لك عند تفعيل المصادقة الثنائية. إن فقدتها، تواصل مع مدير النظام لإعادة تعيين المصادقة الثنائية لحسابك." %}</p>
+{% block auth_title %}{% translate "رمز الاسترداد" %}{% endblock %}
+{% block auth_lead %}{% translate "رمز الاسترداد أحد الأكواد التي ظهرت لك عند تفعيل المصادقة الثنائية. إن فقدتها، تواصل مع مدير النظام لإعادة تعيين المصادقة الثنائية لحسابك." %}{% endblock %}
+{% block auth_body %}
   <form method="post">
     {% csrf_token %}
     {% if form.non_field_errors %}<div class="alert alert-error uas-auth__error" role="alert" tabindex="-1" data-focus-error>{{ form.non_field_errors }}</div>{% endif %}
@@ -19,9 +18,8 @@
     </div>
     <button type="submit" class="btn" data-variant="primary">{% translate "تحقق" %}</button>
   </form>
-  <div class="uas-links">
+{% endblock %}
+{% block auth_links %}
     <a href="{% url 'accounts:login_totp' %}">{% translate "استخدام تطبيق المصادقة بدلًا من ذلك" %}</a>
     <a href="{% url 'accounts:login' %}">{% translate "إلغاء والدخول بحساب آخر" %}</a>
-  </div>
-</div>
-{% endblock %}
+  {% endblock %}

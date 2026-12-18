@@ -1,0 +1,16 @@
+{# هيكل صفحات المصادقة: بطاقة header (شارة/عنوان/سطر توضيحي) + section (النموذج والروابط). الفتحات: auth_eyebrow auth_title auth_lead auth_body auth_links auth_foot #}
+{% extends "base_auth.html" %}
+{% block content %}
+<div class="card">
+<header>
+<p class="uas-auth__eyebrow">{% block auth_eyebrow %}{% endblock %}</p>
+<h1>{% block auth_title %}{% endblock %}</h1>
+<p class="uas-auth__lead">{% block auth_lead %}{% endblock %}</p>
+</header>
+<section>
+{% block auth_body %}{% endblock %}
+<div class="uas-links">{% block auth_links %}{% endblock %}</div>
+{% block auth_foot %}{% endblock %}
+</section>
+</div>
+{% endblock %}

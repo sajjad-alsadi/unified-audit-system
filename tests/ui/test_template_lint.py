@@ -157,6 +157,8 @@ def collect_lint():
         add("button_without_variant", p, lint.button_without_variant(t))
         add("button_invalid_variant", p, lint.button_invalid_variant(t))
         add("table_button_not_compact", p, lint.table_button_not_compact(t))
+        if name.startswith("accounts/") and p.stem in lint.AUTH_PAGES:
+            add("auth_page_off_auth_layout", p, lint.auth_page_off_auth_layout(t))
         if not is_component and name not in ARCHETYPE_EXEMPT:
             add("page_without_archetype", p, lint.page_without_archetype(t))
         if not is_component:

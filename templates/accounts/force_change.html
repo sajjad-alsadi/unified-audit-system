@@ -1,10 +1,9 @@
-{% extends "base.html" %}
+{% extends "layouts/auth.html" %}
 {% load i18n ui %}
 {% block title %}{% translate "تغيير كلمة المرور الإلزامي" %}{% endblock %}
-{% block content %}
-<div class="card uas-narrow">
-  <h1>{% translate "تغيير كلمة المرور الإلزامي" %}</h1>
-  <p>{% translate "يجب تغيير كلمة المرور المؤقتة قبل المتابعة." %}</p>
+{% block auth_title %}{% translate "تغيير كلمة المرور الإلزامي" %}{% endblock %}
+{% block auth_lead %}{% translate "يجب تغيير كلمة المرور المؤقتة قبل المتابعة." %}{% endblock %}
+{% block auth_body %}
   <form method="post">
     {% csrf_token %}
     {{ form.non_field_errors }}
@@ -12,5 +11,4 @@
     <button type="submit" class="btn" data-variant="primary">{% translate "تغيير" %}</button>
   </form>
   <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="outline">{% translate "تسجيل الخروج" %}</button></form>
-</div>
 {% endblock %}
