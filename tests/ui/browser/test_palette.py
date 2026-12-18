@@ -55,6 +55,23 @@ class PaletteTests(BrowserTestCase):
         self.assertTrue(href.startswith("/search/?q="), href)
         self.assertIn("12", href)
 
+    def test_activating_the_search_entry_delivers_the_phrase_to_the_search_page(self):
+        """ملاحظة Codex على PR #123: htmx يلتقط href الرابط عند التهيئة، فتعديل الخاصية لا يغيّر مسار الطلب الفعلي ← تضيع العبارة."""
+        for activate in ("Enter", "click"):
+            with self.subTest(activate=activate):
+                page = self.open("/tasks/")
+                page.keyboard.press("Control+k")
+                page.keyboard.type("فاتورة 12")
+                page.keyboard.press("End")  # العنصر الأخير = خانة البحث
+                if activate == "Enter":
+                    page.keyboard.press("Enter")
+                else:
+                    page.click("#uas-pal-search")
+                page.wait_for_url("**/search/**")
+                page.wait_for_selector(".uas-search__summary", timeout=5000)
+                self.assertIn("فاتورة 12", page.inner_text("#main .uas-search__summary"), "العبارة لم تصل إلى صفحة البحث")
+                self.assertEqual(page.evaluate("window.__alive"), "yes", "التنقل لم يكن معزَّزاً")
+
     def test_no_matches_shows_the_empty_message_but_keeps_search(self):
         page = self.open()
         page.keyboard.press("Control+k")

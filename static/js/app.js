@@ -978,6 +978,8 @@
         if (raw) {
           link.setAttribute("href", searchUrl + "?q=" + encodeURIComponent(raw));
           link.querySelector("span").textContent = (link.getAttribute("data-search-label") || "") + " " + raw;
+          /* htmx يلتقط href الرابط المعزَّز عند التهيئة فقط؛ تغيّر الخاصية يعيد تهيئة العقدة بالمسار الجديد */
+          if (window.htmx && window.htmx.process) window.htmx.process(link);
         }
       }
       var matches = list.querySelectorAll("li:not([hidden]) a.uas-palette__item").length;
