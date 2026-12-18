@@ -1,15 +1,19 @@
-{% extends "base.html" %}
+{% extends "layouts/admin.html" %}
 {% load i18n %}
 {% load ui %}
 {% block title %}{% translate "الإعدادات" %}{% endblock %}
-{% block content %}
-{% translate "الإعدادات" as page_title %}
-{% translate "الإدارة والرقابة" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
+{% block page_title %}{% translate "الإعدادات" %}{% endblock %}
+{% block page_crumb %}{% translate "الإدارة والرقابة" %}{% endblock %}
+{% block admin_nav %}
+<a class="btn" data-variant="ghost" href="#org">{% translate "بيانات المؤسسة" %}</a>
+<a class="btn" data-variant="ghost" href="#weekdays">{% translate "أيام العمل الأسبوعية" %}</a>
+<a class="btn" data-variant="ghost" href="#holidays">{% translate "العطل الرسمية" %}</a>
+{% endblock %}
+{% block admin_body %}
 {% if form.errors %}
 <div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
 {% endif %}
-<div class="card">
+<div class="card" id="org">
   <h2>{% translate "بيانات المؤسسة" %}</h2>
   <form method="post" data-dirty-guard>
     {% csrf_token %}
@@ -17,11 +21,11 @@
     <button type="submit" class="btn" data-variant="primary">{% translate "حفظ الإعدادات" %}</button>
   </form>
 </div>
-<div class="card">
+<div class="card" id="weekdays">
   <h2>{% translate "أيام العمل الأسبوعية" %}</h2>
   <p>{{ working_weekdays }}</p>
 </div>
-<div class="card">
+<div class="card" id="holidays">
   <h2>{% translate "العطل الرسمية" %}</h2>
   {% url 'app_settings:page' as settings_url %}
   {% filters action_url=settings_url %}
