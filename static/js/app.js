@@ -37,6 +37,72 @@
   UAS.run = function (root) { uasInits.forEach(function (def) { uasRunOne(def, root || document); }); };
   document.addEventListener("htmx:afterSettle", function () { UAS.run(document); });
 
+  /* التنقل المعزَّز (hx-boost على <body> للمصادَقين): الروابط ونماذج GET تستبدل #main فقط والخادم يعيد الصفحة كاملة كما كان.
+     ما يبقى تنقلاً أصلياً: نماذج POST (حالة/جلسة/CSRF/رفع/تأكيد)، التنزيل، تبديل اللغة، target خارجي. وأي استجابة ليست «صدفة» كاملة
+     ناجحة (خطأ 4xx/5xx، تنزيل، صفحة دخول) تُحوَّل إلى تنقل كامل إلى العنوان نفسه فتظهر صفحتها الحقيقية كما اليوم. */
+  var uasBoostedSwap = false;
+  document.addEventListener("htmx:beforeProcessNode", function (e) {
+    var el = e.target;
+    if (!el || !el.matches) return;
+    if (el.matches("a[download], a[lang], a[data-no-boost]") ||
+        (el.tagName === "FORM" && (el.getAttribute("method") || "get").toLowerCase() !== "get")) {
+      el.setAttribute("hx-boost", "false");
+    }
+  });
+  document.addEventListener("htmx:beforeSwap", function (e) {
+    var d = e.detail;
+    if (!d || !d.boosted) return;
+    var xhr = d.xhr;
+    var type = xhr.getResponseHeader("Content-Type") || "", disp = xhr.getResponseHeader("Content-Disposition") || "";
+    var wholeShell = xhr.status >= 200 && xhr.status < 300 && /text\/html/i.test(type) && !/attachment/i.test(disp) &&
+      (xhr.responseText || "").indexOf('id="shell"') !== -1;
+    if (wholeShell) { uasBoostedSwap = true; return; }
+    d.shouldSwap = false;
+    d.isError = false;
+    window.location.assign(xhr.responseURL || (d.pathInfo && d.pathInfo.requestPath) || window.location.href);
+  });
+  document.addEventListener("htmx:sendError", function (e) {
+    var cfg = e.detail && e.detail.requestConfig;
+    if (cfg && cfg.boosted && cfg.path) window.location.assign(cfg.path);
+  });
+  /* حارس البيانات غير المحفوظة للتنقل المعزَّز (لا beforeunload فيه): نفس التحذير قبل استبدال #main */
+  document.addEventListener("htmx:confirm", function (e) {
+    var d = e.detail;
+    if (!d || !d.target || d.target.id !== "main" || !UAS.hasUnsavedChanges || !UAS.hasUnsavedChanges()) return;
+    e.preventDefault();
+    if (window.confirm(document.body.getAttribute("data-leave-msg") || "")) d.issueRequest(true);
+  });
+  /* بعد التبديل: حالة القائمة (aria-current) من مفتاح الصفحة الجديدة، وإعلان العنوان لقارئ الشاشة، ونقل التركيز إلى العنوان */
+  document.addEventListener("htmx:afterSettle", function () {
+    if (!uasBoostedSwap) return;
+    uasBoostedSwap = false;
+    var main = document.getElementById("main");
+    if (!main) return;
+    var key = main.getAttribute("data-nav-key") || "";
+    var links = document.querySelectorAll(".uas-nav [data-nav-key], .uas-sheet [data-nav-key]");
+    Array.prototype.forEach.call(links, function (link) {
+      if (key && link.getAttribute("data-nav-key") === key) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+    var current = document.querySelector(".uas-nav [aria-current=page]");
+    var group = current && current.closest(".uas-nav__group");
+    if (group && group.hasAttribute("data-collapsed")) {
+      group.removeAttribute("data-collapsed");
+      var gt = group.querySelector(".uas-nav__section");
+      if (gt) gt.setAttribute("aria-expanded", "true");
+    }
+    var more = document.getElementById("nav-more");
+    if (more) {
+      if (current && current.getAttribute("data-bucket") === "more") more.setAttribute("data-active", "true");
+      else more.removeAttribute("data-active");
+    }
+    var live = document.getElementById("uas-live");
+    if (live) { live.textContent = ""; setTimeout(function () { live.textContent = document.title; }, 50); }
+    var heading = main.querySelector("h1");
+    if (heading) { heading.setAttribute("tabindex", "-1"); heading.focus({ preventScroll: true }); }
+    else { main.setAttribute("tabindex", "-1"); main.focus({ preventScroll: true }); }
+  });
+
   var shell = document.getElementById("shell"), btn = document.getElementById("nav-toggle");
   if (shell && btn) {
     try { if (localStorage.getItem("uas-nav") === "mini") shell.classList.add("is-mini"); } catch (e) {}

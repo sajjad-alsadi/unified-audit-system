@@ -5,6 +5,7 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from apps.core.htmx import is_partial_request
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
@@ -77,7 +78,7 @@ def entity_list(request):
         "selected_type": request.GET.get("type", ""),
         "query": request.GET.get("q", "").strip(),
     }
-    if request.headers.get("HX-Request"):
+    if is_partial_request(request):
         return render(request, "universe/_entity_results.html", context)
     return render(request, "universe/entity_list.html", context)
 

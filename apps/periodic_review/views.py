@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from apps.core.htmx import is_partial_request
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
@@ -70,7 +71,7 @@ def review_list(request):
         "filter_error": _date_filter_error(request),
         "querystring": querystring,
     }
-    if request.headers.get("HX-Request"):
+    if is_partial_request(request):
         return render(request, "periodic_review/_review_results.html", context)
     return render(request, "periodic_review/review_list.html", context)
 

@@ -6778,3 +6778,6 @@ msgstr "More"
 
 msgid "إغلاق"
 msgstr "Close"
+
+msgid "لديك تغييرات غير محفوظة؛ هل تريد المغادرة دون حفظها؟"
+msgstr "You have unsaved changes. Leave without saving?"

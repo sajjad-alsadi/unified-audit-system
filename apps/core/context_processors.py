@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.utils.functional import SimpleLazyObject
 
 
 def app_version(request):
@@ -29,6 +30,12 @@ def navigation(request):
 
         shaped = [{"key": g["key"], "label": g["label"], "items": [view(i) for i in g["items"]]} for g in groups]
         more_items = [i for g in shaped for i in g["items"] if i["bucket"] == "more"]
-        return {"groups": shaped, "more": more_items, "more_current": any(i["current"] for i in more_items)}
+        current = [i for g in shaped for i in g["items"] if i["current"]]
+        return {
+            "groups": shaped,
+            "more": more_items,
+            "more_current": any(i["current"] for i in more_items),
+            "current_key": current[0]["key"] if current else "",
+        }
 
-    return {"nav_state": build}
+    return {"nav_state": SimpleLazyObject(build)}

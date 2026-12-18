@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from apps.core.htmx import is_partial_request
 from apps.accounts.permissions import require_permission
 from apps.auditlog.labels import event_label
 from apps.auditlog.models import AuditEvent
@@ -78,7 +79,7 @@ def log_list(request):
         "filter_error": _date_filter_error(request),
         "querystring": _querystring(request),
     }
-    if request.headers.get("HX-Request"):
+    if is_partial_request(request):
         return render(request, "auditlog/_log_results.html", context)
     return render(request, "auditlog/log_list.html", context)
 

@@ -7,9 +7,10 @@
 {% include "components/_assets.html" %}
 <script>(function(){try{var t=localStorage.getItem("uas-theme");var d=t==="dark"||(t!=="light"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);if(d){document.documentElement.setAttribute("data-theme","dark");document.documentElement.classList.add("dark")}document.documentElement.setAttribute("data-theme-state",t==="dark"?"dark":(t==="light"?"light":"auto"))}catch(e){}})();</script>
 </head>
-{% password_policy as pw_policy %}<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' data-pw-min="{{ pw_policy.min_length }}" data-pw-classes="{{ pw_policy.classes|join:',' }}" data-pw-cond-length="{% blocktranslate with n=pw_policy.min_length %}{{ n }} رمزاً على الأقل{% endblocktranslate %}" data-pw-cond-upper="{% translate 'حرف كبير لاتيني' %}" data-pw-cond-lower="{% translate 'حرف صغير لاتيني' %}" data-pw-cond-digit="{% translate 'رقم' %}" data-pw-cond-special="{% translate 'رمز خاص' %}" data-hold-hint="{% translate 'استمر بالضغط لإتمام الإجراء؛ ارفع الإصبع أو اضغط Esc للإلغاء.' %}" data-hold-done="{% translate 'تم التأكيد؛ جارٍ التنفيذ.' %}"{% if request.user.is_authenticated %} data-idle-minutes="{{ idle_session_minutes }}" data-session-keepalive="{% url 'accounts:session_keepalive' %}" data-login-url="{% url 'accounts:login' %}" data-pw-labels="{% blocktranslate trimmed %}ضعيفة جداً,ضعيفة,متوسطة,قوية,قوية جداً{% endblocktranslate %}" data-session-warn="{% translate 'ستنتهي جلستك قريبًا بسبب الخمول؛ احفظ عملك أو مدّد الجلسة.' %}" data-session-expired="{% translate 'انتهت جلستك بسبب الخمول. أعد تسجيل الدخول.' %}" data-results-error="{% translate 'تعذّر تحميل النتائج. تحقق من الاتصال بالخادم.' %}" data-results-retry="{% translate 'إعادة المحاولة' %}"{% endif %}>
+{% password_policy as pw_policy %}<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'{% if request.user.is_authenticated %} hx-boost="true" hx-target="#main" hx-select="#main" hx-select-oob="#uas-crumbs" hx-swap="outerHTML" hx-push-url="true" data-leave-msg="{% translate 'لديك تغييرات غير محفوظة؛ هل تريد المغادرة دون حفظها؟' %}"{% endif %} data-pw-min="{{ pw_policy.min_length }}" data-pw-classes="{{ pw_policy.classes|join:',' }}" data-pw-cond-length="{% blocktranslate with n=pw_policy.min_length %}{{ n }} رمزاً على الأقل{% endblocktranslate %}" data-pw-cond-upper="{% translate 'حرف كبير لاتيني' %}" data-pw-cond-lower="{% translate 'حرف صغير لاتيني' %}" data-pw-cond-digit="{% translate 'رقم' %}" data-pw-cond-special="{% translate 'رمز خاص' %}" data-hold-hint="{% translate 'استمر بالضغط لإتمام الإجراء؛ ارفع الإصبع أو اضغط Esc للإلغاء.' %}" data-hold-done="{% translate 'تم التأكيد؛ جارٍ التنفيذ.' %}"{% if request.user.is_authenticated %} data-idle-minutes="{{ idle_session_minutes }}" data-session-keepalive="{% url 'accounts:session_keepalive' %}" data-login-url="{% url 'accounts:login' %}" data-pw-labels="{% blocktranslate trimmed %}ضعيفة جداً,ضعيفة,متوسطة,قوية,قوية جداً{% endblocktranslate %}" data-session-warn="{% translate 'ستنتهي جلستك قريبًا بسبب الخمول؛ احفظ عملك أو مدّد الجلسة.' %}" data-session-expired="{% translate 'انتهت جلستك بسبب الخمول. أعد تسجيل الدخول.' %}" data-results-error="{% translate 'تعذّر تحميل النتائج. تحقق من الاتصال بالخادم.' %}" data-results-retry="{% translate 'إعادة المحاولة' %}"{% endif %}>
 <a class="uas-skip" href="#main">{% translate "انتقل إلى المحتوى" %}</a>
 <div id="uas-progress" class="uas-progress" aria-hidden="true"><div class="uas-progress__bar"></div></div>
+<div id="uas-live" class="sr-only" role="status" aria-live="polite"></div>
 {% if request.user.is_authenticated %}
 <div id="uas-session-banner" class="alert alert-warning uas-session-banner" role="alert" hidden>
   <span id="uas-session-banner-text"></span>
@@ -21,7 +22,7 @@
 {% with app=request.resolver_match.app_name url_name=request.resolver_match.url_name %}
 <div class="uas-shell" id="shell">
   <header class="uas-topbar">
-    <nav class="uas-topbar__crumbs" aria-label="{% translate 'مسار التنقل' %}">
+    <nav class="uas-topbar__crumbs" id="uas-crumbs" aria-label="{% translate 'مسار التنقل' %}">
       {% if app and app != 'core' %}<a href="{% url 'core:dashboard' %}">{% translate "لوحة المؤشرات" %}</a><span class="uas-topbar__sep" aria-hidden="true">/</span><span aria-current="page">{% nav_label app url_name %}</span>{% else %}<span aria-current="page">{% translate "لوحة المؤشرات" %}</span>{% endif %}
     </nav>
     {% has_permission request.user 'dashboard.view' as can_search %}{% if can_search %}
@@ -41,7 +42,7 @@
     {% with nav=nav_state %}{% for group in nav.groups %}<div class="uas-nav__group" data-nav-group="{{ group.key }}">
     <button type="button" class="uas-nav__section" aria-expanded="true" aria-controls="uas-navg-{{ group.key }}" data-count="{{ group.items|length }}"><span>{{ group.label }}</span>{% include "components/icon.html" with name="chevron-down" %}</button>
     <div class="uas-nav__items" id="uas-navg-{{ group.key }}">
-    {% for item in group.items %}<a class="uas-nav__link" data-bucket="{{ item.bucket }}" href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}>{% include "components/icon.html" with name=item.icon %}<span class="uas-nav__label">{{ item.label }}</span></a>
+    {% for item in group.items %}<a class="uas-nav__link" data-nav-key="{{ item.key }}" data-bucket="{{ item.bucket }}" href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}>{% include "components/icon.html" with name=item.icon %}<span class="uas-nav__label">{{ item.label }}</span></a>
     {% endfor %}</div></div>{% endfor %}
     <button type="button" class="uas-nav__link uas-nav__more" id="nav-more" aria-haspopup="dialog" aria-controls="uas-more"{% if nav.more_current %} data-active="true"{% endif %}>{% include "components/icon.html" with name="ellipsis" %}<span class="uas-nav__label">{% translate "المزيد" %}</span></button>{% endwith %}
     <div class="uas-nav__spacer"></div>
@@ -55,13 +56,13 @@
   </nav>
   {% with nav=nav_state %}<dialog id="uas-more" class="uas-sheet" aria-label="{% translate 'المزيد' %}">
     <div class="uas-sheet__list">
-    {% for item in nav.more %}<a class="uas-sheet__link" href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}>{% include "components/icon.html" with name=item.icon %}<span>{{ item.label }}</span></a>
+    {% for item in nav.more %}<a class="uas-sheet__link" data-nav-key="{{ item.key }}" href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}>{% include "components/icon.html" with name=item.icon %}<span>{{ item.label }}</span></a>
     {% endfor %}<a class="uas-sheet__link" href="{% url 'accounts:profile' %}">{% include "components/icon.html" with name="user-round" %}<span>{% translate "الملف الشخصي" %}</span></a>
     <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit" class="uas-sheet__link">{% include "components/icon.html" with name="log-out" flip="1" %}<span>{% translate "خروج" %}</span></button></form>
     </div>
     <button type="button" class="btn" data-variant="outline" data-size="md" data-sheet-close>{% translate "إغلاق" %}</button>
   </dialog>{% endwith %}
-  <main id="main" class="uas-main">
+  <main id="main" class="uas-main" data-nav-key="{{ nav_state.current_key }}">
 {% endwith %}
 {% else %}
 <main id="main" class="uas-auth uas-auth--single"><div class="uas-auth__box">
