@@ -462,7 +462,7 @@ body:has(>main.uas-auth){display:flex;flex-direction:column;min-height:100vh}
 .field input:where(:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=submit]):not([type=button])),.field select,form p>input:where(:not([type=checkbox]):not([type=radio]):not([type=submit])),form p>select{max-width:var(--field-w)}
 .field>input:where(:not([type=checkbox]):not([type=radio]):not([type=hidden])),.field>select,.field>textarea{display:block}
 /* حقول المرشحات بمظهر الحقول نفسه (كانت بلا إطار فتبدو عائمة)، بقيم السلّم فقط */
-.uas-filters label>input:where(:not([type=checkbox]):not([type=radio])),.uas-filters label>select{width:100%;padding:0 var(--space-3);padding-inline-end:var(--space-6);border:1px solid var(--input,var(--border));border-radius:var(--radius-md);font:inherit;background-color:var(--color-surface);color:var(--color-text)}
+.uas-filters label>input:where(:not([type=checkbox]):not([type=radio])),.uas-filters .uas-date>input[data-date],.uas-filters label>select{width:100%;padding:0 var(--space-3);padding-inline-end:var(--space-6);border:1px solid var(--input,var(--border));border-radius:var(--radius-md);font:inherit;background-color:var(--color-surface);color:var(--color-text)}
 .field input[type=number],.field input[type=date],.field input[type=time],.field input[type=datetime-local],form p>input[type=number],form p>input[type=date],form p>input[type=time]{max-width:var(--field-w-sm)}
 .field textarea,form p>textarea{max-width:var(--field-w-wide)}
 .field input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=number]),.field textarea,form p>input:not([type=checkbox]):not([type=radio]):not([type=submit]){padding-inline-end:.8rem}
@@ -592,3 +592,4 @@ body.uas-has-toolbar{padding-bottom:4.5rem}
 .uas-date>input[data-date]{flex:1;min-width:0;max-width:none}
 .uas-date__btn{flex:none;width:var(--control-h);padding-inline:0;justify-content:center}
 .uas-date__native{position:absolute;inset-block-end:0;inset-inline-start:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
+@media(max-width:640px){.uas-date__btn{width:var(--touch-min)}.uas-date{max-width:calc(var(--field-w-sm) + var(--touch-min) + var(--space-2))}}

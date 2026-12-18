@@ -123,3 +123,20 @@ class DateInputTagTests(SimpleTestCase):
         self.assertNotIn("value=", html)
         self.assertIn('id="id_d"', html)
         self.assertIn("required", html)
+
+
+class DateComponentCssTests(SimpleTestCase):
+    """أثران كشفتهما المصفوفة بعد المكوّن: حقل التاريخ داخل المرشحات بلا إطار، وزر التقويم أصغر من 44px على الجوال."""
+
+    CSS = (__import__("pathlib").Path(__file__).resolve().parents[1] / "static/css/app.css").read_text(encoding="utf-8")
+
+    def test_filter_date_input_inside_the_wrapper_gets_the_filter_border(self):
+        rule = next(r for r in self.CSS.split("\n") if ".uas-filters label>select" in r and "border:1px solid" in r)
+        self.assertIn(".uas-filters .uas-date>input", rule)
+
+    def test_calendar_button_meets_the_touch_target_on_mobile(self):
+        import re
+
+        rule = re.search(r"@media\(max-width:640px\)\{[^}]*\.uas-date__btn\{([^}]*)\}", self.CSS)
+        self.assertIsNotNone(rule)
+        self.assertIn("width:var(--touch-min)", rule.group(1))
