@@ -141,3 +141,17 @@ class ArchetypeCssTests(SimpleTestCase):
         for token in ("--aside-w", "--nav-w"):
             self.assertIn(token + ":", TOKENS)
             self.assertIn("var(" + token + ")", CSS)
+
+
+class ArchetypeBodyLayoutTests(SimpleTestCase):
+    """زر مباشر في متن الهيكل لا يمتد بعرض الصفحة (ملاحظة المالك: الخلايا والأزرار الممتدة عرضياً)."""
+
+    def test_direct_buttons_in_the_body_do_not_stretch(self):
+        rule = re.search(r"([^{}\n]*\.btn)\{justify-self:start\}", CSS)
+        self.assertIsNotNone(rule, "قاعدة justify-self:start للأزرار المباشرة")
+        for container in (".uas-main", ".uas-detail__main", ".uas-admin__body", ".uas-form"):
+            self.assertIn(container + ">.btn", rule.group(1).replace(" ", ""), container)
+
+    def test_admin_body_is_a_form_width_column_without_a_nested_filter_box(self):
+        self.assertRegex(CSS, r"\.uas-admin__body\{[^}]*max-width:calc\(var\(--field-w\)")
+        self.assertRegex(CSS, r"\.uas-admin__body \.uas-filters\{[^}]*border:0")
