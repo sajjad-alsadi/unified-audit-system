@@ -112,6 +112,8 @@ def build_demo_dataset(seed=7, scale=1):
     d.plan = AnnualPlan.objects.create(year=2026, title_ar="الخطة السنوية للتدقيق 2026", created_by=head)
     AnnualPlan.objects.filter(pk=d.plan.pk).update(status=PlanStatus.EFFECTIVE)
     d.plan.refresh_from_db()
+    # خطة مسودة لفحص صفحة التعديل: plan_edit يحوّل أي خطة غير مسودة إلى صفحة التفاصيل
+    d.draft_plan = AnnualPlan.objects.create(year=2027, title_ar="مسودة الخطة السنوية للتدقيق 2027", created_by=head)
     reference = MandatoryReference.objects.first()
     items = [
         PlanItem.objects.create(

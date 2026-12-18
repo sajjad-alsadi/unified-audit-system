@@ -59,3 +59,20 @@ class DemoDatasetScaleTests(BaseUserTestCase):
 
         build_demo_dataset(scale=3)
         self.assertGreaterEqual(Finding.objects.count(), 100)
+
+
+@FAST_HASHER
+class PlanEditFixtureTests(BaseUserTestCase):
+    """plan_edit يحوّل أي خطة غير مسودة إلى التفاصيل؛ فتُفحص صفحة التعديل بخطة مسودة (ملاحظة مراجعة الـPR على `e33fcab`)."""
+
+    def test_plan_edit_is_probed_with_a_draft_plan(self):
+        from apps.planning.models import AnnualPlan, PlanStatus
+        from tests.ui.matrix import matrix_plan
+
+        d = build_demo_dataset()
+        self.assertEqual(d.draft_plan.status, PlanStatus.DRAFT)
+        self.assertNotEqual(d.draft_plan.pk, d.plan.pk)
+        self.assertEqual(AnnualPlan.objects.get(pk=d.plan.pk).status, PlanStatus.EFFECTIVE)
+        edit = [i for i in matrix_plan(d) if i.route_key == "planning:plan_edit"]
+        self.assertEqual(len(edit), 1)
+        self.assertIn(f"/{d.draft_plan.pk}/", edit[0].path)

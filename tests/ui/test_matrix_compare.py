@@ -67,3 +67,25 @@ class CompareWithBaselineTests(SimpleTestCase):
         self.assertEqual((len(worse), better), (1, []))
         worse, better = self.compare({"status": 400}, {"status": 403})
         self.assertEqual((worse, len(better)), ([], 1))
+
+
+class LandedOnRequestedPageTests(SimpleTestCase):
+    """استجابة 200 للوجهة النهائية بعد تحويل لا تعني أن الصفحة المطلوبة فُحصت (ملاحظة مراجعة الـPR على `e33fcab`)."""
+
+    def landed(self, requested, final, prefix=""):
+        from tests.ui.matrix import landed_on_requested
+
+        return landed_on_requested(requested, final, prefix)
+
+    def test_same_page_counts(self):
+        self.assertTrue(self.landed("/planning/plans/1/edit/", "http://testserver/planning/plans/1/edit/"))
+
+    def test_redirect_to_another_page_does_not_count(self):
+        self.assertFalse(self.landed("/planning/plans/1/edit/", "http://testserver/planning/plans/1/"))
+
+    def test_locale_prefix_is_part_of_the_requested_page(self):
+        self.assertTrue(self.landed("/planning/plans/1/edit/", "http://testserver/en/planning/plans/1/edit/", "/en"))
+        self.assertFalse(self.landed("/planning/plans/1/edit/", "http://testserver/planning/plans/1/edit/", "/en"))
+
+    def test_query_string_and_fragment_are_ignored(self):
+        self.assertTrue(self.landed("/auditlog/", "http://testserver/auditlog/?page=2#x"))

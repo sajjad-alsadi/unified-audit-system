@@ -15,7 +15,7 @@ from tests.ui.browser.audit import audit_counts, run_audit
 from tests.ui.browser.harness import BrowserTestCase
 from tests.ui.browser.sessions import session_cookie
 from tests.ui.fixtures import build_demo_dataset
-from tests.ui.matrix import ROLE_ORDER, compare_with_baseline, matrix_plan
+from tests.ui.matrix import ROLE_ORDER, compare_with_baseline, landed_on_requested, matrix_plan
 
 BASELINE = Path(__file__).resolve().parents[2] / "ui_browser_baseline.json"
 FAST_HASHER = override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
@@ -46,6 +46,8 @@ class CoverageMatrixTests(BrowserTestCase):
         response = page.goto(f"{base}{prefix}{path}", wait_until="networkidle")
         page.evaluate("document.fonts.ready.then(() => true)")
         page.wait_for_timeout(150)
+        if response and not landed_on_requested(path, page.url, prefix):
+            return 302  # حُوِّل إلى صفحة أخرى: لا تُسجَّل تغطية لصفحة لم تُفتح فعلاً
         return response.status if response else 0
 
     def _run_variant(self, variant, roles):

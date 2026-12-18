@@ -86,7 +86,7 @@ def _providers():
         "universe:entity_edit": lambda d: _p(pk=d.entities[0].pk),
         "universe:assessment_create": lambda d: _p(entity_pk=d.entities[0].pk),
         "planning:plan_detail": lambda d: _p(pk=d.plan.pk),
-        "planning:plan_edit": lambda d: _p(pk=d.plan.pk),
+        "planning:plan_edit": lambda d: _p(pk=d.draft_plan.pk),  # الخطة غير المسودة تُحوَّل إلى التفاصيل فلا تُفحص صفحة التعديل
         "planning:item_create": lambda d: _p(plan_pk=d.plan.pk),
         "planning:item_edit": lambda d: _p(plan_pk=d.plan.pk, pk=_ordered(PlanItem).first().pk),
         "engagements:engagement_detail": lambda d: [{"pk": e.pk} for e in _diverse(d.engagements, lambda e: e.status, 4)],
@@ -144,6 +144,13 @@ def matrix_plan(dataset=None):
             for i, kwargs in enumerate(PARAMS[key](dataset)):
                 plan.append(MatrixPage(key, i, reverse(key, kwargs=kwargs)))
     return plan
+
+
+def landed_on_requested(requested_path, final_url, locale_prefix=""):
+    """هل بقي المتصفح في الصفحة المطلوبة؟ 200 بعد تحويل إلى صفحة أخرى لا تعني أن المطلوبة فُحصت."""
+    from urllib.parse import urlsplit
+
+    return urlsplit(final_url).path == f"{locale_prefix}{requested_path}"
 
 
 def compare_with_baseline(current, base):
