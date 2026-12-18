@@ -8,7 +8,10 @@
     {% csrf_token %}
     {{ form.non_field_errors }}
   {% for f in form %}{% field f %}{% endfor %}
-    <button type="submit" class="btn" data-variant="primary">{% translate "تغيير" %}</button>
+    <div class="uas-actions">
+      <button type="submit" class="btn" data-variant="primary">{% translate "تغيير" %}</button>
+      <button type="submit" class="btn" data-variant="outline" form="uas-logout-form">{% translate "تسجيل الخروج" %}</button>
+    </div>
   </form>
-  <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="outline">{% translate "تسجيل الخروج" %}</button></form>
+  <form id="uas-logout-form" method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}</form>
 {% endblock %}

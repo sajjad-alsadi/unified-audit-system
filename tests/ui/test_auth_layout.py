@@ -111,3 +111,30 @@ class AuthPagesRenderOnTheLayoutTests(BaseUserTestCase):
         self.client.force_login(user)
         UserSession.objects.create(session_key=self.client.session.session_key, user=user, ip_address="127.0.0.1")
         self.assertAuthCard(self.client.get(reverse("accounts:mfa_recovery_codes")))
+
+
+class RecoveryCodesSpacingTests(SimpleTestCase):
+    """القائمة والأزرار لا تلتصق بالتنبيه والرموز (ظهر في معاينة المالك للقطات P2)."""
+
+    def test_codes_list_has_block_spacing_from_the_scale(self):
+        self.assertRegex(CSS, r"\.codes\{[^}]*margin-block:var\(--space-4\)")
+
+
+@override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
+class ForceChangeActionsTests(BaseUserTestCase):
+    """«تغيير» (رئيسي) أولاً ثم «تسجيل الخروج» (ثانوي) في صف واحد، لا زران مرصوصان في سطرين."""
+
+    def test_submit_then_logout_in_one_actions_row(self):
+        user = make_user("authcard5", "auditor", must_change_password=True)
+        enable_mfa(user)
+        self.client.force_login(user)
+        UserSession.objects.create(session_key=self.client.session.session_key, user=user, ip_address="127.0.0.1")
+        html = self.client.get(reverse("accounts:force_change_password")).content.decode()
+        row = re.search(r'(?s)<div class="uas-actions">(.*?)</div>', html)
+        self.assertIsNotNone(row, "صف أزرار واحد")
+        self.assertLess(row.group(1).index('data-variant="primary"'), row.group(1).index('data-variant="outline"'))
+        self.assertIn('form="uas-logout-form"', row.group(1))
+        form = re.search(r'(?s)<form[^>]*id="uas-logout-form"[^>]*>', html)
+        self.assertIsNotNone(form)
+        self.assertIn(reverse("accounts:logout"), form.group(0))
+        self.assertIn("csrfmiddlewaretoken", html[form.end():form.end() + 400])
