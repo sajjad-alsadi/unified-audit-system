@@ -592,19 +592,31 @@
         return String(i > -1 ? i : FARSI.indexOf(c));
       });
     };
+    /* يحفظ بنية الأجزاء (سنة/شهر/يوم) كما كتبها المستخدم: لا يعيد توزيع الأرقام عبر الفواصل، فتصحيح الشهر وحده في تاريخ موجود لا يزحزح اليوم.
+       الفائض يبدأ الجزء التالي فقط للجزء الأخير الجاري كتابته عند النهاية (2026 ثم 1 ← 2026/1). */
     var mask = function (raw) {
-      var d = latin(raw).replace(/\D/g, "").slice(0, 8);
-      var out = d.slice(0, 4);
-      if (d.length > 4) out += "/" + d.slice(4, 6);
-      if (d.length > 6) out += "/" + d.slice(6, 8);
-      return out;
+      var kept = latin(raw).replace(/[^0-9\/\-]/g, "").replace(/-/g, "/");
+      var parts = kept.split("/").slice(0, 3);
+      var limits = [4, 2, 2];
+      for (var i = 0; i < parts.length; i++) {
+        if (parts[i].length <= limits[i]) continue;
+        var over = parts[i].slice(limits[i]);
+        parts[i] = parts[i].slice(0, limits[i]);
+        if (i === parts.length - 1 && i < 2) parts.push(over.slice(0, limits[i + 1]));
+      }
+      return parts.join("/");
     };
     var enhance = function (input) {
       if (input.getAttribute("data-date-ready")) return;
       input.setAttribute("data-date-ready", "1");
       input.addEventListener("input", function () {
         var masked = mask(input.value);
-        if (masked !== input.value) input.value = masked;
+        if (masked === input.value) return; /* لا تغيير: يبقى المؤشر حيث هو */
+        var caret = input.selectionStart;
+        var atEnd = caret === null || caret >= input.value.length;
+        var target = atEnd ? masked.length : mask(input.value.slice(0, caret)).length; /* المؤشر بعد الأحرف المحفوظة نفسها قبله */
+        input.value = masked;
+        try { input.setSelectionRange(target, target); } catch (err) { /* بعض أنواع الإدخال لا تدعمه */ }
       });
       var native = document.createElement("input");
       native.type = "date";

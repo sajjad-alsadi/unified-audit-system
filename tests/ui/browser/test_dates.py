@@ -46,7 +46,9 @@ class DateFieldJourneyTests(BrowserTestCase):
         self.field.click()
         self.field.press_sequentially("20261")
         self.assertEqual(self.field.input_value(), "2026/1")
-        self.field.press("Backspace")  # يسقط الرقم وتسقط معه الشرطة المضافة آلياً فلا يعلق المستخدم عندها
+        self.field.press("Backspace")  # البنية محفوظة: يسقط الرقم وتبقى الفاصلة التي كتبها المستخدم أو أُضيفت
+        self.assertEqual(self.field.input_value(), "2026/")
+        self.field.press("Backspace")
         self.assertEqual(self.field.input_value(), "2026")
         self.field.press("Backspace")
         self.assertEqual(self.field.input_value(), "202")
@@ -70,3 +72,38 @@ class DateFieldJourneyTests(BrowserTestCase):
         self.page.on("request", lambda r: external.append(r.url) if not r.url.startswith(self.live_server_url) and not r.url.startswith("data:") else None)
         self.page.goto(f"{self.live_server_url}/settings/", wait_until="networkidle")
         self.assertEqual(external, [])
+
+    # ملاحظة مراجعة Codex على `b04dfd6`: التحرير في منتصف تاريخ موجود لا يعيد توزيع الأرقام عبر الأجزاء ولا يقفز بالمؤشر
+    def set_value(self, value):
+        self.page.evaluate("v => { const f = document.querySelector('#add-holiday input[data-date]'); f.value = v; }", value)
+
+    def test_replacing_the_month_keeps_the_other_parts(self):
+        self.set_value("2026/12/18")
+        self.field.focus()
+        self.page.evaluate("document.querySelector('#add-holiday input[data-date]').setSelectionRange(5, 7)")
+        self.field.press_sequentially("03")
+        self.assertEqual(self.field.input_value(), "2026/03/18")
+
+    def test_deleting_the_month_then_typing_it_again_keeps_the_day_in_place(self):
+        self.set_value("2026/12/18")
+        self.field.focus()
+        self.page.evaluate("document.querySelector('#add-holiday input[data-date]').setSelectionRange(5, 7)")
+        self.field.press("Backspace")
+        self.assertEqual(self.field.input_value(), "2026//18")
+        self.field.press_sequentially("07")
+        self.assertEqual(self.field.input_value(), "2026/07/18")
+
+    def test_replacing_the_year_keeps_month_and_day(self):
+        self.set_value("2026/12/18")
+        self.field.focus()
+        self.page.evaluate("document.querySelector('#add-holiday input[data-date]').setSelectionRange(0, 4)")
+        self.field.press_sequentially("2027")
+        self.assertEqual(self.field.input_value(), "2027/12/18")
+
+    def test_an_invalid_character_in_the_middle_is_dropped_without_moving_the_caret_to_the_end(self):
+        self.set_value("2026/12/18")
+        self.field.focus()
+        self.page.evaluate("document.querySelector('#add-holiday input[data-date]').setSelectionRange(3, 3)")
+        self.field.press_sequentially("x")
+        self.assertEqual(self.field.input_value(), "2026/12/18")
+        self.assertEqual(self.page.evaluate("document.querySelector('#add-holiday input[data-date]').selectionStart"), 3)
