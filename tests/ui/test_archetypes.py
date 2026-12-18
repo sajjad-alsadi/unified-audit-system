@@ -183,3 +183,22 @@ class SettingsPageStructureTests(SimpleTestCase):
 
     def test_no_subheading_inside_a_card(self):
         self.assertNotIn("<h3>", self.SRC)
+
+
+class AdminStickyOffsetTests(SimpleTestCase):
+    """قائمة الأقسام اللاصقة ومراسيها تحسب ارتفاع الشريط العلوي اللاصق وإلا حُجب أول رابط خلفه (ملاحظة مراجعة الـPR على `8288ae3`)."""
+
+    def test_topbar_height_is_a_token_used_by_the_topbar(self):
+        self.assertIn("--topbar-h:", TOKENS)
+        self.assertRegex(CSS, r"\.uas-topbar\{[^}]*height:var\(--topbar-h\)")
+
+    def test_sticky_nav_is_offset_below_the_topbar(self):
+        rule = re.search(r"\.uas-admin__nav\{position:sticky;inset-block-start:([^}]*)\}", CSS)
+        self.assertIsNotNone(rule)
+        self.assertIn("var(--topbar-h)", rule.group(1))
+        self.assertIn("var(--space-5)", rule.group(1))
+
+    def test_section_anchors_scroll_below_the_topbar(self):
+        rule = re.search(r"\.uas-admin__body>\[id\]\{scroll-margin-block-start:([^}]*)\}", CSS)
+        self.assertIsNotNone(rule)
+        self.assertIn("var(--topbar-h)", rule.group(1))
