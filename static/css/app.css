@@ -68,8 +68,10 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .uas-form{display:grid;gap:var(--space-5);max-width:var(--field-w-wide);align-content:start}
 .uas-formbar{position:sticky;inset-block-end:0;z-index:var(--z-toolbar);display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);padding-block:var(--space-3);background:var(--color-bg);border-block-start:1px solid var(--border-soft)}
 .uas-formbar:empty{display:none}
+.uas-admin-shell{display:grid;gap:var(--space-5);width:100%;min-width:0;margin-inline:auto;max-width:calc(var(--field-w) + var(--space-9))}
+@media(min-width:64rem){.uas-admin-shell{max-width:calc(var(--nav-w) + var(--space-5) + var(--field-w) + var(--space-9))}}
 .uas-admin{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-5);align-items:start}
-.uas-admin__body{display:grid;gap:var(--space-5);min-width:0;align-content:start;max-width:calc(var(--field-w) + var(--space-9))}
+.uas-admin__body{display:grid;gap:var(--space-5);min-width:0;align-content:start}
 .uas-admin__body .uas-filters{border:0;background:transparent;box-shadow:none;padding:0}
 .uas-main>.btn,.uas-detail__main>.btn,.uas-admin__body>.btn,.uas-form>.btn{justify-self:start}
 @media(min-width:64rem){.uas-admin{grid-template-columns:var(--nav-w) minmax(0,1fr)}.uas-admin__nav{position:sticky;inset-block-start:var(--space-5)}}

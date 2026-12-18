@@ -14,19 +14,24 @@
 <div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
 {% endif %}
 <div class="card" id="org">
-  <h2>{% translate "بيانات المؤسسة" %}</h2>
+<header><h2>{% translate "بيانات المؤسسة" %}</h2></header>
+<section>
   <form method="post" data-dirty-guard>
     {% csrf_token %}
     {{ form.non_field_errors }}{% for f in form %}{% field f %}{% endfor %}
     <button type="submit" class="btn" data-variant="primary">{% translate "حفظ الإعدادات" %}</button>
   </form>
+</section>
 </div>
 <div class="card" id="weekdays">
-  <h2>{% translate "أيام العمل الأسبوعية" %}</h2>
+<header><h2>{% translate "أيام العمل الأسبوعية" %}</h2></header>
+<section>
   <p>{{ working_weekdays }}</p>
+</section>
 </div>
 <div class="card" id="holidays">
-  <h2>{% translate "العطل الرسمية" %}</h2>
+<header><h2>{% translate "العطل الرسمية" %}</h2></header>
+<section>
   {% url 'app_settings:page' as settings_url %}
   {% filters action_url=settings_url %}
     <label>{% translate "السنة" %} <input type="number" name="year" value="{{ year }}"></label>
@@ -62,12 +67,17 @@
   {% else %}
   <p>{% translate "لا عطل رسمية مسجلة لهذه السنة." %}</p>
   {% endif %}
-  <h3>{% translate "إضافة عطلة رسمية" %}</h3>
+</section>
+</div>
+<div class="card" id="add-holiday">
+<header><h2>{% translate "إضافة عطلة رسمية" %}</h2></header>
+<section>
   <form method="post" action="{% url 'app_settings:holiday_create' %}">
     {% csrf_token %}
     <input type="hidden" name="year" value="{{ year }}">
     {{ holiday_form.non_field_errors }}{% for f in holiday_form %}{% field f %}{% endfor %}
     <button type="submit" class="btn" data-variant="primary">{% translate "إضافة" %}</button>
   </form>
+</section>
 </div>
 {% endblock %}

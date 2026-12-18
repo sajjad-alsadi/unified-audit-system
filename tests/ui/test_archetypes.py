@@ -152,6 +152,34 @@ class ArchetypeBodyLayoutTests(SimpleTestCase):
         for container in (".uas-main", ".uas-detail__main", ".uas-admin__body", ".uas-form"):
             self.assertIn(container + ">.btn", rule.group(1).replace(" ", ""), container)
 
-    def test_admin_body_is_a_form_width_column_without_a_nested_filter_box(self):
-        self.assertRegex(CSS, r"\.uas-admin__body\{[^}]*max-width:calc\(var\(--field-w\)")
+    def test_admin_page_is_one_centered_column_shell(self):
+        """رأس الإدارة وقائمتها ومتنها في غلاف واحد مركزي (ملاحظة المالك: توسيط وتناسق)."""
+        rule = re.search(r"\.uas-admin-shell\{([^}]*)\}", CSS)
+        self.assertIsNotNone(rule)
+        self.assertIn("margin-inline:auto", rule.group(1))
+        self.assertIn("max-width:calc(var(--field-w)", rule.group(1))
+        self.assertRegex(CSS, r"@media\(min-width:64rem\)\{\.uas-admin-shell\{max-width:calc\(var\(--nav-w\)")
+
+    def test_admin_shell_wraps_head_and_grid_in_the_layout(self):
+        html = render("admin")
+        shell = re.search(r'<div class="uas-admin-shell">(.*)</div>\s*$', html.split("</main>")[0], re.S)
+        self.assertIsNotNone(shell)
+        self.assertLess(shell.group(1).index("uas-head"), shell.group(1).index("uas-admin__nav"))
+
+    def test_admin_body_has_no_nested_filter_box(self):
         self.assertRegex(CSS, r"\.uas-admin__body \.uas-filters\{[^}]*border:0")
+
+
+class SettingsPageStructureTests(SimpleTestCase):
+    """بطاقات الإعدادات قياسية: رأس + متن لكل بطاقة، ولا عنوان فرعي داخل بطاقة (حشو موحَّد)."""
+
+    SRC = (ROOT / "templates/settings_i18n/settings_page.html").read_text(encoding="utf-8")
+
+    def test_every_card_has_a_header_and_a_section(self):
+        cards = re.findall(r'<div class="card"[^>]*>\s*(.*?)\n</div>', self.SRC, re.S)
+        self.assertGreaterEqual(len(cards), 4)
+        for body in cards:
+            self.assertRegex(body, r"^<header><h2>.*?</h2></header>\s*<section>", body[:60])
+
+    def test_no_subheading_inside_a_card(self):
+        self.assertNotIn("<h3>", self.SRC)
