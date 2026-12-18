@@ -19,6 +19,12 @@ def provisioning_uri(user) -> str:
     return totp.provisioning_uri(name=user.email, issuer_name="نظام التدقيق الموحّد")
 
 
+def format_setup_key(secret: str) -> str:
+    """مفتاح الإعداد النصي لتطبيقات المصادقة: السر نفسه المشفَّر في QR بحروف كبيرة في مجموعات من أربعة لسهولة القراءة والنسخ."""
+    key = (secret or "").upper()
+    return " ".join(key[i : i + 4] for i in range(0, len(key), 4))
+
+
 def verify_code_step(secret: str, code: str) -> int | None:
     """يتحقق من الرمز بنافذة ±خطوة ويعيد timestep المتطابق، أو None عند الفشل."""
     if not secret or not code or not code.strip().isdigit():

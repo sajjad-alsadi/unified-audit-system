@@ -6,7 +6,16 @@
   {% if codes %}
   {% translate "تُعرض هذه الرموز مرة واحدة فقط. احفظها في مكان آمن؛ كل رمز يعمل مرة واحدة." as warning_text %}
   {% include "components/alert.html" with tone="warning" text=warning_text %}
-  <ul class="codes">{% for code in codes %}<li><code>{{ code }}</code></li>{% endfor %}</ul>
+  <ul class="codes" id="uas-codes">{% for code in codes %}<li><code>{{ code }}</code></li>{% endfor %}</ul>
+  <div class="uas-actions">
+    <button type="button" class="btn" data-variant="outline" data-size="sm" data-copy="#uas-codes" data-copy-done="{% translate 'تم نسخ الرموز' %}" data-copy-select="{% translate 'حُدِّدت الرموز؛ انسخها يدوياً' %}" hidden>{% translate "نسخ الرموز" %}</button>
+    <button type="button" class="btn" data-variant="outline" data-size="sm" data-print hidden>{% translate "طباعة" %}</button>
+    <span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
+  </div>
+  <div class="uas-ack" data-ack-gate>
+    <label><input type="checkbox"> {% translate "حفظتُ هذه الرموز في مكان آمن" %}</label>
+    <a class="btn" data-variant="primary" data-ack-target href="{% url 'core:dashboard' %}">{% translate "متابعة" %}</a>
+  </div>
   {% else %}
   <p>{% translate "لتوليد رموز استرداد جديدة أدخل كلمة المرور الحالية؛ تُبطل الرموز السابقة." %}</p>
   <form method="post">{% csrf_token %}
@@ -15,4 +24,4 @@
   </form>
   {% endif %}
 {% endblock %}
-{% block auth_links %}<a href="{% url 'core:dashboard' %}">{% translate "رجوع للوحة" %}</a>{% endblock %}
+{% block auth_links %}{% if not codes %}<a href="{% url 'core:dashboard' %}">{% translate "رجوع للوحة" %}</a>{% endif %}{% endblock %}

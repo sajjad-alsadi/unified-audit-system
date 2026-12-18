@@ -645,6 +645,51 @@
   uasEnhanceDates(document);
   document.body.addEventListener("htmx:afterSettle", function (event) { uasEnhanceDates(event.target); });
 
+  /* نسخ إلى الحافظة (data-copy="#id"): Clipboard API في السياق الآمن، وإلا يُحدَّد النص ليُنسخ يدوياً. بلا execCommand ولا طلبات ولا تخزين.
+     الزر مخفي حتى يعمل هذا الكود (تحسين تدريجي). المصدر قائمة li (رموز الاسترداد) أو نص (مفتاح الإعداد، وdata-copy-text على الزر يتقدّم). */
+  Array.prototype.slice.call(document.querySelectorAll("[data-copy]")).forEach(function (btn) {
+    var target = document.querySelector(btn.getAttribute("data-copy"));
+    if (!target) return;
+    btn.hidden = false;
+    var status = btn.parentNode.querySelector("[data-copy-status]");
+    var say = function (attr) { if (status) status.textContent = btn.getAttribute(attr) || ""; };
+    var select = function () {
+      var range = document.createRange();
+      range.selectNodeContents(target);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      say("data-copy-select");
+    };
+    btn.addEventListener("click", function () {
+      var items = target.querySelectorAll("li");
+      var text = btn.getAttribute("data-copy-text") ||
+        (items.length ? Array.prototype.map.call(items, function (li) { return li.textContent.trim(); }).join("\n") : target.textContent.trim());
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function () { say("data-copy-done"); }, select);
+      } else {
+        select();
+      }
+    });
+  });
+  Array.prototype.slice.call(document.querySelectorAll("[data-print]")).forEach(function (btn) {
+    btn.hidden = false;
+    btn.addEventListener("click", function () { window.print(); });
+  });
+  /* بوابة «حفظتها»: رابط المتابعة معطَّل حتى تُحدَّد الخانة (تحقق عرضي فقط؛ بدون JS يبقى الرابط عاملاً) */
+  Array.prototype.slice.call(document.querySelectorAll("[data-ack-gate]")).forEach(function (gate) {
+    var box = gate.querySelector("input[type=checkbox]");
+    var go = gate.querySelector("[data-ack-target]");
+    if (!box || !go) return;
+    var sync = function () {
+      go.setAttribute("aria-disabled", box.checked ? "false" : "true");
+      go.tabIndex = box.checked ? 0 : -1;
+    };
+    go.addEventListener("click", function (event) { if (!box.checked) event.preventDefault(); });
+    box.addEventListener("change", sync);
+    sync();
+  });
+
   Array.prototype.slice.call(document.querySelectorAll("[data-otp]")).forEach(function (otpGroup) {
     otpGroup.hidden = false;
     var otpBoxes = Array.prototype.slice.call(otpGroup.querySelectorAll("[data-otp-box]"));

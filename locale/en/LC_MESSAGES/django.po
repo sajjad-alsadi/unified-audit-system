@@ -6730,3 +6730,45 @@ msgstr "Page sections"
 
 msgid "اختيار التاريخ من التقويم"
 msgstr "Pick a date from the calendar"
+
+msgid "إعداد المصادقة الثنائية"
+msgstr "Two-factor authentication setup"
+
+msgid "الخطوة 1 من 2: امسح الرمز بتطبيق المصادقة"
+msgstr "Step 1 of 2: scan the code with your authenticator app"
+
+msgid "الخطوة 2 من 2: أدخل الرمز الظاهر في التطبيق"
+msgstr "Step 2 of 2: enter the code shown in the app"
+
+msgid "مفتاح الإعداد النصي (إن تعذّر مسح الرمز)"
+msgstr "Setup key (if you cannot scan the code)"
+
+msgid "يعمل مع أي تطبيق مصادقة يدعم الرموز الزمنية (TOTP)."
+msgstr "Works with any authenticator app that supports time-based codes (TOTP)."
+
+msgid "نسخ المفتاح"
+msgstr "Copy key"
+
+msgid "تم نسخ المفتاح"
+msgstr "Key copied"
+
+msgid "حُدِّد المفتاح؛ انسخه يدوياً"
+msgstr "Key selected; copy it manually"
+
+msgid "نسخ الرموز"
+msgstr "Copy codes"
+
+msgid "تم نسخ الرموز"
+msgstr "Codes copied"
+
+msgid "حُدِّدت الرموز؛ انسخها يدوياً"
+msgstr "Codes selected; copy them manually"
+
+msgid "طباعة"
+msgstr "Print"
+
+msgid "حفظتُ هذه الرموز في مكان آمن"
+msgstr "I have saved these codes somewhere safe"
+
+msgid "متابعة"
+msgstr "Continue"

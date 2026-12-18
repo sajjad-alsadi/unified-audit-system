@@ -312,6 +312,7 @@ def mfa_setup(request):
         user.mfa_secret_encrypted = encrypt_secret(totp_service.generate_secret())
         user.save(update_fields=["mfa_secret_encrypted"])
     uri = totp_service.provisioning_uri(user)
+    setup_key = totp_service.format_setup_key(user.mfa_secret_plaintext)
     form = TotpForm(request.POST or None)
     codes = None
     if request.method == "POST" and form.is_valid():
@@ -323,7 +324,7 @@ def mfa_setup(request):
                 return render(
                     request,
                     "accounts/mfa_setup.html",
-                    {"form": form, "qr_data_uri": totp_service.qr_svg_data_uri(uri), "codes": codes},
+                    {"form": form, "qr_data_uri": totp_service.qr_svg_data_uri(uri), "setup_key": setup_key, "codes": codes},
                 )
             step = totp_service.verify_code_step(locked.mfa_secret_plaintext, form.cleaned_data["code"])
             if step is not None:
@@ -355,7 +356,7 @@ def mfa_setup(request):
     return render(
         request,
         "accounts/mfa_setup.html",
-        {"form": form, "qr_data_uri": totp_service.qr_svg_data_uri(uri), "codes": codes},
+        {"form": form, "qr_data_uri": totp_service.qr_svg_data_uri(uri), "setup_key": setup_key, "codes": codes},
     )
 
 

@@ -595,3 +595,13 @@ body.uas-has-toolbar{padding-bottom:4.5rem}
 @media(max-width:640px){.uas-date__btn{width:var(--touch-min)}.uas-date{max-width:calc(var(--field-w-sm) + var(--touch-min) + var(--space-2))}}
 /* تشريح المصادقة (P2-ب): الفتحة الفارغة عنصر فارغ يخفيه :empty */
 .uas-auth__box :is(.uas-auth__eyebrow,.uas-auth__lead,.uas-links):empty{display:none}
+/* خطوتا تفعيل المصادقة ومفتاح الإعداد ونسخ/طباعة رموز الاسترداد (P2-ج) */
+.uas-steps{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-6)}
+.uas-step__title{margin:0 0 var(--space-3);font-size:1rem;color:var(--color-primary-strong)}
+.uas-setupkey{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}
+.uas-setupkey .uas-hint{flex-basis:100%;margin:0}
+.uas-setupkey__value{padding:var(--space-2) var(--space-3);background:var(--color-surface-2);border:1px solid var(--border-soft);border-radius:var(--radius-sm);letter-spacing:.06em;user-select:all;overflow-wrap:anywhere}
+.uas-ack{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3);margin-block-start:var(--space-4)}
+.uas-ack label{display:flex;align-items:center;gap:var(--space-2)}
+.btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+@media print{.uas-auth__panel,.uas-auth__foot,.uas-auth__logo,.uas-ack{display:none!important}.uas-auth{display:block}}
