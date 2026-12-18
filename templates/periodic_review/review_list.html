@@ -47,8 +47,8 @@
       {% endfor %}
     </select>
   </label>
-  <label>{% translate "من" %} <input type="date" name="from" value="{{ request.GET.from }}"></label>
-  <label>{% translate "إلى" %} <input type="date" name="to" value="{{ request.GET.to }}"></label>
+  <label>{% translate "من" %} {% date_input "from" value=request.GET.from %}</label>
+  <label>{% translate "إلى" %} {% date_input "to" value=request.GET.to %}</label>
   <button type="submit" class="btn" data-variant="outline">{% translate "تطبيق" %}</button>
   <a class="btn" data-variant="outline" href="{% url 'periodic_review:list' %}">{% translate "تصفير" %}</a>
 {% endfilters %}

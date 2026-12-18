@@ -151,7 +151,7 @@
       {% for value, label in recipient_entity_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
     </select>
   </div>
-  <div class="field"><label class="label" for="id_distributed_on">{% translate "التاريخ" %}</label><input class="input" type="date" name="distributed_on" id="id_distributed_on" value="{% now 'Y-m-d' %}"></div>
+  <div class="field"><label class="label" for="id_distributed_on">{% translate "التاريخ" %}</label>{% now "Y/m/d" as today %}{% date_input "distributed_on" value=today id="id_distributed_on" css_class="input" %}</div>
   <div class="field"><label class="label" for="id_channel">{% translate "وسيلة التوزيع" %}</label><input class="input" type="text" name="channel" id="id_channel" required></div>
   <button type="submit" class="btn" data-variant="primary">{% translate "تسجيل التوزيع" %}</button>
   </section>

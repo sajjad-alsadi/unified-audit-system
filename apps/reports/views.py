@@ -1,4 +1,3 @@
-from datetime import date
 from io import BytesIO
 
 import openpyxl
@@ -16,6 +15,7 @@ from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
 from apps.core.pagination import paginate
+from apps.core.parsing import parse_ui_date
 from apps.core.sorting import apply_sort
 from apps.engagements.models import Engagement
 from apps.findings.models import Status
@@ -641,9 +641,8 @@ def report_distribute(request, pk):
     recipient_entity = request.POST.get("recipient_entity")
     channel = (request.POST.get("channel") or "").strip()
     distributed_on_raw = request.POST.get("distributed_on") or timezone.localdate().isoformat()
-    try:
-        distributed_on = date.fromisoformat(distributed_on_raw)
-    except ValueError:
+    distributed_on = parse_ui_date(distributed_on_raw)
+    if distributed_on is None:
         messages.error(request, _("تاريخ التوزيع غير صالح؛ استخدم صيغة yyyy/mm/dd."))
         return redirect("reports:report_detail", pk=report.pk)
     if recipient_entity not in RecipientEntity.values or not channel:
@@ -749,11 +748,9 @@ def text_create(request):
         errors["text_key"] = _("مفتاح النص غير معروف.")
     if not body:
         errors["body"] = _("النص مطلوب.")
-    try:
-        effective_date = date.fromisoformat(effective_from)
-    except (TypeError, ValueError):
+    effective_date = parse_ui_date(effective_from)
+    if effective_date is None:
         errors["effective_from"] = _("تاريخ النفاذ غير صالح.")
-        effective_date = None
     if errors:
         for error in errors.values():
             messages.error(request, error)
@@ -952,9 +949,8 @@ def management_pack_generate(request):
         year = timezone.localdate().year
     channel = (request.POST.get("channel") or "").strip()
     distributed_on_raw = request.POST.get("distributed_on") or timezone.localdate().isoformat()
-    try:
-        distributed_on = date.fromisoformat(distributed_on_raw)
-    except ValueError:
+    distributed_on = parse_ui_date(distributed_on_raw)
+    if distributed_on is None:
         messages.error(request, _("تاريخ التوزيع غير صالح؛ استخدم صيغة yyyy/mm/dd."))
         return redirect("reports:management_pack")
     if not channel:

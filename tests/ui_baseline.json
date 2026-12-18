@@ -21,20 +21,8 @@
   "templates/universe/entity_detail.html": 1,
   "templates/workpapers/workpaper_detail.html": 1
  },
- "native_date_input": {
-  "templates/auditlog/log_list.html": 2,
-  "templates/periodic_review/review_list.html": 2,
-  "templates/reports/management_pack.html": 1,
-  "templates/reports/report_detail.html": 1,
-  "templates/reports/text_list.html": 1
- },
- "native_date_widget": {
-  "apps/periodic_review/forms.py": 2,
-  "apps/planning/forms.py": 1,
-  "apps/responses/forms.py": 1,
-  "apps/settings_i18n/forms.py": 1,
-  "apps/universe/forms.py": 2
- },
+ "native_date_input": {},
+ "native_date_widget": {},
  "page_without_archetype": {
   "templates/accounts/admin_access_requests.html": 1,
   "templates/accounts/admin_roles.html": 1,

@@ -1,6 +1,7 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
+from apps.core.widgets import UasDateInput
 from apps.settings_i18n.models import OfficialHoliday, SystemSettings
 
 
@@ -24,7 +25,7 @@ class OfficialHolidayForm(forms.ModelForm):
         model = OfficialHoliday
         fields = ["date", "name_ar"]
         widgets = {
-            "date": forms.DateInput(attrs={"type": "date"}),
+            "date": UasDateInput(),
         }
 
     def clean_name_ar(self):

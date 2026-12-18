@@ -2,6 +2,7 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from apps.accounts.models import User
+from apps.core.widgets import UasDateInput
 from apps.findings.models import Finding
 from apps.periodic_review.models import PeriodicReview
 from apps.universe.models import AuditableEntity
@@ -32,8 +33,8 @@ class PeriodicReviewForm(forms.ModelForm):
         }
         widgets = {
             "notes": forms.Textarea(attrs={"rows": 3}),
-            "transaction_date": forms.DateInput(attrs={"type": "date"}),
-            "review_date": forms.DateInput(attrs={"type": "date"}),
+            "transaction_date": UasDateInput(),
+            "review_date": UasDateInput(),
         }
 
     def __init__(self, *args, **kwargs):

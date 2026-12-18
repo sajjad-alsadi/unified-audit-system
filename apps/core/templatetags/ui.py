@@ -5,6 +5,9 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 
+from apps.core.parsing import parse_ui_date
+from apps.core.widgets import UasDateInput
+
 register = template.Library()
 
 # درجات الخطر الخمس وفق نموذج التقرير المعتمد (PRD 4.2.2).
@@ -229,3 +232,22 @@ def filters(parser, token):
     nodelist = parser.parse(("endfilters",))
     parser.delete_first_token()
     return FiltersNode(nodelist, **opts)
+
+
+@register.simple_tag
+def date_input(name, value="", id="", required=False, css_class=""):
+    """{% date_input "from" value=request.GET.from %} — حقل التاريخ المحلي `yyyy/mm/dd` للقوالب اليدوية (المرشحات).
+
+    السمات من UasDateInput وحدها (مصدر واحد مع النماذج)؛ القيمة الصالحة تُعرض بصيغة العرض، وغير الصالحة تُعرض مهرَّبة كما هي
+    ليراها المستخدم (الخادم هو من يرفضها).
+    """
+    parsed = parse_ui_date(value) if value else None
+    shown = parsed.strftime("%Y/%m/%d") if parsed else (value or "")
+    attrs = {}
+    if id:
+        attrs["id"] = id
+    if required:
+        attrs["required"] = True
+    if css_class:
+        attrs["class"] = css_class
+    return UasDateInput().render(name, shown or None, attrs=attrs)  # ناتج أداة Django (SafeString مهرَّب)

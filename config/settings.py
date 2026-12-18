@@ -160,6 +160,8 @@ PASSWORD_HASHERS = [
 LANGUAGE_CODE = "ar"
 LANGUAGES = [("ar", "العربية"), ("en", "English")]
 LOCALE_PATHS = [BASE_DIR / "locale"]
+FORMAT_MODULE_PATH = "config.formats"  # صيغ إدخال التاريخ المغلقة (yyyy/mm/dd وISO) — انظر config/formats
+DATE_INPUT_FORMATS = ["%Y/%m/%d", "%Y-%m-%d"]  # احتياط بلا لغة مفعّلة؛ صيغ اللغتين في config/formats (تتغلب على الإعدادات)
 
 TIME_ZONE = "Asia/Baghdad"
 USE_I18N = True

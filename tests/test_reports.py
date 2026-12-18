@@ -307,6 +307,22 @@ class ReportTextsTests(ReportsBase):
         self.assertTrue(ReportTextVersion.objects.filter(text_key=TextKey.INTRODUCTION).exists())
         self.assertTrue(AuditEvent.objects.filter(event_code="report_texts_updated").exists())
 
+    def test_text_accepts_the_display_date_format_and_arabic_digits(self):
+        _login_client(self.client, "rep_head")
+        for raw in ("2026/01/05", "٢٠٢٦/٠١/٠٦"):
+            response = self.client.post(
+                reverse("reports:text_create"), {"text_key": TextKey.INTRODUCTION, "body": f"نص {raw}", "effective_from": raw}
+            )
+            self.assertEqual(response.status_code, 302, raw)
+        self.assertEqual(
+            sorted(d.isoformat() for d in ReportTextVersion.objects.values_list("effective_from", flat=True)), ["2026-01-05", "2026-01-06"]
+        )
+
+    def test_text_rejects_the_ambiguous_us_date_format(self):
+        _login_client(self.client, "rep_head")
+        self.client.post(reverse("reports:text_create"), {"text_key": TextKey.INTRODUCTION, "body": "نص", "effective_from": "01/05/2026"})
+        self.assertEqual(ReportTextVersion.objects.count(), 0)
+
     def test_text_requires_valid_date(self):
         _login_client(self.client, "rep_head")
         self.client.post(
@@ -360,6 +376,21 @@ class ReportDistributeDateTests(ReportsBase):
         )
         self.assertEqual(response.status_code, 302)
         self.assertEqual(ReportDistribution.objects.filter(version__report=report).count(), 0)
+
+    def test_distribute_accepts_the_display_date_format_and_arabic_digits(self):
+        from apps.reports.models import ReportDistribution
+
+        report = self._make_report_with_version()
+        _login_client(self.client, "rep_head")
+        for raw in ("2026/01/02", "٢٠٢٦/٠١/٠٣"):
+            response = self.client.post(
+                reverse("reports:report_distribute", args=[report.pk]), {"recipient_entity": "compliance", "channel": "hand", "distributed_on": raw}
+            )
+            self.assertEqual(response.status_code, 302, raw)
+        self.assertEqual(
+            sorted(d.isoformat() for d in ReportDistribution.objects.filter(version__report=report).values_list("distributed_on", flat=True)),
+            ["2026-01-02", "2026-01-03"],
+        )
 
     def test_distribute_accepts_valid_date(self):
         from apps.reports.models import ReportDistribution
