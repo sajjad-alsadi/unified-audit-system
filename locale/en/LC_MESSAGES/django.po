@@ -6727,3 +6727,6 @@ msgstr "You have been signed out."
 
 msgid "أقسام الصفحة"
 msgstr "Page sections"
+
+msgid "اختيار التاريخ من التقويم"
+msgstr "Pick a date from the calendar"

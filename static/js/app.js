@@ -582,6 +582,69 @@
     });
   })();
 
+  /* حقل التاريخ المحلي yyyy/mm/dd (PRD F5): قناع وأرقام لاتينية وزر تقويم بصيغتنا لا بصيغة المتصفح. تحسين تدريجي فقط:
+     الحقل النصي صالح بدون هذا الكود، والخادم هو الضابط (يقبل yyyy/mm/dd وISO ويرفض غيرهما). لا مكتبات ولا طلبات خارجية. */
+  var uasEnhanceDates = (function () {
+    var HINDI = "٠١٢٣٤٥٦٧٨٩", FARSI = "۰۱۲۳۴۵۶۷۸۹";
+    var latin = function (text) {
+      return String(text).replace(/[٠-٩۰-۹]/g, function (c) {
+        var i = HINDI.indexOf(c);
+        return String(i > -1 ? i : FARSI.indexOf(c));
+      });
+    };
+    var mask = function (raw) {
+      var d = latin(raw).replace(/\D/g, "").slice(0, 8);
+      var out = d.slice(0, 4);
+      if (d.length > 4) out += "/" + d.slice(4, 6);
+      if (d.length > 6) out += "/" + d.slice(6, 8);
+      return out;
+    };
+    var enhance = function (input) {
+      if (input.getAttribute("data-date-ready")) return;
+      input.setAttribute("data-date-ready", "1");
+      input.addEventListener("input", function () {
+        var masked = mask(input.value);
+        if (masked !== input.value) input.value = masked;
+      });
+      var native = document.createElement("input");
+      native.type = "date";
+      if (typeof native.showPicker !== "function") return; /* بلا تقويم: يبقى الحقل النصي بالقناع */
+      var wrap = document.createElement("span");
+      wrap.className = "uas-date";
+      input.parentNode.insertBefore(wrap, input);
+      wrap.appendChild(input);
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn uas-date__btn";
+      button.setAttribute("data-variant", "ghost");
+      button.setAttribute("data-size", "sm");
+      button.setAttribute("aria-label", input.getAttribute("data-date-label") || "");
+      button.innerHTML = '<svg class="uas-icon" aria-hidden="true"><use href="#i-calendar-days"/></svg>';
+      native.className = "uas-date__native";
+      native.tabIndex = -1;
+      native.setAttribute("aria-hidden", "true");
+      wrap.appendChild(button);
+      wrap.appendChild(native);
+      button.addEventListener("click", function () {
+        var m = /^(\d{4})\/(\d{2})\/(\d{2})$/.exec(input.value);
+        native.value = m ? m[1] + "-" + m[2] + "-" + m[3] : "";
+        try { native.showPicker(); } catch (err) { input.focus(); }
+      });
+      native.addEventListener("change", function () {
+        if (!native.value) return;
+        input.value = native.value.replace(/-/g, "/");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+        input.focus();
+      });
+    };
+    return function (root) {
+      Array.prototype.slice.call((root || document).querySelectorAll("input[data-date]")).forEach(enhance);
+    };
+  })();
+  uasEnhanceDates(document);
+  document.body.addEventListener("htmx:afterSettle", function (event) { uasEnhanceDates(event.target); });
+
   Array.prototype.slice.call(document.querySelectorAll("[data-otp]")).forEach(function (otpGroup) {
     otpGroup.hidden = false;
     var otpBoxes = Array.prototype.slice.call(otpGroup.querySelectorAll("[data-otp-box]"));

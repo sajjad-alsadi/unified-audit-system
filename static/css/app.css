@@ -586,3 +586,9 @@ body.uas-has-toolbar{padding-bottom:4.5rem}
 }
 /* بطاقات الجوال: الخلية تملأ سطر البطاقة؛ المحدد يساوي أعلى قواعد أعمدة سطح المكتب أولويةً (`.col-text ~ .col-text`) ويليها في الملف فيتغلب عليها كلها */
 @media(max-width:640px){.uas-tablewrap table.uas-cards :is(.col-id,.col-date,.col-num,.col-status,.col-actions,.col-text,.col-long){width:auto;max-width:none;white-space:normal}.uas-cards .col-num,.uas-cards .col-actions{text-align:start}.uas-tablewrap table.uas-cards .col-actions{position:static;background:none;border:0}}
+
+/* حقل التاريخ المحلي (P2-أ): النص yyyy/mm/dd بعرض --field-w-sm وزر تقويم بجانبه؛ منتقي المتصفح الأصلي مخفي ويُستعمل لاختيار القيمة فقط */
+.uas-date{position:relative;display:flex;align-items:center;gap:var(--space-2);width:100%;max-width:calc(var(--field-w-sm) + var(--control-h) + var(--space-2))}
+.uas-date>input[data-date]{flex:1;min-width:0;max-width:none}
+.uas-date__btn{flex:none;width:var(--control-h);padding-inline:0;justify-content:center}
+.uas-date__native{position:absolute;inset-block-end:0;inset-inline-start:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}

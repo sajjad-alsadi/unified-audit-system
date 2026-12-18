@@ -1,10 +1,11 @@
 """أدوات نماذج مشتركة."""
 from django import forms
+from django.utils.translation import gettext_lazy as _
 
 from apps.core.parsing import normalize_digits
 
 # سمات حقل التاريخ المحلي: نص لاتيني `yyyy/mm/dd` من اليسار لليمين؛ القناع والتقويم تحسين تدريجي في app.js (`data-date`)
-DATE_ATTRS = {"dir": "ltr", "inputmode": "numeric", "placeholder": "yyyy/mm/dd", "maxlength": "10", "autocomplete": "off", "data-date": True}
+DATE_ATTRS = {"dir": "ltr", "inputmode": "numeric", "placeholder": "yyyy/mm/dd", "maxlength": "10", "autocomplete": "off", "data-date": True, "data-date-label": _("اختيار التاريخ من التقويم")}
 
 
 class UasDateInput(forms.DateInput):
