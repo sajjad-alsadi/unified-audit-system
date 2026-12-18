@@ -6781,3 +6781,42 @@ msgstr "Close"
 
 msgid "لديك تغييرات غير محفوظة؛ هل تريد المغادرة دون حفظها؟"
 msgstr "You have unsaved changes. Leave without saving?"
+
+msgid "لوحة الأوامر"
+msgstr "Command palette"
+
+msgid "اكتب للانتقال إلى صفحة…"
+msgstr "Type to go to a page…"
+
+msgid "الصفحات"
+msgstr "Pages"
+
+msgid "بحث في النظام عن:"
+msgstr "Search the system for:"
+
+msgid "لا نتائج مطابقة"
+msgstr "No matching results"
+
+msgid "للتنقل"
+msgstr "to navigate"
+
+msgid "للفتح"
+msgstr "to open"
+
+msgid "للإغلاق"
+msgstr "to close"
+
+msgid "اختصارات لوحة المفاتيح"
+msgstr "Keyboard shortcuts"
+
+msgid "فتح لوحة الأوامر"
+msgstr "Open the command palette"
+
+msgid "الانتقال إلى حقل البحث"
+msgstr "Jump to the search field"
+
+msgid "عرض هذه الاختصارات"
+msgstr "Show these shortcuts"
+
+msgid "إغلاق النافذة المفتوحة"
+msgstr "Close the open dialog"

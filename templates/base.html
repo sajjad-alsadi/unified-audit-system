@@ -33,6 +33,7 @@
     {% endif %}
     <div class="uas-topbar__actions">
       {% get_current_language as LANG %}{% if LANG == 'ar' %}<a class="uas-topbar__btn" id="uas-lang" href="{% switch_language 'en' %}" lang="en">{% include "components/icon.html" with name="globe" %}<span>English</span></a>{% else %}<a class="uas-topbar__btn" id="uas-lang" href="{% switch_language 'ar' %}" lang="ar">{% include "components/icon.html" with name="globe" %}<span>العربية</span></a>{% endif %}
+      <button type="button" class="uas-topbar__btn" id="palette-open" aria-haspopup="dialog" aria-controls="uas-palette" aria-keyshortcuts="Control+K Meta+K" aria-label="{% translate 'لوحة الأوامر' %}">{% include "components/icon.html" with name="command" %}</button>
       <button type="button" class="uas-topbar__btn" id="theme-toggle" data-label-light="{% translate 'المظهر الفاتح: انقر للتبديل إلى الداكن' %}" data-label-dark="{% translate 'المظهر الداكن: انقر للتبديل إلى التلقائي' %}" data-label-auto="{% translate 'المظهر التلقائي (حسب النظام): انقر للتبديل إلى الفاتح' %}" aria-label="{% translate 'تبديل المظهر' %}"><span class="uas-theme__icon uas-theme__icon--moon" aria-hidden="true">{% include "components/icon.html" with name="moon" %}</span><span class="uas-theme__icon uas-theme__icon--sun" aria-hidden="true">{% include "components/icon.html" with name="sun" %}</span><span class="uas-theme__icon uas-theme__icon--monitor" aria-hidden="true">{% include "components/icon.html" with name="monitor" %}</span></button>
       <a class="uas-topbar__btn" href="{% url 'notifications:list' %}" aria-label="{% translate 'التنبيهات' %}">{% include "components/icon.html" with name="bell" %}{% if unread_notifications_count %}<span class="uas-topbar__count">{{ unread_notifications_count }}</span>{% endif %}</a>
     </div>
@@ -62,6 +63,30 @@
     </div>
     <button type="button" class="btn" data-variant="outline" data-size="md" data-sheet-close>{% translate "إغلاق" %}</button>
   </dialog>{% endwith %}
+  {% with nav=nav_state %}<dialog id="uas-palette" class="uas-palette" aria-label="{% translate 'لوحة الأوامر' %}"{% if can_search %} data-search-url="{% url 'core:search' %}"{% endif %}>
+    <div class="uas-palette__box">
+      <input id="uas-palette-input" class="input" type="search" role="combobox" aria-expanded="true" aria-controls="uas-palette-list" aria-autocomplete="list" autocomplete="off" placeholder="{% translate 'اكتب للانتقال إلى صفحة…' %}" aria-label="{% translate 'لوحة الأوامر' %}">
+      <ul id="uas-palette-list" class="uas-palette__list" role="listbox" aria-label="{% translate 'الصفحات' %}">
+        {% for group in nav.groups %}{% for item in group.items %}<li role="presentation"><a class="uas-palette__item" role="option" id="uas-pal-{{ item.key }}" href="{{ item.url }}" data-label="{{ item.label }}">{% include "components/icon.html" with name=item.icon %}<span>{{ item.label }}</span><small>{{ group.label }}</small></a></li>
+        {% endfor %}{% endfor %}<li role="presentation"><a class="uas-palette__item" role="option" id="uas-pal-profile" href="{% url 'accounts:profile' %}" data-label="{% translate 'الملف الشخصي' %}">{% include "components/icon.html" with name="user-round" %}<span>{% translate "الملف الشخصي" %}</span></a></li>
+        {% if can_search %}<li role="presentation" hidden data-palette-search><a class="uas-palette__search" role="option" id="uas-pal-search" href="{% url 'core:search' %}" data-search-label="{% translate 'بحث في النظام عن:' %}">{% include "components/icon.html" with name="search" %}<span></span></a></li>{% endif %}
+      </ul>
+      <p class="uas-palette__empty" role="status" hidden>{% translate "لا نتائج مطابقة" %}</p>
+      <p class="uas-palette__hint" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> {% translate "للتنقل" %} · <kbd>Enter</kbd> {% translate "للفتح" %} · <kbd>Esc</kbd> {% translate "للإغلاق" %}</p>
+    </div>
+  </dialog>{% endwith %}
+  <dialog id="uas-shortcuts" class="uas-palette" aria-labelledby="uas-shortcuts-title">
+    <div class="uas-palette__box">
+      <h2 id="uas-shortcuts-title" class="uas-palette__title">{% translate "اختصارات لوحة المفاتيح" %}</h2>
+      <dl class="uas-palette__keys">
+        <dt><kbd>Ctrl</kbd> + <kbd>K</kbd> · <kbd>⌘</kbd> + <kbd>K</kbd></dt><dd>{% translate "فتح لوحة الأوامر" %}</dd>
+        <dt><kbd>/</kbd></dt><dd>{% translate "الانتقال إلى حقل البحث" %}</dd>
+        <dt><kbd>?</kbd></dt><dd>{% translate "عرض هذه الاختصارات" %}</dd>
+        <dt><kbd>Esc</kbd></dt><dd>{% translate "إغلاق النافذة المفتوحة" %}</dd>
+      </dl>
+      <button type="button" class="btn" data-variant="outline" data-size="md" data-shortcuts-close>{% translate "إغلاق" %}</button>
+    </div>
+  </dialog>
   <main id="main" class="uas-main" data-nav-key="{{ nav_state.current_key }}">
 {% endwith %}
 {% else %}

@@ -942,11 +942,108 @@
     if (otpLabel) otpLabel.addEventListener("click", function () { otpBoxes[0].focus(); });
   });
 
+  /* لوحة الأوامر (Ctrl/⌘+K) وحوار الاختصارات (?): عناصر اللوحة تأتي من الخادم (نفس عناصر القائمة المصفّاة بالصلاحيات)؛ العميل يصفّي النص ويتنقل
+     فقط. لا اختصار أثناء الكتابة في حقل، ولا فتح فوق نافذة مفتوحة. التنقل من اللوحة ينقر الرابط نفسه فيمر بالتعزيز وحارس البيانات. */
+  var uasTyping = function (t) {
+    return !!(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable));
+  };
+  (function () {
+    var palette = document.getElementById("uas-palette"), help = document.getElementById("uas-shortcuts");
+    var input = document.getElementById("uas-palette-input"), list = document.getElementById("uas-palette-list");
+    var canModal = function (d) { return d && typeof d.showModal === "function"; };
+    var anyDialogOpen = function () { return !!document.querySelector("dialog[open]"); };
+    var active = -1;
+    var options = function () {
+      return Array.prototype.slice.call(list ? list.querySelectorAll("li:not([hidden]) [role=option]") : []);
+    };
+    var setActive = function (i) {
+      var opts = options();
+      Array.prototype.forEach.call(list ? list.querySelectorAll("[role=option]") : [], function (o) { o.setAttribute("aria-selected", "false"); });
+      if (!opts.length) { active = -1; input.removeAttribute("aria-activedescendant"); return; }
+      active = (i + opts.length) % opts.length;
+      opts[active].setAttribute("aria-selected", "true");
+      input.setAttribute("aria-activedescendant", opts[active].id);
+      if (opts[active].scrollIntoView) opts[active].scrollIntoView({ block: "nearest" });
+    };
+    var render = function () {
+      var raw = input.value.trim(), q = raw.toLowerCase();
+      Array.prototype.forEach.call(list.querySelectorAll("a.uas-palette__item"), function (a) {
+        a.parentNode.hidden = !!q && (a.getAttribute("data-label") || "").toLowerCase().indexOf(q) === -1;
+      });
+      var searchLi = list.querySelector("[data-palette-search]");
+      var searchUrl = palette.getAttribute("data-search-url");
+      if (searchLi && searchUrl) {
+        var link = searchLi.querySelector("a");
+        searchLi.hidden = !raw;
+        if (raw) {
+          link.setAttribute("href", searchUrl + "?q=" + encodeURIComponent(raw));
+          link.querySelector("span").textContent = (link.getAttribute("data-search-label") || "") + " " + raw;
+        }
+      }
+      var matches = list.querySelectorAll("li:not([hidden]) a.uas-palette__item").length;
+      var empty = palette.querySelector(".uas-palette__empty");
+      if (empty) empty.hidden = matches > 0;
+      setActive(0);
+    };
+    var openPalette = function () {
+      if (!canModal(palette) || !input || !list || palette.open || anyDialogOpen()) return;
+      input.value = "";
+      render();
+      palette.showModal();
+      input.focus();
+    };
+    if (canModal(palette) && input && list) {
+      input.addEventListener("input", render);
+      input.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowDown") { e.preventDefault(); setActive(active + 1); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); setActive(active - 1); }
+        else if (e.key === "Home") { e.preventDefault(); setActive(0); }
+        else if (e.key === "End") { e.preventDefault(); setActive(options().length - 1); }
+        else if (e.key === "Enter") {
+          var opts = options();
+          if (active < 0 || !opts[active]) return;
+          e.preventDefault();
+          var target = opts[active];
+          palette.close();
+          target.click();
+        }
+      });
+      palette.addEventListener("click", function (e) {
+        if (e.target === palette || (e.target.closest && e.target.closest("a"))) palette.close();
+      });
+      list.addEventListener("mousemove", function (e) {
+        var opt = e.target.closest ? e.target.closest("[role=option]") : null;
+        var i = options().indexOf(opt);
+        if (i > -1 && i !== active) setActive(i);
+      });
+    }
+    if (canModal(help)) {
+      help.addEventListener("click", function (e) {
+        if (e.target === help || (e.target.closest && e.target.closest("[data-shortcuts-close]"))) help.close();
+      });
+    }
+    document.addEventListener("click", function (e) {
+      if (e.target.closest && e.target.closest("#palette-open")) openPalette();
+    });
+    document.addEventListener("keydown", function (e) {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === "k" || e.key === "K")) {
+        if (!canModal(palette)) return;
+        e.preventDefault();
+        if (palette.open) palette.close(); else openPalette();
+        return;
+      }
+      if (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey && canModal(help)) {
+        if (uasTyping(e.target) || anyDialogOpen()) return;
+        e.preventDefault();
+        help.showModal();
+      }
+    });
+  })();
+
   /* اختصار لوحة المفاتيح: زر "/" ينقل التركيز إلى حقل البحث الشامل */
   document.addEventListener("keydown", function (e) {
     if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
-    var t = e.target;
-    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+    if (uasTyping(e.target) || document.querySelector("dialog[open]")) return;
     var search = document.querySelector(".uas-search input[name='q']");
     if (search) {
       e.preventDefault();
