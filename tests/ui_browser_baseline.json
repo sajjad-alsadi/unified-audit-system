@@ -151,10 +151,9 @@
   },
   "findings:finding_edit#0": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "multiple_primary_buttons": 1
+    "axe:label-content-name-mismatch": 1
    },
-   "role": "head1"
+   "role": "aud1"
   },
   "findings:followup_list#0": {
    "checks": {
@@ -164,18 +163,11 @@
   },
   "findings:recommendation_edit#0": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "multiple_primary_buttons": 1
-   },
-   "role": "head1"
-  },
-  "notifications:list#0": {
-   "checks": {
     "axe:label-content-name-mismatch": 1
    },
-   "role": "head1"
+   "role": "aud1"
   },
-  "notifications:preferences#0": {
+  "notifications:list#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1
    },
@@ -468,10 +460,9 @@
   },
   "workpapers:workpaper_create#0": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "multiple_primary_buttons": 1
+    "axe:label-content-name-mismatch": 1
    },
-   "role": "head1"
+   "role": "aud1"
   },
   "workpapers:workpaper_detail#0": {
    "checks": {
@@ -496,7 +487,7 @@
    "checks": {
     "axe:label-content-name-mismatch": 1
    },
-   "role": "head1"
+   "role": "aud1"
   }
  },
  "desktop-dark": {
@@ -651,10 +642,9 @@
   },
   "findings:finding_edit#0": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "multiple_primary_buttons": 1
+    "axe:label-content-name-mismatch": 1
    },
-   "role": "head1"
+   "role": "aud1"
   },
   "findings:followup_list#0": {
    "checks": {
@@ -664,18 +654,11 @@
   },
   "findings:recommendation_edit#0": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "multiple_primary_buttons": 1
-   },
-   "role": "head1"
-  },
-  "notifications:list#0": {
-   "checks": {
     "axe:label-content-name-mismatch": 1
    },
-   "role": "head1"
+   "role": "aud1"
   },
-  "notifications:preferences#0": {
+  "notifications:list#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1
    },
@@ -968,10 +951,9 @@
   },
   "workpapers:workpaper_create#0": {
    "checks": {
-    "axe:label-content-name-mismatch": 1,
-    "multiple_primary_buttons": 1
+    "axe:label-content-name-mismatch": 1
    },
-   "role": "head1"
+   "role": "aud1"
   },
   "workpapers:workpaper_detail#0": {
    "checks": {
@@ -996,7 +978,7 @@
    "checks": {
     "axe:label-content-name-mismatch": 1
    },
-   "role": "head1"
+   "role": "aud1"
   }
  },
  "desktop-en": {
@@ -1120,26 +1102,18 @@
    "role": "head1"
   },
   "findings:finding_edit#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
-   "role": "head1"
+   "checks": {},
+   "role": "aud1"
   },
   "findings:followup_list#0": {
    "checks": {},
    "role": "head1"
   },
   "findings:recommendation_edit#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
-   "role": "head1"
+   "checks": {},
+   "role": "aud1"
   },
   "notifications:list#0": {
-   "checks": {},
-   "role": "head1"
-  },
-  "notifications:preferences#0": {
    "checks": {},
    "role": "head1"
   },
@@ -1350,10 +1324,8 @@
    "role": "head1"
   },
   "workpapers:workpaper_create#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
-   "role": "head1"
+   "checks": {},
+   "role": "aud1"
   },
   "workpapers:workpaper_detail#0": {
    "checks": {},
@@ -1371,7 +1343,7 @@
   },
   "workpapers:workpaper_edit#0": {
    "checks": {},
-   "role": "head1"
+   "role": "aud1"
   }
  },
  "mobile-ar": {
@@ -1555,10 +1527,9 @@
   "findings:finding_edit#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "multiple_primary_buttons": 1
+    "axe:link-name": 1
    },
-   "role": "head1"
+   "role": "aud1"
   },
   "findings:followup_list#0": {
    "checks": {
@@ -1570,19 +1541,11 @@
   "findings:recommendation_edit#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "multiple_primary_buttons": 1
-   },
-   "role": "head1"
-  },
-  "notifications:list#0": {
-   "checks": {
-    "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1
    },
-   "role": "head1"
+   "role": "aud1"
   },
-  "notifications:preferences#0": {
+  "notifications:list#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1
@@ -1938,10 +1901,9 @@
   "workpapers:workpaper_create#0": {
    "checks": {
     "axe:label-content-name-mismatch": 1,
-    "axe:link-name": 1,
-    "multiple_primary_buttons": 1
+    "axe:link-name": 1
    },
-   "role": "head1"
+   "role": "aud1"
   },
   "workpapers:workpaper_detail#0": {
    "checks": {
@@ -1970,7 +1932,7 @@
     "axe:label-content-name-mismatch": 1,
     "axe:link-name": 1
    },
-   "role": "head1"
+   "role": "aud1"
   }
  }
 }
