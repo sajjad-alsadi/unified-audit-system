@@ -1,0 +1,95 @@
+"""إثبات فاحص الصفحة (G4): كل فحص يكشف عيباً اصطناعياً ولا يُزعج صفحة سليمة.
+
+الصفحات هنا اصطناعية (set_content) بتنسيق مضمَّن في الاختبار فقط، فلا تتأثر بتغيّر CSS التطبيق؛
+فحص التطبيق نفسه في test_matrix.py. (الفحوص التي تعتمد على CSS التطبيق مثل `.uas-toast` تُعرَّف هنا مؤقتاً.)
+"""
+from tests.ui.browser.audit import audit_counts, run_audit
+from tests.ui.browser.harness import BrowserTestCase
+
+BASE = "<!doctype html><html lang='ar' dir='rtl'><head><meta charset='utf-8'><style>body{margin:0;font:16px sans-serif}</style></head><body><main>{}</main></body></html>"
+
+
+class AuditCheckProofs(BrowserTestCase):
+    def audit(self, html, mobile=False, size=(1000, 700), axe=False):
+        page = self.new_page(width=size[0], height=size[1])
+        page.set_content(BASE.replace("{}", html, 1))
+        return run_audit(page, mobile=mobile, axe=axe)
+
+    def assertFlags(self, check, html, **kw):
+        result = self.audit(html, **kw)
+        self.assertIn(check, result.checks, f"الفحص {check} لم يكشف العيب الاصطناعي: {result.checks}")
+
+    def assertClean(self, check, html, **kw):
+        result = self.audit(html, **kw)
+        self.assertNotIn(check, result.checks, f"الفحص {check} أزعج صفحة سليمة: {result.checks.get(check)}")
+
+    def test_page_overflow_x(self):
+        self.assertFlags("page_overflow_x", "<div style='width:3000px'>x</div>")
+        self.assertClean("page_overflow_x", "<div>x</div>")
+
+    def test_overlap_between_siblings(self):
+        bad = ("<button style='position:absolute;top:10px;left:10px;width:100px;height:40px'>a</button>"
+               "<button style='position:absolute;top:20px;left:50px;width:100px;height:40px'>b</button>")
+        good = ("<button style='position:absolute;top:10px;left:10px;width:100px;height:40px'>a</button>"
+                "<button style='position:absolute;top:80px;left:10px;width:100px;height:40px'>b</button>")
+        self.assertFlags("overlap", bad)
+        self.assertClean("overlap", good)
+
+    def test_overlap_ignores_closed_details_but_not_open(self):
+        inner = "<button style='display:block;width:100px;height:40px'>a</button><button style='display:block;width:100px;height:40px;margin-top:-20px'>b</button>"
+        self.assertClean("overlap", f"<details><summary>s</summary>{inner}</details>")
+        self.assertFlags("overlap", f"<details open><summary>s</summary>{inner}</details>")
+
+    def test_overlap_ignores_decorative_elements(self):
+        deco = ("<div aria-hidden='true' style='position:absolute;top:0;left:0;width:200px;height:200px'>•</div>"
+                "<button style='position:absolute;top:10px;left:10px;width:100px;height:40px'>a</button>")
+        self.assertClean("overlap", deco)
+
+    def test_clipped_text_without_tooltip(self):
+        text = "نص طويل جداً يتجاوز عرض الحاوية بكثير ولا يظهر كاملاً"
+        self.assertFlags("clipped_text", f"<div style='width:50px;overflow:hidden;white-space:nowrap'>{text}</div>")
+        self.assertClean("clipped_text", f"<div title='{text}' style='width:50px;overflow:hidden;white-space:nowrap'>{text}</div>")
+        self.assertClean("clipped_text", "<div style='width:300px;overflow:hidden;white-space:nowrap'>قصير</div>")
+
+    def test_fixed_element_outside_viewport(self):
+        self.assertFlags("fixed_outside_viewport", "<div style='position:fixed;left:-500px;width:200px;height:50px;bottom:0'>x</div>")
+        self.assertClean("fixed_outside_viewport", "<div style='position:fixed;left:100px;width:200px;height:50px;bottom:0'>x</div>")
+
+    def test_floating_probe_measures_toast_position(self):
+        # التوست المسبَّر يقيس موضع `.uas-toast`: خارج الإطار = عيب (خطأ RTL المعروف)، ومركَّز = سليم
+        css = "<style>.uas-toast{position:fixed;bottom:0;width:200px;height:40px;%s}</style>"
+        self.assertFlags("floating_probe_outside_viewport", css % "left:-300px")
+        self.assertClean("floating_probe_outside_viewport", css % "left:100px")
+
+    def test_touch_targets_only_on_mobile(self):
+        small = "<button style='width:30px;height:30px'>x</button>"
+        self.assertFlags("touch_target_small", small, mobile=True, size=(390, 700))
+        self.assertClean("touch_target_small", small, mobile=False)
+        self.assertClean("touch_target_small", "<button style='width:48px;height:48px'>x</button>", mobile=True, size=(390, 700))
+
+    def test_control_too_short(self):
+        self.assertFlags("control_too_short", "<select style='height:18px'><option>أ</option></select>")
+        self.assertClean("control_too_short", "<select style='height:36px'><option>أ</option></select>")
+
+    def test_multiple_primary_buttons(self):
+        css = "<style>:root{--color-primary:#127d8e}.p{background:#127d8e;color:#fff;border:0;padding:8px}</style>"
+        self.assertFlags("multiple_primary_buttons", css + "<button class='p'>أ</button><button class='p'>ب</button>")
+        self.assertClean("multiple_primary_buttons", css + "<button class='p'>أ</button><button>ب</button>")
+
+    def test_table_cut_by_narrow_wrapper(self):
+        table = "<table style='width:600px'><thead><tr><th>أ</th></tr></thead><tbody><tr><td>x</td></tr></tbody></table>"
+        self.assertFlags("table_cut", f"<div class='uas-tablewrap' style='overflow-x:auto;width:200px'>{table}</div>")
+        self.assertClean("table_cut", f"<div class='uas-tablewrap' style='overflow-x:auto;width:900px'>{table}</div>")
+
+    def test_table_stretched_columns(self):
+        rows = "<thead><tr><th>أ</th><th>ب</th></tr></thead><tbody><tr><td>x</td><td>y</td></tr></tbody>"
+        self.assertFlags("table_stretched_columns", f"<table style='width:1000px;table-layout:fixed'>{rows}</table>")
+        self.assertClean("table_stretched_columns", f"<table>{rows}</table>")
+
+    def test_axe_reports_serious_violations(self):
+        result = self.audit("<img src='x.png'><a href='#'></a>", axe=True)
+        self.assertTrue(any(k.startswith("axe:") for k in result.checks), result.checks)
+
+    def test_counts_helper(self):
+        result = self.audit("<div style='width:3000px'>x</div>")
+        self.assertEqual(audit_counts(result)["page_overflow_x"], 1)

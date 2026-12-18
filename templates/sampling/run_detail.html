@@ -32,7 +32,8 @@
 </div>
 <h2>{% translate "العناصر المختارة" %}</h2>
 {% if items %}
-<table>
+<div class="card"><section class="uas-tablewrap">
+<table class="table uas-cards">
 <caption class="sr-only">{% translate "العناصر المختارة" %}</caption>
 <thead><tr>
 <th scope="col">{% translate "الترتيب" %}</th>
@@ -49,6 +50,7 @@
 {% endfor %}
 </tbody>
 </table>
+</section></div>
 {% else %}
 {% translate "لا عناصر مختارة." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
 {% endif %}

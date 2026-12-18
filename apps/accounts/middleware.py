@@ -1,10 +1,19 @@
 import ipaddress
 
+from urllib.parse import urlsplit
+
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth import logout
-from django.shortcuts import redirect
+from django.contrib.auth.views import redirect_to_login
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import redirect, resolve_url
+from django.urls import Resolver404, resolve
 from django.utils import timezone
 from django.utils import translation
+from django.utils.cache import add_never_cache_headers
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import gettext as _
 
 from apps.accounts.models import UserSession
 from apps.auditlog.service import record
@@ -20,6 +29,63 @@ ALLOWED_PREFIXES_WHEN_MUST_CHANGE = (
     "/password/force-change",
     "/logout",
 )
+
+
+# صفحات المصادقة لا تصلح وجهةً لما بعد الدخول (حلقات تحويل أو صفحات وسيطة)
+NEXT_EXCLUDED_VIEWS = {
+    "login",
+    "login_totp",
+    "login_recovery",
+    "logout",
+    "mfa_setup",
+    "force_change_password",
+    "forgot_password",
+    "password_reset",
+    "session_keepalive",
+}
+
+
+def safe_next_url(request, candidate):
+    """وجهة ما بعد الدخول: مسار نسبي داخلي موجود وليس من مسارات المصادقة، وإلا نص فارغ.
+
+    تحقق المضيف والمخطط (يرفض //host و\\host وjavascript:) ثم المسار نفسه: لا عناوين مطلقة ولو لنفس المضيف.
+    """
+
+    if not candidate or not isinstance(candidate, str):
+        return ""
+    if not url_has_allowed_host_and_scheme(candidate, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return ""
+    parts = urlsplit(candidate)
+    if parts.scheme or parts.netloc or not parts.path.startswith("/"):
+        return ""
+    try:
+        match = resolve(parts.path)
+    except Resolver404:
+        return ""
+    if match.app_name == "accounts" and match.url_name in NEXT_EXCLUDED_VIEWS:
+        return ""
+    return candidate
+
+
+def session_ended_response(request, text):
+    """يُنهي الطلب بعد فقد الجلسة: الرسالة تُعرض مرة واحدة على صفحة الدخول، والوجهة تُحفظ لتنقل GET فقط.
+
+    طلبات HTMX وfetch لا تتبع تحويل 302 (فتستهلك الرسالة أو تُدرج صفحة الدخول داخل جزء)، فتُجاب
+    بـHX-Redirect أو 401 ويُترك التنقل الفعلي يعرض الرسالة.
+    """
+
+    messages.info(request, text)
+    if request.headers.get("HX-Request"):
+        response = HttpResponse()
+        response["HX-Redirect"] = resolve_url(settings.LOGIN_URL)
+        return response
+    if "application/json" in request.headers.get("Accept", ""):
+        return JsonResponse({"authenticated": False}, status=401)
+    if request.method in ("GET", "HEAD"):
+        next_url = safe_next_url(request, request.get_full_path())
+        if next_url:
+            return redirect_to_login(next_url)
+    return redirect("accounts:login")
 
 
 def _path_without_language_prefix(path):
@@ -66,7 +132,7 @@ class SessionPolicyMiddleware:
             session_row = UserSession.objects.filter(session_key=key, invalidated_reason="").first()
             if session_row is None:
                 logout(request)
-                return redirect("accounts:login")
+                return session_ended_response(request, _("انتهت جلستك؛ سجّل الدخول من جديد."))
             idle_limit = settings.IDLE_SESSION_MINUTES * 60
             if (timezone.now() - session_row.last_seen_at).total_seconds() > idle_limit:
                 UserSession.invalidate_user_sessions(user, UserSession.REASON_IDLE_TIMEOUT)
@@ -77,7 +143,7 @@ class SessionPolicyMiddleware:
                     ip=client_ip(request),
                     reason=UserSession.REASON_IDLE_TIMEOUT,
                 )
-                return redirect("accounts:login")
+                return session_ended_response(request, _("انتهت جلستك بسبب الخمول، سجّل الدخول من جديد."))
             session_row.last_seen_at = timezone.now()
             session_row.save(update_fields=["last_seen_at"])
 
@@ -106,3 +172,21 @@ class LocaleResetMiddleware:
             return self.get_response(request)
         finally:
             translation.activate(settings.LANGUAGE_CODE)
+
+
+class NoStoreMiddleware:
+    """J-C: لا تُخزَّن أي استجابة ديناميكية (no-store, private).
+
+    شاملٌ لا مشروطٌ بالمصادقة عمداً: صفحتا إعداد MFA ورموز الاسترداد تحملان سراً وتُخدمان لمستخدم
+    «معلَّق» غير مصادَق بعد، ويفشل هذا الوسيط مغلقاً لأي صفحة تُضاف لاحقاً. موضعه بعد WhiteNoise فلا
+    تتأثر الملفات الثابتة.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        if "no-store" not in response.headers.get("Cache-Control", ""):  # قرار العرض الصريح (_sensitive_page) يبقى كما هو
+            add_never_cache_headers(response)
+        return response

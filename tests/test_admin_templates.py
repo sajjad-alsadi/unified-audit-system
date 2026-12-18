@@ -96,6 +96,40 @@ class AdminTemplatesTests(BaseUserTestCase):
         self.assertContains(response, 'data-confirm')
         self.assertContains(response, "إعادة ضبط MFA لهذا المستخدم")
 
+    def test_user_status_badges_show_text_not_empty(self):
+        # انحدار: translate-as خارج block جعل نص الشارة فارغاً فلا يرى المدير حالة الحساب
+        inactive = make_user("inactive_target", "auditor")
+        inactive.is_active = False
+        inactive.save(update_fields=["is_active"])
+        response = self.client.get(reverse("accounts:admin_users"))
+        self.assertNotContains(response, '<span class="badge" data-variant="primary"></span>')
+        self.assertNotContains(response, '<span class="badge" data-variant="secondary"></span>')
+        self.assertContains(response, '>نشط</span>')
+        self.assertContains(response, '>معطّل</span>')
+        english = self.client.get("/en/admin/users/")
+        self.assertContains(english, ">Active</span>")
+        self.assertContains(english, ">Disabled</span>")
+
+    def test_search_box_shown_only_to_roles_allowed_to_search(self):
+        # انحدار: مربع البحث كان يظهر للجميع بينما /search/ يتطلب dashboard.view فيعيد 403 لمدير النظام وعميل التدقيق
+        self.assertEqual(self.client.get(reverse("core:search"), {"q": "x"}).status_code, 403)
+        self.assertNotContains(self.client.get(reverse("accounts:profile")), 'role="search"')
+        make_user("search_auditee", "auditee")
+        self.client.logout()
+        _login(self.client, "search_auditee")
+        self.assertNotContains(self.client.get(reverse("accounts:profile")), 'role="search"')
+        make_user("search_head", "head")
+        self.client.logout()
+        _login(self.client, "search_head")
+        self.assertContains(self.client.get(reverse("accounts:profile")), 'role="search"')
+        self.assertEqual(self.client.get(reverse("core:search"), {"q": "x"}).status_code, 200)
+
+    def test_english_add_button_reads_add_not_addition(self):
+        response = self.client.get("/en/settings/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, ">Add</button>")
+        self.assertNotContains(response, "Addition")
+
     def test_roles_page_renders_matrix_matching_grants(self):
         response = self.client.get(reverse("accounts:admin_roles"))
         self.assertEqual(response.status_code, 200)

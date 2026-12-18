@@ -198,7 +198,7 @@ msgid "إسناد مهمة فرعية"
 msgstr "Assign a sub-task"
 
 msgid "إضافة"
-msgstr "Addition"
+msgstr "Add"
 
 msgid "إضافة إجراء"
 msgstr "Add procedure"
@@ -6715,3 +6715,12 @@ msgstr "No rules yet — create the first version."
 
 msgid "المبلغ مطلوب."
 msgstr "The amount is required."
+
+msgid "انتهت جلستك بسبب الخمول، سجّل الدخول من جديد."
+msgstr "Your session ended because of inactivity. Please sign in again."
+
+msgid "انتهت جلستك؛ سجّل الدخول من جديد."
+msgstr "Your session has ended. Please sign in again."
+
+msgid "تم تسجيل خروجك."
+msgstr "You have been signed out."

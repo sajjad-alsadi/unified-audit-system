@@ -274,6 +274,17 @@ class SamplingViewTests(SamplingBaseCase):
         response = self.client.get(reverse("sampling:run_detail", args=[run.pk]))
         self.assertEqual(response.status_code, 403)
 
+    def test_run_list_renders_for_authorized_roles(self):
+        # انحدار: القالب كان يستدعي مساراً غير موجود (reports:kpis) فتعيد الصفحة 500 لكل من يملك الصلاحية
+        for username in ("smp_head", "smp_sup", "smp_aud"):
+            _login_client(self.client, username)
+            self.assertEqual(self.client.get(reverse("sampling:run_list")).status_code, 200, f"{username} بلا بيانات")
+        self._post_run()
+        _login_client(self.client, "smp_head")
+        response = self.client.get(reverse("sampling:run_list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, reverse("reports:kpi_dashboard"))
+
     def test_auditee_isolated_from_sampling(self):
         make_user("smp_auditee", role_code="auditee")
         self._post_run()

@@ -1,0 +1,2228 @@
+{
+ "desktop-ar": {
+  "accounts:admin_access_requests#0": {
+   "checks": {
+    "table_stretched_columns": 1
+   },
+   "role": "sys1"
+  },
+  "accounts:admin_roles#0": {
+   "checks": {
+    "axe:scrollable-region-focusable": 1,
+    "table_cut": 1,
+    "table_stretched_columns": 1
+   },
+   "role": "sys1"
+  },
+  "accounts:admin_user_create#0": {
+   "checks": {},
+   "role": "sys1"
+  },
+  "accounts:admin_users#0": {
+   "checks": {},
+   "role": "sys1"
+  },
+  "accounts:forgot_password#0": {
+   "checks": {},
+   "role": "anonymous"
+  },
+  "accounts:login#0": {
+   "checks": {
+    "overlap": 1
+   },
+   "role": "anonymous"
+  },
+  "accounts:password_change#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "accounts:password_reset#0": {
+   "status": 400
+  },
+  "accounts:profile#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "app_settings:page#0": {
+   "checks": {
+    "control_too_short": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "sys1"
+  },
+  "auditlog:detail#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "auditlog:list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "control_too_short": 6,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "auditlog:object_history#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "core:dashboard#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "core:search#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "engagements:engagement_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "engagements:engagement_detail#0": {
+   "checks": {
+    "axe:empty-table-header": 3,
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1,
+    "table_cut": 2,
+    "table_stretched_columns": 2
+   },
+   "role": "head1"
+  },
+  "engagements:engagement_detail#1": {
+   "checks": {
+    "axe:empty-table-header": 2,
+    "axe:label-content-name-mismatch": 1,
+    "table_stretched_columns": 2
+   },
+   "role": "head1"
+  },
+  "engagements:engagement_edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "engagements:engagement_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "engagements:work_program#0": {
+   "checks": {
+    "axe:empty-table-header": 1,
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "findings:finding_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "findings:finding_detail#0": {
+   "checks": {
+    "axe:empty-table-header": 2,
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1,
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "findings:finding_detail#1": {
+   "checks": {
+    "axe:empty-table-header": 2,
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1,
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "findings:finding_detail#2": {
+   "checks": {
+    "axe:empty-table-header": 2,
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1,
+    "table_stretched_columns": 2
+   },
+   "role": "head1"
+  },
+  "findings:finding_detail#3": {
+   "checks": {
+    "axe:empty-table-header": 1,
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "findings:finding_edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "aud1"
+  },
+  "findings:followup_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "table_cut": 1
+   },
+   "role": "head1"
+  },
+  "findings:recommendation_edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "aud1"
+  },
+  "notifications:list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "ops:health#0": {
+   "checks": {
+    "table_stretched_columns": 1
+   },
+   "role": "sys1"
+  },
+  "periodic_review:create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "periodic_review:edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "periodic_review:list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "control_too_short": 6,
+    "multiple_primary_buttons": 1,
+    "overlap": 4,
+    "table_cut": 1
+   },
+   "role": "head1"
+  },
+  "planning:item_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "planning:item_edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "planning:plan_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "planning:plan_detail#0": {
+   "checks": {
+    "axe:empty-table-header": 4,
+    "axe:label-content-name-mismatch": 1,
+    "table_cut": 1
+   },
+   "role": "head1"
+  },
+  "planning:plan_edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "planning:plan_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "rcm:engagement_rcm#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "rcm:failure_report#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "rcm:template_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1,
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "rcm:version_detail#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "reports:annual_opinion_write#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "reports:import_dashboard#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "reports:kpi_dashboard#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "table_stretched_columns": 6
+   },
+   "role": "head1"
+  },
+  "reports:list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:scrollable-region-focusable": 1,
+    "table_cut": 1
+   },
+   "role": "head1"
+  },
+  "reports:management_pack#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "reports:report_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "reports:report_detail#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "reports:report_detail#1": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "reports:role_exchange#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "reports:text_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "responses:auditee_finding_detail#0": {
+   "checks": {},
+   "role": "client1"
+  },
+  "responses:auditee_finding_detail#1": {
+   "checks": {},
+   "role": "client1"
+  },
+  "responses:my_findings#0": {
+   "checks": {
+    "table_cut": 1
+   },
+   "role": "client1"
+  },
+  "responses:response_create#0": {
+   "checks": {},
+   "role": "client1"
+  },
+  "responses:response_detail#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "retention:records#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "retention:register#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "table_stretched_columns": 3
+   },
+   "role": "head1"
+  },
+  "retention:requests#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "sampling:run_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "sampling:run_detail#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "sampling:run_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "tasks:my_tasks#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "control_too_short": 2
+   },
+   "role": "head1"
+  },
+  "tasks:task_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "tasks:task_edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "txn_analysis:batch_detail#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "txn_analysis:batch_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "table_cut": 1
+   },
+   "role": "head1"
+  },
+  "txn_analysis:import_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "txn_analysis:rule_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "universe:assessment_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "universe:entity_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "universe:entity_detail#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "universe:entity_detail#1": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "universe:entity_edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "universe:entity_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "control_too_short": 2,
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "workpapers:workpaper_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "aud1"
+  },
+  "workpapers:workpaper_detail#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "workpapers:workpaper_detail#1": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "workpapers:workpaper_detail#2": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "workpapers:workpaper_edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "aud1"
+  }
+ },
+ "desktop-dark": {
+  "accounts:admin_access_requests#0": {
+   "checks": {
+    "table_stretched_columns": 1
+   },
+   "role": "sys1"
+  },
+  "accounts:admin_roles#0": {
+   "checks": {
+    "axe:scrollable-region-focusable": 1,
+    "table_cut": 1,
+    "table_stretched_columns": 1
+   },
+   "role": "sys1"
+  },
+  "accounts:admin_user_create#0": {
+   "checks": {},
+   "role": "sys1"
+  },
+  "accounts:admin_users#0": {
+   "checks": {},
+   "role": "sys1"
+  },
+  "accounts:forgot_password#0": {
+   "checks": {},
+   "role": "anonymous"
+  },
+  "accounts:login#0": {
+   "checks": {
+    "overlap": 1
+   },
+   "role": "anonymous"
+  },
+  "accounts:password_change#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "accounts:password_reset#0": {
+   "status": 400
+  },
+  "accounts:profile#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "app_settings:page#0": {
+   "checks": {
+    "control_too_short": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "sys1"
+  },
+  "auditlog:detail#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "auditlog:list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "control_too_short": 6,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "auditlog:object_history#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "core:dashboard#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "core:search#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "engagements:engagement_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "engagements:engagement_detail#0": {
+   "checks": {
+    "axe:empty-table-header": 3,
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1,
+    "table_cut": 2,
+    "table_stretched_columns": 2
+   },
+   "role": "head1"
+  },
+  "engagements:engagement_detail#1": {
+   "checks": {
+    "axe:empty-table-header": 2,
+    "axe:label-content-name-mismatch": 1,
+    "table_stretched_columns": 2
+   },
+   "role": "head1"
+  },
+  "engagements:engagement_edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "engagements:engagement_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "engagements:work_program#0": {
+   "checks": {
+    "axe:empty-table-header": 1,
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "findings:finding_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "findings:finding_detail#0": {
+   "checks": {
+    "axe:empty-table-header": 2,
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1,
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "findings:finding_detail#1": {
+   "checks": {
+    "axe:empty-table-header": 2,
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1,
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "findings:finding_detail#2": {
+   "checks": {
+    "axe:empty-table-header": 2,
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1,
+    "table_stretched_columns": 2
+   },
+   "role": "head1"
+  },
+  "findings:finding_detail#3": {
+   "checks": {
+    "axe:empty-table-header": 1,
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "findings:finding_edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "aud1"
+  },
+  "findings:followup_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "table_cut": 1
+   },
+   "role": "head1"
+  },
+  "findings:recommendation_edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "aud1"
+  },
+  "notifications:list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "ops:health#0": {
+   "checks": {
+    "table_stretched_columns": 1
+   },
+   "role": "sys1"
+  },
+  "periodic_review:create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "periodic_review:edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "periodic_review:list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "control_too_short": 6,
+    "multiple_primary_buttons": 1,
+    "overlap": 4,
+    "table_cut": 1
+   },
+   "role": "head1"
+  },
+  "planning:item_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "planning:item_edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "planning:plan_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "planning:plan_detail#0": {
+   "checks": {
+    "axe:empty-table-header": 4,
+    "axe:label-content-name-mismatch": 1,
+    "table_cut": 1
+   },
+   "role": "head1"
+  },
+  "planning:plan_edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "planning:plan_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "rcm:engagement_rcm#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "rcm:failure_report#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "rcm:template_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1,
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "rcm:version_detail#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "reports:annual_opinion_write#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "reports:import_dashboard#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "reports:kpi_dashboard#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "table_stretched_columns": 6
+   },
+   "role": "head1"
+  },
+  "reports:list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:scrollable-region-focusable": 1,
+    "table_cut": 1
+   },
+   "role": "head1"
+  },
+  "reports:management_pack#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "reports:report_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "reports:report_detail#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "reports:report_detail#1": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "reports:role_exchange#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "reports:text_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "responses:auditee_finding_detail#0": {
+   "checks": {},
+   "role": "client1"
+  },
+  "responses:auditee_finding_detail#1": {
+   "checks": {},
+   "role": "client1"
+  },
+  "responses:my_findings#0": {
+   "checks": {
+    "table_cut": 1
+   },
+   "role": "client1"
+  },
+  "responses:response_create#0": {
+   "checks": {},
+   "role": "client1"
+  },
+  "responses:response_detail#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "retention:records#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "retention:register#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "table_stretched_columns": 3
+   },
+   "role": "head1"
+  },
+  "retention:requests#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "sampling:run_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "sampling:run_detail#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "sampling:run_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "tasks:my_tasks#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "control_too_short": 2
+   },
+   "role": "head1"
+  },
+  "tasks:task_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "tasks:task_edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "txn_analysis:batch_detail#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "txn_analysis:batch_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "table_cut": 1
+   },
+   "role": "head1"
+  },
+  "txn_analysis:import_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "txn_analysis:rule_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "universe:assessment_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "universe:entity_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "universe:entity_detail#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "universe:entity_detail#1": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "universe:entity_edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "universe:entity_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "control_too_short": 2,
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "workpapers:workpaper_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "aud1"
+  },
+  "workpapers:workpaper_detail#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "workpapers:workpaper_detail#1": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "head1"
+  },
+  "workpapers:workpaper_detail#2": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "workpapers:workpaper_edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1
+   },
+   "role": "aud1"
+  }
+ },
+ "desktop-en": {
+  "accounts:admin_access_requests#0": {
+   "checks": {
+    "table_stretched_columns": 1
+   },
+   "role": "sys1"
+  },
+  "accounts:admin_roles#0": {
+   "checks": {
+    "table_cut": 1,
+    "table_stretched_columns": 1
+   },
+   "role": "sys1"
+  },
+  "accounts:admin_user_create#0": {
+   "checks": {},
+   "role": "sys1"
+  },
+  "accounts:admin_users#0": {
+   "checks": {
+    "table_stretched_columns": 1
+   },
+   "role": "sys1"
+  },
+  "accounts:forgot_password#0": {
+   "checks": {},
+   "role": "anonymous"
+  },
+  "accounts:login#0": {
+   "checks": {
+    "overlap": 1
+   },
+   "role": "anonymous"
+  },
+  "accounts:password_change#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "accounts:password_reset#0": {
+   "status": 400
+  },
+  "accounts:profile#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "app_settings:page#0": {
+   "checks": {
+    "control_too_short": 1,
+    "multiple_primary_buttons": 1
+   },
+   "role": "sys1"
+  },
+  "auditlog:detail#0": {
+   "checks": {
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "auditlog:list#0": {
+   "checks": {
+    "control_too_short": 6,
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "auditlog:object_history#0": {
+   "checks": {
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "core:dashboard#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "core:search#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "engagements:engagement_create#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "engagements:engagement_detail#0": {
+   "checks": {
+    "multiple_primary_buttons": 1,
+    "table_cut": 2,
+    "table_stretched_columns": 3
+   },
+   "role": "head1"
+  },
+  "engagements:engagement_detail#1": {
+   "checks": {
+    "table_stretched_columns": 2
+   },
+   "role": "head1"
+  },
+  "engagements:engagement_edit#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "engagements:engagement_list#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "engagements:work_program#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "findings:finding_create#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "findings:finding_detail#0": {
+   "checks": {
+    "multiple_primary_buttons": 1,
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "findings:finding_detail#1": {
+   "checks": {
+    "multiple_primary_buttons": 1,
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "findings:finding_detail#2": {
+   "checks": {
+    "multiple_primary_buttons": 1,
+    "table_stretched_columns": 2
+   },
+   "role": "head1"
+  },
+  "findings:finding_detail#3": {
+   "checks": {
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "findings:finding_edit#0": {
+   "checks": {},
+   "role": "aud1"
+  },
+  "findings:followup_list#0": {
+   "checks": {
+    "table_cut": 1
+   },
+   "role": "head1"
+  },
+  "findings:recommendation_edit#0": {
+   "checks": {},
+   "role": "aud1"
+  },
+  "notifications:list#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "ops:health#0": {
+   "checks": {
+    "table_stretched_columns": 1
+   },
+   "role": "sys1"
+  },
+  "periodic_review:create#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "periodic_review:edit#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "periodic_review:list#0": {
+   "checks": {
+    "control_too_short": 6,
+    "multiple_primary_buttons": 1,
+    "overlap": 5,
+    "table_cut": 1
+   },
+   "role": "head1"
+  },
+  "planning:item_create#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "planning:item_edit#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "planning:plan_create#0": {
+   "checks": {
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "planning:plan_detail#0": {
+   "checks": {
+    "table_cut": 1
+   },
+   "role": "head1"
+  },
+  "planning:plan_edit#0": {
+   "checks": {
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "planning:plan_list#0": {
+   "checks": {
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "rcm:engagement_rcm#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "rcm:failure_report#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "rcm:template_list#0": {
+   "checks": {
+    "multiple_primary_buttons": 1,
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "rcm:version_detail#0": {
+   "checks": {
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "reports:annual_opinion_write#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "reports:import_dashboard#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "reports:kpi_dashboard#0": {
+   "checks": {
+    "table_stretched_columns": 6
+   },
+   "role": "head1"
+  },
+  "reports:list#0": {
+   "checks": {
+    "table_cut": 1
+   },
+   "role": "head1"
+  },
+  "reports:management_pack#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "reports:report_create#0": {
+   "checks": {
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "reports:report_detail#0": {
+   "checks": {
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "reports:report_detail#1": {
+   "checks": {
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "reports:role_exchange#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "reports:text_list#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "responses:auditee_finding_detail#0": {
+   "checks": {},
+   "role": "client1"
+  },
+  "responses:auditee_finding_detail#1": {
+   "checks": {},
+   "role": "client1"
+  },
+  "responses:my_findings#0": {
+   "checks": {
+    "table_cut": 1
+   },
+   "role": "client1"
+  },
+  "responses:response_create#0": {
+   "checks": {},
+   "role": "client1"
+  },
+  "responses:response_detail#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "retention:records#0": {
+   "checks": {
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "retention:register#0": {
+   "checks": {
+    "table_stretched_columns": 2
+   },
+   "role": "head1"
+  },
+  "retention:requests#0": {
+   "checks": {
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "sampling:run_create#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "sampling:run_detail#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "sampling:run_list#0": {
+   "checks": {
+    "table_cut": 1
+   },
+   "role": "head1"
+  },
+  "tasks:my_tasks#0": {
+   "checks": {
+    "control_too_short": 2
+   },
+   "role": "head1"
+  },
+  "tasks:task_create#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "tasks:task_edit#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "txn_analysis:batch_detail#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "txn_analysis:batch_list#0": {
+   "checks": {
+    "table_cut": 1
+   },
+   "role": "head1"
+  },
+  "txn_analysis:import_create#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "txn_analysis:rule_list#0": {
+   "checks": {
+    "table_cut": 1
+   },
+   "role": "head1"
+  },
+  "universe:assessment_create#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "universe:entity_create#0": {
+   "checks": {
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "universe:entity_detail#0": {
+   "checks": {
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "universe:entity_detail#1": {
+   "checks": {
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "universe:entity_edit#0": {
+   "checks": {
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "universe:entity_list#0": {
+   "checks": {
+    "control_too_short": 2,
+    "table_stretched_columns": 1
+   },
+   "role": "head1"
+  },
+  "workpapers:workpaper_create#0": {
+   "checks": {},
+   "role": "aud1"
+  },
+  "workpapers:workpaper_detail#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "workpapers:workpaper_detail#1": {
+   "checks": {},
+   "role": "head1"
+  },
+  "workpapers:workpaper_detail#2": {
+   "checks": {
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
+  "workpapers:workpaper_edit#0": {
+   "checks": {},
+   "role": "aud1"
+  }
+ },
+ "mobile-ar": {
+  "accounts:admin_access_requests#0": {
+   "checks": {
+    "axe:link-name": 1,
+    "touch_target_small": 6
+   },
+   "role": "sys1"
+  },
+  "accounts:admin_roles#0": {
+   "checks": {
+    "axe:link-name": 1,
+    "axe:scrollable-region-focusable": 1,
+    "table_cut": 1
+   },
+   "role": "sys1"
+  },
+  "accounts:admin_user_create#0": {
+   "checks": {
+    "axe:link-name": 1,
+    "touch_target_small": 9
+   },
+   "role": "sys1"
+  },
+  "accounts:admin_users#0": {
+   "checks": {
+    "axe:link-name": 1,
+    "touch_target_small": 24
+   },
+   "role": "sys1"
+  },
+  "accounts:forgot_password#0": {
+   "checks": {
+    "touch_target_small": 2
+   },
+   "role": "anonymous"
+  },
+  "accounts:login#0": {
+   "checks": {
+    "overlap": 1,
+    "touch_target_small": 4
+   },
+   "role": "anonymous"
+  },
+  "accounts:password_change#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 4
+   },
+   "role": "head1"
+  },
+  "accounts:password_reset#0": {
+   "status": 400
+  },
+  "accounts:profile#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 3
+   },
+   "role": "head1"
+  },
+  "app_settings:page#0": {
+   "checks": {
+    "axe:link-name": 1,
+    "control_too_short": 1,
+    "multiple_primary_buttons": 1,
+    "touch_target_small": 9
+   },
+   "role": "sys1"
+  },
+  "auditlog:detail#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 1
+   },
+   "role": "head1"
+  },
+  "auditlog:list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "control_too_short": 6,
+    "multiple_primary_buttons": 1,
+    "touch_target_small": 12
+   },
+   "role": "head1"
+  },
+  "auditlog:object_history#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "overlap": 1,
+    "table_cut": 1
+   },
+   "role": "head1"
+  },
+  "core:dashboard#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 4
+   },
+   "role": "head1"
+  },
+  "core:search#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 2
+   },
+   "role": "head1"
+  },
+  "engagements:engagement_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 6
+   },
+   "role": "head1"
+  },
+  "engagements:engagement_detail#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "multiple_primary_buttons": 1,
+    "table_cut": 3,
+    "touch_target_small": 14
+   },
+   "role": "head1"
+  },
+  "engagements:engagement_detail#1": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "table_cut": 1,
+    "touch_target_small": 5
+   },
+   "role": "head1"
+  },
+  "engagements:engagement_edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 5
+   },
+   "role": "head1"
+  },
+  "engagements:engagement_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "table_cut": 1,
+    "touch_target_small": 2
+   },
+   "role": "head1"
+  },
+  "engagements:work_program#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "table_cut": 1,
+    "touch_target_small": 7
+   },
+   "role": "head1"
+  },
+  "findings:finding_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 11
+   },
+   "role": "head1"
+  },
+  "findings:finding_detail#0": {
+   "checks": {
+    "axe:empty-table-header": 2,
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "axe:scrollable-region-focusable": 2,
+    "multiple_primary_buttons": 1,
+    "table_cut": 3,
+    "touch_target_small": 8
+   },
+   "role": "head1"
+  },
+  "findings:finding_detail#1": {
+   "checks": {
+    "axe:empty-table-header": 2,
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "axe:scrollable-region-focusable": 2,
+    "multiple_primary_buttons": 1,
+    "table_cut": 3,
+    "touch_target_small": 9
+   },
+   "role": "head1"
+  },
+  "findings:finding_detail#2": {
+   "checks": {
+    "axe:empty-table-header": 2,
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "axe:scrollable-region-focusable": 2,
+    "multiple_primary_buttons": 1,
+    "table_cut": 3,
+    "touch_target_small": 10
+   },
+   "role": "head1"
+  },
+  "findings:finding_detail#3": {
+   "checks": {
+    "axe:empty-table-header": 1,
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "axe:scrollable-region-focusable": 2,
+    "multiple_primary_buttons": 1,
+    "table_cut": 2,
+    "touch_target_small": 6
+   },
+   "role": "head1"
+  },
+  "findings:finding_edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 11
+   },
+   "role": "aud1"
+  },
+  "findings:followup_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "table_cut": 1,
+    "touch_target_small": 11
+   },
+   "role": "head1"
+  },
+  "findings:recommendation_edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 4
+   },
+   "role": "aud1"
+  },
+  "notifications:list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 8
+   },
+   "role": "head1"
+  },
+  "ops:health#0": {
+   "checks": {
+    "axe:link-name": 1
+   },
+   "role": "sys1"
+  },
+  "periodic_review:create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 9
+   },
+   "role": "head1"
+  },
+  "periodic_review:edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 9
+   },
+   "role": "head1"
+  },
+  "periodic_review:list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "control_too_short": 6,
+    "multiple_primary_buttons": 1,
+    "overlap": 7,
+    "table_cut": 1,
+    "touch_target_small": 38
+   },
+   "role": "head1"
+  },
+  "planning:item_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 11
+   },
+   "role": "head1"
+  },
+  "planning:item_edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 11
+   },
+   "role": "head1"
+  },
+  "planning:plan_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "multiple_primary_buttons": 1,
+    "touch_target_small": 5
+   },
+   "role": "head1"
+  },
+  "planning:plan_detail#0": {
+   "checks": {
+    "axe:empty-table-header": 4,
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "table_cut": 4,
+    "touch_target_small": 1
+   },
+   "role": "head1"
+  },
+  "planning:plan_edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "multiple_primary_buttons": 1,
+    "touch_target_small": 5
+   },
+   "role": "head1"
+  },
+  "planning:plan_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 2
+   },
+   "role": "head1"
+  },
+  "rcm:engagement_rcm#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 2
+   },
+   "role": "head1"
+  },
+  "rcm:failure_report#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1
+   },
+   "role": "head1"
+  },
+  "rcm:template_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "multiple_primary_buttons": 1,
+    "touch_target_small": 7
+   },
+   "role": "head1"
+  },
+  "rcm:version_detail#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "axe:scrollable-region-focusable": 3,
+    "multiple_primary_buttons": 1,
+    "table_cut": 3,
+    "touch_target_small": 14
+   },
+   "role": "head1"
+  },
+  "reports:annual_opinion_write#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 2
+   },
+   "role": "head1"
+  },
+  "reports:import_dashboard#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 2
+   },
+   "role": "head1"
+  },
+  "reports:kpi_dashboard#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "axe:scrollable-region-focusable": 2,
+    "clipped_text": 3,
+    "table_cut": 3,
+    "table_stretched_columns": 2,
+    "touch_target_small": 11
+   },
+   "role": "head1"
+  },
+  "reports:list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "axe:scrollable-region-focusable": 1,
+    "overlap": 3,
+    "table_cut": 1,
+    "touch_target_small": 5
+   },
+   "role": "head1"
+  },
+  "reports:management_pack#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 8
+   },
+   "role": "head1"
+  },
+  "reports:report_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "multiple_primary_buttons": 1,
+    "touch_target_small": 7
+   },
+   "role": "head1"
+  },
+  "reports:report_detail#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "multiple_primary_buttons": 1,
+    "touch_target_small": 7
+   },
+   "role": "head1"
+  },
+  "reports:report_detail#1": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "multiple_primary_buttons": 1,
+    "touch_target_small": 7
+   },
+   "role": "head1"
+  },
+  "reports:role_exchange#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 2
+   },
+   "role": "head1"
+  },
+  "reports:text_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 4
+   },
+   "role": "head1"
+  },
+  "responses:auditee_finding_detail#0": {
+   "checks": {
+    "axe:link-name": 1,
+    "axe:scrollable-region-focusable": 1,
+    "table_cut": 1,
+    "touch_target_small": 3
+   },
+   "role": "client1"
+  },
+  "responses:auditee_finding_detail#1": {
+   "checks": {
+    "axe:link-name": 1,
+    "axe:scrollable-region-focusable": 1,
+    "table_cut": 1,
+    "touch_target_small": 3
+   },
+   "role": "client1"
+  },
+  "responses:my_findings#0": {
+   "checks": {
+    "axe:link-name": 1,
+    "table_cut": 1
+   },
+   "role": "client1"
+  },
+  "responses:response_create#0": {
+   "checks": {
+    "axe:link-name": 1,
+    "touch_target_small": 4
+   },
+   "role": "client1"
+  },
+  "responses:response_detail#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "axe:scrollable-region-focusable": 1,
+    "table_cut": 1
+   },
+   "role": "head1"
+  },
+  "retention:records#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1
+   },
+   "role": "head1"
+  },
+  "retention:register#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 2
+   },
+   "role": "head1"
+  },
+  "retention:requests#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1
+   },
+   "role": "head1"
+  },
+  "sampling:run_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 9
+   },
+   "role": "head1"
+  },
+  "sampling:run_detail#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "axe:scrollable-region-focusable": 1,
+    "clipped_text": 1,
+    "table_cut": 1,
+    "touch_target_small": 1
+   },
+   "role": "head1"
+  },
+  "sampling:run_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "table_cut": 1,
+    "touch_target_small": 1
+   },
+   "role": "head1"
+  },
+  "tasks:my_tasks#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "control_too_short": 2,
+    "touch_target_small": 7
+   },
+   "role": "head1"
+  },
+  "tasks:task_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 7
+   },
+   "role": "head1"
+  },
+  "tasks:task_edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 6
+   },
+   "role": "head1"
+  },
+  "txn_analysis:batch_detail#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "clipped_text": 1,
+    "touch_target_small": 2
+   },
+   "role": "head1"
+  },
+  "txn_analysis:batch_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "table_cut": 1,
+    "touch_target_small": 2
+   },
+   "role": "head1"
+  },
+  "txn_analysis:import_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 4
+   },
+   "role": "head1"
+  },
+  "txn_analysis:rule_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "table_cut": 1,
+    "touch_target_small": 13
+   },
+   "role": "head1"
+  },
+  "universe:assessment_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 5
+   },
+   "role": "head1"
+  },
+  "universe:entity_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "multiple_primary_buttons": 1,
+    "touch_target_small": 7
+   },
+   "role": "head1"
+  },
+  "universe:entity_detail#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "multiple_primary_buttons": 1,
+    "touch_target_small": 5
+   },
+   "role": "head1"
+  },
+  "universe:entity_detail#1": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "multiple_primary_buttons": 1,
+    "touch_target_small": 5
+   },
+   "role": "head1"
+  },
+  "universe:entity_edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "multiple_primary_buttons": 1,
+    "touch_target_small": 7
+   },
+   "role": "head1"
+  },
+  "universe:entity_list#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "control_too_short": 2,
+    "table_cut": 1,
+    "table_stretched_columns": 1,
+    "touch_target_small": 6
+   },
+   "role": "head1"
+  },
+  "workpapers:workpaper_create#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 4
+   },
+   "role": "aud1"
+  },
+  "workpapers:workpaper_detail#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1
+   },
+   "role": "head1"
+  },
+  "workpapers:workpaper_detail#1": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 1
+   },
+   "role": "head1"
+  },
+  "workpapers:workpaper_detail#2": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "multiple_primary_buttons": 1,
+    "touch_target_small": 2
+   },
+   "role": "head1"
+  },
+  "workpapers:workpaper_edit#0": {
+   "checks": {
+    "axe:label-content-name-mismatch": 1,
+    "axe:link-name": 1,
+    "touch_target_small": 4
+   },
+   "role": "aud1"
+  }
+ }
+}

@@ -6,3 +6,6 @@ django==5.2.20
 mypy==2.4.1
 django-stubs==5.2.7
 django-stubs-ext==5.2.7
+# اختبارات المتصفح (tests/ui/browser، G4–G5 في tasks/plan-ui-reimagine.md §1.3): أداة تطوير فقط، لا تدخل الإنتاج.
+# المتصفح لا تحمله الحزمة: CI يثبّته بـ `playwright install chromium`.
+playwright==1.63.0

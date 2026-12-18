@@ -4,10 +4,11 @@
 <h1>{% translate "العينات" %}</h1>
 <p><a class="linklike" href="{% url 'engagements:engagement_list' %}">{% translate "العودة إلى قائمة مهام التدقيق" %}</a></p>
 <div class="uas-actions">
-<a class="btn" href="{% url 'reports:kpis' %}">{% translate "لوحة المؤشرات" %}</a>
+<a class="btn" href="{% url 'reports:kpi_dashboard' %}">{% translate "لوحة المؤشرات" %}</a>
 </div>
 {% if runs %}
-<table>
+<div class="card"><section class="uas-tablewrap">
+<table class="table uas-cards">
 <caption class="sr-only">{% translate "سجلات العينات" %}</caption>
 <thead><tr>
 <th scope="col">{% translate "المهمة" %}</th>
@@ -34,6 +35,7 @@
 {% endfor %}
 </tbody>
 </table>
+</section></div>
 {% else %}
 {% translate "لا سجلات عينات بعد." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
 {% endif %}

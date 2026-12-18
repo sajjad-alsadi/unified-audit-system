@@ -24,7 +24,8 @@
 </div>
 {% if failed_rows %}
 <h2>{% translate "الصفوف الفاشلة — تمنع الالتزام" %}</h2>
-<table>
+<div class="card"><section class="uas-tablewrap">
+<table class="table uas-cards">
 <caption class="sr-only">{% translate "الصفوف الفاشلة" %}</caption>
 <thead><tr>
 <th scope="col">{% translate "الصف" %}</th>
@@ -41,11 +42,13 @@
 {% endfor %}
 </tbody>
 </table>
+</section></div>
 {% endif %}
 <h2>{% translate "الاستثناءات المقترحة" %}</h2>
 <p>{% translate "مخرج القواعد استثناء مقترح فقط — لا ملاحظة آلية ولا إرسال لعميل التدقيق؛ التحويل ينشئ ملاحظة مسودة تمر بدورة حياة الملاحظات وتصنيف سبب جذري إلزامي." %}</p>
 {% if exemptions %}
-<table>
+<div class="card"><section class="uas-tablewrap">
+<table class="table uas-cards">
 <caption class="sr-only">{% translate "الاستثناءات المقترحة" %}</caption>
 <thead><tr>
 <th scope="col">{% translate "المرجع" %}</th>
@@ -76,6 +79,7 @@
 {% endfor %}
 </tbody>
 </table>
+</section></div>
 {% else %}
 {% translate "لا استثناءات مقترحة لهذه الدفعة." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
 {% endif %}
