@@ -9,6 +9,7 @@ from django.views.decorators.http import require_POST
 import uuid
 import logging
 
+from apps.engagements.tabs import tab_url
 from apps.core.htmx import is_partial_request
 from apps.accounts.middleware import client_ip
 from apps.accounts.models import User
@@ -31,7 +32,7 @@ logger = logging.getLogger(__name__)
 
 
 def _detail_url(engagement):
-    return redirect("engagements:engagement_detail", engagement.pk)
+    return redirect(tab_url(engagement.pk, "tasks"))
 
 
 def _can_manage(engagement, user):
@@ -486,11 +487,11 @@ def task_bulk_assign(request):
         messages.warning(request, _(
             "توقّف الإسناد الجماعي بسبب خطأ غير متوقع؛ أُسندت %(done)s من %(total)s المهام. أعد المحاولة للباقي."
         ) % {"done": updated, "total": len(tasks)})
-        return redirect("engagements:engagement_detail", engagement.pk)
+        return redirect(tab_url(engagement.pk, "tasks"))
     if updated and updated == len(tasks):
         messages.success(request, _("أُسندت المهام المحددة إلى المسؤول المختار."))
     elif updated:
         messages.warning(request, _("أُسندت بعض المهام المحددة، وتعذّر الباقي لعدم صلاحيتك عليها أو لخروج المسؤول عن فريقها."))
     else:
         messages.error(request, _("تعذّر إسناد المهام المحددة."))
-    return redirect("engagements:engagement_detail", engagement.pk)
+    return redirect(tab_url(engagement.pk, "tasks"))

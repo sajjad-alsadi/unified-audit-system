@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from apps.engagements.tabs import tab_url
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.models import AuditEvent
@@ -132,7 +133,7 @@ def workpaper_create(request, procedure_pk):
     )
     engagement = procedure.work_program.engagement
     if _reject_terminal(request, engagement) or _reject_not_member(request, engagement):
-        return redirect("engagements:engagement_detail", engagement.pk)
+        return redirect(tab_url(engagement.pk, "workpapers"))
     form = WorkpaperForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         workpaper = form.save(commit=False)

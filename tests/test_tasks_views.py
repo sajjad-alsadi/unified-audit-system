@@ -191,7 +191,7 @@ class TaskViewTests(BaseUserTestCase):
         _login(self.client, "watcher")
         response = self.client.post(reverse("tasks:task_start", args=[self.task.pk]))
         self.assertEqual(response.status_code, 403)
-        response = self.client.get(reverse("engagements:engagement_detail", args=[self.engagement.pk]))
+        response = self.client.get(reverse("engagements:engagement_detail", args=[self.engagement.pk]), {"tab": "tasks"})
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, "مراجعة مصفوفة الصلاحيات")
 
@@ -276,7 +276,7 @@ class TaskViewTests(BaseUserTestCase):
 
     def test_team_member_sees_tasks_in_detail(self):
         _login(self.client, "auditor1")
-        response = self.client.get(reverse("engagements:engagement_detail", args=[self.engagement.pk]))
+        response = self.client.get(reverse("engagements:engagement_detail", args=[self.engagement.pk]), {"tab": "tasks"})
         self.assertContains(response, "مراجعة مصفوفة الصلاحيات")
         self.assertContains(response, "المهام الفرعية")
 

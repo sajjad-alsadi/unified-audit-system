@@ -45,7 +45,9 @@
 </details>
 {% endif %}
 {% endblock %}
+{% block detail_tabs %}{% translate "أقسام المهمة" as tabs_label %}{% include "components/tabs.html" with tabs=tabs label=tabs_label %}{% endblock %}
 {% block detail_main %}
+{% if active_tab == 'overview' %}
 <dl class="uas-dl">
   <dt>{% translate "الشعبة المنفِذة" %}</dt><dd>{{ engagement.get_division_display }}</dd>
   <dt>{% translate "السنة" %}</dt><dd>{{ engagement.engagement_year }}</dd>
@@ -109,7 +111,9 @@
 {% else %}
 <p>{% translate "لا إقرارات موقَّعة بعد." %}</p>
 {% endif %}
+{% endif %}
 
+{% if active_tab == 'tasks' and can_view_tasks %}
 <h2>{% translate "المهام الفرعية" %}</h2>
 {% if tasks %}
 <div class="card"><section class="uas-tablewrap">
@@ -175,15 +179,18 @@
 {% if can_manage_tasks and engagement.status != 'completed' and engagement.status != 'cancelled' %}
 <a class="btn" data-variant="primary" href="{% url 'tasks:task_create' engagement.pk %}">{% translate "إسناد مهمة فرعية" %}</a>
 {% endif %}
+{% endif %}
 
+{% if active_tab == 'program' %}
 <h2>{% translate "برنامج العمل" %} — <a href="{% url 'engagements:work_program' engagement.pk %}">{% translate "فتح برنامج العمل" %}</a></h2>
 {% if work_program %}
 <p>{% translate "الحالة" %}: {% status_badge work_program.status work_program.get_status_display %}{% if work_program.approved_by %} — {% translate "اعتمده" %}: {{ work_program.approved_by.full_name }} ({{ work_program.approved_at|date:"Y/m/d"|bdi }}){% endif %}</p>
 {% else %}
 <p>{% translate "لم يُنشأ برنامج عمل بعد." %}</p>
 {% endif %}
+{% endif %}
 
-{% if can_view_workpapers %}
+{% if active_tab == 'workpapers' and can_view_workpapers %}
 <h2 id="workpapers">{% translate "أوراق العمل" %}</h2>
 <p>
 {% for entry in workpaper_counts %}<span class="badge" data-variant="{{ entry.variant }}">{{ entry.label }}: {{ entry.count }}</span> {% endfor %}
@@ -237,7 +244,7 @@
 {% endif %}
 {% endif %}
 
-{% if can_view_findings %}
+{% if active_tab == 'findings' and can_view_findings %}
 <h2 id="findings">{% translate "الملاحظات" %}</h2>
 <p>
 {% for entry in finding_status_counts %}<span class="badge" data-variant="{{ entry.variant }}">{{ entry.label }}: {{ entry.count }}</span> {% endfor %}

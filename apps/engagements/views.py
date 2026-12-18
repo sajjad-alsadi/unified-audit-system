@@ -33,6 +33,7 @@ from apps.engagements.forms import (
     ReopenEngagementForm,
     WorkProgramProcedureForm,
 )
+from apps.engagements.tabs import tab_url
 from apps.engagements.models import (
     Engagement,
     EngagementMember,
@@ -111,6 +112,20 @@ def engagement_detail(request, pk):
     can_view_tasks = user_role in {"head", "supervisor", "auditor"}
     can_manage_tasks = user_role == "head" or engagement.lead_supervisor_id == user.id
     can_view_workpapers = user_role in {"head", "supervisor", "auditor"}
+    can_view_findings = user_role in {"head", "supervisor", "auditor", "viewer"}
+    visible_tabs = [
+        key
+        for key, allowed in (
+            ("overview", True),
+            ("tasks", can_view_tasks),
+            ("program", True),
+            ("workpapers", can_view_workpapers),
+            ("findings", can_view_findings),
+        )
+        if allowed
+    ]
+    requested_tab = request.GET.get("tab", "")
+    active_tab = requested_tab if requested_tab in visible_tabs else "overview"
     can_review_workpaper = user.has_permission("workpaper.review")
     can_create_workpaper = (
         user.has_permission("workpaper.execute")
@@ -118,30 +133,31 @@ def engagement_detail(request, pk):
         and engagement.status in NON_TERMINAL_ENGAGEMENT_STATUSES
     )
     work_program = WorkProgram.objects.filter(engagement=engagement).first()
-    workpapers = engagement_workpapers(user, engagement)
-    status_counts = Counter(workpapers.values_list("status", flat=True))
-    workpaper_counts = [
-        {
-            "status": status,
-            "label": label,
-            "variant": STATUS_VARIANTS.get(status, "secondary"),
-            "count": status_counts.get(status, 0),
-        }
-        for status, label in WorkpaperStatus.choices
-    ]
+    workpaper_counts = []
     workpaper_rows = []
-    if work_program is not None:
-        for procedure in work_program.procedures.filter(is_deleted=False).order_by("sequence"):
-            papers = [wp for wp in workpapers if wp.procedure_id == procedure.id]
-            if papers:
-                workpaper_rows.extend({"procedure": procedure, "paper": paper} for paper in papers)
-            else:
-                workpaper_rows.append({"procedure": procedure, "paper": None})
-    can_view_findings = user_role in {"head", "supervisor", "auditor", "viewer"}
+    if active_tab == "workpapers":
+        workpapers = engagement_workpapers(user, engagement)
+        status_counts = Counter(workpapers.values_list("status", flat=True))
+        workpaper_counts = [
+            {
+                "status": status,
+                "label": label,
+                "variant": STATUS_VARIANTS.get(status, "secondary"),
+                "count": status_counts.get(status, 0),
+            }
+            for status, label in WorkpaperStatus.choices
+        ]
+        if work_program is not None:
+            for procedure in work_program.procedures.filter(is_deleted=False).order_by("sequence"):
+                papers = [wp for wp in workpapers if wp.procedure_id == procedure.id]
+                if papers:
+                    workpaper_rows.extend({"procedure": procedure, "paper": paper} for paper in papers)
+                else:
+                    workpaper_rows.append({"procedure": procedure, "paper": None})
     findings_rows = []
     finding_status_counts = []
     finding_severity_counts = []
-    if can_view_findings:
+    if active_tab == "findings":
         findings = (
             visible_findings(user)
             .filter(engagement=engagement)
@@ -201,7 +217,19 @@ def engagement_detail(request, pk):
         "wp_review_form": WorkpaperReviewForm(),
         "wp_return_form": WorkpaperReturnForm(),
         "can_sign": is_member and not signed and engagement.status in {EngagementStatus.PLANNED, EngagementStatus.IN_PROGRESS},
-        "tasks": engagement.tasks.select_related("assignee") if can_view_tasks else [],
+        "tasks": engagement.tasks.select_related("assignee") if active_tab == "tasks" else [],
+        "active_tab": active_tab,
+        "tabs": [
+            {"key": key, "label": label, "url": tab_url(engagement.pk, key), "active": key == active_tab}
+            for key, label in (
+                ("overview", _("نظرة عامة")),
+                ("tasks", _("المهام الفرعية")),
+                ("program", _("برنامج العمل")),
+                ("workpapers", _("أوراق العمل")),
+                ("findings", _("الملاحظات")),
+            )
+            if key in visible_tabs
+        ],
         "can_view_tasks": can_view_tasks,
         "can_manage_tasks": can_manage_tasks,
         "task_done_form": TaskDoneForm(),

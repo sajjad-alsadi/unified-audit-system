@@ -565,7 +565,7 @@ class RecommendationAndDecisionViewTests(FindingViewTests):
 
 class EngagementFindingsTabTests(FindingViewTests):
     def _detail(self):
-        return self.client.get(reverse("engagements:engagement_detail", args=[self.engagement.pk]))
+        return self.client.get(reverse("engagements:engagement_detail", args=[self.engagement.pk]), {"tab": "findings"})
 
     def test_tab_lists_findings_with_counts_and_writer(self):
         self._create_finding()
