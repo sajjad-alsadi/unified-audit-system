@@ -958,23 +958,32 @@
       if (el.hasAttribute("data-date")) { var v = (el.value || "").trim(); return v === "" || DATE_FULL.test(v); }
       return true;
     };
+    var formReady = function () {
+      var dates = form.querySelectorAll("input[data-date]");
+      for (var i = 0; i < dates.length; i++) if (!ready(dates[i])) return false;
+      return true;
+    };
+    var cancel = function () { clearTimeout(timer); timer = null; };
     var fire = function () {
       timer = null;
-      if (!form.isConnected) return;
+      if (!form.isConnected || composing || !formReady()) return; /* يُعاد الفحص لحظة الإرسال: الحالة قد تغيّرت منذ الجدولة */
       if (form.requestSubmit) form.requestSubmit();
       else form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     };
-    var schedule = function () { clearTimeout(timer); timer = setTimeout(fire, 300); };
-    form.addEventListener("compositionstart", function () { composing = true; });
+    var schedule = function () { cancel(); timer = setTimeout(fire, 300); };
+    form.addEventListener("compositionstart", function () { composing = true; cancel(); });
     form.addEventListener("compositionend", function (e) { composing = false; if (ready(e.target)) schedule(); });
     form.addEventListener("input", function (e) {
-      if (composing || e.isComposing || !ready(e.target)) return;
+      if (composing || e.isComposing) { cancel(); return; }
+      if (!ready(e.target)) { cancel(); return; } /* صار الإدخال ناقصاً (تاريخ بعد حذف رقم): لا إرسال معلّقاً */
       schedule();
     });
-    form.addEventListener("submit", function () { clearTimeout(timer); timer = null; lastSent = serialize(); });
+    form.addEventListener("submit", cancel);
+    /* آخر قيمة أُرسلت تُسجَّل عند أي طلب فعلي للنموذج (submit أو change أو أي مصدر) لا عند submit وحده */
+    form.addEventListener("htmx:beforeRequest", function (e) { if (e.target === form) lastSent = serialize(); });
     form.addEventListener("change", function (e) {
       if (!textual(e.target)) return;
-      clearTimeout(timer); timer = null; /* change يعالجه htmx بنفسه */
+      cancel(); /* change يعالجه htmx بنفسه */
       if (serialize() === lastSent) e.stopImmediatePropagation(); /* لا طلب مكرر لقيمة أُرسلت */
     }, true);
   });

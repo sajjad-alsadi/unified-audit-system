@@ -127,3 +127,40 @@ class LiveFilterTests(BrowserTestCase):
     def test_filter_forms_abort_the_older_request(self):
         page = self.open("/universe/")
         self.assertEqual(page.get_attribute("form.uas-filters", "hx-sync"), "this:replace")
+
+    # ملاحظات Codex على PR #124
+    def test_deleting_a_digit_before_the_timer_fires_cancels_the_pending_send(self):
+        page = self.open("/audit-log/")
+        page.focus("input[name=from]")
+        page.keyboard.type("2026/12/01", delay=25)  # مكتمل فيُجدول المؤقّت
+        page.keyboard.press("Backspace")            # ناقص قبل 300ms ← يجب إلغاء الإرسال
+        page.wait_for_timeout(900)
+        self.assertEqual(self.reqs, [], f"أُرسل تاريخ ناقص بعد حذف رقم: {self.reqs}")
+
+    def test_composition_starting_after_a_scheduled_send_cancels_it(self):
+        page = self.open("/universe/")
+        page.focus("form.uas-filters input[name=q]")
+        page.evaluate("""() => {
+            const el = document.querySelector('form.uas-filters input[name=q]');
+            el.value = 'ab';
+            el.dispatchEvent(new InputEvent('input', {bubbles: true}));      // يُجدوِل
+            el.dispatchEvent(new CompositionEvent('compositionstart', {bubbles: true}));  // ثم يبدأ التركيب
+        }""")
+        page.wait_for_timeout(800)
+        self.assertEqual(self.reqs, [], "أُرسل أثناء التركيب بمؤقّت سابق له")
+
+    def test_clearing_a_field_after_a_change_triggered_request_is_not_swallowed(self):
+        page = self.open("/universe/")
+        sel = "form.uas-filters input[name=q]"
+        page.focus(sel)
+        page.keyboard.type("abc")
+        page.keyboard.press("Tab")          # change قبل 300ms ← طلب change من htmx بالقيمة abc
+        page.wait_for_timeout(700)
+        self.assertEqual(len(self.reqs), 1, self.reqs)
+        page.focus(sel)
+        page.keyboard.press("Control+a")
+        page.keyboard.press("Delete")
+        page.keyboard.press("Tab")          # مسح ثم مغادرة قبل 300ms: يجب ألا يُبتلع
+        page.wait_for_timeout(700)
+        self.assertEqual(len(self.reqs), 2, f"بقيت النتائج مفلترة بقيمة قديمة: {self.reqs}")
+        self.assertNotIn("q=abc", self.reqs[-1])
