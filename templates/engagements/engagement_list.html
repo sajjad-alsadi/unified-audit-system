@@ -1,18 +1,17 @@
-{% extends "base.html" %}
+{% extends "layouts/list.html" %}
 {% load i18n account_tags ui %}
 {% block title %}{% translate "مهام التدقيق" %}{% endblock %}
-{% block content %}
+{% block page_title %}{% translate "مهام التدقيق" %}{% endblock %}
+{% block page_crumb %}{% translate "التدقيق" %}{% endblock %}
+{% block page_actions %}
 {% has_permission request.user 'engagement.create' as can_manage %}
-{% translate "مهام التدقيق" as page_title %}
-{% translate "التدقيق" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-{% translate "الرقم" as h_number %}{% translate "العنوان" as h_title %}{% translate "السنة" as h_year %}{% translate "الربع" as h_quarter %}{% translate "الشعبة" as h_division %}{% translate "الحالة" as h_status %}
-<div class="uas-actions">
 {% if can_manage %}
 <a class="btn" data-variant="primary" href="{% url 'engagements:engagement_create' %}?kind=scheduled">{% translate "مهمة من الخطة" %}</a>
 <a class="btn" data-variant="outline" href="{% url 'engagements:engagement_create' %}?kind=unscheduled">{% translate "مهمة غير مجدولة (تكليف)" %}</a>
 {% endif %}
-</div>
+{% endblock %}
+{% block results %}
+{% translate "الرقم" as h_number %}{% translate "العنوان" as h_title %}{% translate "السنة" as h_year %}{% translate "الربع" as h_quarter %}{% translate "الشعبة" as h_division %}{% translate "الحالة" as h_status %}
 {% if page_obj.object_list %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards">

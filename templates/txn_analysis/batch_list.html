@@ -1,11 +1,11 @@
-{% extends "base.html" %}{% load i18n ui account_tags %}
+{% extends "layouts/list.html" %}{% load i18n ui account_tags %}
 {% block title %}{% translate "دفعات المعاملات" %}{% endblock %}
-{% block content %}
-<h1>{% translate "دفعات المعاملات المستوردة" %}</h1>
-<div class="uas-actions">
+{% block page_title %}{% translate "دفعات المعاملات المستوردة" %}{% endblock %}
+{% block page_actions %}
 <a class="btn" data-variant="outline" href="{% url 'txn_analysis:import_create' %}">{% translate "استيراد دفعة معاملات" %}</a>
 <a class="btn" data-variant="outline" href="{% url 'txn_analysis:rule_list' %}">{% translate "قواعد التحليل" %}</a>
-</div>
+{% endblock %}
+{% block results %}
 {% if batches %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards">

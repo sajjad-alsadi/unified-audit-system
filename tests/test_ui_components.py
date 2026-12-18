@@ -809,7 +809,10 @@ class ButtonHierarchyTest(TestCase):
 
     def test_list_pages_have_one_header_row_action_and_quiet_secondary(self):
         src = (ROOT / "templates" / "universe" / "entity_list.html").read_text(encoding="utf-8")
-        self.assertIn('with title=page_title crumb=crumb action_url=new_url action_label=new_label', src)
+        # P4-ب1: القائمة ترث layouts/list.html والإجراء الرئيسي الوحيد في فتحة page_actions (الرأس) لا في صف مستقل
+        self.assertIn('{% extends "layouts/list.html" %}', src)
+        actions = src[src.index("{% block page_actions %}"):src.index("{% endblock %}", src.index("{% block page_actions %}"))]
+        self.assertEqual(actions.count('data-variant="primary"'), 1)
         self.assertNotIn('<div class="uas-actions">', src)
 
     def test_notifications_tabs_and_bulk_action_share_one_row(self):

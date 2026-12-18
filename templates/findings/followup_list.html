@@ -1,11 +1,14 @@
-{% extends "base.html" %}
+{% extends "layouts/list.html" %}
 {% load i18n ui %}
 {% block title %}{% translate "متابعة الملاحظات" %}{% endblock %}
-{% block content %}
-{% translate "رقم الملاحظة" as h_number %}{% translate "الجهة" as h_entity %}{% translate "تاريخ استحقاق الإغلاق" as h_due %}{% translate "الحالة" as h_status %}{% translate "المهمة" as h_engagement %}{% translate "درجة الخطورة" as h_severity %}{% translate "التكرار" as h_repeat %}{% translate "متأخرة" as h_overdue %}
-{% translate "متابعة الملاحظات" as page_title %}
-{% translate "المتابعة" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
+{% block page_title %}{% translate "متابعة الملاحظات" %}{% endblock %}
+{% block page_crumb %}{% translate "المتابعة" %}{% endblock %}
+{% block page_actions %}
+<div class="uas-actions">
+<a class="btn uas-end" hx-boost="false" data-variant="outline" href="{% url 'findings:followup_export' %}?tab={{ tab }}{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}{% if request.GET.sort %}&amp;sort={{ request.GET.sort|urlencode }}{% endif %}{% if request.GET.dir %}&amp;dir={{ request.GET.dir|urlencode }}{% endif %}">{% translate "تصدير XLSX" %}</a>
+</div>
+{% endblock %}
+{% block toolbar %}
 <div class="uas-actions">
   <div class="uas-tabs" role="group" aria-label="{% translate 'تصفية الحالة' %}">
   <a class="btn" data-variant="outline" href="{% url 'findings:followup_list' %}?tab=under_followup{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}"{% if tab == "under_followup" %} aria-current="true"{% endif %}>{% translate "قيد المتابعة" %} ({{ counters.under_followup }})</a>
@@ -13,7 +16,6 @@
   <a class="btn" data-variant="outline" href="{% url 'findings:followup_list' %}?tab=closed{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}"{% if tab == "closed" %} aria-current="true"{% endif %}>{% translate "مغلقة" %} ({{ counters.closed }})</a>
   <a class="btn" data-variant="outline" href="{% url 'findings:followup_list' %}?tab=repeat{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}"{% if tab == "repeat" %} aria-current="true"{% endif %}>{% translate "ملاحظات متكررة" %} ({{ counters.repeat }})</a>
   </div>
-  <a class="btn uas-end" hx-boost="false" data-variant="outline" href="{% url 'findings:followup_export' %}?tab={{ tab }}{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}{% if request.GET.sort %}&amp;sort={{ request.GET.sort|urlencode }}{% endif %}{% if request.GET.dir %}&amp;dir={{ request.GET.dir|urlencode }}{% endif %}">{% translate "تصدير XLSX" %}</a>
 </div>
 {% if entities %}
 <div class="uas-tabs" role="group" aria-label="{% translate 'الجهة' %}">
@@ -24,6 +26,9 @@
   {% endfor %}
 </div>
 {% endif %}
+{% endblock %}
+{% block results %}
+{% translate "رقم الملاحظة" as h_number %}{% translate "الجهة" as h_entity %}{% translate "تاريخ استحقاق الإغلاق" as h_due %}{% translate "الحالة" as h_status %}{% translate "المهمة" as h_engagement %}{% translate "درجة الخطورة" as h_severity %}{% translate "التكرار" as h_repeat %}{% translate "متأخرة" as h_overdue %}
 {% if page_obj.object_list %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards">

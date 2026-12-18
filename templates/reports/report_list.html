@@ -1,18 +1,17 @@
-{% extends "base.html" %}
+{% extends "layouts/list.html" %}
 {% load i18n ui %}
 {% block title %}{% translate "التقارير الدورية" %}{% endblock %}
-{% block content %}
-{% translate "التقارير الدورية" as page_title %}
-{% translate "المتابعة" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-{% translate "الرقم" as h_number %}{% translate "النوع" as h_type %}{% translate "السنة" as h_year %}
-<div class="uas-actions">
+{% block page_title %}{% translate "التقارير الدورية" %}{% endblock %}
+{% block page_crumb %}{% translate "المتابعة" %}{% endblock %}
+{% block page_actions %}
   <a class="btn" data-variant="primary" href="{% url 'reports:report_create' %}">{% translate "إنشاء تقرير" %}</a>
   <a class="btn" data-variant="outline" href="{% url 'reports:kpi_dashboard' %}">{% translate "لوحة المؤشرات" %}</a>
   <a class="btn" data-variant="outline" href="{% url 'reports:role_exchange' %}">{% translate "تقرير تبادل الأدوار" %}</a>
   <a class="btn" data-variant="outline" href="{% url 'reports:text_list' %}">{% translate "النصوص الثابتة" %}</a>
   <a class="btn" data-variant="outline" href="{% url 'reports:import_dashboard' %}">{% translate "ترحيل Excel" %}</a>
-</div>
+{% endblock %}
+{% block results %}
+{% translate "الرقم" as h_number %}{% translate "النوع" as h_type %}{% translate "السنة" as h_year %}
 <h2>{% translate "كتالوج التقارير" %}</h2>
 <div class="card">
 <section class="uas-tablewrap uas-tablewrap--sticky uas-tablewrap--pin">

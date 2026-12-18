@@ -1,11 +1,10 @@
-{% extends "base.html" %}
+{% extends "layouts/list.html" %}
 {% load i18n %}
 {% block title %}{% translate "تقرير إخفاق الضوابط" %}{% endblock %}
-{% block content %}
-{% translate "تقرير إخفاق الضوابط" as page_title %}
-{% translate "المتابعة" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-<p>{% translate "الضوابط المنسوخة الأكثر إخفاقاً وتكراراً عبر المهام — استعلامات تجميعية قراءة فقط." %}</p>
+{% block page_title %}{% translate "تقرير إخفاق الضوابط" %}{% endblock %}
+{% block page_crumb %}{% translate "المتابعة" %}{% endblock %}
+{% block page_subtitle %}{% translate "الضوابط المنسوخة الأكثر إخفاقاً وتكراراً عبر المهام — استعلامات تجميعية قراءة فقط." %}{% endblock %}
+{% block results %}
 {% if controls %}
 <div class="card">
 <section class="uas-tablewrap">
