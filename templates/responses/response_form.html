@@ -1,10 +1,9 @@
-{% extends "base.html" %}
+{% extends "layouts/form.html" %}
 {% load i18n ui %}
 {% block title %}{% translate "تقديم رد الإدارة" %} — {{ finding.finding_number|bdi }}{% endblock %}
-{% block content %}
-{% translate "تقديم رد الإدارة" as page_title %}
-{% translate "المتابعة" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
+{% block page_title %}{% translate "تقديم رد الإدارة" %}{% endblock %}
+{% block page_crumb %}{% translate "المتابعة" %}{% endblock %}
+{% block form_notice %}
 <p>{{ finding.finding_number|bdi }} — {{ finding|display_name }}</p>
 <p>{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }}</p>
 <div class="card"><section class="uas-tablewrap">
@@ -16,15 +15,16 @@
   </tbody>
 </table>
 </section></div>
-{% if form.errors %}
-<div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
-{% endif %}
-<form method="post" data-dirty-guard data-char-count>
-  {% csrf_token %}
-  {{ form.non_field_errors }}
+{% endblock %}
+{% block form_attrs %}data-dirty-guard data-char-count{% endblock %}
+{% block form_body %}
+{{ form.non_field_errors }}
 {% for f in form %}{% field f %}{% endfor %}
-  <p class="uas-hint">{% translate "بعد تقديم الرد يمكنك رفع أدلة المعالجة من صفحة الرد." %}</p>
-  <button type="submit" class="btn" data-variant="primary">{% translate "تقديم الرد بنسخة مرقمة" %}</button>
-  <a class="btn" data-variant="outline" href="{% url 'responses:auditee_finding_detail' finding.pk %}">{% translate "إلغاء" %}</a>
-</form>
+<p class="uas-hint">{% translate "بعد تقديم الرد يمكنك رفع أدلة المعالجة من صفحة الرد." %}</p>
+{% endblock %}
+{% block form_actions %}
+{% translate "تقديم الرد بنسخة مرقمة" as submit_label %}
+{% url 'responses:auditee_finding_detail' finding.pk as cancel_url %}
+{% translate "إلغاء" as cancel_label %}
+{% include "components/form_actions.html" with submit_label=submit_label cancel_url=cancel_url cancel_label=cancel_label %}
 {% endblock %}

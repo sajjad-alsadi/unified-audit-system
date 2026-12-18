@@ -1,24 +1,16 @@
-{% extends "base.html" %}
+{% extends "layouts/form.html" %}
 {% load i18n ui %}
 {% block title %}{% if entity %}{% translate "تعديل كيان" %}{% else %}{% translate "كيان جديد" %}{% endif %}{% endblock %}
-{% block content %}
-{% if entity %}
-{% translate "تعديل كيان" as ef_base %}{% with page_title=ef_base|add:": "|add:entity.code %}
-{% translate "التدقيق" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-{% endwith %}
-{% else %}
-{% translate "كيان جديد في عالم التدقيق" as page_title %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-{% endif %}
-{% if form.errors %}
-<div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
-{% endif %}
-<form method="post">
-  {% csrf_token %}
-  {{ form.non_field_errors }}
+{% block page_title %}{% if entity %}{% translate "تعديل كيان" as ef_base %}{% with page_title=ef_base|add:": "|add:entity.code %}{{ page_title }}{% endwith %}{% else %}{% translate "كيان جديد في عالم التدقيق" %}{% endif %}{% endblock %}
+{% block page_crumb %}{% translate "التدقيق" %}{% endblock %}
+{% block form_attrs %}{% endblock %}
+{% block form_body %}
+{{ form.non_field_errors }}
 {% for f in form %}{% field f %}{% endfor %}
-  <button type="submit" class="btn" data-variant="primary">{% translate "حفظ" %}</button>
-  <a class="btn" data-variant="outline" href="{% if entity %}{% url 'universe:entity_detail' entity.pk %}{% else %}{% url 'universe:entity_list' %}{% endif %}">{% translate "إلغاء" %}</a>
-</form>
+{% endblock %}
+{% block form_actions %}
+{% translate "حفظ" as submit_label %}
+{% if entity %}{% url 'universe:entity_detail' entity.pk as cancel_url %}{% else %}{% url 'universe:entity_list' as cancel_url %}{% endif %}
+{% translate "إلغاء" as cancel_label %}
+{% include "components/form_actions.html" with submit_label=submit_label cancel_url=cancel_url cancel_label=cancel_label %}
 {% endblock %}

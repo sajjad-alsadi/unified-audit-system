@@ -1,19 +1,16 @@
-{% extends "base.html" %}
+{% extends "layouts/form.html" %}
 {% load i18n ui %}
 {% block title %}{% if task %}{% translate "تعديل مهمة فرعية" %}{% else %}{% translate "إسناد مهمة فرعية" %}{% endif %}{% endblock %}
-{% block content %}
-{% if task %}{% translate "تعديل مهمة فرعية" as page_title %}{% else %}{% translate "إسناد مهمة فرعية" as page_title %}{% endif %}
-{% translate "التدقيق" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-<p>{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }}</p>
-{% if form.errors %}
-<div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
-{% endif %}
-<form method="post" data-dirty-guard>
-  {% csrf_token %}
-  {{ form.non_field_errors }}
+{% block page_title %}{% if task %}{% translate "تعديل مهمة فرعية" %}{% else %}{% translate "إسناد مهمة فرعية" %}{% endif %}{% endblock %}
+{% block page_crumb %}{% translate "التدقيق" %}{% endblock %}
+{% block form_notice %}<p>{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }}</p>{% endblock %}
+{% block form_body %}
+{{ form.non_field_errors }}
 {% for f in form %}{% field f %}{% endfor %}
-  <button type="submit" class="btn" data-variant="primary">{% if task %}{% translate "حفظ التعديلات" %}{% else %}{% translate "إسناد المهمة" %}{% endif %}</button>
-  <a class="btn" data-variant="outline" href="{% url 'tasks:my_tasks' %}">{% translate "إلغاء" %}</a>
-</form>
+{% endblock %}
+{% block form_actions %}
+{% if task %}{% translate "حفظ التعديلات" as submit_label %}{% else %}{% translate "إسناد المهمة" as submit_label %}{% endif %}
+{% url 'tasks:my_tasks' as cancel_url %}
+{% translate "إلغاء" as cancel_label %}
+{% include "components/form_actions.html" with submit_label=submit_label cancel_url=cancel_url cancel_label=cancel_label %}
 {% endblock %}

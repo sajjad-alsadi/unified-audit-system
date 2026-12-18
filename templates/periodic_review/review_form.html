@@ -1,18 +1,16 @@
-{% extends "base.html" %}
+{% extends "layouts/form.html" %}
 {% load i18n ui %}
 {% block title %}{% if review %}{% translate "تعديل قيد العمل الرقابي الدوري" %}{% else %}{% translate "قيد عمل رقابي دوري جديد" %}{% endif %}{% endblock %}
-{% block content %}
-{% if review %}{% translate "تعديل قيد العمل الرقابي الدوري" as page_title %}{% else %}{% translate "قيد عمل رقابي دوري جديد" as page_title %}{% endif %}
-{% translate "الإدارة والرقابة" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-{% if form.errors %}
-<div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
-{% endif %}
-<form method="post">
-  {% csrf_token %}
-  {{ form.non_field_errors }}
+{% block page_title %}{% if review %}{% translate "تعديل قيد العمل الرقابي الدوري" %}{% else %}{% translate "قيد عمل رقابي دوري جديد" %}{% endif %}{% endblock %}
+{% block page_crumb %}{% translate "الإدارة والرقابة" %}{% endblock %}
+{% block form_attrs %}{% endblock %}
+{% block form_body %}
+{{ form.non_field_errors }}
 {% for f in form %}{% field f %}{% endfor %}
-  <button type="submit" class="btn" data-variant="primary">{% if review %}{% translate "حفظ التعديلات" %}{% else %}{% translate "إنشاء القيد" %}{% endif %}</button>
-  <a class="btn" data-variant="outline" href="{% url 'periodic_review:list' %}">{% translate "إلغاء" %}</a>
-</form>
+{% endblock %}
+{% block form_actions %}
+{% if review %}{% translate "حفظ التعديلات" as submit_label %}{% else %}{% translate "إنشاء القيد" as submit_label %}{% endif %}
+{% url 'periodic_review:list' as cancel_url %}
+{% translate "إلغاء" as cancel_label %}
+{% include "components/form_actions.html" with submit_label=submit_label cancel_url=cancel_url cancel_label=cancel_label %}
 {% endblock %}
