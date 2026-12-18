@@ -6820,3 +6820,9 @@ msgstr "Show these shortcuts"
 
 msgid "إغلاق النافذة المفتوحة"
 msgstr "Close the open dialog"
+
+msgid "كلمة المرور قصيرة جداً؛ يجب ألا تقل عن %(min_length)d رمزاً."
+msgstr "This password is too short; it must contain at least %(min_length)d characters."
+
+msgid "يجب ألا تقل كلمة المرور عن %(min_length)d رمزاً."
+msgstr "Your password must contain at least %(min_length)d characters."

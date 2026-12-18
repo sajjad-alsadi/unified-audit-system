@@ -146,7 +146,7 @@ LOGIN_REDIRECT_URL = "core:dashboard"
 LOGOUT_REDIRECT_URL = "accounts:login"
 
 AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 12}},
+    {"NAME": "apps.accounts.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 12}},
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "apps.accounts.password_validation.CharacterClassValidator"},
     {"NAME": "apps.accounts.password_validation.PasswordHistoryValidator"},
@@ -224,7 +224,7 @@ PASSWORD_RESET_MAX_PER_HOUR = 3
 LOGIN_IP_MAX_FAILURES = int(os.environ.get("LOGIN_IP_MAX_FAILURES", "20"))
 LOGIN_IP_WINDOW_MINUTES = int(os.environ.get("LOGIN_IP_WINDOW_MINUTES", "15"))
 POLICY_NOTICE_VERSION = "1.0"
-APP_VERSION = "0.1.2"
+APP_VERSION = "0.2.0"
 
 FIELD_ENCRYPTION_KEY_BYTES = load_field_encryption_key()
 

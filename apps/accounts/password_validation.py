@@ -2,10 +2,29 @@ import re
 
 from django.conf import settings
 from django.contrib.auth.hashers import check_password
+from django.contrib.auth.password_validation import MinimumLengthValidator as DjangoMinimumLengthValidator
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext as _
 
 from apps.accounts.models import PasswordHistory
+
+
+class MinimumLengthValidator(DjangoMinimumLengthValidator):
+    """حد أدنى للطول بالقاعدة نفسها (POL-IS02) لكن بنص مصدره عربي في كتالوج المشروع.
+
+    رسالة Django المدمجة لا يغطيها كتالوجه العربي فكانت تظهر إنكليزية في الواجهة العربية.
+    """
+
+    def validate(self, password, user=None):
+        if len(password) < self.min_length:
+            raise ValidationError(
+                _("كلمة المرور قصيرة جداً؛ يجب ألا تقل عن %(min_length)d رمزاً."),
+                code="password_too_short",
+                params={"min_length": self.min_length},
+            )
+
+    def get_help_text(self):
+        return _("يجب ألا تقل كلمة المرور عن %(min_length)d رمزاً.") % {"min_length": self.min_length}
 
 
 class CharacterClassValidator:

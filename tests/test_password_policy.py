@@ -44,3 +44,46 @@ class PasswordPolicyTests(BaseUserTestCase):
     def test_argon2_hasher(self):
         user = make_user("u1")
         self.assertTrue(user.password.startswith("argon2"))
+
+
+class PasswordLengthMessageTests(BaseUserTestCase):
+    """رسالة الحد الأدنى للطول كانت إنكليزية في الواجهة العربية (كتالوج Django لا يغطي نصها)؛ المصدر عربي ومنه تُترجَم."""
+
+    def messages(self, lang, password):
+        from django.utils import translation
+
+        self._n = getattr(self, "_n", 0) + 1
+        with translation.override(lang):
+            try:
+                validate_password(password, make_user(f"len_{lang}{self._n}"))
+            except ValidationError as exc:
+                return list(exc.messages)
+        return []
+
+    def test_arabic_message_has_no_latin_words(self):
+        text = " ".join(self.messages("ar", "Sh0rt!pw"))
+        self.assertIn("12", text)
+        self.assertNotRegex(text, r"[A-Za-z]{3,}", f"رسالة غير مترجمة في الواجهة العربية: {text}")
+
+    def test_english_message_is_english(self):
+        text = " ".join(self.messages("en", "Sh0rt!pw"))
+        self.assertIn("12", text)
+        self.assertRegex(text, r"[A-Za-z]{3,}")
+
+    def test_the_length_rule_itself_is_unchanged(self):
+        # الحد 12 رمزاً: 11 مرفوضة و12 مقبولة (سياسة POL-IS02 لم تتغير)
+        self.assertTrue(self.messages("ar", "Aa1!aaaaaaa"))  # 11
+        self.assertFalse([m for m in self.messages("ar", "Aa1!aaaaaaaa") if "12" in m])  # 12
+
+    def test_error_code_is_unchanged(self):
+        with self.assertRaises(ValidationError) as ctx:
+            validate_password("Sh0rt!pw", make_user("len_code"))
+        self.assertIn("password_too_short", [e.code for e in ctx.exception.error_list])
+
+    def test_help_text_is_localized_too(self):
+        from django.contrib.auth.password_validation import password_validators_help_texts
+        from django.utils import translation
+
+        with translation.override("ar"):
+            joined = " ".join(str(t) for t in password_validators_help_texts())
+        self.assertNotRegex(joined, r"Your password must contain at least")
