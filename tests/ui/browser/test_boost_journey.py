@@ -97,6 +97,26 @@ class BoostedNavigationTests(BrowserTestCase):
         self.assertIsNone(page.evaluate("window.__alive || null"), "تبديل اللغة عُزِّز وبقيت الصدفة بالعربية")
         self.assertEqual(page.evaluate("document.documentElement.lang"), "en")
 
+    # ملاحظات Codex على PR #122
+    def test_language_link_follows_the_new_page_in_both_directions(self):
+        page = self.open("/tasks/")
+        self.go(page, "/universe/")
+        self.assertEqual(page.get_attribute(".uas-topbar__btn[lang]", "href"), "/en/universe/", "رابط English بقي يشير إلى الصفحة السابقة")
+        page = self.open("/en/tasks/")
+        self.go(page, "/en/universe/")
+        self.assertEqual(page.get_attribute(".uas-topbar__btn[lang]", "href"), "/universe/", "رابط العربية بقي يشير إلى الصفحة السابقة")
+
+    def test_more_sheet_closes_after_a_boosted_navigation_from_inside_it(self):
+        page = self.open("/tasks/", width=390)
+        page.click("#nav-more")
+        self.assertTrue(page.locator("#uas-more").is_visible())
+        page.click("#uas-more a[href='/universe/']")
+        page.wait_for_url("**/universe/")
+        page.wait_for_function("document.activeElement && document.activeElement.tagName === 'H1'", timeout=5000)
+        self.assertFalse(page.locator("#uas-more").is_visible(), "الورقة بقيت مفتوحة فوق الصفحة الجديدة")
+        self.assertEqual(page.evaluate("document.querySelector('#uas-more').open"), False)
+        self.assertEqual(page.evaluate("window.__alive"), "yes")
+
     # J-H
     def test_unsaved_form_asks_before_a_boosted_navigation(self):
         page = self.open("/planning/new/")

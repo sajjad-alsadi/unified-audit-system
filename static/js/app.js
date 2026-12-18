@@ -96,6 +96,8 @@
       if (current && current.getAttribute("data-bucket") === "more") more.setAttribute("data-active", "true");
       else more.removeAttribute("data-active");
     }
+    var moreSheet = document.getElementById("uas-more"); /* الورقة خارج #main: تُغلق بعد نجاح التنقل منها وإلا بقيت modal فوق الصفحة الجديدة */
+    if (moreSheet && moreSheet.open) moreSheet.close();
     var live = document.getElementById("uas-live");
     if (live) { live.textContent = ""; setTimeout(function () { live.textContent = document.title; }, 50); }
     var heading = main.querySelector("h1");
