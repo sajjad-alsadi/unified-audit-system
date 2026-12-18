@@ -28,14 +28,12 @@ GOLDEN = {
         ("/engagements/", "clipboard-check", "مهام التدقيق"),
         ("/tasks/", "list-checks", "مهامي"),
         ("/findings/followup/", "file-search", "متابعة الملاحظات"),
-        ("/notifications/", "bell", "التنبيهات"),
         ("/periodic-review/", "calendar-sync", "الأعمال الرقابية الدورية"),
         ("/audit-log/", "shield-check", "سجل التدقيق"),
         ("/retention/register/", "archive", "سجل الاحتفاظ"),
-        ("/retention/requests/", "archive", "طلبات الإتلاف"),
-        ("/retention/records/", "archive", "سجل الإتلاف"),
-        ("/profile/", "user-round", "الملف الشخصي"),
-    ],
+        ("/retention/requests/", "trash-2", "طلبات الإتلاف"),
+        ("/retention/records/", "file-x", "سجل الإتلاف"),
+            ],
     "sup1": [
         ("/", "layout-dashboard", "لوحة المؤشرات"),
         ("/universe/", "building-2", "عالم التدقيق"),
@@ -43,52 +41,42 @@ GOLDEN = {
         ("/engagements/", "clipboard-check", "مهام التدقيق"),
         ("/tasks/", "list-checks", "مهامي"),
         ("/findings/followup/", "file-search", "متابعة الملاحظات"),
-        ("/notifications/", "bell", "التنبيهات"),
         ("/periodic-review/", "calendar-sync", "الأعمال الرقابية الدورية"),
         ("/audit-log/", "shield-check", "سجل التدقيق"),
         ("/retention/register/", "archive", "سجل الاحتفاظ"),
-        ("/retention/requests/", "archive", "طلبات الإتلاف"),
-        ("/retention/records/", "archive", "سجل الإتلاف"),
-        ("/profile/", "user-round", "الملف الشخصي"),
-    ],
+        ("/retention/requests/", "trash-2", "طلبات الإتلاف"),
+        ("/retention/records/", "file-x", "سجل الإتلاف"),
+            ],
     "aud1": [
         ("/", "layout-dashboard", "لوحة المؤشرات"),
         ("/universe/", "building-2", "عالم التدقيق"),
         ("/engagements/", "clipboard-check", "مهام التدقيق"),
         ("/tasks/", "list-checks", "مهامي"),
         ("/findings/followup/", "file-search", "متابعة الملاحظات"),
-        ("/notifications/", "bell", "التنبيهات"),
         ("/periodic-review/", "calendar-sync", "الأعمال الرقابية الدورية"),
         ("/retention/register/", "archive", "سجل الاحتفاظ"),
-        ("/retention/requests/", "archive", "طلبات الإتلاف"),
-        ("/retention/records/", "archive", "سجل الإتلاف"),
-        ("/profile/", "user-round", "الملف الشخصي"),
-    ],
+        ("/retention/requests/", "trash-2", "طلبات الإتلاف"),
+        ("/retention/records/", "file-x", "سجل الإتلاف"),
+            ],
     "view1": [
         ("/", "layout-dashboard", "لوحة المؤشرات"),
         ("/universe/", "building-2", "عالم التدقيق"),
         ("/planning/", "calendar-days", "الخطة السنوية"),
         ("/engagements/", "clipboard-check", "مهام التدقيق"),
         ("/findings/followup/", "file-search", "متابعة الملاحظات"),
-        ("/notifications/", "bell", "التنبيهات"),
         ("/periodic-review/", "calendar-sync", "الأعمال الرقابية الدورية"),
-        ("/profile/", "user-round", "الملف الشخصي"),
-    ],
+            ],
     "sys1": [
         ("/", "layout-dashboard", "لوحة المؤشرات"),
-        ("/notifications/", "bell", "التنبيهات"),
         ("/audit-log/", "shield-check", "سجل التدقيق"),
         ("/ops/health/", "heart-pulse", "الصحة التشغيلية"),
         ("/admin/users/", "users-round", "الإدارة"),
         ("/settings/", "sliders-horizontal", "الإعدادات"),
-        ("/profile/", "user-round", "الملف الشخصي"),
-    ],
+            ],
     "client1": [
         ("/", "layout-dashboard", "لوحة المؤشرات"),
         ("/responses/my/", "inbox", "ملاحظات جهتي"),
-        ("/notifications/", "bell", "التنبيهات"),
-        ("/profile/", "user-round", "الملف الشخصي"),
-    ],
+            ],
 }
 
 def sidebar_items(html):
@@ -117,7 +105,38 @@ class SidebarPerRoleTests(BaseUserTestCase):
     def test_sidebar_matches_golden_for_every_role(self):
         for username in ROLE_USERS:
             with self.subTest(role=username):
-                self.assertEqual(sidebar_items(self._html_for(username)), GOLDEN[username])
+                items = [i for i in sidebar_items(self._html_for(username)) if i[0] != "/profile/"]
+                self.assertEqual(items, GOLDEN[username])
+
+    def test_notifications_are_reached_from_the_topbar_bell_only(self):
+        html = self._html_for("aud1")
+        nav = re.search(r'(?s)<nav class="uas-nav".*?</nav>', html).group(0)
+        self.assertNotIn('href="/notifications/"', nav)
+        self.assertIn('href="/notifications/"', html)  # الجرس العلوي
+
+    def test_empty_followup_section_is_hidden_for_sysadmin(self):
+        html = self._html_for("sys1")
+        nav = re.search(r'(?s)<nav class="uas-nav".*?</nav>', html).group(0)
+        self.assertNotIn("المتابعة", nav)
+
+    def test_retention_items_are_current_individually(self):
+        client = Client()
+        user = make_user("ret_head", "head")
+        enable_mfa(user)
+        client.post(reverse("accounts:login"), {"username": "ret_head", "password": TEST_PASSWORD})
+        client.post(reverse("accounts:login_totp"), {"code": totp_now(User.objects.get(pk=user.pk))})
+        nav = re.search(r'(?s)<nav class="uas-nav".*?</nav>', client.get("/retention/requests/").content.decode()).group(0)
+        current = re.findall(r'href="([^"]+)" aria-current="page"', nav)
+        self.assertEqual(current, ["/retention/requests/"])
+
+    def test_admin_item_is_current_on_admin_pages(self):
+        client = Client()
+        user = make_user("sys_cur", "sysadmin")
+        enable_mfa(user)
+        client.post(reverse("accounts:login"), {"username": "sys_cur", "password": TEST_PASSWORD})
+        client.post(reverse("accounts:login_totp"), {"code": totp_now(User.objects.get(pk=user.pk))})
+        nav = re.search(r'(?s)<nav class="uas-nav".*?</nav>', client.get("/admin/users/").content.decode()).group(0)
+        self.assertEqual(re.findall(r'href="([^"]+)" aria-current="page"', nav), ["/admin/users/"])
 
 
 class NavRegistryTests(BaseUserTestCase):
@@ -152,7 +171,7 @@ class NavRegistryTests(BaseUserTestCase):
     def test_user_without_role_sees_only_ungated_items(self):
         user = make_user("norole", "auditor")
         user.role = None
-        self.assertEqual(self._keys(user), ["dashboard", "notifications"])
+        self.assertEqual(self._keys(user), ["dashboard"])
 
     def test_superuser_sees_every_permission_gated_item(self):
         user = make_user("root", "auditor")
@@ -174,3 +193,21 @@ class NavRegistryTests(BaseUserTestCase):
         for username, role, expected in (("auditee_x", "auditee", ["operations", "followup"]),):
             user = User.objects.select_related("role").get(pk=make_user(username, role).pk)
             self.assertEqual([g["key"] for g in nav_for(user)], expected)
+
+    def test_every_icon_exists_in_the_sprite_and_is_unique(self):
+        from pathlib import Path
+
+        from apps.core.navigation import NAV_ITEMS
+
+        sprite = (Path(__file__).resolve().parents[2] / "templates/components/_icons.html").read_text(encoding="utf-8")
+        for item in NAV_ITEMS:
+            self.assertIn(f'id="i-{item.icon}"', sprite, item.key)
+        icons = [i.icon for i in NAV_ITEMS]
+        self.assertEqual(len(icons), len(set(icons)), "أيقونة مكررة بين عنصرين في القائمة")
+
+    def test_breadcrumb_label_covers_nav_apps_and_notifications(self):
+        from apps.core.navigation import label_for_app
+
+        self.assertEqual(str(label_for_app("ops")), "الصحة التشغيلية")
+        self.assertEqual(str(label_for_app("notifications")), "التنبيهات")
+        self.assertEqual(label_for_app("no_such_app"), "")

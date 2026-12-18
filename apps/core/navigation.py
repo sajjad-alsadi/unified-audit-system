@@ -40,16 +40,18 @@ NAV_ITEMS = (
     NavItem("tasks", _("مهامي"), "tasks:my_tasks", "list-checks", GROUP_OPERATIONS, "task.execute", apps=("tasks",)),
     NavItem("findings", _("متابعة الملاحظات"), "findings:followup_list", "file-search", GROUP_FOLLOWUP, "reports.view_all", apps=("findings",)),
     NavItem("responses", _("ملاحظات جهتي"), "responses:my_findings", "inbox", GROUP_FOLLOWUP, role="auditee", apps=("responses",)),
-    NavItem("notifications", _("التنبيهات"), "notifications:list", "bell", GROUP_FOLLOWUP, apps=("notifications",)),
     NavItem("periodic_review", _("الأعمال الرقابية الدورية"), "periodic_review:list", "calendar-sync", GROUP_ADMIN, "dashboard.view", apps=("periodic_review",)),
     NavItem("auditlog", _("سجل التدقيق"), "auditlog:list", "shield-check", GROUP_ADMIN, "auditlog.view", apps=("auditlog",)),
     NavItem("ops", _("الصحة التشغيلية"), "ops:health", "heart-pulse", GROUP_ADMIN, "system.health_view", apps=("ops",)),
-    NavItem("retention_register", _("سجل الاحتفاظ"), "retention:register", "archive", GROUP_ADMIN, "retention.review", apps=("retention",)),
-    NavItem("retention_requests", _("طلبات الإتلاف"), "retention:requests", "archive", GROUP_ADMIN, "retention.review", apps=("retention",)),
-    NavItem("retention_records", _("سجل الإتلاف"), "retention:records", "archive", GROUP_ADMIN, "retention.review", apps=("retention",)),
+    NavItem("retention_register", _("سجل الاحتفاظ"), "retention:register", "archive", GROUP_ADMIN, "retention.review", apps=("retention",), url_names=("register",)),
+    NavItem("retention_requests", _("طلبات الإتلاف"), "retention:requests", "trash-2", GROUP_ADMIN, "retention.review", apps=("retention",), url_names=("requests", "request_create", "request_approve", "request_reject", "request_execute")),
+    NavItem("retention_records", _("سجل الإتلاف"), "retention:records", "file-x", GROUP_ADMIN, "retention.review", apps=("retention",), url_names=("records",)),
     NavItem("admin_users", _("الإدارة"), "accounts:admin_users", "users-round", GROUP_ADMIN, "users.manage"),
     NavItem("settings", _("الإعدادات"), "app_settings:page", "sliders-horizontal", GROUP_ADMIN, "settings.edit", apps=("app_settings",)),
 )
+
+# صفحات لها فتات مسار بلا عنصر في القائمة (الجرس العلوي هو بابها)
+CRUMB_ONLY = {"notifications": _("التنبيهات")}
 
 
 def _allowed_codes(user):
@@ -99,4 +101,4 @@ def label_for_app(app_name):
     for item in NAV_ITEMS:
         if app_name in item.apps:
             return item.label
-    return ""
+    return CRUMB_ONLY.get(app_name, "")
