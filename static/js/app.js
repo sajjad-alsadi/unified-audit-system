@@ -49,6 +49,7 @@
     var more = document.getElementById("nav-more"), sheet = document.getElementById("uas-more");
     if (more && sheet && typeof sheet.showModal === "function") {
       more.addEventListener("click", function () { if (!sheet.open) sheet.showModal(); });
+      if (shell) shell.setAttribute("data-nav-sheet", "");
       sheet.addEventListener("click", function (e) {
         if (e.target === sheet || (e.target.closest && e.target.closest("[data-sheet-close]"))) sheet.close();
       });

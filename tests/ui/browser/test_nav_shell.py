@@ -106,3 +106,24 @@ class NavShellTests(BrowserTestCase):
     def test_more_button_is_marked_active_when_current_page_is_in_overflow(self):
         page = self.open(390, "/universe/")
         self.assertEqual(page.locator("#nav-more").get_attribute("data-active"), "true")
+
+    # --- ملاحظات Codex على PR #121 ---
+    def test_collapsed_group_items_stay_available_in_the_mini_rail(self):
+        page = self.open(1400)
+        page.locator("[data-nav-group=followup] .uas-nav__section").click()
+        page.click("#nav-toggle")  # الشريط المصغّر يخفي رؤوس الأقسام فلا سبيل لإعادة فتح مجموعة مطوية
+        self.assertTrue(page.locator("[data-nav-group=followup] .uas-nav__link").first.is_visible(),
+                        "أيقونات المجموعة المطوية اختفت في الشريط المصغّر ولا زر لاستعادتها")
+
+    def test_phone_bar_keeps_every_link_reachable_when_app_js_fails_to_load(self):
+        ctx = self.new_context(width=390, height=760, locale="ar", dark=False, cookies=[self.cookie])
+        page = ctx.new_page()
+        page.route("**/js/app.js*", lambda route: route.abort())
+        page.goto(f"{self.live_server_url}/tasks/", wait_until="networkidle")
+        bar = page.locator(".uas-nav")
+        for needle in ("universe", "profile", "planning"):
+            link = bar.locator(f"a[href*='{needle}']")
+            if link.count():
+                self.assertTrue(link.first.is_visible(), f"رابط {needle} مخفي دون JavaScript")
+        self.assertTrue(bar.locator("form button:visible").count() >= 1, "زر الخروج غير متاح دون JavaScript")
+        self.assertFalse(page.locator("#nav-more").is_visible(), "زر المزيد ظاهر ولا يعمل دون JavaScript")
