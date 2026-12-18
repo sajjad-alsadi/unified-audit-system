@@ -1,5 +1,8 @@
 /* سلوك الواجهة المشتركة: طيّ الشريط الجانبي وحفظ حالته، تبديل المظهر، إخفاء التنبيه اللحظي، ومنع الإرسال المزدوج. بلا اعتماديات خارجية. */
 (function () {
+  /* لقطات صفحات HTMX القديمة (htmx-history-cache) كانت تُحفظ في localStorage قبل ضبط historyCacheSize=0؛ تُمحى من متصفحات المستخدمين مرة عند كل تحميل */
+  try { localStorage.removeItem("htmx-history-cache"); } catch (e) {}
+
   /* مساعدات مشتركة للتفاعلات الدقيقة: احترام reduced-motion وتثبيت الأحداث المتكررة */
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   function debounce(fn, wait) {
