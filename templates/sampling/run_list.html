@@ -1,11 +1,13 @@
-{% extends "base.html" %}{% load i18n ui account_tags %}
+{% extends "layouts/list.html" %}{% load i18n ui account_tags %}
 {% block title %}{% translate "العينات" %}{% endblock %}
-{% block content %}
-<h1>{% translate "العينات" %}</h1>
-<p><a class="linklike" href="{% url 'engagements:engagement_list' %}">{% translate "العودة إلى قائمة مهام التدقيق" %}</a></p>
-<div class="uas-actions">
+{% block page_title %}{% translate "العينات" %}{% endblock %}
+{% block page_actions %}
 <a class="btn" data-variant="outline" href="{% url 'reports:kpi_dashboard' %}">{% translate "لوحة المؤشرات" %}</a>
-</div>
+{% endblock %}
+{% block toolbar %}
+<p><a class="linklike" href="{% url 'engagements:engagement_list' %}">{% translate "العودة إلى قائمة مهام التدقيق" %}</a></p>
+{% endblock %}
+{% block results %}
 {% if runs %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards">

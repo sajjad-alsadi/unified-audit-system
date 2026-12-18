@@ -1,16 +1,19 @@
-{% extends "base.html" %}
+{% extends "layouts/list.html" %}
 {% load i18n %}
 {% load ui %}
 {% block title %}{% translate "مهامي" %}{% endblock %}
-{% block content %}
-{% translate "مهامي" as page_title %}
-{% translate "التدقيق" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
+{% block page_title %}{% translate "مهامي" %}{% endblock %}
+{% block page_crumb %}{% translate "التدقيق" %}{% endblock %}
+{% block page_actions %}
+<div class="uas-actions">
+<a class="btn uas-end" hx-boost="false" data-variant="outline" href="{% url 'tasks:my_tasks_export' %}?{{ base_qs }}">{% translate "تصدير XLSX" %}</a>
+</div>
+{% endblock %}
+{% block toolbar %}
 <div class="uas-actions">
   <div class="uas-tabs" role="group" aria-label="{% translate 'نمط العرض' %}">
   {% if base_qs %}{% if view == 'board' %}<a class="btn" data-variant="outline" data-size="sm" href="?{{ base_qs }}&amp;view=list">{% translate "عرض القائمة" %}</a><a class="btn" data-variant="outline" data-size="sm" aria-current="true" href="?{{ base_qs }}&amp;view=board">{% translate "عرض اللوحة (Kanban)" %}</a>{% else %}<a class="btn" data-variant="outline" data-size="sm" aria-current="true" href="?{{ base_qs }}&amp;view=list">{% translate "عرض القائمة" %}</a><a class="btn" data-variant="outline" data-size="sm" href="?{{ base_qs }}&amp;view=board">{% translate "عرض اللوحة (Kanban)" %}</a>{% endif %}{% else %}{% if view == 'board' %}<a class="btn" data-variant="outline" data-size="sm" href="?view=list">{% translate "عرض القائمة" %}</a><a class="btn" data-variant="outline" data-size="sm" aria-current="true" href="?view=board">{% translate "عرض اللوحة (Kanban)" %}</a>{% else %}<a class="btn" data-variant="outline" data-size="sm" aria-current="true" href="?view=list">{% translate "عرض القائمة" %}</a><a class="btn" data-variant="outline" data-size="sm" href="?view=board">{% translate "عرض اللوحة (Kanban)" %}</a>{% endif %}{% endif %}
   </div>
-  <a class="btn uas-end" hx-boost="false" data-variant="outline" href="{% url 'tasks:my_tasks_export' %}?{{ base_qs }}">{% translate "تصدير XLSX" %}</a>
 </div>
 {% url 'tasks:my_tasks' as tasks_url %}
 {% filters action_url=tasks_url hx_get=tasks_url hx_target="#tasks-results" %}
@@ -32,6 +35,7 @@
   <a class="btn" data-variant="outline" href="{% url 'tasks:my_tasks' %}">{% translate "تصفير" %}</a>
   <p class="uas-hint">{% translate "تُطبَّق التصفية تلقائياً عند تغيير المرشحات." %}</p>
 {% endfilters %}
-
+{% endblock %}
+{% block results %}
 <div id="tasks-results" tabindex="-1" data-swap-focus>{% include "tasks/_my_results.html" %}</div>
 {% endblock %}

@@ -1,10 +1,9 @@
-{% extends "base.html" %}
+{% extends "layouts/list.html" %}
 {% load i18n ui %}
 {% block title %}{% translate "ملاحظات جهتي" %}{% endblock %}
-{% block content %}
-{% translate "ملاحظات جهتي" as page_title %}
-{% translate "المتابعة" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
+{% block page_title %}{% translate "ملاحظات جهتي" %}{% endblock %}
+{% block page_crumb %}{% translate "المتابعة" %}{% endblock %}
+{% block results %}
 {% if findings %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards">

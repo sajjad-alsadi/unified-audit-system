@@ -1,16 +1,14 @@
-{% extends "base.html" %}
+{% extends "layouts/list.html" %}
 {% load i18n account_tags %}
 {% load ui %}
 {% block title %}{% translate "عالم التدقيق" %}{% endblock %}
-{% block content %}
+{% block page_title %}{% translate "عالم التدقيق" %}{% endblock %}
+{% block page_crumb %}{% translate "التدقيق" %}{% endblock %}
+{% block page_actions %}
 {% has_permission request.user 'universe.manage' as can_manage %}
-{% translate "عالم التدقيق" as page_title %}
-{% translate "التدقيق" as crumb %}
-{% if can_manage %}{% translate "كيان جديد" as new_label %}{% url 'universe:entity_create' as new_url %}
-{% include "components/page_header.html" with title=page_title crumb=crumb action_url=new_url action_label=new_label %}
-{% else %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-{% endif %}
+{% if can_manage %}<a class="btn" data-variant="primary" href="{% url 'universe:entity_create' %}">{% translate "كيان جديد" %}</a>{% endif %}
+{% endblock %}
+{% block toolbar %}
 {% url 'universe:entity_list' as entity_list_url %}
 {% filters action_url=entity_list_url hx_get=entity_list_url hx_target="#entity-results" %}
   <label>{% translate "النوع" %}
@@ -25,5 +23,7 @@
   <button type="submit" class="btn" data-variant="outline">{% translate "تطبيق" %}</button>
   <a class="btn" data-variant="outline" href="{% url 'universe:entity_list' %}">{% translate "تصفير" %}</a>
 {% endfilters %}
+{% endblock %}
+{% block results %}
 <div id="entity-results">{% include "universe/_entity_results.html" %}</div>
 {% endblock %}

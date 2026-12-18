@@ -1,12 +1,11 @@
-{% extends "base.html" %}
+{% extends "layouts/list.html" %}
 {% load i18n %}
 {% load ui %}
 {% block title %}{% translate "سجل الإتلاف" %}{% endblock %}
-{% block content %}
-{% translate "سجل الإتلاف" as page_title %}
-{% translate "الإدارة والرقابة" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-<p class="uas-hint">{% translate "سجل دائم إلحاق فقط يوثق نوع البيانات وتاريخ الإتلاف وطريقته والمسؤول والموافقة (PRD D11/POL-IS05)." %}</p>
+{% block page_title %}{% translate "سجل الإتلاف" %}{% endblock %}
+{% block page_crumb %}{% translate "الإدارة والرقابة" %}{% endblock %}
+{% block page_subtitle %}{% translate "سجل دائم إلحاق فقط يوثق نوع البيانات وتاريخ الإتلاف وطريقته والمسؤول والموافقة (PRD D11/POL-IS05)." %}{% endblock %}
+{% block results %}
 {% translate "المهمة" as h_engagement %}{% translate "نوع البيانات" as h_type %}{% translate "البند" as h_kind %}{% translate "المرجع" as h_ref %}{% translate "الطريقة" as h_method %}{% translate "الطالب" as h_requestor %}{% translate "المعتمد" as h_approver %}{% translate "المنفِّذ" as h_executor %}{% translate "تاريخ الإتلاف" as h_date %}
 <section class="uas-tablewrap">
 <table class="table uas-cards">
