@@ -582,4 +582,5 @@ body.uas-has-toolbar{padding-bottom:4.5rem}
  .uas-cards tr[data-swipe]::after{content:"›";position:absolute;inset-inline-end:.25rem;top:50%;translate:0 -50%;color:var(--muted-foreground);font-size:.9rem;opacity:.55;pointer-events:none}
  [dir="rtl"] .uas-cards tr[data-swipe]::after{content:"‹"}
 }
-@media(max-width:640px){.uas-cards :is(.col-id,.col-date,.col-num,.col-status,.col-actions){width:auto;white-space:normal}.uas-cards .col-num,.uas-cards .col-actions{text-align:start}.uas-tablewrap table.uas-cards .col-actions{position:static;background:none;border:0}}
+/* بطاقات الجوال: الخلية تملأ سطر البطاقة؛ المحدد يساوي أعلى قواعد أعمدة سطح المكتب أولويةً (`.col-text ~ .col-text`) ويليها في الملف فيتغلب عليها كلها */
+@media(max-width:640px){.uas-tablewrap table.uas-cards :is(.col-id,.col-date,.col-num,.col-status,.col-actions,.col-text,.col-long){width:auto;max-width:none;white-space:normal}.uas-cards .col-num,.uas-cards .col-actions{text-align:start}.uas-tablewrap table.uas-cards .col-actions{position:static;background:none;border:0}}

@@ -189,6 +189,16 @@ class AuditCheckProofs(BrowserTestCase):
         small_stretched = f"<table {wide}><thead><tr><th class='col-text' style='width:50px'>أ</th><th class='col-status'>ب</th></tr></thead><tbody><tr><td class='col-text'>x</td><td class='col-status'>y</td></tr></tbody></table>"
         self.assertFlags("table_stretched_columns", small_stretched)
 
+    def test_card_cell_squeezed(self):
+        # في وضع البطاقات (صف كتلي) يجب أن تملأ الخلية سطر البطاقة؛ width:1% الموروث من نظام الأعمدة يعصرها (ملاحظة مراجعة الـPR على `7e08683`)
+        card = "<table class='uas-cards' style='width:300px'><tbody><tr style='display:block;width:300px'>{}</tr></tbody></table>"
+        self.assertFlags("card_cell_squeezed", card.format("<td style='display:flex;width:1%'>x</td>"))
+        self.assertClean("card_cell_squeezed", card.format("<td style='display:flex'>x</td>"))
+        # خلية تحديد الصفوف ضيقة بالتصميم
+        self.assertClean("card_cell_squeezed", card.format("<td class='uas-bulk-col' style='display:flex;width:10%'>x</td>"))
+        # جدول سطح المكتب (بلا uas-cards) لا يُفحص
+        self.assertClean("card_cell_squeezed", "<table style='width:300px'><tbody><tr style='display:block;width:300px'><td style='display:flex;width:1%'>x</td></tr></tbody></table>")
+
     def test_axe_reports_serious_violations(self):
         result = self.audit("<img src='x.png'><a href='#'></a>", axe=True)
         self.assertTrue(any(k.startswith("axe:") for k in result.checks), result.checks)

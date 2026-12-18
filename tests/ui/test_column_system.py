@@ -1,4 +1,6 @@
 """نظام أعمدة الجداول (P1-ج، tasks/plan-ui-foundation.md): أصناف col-* على الرؤوس والخلايا، ووسم sort_header يحملها."""
+import re
+
 from django.template import Context, Template
 from django.test import RequestFactory, SimpleTestCase
 
@@ -44,7 +46,14 @@ class ColumnSystemCssTests(SimpleTestCase):
         self.assertRegex(self.CSS, r"\.uas-tablewrap\{position:relative;overflow-x:auto")
 
     def test_cards_mode_restores_wrapping_on_mobile(self):
-        self.assertRegex(self.CSS, r"\.uas-cards :is\(\.col-id,\.col-date,\.col-num,\.col-status,\.col-actions\)\{width:auto;white-space:normal\}")
+        # خلايا بطاقات الجوال تملأ سطر البطاقة (ملاحظة مراجعة الـPR على `7e08683`): التصفير يشمل كل أصناف الأعمدة
+        # (ومنها col-text وcol-long) بأولوية تساوي أعلى قواعد سطح المكتب (`.col-text ~ .col-text`) ويليها في الملف
+        rule = re.search(r"@media\(max-width:640px\)\{\.uas-tablewrap table\.uas-cards :is\(([^)]*)\)\{([^}]*)\}", self.CSS)
+        self.assertIsNotNone(rule, "قاعدة تصفير عرض الخلايا في بطاقات الجوال")
+        for cls in (".col-id", ".col-date", ".col-num", ".col-status", ".col-actions", ".col-text", ".col-long"):
+            self.assertIn(cls, rule.group(1), cls)
+        for decl in ("width:auto", "max-width:none", "white-space:normal"):
+            self.assertIn(decl, rule.group(2), decl)
 
     def test_wide_tables_scroll_with_a_sticky_actions_column_and_edge_shadows(self):
         self.assertRegex(self.CSS, r"\.uas-tablewrap table \.col-actions\{position:sticky;inset-inline-end:0")
@@ -61,3 +70,4 @@ class FilterCheckboxCssTests(SimpleTestCase):
     def test_filter_checkbox_does_not_inherit_the_select_arrow_padding(self):
         # .uas-filters input{padding-inline-end} (سهم القائمة) كان يدفع خانة «المتأخرة فقط» بعيداً عن نصها
         self.assertIn(".uas-filters label.uas-check input{width:auto;padding:0}", self.CSS)
+

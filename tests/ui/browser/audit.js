@@ -162,6 +162,12 @@
       return w > 2 * mx + 80 + 25 && w > 140;
     }).length;
     if (stretched) add('table_stretched_columns', `${stretched} من ${ths.length}`);
+    // وضع البطاقات (صف كتلي على الجوال): الخلية تملأ سطر البطاقة؛ أقل من نصفه يعني أن width الأعمدة سُرّب إليها (خلية التحديد ضيقة بالتصميم)
+    if (t.classList.contains('uas-cards') && rows.length && getComputedStyle(rows[0]).display === 'block') {
+      let squeezed = 0;
+      rows.forEach((r) => { const rw = r.getBoundingClientRect().width; [...r.children].forEach((td) => { if (td.classList.contains('uas-bulk-col')) return; const w = td.getBoundingClientRect().width; if (w > 0 && rw > 0 && w < 0.5 * rw) squeezed += 1; }); });
+      if (squeezed) add('card_cell_squeezed', `${squeezed} خلية أضيق من نصف البطاقة`);
+    }
   }
   return out;
 }
