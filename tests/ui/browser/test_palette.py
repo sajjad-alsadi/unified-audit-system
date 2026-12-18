@@ -122,6 +122,33 @@ class PaletteTests(BrowserTestCase):
         self.assertEqual(page.evaluate("document.activeElement.tagName"), "INPUT")
         self.assertNotEqual(page.evaluate("document.activeElement.getAttribute('name')"), "q")
 
+    def test_ctrl_k_does_not_hijack_a_field_being_edited(self):
+        """ملاحظة Codex على PR #123: الخطة §3.3 وSTRIDE: لا اختصار والتركيز داخل حقل (يشمل Ctrl/⌘+K)."""
+        page = self.open("/planning/new/")
+        page.focus("#main form input[type=number]")
+        for chord in ("Control+k", "Meta+k"):
+            page.keyboard.press(chord)
+            self.assertFalse(page.locator("#uas-palette").is_visible(), f"{chord} فتح اللوحة أثناء تحرير حقل")
+            self.assertEqual(page.evaluate("document.activeElement.tagName"), "INPUT")
+            self.assertNotEqual(page.evaluate("document.activeElement.id"), "uas-palette-input")
+
+    def test_default_of_ctrl_k_is_kept_inside_a_field(self):
+        page = self.open("/planning/new/")
+        page.focus("#main form input[type=number]")
+        prevented = page.evaluate("""() => {
+            const e = new KeyboardEvent('keydown', {key: 'k', ctrlKey: true, bubbles: true, cancelable: true});
+            document.activeElement.dispatchEvent(e);
+            return e.defaultPrevented;
+        }""")
+        self.assertFalse(prevented, "اعتُرض Ctrl+K داخل حقل فحُجبت وظيفته الأصلية")
+
+    def test_ctrl_k_still_closes_the_open_palette_from_its_own_input(self):
+        page = self.open()
+        page.keyboard.press("Control+k")
+        self.assertTrue(page.locator("#uas-palette").is_visible())
+        page.keyboard.press("Control+k")
+        self.assertFalse(page.locator("#uas-palette").is_visible())
+
     def test_topbar_button_opens_the_palette(self):
         page = self.open()
         page.click("#palette-open")

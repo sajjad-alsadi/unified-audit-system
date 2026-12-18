@@ -1030,8 +1030,10 @@
     document.addEventListener("keydown", function (e) {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === "k" || e.key === "K")) {
         if (!canModal(palette)) return;
+        if (palette.open) { e.preventDefault(); palette.close(); return; } /* من حقل اللوحة نفسها يُغلقها */
+        if (uasTyping(e.target)) return; /* أثناء تحرير حقل: لا نعترض الاختصار (وظيفته الأصلية في الحقل تبقى) */
         e.preventDefault();
-        if (palette.open) palette.close(); else openPalette();
+        openPalette();
         return;
       }
       if (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey && canModal(help)) {
