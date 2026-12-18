@@ -130,9 +130,9 @@ class JourneyTests(BrowserTestCase):
         page.click(".uas-topbar__btn[lang='en']")
         page.wait_for_load_state("networkidle")
         self.assertIn("/en/", page.url)
-        page.click(".uas-nav__link[href*='notifications']")
+        page.click(".uas-nav__link[href*='universe']")  # التنبيهات صارت عبر الجرس العلوي فقط (P3-أ)
         page.wait_for_load_state("networkidle")
-        self.assertIn("/en/notifications/", page.url)
+        self.assertIn("/en/universe/", page.url)
         self.assertEqual(page.evaluate("document.documentElement.dir + '/' + document.documentElement.lang"), "ltr/en")
 
     # J7
