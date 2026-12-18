@@ -24,6 +24,7 @@
  },
  "native_date_input": {},
  "native_date_widget": {},
+ "nav_hardcoded_link": {},
  "page_without_archetype": {
   "templates/accounts/admin_access_requests.html": 1,
   "templates/accounts/admin_roles.html": 1,

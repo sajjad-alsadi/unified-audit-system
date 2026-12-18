@@ -21,6 +21,46 @@
     });
   }
 
+  /* مجموعات القائمة القابلة للطي + ورقة «المزيد» على الجوال. الحفظ محلي لتفضيل العرض فقط (لا بيانات حساسة)؛
+     والمجموعة التي تحوي الصفحة الحالية تُفتح دائماً حتى لا يختفي مكان المستخدم. */
+  (function () {
+    var KEY = "uas-nav-groups", collapsed = [];
+    try { collapsed = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { collapsed = []; }
+    if (!Array.isArray(collapsed)) collapsed = [];
+    function setGroup(group, isCollapsed) {
+      var toggle = group.querySelector(".uas-nav__section");
+      if (isCollapsed) group.setAttribute("data-collapsed", ""); else group.removeAttribute("data-collapsed");
+      if (toggle) toggle.setAttribute("aria-expanded", isCollapsed ? "false" : "true");
+    }
+    Array.prototype.forEach.call(document.querySelectorAll(".uas-nav__group"), function (group) {
+      var key = group.getAttribute("data-nav-group"), toggle = group.querySelector(".uas-nav__section");
+      var hasCurrent = !!group.querySelector("[aria-current=page]");
+      setGroup(group, !hasCurrent && collapsed.indexOf(key) !== -1);
+      if (!toggle) return;
+      toggle.addEventListener("click", function () {
+        var now = !group.hasAttribute("data-collapsed");
+        setGroup(group, now);
+        collapsed = collapsed.filter(function (k) { return k !== key; });
+        if (now) collapsed.push(key);
+        try { localStorage.setItem(KEY, JSON.stringify(collapsed)); } catch (e) {}
+      });
+    });
+
+    var more = document.getElementById("nav-more"), sheet = document.getElementById("uas-more");
+    if (more && sheet && typeof sheet.showModal === "function") {
+      more.addEventListener("click", function () { if (!sheet.open) sheet.showModal(); });
+      if (shell) shell.setAttribute("data-nav-sheet", "");
+      sheet.addEventListener("click", function (e) {
+        if (e.target === sheet || (e.target.closest && e.target.closest("[data-sheet-close]"))) sheet.close();
+      });
+      if (window.matchMedia) {
+        var phone = window.matchMedia("(max-width: 640px)");
+        var onChange = function () { if (!phone.matches && sheet.open) sheet.close(); };
+        if (phone.addEventListener) phone.addEventListener("change", onChange); else if (phone.addListener) phone.addListener(onChange);
+      }
+    }
+  })();
+
   /* تبديل المظهر بثلاث حالات: فاتح ← داكن ← تلقائي (حسب النظام). الحفظ محلي للتفضيل فقط (لا بيانات حساسة) */
   var themeBtn = document.getElementById("theme-toggle");
   if (themeBtn) {

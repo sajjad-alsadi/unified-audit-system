@@ -16,6 +16,7 @@ RULES = (
     "table_button_not_compact",   # زر داخل خلية جدول بحجم غير مدمج (يضخّم الصف: 40px بدل 32px)
     "auth_page_off_auth_layout",  # صفحة مصادقة لا ترث layouts/auth.html (تشريح واحد: بطاقة header + section)
     "page_without_archetype",     # صفحة ترث base.html مباشرة بدل هيكل layouts/ (الرأس والإيقاع بيد الصفحة)
+    "nav_hardcoded_link",         # رابط قائمة جانبية مكتوب يدوياً بدل سجل apps/core/navigation.py (صلاحياته وأيقونته ونشاطه من مصدر واحد)
 )
 
 _TEMPLATE_VAR = re.compile(r"\{\{.*?\}\}|\{%.*?%\}", re.S)
@@ -153,6 +154,19 @@ def page_without_archetype(text):
     """قالب صفحة يرث base.html مباشرة (لا هيكلاً من layouts/ ولا base_auth)؛ المرجع: tasks/plan-ui-archetypes.md."""
     m = re.search(r"\{%\s*extends\s+[\"']base\.html[\"']\s*%\}", text)
     return [_line(text, m.start())] if m else []
+
+
+def nav_hardcoded_link(text):
+    """رابط `uas-nav__link` بـ`{% url %}` مكتوب في قالب؛ روابط التذييل (الملف الشخصي) معلَّمة `uas-nav__foot` ومستثناة."""
+    hits = []
+    for m in re.finditer(r"<a\b[^>]*>", text):
+        tag = m.group(0)
+        classes = re.search(r"class=[\"']([^\"']*)[\"']", tag)
+        if not classes or "uas-nav__link" not in classes.group(1).split() or "uas-nav__foot" in classes.group(1).split():
+            continue
+        if re.search(r"href=[\"']\{%\s*url\b", tag):
+            hits.append(_line(text, m.start()))
+    return hits
 
 
 AUTH_PAGES = ("login", "login_totp", "login_recovery", "forgot", "reset", "reset_invalid", "mfa_setup", "recovery_codes", "force_change")

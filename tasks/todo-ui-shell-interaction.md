@@ -1,0 +1,22 @@
+# قائمة تنفيذ P3 — `ui-shell` + `ui-interaction`
+
+> مرتبطة بـ`tasks/plan-ui-shell-interaction.md`. **لا بند يبدأ قبل اعتماد المالك للخطة وقراراتها الثمانية (§6).**
+
+- [x] **P3-أ الصدفة**
+  - [x] أحمر/أخضر: اختبار توصيفي يلتقط عناصر القائمة لكل دور من الأدوار الستة قبل الاستبدال
+  - [x] `apps/core/navigation.py` + معالج سياق + استبدال أسطر `base.html` و`nav_label`
+  - [x] إزالة تكرار الجرس، أيقونات فريدة، `aria-current` للإدارة
+  - [x] مجموعات قابلة للطي بعدّاد (تفضيل عرض فقط)
+  - [x] شريط الجوال «4 + المزيد» (ورقة سفلية) وأهداف لمس ≥44px
+  - [ ] ratchet `nav_hardcoded_link`؛ المصفوفة بلا زيادة؛ لقطات؛ PR + Codex
+- [ ] **P3-ب التعزيز الآمن**
+  - [ ] سجل `UAS.init` (إعادة هيكلة بلا تغيير سلوك، الرحلات القائمة شاهد)
+  - [ ] نقل السكربت المضمَّن في `admin_access_requests` إلى `app.js`
+  - [ ] `hx-boost` + `historyCacheSize=0` + `refreshOnHistoryMiss` + `allowEval=false` + `selfRequestsOnly=true`
+  - [ ] استثناءات التعزيز + ratchet `download_link_boosted`
+  - [ ] اعتراض `htmx:confirm` لحارس البيانات؛ عودة لتنقل كامل عند 4xx/5xx
+  - [ ] a11y: العنوان، `aria-live`، التركيز، `aria-current`
+  - [ ] رحلات J-G…J-K؛ الحزمة والمصفوفة؛ لقطات؛ PR + Codex
+- [ ] **P3-ج لوحة الأوامر** (`Ctrl/⌘+K`، `/`، `?`)؛ اختبار القائمة=اللوحة لكل دور؛ لوحة المفاتيح؛ PR + Codex
+- [ ] **P3-د التصفية الحية** 300ms على `{% filters %}`؛ PR + Codex
+- [ ] **الإغلاق:** `design-system.md` + `CHANGELOG` + الحزمة كاملة + المصفوفة + لقطات + توقيع المالك

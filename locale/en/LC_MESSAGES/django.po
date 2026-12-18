@@ -6772,3 +6772,9 @@ msgstr "I have saved these codes somewhere safe"
 
 msgid "متابعة"
 msgstr "Continue"
+
+msgid "المزيد"
+msgstr "More"
+
+msgid "إغلاق"
+msgstr "Close"

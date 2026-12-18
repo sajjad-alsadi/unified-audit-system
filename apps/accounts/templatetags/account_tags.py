@@ -17,21 +17,9 @@ def has_permission(user, code):
 def nav_label(app_name, url_name=""):
     if app_name == "accounts":
         return gettext("الملف الشخصي") if url_name == "profile" else gettext("الإدارة")
-    labels = {
-        "core": "لوحة المؤشرات",
-        "universe": "عالم التدقيق",
-        "planning": "الخطة السنوية",
-        "engagements": "مهام التدقيق",
-        "tasks": "مهامي",
-        "findings": "متابعة الملاحظات",
-        "periodic_review": "الأعمال الرقابية الدورية",
-        "auditlog": "سجل التدقيق",
-        "app_settings": "الإعدادات",
-        "responses": "ملاحظات جهتي",
-        "notifications": "التنبيهات",
-        "retention": "سجل الاحتفاظ",
-    }
-    return gettext(labels[app_name]) if app_name in labels else ""
+    from apps.core.navigation import label_for_app
+
+    return label_for_app(app_name)
 
 
 @register.simple_tag(takes_context=True)
