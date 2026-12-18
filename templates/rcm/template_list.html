@@ -1,14 +1,13 @@
-{% extends "base.html" %}
+{% extends "layouts/list.html" %}
 {% load i18n ui account_tags %}
 {% block title %}{% translate "مكتبة قوالب RCM" %}{% endblock %}
-{% block content %}
-{% translate "مكتبة قوالب RCM" as page_title %}
-{% translate "مهام التدقيق" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-<p>{% translate "قوالب مصفوفة المخاطر والضوابط: قالب ← نسخة مجمّدة عند الاعتماد ← نسخ عميق إلى المهمة بمرجع المصدر." %}</p>
-<div class="uas-actions">
+{% block page_title %}{% translate "مكتبة قوالب RCM" %}{% endblock %}
+{% block page_crumb %}{% translate "مهام التدقيق" %}{% endblock %}
+{% block page_subtitle %}{% translate "قوالب مصفوفة المخاطر والضوابط: قالب ← نسخة مجمّدة عند الاعتماد ← نسخ عميق إلى المهمة بمرجع المصدر." %}{% endblock %}
+{% block page_actions %}
   <a class="btn" data-variant="outline" href="{% url 'rcm:failure_report' %}">{% translate "تقرير إخفاق الضوابط" %}</a>
-</div>
+{% endblock %}
+{% block results %}
 <h2>{% translate "القوالب" %}</h2>
 {% if templates %}
 <div class="card">

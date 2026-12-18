@@ -1,11 +1,9 @@
-{% extends "base.html" %}
+{% extends "layouts/list.html" %}
 {% load i18n ui %}
 {% block title %}{% translate "التنبيهات" %}{% endblock %}
-{% block content %}
-{% translate "التنبيهات" as page_title %}
-{% translate "المتابعة" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-{% translate "وقت التوليد" as h_created %}{% translate "حالة القراءة" as h_read %}
+{% block page_title %}{% translate "التنبيهات" %}{% endblock %}
+{% block page_crumb %}{% translate "المتابعة" %}{% endblock %}
+{% block toolbar %}
 {% if storage_state %}
 <div class="card" data-storage-status>
 <p>
@@ -32,6 +30,9 @@
 </form>
 {% endif %}
 </div>
+{% endblock %}
+{% block results %}
+{% translate "وقت التوليد" as h_created %}{% translate "حالة القراءة" as h_read %}
 {% if rows %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards">

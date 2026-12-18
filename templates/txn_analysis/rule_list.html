@@ -1,11 +1,11 @@
-{% extends "base.html" %}{% load i18n ui account_tags %}
+{% extends "layouts/list.html" %}{% load i18n ui account_tags %}
 {% block title %}{% translate "قواعد تحليل المعاملات" %}{% endblock %}
-{% block content %}
-<h1>{% translate "قواعد تحليل المعاملات الدورية" %}</h1>
-<p>{% translate "تُشحن كل قاعدة مسودةً معطّلة، ويفعّلها الاعتماد فقط (D-16) — لا يعتمد المنشئ قاعدته، والقاعدة المعتمدة مجمّدة وأي تعديل يعني إصداراً جديداً." %}</p>
-<div class="uas-actions">
+{% block page_title %}{% translate "قواعد تحليل المعاملات الدورية" %}{% endblock %}
+{% block page_subtitle %}{% translate "تُشحن كل قاعدة مسودةً معطّلة، ويفعّلها الاعتماد فقط (D-16) — لا يعتمد المنشئ قاعدته، والقاعدة المعتمدة مجمّدة وأي تعديل يعني إصداراً جديداً." %}{% endblock %}
+{% block page_actions %}
 <a class="btn" data-variant="outline" href="{% url 'txn_analysis:batch_list' %}">{% translate "دفعات المعاملات المستوردة" %}</a>
-</div>
+{% endblock %}
+{% block results %}
 <div class="card">
 <h2>{% translate "إنشاء قاعدة أو إصدار جديد" %}</h2>
 <form method="post" action="{% url 'txn_analysis:rule_create' %}">
