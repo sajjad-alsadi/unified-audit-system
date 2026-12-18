@@ -1,22 +1,21 @@
-{% extends "base.html" %}
+{% extends "layouts/form.html" %}
 {% load i18n %}
 {% block title %}{% translate "الرأي المهني المستقل" %}{% endblock %}
-{% block content %}
-{% translate "التقارير" as crumb %}
-{% include "components/page_header.html" with title=report crumb=crumb %}
-<div class="card">
-  <section>
-    <h2>{% translate "الرأي المهني المستقل — التقرير السنوي" %}</h2>
-    <p>{% translate "نص يدوي مستقل لا يُولَّد آليًا؛ يُكتبه حامل صلاحية إعداد التقارير ويُعتمده رئيس القسم مع فصل المهام (معتمد ≠ مُعِدّ)." %}</p>
-    <form method="post">
-      {% csrf_token %}
-      <div class="field">
-        <label class="label" for="id_body">{% translate "نص الرأي المهني" %}</label>
-        <textarea class="textarea" name="body" id="id_body" rows="8" required>{{ opinion.body|default:"" }}</textarea>
-      </div>
-      <button type="submit" class="btn" data-variant="primary">{% translate "حفظ المسودة" %}</button>
-    </form>
-  </section>
+{% block page_title %}{{ report }}{% endblock %}
+{% block page_crumb %}{% translate "التقارير" %}{% endblock %}
+{% block page_actions %}<a class="btn" data-variant="outline" href="{% url 'reports:report_detail' report.pk %}">{% translate "عودة إلى تفاصيل التقرير" %}</a>{% endblock %}
+{% block form_notice %}
+<h2>{% translate "الرأي المهني المستقل — التقرير السنوي" %}</h2>
+<p>{% translate "نص يدوي مستقل لا يُولَّد آليًا؛ يُكتبه حامل صلاحية إعداد التقارير ويُعتمده رئيس القسم مع فصل المهام (معتمد ≠ مُعِدّ)." %}</p>
+{% endblock %}
+{% block form_attrs %}{% endblock %}
+{% block form_body %}
+<div class="field">
+  <label class="label" for="id_body">{% translate "نص الرأي المهني" %}</label>
+  <textarea class="textarea" name="body" id="id_body" rows="8" required>{{ opinion.body|default:"" }}</textarea>
 </div>
-<div class="uas-actions"><a class="btn" data-variant="outline" href="{% url 'reports:report_detail' report.pk %}">{% translate "عودة إلى تفاصيل التقرير" %}</a></div>
+{% endblock %}
+{% block form_actions %}
+{% translate "حفظ المسودة" as submit_label %}
+{% include "components/form_actions.html" with submit_label=submit_label %}
 {% endblock %}

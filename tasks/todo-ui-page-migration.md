@@ -24,10 +24,13 @@
 ## P4-ج1 — نماذج Django (0.4.3)
 - [x] اختبار ساكن أحمر أولاً (`tests/ui/test_form_migration.py`) ثم ترحيل 11 نموذجاً إلى `layouts/form.html` بسمات `<form>` محفوظة
 - [x] لقطة قبل/بعد (54 حالة: GET ar/en + POST فارغ) بلا فرق عدا إظهار المسار العلوي؛ ratchet: `page_without_archetype` −11، `raw_h1` −1
-- [ ] الوحدات المتأثرة، المصفوفة G4 والحزمة الكاملة، PR مسودة، الدمج بأمر المالك
+- [x] الوحدات المتأثرة والمصفوفة G4 والحزمة الكاملة، PR #128 مدموج
 
-## P4-ج2 — نماذج مكتوبة يدوياً
-- [ ] report_form, run_form (رفع ملف), import_form (رفع ملف), annual_opinion_form؛ distribution_password ليست نموذجاً (تُرحَّل مع P4-د)
+## P4-ج2 — نماذج مكتوبة يدوياً (0.4.4)
+- [x] report_form, run_form (رفع), import_form (رفع), annual_opinion_form: اختبار ساكن أحمر أولاً (12 فشلاً) + `enctype`/`action`/`accept`/`required` محفوظة حرفياً
+- [x] لقطة قبل/بعد (12 حالة) بلا فرق؛ ratchet: `page_without_archetype` −4، `raw_h1` −2
+- [ ] المصفوفة G4 والحزمة الكاملة، PR مسودة، الدمج بأمر المالك
+- distribution_password ليست نموذجاً (تُرحَّل مع P4-د)
 
 ## P4-د … P4-و، والختامي
 - [ ] لم تبدأ (انظر الخطة §2)

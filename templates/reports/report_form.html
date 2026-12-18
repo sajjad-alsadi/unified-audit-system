@@ -1,60 +1,60 @@
-{% extends "base.html" %}
+{% extends "layouts/form.html" %}
 {% load i18n ui %}
 {% block title %}{% translate "إنشاء تقرير" %}{% endblock %}
-{% block content %}
-{% translate "إنشاء تقرير من الكتالوج" as page_title %}
-{% translate "المتابعة" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
+{% block page_title %}{% translate "إنشاء تقرير من الكتالوج" %}{% endblock %}
+{% block page_crumb %}{% translate "المتابعة" %}{% endblock %}
+{% block form_notice %}
 {% if errors %}
 <div class="alert alert-error" role="alert">
   {% translate "يرجى تصحيح الأخطاء أدناه." %}
   <ul class="errorlist">{% for field, error in errors.items %}<li>{{ error }}</li>{% endfor %}</ul>
 </div>
 {% endif %}
-<div class="card">
-<form method="post">
-  {% csrf_token %}
-  <div class="field">
-    <label class="label" for="id_report_type">{% translate "نوع التقرير" %} <span class="uas-required" aria-hidden="true">*</span></label>
-    <select name="report_type" id="id_report_type">
-      {% for value, label in report_type_choices %}
-      <option value="{{ value }}">{{ label }}</option>
-      {% endfor %}
-    </select>
-    {% if errors.report_type %}<ul class="errorlist" role="alert"><li>{{ errors.report_type }}</li></ul>{% endif %}
-  </div>
-  <div class="field">
-    <label class="label" for="id_period_year">{% translate "السنة" %} <span class="uas-required" aria-hidden="true">*</span></label>
-    <input type="number" name="period_year" id="id_period_year" min="2000" max="2100" value="{% now 'Y' %}">
-    {% if errors.period_year %}<ul class="errorlist" role="alert"><li>{{ errors.period_year }}</li></ul>{% endif %}
-  </div>
-  <div class="field">
-    <label class="label" for="id_period_quarter">{% translate "الفصل (اختياري)" %}</label>
-    <select name="period_quarter" id="id_period_quarter">
-      <option value="">—</option>
-      {% for value, label in quarter_choices %}
-      <option value="{{ value }}">{{ label }}</option>
-      {% endfor %}
-    </select>
-    {% if errors.period_quarter %}<ul class="errorlist" role="alert"><li>{{ errors.period_quarter }}</li></ul>{% endif %}
-  </div>
-  <div class="field">
-    <label class="label" for="id_period_month">{% translate "الشهر (اختياري)" %}</label>
-    <input type="number" name="period_month" id="id_period_month" min="1" max="12">
-    {% if errors.period_month %}<ul class="errorlist" role="alert"><li>{{ errors.period_month }}</li></ul>{% endif %}
-  </div>
-  <div class="field">
-    <label class="label" for="id_engagement">{% translate "المهمة (لتقرير نتائج تدقيق الأعمال)" %}</label>
-    <select name="engagement" id="id_engagement">
-      <option value="">—</option>
-      {% for engagement in engagements %}
-      <option value="{{ engagement.pk }}">{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }}</option>
-      {% endfor %}
-    </select>
-    {% if errors.engagement %}<ul class="errorlist" role="alert"><li>{{ errors.engagement }}</li></ul>{% endif %}
-  </div>
-  <button type="submit" class="btn" data-variant="primary">{% translate "إنشاء" %}</button>
-  <a class="btn" data-variant="outline" href="{% url 'reports:list' %}">{% translate "إلغاء" %}</a>
-</form>
+{% endblock %}
+{% block form_attrs %}{% endblock %}
+{% block form_body %}
+<div class="field">
+  <label class="label" for="id_report_type">{% translate "نوع التقرير" %} <span class="uas-required" aria-hidden="true">*</span></label>
+  <select name="report_type" id="id_report_type">
+    {% for value, label in report_type_choices %}
+    <option value="{{ value }}">{{ label }}</option>
+    {% endfor %}
+  </select>
+  {% if errors.report_type %}<ul class="errorlist" role="alert"><li>{{ errors.report_type }}</li></ul>{% endif %}
 </div>
+<div class="field">
+  <label class="label" for="id_period_year">{% translate "السنة" %} <span class="uas-required" aria-hidden="true">*</span></label>
+  <input type="number" name="period_year" id="id_period_year" min="2000" max="2100" value="{% now 'Y' %}">
+  {% if errors.period_year %}<ul class="errorlist" role="alert"><li>{{ errors.period_year }}</li></ul>{% endif %}
+</div>
+<div class="field">
+  <label class="label" for="id_period_quarter">{% translate "الفصل (اختياري)" %}</label>
+  <select name="period_quarter" id="id_period_quarter">
+    <option value="">—</option>
+    {% for value, label in quarter_choices %}
+    <option value="{{ value }}">{{ label }}</option>
+    {% endfor %}
+  </select>
+  {% if errors.period_quarter %}<ul class="errorlist" role="alert"><li>{{ errors.period_quarter }}</li></ul>{% endif %}
+</div>
+<div class="field">
+  <label class="label" for="id_period_month">{% translate "الشهر (اختياري)" %}</label>
+  <input type="number" name="period_month" id="id_period_month" min="1" max="12">
+  {% if errors.period_month %}<ul class="errorlist" role="alert"><li>{{ errors.period_month }}</li></ul>{% endif %}
+</div>
+<div class="field">
+  <label class="label" for="id_engagement">{% translate "المهمة (لتقرير نتائج تدقيق الأعمال)" %}</label>
+  <select name="engagement" id="id_engagement">
+    <option value="">—</option>
+    {% for engagement in engagements %}
+    <option value="{{ engagement.pk }}">{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }}</option>
+    {% endfor %}
+  </select>
+  {% if errors.engagement %}<ul class="errorlist" role="alert"><li>{{ errors.engagement }}</li></ul>{% endif %}
+</div>
+{% endblock %}
+{% block form_actions %}
+{% translate "إنشاء" as submit_label %}
+{% url 'reports:list' as cancel_url %}{% translate "إلغاء" as cancel_label %}
+{% include "components/form_actions.html" with submit_label=submit_label cancel_url=cancel_url cancel_label=cancel_label %}
 {% endblock %}
