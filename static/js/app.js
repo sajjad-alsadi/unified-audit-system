@@ -951,7 +951,7 @@
     var lastSent = serialize();
     var textual = function (el) {
       return !!(el && el.matches && el.matches("input, textarea") &&
-        !el.matches("[type=hidden],[type=checkbox],[type=radio],[type=submit],[type=button],[type=reset],[type=file],[type=range],[type=color]"));
+        !el.matches("[type=hidden],[type=checkbox],[type=radio],[type=submit],[type=button],[type=reset],[type=file],[type=range],[type=color],[type=date]")); /* [type=date]: حقل التقويم الأصلي بلا name ومعالجه ينسخ القيمة إلى الحقل المسمّى، فلا يُبتلع change فيه */
     };
     var ready = function (el) {
       if (!textual(el)) return false;

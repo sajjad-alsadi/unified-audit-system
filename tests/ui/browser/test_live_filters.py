@@ -164,3 +164,16 @@ class LiveFilterTests(BrowserTestCase):
         page.wait_for_timeout(700)
         self.assertEqual(len(self.reqs), 2, f"بقيت النتائج مفلترة بقيمة قديمة: {self.reqs}")
         self.assertNotIn("q=abc", self.reqs[-1])
+
+    def test_calendar_picker_value_reaches_the_named_date_field(self):
+        """الحقل الأصلي `.uas-date__native` بلا name فلا تتغير serialize() عند اختياره؛ ابتلاع change فيه كان يمنع نسخ التاريخ إلى حقل from."""
+        page = self.open("/audit-log/")
+        self.assertEqual(page.locator("input[name=from]").input_value(), "")
+        page.evaluate(
+            "() => { const n = document.querySelector('input[name=from]').parentNode.querySelector('.uas-date__native');"
+            " n.value = '2026-12-05'; n.dispatchEvent(new Event('change', {bubbles: true})); }"
+        )
+        page.wait_for_timeout(900)
+        self.assertEqual(page.locator("input[name=from]").input_value(), "2026/12/05", "التقويم لم ينسخ التاريخ إلى الحقل المسمّى")
+        self.assertEqual(len(self.reqs), 1, self.reqs)
+        self.assertIn("from=2026", self.reqs[0])
