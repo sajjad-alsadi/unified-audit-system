@@ -342,7 +342,6 @@ class ConfirmAndFieldsTest(TestCase):
         "templates/accounts/forgot.html",
         "templates/accounts/force_change.html",
         "templates/accounts/password_change.html",
-        "templates/accounts/mfa_setup.html",
         "templates/accounts/admin_user_create.html",
         "templates/accounts/admin_access_requests.html",
     ]
@@ -417,6 +416,11 @@ class ConfirmAndFieldsTest(TestCase):
             self.assertNotIn("form.as_p", src, path)
         item = (ROOT / "templates/planning/item_form.html").read_text(encoding="utf-8")
         self.assertIn("{% for f in change_form %}{% field f %}{% endfor %}", item)
+        # حقل الرمز في الدخول والتفعيل يُعرض بمكوّن OTP المشترك لا بـ{% field f %} (P2-ج)، ويبقى ممنوعاً as_p
+        for path in ("templates/accounts/login_totp.html", "templates/accounts/mfa_setup.html"):
+            src = (ROOT / path).read_text(encoding="utf-8")
+            self.assertIn("components/otp_input.html", src, path)
+            self.assertNotIn("form.as_p", src, path)
 
     def test_legacy_css_layer_removed(self):
         css = APP_CSS.read_text(encoding="utf-8")

@@ -582,6 +582,126 @@
     });
   })();
 
+  /* حقل التاريخ المحلي yyyy/mm/dd (PRD F5): قناع وأرقام لاتينية وزر تقويم بصيغتنا لا بصيغة المتصفح. تحسين تدريجي فقط:
+     الحقل النصي صالح بدون هذا الكود، والخادم هو الضابط (يقبل yyyy/mm/dd وISO ويرفض غيرهما). لا مكتبات ولا طلبات خارجية. */
+  var uasEnhanceDates = (function () {
+    var HINDI = "٠١٢٣٤٥٦٧٨٩", FARSI = "۰۱۲۳۴۵۶۷۸۹";
+    var latin = function (text) {
+      return String(text).replace(/[٠-٩۰-۹]/g, function (c) {
+        var i = HINDI.indexOf(c);
+        return String(i > -1 ? i : FARSI.indexOf(c));
+      });
+    };
+    /* يحفظ بنية الأجزاء (سنة/شهر/يوم) كما كتبها المستخدم: لا يعيد توزيع الأرقام عبر الفواصل، فتصحيح الشهر وحده في تاريخ موجود لا يزحزح اليوم.
+       الفائض يبدأ الجزء التالي فقط للجزء الأخير الجاري كتابته عند النهاية (2026 ثم 1 ← 2026/1). */
+    var mask = function (raw) {
+      var kept = latin(raw).replace(/[^0-9\/\-]/g, "").replace(/-/g, "/");
+      var parts = kept.split("/").slice(0, 3);
+      var limits = [4, 2, 2];
+      for (var i = 0; i < parts.length; i++) {
+        if (parts[i].length <= limits[i]) continue;
+        var over = parts[i].slice(limits[i]);
+        parts[i] = parts[i].slice(0, limits[i]);
+        if (i === parts.length - 1 && i < 2) parts.push(over.slice(0, limits[i + 1]));
+      }
+      return parts.join("/");
+    };
+    var enhance = function (input) {
+      if (input.getAttribute("data-date-ready")) return;
+      input.setAttribute("data-date-ready", "1");
+      input.addEventListener("input", function () {
+        var masked = mask(input.value);
+        if (masked === input.value) return; /* لا تغيير: يبقى المؤشر حيث هو */
+        var caret = input.selectionStart;
+        var atEnd = caret === null || caret >= input.value.length;
+        var target = atEnd ? masked.length : mask(input.value.slice(0, caret)).length; /* المؤشر بعد الأحرف المحفوظة نفسها قبله */
+        input.value = masked;
+        try { input.setSelectionRange(target, target); } catch (err) { /* بعض أنواع الإدخال لا تدعمه */ }
+      });
+      var native = document.createElement("input");
+      native.type = "date";
+      if (typeof native.showPicker !== "function") return; /* بلا تقويم: يبقى الحقل النصي بالقناع */
+      var wrap = document.createElement("span");
+      wrap.className = "uas-date";
+      input.parentNode.insertBefore(wrap, input);
+      wrap.appendChild(input);
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn uas-date__btn";
+      button.setAttribute("data-variant", "ghost");
+      button.setAttribute("data-size", "sm");
+      button.setAttribute("aria-label", input.getAttribute("data-date-label") || "");
+      button.innerHTML = '<svg class="uas-icon" aria-hidden="true"><use href="#i-calendar-days"/></svg>';
+      native.className = "uas-date__native";
+      native.tabIndex = -1;
+      native.setAttribute("aria-hidden", "true");
+      wrap.appendChild(button);
+      wrap.appendChild(native);
+      button.addEventListener("click", function () {
+        var m = /^(\d{4})\/(\d{2})\/(\d{2})$/.exec(input.value);
+        native.value = m ? m[1] + "-" + m[2] + "-" + m[3] : "";
+        try { native.showPicker(); } catch (err) { input.focus(); }
+      });
+      native.addEventListener("change", function () {
+        if (!native.value) return;
+        input.value = native.value.replace(/-/g, "/");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+        input.focus();
+      });
+    };
+    return function (root) {
+      Array.prototype.slice.call((root || document).querySelectorAll("input[data-date]")).forEach(enhance);
+    };
+  })();
+  uasEnhanceDates(document);
+  document.body.addEventListener("htmx:afterSettle", function (event) { uasEnhanceDates(event.target); });
+
+  /* نسخ إلى الحافظة (data-copy="#id"): Clipboard API في السياق الآمن، وإلا يُحدَّد النص ليُنسخ يدوياً. بلا execCommand ولا طلبات ولا تخزين.
+     الزر مخفي حتى يعمل هذا الكود (تحسين تدريجي). المصدر قائمة li (رموز الاسترداد) أو نص (مفتاح الإعداد، وdata-copy-text على الزر يتقدّم). */
+  Array.prototype.slice.call(document.querySelectorAll("[data-copy]")).forEach(function (btn) {
+    var target = document.querySelector(btn.getAttribute("data-copy"));
+    if (!target) return;
+    btn.hidden = false;
+    var status = btn.parentNode.querySelector("[data-copy-status]");
+    var say = function (attr) { if (status) status.textContent = btn.getAttribute(attr) || ""; };
+    var select = function () {
+      var range = document.createRange();
+      range.selectNodeContents(target);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      say("data-copy-select");
+    };
+    btn.addEventListener("click", function () {
+      var items = target.querySelectorAll("li");
+      var text = btn.getAttribute("data-copy-text") ||
+        (items.length ? Array.prototype.map.call(items, function (li) { return li.textContent.trim(); }).join("\n") : target.textContent.trim());
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function () { say("data-copy-done"); }, select);
+      } else {
+        select();
+      }
+    });
+  });
+  Array.prototype.slice.call(document.querySelectorAll("[data-print]")).forEach(function (btn) {
+    btn.hidden = false;
+    btn.addEventListener("click", function () { window.print(); });
+  });
+  /* بوابة «حفظتها»: رابط المتابعة معطَّل حتى تُحدَّد الخانة (تحقق عرضي فقط؛ بدون JS يبقى الرابط عاملاً) */
+  Array.prototype.slice.call(document.querySelectorAll("[data-ack-gate]")).forEach(function (gate) {
+    var box = gate.querySelector("input[type=checkbox]");
+    var go = gate.querySelector("[data-ack-target]");
+    if (!box || !go) return;
+    var sync = function () {
+      go.setAttribute("aria-disabled", box.checked ? "false" : "true");
+      go.tabIndex = box.checked ? 0 : -1;
+    };
+    go.addEventListener("click", function (event) { if (!box.checked) event.preventDefault(); });
+    box.addEventListener("change", sync);
+    sync();
+  });
+
   Array.prototype.slice.call(document.querySelectorAll("[data-otp]")).forEach(function (otpGroup) {
     otpGroup.hidden = false;
     var otpBoxes = Array.prototype.slice.call(otpGroup.querySelectorAll("[data-otp-box]"));

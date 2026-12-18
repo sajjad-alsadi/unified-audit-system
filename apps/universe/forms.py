@@ -1,6 +1,7 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
+from apps.core.widgets import UasDateInput
 from apps.universe.models import AuditableEntity, PriorityFactor, RiskAssessment
 
 
@@ -30,7 +31,7 @@ class AuditableEntityForm(forms.ModelForm):
         }
         widgets = {
             "description": forms.Textarea(attrs={"rows": 3}),
-            "last_audit_date": forms.DateInput(attrs={"type": "date"}),
+            "last_audit_date": UasDateInput(),
         }
 
     def __init__(self, *args, **kwargs):
@@ -54,7 +55,7 @@ class RiskAssessmentForm(forms.ModelForm):
             "factors_note": _("ملاحظات المعايير (اختياري)"),
         }
         widgets = {
-            "assessment_date": forms.DateInput(attrs={"type": "date"}),
+            "assessment_date": UasDateInput(),
             "override_reason": forms.Textarea(attrs={"rows": 3}),
             "factors_note": forms.Textarea(attrs={"rows": 3}),
             "factors": forms.CheckboxSelectMultiple,

@@ -14,6 +14,7 @@ RULES = (
     "button_without_variant",     # زر بلا data-variant ← مظهره يحدده سياق الحاوية لا الزر
     "button_invalid_variant",     # درجة زر خارج الدرجات الأربع (primary/outline/ghost/destructive)
     "table_button_not_compact",   # زر داخل خلية جدول بحجم غير مدمج (يضخّم الصف: 40px بدل 32px)
+    "auth_page_off_auth_layout",  # صفحة مصادقة لا ترث layouts/auth.html (تشريح واحد: بطاقة header + section)
     "page_without_archetype",     # صفحة ترث base.html مباشرة بدل هيكل layouts/ (الرأس والإيقاع بيد الصفحة)
 )
 
@@ -152,3 +153,13 @@ def page_without_archetype(text):
     """قالب صفحة يرث base.html مباشرة (لا هيكلاً من layouts/ ولا base_auth)؛ المرجع: tasks/plan-ui-archetypes.md."""
     m = re.search(r"\{%\s*extends\s+[\"']base\.html[\"']\s*%\}", text)
     return [_line(text, m.start())] if m else []
+
+
+AUTH_PAGES = ("login", "login_totp", "login_recovery", "forgot", "reset", "reset_invalid", "mfa_setup", "recovery_codes", "force_change")
+
+
+def auth_page_off_auth_layout(text):
+    """قالب صفحة مصادقة لا يرث layouts/auth.html؛ المرجع: tasks/plan-ui-auth-forms.md §2.1."""
+    if re.search(r"\{%\s*extends\s+[\"']layouts/auth\.html[\"']\s*%\}", text):
+        return []
+    return [1]

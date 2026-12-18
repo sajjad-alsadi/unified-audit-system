@@ -56,7 +56,7 @@
 <form method="post" action="{% url 'reports:management_pack_generate' %}">
   {% csrf_token %}
   <input type="hidden" name="year" value="{{ selected_year }}">
-  <div class="field"><label class="label" for="id_distributed_on">{% translate "تاريخ التوزيع" %} <span class="uas-required" aria-hidden="true">*</span></label><input type="date" name="distributed_on" id="id_distributed_on" value="{% now 'Y-m-d' %}" required></div>
+  <div class="field"><label class="label" for="id_distributed_on">{% translate "تاريخ التوزيع" %} <span class="uas-required" aria-hidden="true">*</span></label>{% now "Y/m/d" as today %}{% date_input "distributed_on" value=today id="id_distributed_on" required=True %}</div>
   <div class="field"><label class="label" for="id_channel">{% translate "قناة التوزيع" %} <span class="uas-required" aria-hidden="true">*</span></label><input type="text" name="channel" id="id_channel" maxlength="128" required></div>
   <p class="uas-hint">{% translate "المستلم: رئيس التدقيق الداخلي — نطاق التداول: محدود التداول. كل توليد ينتج نسخة جديدة مرقّمة ببصمة SHA-256، وكلمة المرور تظهر مرة واحدة." %}</p>
   <button type="submit" class="btn" data-variant="primary" data-loading data-loading-label="{% translate 'جارٍ توليد الحزمة…' %}"><span data-btn-text>{% translate "توليد وتوزيع" %}</span></button>

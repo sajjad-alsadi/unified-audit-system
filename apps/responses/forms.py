@@ -2,6 +2,7 @@ from django import forms
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from apps.core.widgets import UasDateInput
 from apps.responses.models import ManagementResponse, ReviewDecision
 
 
@@ -18,7 +19,7 @@ class ManagementResponseForm(forms.ModelForm):
         widgets = {
             "objection_justification": forms.Textarea(attrs={"rows": 3}),
             "processing_plan": forms.Textarea(attrs={"rows": 3}),
-            "target_date": forms.DateInput(attrs={"type": "date"}),
+            "target_date": UasDateInput(),
         }
 
     def __init__(self, *args, **kwargs):

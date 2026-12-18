@@ -1,0 +1,11 @@
+{# حقل رمز الأرقام الستة بمربعات OTP (data-otp في app.js)، مشترك بين الدخول وتفعيل المصادقة. المعامل: form (نموذج TotpForm) #}
+{% load i18n %}
+<div class="field">
+  {{ form.code.label_tag }}
+  <div class="uas-otp" dir="ltr" role="group" aria-label="{% translate 'رمز المصادقة الثنائية' %}" data-otp hidden>
+    <input type="hidden" name="code" id="id_code" maxlength="12" value="{{ form.code.value|default:'' }}">
+    {% for _ in "123456" %}<input class="uas-otp__box" type="text" data-otp-box inputmode="numeric" maxlength="1" pattern="[0-9]*" {% if forloop.first %}autocomplete="one-time-code"{% endif %} aria-label="{% blocktranslate with num=forloop.counter %}الرقم {{ num }} من 6{% endblocktranslate %}">{% endfor %}
+  </div>
+  <noscript>{{ form.code }}</noscript>
+  {% if form.code.errors %}<ul class="errorlist" role="alert">{% for error in form.code.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+</div>

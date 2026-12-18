@@ -1,6 +1,7 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
+from apps.core.widgets import UasDateInput
 from apps.planning.models import AnnualPlan, ChangeType, MandatoryReference, PlanItem
 from apps.universe.models import AuditableEntity
 
@@ -19,7 +20,7 @@ class AnnualPlanForm(forms.ModelForm):
 class DecisionRecordForm(forms.Form):
     external_decision_date = forms.DateField(
         label=_("تاريخ قرار الإدارة العليا"),
-        widget=forms.DateInput(attrs={"type": "date"}),
+        widget=UasDateInput(),
     )
     external_decision_ref = forms.CharField(
         label=_("مرجع القرار/المحضر"),

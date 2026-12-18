@@ -1,9 +1,8 @@
-{% extends "base_auth.html" %}
+{% extends "layouts/auth.html" %}
 {% load i18n %}
 {% block title %}{% translate "إعادة ضبط كلمة المرور" %}{% endblock %}
-{% block content %}
-<div class="card uas-narrow">
-  <h1>{% translate "إعادة ضبط كلمة المرور" %}</h1>
+{% block auth_title %}{% translate "إعادة ضبط كلمة المرور" %}{% endblock %}
+{% block auth_body %}
   <form method="post">
     {% csrf_token %}
     {{ form.non_field_errors }}
@@ -28,5 +27,4 @@
     </div>
     <button type="submit" class="btn" data-variant="primary">{% translate "ضبط كلمة المرور" %}</button>
   </form>
-</div>
 {% endblock %}

@@ -21,7 +21,7 @@
   </div>
   <div class="field">
     <label class="label" for="id_effective_from">{% translate "تاريخ النفاذ" %} <span class="uas-required" aria-hidden="true">*</span></label>
-    <input type="date" name="effective_from" id="id_effective_from">
+    {% date_input "effective_from" id="id_effective_from" %}
     {% if errors.effective_from %}<ul class="errorlist" role="alert"><li>{{ errors.effective_from }}</li></ul>{% endif %}
   </div>
   <div class="field">

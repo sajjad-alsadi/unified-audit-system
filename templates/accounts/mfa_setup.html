@@ -1,16 +1,30 @@
-{% extends "base.html" %}
+{% extends "layouts/auth.html" %}
 {% load i18n ui %}
 {% block title %}{% translate "تفعيل المصادقة الثنائية" %}{% endblock %}
-{% block content %}
-<div class="card uas-narrow">
-  <h1>{% translate "تفعيل المصادقة الثنائية" %}</h1>
-  <p>{% translate "امسح رمز QR بتطبيق المصادقة ثم أدخل الرمز الظاهر للتحقق." %}</p>
-  <div class="qr"><img src="{{ qr_data_uri }}" alt="{% translate 'رمز QR لإعداد المصادقة الثنائية في تطبيق المصادقة' %}" width="220" height="220"></div>
-  <form method="post">
-    {% csrf_token %}
-    {{ form.non_field_errors }}
-  {% for f in form %}{% field f %}{% endfor %}
-    <button type="submit" class="btn" data-variant="primary">{% translate "تحقق وفعّل" %}</button>
-  </form>
-</div>
+{% block auth_eyebrow %}{% translate "إعداد المصادقة الثنائية" %}{% endblock %}
+{% block auth_title %}{% translate "تفعيل المصادقة الثنائية" %}{% endblock %}
+{% block auth_lead %}{% translate "امسح رمز QR بتطبيق المصادقة ثم أدخل الرمز الظاهر للتحقق." %}{% endblock %}
+{% block auth_body %}
+<ol class="uas-steps">
+  <li class="uas-step">
+    <h2 class="uas-step__title">{% translate "الخطوة 1 من 2: امسح الرمز بتطبيق المصادقة" %}</h2>
+    <div class="qr"><img src="{{ qr_data_uri }}" alt="{% translate 'رمز QR لإعداد المصادقة الثنائية في تطبيق المصادقة' %}" width="220" height="220"></div>
+    <div class="uas-setupkey">
+      <p class="uas-hint">{% translate "مفتاح الإعداد النصي (إن تعذّر مسح الرمز)" %}</p>
+      <code class="uas-setupkey__value" dir="ltr" id="uas-setup-key">{{ setup_key }}</code>
+      <button type="button" class="btn" data-variant="outline" data-size="sm" data-copy="#uas-setup-key" data-copy-text="{{ setup_key|cut:' ' }}" data-copy-done="{% translate 'تم نسخ المفتاح' %}" data-copy-select="{% translate 'حُدِّد المفتاح؛ انسخه يدوياً' %}" hidden>{% translate "نسخ المفتاح" %}</button>
+      <span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
+    </div>
+    <p class="uas-hint">{% translate "يعمل مع أي تطبيق مصادقة يدعم الرموز الزمنية (TOTP)." %}</p>
+  </li>
+  <li class="uas-step">
+    <h2 class="uas-step__title">{% translate "الخطوة 2 من 2: أدخل الرمز الظاهر في التطبيق" %}</h2>
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-error uas-auth__error" role="alert" tabindex="-1" data-focus-error>{{ form.non_field_errors }}</div>{% endif %}
+      {% include "components/otp_input.html" with form=form %}
+      <button type="submit" class="btn" data-variant="primary">{% translate "تحقق وفعّل" %}</button>
+    </form>
+  </li>
+</ol>
 {% endblock %}

@@ -462,7 +462,7 @@ body:has(>main.uas-auth){display:flex;flex-direction:column;min-height:100vh}
 .field input:where(:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=submit]):not([type=button])),.field select,form p>input:where(:not([type=checkbox]):not([type=radio]):not([type=submit])),form p>select{max-width:var(--field-w)}
 .field>input:where(:not([type=checkbox]):not([type=radio]):not([type=hidden])),.field>select,.field>textarea{display:block}
 /* حقول المرشحات بمظهر الحقول نفسه (كانت بلا إطار فتبدو عائمة)، بقيم السلّم فقط */
-.uas-filters label>input:where(:not([type=checkbox]):not([type=radio])),.uas-filters label>select{width:100%;padding:0 var(--space-3);padding-inline-end:var(--space-6);border:1px solid var(--input,var(--border));border-radius:var(--radius-md);font:inherit;background-color:var(--color-surface);color:var(--color-text)}
+.uas-filters label>input:where(:not([type=checkbox]):not([type=radio])),.uas-filters .uas-date>input[data-date],.uas-filters label>select{width:100%;padding:0 var(--space-3);padding-inline-end:var(--space-6);border:1px solid var(--input,var(--border));border-radius:var(--radius-md);font:inherit;background-color:var(--color-surface);color:var(--color-text)}
 .field input[type=number],.field input[type=date],.field input[type=time],.field input[type=datetime-local],form p>input[type=number],form p>input[type=date],form p>input[type=time]{max-width:var(--field-w-sm)}
 .field textarea,form p>textarea{max-width:var(--field-w-wide)}
 .field input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=number]),.field textarea,form p>input:not([type=checkbox]):not([type=radio]):not([type=submit]){padding-inline-end:.8rem}
@@ -479,7 +479,7 @@ form p{margin:.5rem 0}form label{font-weight:500}
 .hint{color:var(--muted-foreground);font-size:.9rem}
 .actions{white-space:nowrap}.actions form{display:inline}
 .uas-inline-form{display:inline-block}.uas-inline-form summary{list-style:none;cursor:pointer}.uas-inline-form summary::-webkit-details-marker{display:none}.uas-inline-form form{display:flex;gap:var(--space-2);align-items:center;margin-top:var(--space-2);flex-wrap:wrap}
-.codes{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,max-content);gap:.5rem 2rem}
+.codes{list-style:none;padding:0;margin-block:var(--space-4);display:grid;grid-template-columns:repeat(2,max-content);gap:.5rem 2rem}
 .qr{text-align:center;margin:1rem 0}
 .inline{display:inline}
 .linklike{border:0;background:none;padding:0;color:var(--color-primary-strong);font:inherit;font-weight:500;cursor:pointer;text-decoration:underline}
@@ -586,3 +586,24 @@ body.uas-has-toolbar{padding-bottom:4.5rem}
 }
 /* بطاقات الجوال: الخلية تملأ سطر البطاقة؛ المحدد يساوي أعلى قواعد أعمدة سطح المكتب أولويةً (`.col-text ~ .col-text`) ويليها في الملف فيتغلب عليها كلها */
 @media(max-width:640px){.uas-tablewrap table.uas-cards :is(.col-id,.col-date,.col-num,.col-status,.col-actions,.col-text,.col-long){width:auto;max-width:none;white-space:normal}.uas-cards .col-num,.uas-cards .col-actions{text-align:start}.uas-tablewrap table.uas-cards .col-actions{position:static;background:none;border:0}}
+
+/* حقل التاريخ المحلي (P2-أ): النص yyyy/mm/dd بعرض --field-w-sm وزر تقويم بجانبه؛ منتقي المتصفح الأصلي مخفي ويُستعمل لاختيار القيمة فقط */
+.uas-date{position:relative;display:flex;align-items:center;gap:var(--space-2);width:100%;max-width:calc(var(--field-w-sm) + var(--control-h) + var(--space-2))}
+.uas-date>input[data-date]{flex:1;min-width:0;max-width:none}
+.uas-date__btn{flex:none;width:var(--control-h);padding-inline:0;justify-content:center}
+.uas-date__native{position:absolute;inset-block-end:0;inset-inline-start:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
+@media(max-width:640px){.uas-date__btn{width:var(--touch-min)}.uas-date{max-width:calc(var(--field-w-sm) + var(--touch-min) + var(--space-2))}}
+/* تشريح المصادقة (P2-ب): الفتحة الفارغة عنصر فارغ يخفيه :empty */
+.uas-auth__box :is(.uas-auth__eyebrow,.uas-auth__lead,.uas-links):empty{display:none}
+/* خطوتا تفعيل المصادقة ومفتاح الإعداد ونسخ/طباعة رموز الاسترداد (P2-ج) */
+.uas-steps{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-6)}
+.uas-step{display:grid;gap:var(--space-3);min-width:0}
+.uas-step__title{margin:0 0 var(--space-3);font-size:1rem;color:var(--color-primary-strong)}
+.uas-setupkey{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}
+.uas-setupkey .uas-hint{flex-basis:100%;margin:0}
+.uas-setupkey__value{padding:var(--space-2) var(--space-3);background:var(--color-surface-2);border:1px solid var(--border-soft);border-radius:var(--radius-sm);letter-spacing:.06em;user-select:all;overflow-wrap:anywhere}
+.uas-auth__box .uas-actions{margin-block-end:var(--space-2)}
+.uas-ack{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3);margin-block-start:var(--space-4)}
+.uas-ack label{display:flex;align-items:center;gap:var(--space-2)}
+.btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+@media print{.uas-auth__panel,.uas-auth__foot,.uas-auth__logo,.uas-ack{display:none!important}.uas-auth{display:block}}
