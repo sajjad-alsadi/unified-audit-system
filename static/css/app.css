@@ -143,6 +143,7 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .uas-next-steps a:hover{background:var(--color-tint)}
 @media(max-width:900px){.uas-grid2{grid-template-columns:1fr}}
 .uas-chart{display:flex;align-items:flex-end;gap:.9rem;height:11.25rem;padding-top:.5rem}
+.card svg[role=img]{display:block;max-width:100%;height:auto}
 .uas-chart__col{flex:1;display:flex;flex-direction:column;align-items:center;gap:.5rem;height:100%;justify-content:flex-end}
 .uas-chart__bar{width:100%;max-width:2.875rem;border-radius:.5rem .5rem .25rem .25rem;background:linear-gradient(180deg,var(--color-accent),var(--color-primary))}
 .uas-chart__value,.uas-chart__label{font-size:.75rem;color:var(--muted-foreground);font-weight:700}
@@ -498,9 +499,9 @@ body:has(>main.uas-auth){display:flex;flex-direction:column;min-height:100vh}
    حُذفت .container غير المستخدمة. المرجع: docs/design-system.md */
 .uas-narrow{width:100%;max-width:26rem;margin-inline:auto}
 .uas-narrow h1{margin:0 0 1rem;font-size:1.4rem;color:var(--color-primary-strong)}
-.uas-dl{display:grid;grid-template-columns:max-content 1fr;gap:.3rem 1.25rem}
+.uas-dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.3rem 1.25rem}
 .uas-dl dt{font-weight:700;color:var(--muted-foreground);font-size:.85rem}
-.uas-dl dd{margin:0}
+.uas-dl dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .field input:not([type=checkbox]):not([type=radio]),.field select,.field textarea,form p>input:not([type=checkbox]):not([type=radio]):not([type=submit]),form p>select,form p>textarea{width:100%;padding:.55rem .8rem;padding-inline-end:2.25rem;border:1px solid var(--input,var(--border));border-radius:var(--radius-md);font:inherit;background:var(--color-surface);color:var(--color-text);transition:border-color .15s ease-out,box-shadow .15s ease-out}
 /* عرض الحقول: الحقل بعرض حاويته حتى حدّ مقروء لا بعرض الصفحة (P1-ب). */
 .field input:where(:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=submit]):not([type=button])),.field select,form p>input:where(:not([type=checkbox]):not([type=radio]):not([type=submit])),form p>select{max-width:var(--field-w)}
