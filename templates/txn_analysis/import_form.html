@@ -1,19 +1,18 @@
-{% extends "base.html" %}{% load i18n ui account_tags %}
+{% extends "layouts/form.html" %}{% load i18n ui account_tags %}
 {% block title %}{% translate "استيراد دفعة معاملات" %}{% endblock %}
-{% block content %}
-<h1>{% translate "استيراد دفعة معاملات (معاينة ← التزام)" %}</h1>
-<p>{% translate "الاستيراد بنمط معاينة ← التزام وidempotent: لا تُلتزم صفوف قبل مراجعتك، ولا يُقبل الملف نفسه مرتين لنفس المهمة. يُرفض أي رقم بطاقة كامل صالح قبل أي حفظ، وتُقنَّع المتتاليات الرقمية في الوصف (أول 6/آخر 4)." %}</p>
-<div class="uas-actions">
+{% block page_title %}{% translate "استيراد دفعة معاملات (معاينة ← التزام)" %}{% endblock %}
+{% block page_subtitle %}{% translate "الاستيراد بنمط معاينة ← التزام وidempotent: لا تُلتزم صفوف قبل مراجعتك، ولا يُقبل الملف نفسه مرتين لنفس المهمة. يُرفض أي رقم بطاقة كامل صالح قبل أي حفظ، وتُقنَّع المتتاليات الرقمية في الوصف (أول 6/آخر 4)." %}{% endblock %}
+{% block page_actions %}
 <a class="btn" data-variant="outline" href="{% url 'txn_analysis:batch_list' %}">{% translate "دفعات المعاملات" %}</a>
+{% endblock %}
+{% block form_attrs %}action="{% url 'txn_analysis:import_create' %}" enctype="multipart/form-data"{% endblock %}
+{% block form_body %}
+<div class="field"><label class="label" for="id_engagement">{% translate "مهمة التدقيق" %} <span class="uas-required" aria-hidden="true">*</span></label>
+  <select name="engagement" id="id_engagement" required>{% for engagement in engagements %}<option value="{{ engagement.pk }}">{{ engagement.engagement_number|bdi }} — {{ engagement.title_ar }}</option>{% endfor %}</select>
 </div>
-<div class="card">
-<form method="post" action="{% url 'txn_analysis:import_create' %}" enctype="multipart/form-data">
-  {% csrf_token %}
-  <div class="field"><label class="label" for="id_engagement">{% translate "مهمة التدقيق" %} <span class="uas-required" aria-hidden="true">*</span></label>
-    <select name="engagement" id="id_engagement" required>{% for engagement in engagements %}<option value="{{ engagement.pk }}">{{ engagement.engagement_number|bdi }} — {{ engagement.title_ar }}</option>{% endfor %}</select>
-  </div>
-  <div class="field"><label class="label" for="id_txn_file">{% translate "ملف المعاملات (csv أو xlsx — حتى 10 ميغابايت و100 ألف صف)" %} <span class="uas-required" aria-hidden="true">*</span></label><input type="file" name="txn_file" id="id_txn_file" accept=".csv,.xlsx" required></div>
-  <button type="submit" class="btn" data-variant="primary">{% translate "معاينة الدفعة" %}</button>
-</form>
-</div>
+<div class="field"><label class="label" for="id_txn_file">{% translate "ملف المعاملات (csv أو xlsx — حتى 10 ميغابايت و100 ألف صف)" %} <span class="uas-required" aria-hidden="true">*</span></label><input type="file" name="txn_file" id="id_txn_file" accept=".csv,.xlsx" required></div>
+{% endblock %}
+{% block form_actions %}
+{% translate "معاينة الدفعة" as submit_label %}
+{% include "components/form_actions.html" with submit_label=submit_label %}
 {% endblock %}
