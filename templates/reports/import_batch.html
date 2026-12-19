@@ -1,11 +1,12 @@
-{% extends "base.html" %}
+{% extends "layouts/detail.html" %}
 {% load i18n ui %}
 {% block title %}{% translate "دفعة ترحيل" %}{% endblock %}
-{% block content %}
-{% translate "دفعة ترحيل — معاينة الصفوف" as page_title %}
-{% translate "المتابعة" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
+{% block page_title %}{% translate "دفعة ترحيل — معاينة الصفوف" %}{% endblock %}
+{% block page_crumb %}{% translate "المتابعة" %}{% endblock %}
+{% block page_meta %}
 <p>{% translate "الحالة" %}: {% status_badge batch.state batch.get_state_display %} — {% translate "إجمالي الصفوف" %}: {{ batch.rows_total }} — {% translate "ناجحة" %}: {{ batch.rows_ok }} — {% translate "فاشلة" %}: {{ batch.rows_failed }}</p>
+{% endblock %}
+{% block detail_main %}
 {% if batch.state == "previewed" %}
 <div class="card">
   <form method="post" action="{% url 'reports:import_commit' batch.pk %}">{% csrf_token %}

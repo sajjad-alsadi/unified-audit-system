@@ -32,12 +32,7 @@
   "templates/planning/plan_detail.html": 1,
   "templates/rcm/engagement_rcm.html": 1,
   "templates/rcm/version_detail.html": 1,
-  "templates/reports/import_batch.html": 1,
-  "templates/reports/import_dashboard.html": 1,
-  "templates/reports/kpi_dashboard.html": 1,
-  "templates/reports/management_pack.html": 1,
   "templates/reports/report_detail.html": 1,
-  "templates/reports/role_exchange.html": 1,
   "templates/responses/auditee_finding_detail.html": 1,
   "templates/responses/response_detail.html": 1,
   "templates/workpapers/workpaper_detail.html": 1
