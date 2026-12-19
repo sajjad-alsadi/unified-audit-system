@@ -1,14 +1,11 @@
-{% extends "base.html" %}
+{% extends "layouts/detail.html" %}
 {% load ui %}
 {% load i18n account_tags %}
 {% block title %}{% translate "كيان التدقيق" %}: {{ entity|display_name }}{% endblock %}
-{% block content %}
-{% with t=entity|display_name %}{% with page_title=entity.code|add:" — "|add:t %}
-{% translate "التدقيق" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-{% endwith %}{% endwith %}
+{% block page_title %}{% with t=entity|display_name %}{% with page_title=entity.code|add:" — "|add:t %}{{ page_title }}{% endwith %}{% endwith %}{% endblock %}
+{% block page_crumb %}{% translate "التدقيق" %}{% endblock %}
+{% block page_actions %}
 {% has_permission request.user 'universe.manage' as can_manage %}
-<p>
 {% if can_manage %}
 <a class="btn" data-variant="primary" href="{% url 'universe:entity_edit' entity.pk %}">{% translate "تعديل" %}</a>
 <a class="btn" data-variant="primary" href="{% url 'universe:assessment_create' entity.pk %}">{% translate "تقييم مخاطر جديد" %}</a>
@@ -16,7 +13,9 @@
 <form method="post" action="{% url 'universe:entity_delete' entity.pk %}" class="inline" data-confirm="{% translate 'هل تريد حذف هذا الكيان؟' %}">{% csrf_token %}<button class="btn" data-variant="destructive">{% translate "حذف" %}</button></form>
 {% endif %}
 <a class="btn" data-variant="primary" href="{% url 'universe:entity_list' %}">{% translate "عودة إلى القائمة" %}</a>
-</p>
+{% endblock %}
+{% block detail_main %}
+{% has_permission request.user 'universe.manage' as can_manage %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table"><caption class="sr-only">{% translate "بيانات الجهة" %}</caption>
 <tbody>

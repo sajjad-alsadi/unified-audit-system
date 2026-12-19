@@ -29,8 +29,16 @@
 ## P4-ج2 — نماذج مكتوبة يدوياً (0.4.4)
 - [x] report_form, run_form (رفع), import_form (رفع), annual_opinion_form: اختبار ساكن أحمر أولاً (12 فشلاً) + `enctype`/`action`/`accept`/`required` محفوظة حرفياً
 - [x] لقطة قبل/بعد (12 حالة) بلا فرق؛ ratchet: `page_without_archetype` −4، `raw_h1` −2
-- [ ] المصفوفة G4 والحزمة الكاملة، PR مسودة، الدمج بأمر المالك
+- [x] المصفوفة G4 والحزمة الكاملة، PR #129 مدموج
 - distribution_password ليست نموذجاً (تُرحَّل مع P4-د)
 
-## P4-د … P4-و، والختامي
+## P4-د1 — تفاصيل بسيطة (0.4.5)
+- [x] log_detail, object_history, run_detail, batch_detail, entity_detail, distribution_password: اختبار ساكن أحمر أولاً (12 فشلاً) + تحصين صفحة كلمة المرور (3 اختبارات)
+- [x] لقطة قبل/بعد (72 حالة: 5 صفحات × 6 أدوار × ar/en) بلا فرق؛ ratchet: `page_without_archetype` −6، `raw_h1` −2
+- [ ] الوحدات المتأثرة، المصفوفة G4 والحزمة الكاملة، PR مسودة، الدمج بأمر المالك
+
+## P4-د2 — تفاصيل عالية المخاطر (9)
+- [ ] finding_detail (16 نموذجاً)، report_detail، workpaper_detail، version_detail، work_program، response_detail، auditee_finding_detail (عزل auditee)، plan_detail، engagement_rcm
+
+## P4-هـ، P4-و، والختامي
 - [ ] لم تبدأ (انظر الخطة §2)

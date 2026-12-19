@@ -1,15 +1,14 @@
-{% extends "base.html" %}
+{% extends "layouts/detail.html" %}
 {% load ui %}
 {% load i18n %}
 {% block title %}{% translate "سجل تغييرات الكائن" %}{% endblock %}
-{% block content %}
-{% translate "سجل تغييرات الكائن" as page_title %}
-{% translate "الإدارة والرقابة" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-<p><code>{{ object_type|bdi }}</code> — <code>{{ object_id|bdi }}</code></p>
+{% block page_title %}{% translate "سجل تغييرات الكائن" %}{% endblock %}
+{% block page_crumb %}{% translate "الإدارة والرقابة" %}{% endblock %}
+{% block page_meta %}<p><code>{{ object_type|bdi }}</code> — <code>{{ object_id|bdi }}</code></p>{% endblock %}
+{% block detail_main %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table">
-  <caption class="sr-only">{{ page_title }}</caption>
+  <caption class="sr-only">{% translate "سجل تغييرات الكائن" %}</caption>
   <thead>
     <tr>
       <th class="col-date" scope="col">{% translate "الطابع الزمني" %}</th>

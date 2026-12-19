@@ -1,11 +1,11 @@
-{% extends "base.html" %}{% load i18n ui account_tags %}
+{% extends "layouts/detail.html" %}{% load i18n ui account_tags %}
 {% block title %}{% translate "سجل عينة" %} — {{ run.engagement.title_ar }}{% endblock %}
-{% block content %}
-<h1>{% translate "سجل عينة" %} — {{ run.engagement.title_ar }}</h1>
-<p><a class="linklike" href="{% url 'engagements:engagement_detail' run.engagement.pk %}">{% translate "عودة إلى المهمة" %}</a></p>
-<div class="uas-actions">
+{% block page_title %}{% translate "سجل عينة" %} — {{ run.engagement.title_ar }}{% endblock %}
+{% block page_actions %}
 <a class="btn" data-variant="outline" href="{% url 'sampling:run_list' %}">{% translate "سجل العينات" %}</a>
-</div>
+{% endblock %}
+{% block page_meta %}<p><a class="linklike" href="{% url 'engagements:engagement_detail' run.engagement.pk %}">{% translate "عودة إلى المهمة" %}</a></p>{% endblock %}
+{% block detail_main %}
 <div class="card">
 <dl class="uas-dl">
 <dt>{% translate "الأسلوب" %}</dt><dd>{{ run.get_method_display }}</dd>

@@ -1,11 +1,11 @@
-{% extends "base.html" %}{% load i18n ui account_tags %}
+{% extends "layouts/detail.html" %}{% load i18n ui account_tags %}
 {% block title %}{% translate "دفعة معاملات" %} — {{ batch.source_filename }}{% endblock %}
-{% block content %}
-<h1>{% translate "دفعة معاملات" %} — {{ batch.engagement.title_ar }}</h1>
-<p><a class="linklike" href="{% url 'engagements:engagement_detail' batch.engagement.pk %}">{% translate "عودة إلى المهمة" %}</a></p>
-<div class="uas-actions">
+{% block page_title %}{% translate "دفعة معاملات" %} — {{ batch.engagement.title_ar }}{% endblock %}
+{% block page_actions %}
 <a class="btn" data-variant="outline" href="{% url 'txn_analysis:batch_list' %}">{% translate "دفعات المعاملات" %}</a>
-</div>
+{% endblock %}
+{% block page_meta %}<p><a class="linklike" href="{% url 'engagements:engagement_detail' batch.engagement.pk %}">{% translate "عودة إلى المهمة" %}</a></p>{% endblock %}
+{% block detail_main %}
 <div class="card">
 <dl class="uas-dl">
 <dt>{% translate "الملف" %}</dt><dd>{{ batch.source_filename }} — <code>{{ batch.file_sha256|bdi }}</code></dd>
