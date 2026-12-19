@@ -1,12 +1,10 @@
-{% extends "base.html" %}
+{% extends "layouts/detail.html" %}
 {% load i18n ui %}
 {% block title %}{{ finding.finding_number|bdi }} — {{ finding|display_name }}{% endblock %}
-{% block content %}
-{% with t=finding|display_name %}{% with page_title=finding.finding_number|add:" — "|add:t %}
-{% translate "المتابعة" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-{% endwith %}{% endwith %}
-<p>{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }}</p>
+{% block page_title %}{{ finding.finding_number }} — {{ finding|display_name }}{% endblock %}
+{% block page_crumb %}{% translate "المتابعة" %}{% endblock %}
+{% block page_meta %}<p>{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }}</p>{% endblock %}
+{% block detail_main %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table">
   <caption class="sr-only">{% translate "بيانات الملاحظة" %}</caption>
