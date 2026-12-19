@@ -1,23 +1,21 @@
-{% extends "base.html" %}
+{% extends "layouts/detail.html" %}
 {% load i18n account_tags ui %}
 {% block title %}{{ plan.year }} — {% translate "الخطة السنوية" %}{% endblock %}
-{% block content %}
-{% translate "الخطة السنوية للتدقيق" as pd_base %}
-{% with pd_year=plan.year|stringformat:"s" %}{% with page_title=pd_base|add:" "|add:pd_year %}
-{% translate "التدقيق" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-{% endwith %}{% endwith %}
-<p><a class="linklike" href="{% url 'planning:plan_list' %}">{% translate "العودة إلى قائمة الخطط السنوية" %}</a></p>
-<p>{{ plan|display_name }} — {% status_badge plan.status plan.get_status_display %}</p>
-<p>
+{% block page_title %}{% translate "الخطة السنوية للتدقيق" %} {{ plan.year|stringformat:"s" }}{% endblock %}
+{% block page_crumb %}{% translate "التدقيق" %}{% endblock %}
+{% block page_actions %}
 {% if can_manage and plan.status == 'draft' %}
 <a class="btn" data-variant="primary" href="{% url 'planning:plan_edit' plan.pk %}">{% translate "تعديل بيانات الخطة" %}</a>
 {% endif %}
 {% if is_head and plan.status == 'draft' %}
 <form method="post" action="{% url 'planning:plan_internal_approve' plan.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "اعتماد داخلي (مدير القسم)" %}</button></form>
 {% endif %}
-</p>
-
+{% endblock %}
+{% block page_meta %}
+<p><a class="linklike" href="{% url 'planning:plan_list' %}">{% translate "العودة إلى قائمة الخطط السنوية" %}</a></p>
+<p>{{ plan|display_name }} — {% status_badge plan.status plan.get_status_display %}</p>
+{% endblock %}
+{% block detail_main %}
 <dl class="uas-dl">
   <dt>{% translate "الاعتماد الداخلي" %}</dt>
   <dd>{{ plan.internal_approved_at|date:"Y/m/d"|default:"—"|bdi }}{% if plan.internal_approved_by %} — {{ plan.internal_approved_by.full_name }}{% endif %}</dd>

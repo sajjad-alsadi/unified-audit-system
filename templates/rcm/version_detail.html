@@ -1,22 +1,24 @@
-{% extends "base.html" %}
+{% extends "layouts/detail.html" %}
 {% load i18n ui account_tags %}
 {% block title %}{% translate "نسخة قالب RCM" %} — {{ version }}{% endblock %}
-{% block content %}
-{% translate "نسخة قالب RCM" as page_title %}
-{% translate "مهام التدقيق" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-<p>
-  {{ version.template.title_ar }} — {% translate "الإصدار" %} v{{ version.version_no }} — {{ version.get_state_display }}
-  {% if version.approved_at %}— {% translate "اعتمدها" %}: {{ version.approved_by }} — {% translate "نافذ من" %} {{ version.effective_from|date:"Y/m/d"|bdi }}{% endif %}
-</p>
-<div class="uas-actions">
+{% block page_title %}{% translate "نسخة قالب RCM" %}{% endblock %}
+{% block page_crumb %}{% translate "مهام التدقيق" %}{% endblock %}
+{% block page_actions %}
   {% if version.state == 'draft' %}{% has_permission request.user 'rcm.author' as can_author %}{% if can_author %}<form method="post" action="{% url 'rcm:version_submit' version.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إرسال للمراجعة" %}</button></form>{% endif %}{% endif %}
   {% if version.state == 'under_review' %}{% has_permission request.user 'rcm.review' as can_review %}{% if can_review %}<form method="post" action="{% url 'rcm:version_review' version.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إقرار النسخة للاعتماد" %}</button></form>{% endif %}{% endif %}
   {% if version.state == 'reviewed' %}{% has_permission request.user 'rcm.approve' as can_approve %}{% if can_approve %}<form method="post" action="{% url 'rcm:version_approve' version.pk %}" data-hold-confirm="{% translate 'الاعتماد يجمّد النسخة ولا يمكن التراجع عنه؛ أي تعديل لاحق يعني إصداراً جديداً.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "اعتماد النسخة" %}</button></form>{% endif %}{% endif %}
   {% if version.state == 'approved' %}{% has_permission request.user 'rcm.author' as can_author2 %}{% if can_author2 %}<form method="post" action="{% url 'rcm:version_new_draft' version.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="outline">{% translate "مسودة إصدار جديد" %}</button></form>{% endif %}{% endif %}
   <a class="btn" data-variant="outline" href="{% url 'rcm:template_list' %}">{% translate "عودة إلى المكتبة" %}</a>
-</div>
-
+{% endblock %}
+{% block page_meta %}
+<p>
+  {{ version.template.title_ar }} — {% translate "الإصدار" %} v{{ version.version_no }} — {{ version.get_state_display }}
+  {% if version.approved_at %}— {% translate "اعتمدها" %}: {{ version.approved_by }} — {% translate "نافذ من" %} {{ version.effective_from|date:"Y/m/d"|bdi }}{% endif %}
+</p>
+{% endblock %}
+{% block detail_main %}
+{# متغيرات الصلاحية محصورة بفتحتها: تُقيَّم هنا أيضاً لأن نماذج الإضافة والنسخ أدناه تستعملها #}
+{% has_permission request.user 'rcm.author' as can_author %}{% has_permission request.user 'rcm.author' as can_author2 %}
 <h2>{% translate "المخاطر والضوابط وإجراءات الاختبار" %}</h2>
 {% for risk in risks %}
 <div class="card"><header><h2>{{ risk.sequence }}. {{ risk.title_ar }}</h2></header>

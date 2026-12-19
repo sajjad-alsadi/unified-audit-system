@@ -27,15 +27,9 @@
  "native_date_widget": {},
  "nav_hardcoded_link": {},
  "page_without_archetype": {
-  "templates/engagements/work_program.html": 1,
   "templates/findings/finding_detail.html": 1,
-  "templates/planning/plan_detail.html": 1,
-  "templates/rcm/engagement_rcm.html": 1,
-  "templates/rcm/version_detail.html": 1,
-  "templates/reports/report_detail.html": 1,
   "templates/responses/auditee_finding_detail.html": 1,
-  "templates/responses/response_detail.html": 1,
-  "templates/workpapers/workpaper_detail.html": 1
+  "templates/responses/response_detail.html": 1
  },
  "raw_choice_output": {
   "templates/engagements/engagement_detail.html": 1,

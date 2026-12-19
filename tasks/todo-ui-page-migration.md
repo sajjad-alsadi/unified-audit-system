@@ -37,8 +37,13 @@
 - [x] لقطة قبل/بعد (72 حالة: 5 صفحات × 6 أدوار × ar/en) بلا فرق؛ ratchet: `page_without_archetype` −6، `raw_h1` −2
 - [ ] الوحدات المتأثرة، المصفوفة G4 والحزمة الكاملة، PR مسودة، الدمج بأمر المالك
 
-## P4-د2 — تفاصيل عالية المخاطر (9)
-- [ ] finding_detail (16 نموذجاً)، report_detail، workpaper_detail، version_detail، work_program، response_detail، auditee_finding_detail (عزل auditee)، plan_detail، engagement_rcm
+## P4-د2-أ — تفاصيل عالية المخاطر، الجزء الأول (0.4.8)
+- [x] report_detail, workpaper_detail, version_detail, work_program, plan_detail, engagement_rcm: اختبار ساكن أحمر أولاً (12 فشلاً) + حارس عام لمتغيرات `as` المحصورة بالفتحة
+- [x] لقطة قبل/بعد (720 حالة بتبديل حالات الكائنات فعلياً؛ 338 استجابة 200) بلا أي فرق؛ ratchet: `page_without_archetype` −6
+- [ ] المصفوفة G4 والوحدات المتأثرة والحزمة الكاملة، PR مسودة، الدمج بأمر المالك
+
+## P4-د2-ب — الملاحظة والردود وعزل الجهة (3)
+- [ ] finding_detail (16 نموذجاً)، response_detail، auditee_finding_detail (عزل auditee: اختبارات العزل كاملة قبل الدفع)
 
 ## P4-هـ — إدارة وأخرى (0.4.6)
 - [x] admin_users, admin_roles, admin_access_requests, health, search_results (list) وprofile (admin): اختبار ساكن أحمر أولاً (12 فشلاً وخطأ) + النماذج وبواباتها حرفية؛ 403/404 مستثناتان عمداً (`ARCHETYPE_EXEMPT`)

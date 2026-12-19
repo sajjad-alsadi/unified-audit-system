@@ -1,10 +1,10 @@
-{% extends "base.html" %}
+{% extends "layouts/detail.html" %}
 {% load i18n ui %}
 {% block title %}{{ workpaper|display_name }}{% endblock %}
-{% block content %}
-{% translate "التدقيق" as crumb %}
-{% include "components/page_header.html" with title=workpaper|display_name crumb=crumb %}
-<p>{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }} — {% translate "الإجراء" %} {{ workpaper.procedure.sequence|bdi }}</p>
+{% block page_title %}{{ workpaper|display_name }}{% endblock %}
+{% block page_crumb %}{% translate "التدقيق" %}{% endblock %}
+{% block page_meta %}<p>{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }} — {% translate "الإجراء" %} {{ workpaper.procedure.sequence|bdi }}</p>{% endblock %}
+{% block detail_main %}
 {% with st=workpaper.status %}<ol class="uas-stepper" aria-label="{% translate 'مراحل ورقة العمل' %}">
   <li class="uas-stepper__step{% if st == 'draft' %} is-current{% elif st == 'submitted_for_review' or st == 'reviewed' %} is-done{% elif st == 'returned_for_revision' %} is-current is-returned{% endif %}"{% if st == 'draft' or st == 'returned_for_revision' %} aria-current="step"{% endif %}><span class="uas-stepper__dot" aria-hidden="true"></span>{% translate "مسودة" %}</li>
   <li class="uas-stepper__step{% if st == 'submitted_for_review' %} is-current{% elif st == 'reviewed' %} is-done{% endif %}"{% if st == 'submitted_for_review' %} aria-current="step"{% endif %}><span class="uas-stepper__dot" aria-hidden="true"></span>{% translate "مقدَّمة للمراجعة" %}</li>

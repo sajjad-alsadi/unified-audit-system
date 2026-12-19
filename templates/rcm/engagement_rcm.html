@@ -1,13 +1,14 @@
-{% extends "base.html" %}
+{% extends "layouts/detail.html" %}
 {% load i18n ui account_tags %}
 {% block title %}{% translate "مصفوفة الرقابة — المهمة" %} {{ engagement }}{% endblock %}
-{% block content %}
-{% translate "مصفوفة الرقابة للمهمة" as page_title %}
-{% translate "مهام التدقيق" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-<p>{% translate "نسخة عميقة من قالب RCM بمرجع المصدر — تحديث القالب لا يمس هذه المهمة." %}</p>
-<div class="uas-actions"><a class="btn" data-variant="outline" href="{% url 'engagements:engagement_detail' engagement.pk %}">{% translate "عودة إلى المهمة" %}</a><a class="btn" data-variant="outline" href="{% url 'rcm:failure_report' %}">{% translate "تقرير إخفاق الضوابط" %}</a></div>
-
+{% block page_title %}{% translate "مصفوفة الرقابة للمهمة" %}{% endblock %}
+{% block page_crumb %}{% translate "مهام التدقيق" %}{% endblock %}
+{% block page_subtitle %}{% translate "نسخة عميقة من قالب RCM بمرجع المصدر — تحديث القالب لا يمس هذه المهمة." %}{% endblock %}
+{% block page_actions %}
+<a class="btn" data-variant="outline" href="{% url 'engagements:engagement_detail' engagement.pk %}">{% translate "عودة إلى المهمة" %}</a>
+<a class="btn" data-variant="outline" href="{% url 'rcm:failure_report' %}">{% translate "تقرير إخفاق الضوابط" %}</a>
+{% endblock %}
+{% block detail_main %}
 <h2>{% translate "المخاطر والضوابط" %}</h2>
 {% for risk in risks %}
 <div class="card"><header><h2>{{ risk.sequence }}. {{ risk.title_ar }}</h2></header>
