@@ -26,11 +26,7 @@
  "native_date_input": {},
  "native_date_widget": {},
  "nav_hardcoded_link": {},
- "page_without_archetype": {
-  "templates/findings/finding_detail.html": 1,
-  "templates/responses/auditee_finding_detail.html": 1,
-  "templates/responses/response_detail.html": 1
- },
+ "page_without_archetype": {},
  "raw_choice_output": {
   "templates/engagements/engagement_detail.html": 1,
   "templates/engagements/engagement_list.html": 1,

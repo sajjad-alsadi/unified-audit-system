@@ -1,16 +1,14 @@
-{% extends "base.html" %}
+{% extends "layouts/detail.html" %}
 {% load i18n %}
 {% load ui %}
 {% block title %}{% translate "رد الإدارة" %} v{{ response.version }} — {{ finding.finding_number|bdi }}{% endblock %}
-{% block content %}
-{% translate "رد الإدارة" as rd_base %}
-{% with rd_version=response.version|stringformat:"s" %}{% with page_title=rd_base|add:" v"|add:rd_version|add:" — "|add:finding.finding_number %}
-{% translate "المتابعة" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-{% endwith %}{% endwith %}
-
+{% block page_title %}{% translate "رد الإدارة" %} v{{ response.version|stringformat:"s" }} — {{ finding.finding_number }}{% endblock %}
+{% block page_crumb %}{% translate "المتابعة" %}{% endblock %}
+{% block page_meta %}
 <p>{{ finding|display_name }}</p>
 <p>{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }}</p>
+{% endblock %}
+{% block detail_main %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table">
   <caption class="sr-only">{% translate "بيانات الرد" %}</caption>

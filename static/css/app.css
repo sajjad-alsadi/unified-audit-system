@@ -85,7 +85,7 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .uas-meta:empty{display:none}
 .uas-meta>p{margin:0}
 .uas-detail{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-5);align-items:start}
-.uas-detail__main,.uas-detail__side{display:grid;gap:var(--space-5);min-width:0;align-content:start}
+.uas-detail__main,.uas-detail__side{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-5);min-width:0;align-content:start}
 .uas-detail__side:empty{display:none}
 @media(min-width:64rem){.uas-detail:has(>.uas-detail__side:not(:empty)){grid-template-columns:minmax(0,1fr) var(--aside-w)}}
 /* تبويب تنقّل الصفحة الخادمي (P4-أ): روابط حقيقية؛ النشط aria-current كالقائمة الجانبية. يلتف على الجوال بدل التمرير الأفقي فلا يختفي تبويب. (.uas-tabs القائم مجموعة أزرار نمط العرض في «مهامي») */

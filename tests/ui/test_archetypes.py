@@ -152,6 +152,16 @@ class ArchetypeBodyLayoutTests(SimpleTestCase):
         for container in (".uas-main", ".uas-detail__main", ".uas-admin__body", ".uas-form"):
             self.assertIn(container + ">.btn", rule.group(1).replace(" ", ""), container)
 
+    def test_detail_columns_are_bounded_tracks_so_wide_controls_cannot_overflow_the_page(self):
+        """عمودا التفاصيل شبكتان؛ مسارهما الضمني `auto` يتّسع لأوسع عنصر (قائمة `select` بخيار طويل) فيفيض الصفحة على الجوال.
+
+        كشفته المصفوفة G4 (`page_overflow_x` في «الملاحظة» على الجوال بالعربية) حين نُقلت الصفحة إلى هيكل التفاصيل (P4-د2-ب):
+        المتن في `.uas-main` كان مساره `minmax(0,1fr)` فيقصّ `select{max-width:100%}`، وفي `.uas-detail__main` لا مسار صريح.
+        """
+        rule = re.search(r"\.uas-detail__main,\.uas-detail__side\{([^}]*)\}", CSS)
+        self.assertIsNotNone(rule, "قاعدة عمودي التفاصيل")
+        self.assertIn("grid-template-columns:minmax(0,1fr)", rule.group(1).replace(" ", ""))
+
     def test_admin_page_is_one_centered_column_shell(self):
         """رأس الإدارة وقائمتها ومتنها في غلاف واحد مركزي (ملاحظة المالك: توسيط وتناسق)."""
         rule = re.search(r"\.uas-admin-shell\{([^}]*)\}", CSS)
