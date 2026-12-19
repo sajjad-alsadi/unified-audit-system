@@ -1,11 +1,11 @@
-{% extends "base.html" %}
+{% extends "layouts/detail.html" %}
 {% load ui %}
 {% load i18n %}
 {% block title %}{% translate "تفاصيل حدث التدقيق" %}{% endblock %}
-{% block content %}
-{% translate "تفاصيل حدث التدقيق" as page_title %}
-{% translate "الإدارة والرقابة" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
+{% block page_title %}{% translate "تفاصيل حدث التدقيق" %}{% endblock %}
+{% block page_crumb %}{% translate "الإدارة والرقابة" %}{% endblock %}
+{% block page_actions %}<a class="btn" data-variant="outline" href="{% url 'auditlog:list' %}">{% translate "عودة إلى القائمة" %}</a>{% endblock %}
+{% block detail_main %}
 <div class="card">
   <p><strong>{% translate "الحدث" %}:</strong> {{ event.label }} <code>{{ event.event_code }}</code></p>
   <p><strong>{% translate "الطابع الزمني" %}:</strong> {{ event.created_at|date:"Y/m/d H:i:s"|bdi }}</p>
@@ -38,5 +38,4 @@
 {% else %}
 <p>{% translate "لا تفاصيل إضافية لهذا الحدث." %}</p>
 {% endif %}
-<div class="uas-actions"><a class="btn" data-variant="outline" href="{% url 'auditlog:list' %}">{% translate "عودة إلى القائمة" %}</a></div>
 {% endblock %}
