@@ -6832,3 +6832,18 @@ msgstr "Overview"
 
 msgid "أقسام المهمة"
 msgstr "Engagement sections"
+
+msgid "الأدلة"
+msgstr "Evidence"
+
+msgid "مصدر الأدلة"
+msgstr "Evidence source"
+
+msgid "لا أدلة في أوراق عمل هذه المهمة."
+msgstr "No evidence in this engagement's workpapers."
+
+msgid "لا مرفقات لردود الإدارة في هذه المهمة."
+msgstr "No management response attachments in this engagement."
+
+msgid "لا تقارير مرتبطة بهذه المهمة."
+msgstr "No reports are linked to this engagement."

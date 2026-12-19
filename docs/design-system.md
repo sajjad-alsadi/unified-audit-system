@@ -108,6 +108,7 @@
 - `components/tabs.html` تبويب **تنقّل خادمي**: `<nav class="uas-tabnav">` بقائمة روابط (غير `.uas-tabs` القائم لمجموعة أزرار نمط العرض)، والنشط `aria-current="page"`. كل تبويب صفحة حقيقية بالمعامل `?tab=` (يعمل بلا JS، ويمر بالتعزيز، ويحفظ زر الرجوع والرابط). لا `role=tab` لأنه ليس تبويباً مختصراً داخل الصفحة.
 - يوضع في فتحة `detail_tabs` من `layouts/detail.html`؛ القالب يمرّر `tabs=[{key,label,url,active}]` و`label` (اسم المنطقة). الـview يحمّل محتوى التبويب النشط وحده.
 - **المعامل غير موثوق:** قائمة بيضاء تحدّها صلاحيات الدور؛ ما عداها يسقط إلى التبويب الافتراضي دون حساب بيانات التبويب المرفوض. رابط العودة بعد إجراء: `apps.engagements.tabs.tab_url(pk, tab)`.
+- **تفاصيل المهمة: سبعة تبويبات بترتيب PRD س5.2 بند 3** (`overview` و`tasks` و`program` و`workpapers` و**`evidence`** و`findings` و**`report`**). «الأدلة» بمبدّل مصدر فرعي `?src=workpapers|responses` (قائمة بيضاء، أول المتاح للدور افتراضياً) على مجموعة الأزرار `.uas-tabs` وجدول واحد بالترقيم القائم؛ «التقرير» بصلاحية `reports.view_all`. كلاهما قراءة فقط ويجمع ما يراه المستخدم أصلاً (`visible_workpapers` وفق `visible_findings`)، ويحرسهما `tests/test_engagement_evidence_report_tabs.py`.
 
 ### لوحة الأوامر والاختصارات (P3-ج)
 

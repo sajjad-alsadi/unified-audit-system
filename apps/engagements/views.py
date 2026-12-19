@@ -54,17 +54,64 @@ from apps.tasks.forms import (
     TaskReopenForm,
 )
 from apps.workpapers.forms import WorkpaperReturnForm, WorkpaperReviewForm
+from apps.reports.models import PeriodicReport
+from apps.responses.models import ResponseAttachment
 from apps.workpapers.models import (
     NON_TERMINAL_ENGAGEMENT_STATUSES,
+    EvidenceFile,
     Workpaper,
 )
 from apps.workpapers.models import Status as WorkpaperStatus
-from apps.workpapers.views import engagement_workpapers
+from apps.workpapers.views import engagement_workpapers, visible_workpapers
 
 DECLARATION_TEXT = _(
     "أقر بأنني لا أملك أي مصلحة مباشرة أو غير مباشرة تتعارض مع أداء واجباتي في هذه المهمة، "
     "وسأبلغ فوراً عن أي تضارب محتمل وفق الميثاق."
 )
+
+
+def _evidence_tab(request, user, engagement, *, can_view_workpapers, can_view_findings):
+    """تبويب «الأدلة» (tasks/plan-engagement-tabs-evidence-report.md): مصدران بنطاق كل منهما، وجدول واحد بالترقيم القائم.
+
+    تجميع لما يراه المستخدم فعلاً لا كشف جديد: أدلة الأوراق بنطاق `visible_workpapers` (مرتبطة بالمهمة)، ومرفقات ردود الإدارة بنطاق
+    `visible_findings` (البوابة نفسها لـ`attachment_download` و`response_detail`)، والمحذوف منطقياً مستبعَد من كل مستوى.
+    `src` من الطلب فيُقبل من قائمة بيضاء ويسقط إلى أول مصدر متاح.
+    """
+    querysets = {}
+    if can_view_workpapers:
+        workpaper_ids = visible_workpapers(user).filter(procedure__work_program__engagement=engagement).values("pk")
+        querysets["workpapers"] = (
+            EvidenceFile.objects.filter(is_deleted=False, workpaper__in=workpaper_ids)
+            .select_related("workpaper", "uploaded_by")
+            .order_by("-uploaded_at", "original_filename")
+        )
+    if can_view_findings:
+        finding_ids = visible_findings(user).filter(engagement=engagement).values("pk")
+        querysets["responses"] = (
+            ResponseAttachment.objects.filter(is_deleted=False, response__is_deleted=False, response__finding__in=finding_ids)
+            .select_related("response", "response__finding", "uploaded_by")
+            .order_by("-uploaded_at", "original_name")
+        )
+    requested = request.GET.get("src", "")
+    active = requested if requested in querysets else next(iter(querysets))
+    labels = {"workpapers": _("أوراق العمل"), "responses": _("ردود الإدارة")}
+    page, querystring = paginate(request, querysets[active])
+    return {
+        "evidence_sources": [
+            {"key": key, "label": labels[key], "count": qs.count(), "url": f"{tab_url(engagement.pk, 'evidence')}&src={key}", "active": key == active}
+            for key, qs in querysets.items()
+        ],
+        "evidence_source": active,
+        "evidence_page": page,
+        "evidence_qs": querystring,
+    }
+
+
+def _report_tab(request, engagement):
+    """تبويب «التقرير»: تقارير هذه المهمة بصلاحية `reports.view_all` نفسها لـ`report_list` وبكل الحالات (قرار المالك)."""
+    reports = PeriodicReport.objects.filter(engagement=engagement).order_by("-period_year", "-report_number")
+    page, querystring = paginate(request, reports)
+    return {"report_page": page, "report_qs": querystring}
 
 
 def _status_changed(engagement, old_status, *, actor, ip, reason=""):
@@ -113,6 +160,8 @@ def engagement_detail(request, pk):
     can_manage_tasks = user_role == "head" or engagement.lead_supervisor_id == user.id
     can_view_workpapers = user_role in {"head", "supervisor", "auditor"}
     can_view_findings = user_role in {"head", "supervisor", "auditor", "viewer"}
+    can_view_evidence = can_view_workpapers or can_view_findings
+    can_view_reports = user.has_permission("reports.view_all")
     visible_tabs = [
         key
         for key, allowed in (
@@ -120,7 +169,9 @@ def engagement_detail(request, pk):
             ("tasks", can_view_tasks),
             ("program", True),
             ("workpapers", can_view_workpapers),
+            ("evidence", can_view_evidence),
             ("findings", can_view_findings),
+            ("report", can_view_reports),
         )
         if allowed
     ]
@@ -210,6 +261,8 @@ def engagement_detail(request, pk):
         "workpaper_counts": workpaper_counts,
         "workpaper_rows": workpaper_rows,
         "can_view_findings": can_view_findings,
+        "can_view_evidence": can_view_evidence,
+        "can_view_reports": can_view_reports,
         "findings_rows": findings_rows,
         "finding_status_counts": finding_status_counts,
         "finding_severity_counts": finding_severity_counts,
@@ -226,7 +279,9 @@ def engagement_detail(request, pk):
                 ("tasks", _("المهام الفرعية")),
                 ("program", _("برنامج العمل")),
                 ("workpapers", _("أوراق العمل")),
+                ("evidence", _("الأدلة")),
                 ("findings", _("الملاحظات")),
+                ("report", _("التقرير")),
             )
             if key in visible_tabs
         ],
@@ -237,6 +292,12 @@ def engagement_detail(request, pk):
         "task_cancel_form": TaskCancelForm(),
         "task_reopen_form": TaskReopenForm(),
     }
+    if active_tab == "evidence":
+        context.update(
+            _evidence_tab(request, user, engagement, can_view_workpapers=can_view_workpapers, can_view_findings=can_view_findings)
+        )
+    if active_tab == "report":
+        context.update(_report_tab(request, engagement))
     return render(request, "engagements/engagement_detail.html", context)
 
 
