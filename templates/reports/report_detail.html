@@ -1,12 +1,33 @@
-{% extends "base.html" %}
+{% extends "layouts/detail.html" %}
 {% load i18n ui account_tags %}
 {% block title %}{% translate "تفاصيل التقرير" %}{% endblock %}
-{% block content %}
-{% translate "المتابعة" as crumb %}
-{% include "components/page_header.html" with title=report crumb=crumb %}
+{% block page_title %}{{ report }}{% endblock %}
+{% block page_crumb %}{% translate "المتابعة" %}{% endblock %}
+{% block page_actions %}
+    {% if 'under_review' in transitions %}
+    <form method="post" action="{% url 'reports:report_submit_review' report.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إرسال لمراجعة الشعبة" %}</button></form>
+    {% endif %}
+    {% if 'draft' in transitions %}
+    <form method="post" action="{% url 'reports:report_return_draft' report.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="outline">{% translate "إعادة إلى المسودة" %}</button></form>
+    {% endif %}
+    {% if 'approved' in transitions %}
+    <form method="post" action="{% url 'reports:report_approve' report.pk %}" data-hold-confirm="{% translate 'اعتماد التقرير إجراء رسمي مسجَّل في سجل التدقيق ولا يمكن التراجع عنه.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "اعتماد التقرير" %}</button></form>
+    {% endif %}
+    {% if 'issued' in transitions %}
+    <form method="post" action="{% url 'reports:report_issue' report.pk %}" data-loading data-hold-confirm="{% translate 'إصدار التقرير يرسله للمدير المفوض ويُسجَّل في سجل التدقيق ولا يمكن التراجع عنه.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary" data-loading-label="{% translate 'جارٍ توليد ملف PDF…' %}"><span data-btn-text>{% translate "إصدار التقرير" %}</span></button></form>
+    {% endif %}
+    {% if 'corrected' in transitions %}
+    <form method="post" action="{% url 'reports:report_correct' report.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="outline">{% translate "تصحيح بنسخة جديدة" %}</button></form>
+    {% endif %}
+    <a class="btn" hx-boost="false" data-variant="outline" href="{% url 'reports:report_pdf' report.pk %}">{% translate "معاينة PDF" %}</a>
+    <a class="btn" data-variant="outline" href="{% url 'reports:list' %}">{% translate "عودة إلى القائمة" %}</a>
+{% endblock %}
+{% block page_meta %}
 <p>
   {% status_badge report.state report.get_state_display %}
 </p>
+{% endblock %}
+{% block detail_main %}
 <div class="card">
 <section class="uas-tablewrap">
 <table class="table">
@@ -24,24 +45,6 @@
   </tbody>
 </table>
 </section>
-</div>
-<div class="uas-actions">
-    {% if 'under_review' in transitions %}
-    <form method="post" action="{% url 'reports:report_submit_review' report.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إرسال لمراجعة الشعبة" %}</button></form>
-    {% endif %}
-    {% if 'draft' in transitions %}
-    <form method="post" action="{% url 'reports:report_return_draft' report.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="outline">{% translate "إعادة إلى المسودة" %}</button></form>
-    {% endif %}
-    {% if 'approved' in transitions %}
-    <form method="post" action="{% url 'reports:report_approve' report.pk %}" data-hold-confirm="{% translate 'اعتماد التقرير إجراء رسمي مسجَّل في سجل التدقيق ولا يمكن التراجع عنه.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "اعتماد التقرير" %}</button></form>
-    {% endif %}
-    {% if 'issued' in transitions %}
-    <form method="post" action="{% url 'reports:report_issue' report.pk %}" data-loading data-hold-confirm="{% translate 'إصدار التقرير يرسله للمدير المفوض ويُسجَّل في سجل التدقيق ولا يمكن التراجع عنه.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary" data-loading-label="{% translate 'جارٍ توليد ملف PDF…' %}"><span data-btn-text>{% translate "إصدار التقرير" %}</span></button></form>
-    {% endif %}
-    {% if 'corrected' in transitions %}
-    <form method="post" action="{% url 'reports:report_correct' report.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="outline">{% translate "تصحيح بنسخة جديدة" %}</button></form>
-    {% endif %}
-    <a class="btn" hx-boost="false" data-variant="outline" href="{% url 'reports:report_pdf' report.pk %}">{% translate "معاينة PDF" %}</a>
 </div>
 {% if report.report_type == 'annual_internal_audit' %}
 <h2>{% translate "الرأي المهني المستقل" %}</h2>
@@ -163,5 +166,4 @@
 <p>
   {% translate "الإيضاحات" %}: {{ texts.clarifications.body|default:"—" }}
 </p>
-<div class="uas-actions"><a class="btn" data-variant="outline" href="{% url 'reports:list' %}">{% translate "عودة إلى القائمة" %}</a></div>
 {% endblock %}

@@ -1,14 +1,10 @@
-{% extends "base.html" %}
+{% extends "layouts/detail.html" %}
 {% load i18n ui %}
 {% block title %}{{ engagement.engagement_number|bdi }} — {% translate "برنامج العمل" %}{% endblock %}
-{% block content %}
-{% translate "برنامج العمل" as wp_base %}
-{% with page_title=wp_base|add:" — "|add:engagement.engagement_number %}
-{% translate "التدقيق" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-{% endwith %}
-
-<div class="uas-actions"><a class="linklike" href="{% url 'engagements:engagement_detail' engagement.pk %}">{% translate "عودة إلى المهمة" %}</a></div>
+{% block page_title %}{% translate "برنامج العمل" %} — {{ engagement.engagement_number }}{% endblock %}
+{% block page_crumb %}{% translate "التدقيق" %}{% endblock %}
+{% block page_meta %}
+<p><a class="linklike" href="{% url 'engagements:engagement_detail' engagement.pk %}">{% translate "عودة إلى المهمة" %}</a></p>
 <p>{% translate "الحالة" %}:
 {% if program %}
 {% status_badge program.status program.get_status_display %}
@@ -17,7 +13,8 @@
 <strong>{% translate "لم يُنشأ بعد" %}</strong>
 {% endif %}
 </p>
-
+{% endblock %}
+{% block detail_main %}
 {% if not program and can_manage %}
 <form method="post" action="{% url 'engagements:work_program_create' engagement.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إنشاء برنامج عمل (مسودة)" %}</button></form>
 {% endif %}
