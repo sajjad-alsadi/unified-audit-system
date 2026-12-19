@@ -1,7 +1,7 @@
 """ترحيل النماذج إلى `layouts/form.html` (P4-ج1، tasks/plan-ui-page-migration.md §2).
 
 الهيكل يملك وسم `<form method=post>` وcsrf وتنبيه أخطاء النموذج وشريط الإجراءات اللاصق؛ القالب يملأ الفتحات فقط.
-**سمات النموذج تُحفظ حرفياً** (حارس البيانات غير المحفوظة وعدّاد الأحرف): من كان بلا حارس يبقى بلا حارس؛ تغيير السلوك قرار مستقل لا يدخل ترحيل هيكل.
+**سمات النموذج تُحفظ حرفياً** (حارس البيانات غير المحفوظة وعدّاد الأحرف) كما كانت في P4-ج1. ثم أضاف قرار المالك المستقل (`tasks/plan-dirty-guard.md`) الحارس لمن كان بلا حارس، فالمتوقَّع الآن حارس على كل نموذج مع بقاء `data-char-count` حيث وُجد.
 """
 import re
 from pathlib import Path
@@ -11,19 +11,19 @@ from django.test import SimpleTestCase
 ROOT = Path(__file__).resolve().parents[2] / "templates"
 DEFAULT_ATTRS = "data-dirty-guard"  # القيمة الافتراضية للفتحة في layouts/form.html
 
-# القالب ← السمات الفعلية على <form> قبل الترحيل (ما عدا method=post)
+# القالب ← السمات الفعلية على <form> (ما عدا method=post) بعد إضافة الحارس لمن كان بلا حارس
 FORMS = {
-    "accounts/admin_user_create.html": set(),
+    "accounts/admin_user_create.html": {"data-dirty-guard"},
     "findings/finding_form.html": {"data-dirty-guard", "data-char-count"},
-    "findings/recommendation_form.html": {"data-char-count"},
-    "periodic_review/review_form.html": set(),
+    "findings/recommendation_form.html": {"data-dirty-guard", "data-char-count"},
+    "periodic_review/review_form.html": {"data-dirty-guard"},
     "planning/item_form.html": {"data-dirty-guard"},
     "planning/plan_form.html": {"data-dirty-guard"},
     "responses/response_form.html": {"data-dirty-guard", "data-char-count"},
     "tasks/task_form.html": {"data-dirty-guard"},
-    "universe/assessment_form.html": set(),
-    "universe/entity_form.html": set(),
-    "workpapers/workpaper_form.html": set(),
+    "universe/assessment_form.html": {"data-dirty-guard"},
+    "universe/entity_form.html": {"data-dirty-guard"},
+    "workpapers/workpaper_form.html": {"data-dirty-guard"},
 }
 
 

@@ -3,7 +3,6 @@
 {% block title %}{% if review %}{% translate "تعديل قيد العمل الرقابي الدوري" %}{% else %}{% translate "قيد عمل رقابي دوري جديد" %}{% endif %}{% endblock %}
 {% block page_title %}{% if review %}{% translate "تعديل قيد العمل الرقابي الدوري" %}{% else %}{% translate "قيد عمل رقابي دوري جديد" %}{% endif %}{% endblock %}
 {% block page_crumb %}{% translate "الإدارة والرقابة" %}{% endblock %}
-{% block form_attrs %}{% endblock %}
 {% block form_body %}
 {{ form.non_field_errors }}
 {% for f in form %}{% field f %}{% endfor %}

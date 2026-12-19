@@ -3,7 +3,6 @@
 {% block title %}{% if entity %}{% translate "تعديل كيان" %}{% else %}{% translate "كيان جديد" %}{% endif %}{% endblock %}
 {% block page_title %}{% if entity %}{% translate "تعديل كيان" as ef_base %}{% with page_title=ef_base|add:": "|add:entity.code %}{{ page_title }}{% endwith %}{% else %}{% translate "كيان جديد في عالم التدقيق" %}{% endif %}{% endblock %}
 {% block page_crumb %}{% translate "التدقيق" %}{% endblock %}
-{% block form_attrs %}{% endblock %}
 {% block form_body %}
 {{ form.non_field_errors }}
 {% for f in form %}{% field f %}{% endfor %}

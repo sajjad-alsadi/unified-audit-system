@@ -50,17 +50,15 @@ class ManualFormMigrationTests(SimpleTestCase):
                 self.assertEqual(stripped.strip(), "", f"محتوى خارج الفتحات: {stripped.strip()[:80]}")
 
     def test_form_attributes_are_preserved_exactly(self):
-        """السمات الفعلية على <form> = ما في فتحة form_attrs فقط (لا حارس افتراضي: لم يكن لهذه النماذج حارس)."""
+        """السمات الأمنية (`enctype` و`action`) تبقى حرفية، والحارس موجود الآن بقرار المالك (`tasks/plan-dirty-guard.md`):
+        صريحاً في `form_attrs` حيث تُعرَّف سمات أخرى، وبالافتراضي حيث لا فتحة."""
         for rel, required in FORMS.items():
             with self.subTest(template=rel):
                 m = re.search(r"\{%\s*block form_attrs\s*%\}(.*?)\{%\s*endblock(?:\s+\w+)?\s*%\}", self.text(rel), re.S)
-                self.assertIsNotNone(m, "يجب تعريف form_attrs صراحةً كي لا يُضاف الحارس الافتراضي")
-                attrs = m.group(1)
-                self.assertNotIn("data-dirty-guard", attrs)
+                attrs = m.group(1) if m else "data-dirty-guard"  # الافتراضي في layouts/form.html
+                self.assertIn("data-dirty-guard", attrs.split())
                 for needle in required:
                     self.assertIn(needle, attrs)
-                if not required:
-                    self.assertEqual(attrs.strip(), "")
 
     def test_upload_inputs_keep_accept_and_required_verbatim(self):
         for rel, tag in FILE_INPUTS.items():

@@ -10,7 +10,6 @@
 {% include "components/alert.html" with tone="warning" text=warning_text %}
 {% endif %}
 {% endblock %}
-{% block form_attrs %}{% endblock %}
 {% block form_body %}
 {{ form.non_field_errors }}
 {% for f in form %}{% field f %}{% endfor %}
