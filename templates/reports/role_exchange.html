@@ -1,15 +1,19 @@
-{% extends "base.html" %}
+{% extends "layouts/list.html" %}
 {% load i18n ui %}
 {% block title %}{% translate "تقرير تبادل الأدوار" %}{% endblock %}
-{% block content %}
-{% translate "تقرير تبادل الأدوار" as page_title %}
-{% translate "المتابعة" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
+{% block page_title %}{% translate "تقرير تبادل الأدوار" %}{% endblock %}
+{% block page_crumb %}{% translate "المتابعة" %}{% endblock %}
+{% block page_actions %}
+<a class="btn" data-variant="outline" href="{% url 'reports:list' %}">{% translate "عودة إلى القائمة" %}</a>
+{% endblock %}
+{% block toolbar %}
 <p>{% translate "من دقّق أي جهة في السنوات السابقة — مصفوفة تاريخ التدقيق عن سنة:" %} {{ selected_year }}</p>
 <p>
   {% now 'Y' as current_year %}
   <a class="btn" data-variant="primary" href="?year={{ current_year }}">{% translate "السنة الحالية" %}</a>
 </p>
+{% endblock %}
+{% block results %}
 {% if rows %}
 <div class="card">
 <section class="uas-tablewrap">
@@ -38,5 +42,4 @@
 {% else %}
 <p>{% translate "لا مهام في السنوات السابقة." %}</p>
 {% endif %}
-<div class="uas-actions"><a class="btn" data-variant="outline" href="{% url 'reports:list' %}">{% translate "عودة إلى القائمة" %}</a></div>
 {% endblock %}

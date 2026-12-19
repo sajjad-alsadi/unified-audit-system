@@ -1,29 +1,30 @@
-{% extends "base.html" %}
+{% extends "layouts/dashboard.html" %}
 {% load i18n ui %}
 {% block title %}{% translate "حزمة التقرير الإداري" %}{% endblock %}
-{% block content %}
-{% translate "حزمة التقرير الإداري" as page_title %}
-{% translate "المتابعة" as crumb %}
-{% translate "تجاوز" as lbl_breach %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-<p>{% translate "ملخص تنفيذي موحّد: مؤشرات §4.7 مقابل حدود التحمل، الملاحظات الجوهرية، المتأخرات، الخطة السنوية، ورسوم المؤشرات — يُولَّد PDF محمي وتُسجَّل توزيعه عبر سجل التوزيع." %}</p>
+{% block page_title %}{% translate "حزمة التقرير الإداري" %}{% endblock %}
+{% block page_crumb %}{% translate "المتابعة" %}{% endblock %}
+{% block page_subtitle %}{% translate "ملخص تنفيذي موحّد: مؤشرات §4.7 مقابل حدود التحمل، الملاحظات الجوهرية، المتأخرات، الخطة السنوية، ورسوم المؤشرات — يُولَّد PDF محمي وتُسجَّل توزيعه عبر سجل التوزيع." %}{% endblock %}
+{% block page_actions %}
+<a class="btn" data-variant="outline" href="{% url 'reports:kpi_dashboard' %}?year={{ selected_year }}">{% translate "لوحة المؤشرات" %}</a>
+{% endblock %}
+{% block dashboard_filters %}
 <div class="uas-tabs" role="group" aria-label="{% translate 'السنة' %}">
   {% for y in year_options %}<a class="btn" data-variant="outline" href="?year={{ y }}"{% if y == selected_year %} aria-current="true"{% endif %}>{{ y }}</a>{% endfor %}
 </div>
-<div class="uas-actions"><a class="btn" data-variant="outline" href="{% url 'reports:kpi_dashboard' %}?year={{ selected_year }}">{% translate "لوحة المؤشرات" %}</a></div>
-
 <h2>{% translate "الملخص التنفيذي" %}</h2>
+{% endblock %}
+{% block kpis %}
 {% translate "الملاحظات الجوهرية المفتوحة" as lbl_material %}
 {% translate "المتأخرات" as lbl_overdue %}
 {% translate "نسبة إغلاق الملاحظات" as lbl_closure %}
 {% translate "الالتزام بالخطة" as lbl_plan %}
-<div class="uas-kpis">
   {% include "components/kpi_card.html" with label=lbl_material value=context.summary.material_open %}
   {% include "components/kpi_card.html" with label=lbl_overdue value=context.summary.overdue_count %}
   {% include "components/kpi_card.html" with label=lbl_closure value=context.summary.closure_rate %}
   {% include "components/kpi_card.html" with label=lbl_plan value=context.summary.plan_compliance %}
-</div>
-
+{% endblock %}
+{% block panels %}
+{% translate "تجاوز" as lbl_breach %}
 <h2>{% translate "مؤشرات §4.7 مقابل حدود التحمل" %}</h2>
 <div class="card">
 <section class="uas-tablewrap">

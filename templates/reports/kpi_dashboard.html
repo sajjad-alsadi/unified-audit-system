@@ -1,27 +1,30 @@
-{% extends "base.html" %}
+{% extends "layouts/dashboard.html" %}
 {% load i18n ui account_tags %}
 {% block title %}{% translate "لوحة المؤشرات" %}{% endblock %}
-{% block content %}
-{% translate "لوحة المؤشرات" as page_title %}
-{% translate "المتابعة" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-<p>{% translate "المؤشرات الرقابية الأربعة وفق حدودها المعتمدة، ومؤشرات الأداء الخمسة المعروضة ربع سنوياً." %}</p>
+{% block page_title %}{% translate "لوحة المؤشرات" %}{% endblock %}
+{% block page_crumb %}{% translate "المتابعة" %}{% endblock %}
+{% block page_subtitle %}{% translate "المؤشرات الرقابية الأربعة وفق حدودها المعتمدة، ومؤشرات الأداء الخمسة المعروضة ربع سنوياً." %}{% endblock %}
+{% block page_actions %}
 {% has_permission request.user 'report.distribute' as can_distribute %}
 <div class="uas-actions">
   {% if can_distribute %}<a class="btn uas-end" data-variant="outline" href="{% url 'reports:management_pack' %}">{% translate "حزمة التقرير الإداري" %}</a>{% endif %}
   <a class="btn uas-end" hx-boost="false" data-variant="outline" href="{% url 'reports:kpi_export' %}?year={{ selected_year }}{% if selected_quarter %}&amp;quarter={{ selected_quarter }}{% endif %}">{% translate "تصدير XLSX" %}</a>
 </div>
+{% endblock %}
+{% block dashboard_filters %}
 <div class="uas-tabs" role="group" aria-label="{% translate 'الفترة الزمنية' %}">
   {% for y in year_options %}<a class="btn" data-variant="outline" href="?year={{ y }}{% if selected_quarter %}&amp;quarter={{ selected_quarter }}{% endif %}"{% if y == selected_year and not selected_quarter %} aria-current="true"{% endif %}>{{ y }}</a>{% endfor %}
   <a class="btn" data-variant="outline" href="?year={{ selected_year }}"{% if not selected_quarter %} aria-current="true"{% endif %}>{% translate "كل الأرباع" %}</a>
   {% for value, label in quarter_options %}<a class="btn" data-variant="outline" href="?year={{ selected_year }}&amp;quarter={{ value }}"{% if value == selected_quarter %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
 </div>
 <h2>{% translate "المؤشرات الرقابية" %}</h2>
-<div class="uas-kpis">
+{% endblock %}
+{% block kpis %}
   {% for card in regulatory_cards %}
   {% include "components/kpi_card.html" with label=card.label value=card.value hint=card.hint tone=card.tone icon=card.icon %}
   {% endfor %}
-</div>
+{% endblock %}
+{% block panels %}
 <h2>{% translate "مؤشرات الأداء الربع سنوية" %}</h2>
 <div class="uas-kpis">
   {% for card in performance_cards %}
