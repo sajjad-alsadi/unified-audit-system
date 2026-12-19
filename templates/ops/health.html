@@ -1,11 +1,10 @@
-{% extends "base.html" %}
+{% extends "layouts/list.html" %}
 {% load i18n %}
 {% load ui %}
 {% block title %}{% translate "الصحة التشغيلية للنظام" %}{% endblock %}
-{% block content %}
-{% translate "الصحة التشغيلية للنظام" as page_title %}
-{% translate "الإدارة والرقابة" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
+{% block page_title %}{% translate "الصحة التشغيلية للنظام" %}{% endblock %}
+{% block page_crumb %}{% translate "الإدارة والرقابة" %}{% endblock %}
+{% block results %}
 {% translate "المكوِّن" as h_component %}{% translate "الحالة" as h_status %}{% translate "وقت المراقبة" as h_checked %}{% translate "المصدر" as h_source %}{% translate "وصف قصير" as h_detail %}
 <p class="uas-hint">{% blocktranslate trimmed with dt=generated_at %}آخر تحديث: {{ dt }}{% endblocktranslate %}</p>
 <section class="uas-tablewrap">

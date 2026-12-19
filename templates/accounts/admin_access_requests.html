@@ -1,12 +1,10 @@
-{% extends "base.html" %}
+{% extends "layouts/list.html" %}
 {% load i18n ui %}
 {% block title %}{% translate "طلبات الصلاحية" %}{% endblock %}
-{% block content %}
-{% translate "طلبات الصلاحية" as page_title %}
-{% translate "سجّل الطلب، فيعتمده مستخدم آخر، ثم يُنفَّذ وفق فصل المهام." as page_subtitle %}
-{% translate "الإدارة والرقابة" as crumb %}
-{% include "components/page_header.html" with title=page_title subtitle=page_subtitle crumb=crumb %}
-
+{% block page_title %}{% translate "طلبات الصلاحية" %}{% endblock %}
+{% block page_subtitle %}{% translate "سجّل الطلب، فيعتمده مستخدم آخر، ثم يُنفَّذ وفق فصل المهام." %}{% endblock %}
+{% block page_crumb %}{% translate "الإدارة والرقابة" %}{% endblock %}
+{% block results %}
 <div class="card">
 <header><h2>{% translate "طلب صلاحية جديد" %}</h2></header>
 <section>

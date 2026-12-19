@@ -1,15 +1,16 @@
-{% extends "base.html" %}
+{% extends "layouts/list.html" %}
 {% load i18n ui %}
 {% block title %}{% translate "إدارة المستخدمين" %}{% endblock %}
-{% block content %}
-{% translate "نشط" as t_active %}{% translate "معطّل" as t_inactive %}{% translate "مقفل مؤقتاً" as t_locked %}
-{% translate "إدارة المستخدمين" as page_title %}
-{% translate "الإدارة والرقابة" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-{% translate "اسم المستخدم" as h_username %}{% translate "الاسم" as h_name %}
-<div class="uas-actions"><a class="btn" data-variant="primary" href="{% url 'accounts:admin_user_create' %}">{% translate "إنشاء مستخدم" %}</a>
+{% block page_title %}{% translate "إدارة المستخدمين" %}{% endblock %}
+{% block page_crumb %}{% translate "الإدارة والرقابة" %}{% endblock %}
+{% block page_actions %}
+<a class="btn" data-variant="primary" href="{% url 'accounts:admin_user_create' %}">{% translate "إنشاء مستخدم" %}</a>
 <a class="btn" data-variant="outline" href="{% url 'accounts:admin_access_requests' %}">{% translate "طلبات الصلاحية" %}</a>
-<a class="btn" data-variant="outline" href="{% url 'accounts:admin_roles' %}">{% translate "الأدوار والصلاحيات" %}</a></div>
+<a class="btn" data-variant="outline" href="{% url 'accounts:admin_roles' %}">{% translate "الأدوار والصلاحيات" %}</a>
+{% endblock %}
+{% block results %}
+{% translate "نشط" as t_active %}{% translate "معطّل" as t_inactive %}{% translate "مقفل مؤقتاً" as t_locked %}
+{% translate "اسم المستخدم" as h_username %}{% translate "الاسم" as h_name %}
 {% if users %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards"><caption class="sr-only">{% translate "قائمة المستخدمين" %}</caption>

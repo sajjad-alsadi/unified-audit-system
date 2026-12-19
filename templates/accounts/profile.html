@@ -1,11 +1,16 @@
-{% extends "base.html" %}
+{% extends "layouts/admin.html" %}
 {% load i18n ui %}
 {% block title %}{% translate "الملف الشخصي" %}{% endblock %}
-{% block content %}
-{% translate "الملف الشخصي" as page_title %}
-{% translate "الإدارة والرقابة" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
-<div class="card"><section class="uas-tablewrap">
+{% block page_title %}{% translate "الملف الشخصي" %}{% endblock %}
+{% block page_crumb %}{% translate "الإدارة والرقابة" %}{% endblock %}
+{% block admin_nav %}
+<a class="btn" data-variant="ghost" href="#account">{% translate "بيانات الحساب" %}</a>
+<a class="btn" data-variant="ghost" href="#notifications">{% translate "تفضيلات التنبيهات" %}</a>
+<a class="btn" data-variant="ghost" href="{% url 'accounts:password_change' %}">{% translate "تغيير كلمة المرور" %}</a>
+<a class="btn" data-variant="ghost" href="{% url 'accounts:mfa_recovery_codes' %}">{% translate "رموز الاسترداد" %}</a>
+{% endblock %}
+{% block admin_body %}
+<div class="card" id="account"><section class="uas-tablewrap">
 <table class="table"><caption class="sr-only">{% translate "بيانات الحساب" %}</caption>
   <tbody>
   <tr><th scope="row">{% translate "اسم المستخدم" %}</th><td>{{ request.user.username }}</td></tr>
@@ -17,7 +22,7 @@
   </tbody>
 </table>
 </section></div>
-<div class="card"><section>
+<div class="card" id="notifications"><section>
   <h2>{% translate "تفضيلات التنبيهات" %}</h2>
   <p>{% translate "أزل العلامة عن أي نوع من التنبيهات تريد إسكاتَه داخل النظام." %}</p>
   <form method="post" action="{% url 'notifications:preferences' %}">
@@ -33,6 +38,4 @@
   </form>
   <label class="uas-check"><input type="checkbox" id="particles-toggle" checked> {% translate "إظهار تأثير الجسيمات عند لحظات الإنجاز (يُحفظ محلياً في هذا المتصفح)." %}</label>
 </section></div>
-<div class="uas-actions"><a class="btn" data-variant="outline" href="{% url 'accounts:password_change' %}">{% translate "تغيير كلمة المرور" %}</a>
-<a class="btn" data-variant="outline" href="{% url 'accounts:mfa_recovery_codes' %}">{% translate "رموز الاسترداد" %}</a></div>
 {% endblock %}

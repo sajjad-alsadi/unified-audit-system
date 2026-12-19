@@ -1,12 +1,11 @@
-{% extends "base.html" %}
+{% extends "layouts/list.html" %}
 {% load i18n %}
 {% load ui %}
 
 {% block title %}{% translate "نتائج البحث" %}{% endblock %}
-{% block content %}
-{% translate "نتائج البحث" as page_title %}
-{% translate "النظام" as crumb %}
-{% include "components/page_header.html" with title=page_title crumb=crumb %}
+{% block page_title %}{% translate "نتائج البحث" %}{% endblock %}
+{% block page_crumb %}{% translate "النظام" %}{% endblock %}
+{% block results %}
 {% if query %}
 <p class="uas-search__summary">{% translate "نتائج البحث عن:" %} <b>{{ query }}</b></p>
 {% for group in groups %}
