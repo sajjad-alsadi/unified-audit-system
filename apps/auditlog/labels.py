@@ -22,6 +22,7 @@ EVENT_LABELS = {
     "entity_deactivated": _("تعطيل كيان"),
     "entity_deleted": _("حذف كيان"),
     "entity_updated": _("تحديث كيان"),
+    "evidence_downloaded": _("تنزيل دليل"),
     "evidence_uploaded": _("رفع دليل"),
     "holiday_created": _("إضافة عطلة رسمية"),
     "holiday_deleted": _("حذف عطلة رسمية"),

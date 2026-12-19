@@ -246,6 +246,19 @@ def evidence_download(request, pk, evidence_pk):
         workpaper.evidence_files.filter(is_deleted=False),
         pk=evidence_pk,
     )
+    # تنزيل الدليل حدث تدقيق (كـ`response_attachment_downloaded`): يُسجَّل بعد فحص الرؤية وقبل إعادة الملف،
+    # وفشل التسجيل يفشل الإجراء (AGENTS §5)؛ والرفض أو الدليل المسحوب لا يصل إلى هنا فلا يُسجَّل.
+    record(
+        "evidence_downloaded",
+        actor=request.user,
+        ip=client_ip(request),
+        object_type="EvidenceFile",
+        object_id=evidence.id,
+        engagement_number=_engagement(workpaper).engagement_number,
+        workpaper_id=str(workpaper.id),
+        original_filename=evidence.original_filename,
+        sha256=evidence.sha256,
+    )
     return FileResponse(
         evidence.file.open("rb"),
         as_attachment=True,

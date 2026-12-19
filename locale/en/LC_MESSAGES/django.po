@@ -6847,3 +6847,6 @@ msgstr "No management response attachments in this engagement."
 
 msgid "لا تقارير مرتبطة بهذه المهمة."
 msgstr "No reports are linked to this engagement."
+
+msgid "تنزيل دليل"
+msgstr "Evidence downloaded"

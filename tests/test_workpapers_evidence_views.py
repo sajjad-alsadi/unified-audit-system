@@ -303,6 +303,65 @@ class EvidenceViewTests(BaseUserTestCase):
             disposition = response["Content-Disposition"]
             self.assertIn("attachment", disposition)
 
+    def test_download_is_recorded_in_the_audit_log_with_its_context(self):
+        """تنزيل الدليل حدث تدقيق (كتنزيل مرفقات الردود): من نزّل وأي دليل ومن أي مهمة وببصمته."""
+        from apps.auditlog.models import AuditEvent
+
+        self._upload("txt.txt")
+        evidence = EvidenceFile.objects.get(workpaper=self.workpaper)
+        _login(self.client, "planner")
+        self.assertEqual(self.client.get(self._download_url(evidence)).status_code, 200)
+        event = self.assertInAuditLog("evidence_downloaded", username="planner")
+        self.assertEqual(event.object_type, "EvidenceFile")
+        self.assertEqual(event.object_id, str(evidence.id))
+        self.assertEqual(event.detail["engagement_number"], self.engagement.engagement_number)
+        self.assertEqual(event.detail["workpaper_id"], str(self.workpaper.id))
+        self.assertEqual(event.detail["original_filename"], evidence.original_filename)
+        self.assertEqual(event.detail["sha256"], evidence.sha256)
+        self.assertEqual(AuditEvent.objects.filter(event_code="evidence_downloaded").count(), 1)
+
+    def test_every_download_is_its_own_event_and_names_the_downloader(self):
+        from apps.auditlog.models import AuditEvent
+
+        self._upload("txt.txt")
+        evidence = EvidenceFile.objects.get(workpaper=self.workpaper)
+        for username in ("auditor1", "auditor2", "planner", "chief", "planner"):
+            _login(self.client, username)
+            self.client.get(self._download_url(evidence))
+        names = list(AuditEvent.objects.filter(event_code="evidence_downloaded").order_by("created_at").values_list("username_snapshot", flat=True))
+        self.assertEqual(names, ["auditor1", "auditor2", "planner", "chief", "planner"])
+
+    def test_refused_unknown_or_withdrawn_downloads_are_not_recorded(self):
+        """لا ملف أُعيد فلا حدث تنزيل (نمط `attachment_download` القائم: الرفض يسبق التسجيل)."""
+        from apps.auditlog.models import AuditEvent
+
+        self._upload("txt.txt")
+        evidence = EvidenceFile.objects.get(workpaper=self.workpaper)
+        for username in ("watcher", "sysadmin1", "auditee1", "auditor3"):
+            _login(self.client, username)
+            self.client.get(self._download_url(evidence))
+        _login(self.client, "auditor1")
+        self.client.get(reverse("workpapers:evidence_download", args=[self.workpaper.pk, "00000000-0000-0000-0000-000000000000"]))
+        self.client.post(self._withdraw_url(evidence))
+        self.client.get(self._download_url(evidence))
+        self.assertFalse(AuditEvent.objects.filter(event_code="evidence_downloaded").exists())
+
+    def test_download_fails_closed_when_the_audit_record_fails(self):
+        """فشل التسجيل يفشل الإجراء (AGENTS §5): لا ملف يخرج دون أثر."""
+        from unittest import mock
+
+        self._upload("txt.txt")
+        evidence = EvidenceFile.objects.get(workpaper=self.workpaper)
+        _login(self.client, "planner")
+        with mock.patch("apps.workpapers.views.record", side_effect=RuntimeError("audit down")):
+            with self.assertRaises(RuntimeError):
+                self.client.get(self._download_url(evidence))
+
+    def test_download_event_has_a_human_label_in_the_audit_log(self):
+        from apps.auditlog.labels import event_label
+
+        self.assertNotEqual(str(event_label("evidence_downloaded")), "evidence_downloaded")
+
     def test_download_denied_for_outsiders(self):
         self._upload("txt.txt")
         evidence = EvidenceFile.objects.get(workpaper=self.workpaper)
