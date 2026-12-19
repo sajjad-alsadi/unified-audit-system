@@ -244,6 +244,57 @@
 {% endif %}
 {% endif %}
 
+{% if active_tab == 'evidence' and can_view_evidence %}
+<h2 id="evidence">{% translate "الأدلة" %}</h2>
+{% if evidence_sources|length > 1 %}
+<div class="uas-tabs" role="group" aria-label="{% translate 'مصدر الأدلة' %}">
+  {% for source in evidence_sources %}<a class="btn" data-variant="outline" href="{{ source.url }}"{% if source.active %} aria-current="true"{% endif %}>{{ source.label }} ({{ source.count }})</a>{% endfor %}
+</div>
+{% endif %}
+{% if evidence_page.object_list %}
+<div class="card"><section class="uas-tablewrap">
+{% if evidence_source == 'workpapers' %}
+<table class="table uas-cards"><caption class="sr-only">{% translate "الأدلة المرفقة" %}</caption>
+<thead><tr><th class="col-text" scope="col">{% translate "الاسم الأصلي" %}</th><th class="col-num" scope="col">{% translate "الحجم" %}</th><th class="col-text" scope="col">{% translate "البصمة (SHA-256)" %}</th><th class="col-text" scope="col">{% translate "الرافع" %}</th><th class="col-date" scope="col">{% translate "التاريخ" %}</th><th class="col-text" scope="col">{% translate "ورقة العمل" %}</th></tr></thead>
+<tbody>
+{% for evidence in evidence_page.object_list %}
+<tr>
+  <td class="col-text" data-label="{% translate 'الاسم الأصلي' %}"><a hx-boost="false" href="{% url 'workpapers:evidence_download' evidence.workpaper_id evidence.pk %}">{{ evidence.original_filename }}</a></td>
+  <td class="col-num" data-label="{% translate 'الحجم' %}">{{ evidence.size_bytes|filesizeformat }}</td>
+  <td class="col-text" data-label="{% translate 'البصمة (SHA-256)' %}"><code>{{ evidence.sha256|slice:":12" }}</code></td>
+  <td class="col-text" data-label="{% translate 'الرافع' %}">{{ evidence.uploaded_by.full_name }}</td>
+  <td class="col-date" data-label="{% translate 'التاريخ' %}">{{ evidence.uploaded_at|date:"Y/m/d"|bdi }}</td>
+  <td class="col-text" data-label="{% translate 'ورقة العمل' %}"><a class="linklike" href="{% url 'workpapers:workpaper_detail' evidence.workpaper_id %}">{{ evidence.workpaper|display_name }}</a></td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}
+<table class="table uas-cards"><caption class="sr-only">{% translate "مرفقات أدلة المعالجة" %}</caption>
+<thead><tr><th class="col-text" scope="col">{% translate "الملف" %}</th><th class="col-num" scope="col">{% translate "الحجم" %}</th><th class="col-text" scope="col">{% translate "بصمة SHA-256" %}</th><th class="col-text" scope="col">{% translate "الرافع" %}</th><th class="col-date" scope="col">{% translate "التاريخ" %}</th><th class="col-text" scope="col">{% translate "الملاحظة" %}</th><th class="col-text" scope="col">{% translate "رد الإدارة" %}</th></tr></thead>
+<tbody>
+{% for attachment in evidence_page.object_list %}
+<tr>
+  <td class="col-text" data-label="{% translate 'الملف' %}"><a hx-boost="false" href="{% url 'responses:attachment_download' attachment.pk %}">{{ attachment.original_name }}</a></td>
+  <td class="col-num" data-label="{% translate 'الحجم' %}">{{ attachment.size_bytes|filesizeformat }}</td>
+  <td class="col-text" data-label="{% translate 'بصمة SHA-256' %}"><code>{{ attachment.sha256|truncatechars:16 }}</code></td>
+  <td class="col-text" data-label="{% translate 'الرافع' %}">{{ attachment.uploaded_by.full_name }}</td>
+  <td class="col-date" data-label="{% translate 'التاريخ' %}">{{ attachment.uploaded_at|date:"Y/m/d"|bdi }}</td>
+  <td class="col-text" data-label="{% translate 'الملاحظة' %}"><a class="linklike" href="{% url 'findings:finding_detail' attachment.response.finding_id %}">{{ attachment.response.finding.finding_number|bdi }}</a></td>
+  <td class="col-text" data-label="{% translate 'رد الإدارة' %}"><a class="linklike" href="{% url 'responses:response_detail' attachment.response_id %}">v{{ attachment.response.version|bdi }}</a></td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% endif %}
+</section></div>
+{% include "components/pager.html" with page_obj=evidence_page qs=evidence_qs %}
+{% elif evidence_source == 'workpapers' %}
+<p>{% translate "لا أدلة في أوراق عمل هذه المهمة." %}</p>
+{% else %}
+<p>{% translate "لا مرفقات لردود الإدارة في هذه المهمة." %}</p>
+{% endif %}
+{% endif %}
 {% if active_tab == 'findings' and can_view_findings %}
 <h2 id="findings">{% translate "الملاحظات" %}</h2>
 <p>
@@ -274,6 +325,30 @@
 {% endif %}
 {% if can_create_finding %}
 <a class="btn" data-variant="primary" href="{% url 'findings:finding_create' engagement.pk %}">{% translate "ملاحظة جديدة" %}</a>
+{% endif %}
+{% endif %}
+{% if active_tab == 'report' and can_view_reports %}
+<h2 id="report">{% translate "التقرير" %}</h2>
+{% if report_page.object_list %}
+<div class="card"><section class="uas-tablewrap">
+<table class="table uas-cards"><caption class="sr-only">{% translate "التقرير" %}</caption>
+<thead><tr><th class="col-text" scope="col">{% translate "التقرير" %}</th><th class="col-text" scope="col">{% translate "السنة" %}</th><th class="col-text" scope="col">{% translate "الفصل" %}</th><th class="col-status" scope="col">{% translate "الحالة" %}</th><th class="col-text" scope="col">{% translate "أُعدَّ بواسطة" %}</th></tr></thead>
+<tbody>
+{% for report in report_page.object_list %}
+<tr>
+  <td class="col-text" data-label="{% translate 'التقرير' %}"><a class="linklike" href="{% url 'reports:report_detail' report.pk %}">{{ report }}</a></td>
+  <td class="col-text" data-label="{% translate 'السنة' %}">{{ report.period_year|bdi }}</td>
+  <td class="col-text" data-label="{% translate 'الفصل' %}">{{ report.get_period_quarter_display|default:"—" }}</td>
+  <td class="col-status" data-label="{% translate 'الحالة' %}">{% status_badge report.state report.get_state_display %}</td>
+  <td class="col-text" data-label="{% translate 'أُعدَّ بواسطة' %}">{{ report.created_by }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</section></div>
+{% include "components/pager.html" with page_obj=report_page qs=report_qs %}
+{% else %}
+<p>{% translate "لا تقارير مرتبطة بهذه المهمة." %}</p>
 {% endif %}
 {% endif %}
 {% endblock %}

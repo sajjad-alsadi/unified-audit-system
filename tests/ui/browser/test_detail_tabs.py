@@ -2,9 +2,13 @@
 
 التبويب روابط خادمية حقيقية؛ يمر بالتعزيز (بلا إعادة تحميل) ويحدّث المؤشر والرابط وزر الرجوع، ولا يكسر تخطيط الجوال ولا اتجاه RTL/LTR.
 """
+from datetime import timedelta
+
 from django.contrib.auth import get_user_model
 from django.test import override_settings
+from django.utils import timezone
 
+from tests.ui.browser.audit import audit_counts, run_audit
 from tests.ui.browser.harness import BrowserTestCase
 from tests.ui.browser.sessions import session_cookie
 from tests.ui.fixtures import build_demo_dataset
@@ -88,3 +92,74 @@ class DetailTabsJourneyTests(BrowserTestCase):
             "(() => { const s = getComputedStyle(document.activeElement); return s.outlineStyle + '|' + s.outlineWidth; })()"
         )
         self.assertNotIn("none", outline, f"لا حلقة تركيز للتبويب: {outline}")
+
+
+@FAST_HASHER
+class EvidenceReportTabsJourneyTests(BrowserTestCase):
+    """تبويبا «الأدلة» و«التقرير» (tasks/plan-engagement-tabs-evidence-report.md): تنقل حقيقي وتخطيط الجوال وإمكانية الوصول."""
+
+    def setUp(self):
+        from apps.findings.models import Finding
+        from apps.reports.models import PeriodicReport
+        from apps.responses.models import ManagementResponse, ResponseAttachment
+        from apps.workpapers.models import EvidenceFile, Workpaper
+
+        self.data = build_demo_dataset()
+        self.engagement = self.data.engagements[0]
+        head = get_user_model().objects.get(username="head1")
+        client = self.data.users["client1"]
+        self.cookie = session_cookie(head, self.live_server_url)
+        paper = Workpaper.objects.filter(procedure__work_program__engagement=self.engagement).first()
+        if paper is None:
+            self.skipTest("لا ورقة عمل في مهمة البيانات الاصطناعية")
+        EvidenceFile.objects.create(
+            workpaper=paper, file="evidence/e.pdf", original_filename="دليل-طويل-الاسم-" + "س" * 40 + ".pdf", content_type="application/pdf",
+            size_bytes=4096, sha256="a" * 64, pan_attestation=True, uploaded_by=head,
+        )
+        finding = Finding.objects.filter(engagement=self.engagement).first()
+        Finding.objects.filter(pk=finding.pk).update(status="awaiting_response")
+        finding.refresh_from_db()
+        response = ManagementResponse.objects.create(
+            finding=finding, version=1, stance="agree", processing_plan="خطة", target_date=timezone.localdate() + timedelta(days=30),
+            response_deadline=timezone.now() + timedelta(days=3), submitted_by=client,
+        )
+        ResponseAttachment.objects.create(
+            response=response, file="attachments/a.pdf", original_name="مرفق-رد.pdf", content_type="application/pdf",
+            size_bytes=2048, sha256="b" * 64, uploaded_by=client,
+        )
+        PeriodicReport.objects.create(
+            report_type="engagement_results", engagement=self.engagement, period_year=2026, report_number=901, created_by=head
+        )
+
+    def open(self, query, width=1400):
+        page = self.new_context(width=width, height=820, locale="ar", dark=False, cookies=[self.cookie]).new_page()
+        page.goto(f"{self.live_server_url}/engagements/{self.engagement.pk}/?{query}", wait_until="networkidle")
+        page.evaluate("window.__alive = 'yes'")
+        return page
+
+    def test_new_tabs_swap_without_reloading_and_follow_the_nav_state(self):
+        page = self.open("")
+        for tab in ("evidence", "report"):
+            page.click(f"{TABS} a[href*='tab={tab}']")
+            page.wait_for_function(f"document.querySelector('nav.uas-tabnav a[aria-current=page]').href.includes('tab={tab}')")
+            self.assertEqual(page.evaluate("window.__alive"), "yes", "إعادة تحميل كاملة بدل التبديل المعزَّز")
+        self.assertGreater(page.locator("#main table").count(), 0, "لا جدول تقارير")
+
+    def test_evidence_source_switch_shows_each_sources_rows(self):
+        page = self.open("tab=evidence")
+        self.assertIn("دليل-طويل-الاسم", page.inner_text("#main table"))
+        page.click(".uas-tabs a[href*='src=responses']")
+        page.wait_for_function("document.querySelector('#main table').innerText.includes('مرفق-رد.pdf')")
+        self.assertEqual(page.evaluate("window.__alive"), "yes")
+
+    def test_new_tabs_have_no_overflow_or_accessibility_regressions_on_desktop_and_mobile(self):
+        for query in ("tab=evidence&src=workpapers", "tab=evidence&src=responses", "tab=report"):
+            for width in (1400, 390):
+                with self.subTest(query=query, width=width):
+                    page = self.open(query, width=width)
+                    overflow = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+                    self.assertLessEqual(overflow, 0, f"فيض أفقي {overflow}px")
+                    counts = audit_counts(run_audit(page, mobile=width < 700, axe=True))
+                    for check in ("page_overflow_x", "clipped_text", "overlap", "touch_target_small"):
+                        self.assertNotIn(check, counts, f"{check}: {counts}")
+                    self.assertEqual([c for c in counts if c.startswith("axe:")], [], f"مخالفات axe: {counts}")

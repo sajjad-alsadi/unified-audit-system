@@ -111,7 +111,7 @@ class EngagementDetailTabsTests(BaseUserTestCase):
             self.assertNotContains(response, text)
         keys, active = self._links(response)
         self.assertEqual(active, ["overview"])
-        self.assertEqual(keys, ["overview", "tasks", "program", "workpapers", "findings"])
+        self.assertEqual(keys, ["overview", "tasks", "program", "workpapers", "evidence", "findings", "report"])  # + الأدلة والتقرير (PRD س5.2 بند 3)
 
     def test_each_tab_shows_only_its_own_content(self):
         marks = {"tasks": TASK, "program": PROGRAM_LINK, "workpapers": PAPER, "findings": FINDING}
@@ -145,7 +145,7 @@ class EngagementDetailTabsTests(BaseUserTestCase):
     def test_viewer_tabs_are_limited_to_what_the_role_sees(self):
         response = self._get("watcher")
         keys, _ = self._links(response)
-        self.assertEqual(keys, ["overview", "program", "findings"])
+        self.assertEqual(keys, ["overview", "program", "evidence", "findings", "report"])  # الأدلة لمرفقات الردود فقط، والتقرير بـreports.view_all
 
     def test_viewer_cannot_reach_workpapers_or_tasks_by_param(self):
         for tab in ("workpapers", "tasks"):
