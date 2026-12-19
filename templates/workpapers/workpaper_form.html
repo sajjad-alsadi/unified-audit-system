@@ -4,7 +4,6 @@
 {% block page_title %}{% if workpaper %}{% translate "تعديل ورقة العمل" %}{% else %}{% translate "ورقة عمل جديدة" %}{% endif %}{% endblock %}
 {% block page_crumb %}{% translate "التدقيق" %}{% endblock %}
 {% block form_notice %}<p>{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }} — {% translate "الإجراء" %} {{ procedure.sequence }}</p>{% endblock %}
-{% block form_attrs %}{% endblock %}
 {% block form_body %}
 {{ form.non_field_errors }}
 {% for f in form %}{% field f %}{% endfor %}

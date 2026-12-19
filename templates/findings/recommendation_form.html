@@ -4,7 +4,7 @@
 {% block page_title %}{% translate "تعديل التوصية" %}{% endblock %}
 {% block page_crumb %}{% translate "المتابعة" %}{% endblock %}
 {% block form_notice %}<p>{{ finding.finding_number|bdi }} — {{ finding|display_name }}</p>{% endblock %}
-{% block form_attrs %}data-char-count{% endblock %}
+{% block form_attrs %}data-dirty-guard data-char-count{% endblock %}
 {% block form_body %}
 {{ form.non_field_errors }}
 {% for f in form %}{% field f %}{% endfor %}

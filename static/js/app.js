@@ -1190,8 +1190,16 @@
         if (c.type === "checkbox" || c.type === "radio") {
           if (c.defaultChecked !== c.checked) return true;
         } else if (c.tagName === "SELECT") {
-          for (var j = 0; j < c.options.length; j++) {
-            if (c.options[j].defaultSelected !== c.options[j].selected) return true;
+          if (c.multiple) {
+            for (var j = 0; j < c.options.length; j++) {
+              if (c.options[j].defaultSelected !== c.options[j].selected) return true;
+            }
+          } else if (c.options.length) {
+            /* قائمة منسدلة مفردة بلا option محدّد صراحةً: يختار المتصفح أول خياراتها (والأخير إن تعدّد المحدَّد)،
+               فمقارنة defaultSelected بالخيار الأول تُعدّها معدَّلة بلا لمس (إنذار كاذب) */
+            var want = 0;
+            for (var k = 0; k < c.options.length; k++) { if (c.options[k].defaultSelected) want = k; }
+            if (c.selectedIndex !== want) return true;
           }
         } else if (c.defaultValue !== c.value) {
           return true;

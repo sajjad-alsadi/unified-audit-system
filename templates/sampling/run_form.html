@@ -7,7 +7,7 @@
 {% block form_notice %}
 <p><a class="linklike" href="{% url 'engagements:engagement_detail' engagement.pk %}">{% translate "عودة إلى المهمة" %}</a></p>
 {% endblock %}
-{% block form_attrs %}action="{% url 'sampling:run_create' engagement.pk %}" enctype="multipart/form-data"{% endblock %}
+{% block form_attrs %}data-dirty-guard action="{% url 'sampling:run_create' engagement.pk %}" enctype="multipart/form-data"{% endblock %}
 {% block form_body %}
 <div class="field"><label class="label" for="id_method">{% translate "الأسلوب" %} <span class="uas-required" aria-hidden="true">*</span></label>
   <select name="method" id="id_method" required>{% for value, label in method_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
