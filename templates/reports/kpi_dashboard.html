@@ -65,11 +65,11 @@
 </div>
 <div class="card"><header><h2>{% translate "التوزيع حسب نوع المعاملة" %}</h2></header>
   <section class="uas-tablewrap">
-<table class="table"><caption class="sr-only">{% translate "مؤشرات المعاملات حسب النوع" %}</caption>
+<table class="table uas-cards"><caption class="sr-only">{% translate "مؤشرات المعاملات حسب النوع" %}</caption>
     <thead><tr><th class="col-text" scope="col">{% translate "نوع المعاملة" %}</th><th class="col-num" scope="col">{% translate "الإجمالي" %}</th><th class="col-text" scope="col">{% translate "مقبولة" %}</th><th class="col-text" scope="col">{% translate "أُعيدت لاستيفاء" %}</th><th class="col-num" scope="col">{% translate "مخالفة" %}</th></tr></thead>
     <tbody>
       {% for row in periodic_summary.by_type %}
-      <tr><td class="col-text">{{ row.label }}</td><td class="uas-num col-num">{{ row.total }}</td><td class="uas-num col-text">{{ row.accepted }}</td><td class="uas-num col-text">{{ row.returned }}</td><td class="uas-num col-num">{{ row.violation }}</td></tr>
+      <tr><td class="col-text" data-label="{% translate 'نوع المعاملة' %}">{{ row.label }}</td><td class="uas-num col-num" data-label="{% translate 'الإجمالي' %}">{{ row.total }}</td><td class="uas-num col-text" data-label="{% translate 'مقبولة' %}">{{ row.accepted }}</td><td class="uas-num col-text" data-label="{% translate 'أُعيدت لاستيفاء' %}">{{ row.returned }}</td><td class="uas-num col-num" data-label="{% translate 'مخالفة' %}">{{ row.violation }}</td></tr>
       {% endfor %}
     </tbody>
   </table>

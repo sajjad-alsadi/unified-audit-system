@@ -7,7 +7,7 @@
 {% endif %}
 {% include "components/spinner.html" with htmx=1 %}
 {% if page_obj.object_list %}
-<section class="uas-tablewrap uas-tablewrap--sticky uas-tablewrap--pin">
+<section class="uas-tablewrap uas-tablewrap--sticky uas-tablewrap--pin" tabindex="0">
 <table class="table uas-cards">
 <caption class="sr-only">{% translate "سجل تدقيق النظام" %}</caption>
   <thead>
