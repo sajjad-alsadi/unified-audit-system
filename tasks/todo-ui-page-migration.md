@@ -40,5 +40,10 @@
 ## P4-د2 — تفاصيل عالية المخاطر (9)
 - [ ] finding_detail (16 نموذجاً)، report_detail، workpaper_detail، version_detail، work_program، response_detail، auditee_finding_detail (عزل auditee)، plan_detail، engagement_rcm
 
-## P4-هـ، P4-و، والختامي
+## P4-هـ — إدارة وأخرى (0.4.6)
+- [x] admin_users, admin_roles, admin_access_requests, health, search_results (list) وprofile (admin): اختبار ساكن أحمر أولاً (12 فشلاً وخطأ) + النماذج وبواباتها حرفية؛ 403/404 مستثناتان عمداً (`ARCHETYPE_EXEMPT`)
+- [x] لقطة قبل/بعد (108 حالات: 6 صفحات × 6 أدوار × ar/en) بلا فرق عدا مرساتي الملف الشخصي؛ ratchet: `page_without_archetype` −6
+- [ ] المصفوفة G4 والحزمة الكاملة، PR مسودة، الدمج بأمر المالك
+
+## P4-و، والختامي
 - [ ] لم تبدأ (انظر الخطة §2)
