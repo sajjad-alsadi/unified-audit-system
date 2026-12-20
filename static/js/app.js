@@ -70,7 +70,13 @@
     var d = e.detail;
     if (!d || !d.target || d.target.id !== "main" || !UAS.hasUnsavedChanges || !UAS.hasUnsavedChanges()) return;
     e.preventDefault();
-    if (window.confirm(document.body.getAttribute("data-leave-msg") || "")) d.issueRequest(true);
+    var body = document.body;
+    UAS.askConfirm({
+      message: body.getAttribute("data-leave-msg") || "",
+      okLabel: body.getAttribute("data-leave-go"),
+      cancelLabel: body.getAttribute("data-leave-stay"),
+      onOk: function () { d.issueRequest(true); }
+    });
   });
   /* بعد التبديل: حالة القائمة (aria-current) من مفتاح الصفحة الجديدة، وإعلان العنوان لقارئ الشاشة، ونقل التركيز إلى العنوان */
   document.addEventListener("htmx:afterSettle", function () {
@@ -578,26 +584,54 @@
     });
   });
 
+  /* نافذة التأكيد الداخلية الوحيدة (#uas-confirm): تأكيد نماذج data-confirm وتحذير مغادرة نموذج غير محفوظ.
+     التسميات تُكتب لكل استدعاء وتُعاد افتراضية عند أي إغلاق (زر/Esc) فلا تتسرّب بين الاستخدامين. بلا النافذة (حالة نظرية)
+     يُرجَع إلى window.confirm الأصلي فلا يمضي إجراء ولا تضيع بيانات بصمت. */
   var pendingConfirm = null;
+  function resetConfirmLabels(dlg) {
+    [].forEach.call(dlg.querySelectorAll("[data-default-label]"), function (b) { b.textContent = b.getAttribute("data-default-label"); });
+  }
+  function askConfirm(opts) {
+    var dlg = document.getElementById("uas-confirm");
+    if (!dlg) { if (window.confirm(opts.message || "")) opts.onOk(); return; }
+    var ok = dlg.querySelector("[data-confirm-ok]"), cancel = dlg.querySelector("[data-confirm-cancel]");
+    if (!dlg.hasAttribute("data-labels-saved")) {
+      ok.setAttribute("data-default-label", ok.textContent);
+      cancel.setAttribute("data-default-label", cancel.textContent);
+      dlg.setAttribute("data-labels-saved", "1");
+      dlg.addEventListener("close", function () { resetConfirmLabels(dlg); });
+    }
+    pendingConfirm = opts.onOk;
+    dlg.querySelector("#uas-confirm-text").textContent = opts.message || "";
+    if (opts.okLabel) ok.textContent = opts.okLabel;
+    if (opts.cancelLabel) cancel.textContent = opts.cancelLabel;
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+    cancel.focus();
+  }
+  UAS.askConfirm = askConfirm;
   function openConfirm(form) {
-    var confirmDlg = document.getElementById("uas-confirm");
-    if (!confirmDlg) { form.dataset.confirmed = "1"; form.submit(); return; }
-    pendingConfirm = form;
-    confirmDlg.querySelector("#uas-confirm-text").textContent = form.getAttribute("data-confirm");
-    if (confirmDlg.showModal) confirmDlg.showModal(); else confirmDlg.setAttribute("open", "");
+    askConfirm({
+      message: form.getAttribute("data-confirm"),
+      onOk: function () {
+        form.dataset.confirmed = "1";
+        if (form.requestSubmit) form.requestSubmit(); else form.submit();
+      }
+    });
   }
   document.addEventListener("click", function (e) {
     var confirmDlg = document.getElementById("uas-confirm");
     if (!confirmDlg || !confirmDlg.contains(e.target)) return;
     var action = e.target.closest("[data-confirm-ok],[data-confirm-cancel]");
     if (!action) return;
-    if (action.hasAttribute("data-confirm-ok") && pendingConfirm) {
-      pendingConfirm.dataset.confirmed = "1";
-      if (pendingConfirm.requestSubmit) pendingConfirm.requestSubmit(); else pendingConfirm.submit();
-    }
+    var onOk = pendingConfirm;
     pendingConfirm = null;
     if (confirmDlg.close) confirmDlg.close(); else confirmDlg.removeAttribute("open");
+    resetConfirmLabels(confirmDlg);
+    if (action.hasAttribute("data-confirm-ok") && onOk) onOk();
   });
+  document.addEventListener("close", function (e) {
+    if (e.target && e.target.id === "uas-confirm") pendingConfirm = null;
+  }, true);
 
   UAS.init("toast-expire", "[data-toast]:not(.alert-error):not(.alert-danger)", function (t) {
     setTimeout(function () { t.remove(); }, 5000);

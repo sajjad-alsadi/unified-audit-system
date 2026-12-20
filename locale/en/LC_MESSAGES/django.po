@@ -6856,3 +6856,9 @@ msgstr "The distribution copy could not be downloaded: the stored version file i
 
 msgid "تعذّر تنزيل نسخة توزيع"
 msgstr "Distribution download failed"
+
+msgid "البقاء في الصفحة"
+msgstr "Stay on page"
+
+msgid "مغادرة دون حفظ"
+msgstr "Leave without saving"
