@@ -6976,3 +6976,42 @@ msgstr "Workpaper reviewed"
 
 msgid "تقديم ورقة عمل للمراجعة"
 msgstr "Workpaper submitted for review"
+
+msgid "إنشاء ملاحظة"
+msgstr "Finding created"
+
+msgid "تحديث ملاحظة"
+msgstr "Finding updated"
+
+msgid "تقديم ملاحظة للمراجعة"
+msgstr "Finding submitted for review"
+
+msgid "أرشفة ملاحظة"
+msgstr "Finding archived"
+
+msgid "وسم جوهرية ملاحظة يدوياً"
+msgstr "Finding materiality set manually"
+
+msgid "تغيير علامة تجاوز حد التحمّل"
+msgstr "Tolerance-breach flag changed"
+
+msgid "رفع الحجز الرقابي عن ملاحظة"
+msgstr "Regulatory hold lifted from a finding"
+
+msgid "إنشاء جولة متابعة"
+msgstr "Follow-up round created"
+
+msgid "إلغاء جولة متابعة"
+msgstr "Follow-up round cancelled"
+
+msgid "وسم ملاحظة بأنها متكررة"
+msgstr "Finding marked as a repeat"
+
+msgid "إزالة وسم التكرار عن ملاحظة"
+msgstr "Repeat mark removed from a finding"
+
+msgid "فتح نافذة الرد"
+msgstr "Response window opened"
+
+msgid "إلغاء رد الإدارة"
+msgstr "Management response cancelled"

@@ -11,7 +11,8 @@ from django.test import SimpleTestCase
 from apps.auditlog.labels import EVENT_LABELS, event_label
 
 APPS = Path(__file__).resolve().parent.parent / "apps"
-RECORD_CALL = re.compile(r"""\b(?:audit_)?record\(\s*["']([a-z0-9_.]+)["']""")  # audit_record: اسم مستعار في apps/retention
+# record("…") مباشرة، وaudit_record("…") (اسم مستعار في apps/retention)، والدالتان الوسيطتان `_record(request, "…", finding, …)` في findings/responses
+RECORD_CALL = re.compile(r"""\b(?:audit_|_)?record\(\s*(?:request\s*,\s*)?["']([a-z0-9_.]+)["']""")
 EVENT_CODE_KW = re.compile(r"""\bevent_code\s*=\s*["']([a-z0-9_.]+)["']""")
 
 
@@ -33,6 +34,9 @@ class EventLabelCoverageTests(SimpleTestCase):
         codes = recorded_codes()
         self.assertGreaterEqual(len(codes), 100, "المسح لا يجد الأحداث؛ تحقق من أنماط record(...)")
         self.assertIn("evidence_downloaded", codes)
+        # الدالة الوسيطة _record(request, "code", …) (ملاحظة Codex على PR #143)
+        self.assertIn("response_window_opened", codes)
+        self.assertIn("finding_created", codes)
 
     def test_every_recorded_event_has_a_label(self):
         missing = {code: sorted(paths)[0] for code, paths in recorded_codes().items() if code not in EVENT_LABELS}

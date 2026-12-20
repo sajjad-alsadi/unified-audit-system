@@ -129,6 +129,21 @@ EVENT_LABELS = {
     "workpaper_returned": _("إرجاع ورقة عمل للتعديل"),
     "workpaper_reviewed": _("مراجعة ورقة عمل"),
     "workpaper_submitted": _("تقديم ورقة عمل للمراجعة"),
+    "finding_created": _("إنشاء ملاحظة"),
+    "finding_updated": _("تحديث ملاحظة"),
+    "finding_submitted": _("تقديم ملاحظة للمراجعة"),
+    "finding_archived": _("أرشفة ملاحظة"),
+    "finding_materiality_overridden": _("وسم جوهرية ملاحظة يدوياً"),
+    "finding_tolerance_breach_changed": _("تغيير علامة تجاوز حد التحمّل"),
+    "finding_regulatory_hold_lifted": _("رفع الحجز الرقابي عن ملاحظة"),
+    "response_deadline_extended": _("تمديد مهلة الرد"),
+    "followup_round_created": _("إنشاء جولة متابعة"),
+    "followup_round_cancelled": _("إلغاء جولة متابعة"),
+    "finding_repeat_marked": _("وسم ملاحظة بأنها متكررة"),
+    "finding_repeat_unmarked": _("إزالة وسم التكرار عن ملاحظة"),
+    "response_window_opened": _("فتح نافذة الرد"),
+    "response_submitted": _("تقديم رد الإدارة"),
+    "response_deleted": _("إلغاء رد الإدارة"),
 }
 
 
