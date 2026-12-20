@@ -85,6 +85,7 @@ ROUTE_KINDS = {
     "reports:text_list": "page",
     # responses
     "responses:attachment_download": "download",
+    "responses:attachment_preview": "download",  # ملف inline للمعاينة داخل النافذة (ليس صفحة HTML)
     "responses:auditee_finding_detail": "page",
     "responses:my_findings": "page",
     "responses:response_create": "page",
@@ -116,6 +117,7 @@ ROUTE_KINDS = {
     "universe:entity_list": "page",
     # workpapers
     "workpapers:evidence_download": "download",
+    "workpapers:evidence_preview": "download",  # ملف inline للمعاينة داخل النافذة (ليس صفحة HTML)
     "workpapers:workpaper_create": "page",
     "workpapers:workpaper_detail": "page",
     "workpapers:workpaper_edit": "page",

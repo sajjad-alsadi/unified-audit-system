@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import Count, Q
-from django.http import FileResponse
+from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
@@ -11,6 +11,7 @@ from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.models import AuditEvent
 from apps.auditlog.service import record
+from apps.core.preview import preview_kind, preview_response
 from apps.engagements.models import WorkProgramProcedure
 from apps.workpapers.evidence import MAX_FILE_SIZE_BYTES, validate_upload
 from apps.workpapers.forms import (
@@ -239,13 +240,19 @@ def evidence_upload(request, pk):
     return _detail_url(workpaper)
 
 
-@require_permission("engagement.view_all")
-def evidence_download(request, pk, evidence_pk):
+def _visible_evidence(request, pk, evidence_pk):
+    """الدليل المرئي للمستخدم: يُستعمل للتنزيل والمعاينة معاً فلا يتباعد فحص الرؤية بينهما."""
     workpaper = _get_visible_workpaper(request, pk)
     evidence = get_object_or_404(
         workpaper.evidence_files.filter(is_deleted=False),
         pk=evidence_pk,
     )
+    return workpaper, evidence
+
+
+@require_permission("engagement.view_all")
+def evidence_download(request, pk, evidence_pk):
+    workpaper, evidence = _visible_evidence(request, pk, evidence_pk)
     # تنزيل الدليل حدث تدقيق (كـ`response_attachment_downloaded`): يُسجَّل بعد فحص الرؤية وقبل إعادة الملف،
     # وفشل التسجيل يفشل الإجراء (AGENTS §5)؛ والرفض أو الدليل المسحوب لا يصل إلى هنا فلا يُسجَّل.
     record(
@@ -265,6 +272,26 @@ def evidence_download(request, pk, evidence_pk):
         filename=evidence.original_filename,
         content_type=evidence.content_type or "application/octet-stream",
     )
+
+
+@require_permission("engagement.view_all")
+def evidence_preview(request, pk, evidence_pk):
+    """معاينة الدليل داخل النظام: الرؤية نفسها للتنزيل، وحدث تدقيق قبل الإرجاع (فشل التسجيل يفشل الطلب)، والمرفوض لا يُسجَّل."""
+    workpaper, evidence = _visible_evidence(request, pk, evidence_pk)
+    if not preview_kind(evidence.original_filename, evidence.size_bytes):
+        return HttpResponse(status=415)
+    record(
+        "evidence_previewed",
+        actor=request.user,
+        ip=client_ip(request),
+        object_type="EvidenceFile",
+        object_id=evidence.id,
+        engagement_number=_engagement(workpaper).engagement_number,
+        workpaper_id=str(workpaper.id),
+        original_filename=evidence.original_filename,
+        sha256=evidence.sha256,
+    )
+    return preview_response(evidence.file, evidence.original_filename, evidence.size_bytes)
 
 
 @require_POST

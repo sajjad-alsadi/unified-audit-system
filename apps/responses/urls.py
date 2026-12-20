@@ -17,6 +17,7 @@ urlpatterns = [
     path("<uuid:pk>/cancel/", views.response_cancel, name="response_cancel"),
     path("<uuid:response_pk>/attachments/upload/", views.attachment_upload, name="attachment_upload"),
     path("attachments/<uuid:pk>/", views.attachment_download, name="attachment_download"),
+    path("attachments/<uuid:pk>/preview/", views.attachment_preview, name="attachment_preview"),
     path("attachments/<uuid:pk>/delete/", views.attachment_delete, name="attachment_delete"),
     path(
         "finding/<uuid:finding_pk>/window/open/",

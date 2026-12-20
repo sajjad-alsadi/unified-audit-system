@@ -144,6 +144,8 @@ EVENT_LABELS = {
     "response_window_opened": _("فتح نافذة الرد"),
     "response_submitted": _("تقديم رد الإدارة"),
     "response_deleted": _("إلغاء رد الإدارة"),
+    "evidence_previewed": _("معاينة دليل"),
+    "response_attachment_previewed": _("معاينة مرفق رد"),
 }
 
 

@@ -123,7 +123,7 @@
 ## 5. سجل التدقيق وi18n
 
 - **أحداث سجل التدقيق (B7)** عبر `apps.auditlog.service.record(event_code, actor=, ip=client_ip(request), ...)`:
-  `workpaper_created` / `workpaper_updated` / `workpaper_submitted` / `workpaper_reviewed` / `workpaper_returned` / `workpaper_archived` (الإلغاء المنطقي) / `evidence_uploaded` / `evidence_withdrawn` / **`evidence_downloaded`** (تنزيل الدليل: يُسجَّل بعد فحص الرؤية وقبل إعادة الملف، بتفاصيل المهمة والورقة واسم الملف وبصمته؛ وفشل التسجيل يمنع التنزيل، والرفض لا يُسجَّل).
+  `workpaper_created` / `workpaper_updated` / `workpaper_submitted` / `workpaper_reviewed` / `workpaper_returned` / `workpaper_archived` (الإلغاء المنطقي) / `evidence_uploaded` / `evidence_withdrawn` / **`evidence_previewed`** (معاينة الدليل داخل النظام لـPDF/PNG/JPG/TXT/CSV فقط حتى 25MB: الرؤية نفسها للتنزيل، تُسجَّل بعدها وقبل الإرجاع بالفشل المغلق والمرفوض لا يُسجَّل؛ DOCX/XLSX تنزيل فقط — 0.7.0) / **`evidence_downloaded`** (تنزيل الدليل: يُسجَّل بعد فحص الرؤية وقبل إعادة الملف، بتفاصيل المهمة والورقة واسم الملف وبصمته؛ وفشل التسجيل يمنع التنزيل، والرفض لا يُسجَّل).
 - **i18n:** النصوص العربية مفاتيح ترجم تستخرج إلى `locale/en/LC_MESSAGES/django.po` وتُجمَّع عبر الأداة الرسمية `scripts/po_tools.py compile`، مع اختبار الصفحة عبر `/en/…` (F2 وF7).
 
 ## 6. معايير القبول 🔶

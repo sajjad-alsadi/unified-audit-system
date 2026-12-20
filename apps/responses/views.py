@@ -6,7 +6,7 @@ from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Prefetch
-from django.http import FileResponse
+from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -15,6 +15,7 @@ from django.views.decorators.http import require_POST
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
+from apps.core.preview import preview_kind, preview_response
 from apps.findings.models import AUDITEE_FINDING_STATUSES, Finding, Status
 from apps.findings.views import visible_findings
 from apps.responses.evidence import validate_response_attachment
@@ -492,8 +493,8 @@ def attachment_delete(request, pk):
     return redirect("responses:response_detail", response.pk)
 
 
-@login_required
-def attachment_download(request, pk):
+def _visible_attachment(request, pk):
+    """المرفق المرئي للمستخدم: يُستعمل للتنزيل والمعاينة معاً فلا يتباعد فحص الرؤية (وعزل auditee) بينهما."""
     attachment = get_object_or_404(
         ResponseAttachment.objects.select_related(
             "response",
@@ -509,6 +510,33 @@ def attachment_download(request, pk):
     if not _can_manage_response(request.user, response):
         if not visible_findings(request.user).filter(pk=finding.pk).exists():
             raise PermissionDenied
+    return attachment, response, finding
+
+
+@login_required
+def attachment_preview(request, pk):
+    """معاينة مرفق الرد داخل النظام: الرؤية نفسها للتنزيل، وحدث تدقيق قبل الإرجاع (فشل التسجيل يفشل الطلب)."""
+    attachment, response, finding = _visible_attachment(request, pk)
+    if not preview_kind(attachment.original_name, attachment.size_bytes):
+        return HttpResponse(status=415)
+    record(
+        "response_attachment_previewed",
+        actor=request.user,
+        ip=client_ip(request),
+        object_type="ResponseAttachment",
+        object_id=attachment.id,
+        engagement_number=finding.engagement.engagement_number,
+        finding_number=finding.finding_number,
+        response_id=str(response.id),
+        original_name=attachment.original_name,
+        sha256=attachment.sha256,
+    )
+    return preview_response(attachment.file, attachment.original_name, attachment.size_bytes)
+
+
+@login_required
+def attachment_download(request, pk):
+    attachment, response, finding = _visible_attachment(request, pk)
     record(
         "response_attachment_downloaded",
         actor=request.user,
