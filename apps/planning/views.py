@@ -169,6 +169,8 @@ def plan_export(request):
         for plan in plans
     ]
     return xlsx_response(
+        request,
+        audit_event="plan_exported",
         sheet_title=_("الخطط السنوية للتدقيق"),
         headers=[_("السنة"), _("العنوان"), _("الحالة"), _("اعتماد داخلي"), _("قرار الإدارة العليا")],
         rows=rows,

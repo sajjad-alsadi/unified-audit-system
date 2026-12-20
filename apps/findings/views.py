@@ -1,12 +1,9 @@
 from datetime import date
-from io import BytesIO
 
-import openpyxl
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
-from django.http import FileResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -17,6 +14,7 @@ from apps.accounts.middleware import client_ip
 from apps.accounts.models import User
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
+from apps.core.export import xlsx_response
 from apps.core.pagination import paginate
 from apps.engagements.models import Engagement
 from apps.findings.forms import (
@@ -783,24 +781,22 @@ def followup_export(request):
         sort_key = "due_date"
     reverse_dir = request.GET.get("dir") == "desc"
     rows = sorted(tabs[tab], key=FOLLOWUP_SORTS[sort_key], reverse=reverse_dir)
-    workbook = openpyxl.Workbook()
-    sheet = workbook.active
-    sheet.title = str(_("متابعة الملاحظات"))
-    sheet.sheet_view.rightToLeft = True
-    sheet.append(
-        [
-            str(_("رقم الملاحظة")),
-            str(_("المهمة")),
-            str(_("الجهة")),
-            str(_("درجة الخطورة")),
-            str(_("التكرار")),
-            str(_("تاريخ استحقاق الإغلاق")),
-            str(_("متأخرة")),
-            str(_("الحالة")),
-        ]
-    )
-    for finding in rows:
-        sheet.append(
+    return xlsx_response(
+        request,
+        audit_event="followup_exported",
+        audit_detail={"tab": tab},
+        sheet_title=_("متابعة الملاحظات"),
+        headers=[
+            _("رقم الملاحظة"),
+            _("المهمة"),
+            _("الجهة"),
+            _("درجة الخطورة"),
+            _("التكرار"),
+            _("تاريخ استحقاق الإغلاق"),
+            _("متأخرة"),
+            _("الحالة"),
+        ],
+        rows=(
             [
                 finding.finding_number,
                 str(finding.engagement),
@@ -811,12 +807,10 @@ def followup_export(request):
                 str(_("نعم")) if finding.is_overdue else str(_("لا")),
                 finding.get_status_display(),
             ]
-        )
-    buffer = BytesIO()
-    workbook.save(buffer)
-    buffer.seek(0)
-    filename = f"followup-{tab}-{timezone.localdate().isoformat()}.xlsx"
-    return FileResponse(buffer, as_attachment=True, filename=filename)
+            for finding in rows
+        ),
+        filename_prefix=f"followup-{tab}",
+    )
 
 
 def _reject_no_followup_write(request, finding):

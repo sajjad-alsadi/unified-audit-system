@@ -329,6 +329,17 @@ def kpi_export(request):
                 entry["violation"],
             ]
         )
+    # تصدير لوحة المؤشرات حدث تدقيق: بعد فحص الصلاحية وقبل إرجاع الملف، وفشل التسجيل يفشل الطلب (AGENTS §5)
+    with transaction.atomic():
+        record(
+            "kpi_exported",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="Export",
+            year=year,
+            quarter=quarter or "",
+            rows=sheet.max_row,
+        )
     buffer = BytesIO()
     workbook.save(buffer)
     buffer.seek(0)
@@ -625,6 +636,18 @@ def report_correct(request, pk):
 def report_pdf(request, pk):
     report = get_object_or_404(PeriodicReport, pk=pk)
     content = pdf_service.render_report_pdf_bytes(report)
+    # عرض التقرير PDF حدث تدقيق (ملف يخرج من النظام): بعد فحص الصلاحية وقبل الإرجاع، وفشل التسجيل يفشل الطلب
+    with transaction.atomic():
+        record(
+            "report_pdf_viewed",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.PeriodicReport",
+            object_id=report.pk,
+            report_number=report.report_number,
+            period_year=report.period_year,
+            state=report.state,
+        )
     response = HttpResponse(content, content_type="application/pdf")
     response["Content-Disposition"] = f'inline; filename="report_{report.period_year}_{report.report_number}.pdf"'
     return response
@@ -704,6 +727,18 @@ def distribution_download(request, pk):
             )
         messages.error(request, _("تعذّر تنزيل نسخة التوزيع: ملف النسخة المخزَّن تالف أو مفقود. أصدر نسخة جديدة من التقرير ثم وزّعها."))
         return redirect("reports:report_detail", pk=report.pk)
+    # نجاح التنزيل حدث تدقيق (الفاشل يسجّل distribution_download_failed): قبل الإرجاع، وبلا كلمة المرور في الأثر
+    with transaction.atomic():
+        record(
+            "distribution_downloaded",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.ReportDistribution",
+            object_id=distribution.pk,
+            report_id=str(report.pk),
+            version_no=distribution.version.version_no,
+            recipient_entity=distribution.recipient_entity,
+        )
     response = HttpResponse(protected, content_type="application/pdf")
     response["Content-Disposition"] = f'attachment; filename="distribution_{distribution.pk}.pdf"'
     return response
