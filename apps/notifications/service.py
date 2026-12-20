@@ -16,6 +16,8 @@ TARGET_URL_NAMES = {
     "finding": "findings:finding_detail",
     "task": None,
     "engagement": "engagements:engagement_detail",
+    "report": "reports:report_detail",
+    "plan": "planning:plan_detail",
     "entity": "universe:entity_detail",
     "user": "accounts:admin_users",
 }
@@ -37,6 +39,16 @@ def reference_for(notification):
 
         engagement = Engagement.objects.filter(pk=notification.target_id).first()
         return engagement.engagement_number if engagement else ""
+    if notification.target_type == "report" and notification.target_id:
+        from apps.reports.models import PeriodicReport
+
+        report = PeriodicReport.objects.filter(pk=notification.target_id).first()
+        return f"{report.period_year}/{report.report_number}" if report else ""
+    if notification.target_type == "plan" and notification.target_id:
+        from apps.planning.models import AnnualPlan
+
+        plan = AnnualPlan.objects.filter(pk=notification.target_id).first()
+        return str(plan.year) if plan else ""
     if notification.target_type == "entity" and notification.target_id:
         from apps.universe.models import AuditableEntity
 
@@ -71,7 +83,7 @@ def target_url(notification):
     url_name = TARGET_URL_NAMES.get(notification.target_type)
     if url_name and notification.target_id:
         try:
-            if notification.target_type in {"finding", "entity", "engagement"}:
+            if notification.target_type in {"finding", "entity", "engagement", "report", "plan"}:
                 return reverse(url_name, args=[notification.target_id])
             return reverse(url_name)
         except NoReverseMatch:
@@ -204,6 +216,83 @@ def _eligible(users, *, actor):
             continue
         unique[user.pk] = user
     return list(unique.values())
+
+
+def _users_with_roles(*role_codes):
+    from apps.accounts.models import User
+
+    return list(User.objects.filter(role__code__in=role_codes, is_active=True, is_deleted=False).distinct())
+
+
+def _users_with_permission(code):
+    from apps.accounts.models import RolePermission, User
+
+    role_ids = RolePermission.objects.filter(permission__code=code).values("role_id")
+    return list(User.objects.filter(role_id__in=role_ids, is_active=True, is_deleted=False).distinct())
+
+
+def _report_note(event_code, report, recipients, *, actor, audit_event):
+    return notify(
+        event_code,
+        recipients=_eligible(recipients, actor=actor),
+        target_type="report",
+        target_id=report.pk,
+        reference=f"{report.period_year}/{report.report_number}",
+        occurrence_key=audit_event.pk,
+    )
+
+
+def notify_report_submitted(report, *, actor, audit_event):
+    """تقرير قُدِّم للمراجعة: ينبَّه أصحاب صلاحية اعتماد التقرير."""
+    return _report_note(Event.REPORT_SUBMITTED, report, _users_with_permission("report.approve"), actor=actor, audit_event=audit_event)
+
+
+def notify_report_returned(report, *, actor, audit_event):
+    """إرجاع التقرير إلى المسودة: ينبَّه معدّه."""
+    return _report_note(Event.REPORT_RETURNED, report, [report.created_by], actor=actor, audit_event=audit_event)
+
+
+def notify_report_approved(report, *, actor, audit_event):
+    """اعتماد التقرير: ينبَّه معدّه ومديرو القسم."""
+    return _report_note(
+        Event.REPORT_APPROVED, report, [report.created_by, *_users_with_roles("head")], actor=actor, audit_event=audit_event
+    )
+
+
+def notify_report_issued(report, *, actor, audit_event):
+    """إصدار التقرير أو تصحيحه: ينبَّه فريق التدقيق كله (دون عميل التدقيق ومدير النظام)."""
+    return _report_note(
+        Event.REPORT_ISSUED, report, _users_with_roles("head", "supervisor", "auditor", "viewer"), actor=actor, audit_event=audit_event
+    )
+
+
+def notify_report_distributed(report, *, actor, audit_event):
+    """تسجيل توزيع التقرير: ينبَّه مديرو القسم الآخرون."""
+    return _report_note(Event.REPORT_DISTRIBUTED, report, _users_with_roles("head"), actor=actor, audit_event=audit_event)
+
+
+def _plan_note(event_code, plan, recipients, *, actor, audit_event):
+    return notify(
+        event_code,
+        recipients=_eligible(recipients, actor=actor),
+        target_type="plan",
+        target_id=plan.pk,
+        reference=str(plan.year),
+        occurrence_key=audit_event.pk,
+    )
+
+
+def notify_plan_approved(plan, *, actor, audit_event):
+    """اعتماد الخطة السنوية (داخلياً أو بقرار الإدارة العليا): بثّ لكل المستخدمين الفعّالين عدا عميل التدقيق."""
+    from apps.accounts.models import User
+
+    everyone = User.objects.filter(is_active=True, is_deleted=False).exclude(role__code="auditee")
+    return _plan_note(Event.PLAN_APPROVED, plan, list(everyone), actor=actor, audit_event=audit_event)
+
+
+def notify_plan_changed(plan, *, actor, audit_event):
+    """تعديل الملحق التشغيلي للخطة: ينبَّه مدير القسم ومشرفو الشعب."""
+    return _plan_note(Event.PLAN_CHANGED, plan, _users_with_roles("head", "supervisor"), actor=actor, audit_event=audit_event)
 
 
 def notify_task_assigned(task, *, actor, audit_event):

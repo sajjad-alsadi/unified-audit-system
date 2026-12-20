@@ -7212,3 +7212,18 @@ msgstr "Task status changed"
 
 msgid "إسناد أو سحب عضو من مهمة التدقيق"
 msgstr "Engagement member assigned or removed"
+
+msgid "تقرير قُدِّم للمراجعة"
+msgstr "Report submitted for review"
+
+msgid "إرجاع تقرير إلى المسودة"
+msgstr "Report returned to draft"
+
+msgid "إصدار أو تصحيح تقرير"
+msgstr "Report issued or corrected"
+
+msgid "اعتماد الخطة السنوية"
+msgstr "Annual plan approved"
+
+msgid "تعديل الملحق التشغيلي للخطة"
+msgstr "Plan operational appendix changed"

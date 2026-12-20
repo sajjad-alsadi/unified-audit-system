@@ -22,6 +22,13 @@ class Event(models.TextChoices):
     TASK_ASSIGNED = "task_assigned", _("إسناد مهمة")
     TASK_STATUS_CHANGED = "task_status_changed", _("تغيّر حالة مهمة")
     ENGAGEMENT_MEMBER = "engagement_member", _("إسناد أو سحب عضو من مهمة التدقيق")
+    REPORT_SUBMITTED = "report_submitted", _("تقرير قُدِّم للمراجعة")
+    REPORT_RETURNED = "report_returned", _("إرجاع تقرير إلى المسودة")
+    REPORT_APPROVED = "report_approved", _("اعتماد تقرير")
+    REPORT_ISSUED = "report_issued", _("إصدار أو تصحيح تقرير")
+    REPORT_DISTRIBUTED = "report_distributed", _("توزيع تقرير")
+    PLAN_APPROVED = "plan_approved", _("اعتماد الخطة السنوية")
+    PLAN_CHANGED = "plan_changed", _("تعديل الملحق التشغيلي للخطة")
 
 
 EMAIL_EVENTS = frozenset(

@@ -12,6 +12,7 @@ from django.views.decorators.http import require_POST
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
+from apps.notifications import service as notification_service
 from apps.core.export import xlsx_response
 from apps.core.pagination import paginate
 from apps.core.sorting import apply_sort
@@ -86,7 +87,7 @@ def _create_item_change(*, plan, item, change_type, change_form, snapshot_before
         snapshot_after=snapshot_after,
         changed_by=actor,
     )
-    record(
+    event = record(
         "plan_change_logged",
         actor=actor,
         ip=ip,
@@ -98,6 +99,7 @@ def _create_item_change(*, plan, item, change_type, change_form, snapshot_before
         reason=change.reason,
         discussion_ref=change.discussion_ref,
     )
+    notification_service.notify_plan_changed(plan, actor=actor, audit_event=event)
     return change
 
 
@@ -256,19 +258,21 @@ def plan_internal_approve(request, pk):
     plan.internal_approved_by = request.user
     plan.updated_by = request.user
     try:
-        plan.save()
+        with transaction.atomic():
+            plan.save()
+            event = record(
+                "annual_plan_internally_approved",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="AnnualPlan",
+                object_id=plan.id,
+                year=plan.year,
+                approved_at=plan.internal_approved_at.isoformat(),
+            )
+            notification_service.notify_plan_approved(plan, actor=request.user, audit_event=event)
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return redirect("planning:plan_detail", plan.pk)
-    record(
-        "annual_plan_internally_approved",
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="AnnualPlan",
-        object_id=plan.id,
-        year=plan.year,
-        approved_at=plan.internal_approved_at.isoformat(),
-    )
     messages.success(request, _("أُعتمدت الخطة داخلياً؛ يُسجَّل قرار الإدارة العليا لتصبح فعّالة."))
     return redirect("planning:plan_detail", plan.pk)
 
@@ -307,19 +311,20 @@ def plan_record_decision(request, pk):
                     object_id=old_plan.id,
                     year=old_plan.year,
                 )
+            event = record(
+                "annual_plan_decision_recorded",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="AnnualPlan",
+                object_id=plan.id,
+                year=plan.year,
+                decision_date=str(plan.external_decision_date),
+                decision_ref=plan.external_decision_ref,
+            )
+            notification_service.notify_plan_approved(plan, actor=request.user, audit_event=event)
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return redirect("planning:plan_detail", plan.pk)
-    record(
-        "annual_plan_decision_recorded",
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="AnnualPlan",
-        object_id=plan.id,
-        year=plan.year,
-        decision_date=str(plan.external_decision_date),
-        decision_ref=plan.external_decision_ref,
-    )
     messages.success(request, _("صارت الخطة فعّالة بعد تسجيل قرار الإدارة العليا."))
     return redirect("planning:plan_detail", plan.pk)
 
