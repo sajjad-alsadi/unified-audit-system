@@ -1,0 +1,34 @@
+{% extends "layouts/list.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "ملف السلفة" %} {{ advance.number }}{% endblock %}
+{% block page_title %}{{ advance.entity|display_name }} · {{ advance.number|bdi }} / {{ advance.year }}{% endblock %}
+{% block page_crumb %}<a href="{% url 'periodic_review:advances' %}">{% translate "سجل السلف" %}</a>{% endblock %}
+{% block page_actions %}
+{% if can_write and not advance.auditor_id %}<a class="btn" data-variant="primary" href="{% url 'periodic_review:advance_action' advance.pk 'review' %}">{% translate "إثبات التدقيق" %}</a>{% endif %}
+{% endblock %}
+{% block results %}
+<div class="card"><section>
+<h2>{{ advance.beneficiary }} · <bdi>{{ advance.amount|floatformat:"3u" }} {{ advance.currency }}</bdi></h2>
+<p>{{ advance.purpose }}</p>
+<p>{% translate "تاريخ الصرف" %} {{ advance.paid_on|date:"Y/m/d"|bdi }}</p>
+{% if advance.auditor_id %}<p>{{ advance.auditor.full_name }} · {{ advance.reviewed_on|date:"Y/m/d"|bdi }} · {{ advance.get_result_display }}</p>{% else %}<p>{% translate "بانتظار التدقيق" %}</p>{% endif %}
+</section></div>
+<div class="card"><section>
+<h2>{% if advance.approved_by_id %}{% translate "مغلقة" %}{% elif advance.requested_by_id %}{% translate "بانتظار اعتماد الإغلاق" %}{% else %}{% translate "مفتوحة" %}{% endif %}</h2>
+{% if advance.settled_on %}
+<p>{% translate "قيد الإطفاء" %} {{ advance.settlement_number|bdi }} · {{ advance.settled_on|date:"Y/m/d"|bdi }}</p>
+{% if not ready %}<p>{% translate "يتطلب الإغلاق اكتمال التدقيق وقبول جميع المعالجات." %}</p>
+{% elif not advance.requested_by_id and can_write %}
+<form method="post" action="{% url 'periodic_review:advance_action' advance.pk 'close' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "طلب الإغلاق" %}</button></form>
+{% elif advance.requested_by_id and not advance.approved_by_id and can_close and advance.requested_by_id != user.pk %}
+<form method="post" action="{% url 'periodic_review:advance_action' advance.pk 'approve_closure' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "اعتماد الإغلاق" %}</button></form>
+{% endif %}
+{% elif can_write %}<a class="btn" data-variant="outline" href="{% url 'periodic_review:advance_action' advance.pk 'settle' %}">{% translate "تسجيل الإطفاء الكامل" %}</a>{% endif %}
+</section></div>
+{% if can_write and not advance.approved_by_id %}<a class="btn" data-variant="outline" href="{% url 'periodic_review:advance_action' advance.pk 'note' %}">{% translate "إضافة ملاحظة" %}</a>{% endif %}
+{% for note in notes %}{% include "periodic_review/_note.html" %}{% endfor %}
+<div class="card"><section>
+<h2>{% translate "سجل الإجراءات" %}</h2>
+{% for label,event in history %}<p>{{ label }} · {{ event.actor.full_name }} · {{ event.created_at|date:"Y/m/d H:i"|bdi }}</p>{% endfor %}
+</section></div>
+{% endblock %}

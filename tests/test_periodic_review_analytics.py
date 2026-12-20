@@ -79,6 +79,16 @@ class PeriodicReviewExportTests(PeriodicReviewSetup):
         _login(self.client, "watcher")
         return self.client.get(reverse("periodic_review:export") + query)
 
+    def test_untrusted_text_and_failed_log(self):
+        from unittest.mock import patch
+        self.entity.name_ar = "=1+2"
+        self.entity.save()
+        self.create_review()
+        book = openpyxl.load_workbook(io.BytesIO(b"".join(self._export().streaming_content)))
+        self.assertEqual(book.active["C2"].data_type, "s")
+        with patch("apps.periodic_review.views.record", side_effect=RuntimeError), self.assertRaises(RuntimeError):
+            self.client.get(reverse("periodic_review:export"))
+
     def test_export_xlsx_content(self):
         self.create_review()
         self.create_review(result=Result.VIOLATION, finding=self.finding)

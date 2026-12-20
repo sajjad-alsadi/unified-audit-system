@@ -88,7 +88,7 @@ def build_demo_dataset(seed=7, scale=1):
     from apps.findings.models import Source
     from apps.findings.models import Status as FindingStatus
     from apps.notifications.models import Notification
-    from apps.periodic_review.models import PeriodicReview, TransactionType
+    from apps.periodic_review.models import Advance, PeriodicReview, TransactionType
     from apps.planning.models import AnnualPlan, MandatoryReference, PlanItem, PlanStatus
     from apps.tasks.models import Task
     from apps.universe.models import AuditableEntity
@@ -227,6 +227,10 @@ def build_demo_dataset(seed=7, scale=1):
     for u in (head, sups[0], auditors[0]):
         for event in ["response_started", "response_overdue", "task_overdue", "critical_finding_alert", "audit_due_approaching"]:
             Notification.objects.create(recipient=u, event_code=event)
+    Advance.objects.create(
+        number="001", year=today.year, entity=d.entities[0], beneficiary="Demo", purpose="Example",
+        amount=100, currency="IQD", paid_on=today, created_by=auditors[0],
+    )
     kinds = [t[0] for t in TransactionType.choices]
     for _ in range(30):
         PeriodicReview.objects.create(

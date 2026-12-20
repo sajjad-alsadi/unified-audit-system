@@ -67,7 +67,7 @@ def _providers():
     from apps.auditlog.models import AuditEvent
     from apps.engagements.models import WorkProgram, WorkProgramProcedure
     from apps.findings.models import Recommendation
-    from apps.periodic_review.models import PeriodicReview
+    from apps.periodic_review.models import Advance, PeriodicReview
     from apps.planning.models import PlanItem
     from apps.rcm.models import RcmTemplateVersion
     from apps.reports.models import PeriodicReport
@@ -106,6 +106,10 @@ def _providers():
         "responses:response_detail": lambda d: _p(pk=_ordered(ManagementResponse).first().pk),
         "reports:report_detail": lambda d: [{"pk": r.pk} for r in _ordered(PeriodicReport)[:2]],
         "reports:annual_opinion_write": lambda d: _p(pk=PeriodicReport.objects.get(report_type="annual_internal_audit").pk),
+        "periodic_review:advance": lambda d: _p(pk=_ordered(Advance).first().pk),
+        "periodic_review:advance_action": lambda d: [
+            {"pk": _ordered(Advance).first().pk, "action": action} for action in ("review", "note", "settle")
+        ],
         "periodic_review:edit": lambda d: _p(pk=_ordered(PeriodicReview).first().pk),
         "auditlog:object_history": lambda d: _p(object_type="engagements.Engagement", object_id=str(d.engagements[0].pk)),
         "auditlog:detail": lambda d: _p(pk=_ordered(AuditEvent).first().pk),

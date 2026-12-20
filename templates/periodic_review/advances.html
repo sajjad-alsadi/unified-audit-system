@@ -1,0 +1,41 @@
+{% extends "layouts/list.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "سجل السلف" %}{% endblock %}
+{% block page_title %}{% translate "سجل السلف" %}{% endblock %}
+{% block page_crumb %}<a href="{% url 'periodic_review:list' %}">{% translate "سجل الأعمال الرقابية الدورية" %}</a>{% endblock %}
+{% block page_actions %}
+<div class="uas-actions">
+{% if can_write %}<a class="btn" data-variant="primary" href="{% url 'periodic_review:advance_create' %}">{% translate "تسجيل السلفة" %}</a>{% endif %}
+{% if filters.is_valid %}<a class="btn uas-end" data-variant="outline" hx-boost="false" href="{% url 'periodic_review:advance_export' %}?{{ querystring }}">{% translate "تصدير Excel" %}</a>{% endif %}
+</div>
+{% endblock %}
+{% block toolbar %}
+{% url 'periodic_review:advances' as register_url %}
+{% filters action_url=register_url %}
+{% for f in filters %}<label>{{ f.label }} {{ f }}{{ f.errors }}</label>{% endfor %}
+<button type="submit" class="btn" data-variant="primary">{% translate "تصفية" %}</button>
+<a class="btn" data-variant="outline" href="{% url 'periodic_review:advances' %}">{% translate "إعادة ضبط" %}</a>
+{% endfilters %}
+{% endblock %}
+{% block results %}
+<div class="uas-kpis">
+{% translate "الإجمالي" as count_label %}
+{% include "components/kpi_card.html" with label=count_label value=page_obj.paginator.count|stringformat:"d" %}
+{% for total in totals %}
+{% translate "العدد" as units %}
+{% with n=total.count|stringformat:"d" %}
+{% include "components/kpi_card.html" with label=total.currency value=total.total|floatformat:"3u" hint=units|add:" · "|add:n %}
+{% endwith %}
+{% endfor %}
+</div>
+<section class="uas-tablewrap" tabindex="0">
+<table class="table">
+<caption class="sr-only">{% translate "سجل السلف" %}</caption>
+<thead><tr><th scope="col">{% translate "رقم قيد الصرف" %}</th><th scope="col">{% translate "الجهة" %}</th><th scope="col">{% translate "المستفيد" %}</th><th scope="col">{% translate "المبلغ" %}</th><th scope="col">{% translate "تاريخ الصرف" %}</th><th scope="col">{% translate "تاريخ التدقيق" %}</th><th scope="col">{% translate "الإغلاق" %}</th></tr></thead>
+<tbody>
+{% for a in page_obj %}
+<tr><td><a href="{% url 'periodic_review:advance' a.pk %}"><bdi>{{ a.number }} / {{ a.year }}</bdi></a></td><td>{{ a.entity|display_name }}</td><td>{{ a.beneficiary }}</td><td><bdi>{{ a.amount|floatformat:"3u" }} {{ a.currency }}</bdi></td><td>{{ a.paid_on|date:"Y/m/d"|bdi }}</td><td>{% if a.auditor_id %}{{ a.reviewed_on|date:"Y/m/d"|bdi }} · {{ a.auditor.full_name }}{% else %}{% translate "بانتظار التدقيق" %}{% endif %}</td><td>{% if a.approved_by_id %}{% translate "مغلقة" %}{% elif a.requested_by_id %}{% translate "بانتظار اعتماد الإغلاق" %}{% else %}{% translate "مفتوحة" %}{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7">{% translate "لا قيود ضمن هذه التصفية." %}</td></tr>{% endfor %}
+</tbody></table></section>
+{% include "components/pager.html" with page_obj=page_obj qs=querystring %}
+{% endblock %}

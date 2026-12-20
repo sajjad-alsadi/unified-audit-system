@@ -1,0 +1,10 @@
+{% extends "layouts/list.html" %}
+{% load i18n %}
+{% block title %}{% translate "مراسلات السلف" %}{% endblock %}
+{% block page_title %}{% translate "مراسلات السلف" %}{% endblock %}
+{% block page_crumb %}<a href="{% url 'responses:my_findings' %}">{% translate "ملاحظات جهتي" %}</a>{% endblock %}
+{% block results %}
+{% for note in page_obj %}{% include "periodic_review/_note.html" with portal=True %}
+{% empty %}<p>{% translate "لا مراسلات حتى الآن." %}</p>{% endfor %}
+{% include "components/pager.html" with page_obj=page_obj qs=querystring %}
+{% endblock %}
