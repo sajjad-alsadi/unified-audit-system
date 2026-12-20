@@ -187,17 +187,13 @@ def build_pack_context(year, watermarked=False, version_no=None):
 
 
 def render_management_pack_pdf_bytes(year, watermarked=False, version_no=None):
-    try:
-        from weasyprint import HTML
-    except Exception as exc:
-        raise PdfUnavailableError(str(exc)) from exc
+    from apps.reports.pdf import html_to_pdf
 
     html = render_to_string(
         "reports/management_pack_pdf.html",
         build_pack_context(year, watermarked=watermarked, version_no=version_no),
     )
-    pdf = HTML(string=html, base_url=f"{settings.BASE_DIR}/").write_pdf()
-    return bytes(pdf)
+    return html_to_pdf(html)
 
 
 def get_or_create_pack_report(year, user):

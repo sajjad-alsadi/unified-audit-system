@@ -18,6 +18,50 @@ def weasyprint_available():
     return True
 
 
+_FETCHER_CLASS = None
+
+
+def pdf_url_fetcher():
+    """جالب موارد WeasyPrint مقصور على مجلد الخطوط (ن-14).
+
+    المحمّل الافتراضي يفتح أي file:// وأي http(s)://؛ فلو أُدرج نص غير مهرَّب في قالب PDF يوماً
+    لأمكنه تضمين ملفات الخادم في التقرير. هنا لا يُقبل إلا ملف داخل PDF_FONTS_DIR وروابط data:.
+    """
+    global _FETCHER_CLASS
+    if _FETCHER_CLASS is None:
+        from pathlib import Path
+        from urllib.parse import unquote, urlsplit
+        from urllib.request import url2pathname
+
+        from weasyprint.urls import URLFetcher
+
+        class FontsOnlyURLFetcher(URLFetcher):
+            def fetch(self, url, headers=None):
+                parts = urlsplit(url)
+                scheme = parts.scheme.lower()
+                if scheme == "data":
+                    return super().fetch(url, headers)
+                if scheme == "file" and parts.netloc in ("", "localhost"):
+                    fonts_dir = Path(settings.PDF_FONTS_DIR).resolve()
+                    target = Path(url2pathname(unquote(parts.path))).resolve()
+                    if target.is_relative_to(fonts_dir) and target.is_file():
+                        return super().fetch(target.as_uri(), headers)
+                raise ValueError("resource outside the PDF fonts directory is not allowed")
+
+        _FETCHER_CLASS = FontsOnlyURLFetcher
+    return _FETCHER_CLASS(allowed_protocols=("file", "data"), allow_redirects=False)
+
+
+def html_to_pdf(html):
+    """تحويل HTML إلى PDF بجالب الموارد المقصور على الخطوط وأساس روابط داخل مجلدها (ن-14)."""
+    try:
+        from weasyprint import HTML
+    except Exception as exc:
+        raise PdfUnavailableError(str(exc)) from exc
+    base_url = f"{settings.PDF_FONTS_DIR.as_uri()}/"
+    return bytes(HTML(string=html, base_url=base_url, url_fetcher=pdf_url_fetcher()).write_pdf())
+
+
 def _effective_texts():
     from django.utils import timezone
 
@@ -100,17 +144,11 @@ def build_report_context(report, watermarked=True, version_no=None):
 
 
 def render_report_pdf_bytes(report, watermarked=True, version_no=None):
-    try:
-        from weasyprint import HTML
-    except Exception as exc:
-        raise PdfUnavailableError(str(exc)) from exc
-
     html = render_to_string(
         "reports/engagement_results_pdf.html",
         build_report_context(report, watermarked=watermarked, version_no=version_no),
     )
-    pdf = HTML(string=html, base_url=f"{settings.BASE_DIR}/").write_pdf()
-    return bytes(pdf)
+    return html_to_pdf(html)
 
 
 def generate_report_version(report, created_by, watermarked):
