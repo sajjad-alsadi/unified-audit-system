@@ -851,13 +851,17 @@ class AuthFieldIconPaddingTest(TestCase):
             ".uas-icwrap input:not([type=checkbox]):not([type=radio]){padding-inline-start:2.6rem}",
             css,
         )
-        self.assertIn(
-            ".uas-pw input:not([type=checkbox]):not([type=radio]){padding-inline-end:2.6rem}",
-            css,
-        )
         legacy_at = css.index(".field input:not([type=checkbox]):not([type=radio])")
         self.assertGreater(css.index(".uas-icwrap input:not"), legacy_at)
-        self.assertGreater(css.index(".uas-pw input:not"), legacy_at)
+
+    def test_password_toggle_sits_beside_the_input_not_over_it(self):
+        """0.6.4: زر إظهار كلمة المرور بجانب الحقل (صفّ flex) فلا حاجة لحشوة تتغلب على الطبقة القديمة، ولا تراكب ولا هدف لمس صغير."""
+        css = APP_CSS.read_text(encoding="utf-8")
+        row = next(line for line in css.splitlines() if line.startswith(".uas-pw{"))
+        self.assertIn("display:flex", row)
+        toggle = next(line for line in css.splitlines() if line.startswith(".uas-pw-toggle{"))
+        self.assertNotIn("position:absolute", toggle)
+        self.assertNotIn(".uas-pw input:not([type=checkbox]):not([type=radio]){padding-inline-end:2.6rem}", css)
 class MainGridOverflowTest(TestCase):
     """عمود المحتوى minmax(0,1fr) حتى لا تفرض الجداول العريضة (سجل التدقيق والأعمال الدورية) تمريرًا أفقيًا للصفحة كلها."""
 

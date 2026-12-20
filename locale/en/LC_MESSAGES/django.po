@@ -6862,3 +6862,9 @@ msgstr "Stay on page"
 
 msgid "مغادرة دون حفظ"
 msgstr "Leave without saving"
+
+msgid "متطابقة"
+msgstr "Match"
+
+msgid "غير متطابقة"
+msgstr "Do not match"
