@@ -6850,3 +6850,9 @@ msgstr "No reports are linked to this engagement."
 
 msgid "تنزيل دليل"
 msgstr "Evidence downloaded"
+
+msgid "تعذّر تنزيل نسخة التوزيع: ملف النسخة المخزَّن تالف أو مفقود. أصدر نسخة جديدة من التقرير ثم وزّعها."
+msgstr "The distribution copy could not be downloaded: the stored version file is damaged or missing. Issue a new version of the report and distribute it again."
+
+msgid "تعذّر تنزيل نسخة توزيع"
+msgstr "Distribution download failed"

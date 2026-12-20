@@ -684,8 +684,26 @@ def distribution_password(request, pk):
 @require_permission("report.distribute")
 def distribution_download(request, pk):
     distribution = get_object_or_404(ReportDistribution.objects.select_related("version__report"), pk=pk)
-    source = distribution.version.file.read()
-    protected = distribution_service.protect_pdf(source, distribution_service.distribution_password(distribution))
+    report = distribution.version.report
+    try:
+        source = distribution.version.file.read()
+        protected = distribution_service.protect_pdf(source, distribution_service.distribution_password(distribution))
+    except (OSError, ValueError, distribution_service.InvalidSourcePdfError) as exc:
+        # ملف النسخة مفقود أو تالف: رفض مغلق برسالة مفهومة وحدث تدقيق (لا 500، ولا ملف يخرج، ولا كلمة مرور في الأثر).
+        reason = "invalid_pdf" if isinstance(exc, distribution_service.InvalidSourcePdfError) else "file_missing"
+        with transaction.atomic():
+            record(
+                "distribution_download_failed",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="reports.ReportDistribution",
+                object_id=distribution.pk,
+                report_id=str(report.pk),
+                version_no=distribution.version.version_no,
+                reason=reason,
+            )
+        messages.error(request, _("تعذّر تنزيل نسخة التوزيع: ملف النسخة المخزَّن تالف أو مفقود. أصدر نسخة جديدة من التقرير ثم وزّعها."))
+        return redirect("reports:report_detail", pk=report.pk)
     response = HttpResponse(protected, content_type="application/pdf")
     response["Content-Disposition"] = f'attachment; filename="distribution_{distribution.pk}.pdf"'
     return response

@@ -58,6 +58,7 @@ EVENT_LABELS = {
     "report_corrected": _("تصحيح تقرير"),
     "report_created": _("إنشاء تقرير"),
     "report_distributed": _("توزيع تقرير"),
+    "distribution_download_failed": _("تعذّر تنزيل نسخة توزيع"),
     "report_import_committed": _("إقرار استيراد تقرير"),
     "report_import_previewed": _("معاينة استيراد تقرير"),
     "report_import_rejected": _("رفض استيراد تقرير"),

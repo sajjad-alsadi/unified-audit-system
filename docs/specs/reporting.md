@@ -159,6 +159,7 @@
 ## 7. سجل التدقيق وi18n
 
 - أحداث append-only عبر `apps.auditlog.service.record` داخل نفس `transaction.atomic` لكل إجراء: `report_created`، `report_submitted_review`، `report_approved`، `report_issued`، `report_corrected`، `report_distributed`، `report_texts_updated`، `management_pack_generated` (M7-03)، وأحداث الترحيل في §6.
+- تنزيل نسخة التوزيع (`reports:distribution_download`): إن كان ملف النسخة المخزَّن تالفاً أو مفقوداً يُرفض الطلب مغلقاً (لا ملف يخرج) برسالة مفهومة ويُسجَّل `distribution_download_failed` (السبب `invalid_pdf`|`file_missing`، دون كلمة المرور) داخل `transaction.atomic`؛ والرفض بالصلاحية لا يُسجَّل (0.6.2).
 - الإعداد والمراجعة والاعتماد والإصدار إجراءات مستخدم مصوَّبة بالصلاحيات: مصفوفة 9.2 مع صلاحية العرض `reports.view_all` القائمة، والاعتماد/الإصدار لمدير القسم، والمراجعة لمسؤول الشعبة، والإعداد للمدقق. التحديث اللازم لـ`seed_roles.py` و`tests/test_seeds.py` (أمر البذر يحذف أي صلاحية غير مدرجة) يوثَّق في خطة التنفيذ.
 - i18n: كل نصوص الوحدة عبر كتالوج الترجمة، تُلحق يدويًا بـ`locale/en/LC_MESSAGES/django.po` (إضافات فقط دون إعادة ترتيب) ثم تجميع عبر `python scripts/po_tools.py compile locale/en/LC_MESSAGES/django.po`، ويُختبَر المساران `ar`/`en`.
 
