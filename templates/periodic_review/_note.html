@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n ui %}
 <article class="card"><section>
 <h3>{% if portal %}<bdi>{{ note.advance.number }} / {{ note.advance.year }}</bdi> · {% endif %}{{ note.get_kind_display }} · {{ note.get_status_display }}</h3>
 <p>{{ note.text|linebreaksbr }}</p>

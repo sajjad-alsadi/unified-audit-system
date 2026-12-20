@@ -1,3 +1,5 @@
+from django.utils import timezone
+
 from tests.test_advance_notes import NoteSetup
 from tests.test_advances import _login, url
 
@@ -30,5 +32,8 @@ class ReplyTests(NoteSetup):
         r = self.client.get(url("inbox"))
         for text in ("First reply", "Second reply", "More"):
             self.assertContains(r, text)
+        timestamp = timezone.localtime(note.messages.first().created_at).strftime("%Y/%m/%d %H:%M")
+        for prefix in ("", "/en"):
+            self.assertContains(self.client.get(prefix + url("inbox")), f"<bdi>{timestamp}</bdi>")
         self.assertInAuditLog("advance_accept")
         self.assertEqual(note.status, "accepted")

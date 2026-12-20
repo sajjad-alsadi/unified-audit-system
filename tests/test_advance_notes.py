@@ -15,6 +15,14 @@ class NoteSetup(AdvanceSetup):
 
 
 class NoteTests(NoteSetup):
+    def test_note_without_messages_renders_in_both_languages(self):
+        advance = self.create()
+        self.note("internal", "Review pending")
+        for prefix in ("", "/en"):
+            response = self.client.get(prefix + url("advance", advance.pk))
+            self.assertContains(response, "Review pending")
+            self.assertTemplateUsed(response, "periodic_review/_note.html")
+
     def test_send_gate(self):
         a = self.create()
         self.note("internal", "Hidden")
