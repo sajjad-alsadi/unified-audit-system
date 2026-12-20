@@ -9,7 +9,7 @@ from io import StringIO
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Q
+from django.db.models import Count, ProtectedError, Q
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -301,11 +301,23 @@ def engagement_detail(request, pk):
     return render(request, "engagements/engagement_detail.html", context)
 
 
+TERMINAL_STATUSES = frozenset({EngagementStatus.COMPLETED, EngagementStatus.CANCELLED})
+
+
 def _reject_terminal(request, engagement):
-    if engagement.status in {EngagementStatus.COMPLETED, EngagementStatus.CANCELLED}:
+    if engagement.status in TERMINAL_STATUSES:
         messages.error(request, _("المهمة مغلقة ولا تقبل أي تعديل."))
         return True
     return False
+
+
+def _error_messages(request, error):
+    messages.error(request, "; ".join(str(message) for message in error.messages))
+
+
+def _lock_engagement(pk):
+    """يقفل صف المهمة داخل المعاملة الجارية ليُعاد فحص حالتها قبل التغيير (ع-01، PRD D4)."""
+    return get_object_or_404(Engagement.objects.select_for_update(), pk=pk, is_deleted=False)
 
 
 @require_permission("engagement.create")
@@ -330,7 +342,6 @@ def engagement_create(request):
             engagement.engagement_type = item.audit_type
             engagement.audit_method = item.audit_method
             engagement.planned_hours = item.planned_hours
-        engagement.sequence = next_sequence(engagement.engagement_year)
         engagement.lead_supervisor = request.user
         engagement.created_by = request.user
         engagement.updated_by = request.user
@@ -338,25 +349,25 @@ def engagement_create(request):
             with transaction.atomic():
                 engagement.sequence = next_sequence(engagement.engagement_year)
                 engagement.save()
+                record(
+                    "engagement_created",
+                    actor=request.user,
+                    ip=client_ip(request),
+                    object_type="Engagement",
+                    object_id=engagement.id,
+                    engagement_number=engagement.engagement_number,
+                    year=engagement.engagement_year,
+                    quarter=engagement.quarter,
+                    is_unscheduled=engagement.is_unscheduled,
+                    commission_ref=engagement.commission_ref,
+                    plan_item_id=str(engagement.plan_item_id or ""),
+                    division=engagement.division,
+                )
         except IntegrityError:
             form.add_error(None, _("تم إنشاء مهمة أخرى في اللحظة ذاتها؛ أعد المحاولة."))
         except ValidationError as error:
             form.add_error(None, error)
         else:
-            record(
-                "engagement_created",
-                actor=request.user,
-                ip=client_ip(request),
-                object_type="Engagement",
-                object_id=engagement.id,
-                engagement_number=engagement.engagement_number,
-                year=engagement.engagement_year,
-                quarter=engagement.quarter,
-                is_unscheduled=engagement.is_unscheduled,
-                commission_ref=engagement.commission_ref,
-                plan_item_id=str(engagement.plan_item_id or ""),
-                division=engagement.division,
-            )
             messages.success(request, _("أُنشئت المهمة {number}.").format(number=engagement.engagement_number))
             return redirect("engagements:engagement_detail", engagement.pk)
     return render(
@@ -375,22 +386,32 @@ def engagement_edit(request, pk):
     form = EngagementEditForm(request.POST or None, instance=engagement)
     if request.method == "POST" and form.is_valid():
         tracked = ("division", "title_ar", "title_en", "objective", "scope")
-        before = Engagement.objects.filter(pk=engagement.pk).values(*tracked).first() or {}
-        updated = form.save(commit=False)
-        updated.updated_by = request.user
-        updated.save()
-        changed = [field for field in tracked if getattr(updated, field) != before[field]]
-        record(
-            "engagement_updated",
-            actor=request.user,
-            ip=client_ip(request),
-            object_type="Engagement",
-            object_id=updated.id,
-            engagement_number=updated.engagement_number,
-            changed_fields=changed,
-        )
-        messages.success(request, _("حُدِّثت بيانات المهمة."))
-        return redirect("engagements:engagement_detail", updated.pk)
+        try:
+            with transaction.atomic():
+                locked = _lock_engagement(engagement.pk)
+                if locked.status != EngagementStatus.PLANNED:
+                    messages.error(request, _("تُحرَّر بيانات المهمة وهي مخططة فقط."))
+                    return redirect("engagements:engagement_detail", locked.pk)
+                before = {field: getattr(locked, field) for field in tracked}
+                for field in form.fields:
+                    setattr(locked, field, form.cleaned_data[field])
+                locked.updated_by = request.user
+                locked.save()
+                changed = [field for field in tracked if getattr(locked, field) != before[field]]
+                record(
+                    "engagement_updated",
+                    actor=request.user,
+                    ip=client_ip(request),
+                    object_type="Engagement",
+                    object_id=locked.id,
+                    engagement_number=locked.engagement_number,
+                    changed_fields=changed,
+                )
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            messages.success(request, _("حُدِّثت بيانات المهمة."))
+            return redirect("engagements:engagement_detail", locked.pk)
     return render(request, "engagements/engagement_form.html", {"form": form, "engagement": engagement, "is_unscheduled": False, "kind": "edit"})
 
 
@@ -405,24 +426,28 @@ def member_assign(request, pk):
         messages.error(request, _("اختر عضواً من منتسبي القسم ودوره في الفريق."))
         return redirect("engagements:engagement_detail", engagement.pk)
     try:
-        member = form.save(commit=False)
-        member.engagement = engagement
-        member.assigned_by = request.user
-        member.full_clean()
-        member.save()
+        with transaction.atomic():
+            engagement = _lock_engagement(engagement.pk)
+            if _reject_terminal(request, engagement):
+                return redirect("engagements:engagement_detail", engagement.pk)
+            member = form.save(commit=False)
+            member.engagement = engagement
+            member.assigned_by = request.user
+            member.full_clean()
+            member.save()
+            record(
+                "engagement_member_assigned",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="EngagementMember",
+                object_id=member.id,
+                engagement_number=engagement.engagement_number,
+                member=str(member.user.username),
+                role_in_team=member.role_in_team,
+            )
     except ValidationError as error:
-        messages.error(request, "; ".join(str(message) for message in error.messages))
+        _error_messages(request, error)
         return redirect("engagements:engagement_detail", engagement.pk)
-    record(
-        "engagement_member_assigned",
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="EngagementMember",
-        object_id=member.id,
-        engagement_number=engagement.engagement_number,
-        member=str(member.user.username),
-        role_in_team=member.role_in_team,
-    )
     messages.success(request, _("أُسندت المهمة إلى العضو."))
     return redirect("engagements:engagement_detail", engagement.pk)
 
@@ -431,23 +456,29 @@ def member_assign(request, pk):
 @require_permission("engagement.create")
 def member_remove(request, pk, member_pk):
     engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
-    member = get_object_or_404(EngagementMember, pk=member_pk, engagement=engagement)
+    get_object_or_404(EngagementMember, pk=member_pk, engagement=engagement)
     if _reject_terminal(request, engagement):
         return redirect("engagements:engagement_detail", engagement.pk)
     try:
-        member.delete()
-    except ValidationError:
+        with transaction.atomic():
+            engagement = _lock_engagement(engagement.pk)
+            if _reject_terminal(request, engagement):
+                return redirect("engagements:engagement_detail", engagement.pk)
+            member = get_object_or_404(EngagementMember.objects.select_for_update(), pk=member_pk, engagement=engagement)
+            member_id, username = member.id, str(member.user.username)
+            member.delete()
+            record(
+                "engagement_member_unassigned",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="EngagementMember",
+                object_id=member_id,
+                engagement_number=engagement.engagement_number,
+                member=username,
+            )
+    except (ValidationError, ProtectedError):
         messages.error(request, _("لا يُسحب العضو قبل إزالة إقرار استقلاليته (سجل إلحاقي)."))
         return redirect("engagements:engagement_detail", engagement.pk)
-    record(
-        "engagement_member_unassigned",
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="EngagementMember",
-        object_id=member.id,
-        engagement_number=engagement.engagement_number,
-        member=str(member.user.username),
-    )
     messages.success(request, _("سُحبت المهمة من العضو."))
     return redirect("engagements:engagement_detail", engagement.pk)
 
@@ -467,23 +498,65 @@ def declaration_sign(request, pk):
     if not form.is_valid():
         messages.error(request, _("يلزم تأكيد الإقرار بعدم وجود تضارب المصالح."))
         return redirect("engagements:engagement_detail", engagement.pk)
-    declaration = IndependenceDeclaration.objects.create(
-        engagement=engagement,
-        member=member,
-        declaration_text=DECLARATION_TEXT,
-        no_conflict_confirmed=True,
-        declared_by=request.user,
-    )
-    record(
-        "independence_declared",
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="IndependenceDeclaration",
-        object_id=declaration.id,
-        engagement_number=engagement.engagement_number,
-        member=str(request.user.username),
-    )
+    try:
+        with transaction.atomic():
+            engagement = _lock_engagement(engagement.pk)
+            member = get_object_or_404(EngagementMember.objects.select_for_update(), pk=member.pk, engagement=engagement)
+            if engagement.independence_declarations.filter(member=member).exists():
+                messages.error(request, _("أنت موقع إقرارك مسبقاً."))
+                return redirect("engagements:engagement_detail", engagement.pk)
+            declaration = IndependenceDeclaration.objects.create(
+                engagement=engagement,
+                member=member,
+                declaration_text=DECLARATION_TEXT,
+                no_conflict_confirmed=True,
+                declared_by=request.user,
+            )
+            record(
+                "independence_declared",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="IndependenceDeclaration",
+                object_id=declaration.id,
+                engagement_number=engagement.engagement_number,
+                member=str(request.user.username),
+            )
+    except ValidationError as error:
+        _error_messages(request, error)
+        return redirect("engagements:engagement_detail", engagement.pk)
     messages.success(request, _("سُجِّل إقرار الاستقلالية."))
+    return redirect("engagements:engagement_detail", engagement.pk)
+
+
+def _transition(request, pk, target_status, *, reason="", guard=None, before_save=None):
+    """ينقل المهمة إلى حالة جديدة على صف مقفل، ويكتب الحدث في المعاملة نفسها (ع-01، PRD D4).
+
+    `guard(engagement)` يعيد رسالة خطأ إن كانت الحالة الحالية لا تسمح، و`before_save(engagement)` يضبط حقولاً إضافية.
+    يعيد (engagement، رسالة خطأ أو None).
+    """
+    try:
+        with transaction.atomic():
+            engagement = _lock_engagement(pk)
+            if guard is not None:
+                problem = guard(engagement)
+                if problem:
+                    return engagement, problem
+            old_status = engagement.status
+            engagement.status = target_status
+            if before_save is not None:
+                before_save(engagement)
+            engagement.save()
+            _status_changed(engagement, old_status, actor=request.user, ip=client_ip(request), reason=reason)
+    except ValidationError as error:
+        return get_object_or_404(Engagement, pk=pk, is_deleted=False), "; ".join(str(message) for message in error.messages)
+    return engagement, None
+
+
+def _transition_response(request, engagement, problem, success_message):
+    if problem:
+        messages.error(request, problem)
+    else:
+        messages.success(request, success_message)
     return redirect("engagements:engagement_detail", engagement.pk)
 
 
@@ -491,32 +564,22 @@ def declaration_sign(request, pk):
 @require_permission("engagement.create")
 def engagement_start(request, pk):
     engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
-    old_status = engagement.status
-    engagement.status = EngagementStatus.IN_PROGRESS
-    try:
-        engagement.save()
-    except ValidationError as error:
-        messages.error(request, "; ".join(str(message) for message in error.messages))
-        return redirect("engagements:engagement_detail", engagement.pk)
-    _status_changed(engagement, old_status, actor=request.user, ip=client_ip(request))
-    messages.success(request, _("بدأ تنفيذ المهمة بعد اكتمال الاعتماد والإقرارات."))
-    return redirect("engagements:engagement_detail", engagement.pk)
+    engagement, problem = _transition(request, engagement.pk, EngagementStatus.IN_PROGRESS)
+    return _transition_response(request, engagement, problem, _("بدأ تنفيذ المهمة بعد اكتمال الاعتماد والإقرارات."))
 
 
 @require_POST
 @require_permission("engagement.create")
 def engagement_under_review(request, pk):
     engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
-    old_status = engagement.status
-    engagement.status = EngagementStatus.UNDER_REVIEW
-    try:
-        engagement.save()
-    except ValidationError as error:
-        messages.error(request, "; ".join(str(message) for message in error.messages))
-        return redirect("engagements:engagement_detail", engagement.pk)
-    _status_changed(engagement, old_status, actor=request.user, ip=client_ip(request))
-    messages.success(request, _("انتقلت المهمة إلى المراجعة."))
-    return redirect("engagements:engagement_detail", engagement.pk)
+    engagement, problem = _transition(request, engagement.pk, EngagementStatus.UNDER_REVIEW)
+    return _transition_response(request, engagement, problem, _("انتقلت المهمة إلى المراجعة."))
+
+
+def _reopen_guard(engagement):
+    if engagement.status != EngagementStatus.UNDER_REVIEW:
+        return _("إعادة الفتح متاحة من حالة المراجعة فقط.")
+    return None
 
 
 @require_POST
@@ -530,32 +593,18 @@ def engagement_reopen(request, pk):
     if not form.is_valid():
         messages.error(request, _("سبب إعادة الفتح إلزامي."))
         return redirect("engagements:engagement_detail", engagement.pk)
-    old_status = engagement.status
-    engagement.status = EngagementStatus.IN_PROGRESS
-    try:
-        engagement.save()
-    except ValidationError as error:
-        messages.error(request, "; ".join(str(message) for message in error.messages))
-        return redirect("engagements:engagement_detail", engagement.pk)
-    _status_changed(engagement, old_status, actor=request.user, ip=client_ip(request), reason=form.cleaned_data["reason"])
-    messages.success(request, _("أُعيدت المهمة إلى التنفيذ."))
-    return redirect("engagements:engagement_detail", engagement.pk)
+    engagement, problem = _transition(
+        request, engagement.pk, EngagementStatus.IN_PROGRESS, reason=form.cleaned_data["reason"], guard=_reopen_guard
+    )
+    return _transition_response(request, engagement, problem, _("أُعيدت المهمة إلى التنفيذ."))
 
 
 def _head_transition(request, engagement, target_status, success_message):
     if request.user.role.code != "head":
         messages.error(request, _("هذا الانتقال من صلاحية مدير القسم وحده."))
         return redirect("engagements:engagement_detail", engagement.pk)
-    old_status = engagement.status
-    engagement.status = target_status
-    try:
-        engagement.save()
-    except ValidationError as error:
-        messages.error(request, "; ".join(str(message) for message in error.messages))
-        return redirect("engagements:engagement_detail", engagement.pk)
-    _status_changed(engagement, old_status, actor=request.user, ip=client_ip(request))
-    messages.success(request, success_message)
-    return redirect("engagements:engagement_detail", engagement.pk)
+    engagement, problem = _transition(request, engagement.pk, target_status)
+    return _transition_response(request, engagement, problem, success_message)
 
 
 @require_POST
@@ -583,17 +632,13 @@ def engagement_cancel(request, pk):
     if not form.is_valid():
         messages.error(request, _("سبب الإلغاء إلزامي."))
         return redirect("engagements:engagement_detail", engagement.pk)
-    old_status = engagement.status
-    engagement.status = EngagementStatus.CANCELLED
-    engagement.cancelled_reason = form.cleaned_data["cancelled_reason"]
-    try:
-        engagement.save()
-    except ValidationError as error:
-        messages.error(request, "; ".join(str(message) for message in error.messages))
-        return redirect("engagements:engagement_detail", engagement.pk)
-    _status_changed(engagement, old_status, actor=request.user, ip=client_ip(request), reason=engagement.cancelled_reason)
-    messages.success(request, _("أُلغيت المهمة بتسجيل السبب."))
-    return redirect("engagements:engagement_detail", engagement.pk)
+    reason = form.cleaned_data["cancelled_reason"]
+
+    def _set_reason(locked):
+        locked.cancelled_reason = reason
+
+    engagement, problem = _transition(request, engagement.pk, EngagementStatus.CANCELLED, reason=reason, before_save=_set_reason)
+    return _transition_response(request, engagement, problem, _("أُلغيت المهمة بتسجيل السبب."))
 
 
 @require_permission("engagement.view_all")
@@ -627,19 +672,23 @@ def work_program_create(request, pk):
     engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
     if _reject_terminal(request, engagement):
         return redirect("engagements:work_program", engagement.pk)
-    if WorkProgram.objects.filter(engagement=engagement).exists():
-        messages.error(request, _("برنامج العمل منشأ مسبقاً لهذه المهمة."))
-        return redirect("engagements:work_program", engagement.pk)
-    program = WorkProgram.objects.create(engagement=engagement, created_by=request.user)
-    record(
-        "work_program_updated",
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="WorkProgram",
-        object_id=program.id,
-        engagement_number=engagement.engagement_number,
-        action="created",
-    )
+    with transaction.atomic():
+        engagement = _lock_engagement(engagement.pk)
+        if _reject_terminal(request, engagement):
+            return redirect("engagements:work_program", engagement.pk)
+        if WorkProgram.objects.filter(engagement=engagement).exists():
+            messages.error(request, _("برنامج العمل منشأ مسبقاً لهذه المهمة."))
+            return redirect("engagements:work_program", engagement.pk)
+        program = WorkProgram.objects.create(engagement=engagement, created_by=request.user)
+        record(
+            "work_program_updated",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="WorkProgram",
+            object_id=program.id,
+            engagement_number=engagement.engagement_number,
+            action="created",
+        )
     messages.success(request, _("أُنشئ برنامج العمل كمسودة."))
     return redirect("engagements:work_program", engagement.pk)
 
@@ -648,11 +697,16 @@ def _procedure_context(engagement_pk):
     return redirect("engagements:work_program", engagement_pk)
 
 
+def _lock_program(engagement):
+    """يقفل برنامج عمل المهمة داخل المعاملة الجارية؛ حالته تحكم قبول تعديل الإجراءات واعتمادها."""
+    return get_object_or_404(WorkProgram.objects.select_for_update(), engagement=engagement)
+
+
 @require_POST
 @require_permission("engagement.create")
 def procedure_add(request, pk):
     engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
-    program = get_object_or_404(WorkProgram, engagement=engagement)
+    get_object_or_404(WorkProgram, engagement=engagement)
     if _reject_terminal(request, engagement):
         return _procedure_context(engagement.pk)
     form = WorkProgramProcedureForm(request.POST)
@@ -660,23 +714,28 @@ def procedure_add(request, pk):
         messages.error(request, _("يرجى تعبئة التسلسل ووصف الإجراء."))
         return _procedure_context(engagement.pk)
     try:
-        procedure = form.save(commit=False)
-        procedure.work_program = program
-        procedure.full_clean()
-        procedure.save()
+        with transaction.atomic():
+            engagement = _lock_engagement(engagement.pk)
+            if _reject_terminal(request, engagement):
+                return _procedure_context(engagement.pk)
+            program = _lock_program(engagement)
+            procedure = form.save(commit=False)
+            procedure.work_program = program
+            procedure.full_clean()
+            procedure.save()
+            record(
+                "work_program_updated",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="WorkProgramProcedure",
+                object_id=procedure.id,
+                engagement_number=engagement.engagement_number,
+                action="procedure_added",
+                sequence=procedure.sequence,
+            )
     except ValidationError as error:
-        messages.error(request, "; ".join(str(message) for message in error.messages))
+        _error_messages(request, error)
         return _procedure_context(engagement.pk)
-    record(
-        "work_program_updated",
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="WorkProgramProcedure",
-        object_id=procedure.id,
-        engagement_number=engagement.engagement_number,
-        action="procedure_added",
-        sequence=procedure.sequence,
-    )
     messages.success(request, _("أُضيف الإجراء إلى برنامج العمل."))
     return _procedure_context(engagement.pk)
 
@@ -693,40 +752,51 @@ def procedure_edit(request, pk, procedure_pk):
         messages.error(request, _("يرجى تعبئة التسلسل ووصف الإجراء."))
         return _procedure_context(engagement.pk)
     reason = (request.POST.get("change_reason") or "").strip()
-    is_approved = procedure.work_program.status == ProgramStatus.APPROVED
-    if is_approved and not reason:
-        messages.error(request, _("تعديل إجراء بعد الاعتماد يتطلب سبباً موثَّقاً."))
-        return _procedure_context(engagement.pk)
     try:
-        updated = form.save(commit=False)
-        updated.full_clean()
-        updated.save()
+        with transaction.atomic():
+            engagement = _lock_engagement(engagement.pk)
+            if _reject_terminal(request, engagement):
+                return _procedure_context(engagement.pk)
+            program = _lock_program(engagement)
+            locked = get_object_or_404(
+                WorkProgramProcedure.objects.select_for_update(), pk=procedure_pk, work_program=program, is_deleted=False
+            )
+            is_approved = program.status == ProgramStatus.APPROVED
+            if is_approved and not reason:
+                messages.error(request, _("تعديل إجراء بعد الاعتماد يتطلب سبباً موثَّقاً."))
+                return _procedure_context(engagement.pk)
+            locked.sequence = form.cleaned_data["sequence"]
+            locked.description = form.cleaned_data["description"]
+            locked.full_clean()
+            locked.save()
+            if is_approved:
+                record(
+                    "work_program_procedure_changed",
+                    actor=request.user,
+                    ip=client_ip(request),
+                    object_type="WorkProgramProcedure",
+                    object_id=locked.id,
+                    engagement_number=engagement.engagement_number,
+                    sequence=locked.sequence,
+                    reason=reason,
+                )
+            else:
+                record(
+                    "work_program_updated",
+                    actor=request.user,
+                    ip=client_ip(request),
+                    object_type="WorkProgramProcedure",
+                    object_id=locked.id,
+                    engagement_number=engagement.engagement_number,
+                    action="procedure_edited",
+                    sequence=locked.sequence,
+                )
     except ValidationError as error:
-        messages.error(request, "; ".join(str(message) for message in error.messages))
+        _error_messages(request, error)
         return _procedure_context(engagement.pk)
     if is_approved:
-        record(
-            "work_program_procedure_changed",
-            actor=request.user,
-            ip=client_ip(request),
-            object_type="WorkProgramProcedure",
-            object_id=updated.id,
-            engagement_number=engagement.engagement_number,
-            sequence=updated.sequence,
-            reason=reason,
-        )
         messages.success(request, _("عُدِّل الإجراء بعد الاعتماد بتوثيق السبب والمُجرِّي."))
     else:
-        record(
-            "work_program_updated",
-            actor=request.user,
-            ip=client_ip(request),
-            object_type="WorkProgramProcedure",
-            object_id=updated.id,
-            engagement_number=engagement.engagement_number,
-            action="procedure_edited",
-            sequence=updated.sequence,
-        )
         messages.success(request, _("عُدِّل الإجراء."))
     return _procedure_context(engagement.pk)
 
@@ -735,24 +805,32 @@ def procedure_edit(request, pk, procedure_pk):
 @require_permission("engagement.create")
 def procedure_remove(request, pk, procedure_pk):
     engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
-    procedure = get_object_or_404(WorkProgramProcedure, pk=procedure_pk, work_program__engagement=engagement, is_deleted=False)
+    get_object_or_404(WorkProgramProcedure, pk=procedure_pk, work_program__engagement=engagement, is_deleted=False)
     if _reject_terminal(request, engagement):
         return _procedure_context(engagement.pk)
-    if procedure.work_program.status == ProgramStatus.APPROVED:
-        messages.error(request, _("لا يُحذف إجراء بعد الاعتماد؛ يُعدَّل توثيقاً بالسبب."))
-        return _procedure_context(engagement.pk)
-    sequence = procedure.sequence
-    procedure.delete()
-    record(
-        "work_program_updated",
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="WorkProgramProcedure",
-        object_id=procedure.id,
-        engagement_number=engagement.engagement_number,
-        action="procedure_removed",
-        sequence=sequence,
-    )
+    with transaction.atomic():
+        engagement = _lock_engagement(engagement.pk)
+        if _reject_terminal(request, engagement):
+            return _procedure_context(engagement.pk)
+        program = _lock_program(engagement)
+        procedure = get_object_or_404(
+            WorkProgramProcedure.objects.select_for_update(), pk=procedure_pk, work_program=program, is_deleted=False
+        )
+        if program.status == ProgramStatus.APPROVED:
+            messages.error(request, _("لا يُحذف إجراء بعد الاعتماد؛ يُعدَّل توثيقاً بالسبب."))
+            return _procedure_context(engagement.pk)
+        sequence = procedure.sequence
+        procedure.delete()
+        record(
+            "work_program_updated",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="WorkProgramProcedure",
+            object_id=procedure.id,
+            engagement_number=engagement.engagement_number,
+            action="procedure_removed",
+            sequence=sequence,
+        )
     messages.success(request, _("حُذف الإجراء حذفاً منطقياً."))
     return _procedure_context(engagement.pk)
 
@@ -761,35 +839,40 @@ def procedure_remove(request, pk, procedure_pk):
 @require_permission("engagement.create")
 def work_program_approve(request, pk):
     engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
-    program = get_object_or_404(WorkProgram, engagement=engagement)
+    get_object_or_404(WorkProgram, engagement=engagement)
     if _reject_terminal(request, engagement):
         return _procedure_context(engagement.pk)
     if request.user.role.code != "head":
         messages.error(request, _("اعتماد برنامج العمل من صلاحية مدير القسم وحده."))
         return _procedure_context(engagement.pk)
-    if engagement.created_by_id == request.user.id:
-        messages.error(request, _("من أنشأ المهمة لا يعتمد برنامج عملها (فصل المهام)."))
-        return _procedure_context(engagement.pk)
-    if program.status == ProgramStatus.APPROVED:
-        messages.error(request, _("البرنامج معتمد مسبقاً."))
-        return _procedure_context(engagement.pk)
-    program.status = ProgramStatus.APPROVED
-    program.approved_by = request.user
-    program.approved_at = timezone.now()
     try:
-        program.save()
+        with transaction.atomic():
+            engagement = _lock_engagement(engagement.pk)
+            if _reject_terminal(request, engagement):
+                return _procedure_context(engagement.pk)
+            program = _lock_program(engagement)
+            if engagement.created_by_id == request.user.id:
+                messages.error(request, _("من أنشأ المهمة لا يعتمد برنامج عملها (فصل المهام)."))
+                return _procedure_context(engagement.pk)
+            if program.status == ProgramStatus.APPROVED:
+                messages.error(request, _("البرنامج معتمد مسبقاً."))
+                return _procedure_context(engagement.pk)
+            program.status = ProgramStatus.APPROVED
+            program.approved_by = request.user
+            program.approved_at = timezone.now()
+            program.save()
+            record(
+                "work_program_approved",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="WorkProgram",
+                object_id=program.id,
+                engagement_number=engagement.engagement_number,
+                approved_at=program.approved_at.isoformat(),
+            )
     except ValidationError as error:
-        messages.error(request, "; ".join(str(message) for message in error.messages))
+        _error_messages(request, error)
         return _procedure_context(engagement.pk)
-    record(
-        "work_program_approved",
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="WorkProgram",
-        object_id=program.id,
-        engagement_number=engagement.engagement_number,
-        approved_at=program.approved_at.isoformat(),
-    )
     messages.success(request, _("اعتُمد برنامج العمل بالتاريخ والوقت ومعرّف المعتمد."))
     return _procedure_context(engagement.pk)
 
@@ -864,17 +947,20 @@ def engagement_bundle(request, pk):
             os.unlink(tmp.name)
         raise
     tmp.close()
-    archive_handle = open(tmp.name, "rb")
-    with contextlib.suppress(OSError):
-        os.unlink(tmp.name)
-    record(
-        "engagement_bundle_exported",
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="Engagement",
-        object_id=engagement.id,
-        engagement_number=engagement.engagement_number,
-        workpaper_count=workpapers.count(),
-    )
+    try:
+        # الحدث قبل تسليم الملف: إن فشلت كتابته لا يُسلَّم الأرشيف (فشل مغلق، ع-01).
+        record(
+            "engagement_bundle_exported",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="Engagement",
+            object_id=engagement.id,
+            engagement_number=engagement.engagement_number,
+            workpaper_count=workpapers.count(),
+        )
+        archive_handle = open(tmp.name, "rb")
+    finally:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp.name)
     filename = f"engagement-{engagement.engagement_number}.zip"
     return FileResponse(archive_handle, as_attachment=True, filename=filename)

@@ -7179,3 +7179,6 @@ msgstr "Export periodic review register"
 
 msgid "تصدير تقرير السلف"
 msgstr "Export advance report"
+
+msgid "تغيّرت الخطة أو البند أثناء التعديل؛ أعد المحاولة."
+msgstr "The plan or item changed while you were editing; please try again."

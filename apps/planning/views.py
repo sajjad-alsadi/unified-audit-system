@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _lazy
 from django.views.decorators.http import require_POST
 
 from apps.accounts.middleware import client_ip
@@ -124,6 +125,24 @@ def _item_view_context(plan):
     }
 
 
+def _lock_plan(pk):
+    """يقفل صف الخطة داخل المعاملة الجارية لإعادة فحص حالتها قبل التغيير (ع-01، PRD D4)."""
+    return get_object_or_404(AnnualPlan.objects.select_for_update(), pk=pk, is_deleted=False)
+
+
+CONCURRENT_CHANGE_MESSAGE = _lazy("تغيّرت الخطة أو البند أثناء التعديل؛ أعد المحاولة.")
+
+
+def _plan_changed_under_lock(request, plan, *, needs_change_record):
+    """يعيد فحص حالة الخطة على الصف المقفل: المؤرشفة ترفض، وتغيّر الحاجة لسجل التعديل يستوجب إعادة المحاولة."""
+    if _reject_archived(request, plan):
+        return True
+    if (plan.status != "draft") != needs_change_record:
+        messages.error(request, CONCURRENT_CHANGE_MESSAGE)
+        return True
+    return False
+
+
 def _reject_archived(request, plan):
     if plan.status == "archived":
         messages.error(request, _("الخطة مؤرشفة ولا تقبل أي تعديل."))
@@ -194,16 +213,17 @@ def plan_create(request):
         plan = form.save(commit=False)
         plan.created_by = request.user
         plan.updated_by = request.user
-        plan.save()
-        record(
-            "annual_plan_created",
-            actor=request.user,
-            ip=client_ip(request),
-            object_type="AnnualPlan",
-            object_id=plan.id,
-            year=plan.year,
-            title_ar=plan.title_ar,
-        )
+        with transaction.atomic():
+            plan.save()
+            record(
+                "annual_plan_created",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="AnnualPlan",
+                object_id=plan.id,
+                year=plan.year,
+                title_ar=plan.title_ar,
+            )
         messages.success(request, _("أُنشئت الخطة السنوية كمسودة."))
         return redirect("planning:plan_detail", plan.pk)
     return render(request, "planning/plan_form.html", {"form": form})
@@ -217,20 +237,26 @@ def plan_edit(request, pk):
         return redirect("planning:plan_detail", plan.pk)
     form = AnnualPlanForm(request.POST or None, instance=plan)
     if request.method == "POST" and form.is_valid():
-        before = AnnualPlan.objects.filter(pk=plan.pk).values(*PLAN_TRACKED_FIELDS).first() or {}
-        updated = form.save(commit=False)
-        updated.updated_by = request.user
-        updated.save()
-        changed = [field for field in PLAN_TRACKED_FIELDS if getattr(updated, field) != before[field]]
-        record(
-            "annual_plan_updated",
-            actor=request.user,
-            ip=client_ip(request),
-            object_type="AnnualPlan",
-            object_id=updated.id,
-            year=updated.year,
-            changed_fields=changed,
-        )
+        with transaction.atomic():
+            updated = _lock_plan(plan.pk)
+            if updated.status != "draft":
+                messages.error(request, _("بيانات الخطة المعتمدة لا تُحرَّر؛ تعديل بنودها يتم عبر سجل تعديلات الملحق التشغيلي."))
+                return redirect("planning:plan_detail", updated.pk)
+            before = {field: getattr(updated, field) for field in PLAN_TRACKED_FIELDS}
+            for field in form.fields:
+                setattr(updated, field, form.cleaned_data[field])
+            updated.updated_by = request.user
+            updated.save()
+            changed = [field for field in PLAN_TRACKED_FIELDS if getattr(updated, field) != before[field]]
+            record(
+                "annual_plan_updated",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="AnnualPlan",
+                object_id=updated.id,
+                year=updated.year,
+                changed_fields=changed,
+            )
         messages.success(request, _("حُدِّثت بيانات الخطة."))
         return redirect("planning:plan_detail", updated.pk)
     return render(request, "planning/plan_form.html", {"form": form, "plan": plan})
@@ -243,30 +269,32 @@ def plan_internal_approve(request, pk):
     if request.user.role.code != "head":
         messages.error(request, _("الاعتماد الداخلي للخطة من صلاحية مدير القسم ومعاونه وحدهما (فصل المهام)."))
         return redirect("planning:plan_detail", plan.pk)
-    if plan.status != "draft":
-        messages.error(request, _("الخطة معتمدة داخلياً مسبقاً."))
-        return redirect("planning:plan_detail", plan.pk)
-    if not plan.items.filter(is_deleted=False).exists():
-        messages.error(request, _("لا يمكن اعتماد خطة بلا بنود أنشطة."))
-        return redirect("planning:plan_detail", plan.pk)
-    plan.status = "internally_approved"
-    plan.internal_approved_at = timezone.now()
-    plan.internal_approved_by = request.user
-    plan.updated_by = request.user
     try:
-        plan.save()
+        with transaction.atomic():
+            plan = _lock_plan(plan.pk)
+            if plan.status != "draft":
+                messages.error(request, _("الخطة معتمدة داخلياً مسبقاً."))
+                return redirect("planning:plan_detail", plan.pk)
+            if not plan.items.filter(is_deleted=False).exists():
+                messages.error(request, _("لا يمكن اعتماد خطة بلا بنود أنشطة."))
+                return redirect("planning:plan_detail", plan.pk)
+            plan.status = "internally_approved"
+            plan.internal_approved_at = timezone.now()
+            plan.internal_approved_by = request.user
+            plan.updated_by = request.user
+            plan.save()
+            record(
+                "annual_plan_internally_approved",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="AnnualPlan",
+                object_id=plan.id,
+                year=plan.year,
+                approved_at=plan.internal_approved_at.isoformat(),
+            )
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return redirect("planning:plan_detail", plan.pk)
-    record(
-        "annual_plan_internally_approved",
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="AnnualPlan",
-        object_id=plan.id,
-        year=plan.year,
-        approved_at=plan.internal_approved_at.isoformat(),
-    )
     messages.success(request, _("أُعتمدت الخطة داخلياً؛ يُسجَّل قرار الإدارة العليا لتصبح فعّالة."))
     return redirect("planning:plan_detail", plan.pk)
 
@@ -285,16 +313,20 @@ def plan_record_decision(request, pk):
     if not form.is_valid():
         messages.error(request, _("تاريخ القرار ومرجعه إلزاميان لتصبح الخطة فعّالة."))
         return redirect("planning:plan_detail", plan.pk)
-    plan.external_decision_date = form.cleaned_data["external_decision_date"]
-    plan.external_decision_ref = form.cleaned_data["external_decision_ref"].strip()
-    plan.external_decision_recorded_by = request.user
-    plan.external_decision_recorded_at = timezone.now()
-    plan.status = "effective"
-    plan.updated_by = request.user
     try:
         with transaction.atomic():
+            plan = _lock_plan(plan.pk)
+            if plan.status != "internally_approved":
+                messages.error(request, _("يُسجَّل القرار لخطة معتمدة داخلياً فقط."))
+                return redirect("planning:plan_detail", plan.pk)
+            plan.external_decision_date = form.cleaned_data["external_decision_date"]
+            plan.external_decision_ref = form.cleaned_data["external_decision_ref"].strip()
+            plan.external_decision_recorded_by = request.user
+            plan.external_decision_recorded_at = timezone.now()
+            plan.status = "effective"
+            plan.updated_by = request.user
             plan.save()
-            for old_plan in AnnualPlan.objects.filter(status="effective").exclude(pk=plan.pk):
+            for old_plan in AnnualPlan.objects.select_for_update().filter(status="effective").exclude(pk=plan.pk):
                 old_plan.status = "archived"
                 old_plan.save()
                 record(
@@ -305,19 +337,19 @@ def plan_record_decision(request, pk):
                     object_id=old_plan.id,
                     year=old_plan.year,
                 )
+            record(
+                "annual_plan_decision_recorded",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="AnnualPlan",
+                object_id=plan.id,
+                year=plan.year,
+                decision_date=str(plan.external_decision_date),
+                decision_ref=plan.external_decision_ref,
+            )
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return redirect("planning:plan_detail", plan.pk)
-    record(
-        "annual_plan_decision_recorded",
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="AnnualPlan",
-        object_id=plan.id,
-        year=plan.year,
-        decision_date=str(plan.external_decision_date),
-        decision_ref=plan.external_decision_ref,
-    )
     messages.success(request, _("صارت الخطة فعّالة بعد تسجيل قرار الإدارة العليا."))
     return redirect("planning:plan_detail", plan.pk)
 
@@ -337,6 +369,10 @@ def item_create(request, plan_pk):
         item.updated_by = request.user
         try:
             with transaction.atomic():
+                plan = _lock_plan(plan.pk)
+                if _plan_changed_under_lock(request, plan, needs_change_record=needs_change_record):
+                    return redirect("planning:plan_detail", plan.pk)
+                item.annual_plan = plan
                 item.save()
                 if change_form:
                     _create_item_change(
@@ -349,20 +385,20 @@ def item_create(request, plan_pk):
                         actor=request.user,
                         ip=client_ip(request),
                     )
+                record(
+                    "plan_item_created",
+                    actor=request.user,
+                    ip=client_ip(request),
+                    object_type="PlanItem",
+                    object_id=item.id,
+                    year=plan.year,
+                    sequence=item.sequence,
+                    quarter=item.quarter,
+                    entity_code=item.linked_entity.code,
+                )
         except ValidationError as error:
             form.add_error(None, error)
         else:
-            record(
-                "plan_item_created",
-                actor=request.user,
-                ip=client_ip(request),
-                object_type="PlanItem",
-                object_id=item.id,
-                year=plan.year,
-                sequence=item.sequence,
-                quarter=item.quarter,
-                entity_code=item.linked_entity.code,
-            )
             messages.success(request, _("أُضيف بند النشاط إلى الخطة."))
             return redirect("planning:plan_detail", plan.pk)
     return render(
@@ -399,6 +435,13 @@ def item_edit(request, plan_pk, pk):
                 )
         try:
             with transaction.atomic():
+                plan = _lock_plan(plan.pk)
+                if _plan_changed_under_lock(request, plan, needs_change_record=needs_change_record):
+                    return redirect("planning:plan_detail", plan.pk)
+                current = PlanItem.objects.select_for_update().filter(pk=item.pk, is_deleted=False).values(*ITEM_TRACKED_FIELDS).first()
+                if current != before:
+                    messages.error(request, CONCURRENT_CHANGE_MESSAGE)
+                    return redirect("planning:plan_detail", plan.pk)
                 updated.save()
                 if change_form:
                     _create_item_change(
@@ -411,20 +454,20 @@ def item_edit(request, plan_pk, pk):
                         actor=request.user,
                         ip=client_ip(request),
                     )
+                changed = [field for field in ITEM_TRACKED_FIELDS if getattr(updated, field) != before[field]]
+                record(
+                    "plan_item_updated",
+                    actor=request.user,
+                    ip=client_ip(request),
+                    object_type="PlanItem",
+                    object_id=updated.id,
+                    year=plan.year,
+                    sequence=updated.sequence,
+                    changed_fields=changed,
+                )
         except ValidationError as error:
             form.add_error(None, error)
         else:
-            changed = [field for field in ITEM_TRACKED_FIELDS if getattr(updated, field) != before[field]]
-            record(
-                "plan_item_updated",
-                actor=request.user,
-                ip=client_ip(request),
-                object_type="PlanItem",
-                object_id=updated.id,
-                year=plan.year,
-                sequence=updated.sequence,
-                changed_fields=changed,
-            )
             messages.success(request, _("حُدِّث بند النشاط."))
             return redirect("planning:plan_detail", plan.pk)
     return render(
@@ -449,8 +492,14 @@ def item_delete(request, plan_pk, pk):
             messages.error(request, errors)
             return redirect("planning:plan_detail", plan.pk)
     before_snapshot = _item_snapshot(item)
+    needs_change_record = change_form is not None
     try:
         with transaction.atomic():
+            plan = _lock_plan(plan.pk)
+            if _plan_changed_under_lock(request, plan, needs_change_record=needs_change_record):
+                return redirect("planning:plan_detail", plan.pk)
+            item = get_object_or_404(PlanItem.objects.select_for_update(), pk=item.pk, annual_plan=plan, is_deleted=False)
+            before_snapshot = _item_snapshot(item)
             item.delete()
             if change_form:
                 _create_item_change(
@@ -463,6 +512,16 @@ def item_delete(request, plan_pk, pk):
                     actor=request.user,
                     ip=client_ip(request),
                 )
+            record(
+                "plan_item_deleted",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="PlanItem",
+                object_id=item.id,
+                year=plan.year,
+                sequence=item.sequence,
+                activity_name=item.activity_name,
+            )
     except ValidationError:
         record(
             "plan_item_delete_blocked",
@@ -475,15 +534,5 @@ def item_delete(request, plan_pk, pk):
         )
         messages.error(request, _("لا يمكن حذف بند الخطة لأنه مرتبط بمهمة تدقيق غير ملغاة."))
         return redirect("planning:plan_detail", plan.pk)
-    record(
-        "plan_item_deleted",
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="PlanItem",
-        object_id=item.id,
-        year=plan.year,
-        sequence=item.sequence,
-        activity_name=item.activity_name,
-    )
     messages.success(request, _("أُزيل بند النشاط إزالة منطقية وسيظهر في سجل تعديلات الملحق."))
     return redirect("planning:plan_detail", plan.pk)
