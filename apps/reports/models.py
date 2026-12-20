@@ -153,7 +153,7 @@ class PeriodicReport(models.Model):
                     ).exclude(body="").exists()
                 ):
                     raise ValidationError(
-                        _("لا يُعتمد التقرير السنوي دون رأي مهني مكتمل ومعتمد (D-08).")
+                        _("لا يُعتمد التقرير السنوي دون رأي مهني مكتمل ومعتمد.")
                     )
         super().save(*args, **kwargs)
 

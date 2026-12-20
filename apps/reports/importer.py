@@ -186,7 +186,7 @@ def _validate_row(row, index):
         errors.append(_("حقل المتكررة يقبل yes/no فقط."))
     root_cause_code = value("root_cause_category").lower()
     if not root_cause_code:
-        errors.append(_("تصنيف السبب الجذري مطلوب (M7-01)."))
+        errors.append(_("تصنيف السبب الجذري مطلوب."))
     elif not RootCauseCategory.selectable().filter(code=root_cause_code).exists():
         errors.append(_("تصنيف السبب الجذري غير معروف (individuals/procedures/systems/governance)."))
     engagement = None

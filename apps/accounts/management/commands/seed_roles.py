@@ -80,7 +80,7 @@ MATRIX = {
 
 
 class Command(BaseCommand):
-    help = "زرع الأدوار الست والصلاحيات ومصفوفة PRD 9.2 حرفياً"
+    help = "زرع الأدوار الست والصلاحيات ومصفوفة الصلاحيات المعتمدة حرفياً"
 
     def handle(self, *args, **options):
         for code, name_ar, name_en in ROLES:

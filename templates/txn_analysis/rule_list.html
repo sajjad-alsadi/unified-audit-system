@@ -1,7 +1,7 @@
 {% extends "layouts/list.html" %}{% load i18n ui account_tags %}
 {% block title %}{% translate "قواعد تحليل المعاملات" %}{% endblock %}
 {% block page_title %}{% translate "قواعد تحليل المعاملات الدورية" %}{% endblock %}
-{% block page_subtitle %}{% translate "تُشحن كل قاعدة مسودةً معطّلة، ويفعّلها الاعتماد فقط (D-16) — لا يعتمد المنشئ قاعدته، والقاعدة المعتمدة مجمّدة وأي تعديل يعني إصداراً جديداً." %}{% endblock %}
+{% block page_subtitle %}{% translate "تُشحن كل قاعدة مسودةً معطّلة، ويفعّلها الاعتماد فقط — لا يعتمد المنشئ قاعدته، والقاعدة المعتمدة مجمّدة وأي تعديل يعني إصداراً جديداً." %}{% endblock %}
 {% block page_actions %}
 <a class="btn" data-variant="outline" href="{% url 'txn_analysis:batch_list' %}">{% translate "دفعات المعاملات المستوردة" %}</a>
 {% endblock %}
