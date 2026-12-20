@@ -56,6 +56,7 @@
 
 - **لا أحداث تدقيق جديدة** لهذه الوحدة — قراءة السجل لا تُسجَّل (تجنّب تضخم ذاتي) وفق النمط المتّبع للقراءات في الوحدات السابقة؛ إن اعتُمد التصدير فهو قراءة أيضًا بلا حدث.
 - **i18n:** نصوص القوالب بالعربية؛ إلحاق يدوي إضافات-فقط إلى `locale/en/LC_MESSAGES/django.po` ثم compile عبر `python scripts/po_tools.py compile locale/en/LC_MESSAGES/django.po`، ويُختبر المساران ar/en.
+- **تسمية كل حدث:** كل رمز حدث يُسجَّل في الشيفرة (`record("…")` أو `event_code="…"`) له تسمية عربية وترجمتها في `apps/auditlog/labels.py`، وإلا ظهر برمزه الخام في صفحة السجل؛ يفرضه `tests/test_auditlog_labels_coverage.py` (0.6.5، `tasks/plan-audit-event-labels.md`).
 
 ## 7. معايير القبول 🔶
 
