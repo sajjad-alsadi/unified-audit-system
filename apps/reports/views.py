@@ -19,6 +19,7 @@ from apps.core.parsing import parse_ui_date
 from apps.core.sorting import apply_sort
 from apps.engagements.models import Engagement
 from apps.findings.models import Status
+from apps.notifications import service as notification_service
 from apps.planning.models import AnnualPlan, PlanStatus, Quarter
 from apps.reports import distribution as distribution_service
 from apps.reports import importer as importer_service
@@ -522,15 +523,16 @@ def report_submit_review(request, pk):
         raise PermissionDenied()
     report.state = ReportState.UNDER_REVIEW
     report.reviewed_by = request.user
-    report.save()
     with transaction.atomic():
-        record(
+        report.save()
+        event = record(
             "report_submitted_review",
             actor=request.user,
             ip=client_ip(request),
             object_type="reports.PeriodicReport",
             object_id=report.pk,
         )
+        notification_service.notify_report_submitted(report, actor=request.user, audit_event=event)
     messages.success(request, _("أُرسل التقرير لمراجعة الشعبة."))
     return redirect("reports:report_detail", pk=report.pk)
 
@@ -543,15 +545,16 @@ def report_return_draft(request, pk):
     if report.state != ReportState.UNDER_REVIEW:
         raise PermissionDenied()
     report.state = ReportState.DRAFT
-    report.save()
     with transaction.atomic():
-        record(
+        report.save()
+        event = record(
             "report_returned_draft",
             actor=request.user,
             ip=client_ip(request),
             object_type="reports.PeriodicReport",
             object_id=report.pk,
         )
+        notification_service.notify_report_returned(report, actor=request.user, audit_event=event)
     messages.success(request, _("أُعيد التقرير إلى المسودة."))
     return redirect("reports:report_detail", pk=report.pk)
 
@@ -566,18 +569,19 @@ def report_approve(request, pk):
     report.state = ReportState.APPROVED
     report.approved_by = request.user
     try:
-        report.save()
+        with transaction.atomic():
+            report.save()
+            event = record(
+                "report_approved",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="reports.PeriodicReport",
+                object_id=report.pk,
+            )
+            notification_service.notify_report_approved(report, actor=request.user, audit_event=event)
     except ValidationError as exc:
         messages.error(request, exc.messages[0])
         return redirect("reports:report_detail", pk=report.pk)
-    with transaction.atomic():
-        record(
-            "report_approved",
-            actor=request.user,
-            ip=client_ip(request),
-            object_type="reports.PeriodicReport",
-            object_id=report.pk,
-        )
     messages.success(request, _("اعتُمد التقرير."), extra_tags="celebrate")
     return redirect("reports:report_detail", pk=report.pk)
 
@@ -594,7 +598,7 @@ def report_issue(request, pk):
         report.issued_at = timezone.now()
         report.save()
         version = pdf_service.generate_report_version(report, request.user, watermarked=False)
-        record(
+        event = record(
             "report_issued",
             actor=request.user,
             ip=client_ip(request),
@@ -603,6 +607,7 @@ def report_issue(request, pk):
             version_no=version.version_no,
             sha256=version.sha256,
         )
+        notification_service.notify_report_issued(report, actor=request.user, audit_event=event)
     messages.success(request, _("صدر التقرير."))
     return redirect("reports:report_detail", pk=report.pk)
 
@@ -618,7 +623,7 @@ def report_correct(request, pk):
         report.state = ReportState.CORRECTED
         report.save()
         version = pdf_service.generate_report_version(report, request.user, watermarked=False)
-        record(
+        event = record(
             "report_corrected",
             actor=request.user,
             ip=client_ip(request),
@@ -627,6 +632,7 @@ def report_correct(request, pk):
             version_no=version.version_no,
             sha256=version.sha256,
         )
+        notification_service.notify_report_issued(report, actor=request.user, audit_event=event)
     messages.success(request, _("صُحِّح التقرير بنسخة جديدة مرقّمة مع بقاء الأصل."))
     return redirect("reports:report_detail", pk=report.pk)
 
@@ -679,7 +685,7 @@ def report_distribute(request, pk):
             channel=channel,
             created_by=request.user,
         )
-        record(
+        event = record(
             "report_distributed",
             actor=request.user,
             ip=client_ip(request),
@@ -688,6 +694,7 @@ def report_distribute(request, pk):
             report_id=str(report.pk),
             recipient_entity=recipient_entity,
         )
+        notification_service.notify_report_distributed(report, actor=request.user, audit_event=event)
     messages.success(request, _("سُجِّل التوزيع — بدون إرسال بريدي."))
     return redirect("reports:distribution_password", pk=distribution.pk)
 
