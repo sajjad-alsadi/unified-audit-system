@@ -7179,3 +7179,6 @@ msgstr "Export periodic review register"
 
 msgid "تصدير تقرير السلف"
 msgstr "Export advance report"
+
+msgid "قرار المراجعة لا يتوافق مع موقف عميل التدقيق من الملاحظة."
+msgstr "The review decision does not match the auditee's stance on the finding."

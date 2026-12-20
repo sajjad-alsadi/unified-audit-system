@@ -246,7 +246,7 @@ def finding_detail(request, pk):
         "recommendation_form": RecommendationForm(),
         "materiality_form": FindingMaterialityForm(),
         "tolerance_form": ToleranceBreachForm(),
-        "review_form": ResponseReviewForm(),
+        "review_form": _review_form(finding),
         "can_write_finding": _can_write(request.user, finding.engagement),
         "can_approve_finding": request.user.has_permission("finding.approve"),
         "can_override_finding": request.user.has_permission("tolerance.approve"),
@@ -272,6 +272,16 @@ def finding_detail(request, pk):
         ),
     }
     return render(request, "findings/finding_detail.html", context)
+
+
+def _review_form(finding):
+    """نموذج قرار المراجعة مقيّد بقرارات موقف الرد المعلّق (ع-13)."""
+    pending = (
+        finding.management_responses.filter(is_deleted=False, review_decision__isnull=True)
+        .order_by("-version")
+        .first()
+    )
+    return ResponseReviewForm(stance=pending.stance if pending else None)
 
 
 def _recommendation_rounds(finding):

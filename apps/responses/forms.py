@@ -3,7 +3,12 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.widgets import UasDateInput
-from apps.responses.models import ManagementResponse, ReviewDecision
+from apps.responses.models import (
+    ALLOWED_REVIEW_DECISIONS,
+    ManagementResponse,
+    ReviewDecision,
+    decision_allowed_for_stance,
+)
 
 
 class ManagementResponseForm(forms.ModelForm):
@@ -50,6 +55,15 @@ class ResponseReviewForm(forms.Form):
         widget=forms.Textarea(attrs={"rows": 2}),
     )
 
+    def __init__(self, *args, stance=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.stance = stance
+        if stance in ALLOWED_REVIEW_DECISIONS:
+            allowed = ALLOWED_REVIEW_DECISIONS[stance]
+            self.fields["decision"].choices = [
+                (value, label) for value, label in ReviewDecision.choices if value in allowed
+            ]
+
     def clean_comment(self):
         return (self.cleaned_data.get("comment") or "").strip()
 
@@ -59,6 +73,12 @@ class ResponseReviewForm(forms.Form):
         comment = cleaned.get("comment") or ""
         if decision == ReviewDecision.CLARIFICATION_REQUESTED and not comment:
             self.add_error("comment", _("سبب طلب الاستيضاح إلزامي مسجَّل."))
+        if (
+            decision
+            and self.stance is not None
+            and not decision_allowed_for_stance(self.stance, decision)
+        ):
+            self.add_error("decision", _("قرار المراجعة لا يتوافق مع موقف عميل التدقيق من الملاحظة."))
         return cleaned
 
 

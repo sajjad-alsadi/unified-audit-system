@@ -24,7 +24,12 @@ from apps.responses.forms import (
     ResponseAttachmentForm,
     ResponseReviewForm,
 )
-from apps.responses.models import ManagementResponse, ResponseAttachment, ReviewDecision
+from apps.responses.models import (
+    ManagementResponse,
+    ResponseAttachment,
+    ReviewDecision,
+    decision_allowed_for_stance,
+)
 from apps.workpapers.models import NON_TERMINAL_ENGAGEMENT_STATUSES
 
 
@@ -305,7 +310,7 @@ def response_review(request, pk):
     engagement = finding.engagement
     if _reject_terminal_engagement(request, engagement):
         return redirect("findings:finding_detail", finding.pk)
-    form = ResponseReviewForm(request.POST)
+    form = ResponseReviewForm(request.POST, stance=response.stance)
     if not form.is_valid():
         messages.error(request, "; ".join(form.non_field_errors() or [str(form.errors)]))
         return redirect("findings:finding_detail", finding.pk)
@@ -320,6 +325,9 @@ def response_review(request, pk):
                 return redirect("findings:finding_detail", finding.pk)
             if response.review_decision is not None:
                 messages.error(request, _("سجل المراجعة يُكتب مرة واحدة ولا يُعَدَّل."))
+                return redirect("findings:finding_detail", finding.pk)
+            if not decision_allowed_for_stance(response.stance, decision):
+                messages.error(request, _("قرار المراجعة لا يتوافق مع موقف عميل التدقيق من الملاحظة."))
                 return redirect("findings:finding_detail", finding.pk)
             old_status = finding.status
             celebrate = False
