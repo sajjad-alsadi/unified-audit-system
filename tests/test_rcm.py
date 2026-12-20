@@ -302,6 +302,11 @@ class RcmFailureReportTests(RcmBaseCase):
 class RcmViewTests(RcmBaseCase):
     def setUp(self):
         super().setUp()
+        # الكتابة في مهمة تتطلب نطاقاً عليها (ع-07): المشرف والمدقق عضوان في الفريق
+        from apps.engagements.models import EngagementMember
+
+        EngagementMember.objects.create(engagement=self.engagement, user=self.supervisor)
+        EngagementMember.objects.create(engagement=self.engagement, user=self.auditor)
         self._build_children()
         services.submit_review(self.version, self.supervisor)
         services.record_review(self.version, self.head)

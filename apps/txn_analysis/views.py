@@ -1,13 +1,18 @@
+import uuid
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.accounts.permissions import require_permission
+from apps.engagements.access import NON_TERMINAL_STATUSES, can_write_engagement, engagement_for_write
 from apps.engagements.models import Engagement
 from apps.txn_analysis import services
+from apps.txn_analysis.forms import ExemptionConversionForm
 from apps.txn_analysis.models import (
     SuggestedExemption,
     TxnBatch,
@@ -15,6 +20,20 @@ from apps.txn_analysis.models import (
     TxnRule,
     TxnRuleCode,
 )
+
+
+def _scoped_batches(user):
+    """دفعات المعاملات في المهام ضمن نطاق كتابة المستخدم فقط (ع-07)."""
+    engagements = Engagement.objects.filter(is_deleted=False, txn_batches__isnull=False).distinct()
+    allowed = [engagement.pk for engagement in engagements if can_write_engagement(user, engagement)]
+    return TxnBatch.objects.filter(engagement__in=allowed)
+
+
+def _writable_engagements(user):
+    candidates = Engagement.objects.filter(is_deleted=False, status__in=NON_TERMINAL_STATUSES).order_by(
+        "-engagement_year", "sequence"
+    )
+    return [engagement for engagement in candidates if can_write_engagement(user, engagement)]
 
 
 @login_required
@@ -97,21 +116,25 @@ def rule_disable(request, pk):
 @login_required
 @require_permission("finding.write")
 def batch_list(request):
-    batches = TxnBatch.objects.select_related("engagement", "created_by")
+    batches = _scoped_batches(request.user).select_related("engagement", "created_by")
     return render(request, "txn_analysis/batch_list.html", {"batches": batches})
 
 
 @login_required
 @require_permission("finding.write")
 def import_create(request):
-    engagements = Engagement.objects.all().order_by("-engagement_year", "sequence")
+    engagements = _writable_engagements(request.user)
     if request.method == "POST":
         engagement_id = request.POST.get("engagement")
         file = request.FILES.get("txn_file")
         if not engagement_id or file is None:
             messages.error(request, _("المهمة وملف المعاملات مطلوبان."))
             return redirect("txn_analysis:import_create")
-        engagement = get_object_or_404(Engagement, pk=engagement_id)
+        try:
+            engagement = engagement_for_write(request.user, uuid.UUID(str(engagement_id)))
+        except (ValueError, Http404):
+            messages.error(request, _("المهمة غير موجودة."))
+            return redirect("txn_analysis:import_create")
         try:
             batch = services.preview_batch(engagement, file, request.user)
         except ValidationError as exc:
@@ -126,7 +149,7 @@ def import_create(request):
 @require_permission("finding.write")
 def batch_detail(request, pk):
     batch = get_object_or_404(
-        TxnBatch.objects.select_related("engagement", "created_by", "committed_by"), pk=pk
+        _scoped_batches(request.user).select_related("engagement", "created_by", "committed_by"), pk=pk
     )
     exemptions = SuggestedExemption.objects.filter(batch=batch).select_related("record", "converted_finding")
     failed_rows = [row for row in batch.parsed_rows if row["errors"]]
@@ -146,7 +169,8 @@ def batch_detail(request, pk):
 @require_POST
 @require_permission("finding.write")
 def batch_commit(request, pk):
-    batch = get_object_or_404(TxnBatch, pk=pk)
+    batch = get_object_or_404(_scoped_batches(request.user), pk=pk)
+    engagement_for_write(request.user, batch.engagement_id)
     try:
         created, exemptions_count = services.commit_batch(batch, request.user)
     except ValidationError as exc:
@@ -164,13 +188,34 @@ def batch_commit(request, pk):
 @require_POST
 @require_permission("finding.write")
 def exemption_convert(request, pk):
+    """تحويل استثناء إلى ملاحظة مسودة بعد تصنيف صريح من المستخدم (ع-08).
+
+    الضغط على زر التحويل في صفحة الدفعة يعرض نموذج التصنيف (بلا قيم مسبقة)، وإرسال النموذج ينشئ
+    الملاحظة بالقيم المُدخلة وحدها. فحوص الكتابة على الملاحظات والمهمة تسبق العرض والحفظ.
+    """
     exemption = get_object_or_404(
-        SuggestedExemption.objects.select_related("record", "record__engagement"), pk=pk
+        SuggestedExemption.objects.select_related("record", "batch"),
+        pk=pk,
+        batch__in=_scoped_batches(request.user),
     )
-    try:
-        finding = services.convert_exemption(exemption, request.user)
-    except ValidationError as exc:
-        messages.error(request, str(exc.message if hasattr(exc, "message") else exc))
+    engagement = engagement_for_write(request.user, exemption.record.engagement_id)
+    if exemption.converted_finding_id is not None:
+        messages.error(request, _("الاستثناء محوَّل مسبقاً إلى ملاحظة مسودة."))
         return redirect("txn_analysis:batch_detail", pk=exemption.batch_id)
-    messages.success(request, _("حُوِّل الاستثناء إلى ملاحظة مسودة %s للمراجعة البشرية." % finding.finding_number))
-    return redirect("txn_analysis:batch_detail", pk=exemption.batch_id)
+    form = ExemptionConversionForm(request.POST if "classify" in request.POST else None)
+    if form.is_bound and form.is_valid():
+        try:
+            finding = services.convert_exemption(exemption, request.user, classification=form.cleaned_data)
+        except ValidationError as exc:
+            messages.error(request, str(exc.message if hasattr(exc, "message") else exc))
+            return redirect("txn_analysis:batch_detail", pk=exemption.batch_id)
+        messages.success(
+            request,
+            _("حُوِّل الاستثناء إلى ملاحظة مسودة %s للمراجعة البشرية.") % finding.finding_number,
+        )
+        return redirect("findings:finding_detail", finding.pk)
+    return render(
+        request,
+        "txn_analysis/exemption_convert.html",
+        {"exemption": exemption, "engagement": engagement, "form": form},
+    )
