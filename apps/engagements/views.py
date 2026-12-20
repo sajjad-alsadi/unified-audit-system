@@ -678,9 +678,11 @@ def work_program_manage(request, pk):
     engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
     program = WorkProgram.objects.filter(engagement=engagement).first()
     procedures = program.procedures.filter(is_deleted=False).order_by("sequence") if program else WorkProgramProcedure.objects.none()
+    is_contributor = bool(program) and request.user.id in program.contributor_ids()
     can_approve = bool(
         request.user.role.code == "head"
         and engagement.created_by_id != request.user.id
+        and not is_contributor
         and program
         and program.status == ProgramStatus.DRAFT
     )
@@ -691,7 +693,7 @@ def work_program_manage(request, pk):
         "procedure_form": WorkProgramProcedureForm(),
         "can_manage": request.user.has_permission("engagement.create") and can_modify_engagement(request.user, engagement),
         "is_head": request.user.role.code == "head",
-        "is_creator": engagement.created_by_id == request.user.id,
+        "is_creator": engagement.created_by_id == request.user.id or is_contributor,
         "can_approve": can_approve,
         "is_draft": bool(program and program.status == ProgramStatus.DRAFT),
     }
@@ -753,6 +755,8 @@ def procedure_add(request, pk):
             program = _lock_program(engagement)
             procedure = form.save(commit=False)
             procedure.work_program = program
+            procedure.created_by = request.user
+            procedure.updated_by = request.user
             procedure.full_clean()
             procedure.save()
             record(
@@ -797,11 +801,24 @@ def procedure_edit(request, pk, procedure_pk):
             if is_approved and not reason:
                 messages.error(request, _("تعديل إجراء بعد الاعتماد يتطلب سبباً موثَّقاً."))
                 return _procedure_context(engagement.pk)
+            old_sequence, old_description = locked.sequence, locked.description
             locked.sequence = form.cleaned_data["sequence"]
             locked.description = form.cleaned_data["description"]
+            if (locked.sequence, locked.description) == (old_sequence, old_description):
+                messages.info(request, _("لم يتغير شيء في الإجراء."))
+                return _procedure_context(engagement.pk)
+            locked.updated_by = request.user
             locked.full_clean()
             locked.save()
+            change_detail = {
+                "old_sequence": old_sequence,
+                "old_description": old_description,
+                "new_description": locked.description,
+            }
             if is_approved:
+                previous_approver = program.approved_by.get_username() if program.approved_by_id else ""
+                # أي تعديل بعد الاعتماد يُسقط الاعتماد: النص الجديد لم يعتمده أحد (ع-05، PRD 9.3).
+                program.return_to_draft()
                 record(
                     "work_program_procedure_changed",
                     actor=request.user,
@@ -811,6 +828,9 @@ def procedure_edit(request, pk, procedure_pk):
                     engagement_number=engagement.engagement_number,
                     sequence=locked.sequence,
                     reason=reason,
+                    program_returned_to_draft=True,
+                    previous_approved_by=previous_approver,
+                    **change_detail,
                 )
             else:
                 record(
@@ -822,12 +842,13 @@ def procedure_edit(request, pk, procedure_pk):
                     engagement_number=engagement.engagement_number,
                     action="procedure_edited",
                     sequence=locked.sequence,
+                    **change_detail,
                 )
     except ValidationError as error:
         _error_messages(request, error)
         return _procedure_context(engagement.pk)
     if is_approved:
-        messages.success(request, _("عُدِّل الإجراء بعد الاعتماد بتوثيق السبب والمُجرِّي."))
+        messages.success(request, _("عُدِّل الإجراء وأُعيد برنامج العمل إلى مسودة تنتظر إعادة الاعتماد."))
     else:
         messages.success(request, _("عُدِّل الإجراء."))
     return _procedure_context(engagement.pk)
@@ -851,8 +872,12 @@ def procedure_remove(request, pk, procedure_pk):
         if program.status == ProgramStatus.APPROVED:
             messages.error(request, _("لا يُحذف إجراء بعد الاعتماد؛ يُعدَّل توثيقاً بالسبب."))
             return _procedure_context(engagement.pk)
+        if procedure.workpapers.filter(is_deleted=False).exists():
+            # البرنامج قد يعود مسودة بعد تعديل لاحق للاعتماد (ع-05)؛ لا يُحذف إجراء نُفِّذت عليه أوراق عمل.
+            messages.error(request, _("لا يُحذف إجراء مرتبط بأوراق عمل؛ يُعدَّل توثيقاً بالسبب."))
+            return _procedure_context(engagement.pk)
         sequence = procedure.sequence
-        procedure.delete()
+        procedure.delete(by=request.user)
         record(
             "work_program_updated",
             actor=request.user,
@@ -885,6 +910,10 @@ def work_program_approve(request, pk):
             program = _lock_program(engagement)
             if engagement.created_by_id == request.user.id:
                 messages.error(request, _("من أنشأ المهمة لا يعتمد برنامج عملها (فصل المهام)."))
+                return _procedure_context(engagement.pk)
+            if request.user.id in program.contributor_ids():
+                # منشئ البرنامج وكاتب أي إجراء أو آخر من عدّله أو حذفه لا يعتمد عمله (ع-05، PRD 9.3).
+                messages.error(request, _("من أعدّ برنامج العمل أو كتب أحد إجراءاته أو عدّله لا يعتمده (فصل المهام)."))
                 return _procedure_context(engagement.pk)
             if program.status == ProgramStatus.APPROVED:
                 messages.error(request, _("البرنامج معتمد مسبقاً."))

@@ -143,6 +143,15 @@ def _plan_changed_under_lock(request, plan, *, needs_change_record):
     return False
 
 
+def _plan_contributor_ids(plan):
+    """من أعدّ الخطة أو حرّرها أو كتب بنداً فيها أو عدّله (ومنها البنود المحذوفة منطقياً)."""
+    ids = {plan.created_by_id, plan.updated_by_id}
+    for created_by_id, updated_by_id in plan.items.values_list("created_by_id", "updated_by_id"):
+        ids.update((created_by_id, updated_by_id))
+    ids.discard(None)
+    return ids
+
+
 def _reject_archived(request, plan):
     if plan.status == "archived":
         messages.error(request, _("الخطة مؤرشفة ولا تقبل أي تعديل."))
@@ -200,6 +209,7 @@ def plan_detail(request, pk):
     plan = get_object_or_404(AnnualPlan, pk=pk, is_deleted=False)
     context = _item_view_context(plan)
     context["is_head"] = request.user.role.code == "head"
+    context["can_approve_internally"] = context["is_head"] and request.user.id not in _plan_contributor_ids(plan)
     context["can_manage"] = request.user.has_permission("plan.manage")
     context["decision_form"] = DecisionRecordForm()
     context["changes"] = plan.item_changes.select_related("plan_item", "changed_by")
@@ -277,6 +287,10 @@ def plan_internal_approve(request, pk):
                 return redirect("planning:plan_detail", plan.pk)
             if not plan.items.filter(is_deleted=False).exists():
                 messages.error(request, _("لا يمكن اعتماد خطة بلا بنود أنشطة."))
+                return redirect("planning:plan_detail", plan.pk)
+            if request.user.id in _plan_contributor_ids(plan):
+                # لا يعتمد أحد عمله (PRD 9.3): منشئ الخطة وآخر من حرّرها وكاتب أي بند أو آخر من عدّله.
+                messages.error(request, _("من أعدّ الخطة أو كتب أحد بنودها أو عدّله لا يعتمدها داخلياً (فصل المهام)."))
                 return redirect("planning:plan_detail", plan.pk)
             plan.status = "internally_approved"
             plan.internal_approved_at = timezone.now()

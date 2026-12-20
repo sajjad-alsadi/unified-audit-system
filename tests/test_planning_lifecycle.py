@@ -84,8 +84,9 @@ class PlanLifecycleViewTests(BaseUserTestCase):
 
     def test_head_approves_internally_and_event_logged(self):
         head = make_user("chief", "head")
-        plan = AnnualPlan.objects.create(year=2026, title_ar="الخطة 2026", created_by=head)
-        _add_item(plan, head)
+        planner = make_user("planner", "supervisor")
+        plan = AnnualPlan.objects.create(year=2026, title_ar="الخطة 2026", created_by=planner)
+        _add_item(plan, planner)
         _login(self.client, "chief")
         response = self.client.post(reverse("planning:plan_internal_approve", args=[plan.pk]))
         self.assertEqual(response.status_code, 302)
@@ -112,8 +113,9 @@ class PlanLifecycleViewTests(BaseUserTestCase):
         head = make_user("chief", "head")
         previous = AnnualPlan.objects.create(year=2025, title_ar="الخطة 2025", created_by=head)
         _make_effective(previous, head)
-        plan = AnnualPlan.objects.create(year=2026, title_ar="الخطة 2026", created_by=head)
-        _add_item(plan, head)
+        planner = make_user("planner", "supervisor")
+        plan = AnnualPlan.objects.create(year=2026, title_ar="الخطة 2026", created_by=planner)
+        _add_item(plan, planner)
         _login(self.client, "chief")
         self.client.post(reverse("planning:plan_internal_approve", args=[plan.pk]))
         response = self.client.post(

@@ -7188,3 +7188,21 @@ msgstr "You cannot assign yourself to the engagement team; the Head of Departmen
 
 msgid "تغيير الشعبة المنفِّذة من صلاحية مدير القسم وحده."
 msgstr "Only the Head of Department can change the executing division."
+
+msgid "لم يتغير شيء في الإجراء."
+msgstr "Nothing changed in the procedure."
+
+msgid "عُدِّل الإجراء وأُعيد برنامج العمل إلى مسودة تنتظر إعادة الاعتماد."
+msgstr "The procedure was changed and the work programme returned to draft pending re-approval."
+
+msgid "من أعدّ برنامج العمل أو كتب أحد إجراءاته أو عدّله لا يعتمده (فصل المهام)."
+msgstr "Whoever prepared the work programme or wrote or edited any of its procedures cannot approve it (segregation of duties)."
+
+msgid "سبب التعديل (إلزامي؛ يعيد البرنامج إلى مسودة تنتظر إعادة الاعتماد)"
+msgstr "Reason for change (required; returns the programme to draft pending re-approval)"
+
+msgid "من أعدّ الخطة أو كتب أحد بنودها أو عدّله لا يعتمدها داخلياً (فصل المهام)."
+msgstr "Whoever prepared the plan or wrote or edited any of its items cannot approve it internally (segregation of duties)."
+
+msgid "لا يُحذف إجراء مرتبط بأوراق عمل؛ يُعدَّل توثيقاً بالسبب."
+msgstr "A procedure linked to workpapers cannot be deleted; edit it with a documented reason instead."

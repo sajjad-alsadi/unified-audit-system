@@ -322,10 +322,35 @@ class WorkProgram(models.Model):
                 raise ValidationError(_("يُنشأ برنامج العمل مسودة ويُعتمد عبر مسار الاعتماد."))
         else:
             old = WorkProgram.objects.get(pk=self.pk)
-            if old.status == ProgramStatus.APPROVED and self.status != ProgramStatus.APPROVED:
+            reverting = getattr(self, "_returning_to_draft", False)
+            if old.status == ProgramStatus.APPROVED and self.status != ProgramStatus.APPROVED and not reverting:
                 raise ValidationError(_("برنامج العمل المعتمد لا يرتد إلى مسودة."))
         self.clean()
         super().save(*args, **kwargs)
+
+    def return_to_draft(self):
+        """يعيد البرنامج المعتمد إلى مسودة تنتظر إعادة الاعتماد بعد تعديل إجراءاته (ع-05، PRD 9.3).
+
+        المسار الوحيد المسموح للارتداد: يمسح المعتمِد ووقت الاعتماد لأن الاعتماد السابق لم يعد يغطي
+        النص الجديد؛ الاعتماد السابق يبقى محفوظاً في سجل التدقيق (حدث work_program_approved).
+        يُستدعى داخل معاملة المعالج نفسها مع حدث التعديل.
+        """
+        self.status = ProgramStatus.DRAFT
+        self.approved_by = None
+        self.approved_at = None
+        self._returning_to_draft = True
+        try:
+            self.save(update_fields=["status", "approved_by", "approved_at", "updated_at"])
+        finally:
+            self._returning_to_draft = False
+
+    def contributor_ids(self):
+        """معرّفات من لا يعتمد البرنامج (فصل المهام، PRD 9.3): منشئ المهمة ومنشئ البرنامج وكل من أضاف إجراءً أو عدّله أو حذفه."""
+        ids = {self.engagement.created_by_id, self.created_by_id}
+        for created_by_id, updated_by_id in self.procedures.values_list("created_by_id", "updated_by_id"):
+            ids.update((created_by_id, updated_by_id))
+        ids.discard(None)
+        return ids
 
 
 class WorkProgramProcedure(models.Model):
@@ -345,6 +370,20 @@ class WorkProgramProcedure(models.Model):
         related_name="work_program_procedures",
     )
     is_deleted = models.BooleanField(default=False)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -364,5 +403,9 @@ class WorkProgramProcedure(models.Model):
         self.full_clean()
         super().save(*args, **kwargs)
 
-    def delete(self, *args, **kwargs):
-        type(self).objects.filter(pk=self.pk).update(is_deleted=True, updated_at=timezone.now())
+    def delete(self, *args, by=None, **kwargs):
+        """حذف منطقي؛ `by` يسجّل من حذف الإجراء في updated_by ليُستبعد من اعتماد البرنامج (ع-05)."""
+        fields = {"is_deleted": True, "updated_at": timezone.now()}
+        if by is not None:
+            fields["updated_by"] = by
+        type(self).objects.filter(pk=self.pk).update(**fields)
