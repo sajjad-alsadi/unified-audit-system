@@ -151,7 +151,7 @@ def execute_run(
     if method == SamplingMethod.STATISTICAL:
         if confidence_level in (None, "") or margin_of_error in (None, "") or not size_method:
             raise ValidationError(
-                _("قيم مستوى الثقة وهامش الخطأ وطريقة الحجم إدخال صريح إلزامي (D-15).")
+                _("قيم مستوى الثقة وهامش الخطأ وطريقة الحجم إدخال صريح إلزامي.")
             )
         try:
             sample_size = int(sample_size)

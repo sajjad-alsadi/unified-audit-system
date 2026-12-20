@@ -258,7 +258,7 @@ def response_cancel(request, pk):
             response = get_object_or_404(ManagementResponse.objects.select_for_update(), pk=response.pk)
             finding = _locked_finding(finding)
             if response.review_decision is not None:
-                messages.error(request, _("لا يُلغى الرد بعد تسجيل قرار مراجعته (4.2.1-5)."))
+                messages.error(request, _("لا يُلغى الرد بعد تسجيل قرار مراجعته."))
                 return _auditee_response_url(finding)
             if finding.status not in {Status.AWAITING_RESPONSE, Status.RESPONDED}:
                 messages.error(request, _("لا يُلغى الرد إلا في نافذة الرد قبل مراجعة المدقق."))
@@ -318,7 +318,7 @@ def response_review(request, pk):
                 messages.error(request, _("تُراجَع الردود على الملاحظة في حالة «تم الرد» وحدها."))
                 return redirect("findings:finding_detail", finding.pk)
             if response.review_decision is not None:
-                messages.error(request, _("سجل المراجعة يُكتب مرة واحدة ولا يُعَدَّل (4.2.1-5)."))
+                messages.error(request, _("سجل المراجعة يُكتب مرة واحدة ولا يُعَدَّل."))
                 return redirect("findings:finding_detail", finding.pk)
             old_status = finding.status
             celebrate = False

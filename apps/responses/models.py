@@ -157,11 +157,11 @@ class ManagementResponse(models.Model):
             requested = set(update_fields) if update_fields is not None else None
             if requested is None:
                 raise ValidationError(
-                    _("نسخ الردود غير قابلة للتعديل بعد الحفظ (4.2.1-5).")
+                    _("نسخ الردود غير قابلة للتعديل بعد الحفظ.")
                 )
             if not requested <= REVIEW_FIELDS | MUTABLE_FIELDS:
                 raise ValidationError(
-                    _("نسخ الردود غير قابلة للتعديل بعد الحفظ (4.2.1-5).")
+                    _("نسخ الردود غير قابلة للتعديل بعد الحفظ.")
                 )
             review_touched = requested & REVIEW_FIELDS
             if review_touched:

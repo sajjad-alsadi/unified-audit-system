@@ -53,7 +53,7 @@ class FindingForm(forms.ModelForm):
         ):
             raise forms.ValidationError(
                 _(
-                    "تصنيف «غير مصنف» للسجلات التاريخية فقط — اختر تصنيفاً مرجعياً حقيقياً (M7-01/D-12)."
+                    "تصنيف «غير مصنف» للسجلات التاريخية فقط — اختر تصنيفاً مرجعياً حقيقياً."
                 )
             )
         return category

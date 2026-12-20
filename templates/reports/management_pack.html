@@ -3,7 +3,7 @@
 {% block title %}{% translate "حزمة التقرير الإداري" %}{% endblock %}
 {% block page_title %}{% translate "حزمة التقرير الإداري" %}{% endblock %}
 {% block page_crumb %}{% translate "المتابعة" %}{% endblock %}
-{% block page_subtitle %}{% translate "ملخص تنفيذي موحّد: مؤشرات §4.7 مقابل حدود التحمل، الملاحظات الجوهرية، المتأخرات، الخطة السنوية، ورسوم المؤشرات — يُولَّد PDF محمي وتُسجَّل توزيعه عبر سجل التوزيع." %}{% endblock %}
+{% block page_subtitle %}{% translate "ملخص تنفيذي موحّد: مؤشرات المتابعة مقابل حدود التحمل، الملاحظات الجوهرية، المتأخرات، الخطة السنوية، ورسوم المؤشرات — يُولَّد PDF محمي وتُسجَّل توزيعه عبر سجل التوزيع." %}{% endblock %}
 {% block page_actions %}
 <a class="btn" data-variant="outline" href="{% url 'reports:kpi_dashboard' %}?year={{ selected_year }}">{% translate "لوحة المؤشرات" %}</a>
 {% endblock %}
@@ -25,11 +25,11 @@
 {% endblock %}
 {% block panels %}
 {% translate "تجاوز" as lbl_breach %}
-<h2>{% translate "مؤشرات §4.7 مقابل حدود التحمل" %}</h2>
+<h2>{% translate "مؤشرات المتابعة مقابل حدود التحمل" %}</h2>
 <div class="card">
 <section class="uas-tablewrap">
 <table class="table uas-cards">
-<caption class="sr-only">{% translate "مؤشرات §4.7 مقابل حدود التحمل" %}</caption>
+<caption class="sr-only">{% translate "مؤشرات المتابعة مقابل حدود التحمل" %}</caption>
   <thead>
     <tr>
       <th class="col-text" scope="col">{% translate "المؤشر" %}</th>

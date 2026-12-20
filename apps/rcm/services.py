@@ -97,7 +97,7 @@ def record_review(version, user):
     if version.state != VersionState.UNDER_REVIEW:
         raise ValueError(_("تُراجَع النسخ قيد المراجعة فقط."))
     if version.created_by_id == user.pk:
-        raise PermissionDenied(_("لا يراجع المنشئ نسخته (§9.3)."))
+        raise PermissionDenied(_("لا يراجع المنشئ نسخته."))
     version.state = VersionState.REVIEWED
     version.reviewed_by = user
     version.save()
@@ -115,7 +115,7 @@ def approve_version(version, user):
     if version.state != VersionState.REVIEWED:
         raise ValueError(_("تُعتمد النسخ المُراجعة فقط."))
     if version.created_by_id == user.pk:
-        raise PermissionDenied(_("لا يعتمد المنشئ قالبه (D-17)."))
+        raise PermissionDenied(_("لا يعتمد المنشئ قالبه."))
     version.state = VersionState.APPROVED
     version.approved_by = user
     version.approved_at = timezone.now()

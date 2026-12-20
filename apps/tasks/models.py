@@ -130,4 +130,4 @@ class Task(models.Model):
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        raise ValidationError(_("لا حذف نهائي للمهام الفرعية؛ الإلغاء حالة (ق8)."))
+        raise ValidationError(_("لا حذف نهائي للمهام الفرعية؛ الإلغاء حالة."))

@@ -371,7 +371,7 @@ def approve_rule(rule, approver):
     if rule.approved_by_id is not None:
         raise ValidationError(_("القاعدة معتمدة مسبقاً."))
     if rule.created_by_id is not None and rule.created_by_id == approver.id:
-        raise ValidationError(_("لا يعتمد المنشئ قاعدته (D-16)."))
+        raise ValidationError(_("لا يعتمد المنشئ قاعدته."))
     rule.approved_by = approver
     rule.approved_at = timezone.now()
     rule.is_enabled = True

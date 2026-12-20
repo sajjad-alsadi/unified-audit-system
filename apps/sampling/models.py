@@ -81,7 +81,7 @@ class SamplingRun(models.Model):
             required = (self.confidence_level, self.margin_of_error, self.size_method)
             if any(value in (None, "") for value in required):
                 raise ValidationError(
-                    _("قيم مستوى الثقة وهامش الخطأ وطريقة الحجم إدخال صريح إلزامي (D-15).")
+                    _("قيم مستوى الثقة وهامش الخطأ وطريقة الحجم إدخال صريح إلزامي.")
                 )
             if not self.seed:
                 raise ValidationError(_("البذرة مطلوبة للأسلوب الإحصائي."))
