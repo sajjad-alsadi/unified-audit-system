@@ -81,7 +81,13 @@ class RbacTests(BaseUserTestCase):
         _login(self.client, "app_admin")
         self.client.post(
             reverse("accounts:admin_access_requests"),
-            {"request_type": "create_account", "target_username": "new_person", "reference": "REF-1"},
+            {
+                "request_type": "create_account",
+                "target_username": "new_person",
+                "target_role": Role.objects.get(code="auditor").pk,
+                "target_email": "new_person@alsaqi.iq",
+                "reference": "REF-1",
+            },
         )
         from apps.accounts.models import AccessRequest
 
@@ -153,7 +159,13 @@ class RbacTests(BaseUserTestCase):
         _login(self.client, "requester_admin")
         self.client.post(
             reverse("accounts:admin_access_requests"),
-            {"request_type": "create_account", "target_username": "two_admin_user", "reference": "REF-TWO"},
+            {
+                "request_type": "create_account",
+                "target_username": "two_admin_user",
+                "target_role": Role.objects.get(code="auditor").pk,
+                "target_email": "two_admin_user@alsaqi.iq",
+                "reference": "REF-TWO",
+            },
         )
         row = AccessRequest.objects.latest("created_at")
 

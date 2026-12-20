@@ -147,7 +147,13 @@ class AccountCreationSoDTests(BaseUserTestCase):
         _login(self.client, requester)
         self.client.post(
             reverse("accounts:admin_access_requests"),
-            {"request_type": "create_account", "target_username": target_username, "reference": "REF-SOD"},
+            {
+                "request_type": "create_account",
+                "target_username": target_username,
+                "target_role": Role.objects.get(code="auditor").pk,
+                "target_email": f"{target_username}@alsaqi.iq",
+                "reference": "REF-SOD",
+            },
         )
         row = AccessRequest.objects.latest("created_at")
         _login(self.client, approver)
@@ -192,7 +198,16 @@ class AccountCreationSoDTests(BaseUserTestCase):
         self.assertTrue(User.objects.filter(username="sod_user2").exists())
         row.refresh_from_db()
         self.assertEqual(row.status, AccessRequest.STATUS_EXECUTED)
-        self.client.post(reverse("accounts:admin_access_requests"), {"request_type": "create_account", "target_username": "sod_user2", "reference": "REF-SOD-2"})
+        self.client.post(
+            reverse("accounts:admin_access_requests"),
+            {
+                "request_type": "create_account",
+                "target_username": "sod_user2",
+                "target_role": Role.objects.get(code="auditor").pk,
+                "target_email": "sod_user2_second@alsaqi.iq",
+                "reference": "REF-SOD-2",
+            },
+        )
         row2 = AccessRequest.objects.latest("created_at")
         _login(self.client, "sod_approver2")
         self.client.post(reverse("accounts:admin_access_request_decide", args=[row2.id]), {"decision": "approve"})
@@ -239,7 +254,13 @@ class AccountCreationSoDTests(BaseUserTestCase):
         _login(self.client, "sod_a")
         self.client.post(
             reverse("accounts:admin_access_requests"),
-            {"request_type": "create_account", "target_username": target, "reference": "REF-ABCD"},
+            {
+                "request_type": "create_account",
+                "target_username": target,
+                "target_role": Role.objects.get(code="auditor").pk,
+                "target_email": f"{target}@alsaqi.iq",
+                "reference": "REF-ABCD",
+            },
         )
         row = AccessRequest.objects.latest("created_at")
         self.assertEqual(row.requested_by_id, requester_id)

@@ -287,6 +287,17 @@ class AccessRequest(models.Model):
         on_delete=models.PROTECT,
         related_name="access_requests_target_permission",
     )
+    # مواصفات الحساب الجديد في طلب create_account: يعتمدها المعتمِد وتُفرض حرفياً عند الإنشاء
+    # فلا يختار المنفّذ الدور أو البريد أو الشعبة أو الكيان (PRD A15، CBI 8.1.4).
+    target_email = models.EmailField(blank=True, validators=[email_domain_validator])
+    target_division = models.CharField(max_length=32, choices=Division.choices, blank=True)
+    target_entity = models.ForeignKey(
+        "universe.AuditableEntity",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="access_requests_target_entity",
+    )
     reference = models.CharField(max_length=200, blank=True)
     status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_PENDING)
     created_at = models.DateTimeField(auto_now_add=True)
