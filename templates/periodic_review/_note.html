@@ -3,7 +3,7 @@
 <h3>{% if portal %}<bdi>{{ note.advance.number }} / {{ note.advance.year }}</bdi> · {% endif %}{{ note.get_kind_display }} · {{ note.get_status_display }}</h3>
 <p>{{ note.text|linebreaksbr }}</p>
 {% for message in note.messages.all %}
-<p><strong>{% if message.is_reply %}{% translate "رد الجهة" %}{% else %}{% translate "طلب استكمال" %}{% endif %}</strong> · <bdi>{{ message.created_at|date:"Y/m/d H:i" }}</bdi></p>
+<p><strong>{% if message.is_reply %}{% translate "رد الجهة" %}{% else %}{% translate "طلب استكمال" %}{% endif %}</strong> · {{ message.created_at|date:"Y/m/d H:i"|bdi }}</p>
 <p>{{ message.text|linebreaksbr }}</p>
 {% endfor %}
 {% if portal %}
