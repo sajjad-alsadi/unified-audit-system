@@ -23,6 +23,7 @@ from apps.engagements.access import can_write_engagement
 from apps.engagements.models import Engagement
 from apps.findings.forms import (
     DeadlineExtendForm,
+    FindingCloseForm,
     FindingForm,
     FindingMaterialityForm,
     FindingRepeatForm,
@@ -38,6 +39,7 @@ from apps.findings.models import (
     ROUND_ALLOWED_FINDING_STATUSES,
     Finding,
     FollowupRound,
+    FollowupRoundStatus,
     Recommendation,
     Severity,
     Status,
@@ -269,6 +271,13 @@ def finding_detail(request, pk):
         "can_update_followup": (
             request.user.has_permission("followup.update")
             and _can_write(request.user, finding.engagement)
+        ),
+        "close_form": FindingCloseForm(),
+        "can_close_finding": (
+            finding.status == Status.IN_TREATMENT
+            and request.user.has_permission("finding.approve")
+            and _can_write(request.user, finding.engagement)
+            and finding.prepared_by_id != request.user.id
         ),
     }
     return render(request, "findings/finding_detail.html", context)
@@ -740,6 +749,68 @@ def finding_extend_deadline(request, pk):
         messages.error(request, _error_messages(error))
         return _detail_url(finding)
     messages.success(request, _("مُدِّدت مهلة الرد بقرار مسؤول الشعبة المسجَّل."))
+    return _detail_url(finding)
+
+
+def _closure_blocker(user, finding):
+    """مانع إغلاق الملاحظة قيد المعالجة أو None؛ يُفحص على الصف المقفل (PRD 9.3، G4).
+
+    لا يُغلق كاتب الملاحظة، ولا من وثّق الجولة الأخيرة التي تثبت المعالجة (من أعدّ لا يعتمد)،
+    ولا تُغلق قبل أن تكون آخر جولة متابعة لكل توصية غير ملغاة «منجز».
+    """
+    if finding.is_deleted or finding.status != Status.IN_TREATMENT:
+        return _("لا يُغلق إلا ملاحظة «قيد المعالجة».")
+    if finding.prepared_by_id == user.id:
+        return _("لا يستطيع أحد اعتماد عمل أنجزه بنفسه (فصل المهام).")
+    for recommendation in finding.recommendations.filter(is_deleted=False):
+        last_round = (
+            recommendation.followup_rounds.filter(is_deleted=False)
+            .order_by("-round_number", "-created_at")
+            .first()
+        )
+        if last_round is None or last_round.status != FollowupRoundStatus.COMPLETED:
+            return _("لا تُغلق الملاحظة قبل أن تكون آخر جولة متابعة لكل توصية غير ملغاة «منجز».")
+        if last_round.created_by_id == user.id:
+            return _("لا يُغلق الملاحظة من وثّق جولة المتابعة الأخيرة لمعالجتها (فصل المهام).")
+    return None
+
+
+@require_POST
+@require_permission("finding.approve")
+def finding_close(request, pk):
+    """إغلاق الملاحظة «قيد المعالجة» بعد التحقق من المعالجة (ع-14)."""
+    finding = _get_visible_finding(request, pk)
+    if _reject_no_followup_write(request, finding):
+        return _detail_url(finding)
+    form = FindingCloseForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, _("ملاحظة الإغلاق ومرجع دليل التحقق من المعالجة إلزاميان."))
+        return _detail_url(finding)
+    try:
+        with transaction.atomic():
+            finding = _locked_finding(finding)
+            blocker = _closure_blocker(request.user, finding)
+            if blocker:
+                messages.error(request, blocker)
+                return _detail_url(finding)
+            old_status = finding.status
+            finding.status = Status.CLOSED
+            _save_transition(
+                request,
+                finding,
+                event_code="finding_closed",
+                from_status=old_status,
+                closing_note=form.cleaned_data["closing_note"],
+                evidence_reference=form.cleaned_data["evidence_reference"],
+            )
+    except ValidationError as error:
+        messages.error(request, _error_messages(error))
+        return _detail_url(finding)
+    messages.success(
+        request,
+        _("أُغلقت الملاحظة بعد التحقق من المعالجة."),
+        extra_tags="celebrate",
+    )
     return _detail_url(finding)
 
 

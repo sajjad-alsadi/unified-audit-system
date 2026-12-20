@@ -7182,3 +7182,30 @@ msgstr "Export advance report"
 
 msgid "قرار المراجعة لا يتوافق مع موقف عميل التدقيق من الملاحظة."
 msgstr "The review decision does not match the auditee's stance on the finding."
+
+msgid "لا يُغلق إلا ملاحظة «قيد المعالجة»."
+msgstr "Only a finding that is in treatment can be closed."
+
+msgid "لا تُغلق الملاحظة قبل أن تكون آخر جولة متابعة لكل توصية غير ملغاة «منجز»."
+msgstr "A finding cannot be closed until the latest follow-up round of every active recommendation is marked done."
+
+msgid "لا يُغلق الملاحظة من وثّق جولة المتابعة الأخيرة لمعالجتها (فصل المهام)."
+msgstr "The person who recorded the latest follow-up round cannot close the finding (segregation of duties)."
+
+msgid "ملاحظة الإغلاق ومرجع دليل التحقق من المعالجة إلزاميان."
+msgstr "A closing note and a treatment verification evidence reference are required."
+
+msgid "أُغلقت الملاحظة بعد التحقق من المعالجة."
+msgstr "The finding was closed after the treatment was verified."
+
+msgid "ملاحظة الإغلاق ونتيجة التحقق من المعالجة (إلزامية)"
+msgstr "Closing note and verification result (required)"
+
+msgid "مرجع دليل التحقق من المعالجة (إلزامي)"
+msgstr "Treatment verification evidence reference (required)"
+
+msgid "إغلاق الملاحظة بعد التحقق من المعالجة"
+msgstr "Close finding after verifying treatment"
+
+msgid "إغلاق ملاحظة بعد التحقق من المعالجة"
+msgstr "Close a finding after treatment verification"
