@@ -325,15 +325,16 @@ class RetentionCandidateDiscoveryTests(RetentionSetup):
         self.assertNotIn("audit_log", codes)
         self.assertNotIn("destruction_register", codes)
 
-    def test_soft_deleted_items_excluded(self):
+    def test_soft_deleted_items_included(self):
+        # الإلغاء المنطقي لا يُسقط مدة الاحتفاظ؛ يُدرج البند ليُتلف مع دفعته فلا يمنع حذف آبائه (م-29)
         engagement = self.make_engagement()
         items = self.populate(engagement)
         Finding.objects.filter(pk=items["finding"].pk).update(is_deleted=True)
         self.complete(engagement, timezone.now() - TEN_YEARS - timedelta(days=30))
         data = build_candidates()
         self.assertEqual(
-            [r for r in data["candidates"] if r["object_id"] == str(items["finding"].pk)],
-            [],
+            len([r for r in data["candidates"] if r["object_id"] == str(items["finding"].pk)]),
+            1,
         )
 
     def test_non_completed_engagement_never_candidates(self):

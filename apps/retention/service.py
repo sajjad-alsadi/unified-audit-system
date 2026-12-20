@@ -89,37 +89,38 @@ def build_candidates(now=None):
 def _category_items(category, engagement, eligible):
     code = category["code"]
     start_point = engagement.completed_at
+    # يشمل الملغى منطقياً ليطابق دفعة الإتلاف في destruction._item_specs (م-29)
     if code == FINDINGS_RESPONSES:
-        findings = Finding.objects.filter(engagement=engagement, is_deleted=False)
+        findings = Finding.objects.filter(engagement=engagement)
         items = [(finding.pk, _("ملاحظة"), finding) for finding in findings]
         items += [
             (rec.pk, _("توصية"), rec)
-            for rec in Recommendation.objects.filter(finding__engagement=engagement, is_deleted=False)
+            for rec in Recommendation.objects.filter(finding__engagement=engagement)
         ]
         items += [
             (round_.pk, _("جولة متابعة"), round_)
             for round_ in FollowupRound.objects.filter(
-                recommendation__finding__engagement=engagement, is_deleted=False
+                recommendation__finding__engagement=engagement
             )
         ]
         items += [
             (resp.pk, _("رد الإدارة"), resp)
-            for resp in ManagementResponse.objects.filter(finding__engagement=engagement, is_deleted=False)
+            for resp in ManagementResponse.objects.filter(finding__engagement=engagement)
         ]
         items += [
             (att.pk, _("مرفق رد"), att)
             for att in ResponseAttachment.objects.filter(
-                response__finding__engagement=engagement, is_deleted=False
+                response__finding__engagement=engagement
             )
         ]
     else:
         workpapers = Workpaper.objects.filter(
-            procedure__work_program__engagement=engagement, is_deleted=False
+            procedure__work_program__engagement=engagement
         )
         items = [(wp.pk, _("ورقة عمل"), wp) for wp in workpapers]
         items += [
             (ev.pk, _("دليل إثبات"), ev)
-            for ev in EvidenceFile.objects.filter(workpaper__in=workpapers, is_deleted=False)
+            for ev in EvidenceFile.objects.filter(workpaper__in=workpapers)
         ]
     return [
         {

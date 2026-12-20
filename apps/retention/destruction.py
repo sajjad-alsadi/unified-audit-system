@@ -8,7 +8,8 @@
 
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
+from django.db.models import ProtectedError, RestrictedError
 
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -71,33 +72,37 @@ def _hold_active(engagement):
 
 
 def _item_specs(engagement, categories_by_code):
-    """بنود المهمة الحالية (بدون شرط الأهلية الزمنية) — مطابقة لمرشحي 03a."""
+    """بنود المهمة الحالية (بدون شرط الأهلية الزمنية) — مطابقة لمرشحي 03a.
+
+    تشمل الملغى منطقياً (is_deleted): الإلغاء المنطقي لا يُسقط مدة الاحتفاظ، وإسقاطه من الدفعة
+    يترك صفوفاً أبناء تمنع حذف آبائها (PROTECT) فيبقى الطلب «معتمداً» بلا تنفيذ ممكن (م-29).
+    """
     specs = []
     fr = categories_by_code[FINDINGS_RESPONSES]
     wp = categories_by_code[WORKPAPERS_EVIDENCE]
-    findings = Finding.objects.filter(engagement=engagement, is_deleted=False)
+    findings = Finding.objects.filter(engagement=engagement)
     specs += [(FINDINGS_RESPONSES, fr, _KIND_FINDING, obj) for obj in findings]
     specs += [
         (FINDINGS_RESPONSES, fr, _KIND_RECOMMENDATION, obj)
-        for obj in Recommendation.objects.filter(finding__engagement=engagement, is_deleted=False)
+        for obj in Recommendation.objects.filter(finding__engagement=engagement)
     ]
     specs += [
         (FINDINGS_RESPONSES, fr, _KIND_FOLLOWUP, obj)
-        for obj in FollowupRound.objects.filter(recommendation__finding__engagement=engagement, is_deleted=False)
+        for obj in FollowupRound.objects.filter(recommendation__finding__engagement=engagement)
     ]
     specs += [
         (FINDINGS_RESPONSES, fr, _KIND_RESPONSE, obj)
-        for obj in ManagementResponse.objects.filter(finding__engagement=engagement, is_deleted=False)
+        for obj in ManagementResponse.objects.filter(finding__engagement=engagement)
     ]
     specs += [
         (FINDINGS_RESPONSES, fr, _KIND_ATTACHMENT, obj)
-        for obj in ResponseAttachment.objects.filter(response__finding__engagement=engagement, is_deleted=False)
+        for obj in ResponseAttachment.objects.filter(response__finding__engagement=engagement)
     ]
-    workpapers = Workpaper.objects.filter(procedure__work_program__engagement=engagement, is_deleted=False)
+    workpapers = Workpaper.objects.filter(procedure__work_program__engagement=engagement)
     specs += [(WORKPAPERS_EVIDENCE, wp, _KIND_WORKPAPER, obj) for obj in workpapers]
     specs += [
         (WORKPAPERS_EVIDENCE, wp, _KIND_EVIDENCE, obj)
-        for obj in EvidenceFile.objects.filter(workpaper__in=workpapers, is_deleted=False)
+        for obj in EvidenceFile.objects.filter(workpaper__in=workpapers)
     ]
     return specs
 
@@ -188,8 +193,22 @@ def _reverify(request, now=None):
         if now is not None and now < _eligible_at(engagement.completed_at, category.retention_years):
             raise ValidationError(_("بند لم يستحق بعد انتهاء مدة الاحتفاظ."))
         model = item.content_type.model_class()
-        if model is None or not model.objects.filter(pk=item.object_id, is_deleted=False).exists():
-            raise ValidationError(_("بند من الطلب لم يعد موجودًا أو ملغى منطقيًا: %(ref)s.") % {"ref": item.object_ref})
+        if model is None or not model.objects.filter(pk=item.object_id).exists():
+            raise ValidationError(_("بند من الطلب لم يعد موجودًا: %(ref)s.") % {"ref": item.object_ref})
+
+
+def _assert_deletable(request):
+    """تجربة الحذف داخل نقطة حفظ ثم التراجع عنها: تكشف قبل الاعتماد أي سجل خارج الدفعة يحمي
+    بنداً منها (PROTECT/RESTRICT) فلا يُعتمد طلب يستحيل تنفيذه (م-29)."""
+    savepoint = transaction.savepoint()
+    try:
+        _delete_item_rows(request)
+    except (ProtectedError, RestrictedError, IntegrityError):
+        transaction.savepoint_rollback(savepoint)
+        raise ValidationError(
+            _("سجلات أخرى مرتبطة ببنود الطلب تمنع إتلافها؛ راجع الروابط قبل الاعتماد.")
+        )
+    transaction.savepoint_rollback(savepoint)
 
 
 def approve_request(request, approver, now=None):
@@ -200,6 +219,7 @@ def approve_request(request, approver, now=None):
         if locked.status != DestructionRequest.Status.REQUESTED:
             raise ValidationError(_("لا يُعتمد إلا طلب في حالة «مطلوب» ولم يُرفض أو يُنفَّذ."))
         _reverify(locked, now=now)
+        _assert_deletable(locked)
         locked.status = DestructionRequest.Status.APPROVED
         locked.approver = approver
         locked.approved_at = timezone.now()
