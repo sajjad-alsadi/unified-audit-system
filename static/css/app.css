@@ -565,7 +565,7 @@ blockquote{border-inline-start:4px solid var(--color-accent);margin-inline:0;pad
 .uas-auth__secnote>svg{flex:none;margin-top:.15rem;color:var(--color-primary)}
 /* حقل كلمة المرور + زر الإظهار صفّ واحد متجاور (لا زر عائم فوق الحقل): لا تراكب ولا هدف لمس صغير، والمؤشر والقائمة بعرض الصفّ نفسه */
 .uas-pw{display:flex;align-items:stretch;gap:var(--space-2)}
-.uas-pw>input{flex:1 1 auto;min-width:0}
+.uas-pw>input,.uas-pw>.uas-icwrap{flex:1 1 auto;min-width:0}
 .field .uas-pw{max-width:var(--field-w)}
 .field .uas-pw>input:not([type=checkbox]):not([type=radio]){max-width:none}
 .field .uas-pw-meter,.field .uas-pw-meter__label,.field .uas-pw-checklist,.field .uas-pw-match{max-width:var(--field-w)}
