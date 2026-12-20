@@ -100,6 +100,28 @@ class DocumentPreviewJourneyTests(BrowserTestCase):
                 page.wait_for_function("document.querySelector('#uas-preview [data-preview-body]').children.length === 0", timeout=3000)
                 page.wait_for_function("document.activeElement === document.querySelector(\"[data-preview-url$='/evidence/%s/preview/']\")" % self.image.pk, timeout=3000)
 
+    def test_the_dialog_still_works_after_a_boosted_swap_replaces_main(self):
+        """ملاحظة Codex: النافذة داخل #main فيستبدلها التنقل المعزَّز؛ يجب أن تعمل مستمعاتها (التعتيم وتفريغ المحتوى عند Esc) في النافذة الجديدة."""
+        page = self.open()
+        trigger = self.button(page, self.image)
+        trigger.click()
+        page.wait_for_selector("#uas-preview[open]", timeout=3000)
+        page.keyboard.press("Escape")
+        page.wait_for_function("!document.querySelector('#uas-preview[open]')", timeout=3000)
+        page.evaluate("window.__oldDialog = document.getElementById('uas-preview')")
+        page.evaluate("htmx.ajax('GET', location.pathname, {target: '#main', select: '#main', swap: 'outerHTML'})")
+        page.wait_for_function("document.getElementById('uas-preview') !== window.__oldDialog", timeout=5000)
+        # النافذة الجديدة: فتح ثم إغلاق بالنقر على التعتيم
+        self.button(page, self.image).click()
+        page.wait_for_selector("#uas-preview[open]", timeout=3000)
+        page.mouse.click(8, 8)
+        page.wait_for_function("!document.querySelector('#uas-preview[open]')", timeout=3000)
+        # وإغلاق Esc يفرّغ المحتوى في النافذة الجديدة
+        self.button(page, self.image).click()
+        page.wait_for_selector("#uas-preview[open] img", timeout=3000)
+        page.keyboard.press("Escape")
+        page.wait_for_function("document.querySelector('#uas-preview [data-preview-body]').children.length === 0", timeout=3000)
+
     def test_office_files_have_no_preview_button_but_keep_download(self):
         page = self.open()
         self.assertEqual(self.button(page, self.office).count(), 0)

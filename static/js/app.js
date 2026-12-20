@@ -792,12 +792,13 @@
   /* معاينة المستندات داخل النظام (tasks/plan-document-preview.md): زر [data-preview-url] يفتح #uas-preview ويحمّل المستند في <img> أو <iframe>
      من أصل النظام نفسه؛ التضمين مسموح لاستجابة المعاينة وحدها (SAMEORIGIN). يُفرَّغ المحتوى عند الإغلاق فلا يبقى تحميل في الخلفية، ويعود التركيز إلى الزر. */
   (function () {
-    var opener = null, wired = false;
+    var opener = null;
     function dialog() { return document.getElementById("uas-preview"); }
     function clear(dlg) { var body = dlg.querySelector("[data-preview-body]"); if (body) body.textContent = ""; }
     function wire(dlg) {
-      if (wired) return;
-      wired = true;
+      /* علامة الربط على عنصر النافذة نفسه لا متغيراً عاماً: التنقل المعزَّز يستبدل #main (والنافذة داخله) فتحتاج النافذة الجديدة مستمعيها */
+      if (dlg.hasAttribute("data-preview-wired")) return;
+      dlg.setAttribute("data-preview-wired", "1");
       dlg.addEventListener("close", function () {
         clear(dlg);
         if (opener && document.contains(opener)) opener.focus();

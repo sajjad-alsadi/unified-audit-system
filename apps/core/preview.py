@@ -4,13 +4,14 @@
 في القائمة؛ والاستجابة تحمل ترويسات تمنع التخمين (nosniff) والتخزين المؤقت وتسمح بالتضمين في إطار **من الأصل نفسه** وحده (SAMEORIGIN +
 frame-ancestors 'self') بينما تبقى صفحات النظام كلها `X-Frame-Options: DENY`. ملفات DOCX/XLSX بلا معاينة (لا عارض آمن بلا خدمة تحويل خارجية).
 """
+import codecs
 import os
 
 from django.conf import settings
 from django.http import FileResponse, HttpResponse
 from django.utils.translation import gettext as _
 
-from apps.workpapers.evidence import TEXT_DECODE_ENCODINGS
+from apps.workpapers.evidence import TEXT_DECODE_ENCODINGS, UTF_16_BOMS
 
 # الامتداد ← (نوع العرض في النافذة، نوع المحتوى الثابت)
 PREVIEW_TYPES = {
@@ -43,13 +44,22 @@ def preview_kind(filename, size=None):
     return entry[0]
 
 
-def _decode(raw):
-    for encoding in TEXT_DECODE_ENCODINGS:
+def _decode(raw, truncated=False):
+    """فك ترميز النص بمنطق مسار الرفع نفسه (UTF-16 بـBOM ثم utf-8-sig/cp1256/latin-1).
+
+    عند الاقتطاع (`truncated`) يُستعمل فكّ تزايدي غير نهائي فيُهمَل ما بقي من حرف متعدد البايتات مقطوع في آخر المقطع بدل أن يفشل
+    الفك فيُعاد تفسير المقطع كله بترميز بديل ويفسد النص (ملاحظة Codex على PR #145). وبلا اقتطاع يبقى الفك صارماً."""
+    encodings = ("utf-16",) if raw.startswith(UTF_16_BOMS) else TEXT_DECODE_ENCODINGS
+    for encoding in encodings:
         try:
-            return raw.decode(encoding)
+            if truncated:
+                text = codecs.getincrementaldecoder(encoding)(errors="strict").decode(raw, final=False)
+            else:
+                text = raw.decode(encoding)
+            return text.replace("\x00", "")
         except UnicodeDecodeError:
             continue
-    return raw.decode("utf-8", errors="replace")
+    return raw.decode("latin-1", errors="ignore").replace("\x00", "")
 
 
 def _harden(response, kind):
@@ -70,8 +80,9 @@ def preview_response(fieldfile, filename, size):
     if kind == "text":
         with fieldfile.open("rb") as handle:
             raw = handle.read(PREVIEW_TEXT_LIMIT + 1)
-        text = _decode(raw[:PREVIEW_TEXT_LIMIT])
-        if len(raw) > PREVIEW_TEXT_LIMIT:
+        truncated = len(raw) > PREVIEW_TEXT_LIMIT
+        text = _decode(raw[:PREVIEW_TEXT_LIMIT], truncated)
+        if truncated:
             text += "\n\n… " + _("اقتُطع العرض؛ نزِّل الملف كاملاً.")
         response = HttpResponse(text.encode("utf-8"), content_type=content_type)
         response["Content-Disposition"] = "inline"

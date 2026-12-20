@@ -120,6 +120,24 @@ class EvidencePreviewTests(EvidenceViewTests):
         self.assertGreater(len(body), PREVIEW_TEXT_LIMIT)
         self.assertIn("نزِّل الملف", body.decode("utf-8"))
 
+    def test_utf16_text_is_decoded_like_the_upload_path(self):
+        """ملاحظة Codex: ملف TXT/CSV بترميز UTF-16 (بـBOM) يعالجه مسار الرفع، فيجب أن يظهر نصه سليماً في المعاينة."""
+        text = "نص عربي للمعاينة\nsecond line"
+        evidence = self._evidence("txt.txt", content=text.encode("utf-16"), filename="u16.txt")
+        body = self.client.get(self._preview_url(evidence)).content.decode("utf-8")
+        self.assertIn("نص عربي للمعاينة", body)
+        self.assertNotIn("\x00", body)
+
+    def test_truncation_in_the_middle_of_a_multibyte_char_keeps_the_rest_readable(self):
+        """ملاحظة Codex: حدّ 256KB قد يقطع حرف UTF-8 متعدد البايتات؛ يجب ألا يُعاد تفسير المقطع كله بترميز بديل."""
+        content = ("a" + "ع" * 200000).encode("utf-8")
+        self.assertEqual(PREVIEW_TEXT_LIMIT % 2, 0)  # القطع يقع داخل حرف (الحدود عند الأوتاد الفردية)
+        evidence = self._evidence("txt.txt", content=content, filename="cut.txt")
+        body = self.client.get(self._preview_url(evidence)).content.decode("utf-8")
+        self.assertIn("ععععععع", body)
+        self.assertNotIn("\u00d8", body, "ظهر تشويه (mojibake) بعد إعادة تفسير المقطع")
+        self.assertIn("نزِّل الملف", body)
+
     def test_size_cap_turns_the_preview_off(self):
         evidence = self._evidence("png.png")
         with override_settings(PREVIEW_MAX_BYTES=4):
