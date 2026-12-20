@@ -13,8 +13,6 @@ from django.utils.translation import gettext as _
 from apps.auditlog.service import record
 from apps.engagements.models import Engagement
 from apps.findings.models import (
-    RISK_CATEGORY_APPETITE,
-    STANDARD_CLOSURE_DAYS,
     Finding,
     FindingType,
     Impact,
@@ -24,7 +22,6 @@ from apps.findings.models import (
     Source,
     Status,
     allow_historical_import,
-    compute_severity,
 )
 from apps.reports.models import ImportState, ReportImportBatch
 
@@ -277,34 +274,131 @@ def preview_batch(file_or_path, created_by, actor_ip=None):
             _("يجب تمرير ملف مرفوع للقراءة — لا تُقبل مسارات نظام الملفات.")
         )
     parsed = parse_file(file_or_path)
-    batch = ReportImportBatch.objects.create(
-        created_by=created_by,
-        state=ImportState.PREVIEWED,
-        rows_total=len(parsed),
-        rows_ok=sum(1 for item in parsed if not item["errors"]),
-        rows_failed=sum(1 for item in parsed if item["errors"]),
-        parsed_rows=_serialize_parsed(parsed),
-    )
-    name = str(getattr(file_or_path, "name", ""))
-    suffix = pathlib.Path(name).suffix if name else ".csv"
-    if hasattr(file_or_path, "seek"):
-        file_or_path.seek(0)
-        batch.source_file.save(f"import_{batch.pk}{suffix}", File(file_or_path), save=False)
-        batch.save(update_fields=["source_file"])
-    elif hasattr(file_or_path, "read"):
-        batch.source_file.save(f"import_{batch.pk}{suffix}", File(BytesIO(file_or_path.read())), save=False)
-        batch.save(update_fields=["source_file"])
-    record(
-        "report_import_previewed",
-        actor=created_by,
-        ip=actor_ip,
-        object_type="reports.ReportImportBatch",
-        object_id=batch.pk,
-        rows_total=batch.rows_total,
-        rows_ok=batch.rows_ok,
-        rows_failed=batch.rows_failed,
-    )
+    batch = None
+    try:
+        # الدفعة وملفها المصدري وحدث المعاينة في معاملة واحدة (ع-01).
+        with transaction.atomic():
+            batch = ReportImportBatch.objects.create(
+                created_by=created_by,
+                state=ImportState.PREVIEWED,
+                rows_total=len(parsed),
+                rows_ok=sum(1 for item in parsed if not item["errors"]),
+                rows_failed=sum(1 for item in parsed if item["errors"]),
+                parsed_rows=_serialize_parsed(parsed),
+            )
+            name = str(getattr(file_or_path, "name", ""))
+            suffix = pathlib.Path(name).suffix if name else ".csv"
+            if hasattr(file_or_path, "seek"):
+                file_or_path.seek(0)
+                batch.source_file.save(f"import_{batch.pk}{suffix}", File(file_or_path), save=False)
+                batch.save(update_fields=["source_file"])
+            elif hasattr(file_or_path, "read"):
+                batch.source_file.save(f"import_{batch.pk}{suffix}", File(BytesIO(file_or_path.read())), save=False)
+                batch.save(update_fields=["source_file"])
+            record(
+                "report_import_previewed",
+                actor=created_by,
+                ip=actor_ip,
+                object_type="reports.ReportImportBatch",
+                object_id=batch.pk,
+                rows_total=batch.rows_total,
+                rows_ok=batch.rows_ok,
+                rows_failed=batch.rows_failed,
+            )
+    except Exception:
+        # الملف المكتوب على التخزين لا يتراجع مع المعاملة: يُزال حتى لا يبقى ملف يتيم بلا دفعة.
+        if batch is not None and batch.source_file.name:
+            batch.source_file.storage.delete(batch.source_file.name)
+        raise
     return batch, parsed
+
+
+def _aware_day(value):
+    if value is None:
+        return None
+    return timezone.make_aware(datetime.combine(value, datetime.min.time()))
+
+
+def _row_error(item, errors):
+    text = " ".join(str(message) for message in errors)
+    return ValidationError(
+        _("الصف %(row)s (%(key)s) يخالف قواعد الملاحظة: %(errors)s")
+        % {"row": item["row_index"], "key": item["source_key"], "errors": text}
+    )
+
+
+def _create_imported_finding(item, data, status, opened_at, closed_at, root_cause, committed_by):
+    """إنشاء ملاحظة مستوردة عبر Finding.save()/full_clean() (ع-11)، لا bulk_create.
+
+    تُنشأ مسودةً بمسار الحفظ الكامل (المهمة غير منتهية، الحقول المشتقة، الحجز الرقابي، clean())،
+    ثم تُختم حالتها وتواريخها التاريخية بعد التحقق الكامل من الحالة النهائية (full_clean مع قيود CHECK)،
+    لأن الحالة التاريخية بلغتها الملاحظة خارج النظام فلا تمرّ بمصفوفة الانتقالات.
+    """
+    instance = Finding(
+        engagement=item["engagement"],
+        prepared_by=committed_by,
+        root_cause_category=root_cause,
+        historically_imported=status == Status.APPROVED,
+        **data,
+    )
+    try:
+        instance._refresh_derived()
+        instance.full_clean()
+        instance.save()
+        stamp = {}
+        if status != instance.status:
+            stamp["status"] = status
+        if closed_at is not None:
+            stamp["closed_at"] = closed_at
+        if opened_at is not None:
+            stamp["opened_at"] = opened_at
+        for field, value in stamp.items():
+            setattr(instance, field, value)
+        instance.full_clean()
+    except ValidationError as exc:
+        raise _row_error(item, exc.messages) from exc
+    if stamp:
+        Finding.objects.filter(pk=instance.pk).update(**stamp)
+    return instance
+
+
+_UPDATE_AUDIT_EXTRA = ("severity", "appetite_level", "standard_closure_days")
+
+
+def _update_imported_finding(item, finding, data, status, closed_at, root_cause):
+    """تحديث ملاحظة قائمة عبر full_clean()/save() (ع-11): مصفوفة الانتقالات وقواعد الإغلاق والحجز الرقابي سارية."""
+    fields = list(data) + ["status", "root_cause_category"]
+    if closed_at is not None:
+        fields.append("closed_at")
+    set_historical = status == Status.APPROVED and finding.approved_by_id is None
+    if set_historical:
+        fields.append("historically_imported")
+    fields.extend(_UPDATE_AUDIT_EXTRA)
+    old_values = {field: getattr(finding, field) for field in fields}
+    for field, value in data.items():
+        setattr(finding, field, value)
+    finding.status = status
+    finding.root_cause_category = root_cause
+    if closed_at is not None:
+        finding.closed_at = closed_at
+    if set_historical:
+        finding.historically_imported = True
+    if (
+        finding.likelihood != old_values["likelihood"]
+        or finding.impact != old_values["impact"]
+        or finding.risk_category != old_values["risk_category"]
+    ):
+        finding._refresh_derived()
+    try:
+        finding.full_clean()
+        finding.save()
+    except ValidationError as exc:
+        raise _row_error(item, exc.messages) from exc
+    new_values = {field: getattr(finding, field) for field in fields}
+    return (
+        {key: _jsonable(value) for key, value in old_values.items()},
+        {key: _jsonable(value) for key, value in new_values.items()},
+    )
 
 
 def commit_batch(batch, committed_by, actor_ip=None):
@@ -328,33 +422,22 @@ def commit_batch(batch, committed_by, actor_ip=None):
         for item in parsed:
             data = dict(item["data"])
             status = data.pop("status")
-            opened_at = data.pop("opened_at")
-            closed_at = data.pop("closed_at")
+            opened_at = _aware_day(data.pop("opened_at"))
+            closed_at = _aware_day(data.pop("closed_at"))
             root_cause_code = data.pop("root_cause_category")
             root_cause = RootCauseCategory.objects.get(code=root_cause_code)
-            finding = Finding.objects.filter(
-                engagement=item["engagement"], finding_number=data["finding_number"]
-            ).first()
+            # يُطابَق المحذوف منطقياً أيضاً كي لا يُحدَّث أو يُعاد إحياؤه عبر الاستيراد (ع-11).
+            finding = (
+                Finding.objects.select_for_update()
+                .filter(engagement=item["engagement"], finding_number=data["finding_number"])
+                .first()
+            )
+            if finding is not None and finding.is_deleted:
+                raise _row_error(item, [_("الصف يطابق ملاحظة ملغاة منطقياً؛ لا تُحدَّث عبر الاستيراد.")])
             if finding is None:
-                instance = Finding(
-                    engagement=item["engagement"],
-                    prepared_by=committed_by,
-                    root_cause_category=root_cause,
-                    **data,
+                instance = _create_imported_finding(
+                    item, data, status, opened_at, closed_at, root_cause, committed_by
                 )
-                instance._refresh_derived()
-                instance.status = status
-                instance.closed_at = closed_at
-                if status == Status.APPROVED:
-                    instance.historically_imported = True
-                Finding.objects.bulk_create([instance])
-                historical = {}
-                if opened_at is not None:
-                    historical["opened_at"] = opened_at
-                if closed_at is not None:
-                    historical["closed_at"] = closed_at
-                if historical:
-                    Finding.objects.filter(pk=instance.pk).update(**historical)
                 created += 1
                 record(
                     "report_import_finding_created",
@@ -370,22 +453,9 @@ def commit_batch(batch, committed_by, actor_ip=None):
                     **data,
                 )
             else:
-                changes = dict(data)
-                changes["status"] = status
-                changes["root_cause_category"] = root_cause
-                if closed_at is not None:
-                    changes["closed_at"] = closed_at
-                if status == Status.APPROVED and finding.approved_by_id is None:
-                    changes["historically_imported"] = True
-                severity = compute_severity(data["likelihood"], data["impact"])
-                changes["severity"] = severity
-                changes["appetite_level"] = RISK_CATEGORY_APPETITE[data["risk_category"]]
-                changes["standard_closure_days"] = STANDARD_CLOSURE_DAYS[severity]
-                old_values = {
-                    field: getattr(finding, field)
-                    for field in changes
-                }
-                Finding.objects.filter(pk=finding.pk).update(**changes)
+                old_values, new_values = _update_imported_finding(
+                    item, finding, data, status, closed_at, root_cause
+                )
                 updated += 1
                 record(
                     "report_import_finding_updated",
@@ -396,8 +466,8 @@ def commit_batch(batch, committed_by, actor_ip=None):
                     target=finding.finding_number,
                     engagement_number=item["engagement"].engagement_number,
                     batch_id=str(locked.pk),
-                    old={key: _jsonable(value) for key, value in old_values.items()},
-                    new={key: _jsonable(value) for key, value in changes.items()},
+                    old=old_values,
+                    new=new_values,
                 )
         locked.state = ImportState.COMMITTED
         locked.committed_by = committed_by
@@ -417,14 +487,17 @@ def commit_batch(batch, committed_by, actor_ip=None):
 
 
 def reject_batch(batch, rejected_by, actor_ip=None):
-    if batch.state != ImportState.PREVIEWED:
-        raise ValidationError(_("لا يمكن رفض دفعة غير مُعايَنة."))
-    batch.state = ImportState.REJECTED
-    batch.save(update_fields=["state"])
-    record(
-        "report_import_rejected",
-        actor=rejected_by,
-        ip=actor_ip,
-        object_type="reports.ReportImportBatch",
-        object_id=batch.pk,
-    )
+    with transaction.atomic():
+        locked = ReportImportBatch.objects.select_for_update().get(pk=batch.pk)
+        if locked.state != ImportState.PREVIEWED:
+            raise ValidationError(_("لا يمكن رفض دفعة غير مُعايَنة."))
+        locked.state = ImportState.REJECTED
+        locked.save(update_fields=["state"])
+        record(
+            "report_import_rejected",
+            actor=rejected_by,
+            ip=actor_ip,
+            object_type="reports.ReportImportBatch",
+            object_id=locked.pk,
+        )
+    batch.state = locked.state

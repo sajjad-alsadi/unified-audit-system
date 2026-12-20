@@ -436,7 +436,16 @@ class ImporterCoverageTests(ReportImportBase):
         self.assertFalse(finding.historically_imported)
 
         path = _csv_path(
-            [self._row_by_dict(self._valid_row(), finding_number=finding.finding_number, statement="الواقع المعدّل")]
+            # الحالة نفسها (approved): الاستيراد يمرّ بمصفوفة الانتقالات، فلا يُغلق ملاحظة معتمدة مباشرة (ع-11).
+            [
+                self._row_by_dict(
+                    self._valid_row(),
+                    finding_number=finding.finding_number,
+                    statement="الواقع المعدّل",
+                    status="approved",
+                    closed_at="",
+                )
+            ]
         )
         try:
             batch, _ = importer.preview_batch(path.open("rb"), self.head)
@@ -447,6 +456,7 @@ class ImporterCoverageTests(ReportImportBase):
         finding.refresh_from_db()
         self.assertEqual(finding.approved_by, self.head)
         self.assertFalse(finding.historically_imported)
+        self.assertEqual(finding.statement, "الواقع المعدّل")
 
     def test_imported_approved_finding_passes_model_validation(self):
         row = self._row_by_dict(self._valid_row(), status="approved")
