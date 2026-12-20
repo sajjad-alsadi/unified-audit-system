@@ -113,6 +113,32 @@ def _notify_account_security(target, *, detail=""):
     notify_security(target_user=target, reference=target.username, detail=detail)
 
 
+def _register_failed_password(locked, *, username, ip):
+    """يزيد عداد كلمة المرور الخاطئة على صف مقفل مسبقاً (select_for_update)، ويقفل الحساب عند الحد. يُعيد True إن قُفل الآن.
+
+    يُستدعى داخل transaction.atomic قائمة، فحدث account_locked يُكتب مع التحديث نفسه.
+    """
+
+    if locked.is_locked():
+        return False
+    locked.failed_login_count += 1
+    just_locked = False
+    if locked.failed_login_count >= settings.LOCKOUT_ATTEMPTS:
+        locked.locked_until = timezone.now() + timedelta(minutes=settings.LOCKOUT_MINUTES)
+        locked.failed_login_count = 0
+        record(
+            "account_locked",
+            username=username,
+            ip=ip,
+            result="failed",
+            attempts=settings.LOCKOUT_ATTEMPTS,
+        )
+        _notify_account_security(locked, detail="account_locked")
+        just_locked = True
+    locked.save(update_fields=["failed_login_count", "locked_until"])
+    return just_locked
+
+
 def login_view(request):
     if request.user.is_authenticated:
         return redirect("core:dashboard")
@@ -130,20 +156,9 @@ def login_view(request):
         auth_user = authenticate(request, username=username, password=password)
         if auth_user is None or not auth_user.is_active:
             with transaction.atomic():
-                if user is not None and not user.is_locked():
-                    user.failed_login_count += 1
-                    if user.failed_login_count >= settings.LOCKOUT_ATTEMPTS:
-                        user.locked_until = timezone.now() + timedelta(minutes=settings.LOCKOUT_MINUTES)
-                        user.failed_login_count = 0
-                        record(
-                            "account_locked",
-                            username=username,
-                            ip=ip,
-                            result="failed",
-                            attempts=settings.LOCKOUT_ATTEMPTS,
-                        )
-                        _notify_account_security(user, detail="account_locked")
-                    user.save(update_fields=["failed_login_count", "locked_until"])
+                if user is not None:
+                    # العداد يُقرأ ويُحدَّث على الصف المقفل (م-04): الطلبات المتوازية لا تفقد زيادات فتتجاوز حد A7
+                    _register_failed_password(User.objects.select_for_update().get(pk=user.pk), username=username, ip=ip)
                 record("login_failed", username=username, ip=ip, result="failed")
             form.add_error(None, GENERIC_LOGIN_ERROR)
         else:
