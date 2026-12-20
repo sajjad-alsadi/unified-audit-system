@@ -2,7 +2,6 @@
 
 import csv
 import hashlib
-import re
 from datetime import datetime, time as time_cls
 from io import BytesIO, TextIOWrapper
 from zoneinfo import ZoneInfo
@@ -20,6 +19,7 @@ from apps.workpapers.evidence import (
     contains_pan,
     decode_text_bytes,
     extract_ooxml_text,
+    mask_pans,
 )
 
 MAX_TXN_FILE_BYTES = 10 * 1024 * 1024
@@ -32,22 +32,6 @@ TXN_HEADER_LABELS = {
     "amount": ("amount", "المبلغ"),
     "description": ("description", "الوصف"),
 }
-PAN_MASK_RE = re.compile(r"\d(?:[ -]?\d){12,18}")
-SEPARATORS_RE = re.compile(r"[ -]")
-
-
-def mask_pans(text):
-    """تقنيع كل متتالية رقمية بطول 13–19 (أول 6/آخر 4) قبل أي حفظ."""
-
-    def _mask(match):
-        digits = SEPARATORS_RE.sub("", match.group())
-        if not 13 <= len(digits) <= 19:
-            return match.group()
-        return f"{digits[:6]}******{digits[-4:]}"
-
-    return PAN_MASK_RE.sub(_mask, text)
-
-
 def _read_txn_rows(uploaded_file):
     name = (uploaded_file.name or "").lower()
     extension = name[name.rfind("."):] if "." in name else ""

@@ -2,10 +2,13 @@ import hashlib
 import html
 import io
 import re
+import unicodedata
 import zipfile
 
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
+
+from apps.core.parsing import normalize_digits
 
 MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024
 
@@ -42,9 +45,33 @@ XML_ATTR_VALUE_RE = re.compile(r"""=\s*("[^"]*"|'[^']*')""")
 XML_DECL_ENCODING_RE = re.compile(rb"""<\?xml[^>]*encoding=["']([A-Za-z0-9._-]+)["']""")
 XML_SPACE_RE = re.compile(r" +")
 
-PAN_CANDIDATE_RE = re.compile(r"\d(?:[ -]?\d){12,18}")
-SEPARATORS_RE = re.compile(r"[ -]")
-WHITESPACE_RUN_RE = re.compile(r"\s+")
+# ع-09 (PRD B11): يُكشف رقم البطاقة بعد تحويل كل الأرقام (الهندية والفارسية وكاملة العرض) إلى ASCII،
+# وتقسيم النص إلى مجموعات أرقام متصلة، ثم فحص Luhn على كل تجميع متتالٍ من المجموعات الكاملة طوله 13–19
+# رقماً تفصل بين مجموعاته فواصل شائعة فقط. لا تُدمج المجموعات في متتالية واحدة جشعة، فلا يُخفي رقمٌ
+# مجاورٌ (أو بطاقة ثانية في السطر التالي) البطاقةَ الأولى.
+PAN_MIN_DIGITS = 13
+PAN_MAX_DIGITS = 19
+DIGIT_GROUP_RE = re.compile(r"[0-9]+")
+# فواصل تُقبل بين مجموعات رقم واحد: المسافات (ومنها غير المنكسرة والرفيعة)، الأسطر، الشرطة، النقطة، الشرطة المائلة،
+# ومحارف التنسيق غير المرئية (عرض صفري وعلامات الاتجاه) التي قد تُحشر داخل الرقم في النصوص العربية.
+PAN_SEPARATOR_CHARS = (
+    " \t\r\n\u00a0\u2007\u2009\u202f\u3000"
+    "-./\u2010\u2011\u2012\u2013\u2212"
+    "\u200b\u200c\u200d\u200e\u200f\u2060\ufeff\u061c"
+)
+PAN_MAX_GAP_CHARS = 4
+PAN_GAP_RE = re.compile("[" + re.escape(PAN_SEPARATOR_CHARS) + "]{1,%d}" % PAN_MAX_GAP_CHARS)
+
+
+def _ascii_digits(text):
+    """يحوّل كل رقم عشري يونيكود إلى نظيره اللاتيني محرفاً بمحرف (المواضع لا تتغير)."""
+    text = normalize_digits(text)
+    if text.isascii():
+        return text
+    return "".join(
+        str(unicodedata.decimal(character)) if not character.isascii() and character.isdecimal() else character
+        for character in text
+    )
 
 
 def luhn_valid(digits):
@@ -60,13 +87,53 @@ def luhn_valid(digits):
     return total % 10 == 0
 
 
+def _pan_candidates(text):
+    """يولّد (بداية، نهاية، أرقام، عدد المجموعات) لكل تجميع متتالٍ من مجموعات الأرقام طوله 13–19."""
+    normalized = _ascii_digits(text)
+    groups = [(match.start(), match.end(), match.group()) for match in DIGIT_GROUP_RE.finditer(normalized)]
+    for first in range(len(groups)):
+        digits = ""
+        for last in range(first, len(groups)):
+            if last > first:
+                gap = normalized[groups[last - 1][1]:groups[last][0]]
+                if not PAN_GAP_RE.fullmatch(gap):
+                    break
+            digits += groups[last][2]
+            if len(digits) > PAN_MAX_DIGITS:
+                break
+            if len(digits) >= PAN_MIN_DIGITS:
+                yield groups[first][0], groups[last][1], digits, last - first + 1
+
+
 def contains_pan(text):
-    normalized = WHITESPACE_RUN_RE.sub(" ", text)
-    for match in PAN_CANDIDATE_RE.finditer(normalized):
-        digits = SEPARATORS_RE.sub("", match.group())
-        if 13 <= len(digits) <= 19 and luhn_valid(digits):
-            return True
-    return False
+    return any(luhn_valid(digits) for _start, _end, digits, _count in _pan_candidates(text))
+
+
+def mask_pans(text):
+    """تقنيع (أول 6/آخر 4) كل رقم بطاقة صالح (Luhn) بأي فواصل، وكل متتالية متصلة بطول 13–19 ولو لم تجتز Luhn."""
+    candidates = sorted(
+        (
+            (start, end, digits)
+            for start, end, digits, count in _pan_candidates(text)
+            if luhn_valid(digits) or count == 1
+        ),
+        key=lambda candidate: (candidate[0], -(candidate[1] - candidate[0])),
+    )
+    spans = []
+    for start, end, digits in candidates:
+        if spans and start < spans[-1][1]:
+            continue
+        spans.append((start, end, f"{digits[:6]}******{digits[-4:]}"))
+    if not spans:
+        return text
+    parts = []
+    cursor = 0
+    for start, end, replacement in spans:
+        parts.append(text[cursor:start])
+        parts.append(replacement)
+        cursor = end
+    parts.append(text[cursor:])
+    return "".join(parts)
 
 
 class PdfScanFailed(Exception):
