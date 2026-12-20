@@ -975,10 +975,12 @@ def management_pack_generate(request):
         messages.error(request, _("قناة التوزيع مطلوبة."))
         return redirect("reports:management_pack")
     try:
-        report = pack_service.get_or_create_pack_report(year, request.user)
-        version, distribution, _password = pack_service.generate_and_distribute(
-            report, request.user, distributed_on, channel
-        )
+        # التقرير الحاوي والنسخة والتوزيع وأحداث السجل في معاملة واحدة (ع-01): لا يبقى تقرير بلا أثر عند الفشل.
+        with transaction.atomic():
+            report = pack_service.get_or_create_pack_report(year, request.user)
+            version, distribution, _password = pack_service.generate_and_distribute(
+                report, request.user, distributed_on, channel
+            )
     except PdfUnavailableError:
         messages.error(request, _("محرك PDF (WeasyPrint) غير متاح على هذا الخادم."))
         return redirect("reports:management_pack")
