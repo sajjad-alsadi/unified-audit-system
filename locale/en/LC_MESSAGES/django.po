@@ -7263,3 +7263,29 @@ msgstr "Back to batch"
 
 msgid "حدّد تقييم الملاحظة صراحةً؛ لا تُعبّأ قيم افتراضية، وتُشتق الخطورة من الاحتمالية والأثر المختارين."
 msgstr "Set the finding assessment explicitly; no default values are filled in, and severity is derived from the selected likelihood and impact."
+msgid "يجب تحديد الدور المطلوب للحساب الجديد."
+msgstr "The requested role must be specified for a new account."
+
+msgid "يجب تحديد البريد الإلكتروني للحساب الجديد."
+msgstr "The email address must be specified for a new account."
+
+msgid "الطلب المعتمد لا يحدد الدور والبريد الإلكتروني للحساب؛ سجّل طلباً جديداً مكتملاً."
+msgstr "The approved request does not specify the account's role and email address; file a new, complete request."
+
+msgid "تفعيل حسابك — نظام التدقيق الموحّد"
+msgstr "Activate your account — Unified Audit System"
+
+msgid ""
+"أُنشئ لك حساب في نظام التدقيق الموحّد. لتعيين كلمة المرور استخدم الرابط التالي مرة واحدة خلال %(minutes)s دقيقة:\n"
+"%(link)s\n"
+"يصلك اسم المستخدم بقناة منفصلة. إن انتهت صلاحية الرابط فاطلب رابطاً جديداً من «نسيت كلمة المرور»."
+msgstr ""
+"An account has been created for you in the Unified Audit System. To set your password, use the following link once within %(minutes)s minutes:\n"
+"%(link)s\n"
+"Your username will reach you through a separate channel. If the link expires, request a new one from \"Forgot password\"."
+
+msgid "أُنشئ الحساب بمواصفات الطلب المعتمد، وأُرسل رابط تعيين كلمة المرور لمرة واحدة إلى البريد المسجل. سلّم اسم المستخدم لصاحبه بقناة أخرى."
+msgstr "The account was created with the approved request's specification, and a one-time password-setup link was sent to the registered email. Deliver the username to its owner through a different channel."
+
+msgid "يؤخذ الدور والبريد والشعبة والكيان من الطلب المعتمد ولا تُعدَّل هنا. يرسل النظام رابط تعيين كلمة المرور لمرة واحدة إلى البريد المعتمد، وتسلّم أنت اسم المستخدم لصاحبه بقناة أخرى."
+msgstr "The role, email, division and entity come from the approved request and cannot be changed here. The system sends a one-time password-setup link to the approved email, and you deliver the username to its owner through a different channel."

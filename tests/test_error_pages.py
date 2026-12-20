@@ -65,7 +65,8 @@ class FormsAutocompleteTest(TestCase):
 
         form = UserCreateForm()
         self.assertIn('autocomplete="off"', str(form["username"]))
-        self.assertIn('autocomplete="new-password"', str(form["temporary_password"]))
+        # ع-12: لا يضع المدير كلمة مرور للحساب الجديد؛ يُرسل رابط تعيين لمرة واحدة إلى البريد المعتمد.
+        self.assertNotIn("temporary_password", form.fields)
 
     def test_login_page_renders_autocomplete_attributes(self):
         response = self.client.get("/login/")

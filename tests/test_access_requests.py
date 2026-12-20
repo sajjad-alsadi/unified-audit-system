@@ -255,7 +255,13 @@ class CreateAccountFlowUnchangedTests(BaseUserTestCase):
         _login(self.client, "req_admin")
         self.client.post(
             reverse("accounts:admin_access_requests"),
-            {"request_type": "create_account", "target_username": "new_hire", "reference": "REF-CA"},
+            {
+                "request_type": "create_account",
+                "target_username": "new_hire",
+                "target_role": Role.objects.get(code="auditor").pk,
+                "target_email": "new_hire@alsaqi.iq",
+                "reference": "REF-CA",
+            },
         )
         row = AccessRequest.objects.latest("created_at")
         self.client.logout()
