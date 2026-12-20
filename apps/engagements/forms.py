@@ -92,6 +92,13 @@ class EngagementEditForm(forms.ModelForm):
             "scope": _("النطاق"),
         }
 
+    def __init__(self, *args, can_change_division=True, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not can_change_division:
+            # تغيير الشعبة ينقل نطاق المهمة؛ من صلاحية مدير القسم وحده (ع-06، PRD 9.1). الحقل المعطَّل يتجاهل المُرسَل.
+            self.fields["division"].disabled = True
+            self.fields["division"].help_text = _("تغيير الشعبة المنفِّذة من صلاحية مدير القسم وحده.")
+
 
 class MemberAssignForm(forms.ModelForm):
     class Meta:
