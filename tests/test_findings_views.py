@@ -60,7 +60,11 @@ class FindingFixtureMixin:
         self.sysadmin = make_user("sysadmin1", "sysadmin")
         self.auditee = make_user("auditee1", "auditee")
         self.entity = AuditableEntity.objects.create(name_ar="قسم تقنية المعلومات", entity_type="department")
-        self.reference = MandatoryReference.objects.get(code="iso_27001")
+        # get_or_create لا get: نهاية TransactionTestCase سابق على PostgreSQL (AdvanceConcurrencyTests) تفرّغ الجداول فتمحو ما زرعته الهجرات؛
+        # المثال نفسه مطبَّق على root_cause أدناه
+        self.reference, _ = MandatoryReference.objects.get_or_create(
+            code="iso_27001", defaults={"name_ar": "ISO 27001", "name_en": "ISO 27001"}
+        )
         self.root_cause, _ = RootCauseCategory.objects.get_or_create(
             code="procedures",
             defaults={"name_ar": "إجراءات", "name_en": "Processes"},

@@ -137,6 +137,32 @@
    "checks": {},
    "role": "sys1"
   },
+  "periodic_review:advance#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "periodic_review:advance_action#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "periodic_review:advance_action#1": {
+   "checks": {},
+   "role": "head1"
+  },
+  "periodic_review:advance_action#2": {
+   "checks": {},
+   "role": "head1"
+  },
+  "periodic_review:advance_create#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "periodic_review:advances#0": {
+   "checks": {
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
   "periodic_review:create#0": {
    "checks": {},
    "role": "head1"
@@ -144,6 +170,10 @@
   "periodic_review:edit#0": {
    "checks": {},
    "role": "head1"
+  },
+  "periodic_review:inbox#0": {
+   "checks": {},
+   "role": "client1"
   },
   "periodic_review:list#0": {
    "checks": {
@@ -500,6 +530,32 @@
    "checks": {},
    "role": "sys1"
   },
+  "periodic_review:advance#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "periodic_review:advance_action#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "periodic_review:advance_action#1": {
+   "checks": {},
+   "role": "head1"
+  },
+  "periodic_review:advance_action#2": {
+   "checks": {},
+   "role": "head1"
+  },
+  "periodic_review:advance_create#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "periodic_review:advances#0": {
+   "checks": {
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
   "periodic_review:create#0": {
    "checks": {},
    "role": "head1"
@@ -507,6 +563,10 @@
   "periodic_review:edit#0": {
    "checks": {},
    "role": "head1"
+  },
+  "periodic_review:inbox#0": {
+   "checks": {},
+   "role": "client1"
   },
   "periodic_review:list#0": {
    "checks": {
@@ -863,6 +923,32 @@
    "checks": {},
    "role": "sys1"
   },
+  "periodic_review:advance#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "periodic_review:advance_action#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "periodic_review:advance_action#1": {
+   "checks": {},
+   "role": "head1"
+  },
+  "periodic_review:advance_action#2": {
+   "checks": {},
+   "role": "head1"
+  },
+  "periodic_review:advance_create#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "periodic_review:advances#0": {
+   "checks": {
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
   "periodic_review:create#0": {
    "checks": {},
    "role": "head1"
@@ -870,6 +956,10 @@
   "periodic_review:edit#0": {
    "checks": {},
    "role": "head1"
+  },
+  "periodic_review:inbox#0": {
+   "checks": {},
+   "role": "client1"
   },
   "periodic_review:list#0": {
    "checks": {
@@ -1226,6 +1316,32 @@
    "checks": {},
    "role": "sys1"
   },
+  "periodic_review:advance#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "periodic_review:advance_action#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "periodic_review:advance_action#1": {
+   "checks": {},
+   "role": "head1"
+  },
+  "periodic_review:advance_action#2": {
+   "checks": {},
+   "role": "head1"
+  },
+  "periodic_review:advance_create#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "periodic_review:advances#0": {
+   "checks": {
+    "multiple_primary_buttons": 1
+   },
+   "role": "head1"
+  },
   "periodic_review:create#0": {
    "checks": {},
    "role": "head1"
@@ -1233,6 +1349,10 @@
   "periodic_review:edit#0": {
    "checks": {},
    "role": "head1"
+  },
+  "periodic_review:inbox#0": {
+   "checks": {},
+   "role": "client1"
   },
   "periodic_review:list#0": {
    "checks": {
