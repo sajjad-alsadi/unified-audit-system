@@ -195,6 +195,13 @@
   {% endif %}
 </div>
 {% endfor %}
+{% if can_close_finding %}
+<form method="post" action="{% url 'findings:finding_close' finding.pk %}">
+  {% csrf_token %}
+  {% field close_form.closing_note %}{% field close_form.evidence_reference %}
+  <button type="submit" class="btn" data-variant="primary">{% translate "إغلاق الملاحظة بعد التحقق من المعالجة" %}</button>
+</form>
+{% endif %}
 
 {% if can_override_finding %}
 <h2>{% translate "قرارات مدير القسم" %}</h2>

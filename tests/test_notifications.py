@@ -398,9 +398,11 @@ class FindingsWiringTests(NotificationsSetup):
     def test_send_to_auditee_notifies_entity_auditees_only(self):
         finding = self.create_approved_finding()
         _login(self.client, "planner")
-        response = self.client.post(
-            reverse("findings:finding_send_to_auditee", args=[finding.pk])
-        )
+        # التنبيه (بريد لا يُتراجع عنه) يُسجَّل بعد تثبيت المعاملة (ع-01).
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                reverse("findings:finding_send_to_auditee", args=[finding.pk])
+            )
         self.assertEqual(response.status_code, 302)
         self.assertTrue(
             Notification.objects.filter(
@@ -426,7 +428,8 @@ class FindingsWiringTests(NotificationsSetup):
         _login(self.client, "auditor1")
         self.client.post(reverse("findings:finding_submit", args=[finding.pk]))
         _login(self.client, "planner")
-        response = self.client.post(reverse("findings:finding_approve", args=[finding.pk]))
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(reverse("findings:finding_approve", args=[finding.pk]))
         self.assertEqual(response.status_code, 302)
         self.assertTrue(
             Notification.objects.filter(
@@ -447,7 +450,8 @@ class FindingsWiringTests(NotificationsSetup):
         _login(self.client, "auditor1")
         self.client.post(reverse("findings:finding_submit", args=[finding.pk]))
         _login(self.client, "planner")
-        response = self.client.post(reverse("findings:finding_approve", args=[finding.pk]))
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(reverse("findings:finding_approve", args=[finding.pk]))
         self.assertEqual(response.status_code, 302)
         self.assertFalse(
             Notification.objects.filter(
@@ -458,10 +462,11 @@ class FindingsWiringTests(NotificationsSetup):
     def test_tolerance_breach_notifies_heads(self):
         finding = self.create_approved_finding()
         _login(self.client, "chief")
-        response = self.client.post(
-            reverse("findings:finding_tolerance", args=[finding.pk]),
-            {"tolerance_breach": "on", "reason": "تجاوز حد التحمّل المؤسسي"},
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                reverse("findings:finding_tolerance", args=[finding.pk]),
+                {"tolerance_breach": "on", "reason": "تجاوز حد التحمّل المؤسسي"},
+            )
         self.assertEqual(response.status_code, 302)
         self.assertTrue(
             Notification.objects.filter(

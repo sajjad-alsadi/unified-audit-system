@@ -21,6 +21,19 @@ class ReviewDecision(models.TextChoices):
     OBJECTION_KEPT = "objection_kept", _("إبقاء الملاحظة مع تسجيل الاعتراض")
 
 
+# قرار المراجعة مقيّد بموقف عميل التدقيق (PRD 4.2.1؛ ع-13): القبول لرد الموافقة وحده لأنه ينقل
+# الملاحظة إلى «قيد المعالجة» بخطته وتاريخه، والإبقاء مع تسجيل الاعتراض لرد الاعتراض وحده لأنه يغلقها؛
+# وطلب الاستيضاح متاح للموقفين.
+ALLOWED_REVIEW_DECISIONS = {
+    Stance.AGREE: frozenset({ReviewDecision.ACCEPTED, ReviewDecision.CLARIFICATION_REQUESTED}),
+    Stance.OBJECT: frozenset({ReviewDecision.OBJECTION_KEPT, ReviewDecision.CLARIFICATION_REQUESTED}),
+}
+
+
+def decision_allowed_for_stance(stance, decision):
+    return decision in ALLOWED_REVIEW_DECISIONS.get(stance, frozenset())
+
+
 MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024
 
 MUTABLE_FIELDS = frozenset(
@@ -200,6 +213,8 @@ class ManagementResponse(models.Model):
     def record_review(self, user, decision, comment=""):
         if self.review_decision is not None:
             raise ValidationError(_("سجل المراجعة يُكتب مرة واحدة ولا يُعدَّل."))
+        if not decision_allowed_for_stance(self.stance, decision):
+            raise ValidationError(_("قرار المراجعة لا يتوافق مع موقف عميل التدقيق من الملاحظة."))
         self.review_decision = decision
         self.auditor_comment = comment
         self.reviewed_by = user
