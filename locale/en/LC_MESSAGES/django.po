@@ -7292,3 +7292,6 @@ msgstr "The role, email, division and entity come from the approved request and 
 
 msgid "إضافة عنصر إلى نسخة مصفوفة المخاطر والضوابط"
 msgstr "Add an item to a risk and control matrix version"
+
+msgid "تصدير سجل تدقيق النظام"
+msgstr "Export the system audit log"

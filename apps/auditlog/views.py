@@ -1,18 +1,19 @@
 import json
-from io import BytesIO
 
-import openpyxl
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.http import FileResponse
+from django.db import transaction
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.core.htmx import is_partial_request
+from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.labels import event_label
 from apps.auditlog.models import AuditEvent
+from apps.auditlog.service import record
+from apps.core.export import xlsx_response
 from apps.core.parsing import clean_date_range
 
 PAGE_SIZE = 50
@@ -108,41 +109,53 @@ def object_history(request, object_type, object_id):
     )
 
 
+EXPORT_FILTER_KEYS = ("event_code", "username", "object_type", "result", "from", "to")
+
+
 @login_required
 @require_permission("auditlog.view")
 def log_export(request):
+    """يصدّر السجل عبر المصدّر الموحّد (لا خلية صيغة؛ م-01)، ويسجّل التصدير نفسه قبل إرساله (م-02).
+
+    الحدث يُكتب داخل معاملة قبل بناء الاستجابة: إن فشل التسجيل فشل التصدير ولا يخرج ملف.
+    """
+
     events = _filtered_events(request)[:MAX_EXPORT_ROWS]
-    workbook = openpyxl.Workbook()
-    sheet = workbook.active
-    sheet.title = str(_("سجل تدقيق النظام"))
-    sheet.sheet_view.rightToLeft = True
-    sheet.append(
-        [
-            str(_("الطابع الزمني")),
-            str(_("الحدث")),
-            str(_("الفاعل")),
-            "IP",
-            str(_("نوع الكائن")),
-            str(_("المعرّف")),
-            str(_("النتيجة")),
-            str(_("التفاصيل")),
-        ]
-    )
-    for event in events.iterator():
-        sheet.append(
-            [
-                timezone.localtime(event.created_at).strftime("%Y-%m-%d %H:%M:%S"),
-                str(event_label(event.event_code)),
-                event.username_snapshot,
-                event.ip_address or "—",
-                event.object_type or "—",
-                event.object_id or "—",
-                str(event.get_result_display()),
-                json.dumps(event.detail, ensure_ascii=False, default=str) if event.detail else "—",
-            ]
+    filters = {key: request.GET[key] for key in EXPORT_FILTER_KEYS if request.GET.get(key)}
+    with transaction.atomic():
+        row_count = events.count()
+        record(
+            "auditlog_exported",
+            actor=request.user,
+            ip=client_ip(request),
+            filters=filters,
+            row_count=row_count,
         )
-    buffer = BytesIO()
-    workbook.save(buffer)
-    buffer.seek(0)
-    filename = f"audit-log-{timezone.localdate().isoformat()}.xlsx"
-    return FileResponse(buffer, as_attachment=True, filename=filename)
+    rows = (
+        [
+            timezone.localtime(event.created_at).strftime("%Y-%m-%d %H:%M:%S"),
+            str(event_label(event.event_code)),
+            event.username_snapshot,
+            event.ip_address or "—",
+            event.object_type or "—",
+            event.object_id or "—",
+            str(event.get_result_display()),
+            json.dumps(event.detail, ensure_ascii=False, default=str) if event.detail else "—",
+        ]
+        for event in events.iterator()
+    )
+    return xlsx_response(
+        sheet_title=_("سجل تدقيق النظام"),
+        headers=[
+            _("الطابع الزمني"),
+            _("الحدث"),
+            _("الفاعل"),
+            "IP",
+            _("نوع الكائن"),
+            _("المعرّف"),
+            _("النتيجة"),
+            _("التفاصيل"),
+        ],
+        rows=rows,
+        filename_prefix="audit-log",
+    )

@@ -161,6 +161,7 @@ EVENT_LABELS = {
     "response_deleted": _("إلغاء رد الإدارة"),
     "evidence_previewed": _("معاينة دليل"),
     "response_attachment_previewed": _("معاينة مرفق رد"),
+    "auditlog_exported": _("تصدير سجل تدقيق النظام"),
 }
 
 
