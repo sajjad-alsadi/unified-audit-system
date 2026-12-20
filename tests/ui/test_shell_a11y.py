@@ -18,8 +18,8 @@ from tests.base import TEST_PASSWORD, enable_mfa, make_user, totp_now
 class ShellAccessibleNamesTests(TestCase):
     def setUp(self):
         self.user = make_user("shell_a11y", role_code="auditor")
-        for _ in range(3):
-            Notification.objects.create(recipient=self.user, event_code="response_started")
+        for index in range(3):  # ثلاثة تنبيهات مميَّزة بالهدف (التنبيه المكرَّر للهدف نفسه ممنوع في قاعدة البيانات الآن)
+            Notification.objects.create(recipient=self.user, event_code="response_started", target_type="finding", target_id=str(index))
 
     def _page(self, lang_prefix=""):
         self.client.post(reverse("accounts:login"), {"username": "shell_a11y", "password": TEST_PASSWORD})
