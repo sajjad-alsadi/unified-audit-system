@@ -19,6 +19,9 @@ class Event(models.TextChoices):
     STORAGE_CAPACITY_WARNING = "storage_capacity_warning", _("تجاوز عتبة السعة 70%")
     STORAGE_CAPACITY_CRITICAL = "storage_capacity_critical", _("تجاوز عتبة السعة 85%")
     STORAGE_CAPACITY_CHECK_FAILED = "storage_capacity_check_failed", _("فشل فحص السعة")
+    TASK_ASSIGNED = "task_assigned", _("إسناد مهمة")
+    TASK_STATUS_CHANGED = "task_status_changed", _("تغيّر حالة مهمة")
+    ENGAGEMENT_MEMBER = "engagement_member", _("إسناد أو سحب عضو من مهمة التدقيق")
 
 
 EMAIL_EVENTS = frozenset(
@@ -56,6 +59,9 @@ class Notification(models.Model):
     target_type = models.CharField(max_length=64, blank=True)
     target_id = models.CharField(max_length=64, blank=True)
     due_date = models.DateField(null=True, blank=True)
+    # مفتاح الحدوث: يميّز التكرارات المشروعة (إرجاع ثم إرجاع جديد) ويمنع التكرار الحقيقي حتى للتنبيهات غير المؤرَّخة، لأن
+    # NULL في due_date يُفلت من قيد التفرّد (كل NULL مختلف عن غيره). غير فارغ بالتصميم: "" = الحدوث الوحيد للهدف.
+    occurrence_key = models.CharField(max_length=64, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     read_at = models.DateTimeField(null=True, blank=True)
     emailed_at = models.DateTimeField(null=True, blank=True)
@@ -73,8 +79,8 @@ class Notification(models.Model):
         ordering = ["-created_at"]
         constraints = [
             models.UniqueConstraint(
-                fields=["event_code", "recipient", "target_type", "target_id", "due_date"],
-                name="uniq_notification_event_recipient_target",
+                fields=["event_code", "recipient", "target_type", "target_id", "occurrence_key"],
+                name="uniq_notification_occurrence",
             ),
         ]
         indexes = [

@@ -18,6 +18,7 @@ from apps.auditlog.service import record
 from apps.core.export import xlsx_response
 from apps.core.pagination import paginate
 from apps.engagements.models import Engagement, EngagementStatus
+from apps.notifications.service import notify_task_assigned, notify_task_status_changed
 from apps.tasks.forms import (
     TaskBlockedForm,
     TaskCancelForm,
@@ -61,18 +62,21 @@ def _reject_non_assignee(request, task):
 
 
 def _save_transition(request, task, *, old_status):
-    task.updated_by = request.user
-    task.save()
-    record(
-        "task_status_changed",
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="Task",
-        object_id=task.id,
-        engagement_number=task.engagement.engagement_number,
-        from_status=old_status,
-        to_status=task.status,
-    )
+    # الحفظ وحدث التدقيق والتنبيه في معاملة واحدة: فشل أيٌّ منها يسحب الجميع (AGENTS §5)
+    with transaction.atomic():
+        task.updated_by = request.user
+        task.save()
+        event = record(
+            "task_status_changed",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="Task",
+            object_id=task.id,
+            engagement_number=task.engagement.engagement_number,
+            from_status=old_status,
+            to_status=task.status,
+        )
+        notify_task_status_changed(task, actor=request.user, audit_event=event)
 
 
 @require_permission("task.assign")
@@ -86,21 +90,23 @@ def task_create(request, engagement_pk):
         task.engagement = engagement
         task.assigned_by = request.user
         try:
-            task.full_clean()
-            task.save()
+            with transaction.atomic():
+                task.full_clean()
+                task.save()
+                event = record(
+                    "task_created",
+                    actor=request.user,
+                    ip=client_ip(request),
+                    object_type="Task",
+                    object_id=task.id,
+                    engagement_number=engagement.engagement_number,
+                    assignee=task.assignee.username,
+                    due_date=str(task.due_date),
+                )
+                notify_task_assigned(task, actor=request.user, audit_event=event)
         except ValidationError as error:
             form.add_error(None, error)
         else:
-            record(
-                "task_created",
-                actor=request.user,
-                ip=client_ip(request),
-                object_type="Task",
-                object_id=task.id,
-                engagement_number=engagement.engagement_number,
-                assignee=task.assignee.username,
-                due_date=str(task.due_date),
-            )
             messages.success(request, _("أُسندت المهمة الفرعية إلى المسؤول بالتاريخ المحدد."))
             return _detail_url(engagement)
     return render(request, "tasks/task_form.html", {"form": form, "engagement": engagement})
@@ -464,6 +470,7 @@ def task_bulk_assign(request):
                 continue
             if not task.engagement.members.filter(user=assignee).exists():
                 continue
+            previous_assignee_id = task.assignee_id
             task.assignee = assignee
             task.assigned_by = request.user
             task.updated_by = request.user
@@ -471,7 +478,7 @@ def task_bulk_assign(request):
                 with transaction.atomic():
                     task.full_clean()
                     task.save()
-                    record(
+                    event = record(
                         "task_updated",
                         actor=request.user,
                         ip=client_ip(request),
@@ -481,6 +488,8 @@ def task_bulk_assign(request):
                         changed_fields=["assignee"],
                         assignee=assignee.username,
                     )
+                    if previous_assignee_id != assignee.id:
+                        notify_task_assigned(task, actor=request.user, audit_event=event)
             except ValidationError:
                 continue
             updated += 1
