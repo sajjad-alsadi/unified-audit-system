@@ -366,6 +366,8 @@ def my_tasks_export(request):
         for task in tasks
     ]
     return xlsx_response(
+        request,
+        audit_event="my_tasks_exported",
         sheet_title=_("مهامي"),
         headers=[_("المهمة"), _("مهمة التدقيق"), _("الحالة"), _("الاستحقاق"), _("متأخرة")],
         rows=rows,

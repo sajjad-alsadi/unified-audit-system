@@ -7179,3 +7179,27 @@ msgstr "Export periodic review register"
 
 msgid "تصدير تقرير السلف"
 msgstr "Export advance report"
+
+msgid "تصدير الخطط السنوية"
+msgstr "Export annual plans"
+
+msgid "تصدير مهامي"
+msgstr "Export my tasks"
+
+msgid "تصدير عالم التدقيق"
+msgstr "Export audit universe"
+
+msgid "تصدير متابعة الملاحظات"
+msgstr "Export finding follow-up"
+
+msgid "تصدير لوحة المؤشرات"
+msgstr "Export KPI dashboard"
+
+msgid "تصدير سجل التدقيق"
+msgstr "Export audit log"
+
+msgid "عرض تقرير PDF"
+msgstr "View report PDF"
+
+msgid "تنزيل نسخة التوزيع"
+msgstr "Download distribution copy"
