@@ -18,6 +18,8 @@ TARGET_URL_NAMES = {
     "engagement": "engagements:engagement_detail",
     "report": "reports:report_detail",
     "plan": "planning:plan_detail",
+    "account": "accounts:profile",
+    "access_request": "accounts:admin_access_requests",
     "entity": "universe:entity_detail",
     "user": "accounts:admin_users",
 }
@@ -44,6 +46,11 @@ def reference_for(notification):
 
         report = PeriodicReport.objects.filter(pk=notification.target_id).first()
         return f"{report.period_year}/{report.report_number}" if report else ""
+    if notification.target_type == "access_request" and notification.target_id:
+        from apps.accounts.models import AccessRequest
+
+        row = AccessRequest.objects.filter(pk=notification.target_id).first()
+        return row.reference if row else ""
     if notification.target_type == "plan" and notification.target_id:
         from apps.planning.models import AnnualPlan
 
@@ -293,6 +300,41 @@ def notify_plan_approved(plan, *, actor, audit_event):
 def notify_plan_changed(plan, *, actor, audit_event):
     """تعديل الملحق التشغيلي للخطة: ينبَّه مدير القسم ومشرفو الشعب."""
     return _plan_note(Event.PLAN_CHANGED, plan, _users_with_roles("head", "supervisor"), actor=actor, audit_event=audit_event)
+
+
+def notify_mfa_reset(target, *, actor, audit_event):
+    """إعادة ضبط المصادقة الثنائية: ينبَّه صاحب الحساب نفسه (كشف إعادة ضبط غير متوقعة). نص عام بلا تفاصيل ولا سبب."""
+    return notify(
+        Event.MFA_RESET,
+        recipients=_eligible([target], actor=actor),
+        target_type="account",
+        target_id=target.pk,
+        occurrence_key=audit_event.pk,
+    )
+
+
+def notify_account_unlocked(target, *, actor, audit_event):
+    """فتح قفل حساب: ينبَّه صاحبه."""
+    return notify(
+        Event.ACCOUNT_UNLOCKED,
+        recipients=_eligible([target], actor=actor),
+        target_type="account",
+        target_id=target.pk,
+        occurrence_key=audit_event.pk,
+    )
+
+
+def notify_access_request(row, *, actor, audit_event, created=False):
+    """طلب وصول: عند الإنشاء ينبَّه أصحاب إدارة المستخدمين (المعتمِد الثاني)، وبعد ذلك مقدِّم الطلب (عدا المنفِّذ)."""
+    recipients = _users_with_permission("users.manage") if created else [row.requested_by]
+    return notify(
+        Event.ACCESS_REQUEST,
+        recipients=_eligible(recipients, actor=actor),
+        target_type="access_request",
+        target_id=row.pk,
+        reference=row.reference,
+        occurrence_key=audit_event.pk,
+    )
 
 
 def notify_task_assigned(task, *, actor, audit_event):
