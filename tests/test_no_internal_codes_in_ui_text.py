@@ -47,14 +47,14 @@ def python_leaks():
         for node in ast.walk(tree):
             if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docs:
                 if ARABIC.search(node.value) and INTERNAL_CODE.search(node.value):
-                    leaks.append((str(path.relative_to(ROOT)), node.lineno, node.value.strip()))
+                    leaks.append((path.relative_to(ROOT).as_posix(), node.lineno, node.value.strip()))
     return leaks
 
 
 def template_leaks():
     leaks = []
     for path in sorted((ROOT / "templates").rglob("*.html")):
-        rel = str(path.relative_to(ROOT))
+        rel = path.relative_to(ROOT).as_posix()  # بفواصل «/» على كل الأنظمة (Windows يعطي «\\» فلا يطابق الاستثناء)
         if rel in EXEMPT_TEMPLATES:
             continue
         text = TEMPLATE_COMMENTS.sub(lambda m: "\n" * m.group(0).count("\n"), path.read_text(encoding="utf-8"))

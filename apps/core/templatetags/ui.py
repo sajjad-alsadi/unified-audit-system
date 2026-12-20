@@ -12,6 +12,7 @@ from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.parsing import parse_ui_date
+from apps.core.preview import preview_kind as _preview_kind
 from apps.core.widgets import UasDateInput
 
 register = template.Library()
@@ -281,3 +282,9 @@ def date_input(name, value="", id="", required=False, css_class=""):
     if css_class:
         attrs["class"] = css_class
     return UasDateInput().render(name, shown or None, attrs=attrs)  # ناتج أداة Django (SafeString مهرَّب)
+
+
+@register.filter(name="preview_kind")
+def preview_kind_filter(filename, size=None):
+    """{{ f.original_filename|preview_kind:f.size_bytes }} ← "pdf" | "image" | "text" | "" (لا معاينة)."""
+    return _preview_kind(filename, size)
