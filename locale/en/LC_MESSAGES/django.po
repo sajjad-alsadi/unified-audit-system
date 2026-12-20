@@ -7179,3 +7179,9 @@ msgstr "Export periodic review register"
 
 msgid "تصدير تقرير السلف"
 msgstr "Export advance report"
+
+msgid "مراجع التقرير يجب أن يختلف عن مُعِدّه (فصل المهام)."
+msgstr "The report reviewer must be different from its preparer (segregation of duties)."
+
+msgid "معتمد التقرير يجب أن يختلف عن مُعِدّه وعن مراجعه (فصل المهام)."
+msgstr "The report approver must be different from its preparer and its reviewer (segregation of duties)."
