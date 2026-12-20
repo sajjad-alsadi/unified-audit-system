@@ -502,24 +502,40 @@ def report_detail(request, pk):
     )
 
 
+def _locked_report(pk):
+    """يُقرأ التقرير مقفلاً داخل المعاملة الجارية؛ فحص الحالة يجري على الصف المقفل (ع-01)."""
+    return get_object_or_404(PeriodicReport.objects.select_for_update(), pk=pk)
+
+
+def _discard_uncommitted_file(field_file):
+    """ملف كُتب على التخزين ضمن معاملة تراجعت: لا سجل يشير إليه، فيُزال حتى لا يبقى يتيماً."""
+    name = getattr(field_file, "name", "") if field_file is not None else ""
+    if name:
+        field_file.storage.delete(name)
+
+
 @login_required
 @require_POST
 @require_permission("report.review")
 def report_submit_review(request, pk):
-    report = get_object_or_404(PeriodicReport, pk=pk)
-    if report.state != ReportState.DRAFT:
-        raise PermissionDenied()
-    report.state = ReportState.UNDER_REVIEW
-    report.reviewed_by = request.user
-    report.save()
-    with transaction.atomic():
-        record(
-            "report_submitted_review",
-            actor=request.user,
-            ip=client_ip(request),
-            object_type="reports.PeriodicReport",
-            object_id=report.pk,
-        )
+    try:
+        with transaction.atomic():
+            report = _locked_report(pk)
+            if report.state != ReportState.DRAFT:
+                raise PermissionDenied()
+            report.state = ReportState.UNDER_REVIEW
+            report.reviewed_by = request.user
+            report.save()
+            record(
+                "report_submitted_review",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="reports.PeriodicReport",
+                object_id=report.pk,
+            )
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
+        return redirect("reports:report_detail", pk=pk)
     messages.success(request, _("أُرسل التقرير لمراجعة الشعبة."))
     return redirect("reports:report_detail", pk=report.pk)
 
@@ -528,12 +544,12 @@ def report_submit_review(request, pk):
 @require_POST
 @require_permission("report.review")
 def report_return_draft(request, pk):
-    report = get_object_or_404(PeriodicReport, pk=pk)
-    if report.state != ReportState.UNDER_REVIEW:
-        raise PermissionDenied()
-    report.state = ReportState.DRAFT
-    report.save()
     with transaction.atomic():
+        report = _locked_report(pk)
+        if report.state != ReportState.UNDER_REVIEW:
+            raise PermissionDenied()
+        report.state = ReportState.DRAFT
+        report.save()
         record(
             "report_returned_draft",
             actor=request.user,
@@ -549,49 +565,62 @@ def report_return_draft(request, pk):
 @require_POST
 @require_permission("report.approve")
 def report_approve(request, pk):
-    report = get_object_or_404(PeriodicReport, pk=pk)
-    if report.state != ReportState.UNDER_REVIEW:
-        raise PermissionDenied()
-    report.state = ReportState.APPROVED
-    report.approved_by = request.user
     try:
-        report.save()
+        with transaction.atomic():
+            report = _locked_report(pk)
+            if report.state != ReportState.UNDER_REVIEW:
+                raise PermissionDenied()
+            report.state = ReportState.APPROVED
+            report.approved_by = request.user
+            # فصل المهام (ع-02): save() يرفض المعتمد إن كان مُعِدّ التقرير أو مراجعه.
+            report.save()
+            record(
+                "report_approved",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="reports.PeriodicReport",
+                object_id=report.pk,
+            )
     except ValidationError as exc:
         messages.error(request, exc.messages[0])
-        return redirect("reports:report_detail", pk=report.pk)
-    with transaction.atomic():
-        record(
-            "report_approved",
-            actor=request.user,
-            ip=client_ip(request),
-            object_type="reports.PeriodicReport",
-            object_id=report.pk,
-        )
+        return redirect("reports:report_detail", pk=pk)
     messages.success(request, _("اعتُمد التقرير."), extra_tags="celebrate")
     return redirect("reports:report_detail", pk=report.pk)
+
+
+def _transition_with_version(request, pk, from_state, to_state, event_code):
+    version = None
+    try:
+        with transaction.atomic():
+            report = _locked_report(pk)
+            if report.state != from_state:
+                raise PermissionDenied()
+            report.state = to_state
+            if to_state == ReportState.ISSUED:
+                report.issued_at = timezone.now()
+            report.save()
+            version = pdf_service.generate_report_version(report, request.user, watermarked=False)
+            record(
+                event_code,
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="reports.PeriodicReport",
+                object_id=report.pk,
+                version_no=version.version_no,
+                sha256=version.sha256,
+            )
+    except Exception:
+        if version is not None:
+            _discard_uncommitted_file(version.file)
+        raise
+    return report
 
 
 @login_required
 @require_POST
 @require_permission("report.issue")
 def report_issue(request, pk):
-    report = get_object_or_404(PeriodicReport, pk=pk)
-    if report.state != ReportState.APPROVED:
-        raise PermissionDenied()
-    with transaction.atomic():
-        report.state = ReportState.ISSUED
-        report.issued_at = timezone.now()
-        report.save()
-        version = pdf_service.generate_report_version(report, request.user, watermarked=False)
-        record(
-            "report_issued",
-            actor=request.user,
-            ip=client_ip(request),
-            object_type="reports.PeriodicReport",
-            object_id=report.pk,
-            version_no=version.version_no,
-            sha256=version.sha256,
-        )
+    report = _transition_with_version(request, pk, ReportState.APPROVED, ReportState.ISSUED, "report_issued")
     messages.success(request, _("صدر التقرير."))
     return redirect("reports:report_detail", pk=report.pk)
 
@@ -600,22 +629,9 @@ def report_issue(request, pk):
 @require_POST
 @require_permission("report.issue")
 def report_correct(request, pk):
-    report = get_object_or_404(PeriodicReport, pk=pk)
-    if report.state != ReportState.ISSUED:
-        raise PermissionDenied()
-    with transaction.atomic():
-        report.state = ReportState.CORRECTED
-        report.save()
-        version = pdf_service.generate_report_version(report, request.user, watermarked=False)
-        record(
-            "report_corrected",
-            actor=request.user,
-            ip=client_ip(request),
-            object_type="reports.PeriodicReport",
-            object_id=report.pk,
-            version_no=version.version_no,
-            sha256=version.sha256,
-        )
+    report = _transition_with_version(
+        request, pk, ReportState.ISSUED, ReportState.CORRECTED, "report_corrected"
+    )
     messages.success(request, _("صُحِّح التقرير بنسخة جديدة مرقّمة مع بقاء الأصل."))
     return redirect("reports:report_detail", pk=report.pk)
 
@@ -874,20 +890,12 @@ def annual_opinion_write(request, pk):
     if request.method == "POST":
         body = request.POST.get("body", "")
         try:
-            save_annual_opinion(report, request.user, body)
+            save_annual_opinion(report, request.user, body, actor_ip=client_ip(request))
         except PermissionDenied:
             raise
         except (ValueError, ValidationError) as exc:
             messages.error(request, exc.messages[0] if isinstance(exc, ValidationError) else str(exc))
         else:
-            with transaction.atomic():
-                record(
-                    "annual_opinion_saved",
-                    actor=request.user,
-                    ip=client_ip(request),
-                    object_type="reports.AnnualAuditOpinion",
-                    object_id=report.pk,
-                )
             messages.success(request, _("حُفظ مسودة الرأي المهني."))
             return redirect("reports:report_detail", pk=report.pk)
     return render(
@@ -903,20 +911,12 @@ def annual_opinion_write(request, pk):
 def annual_opinion_approve(request, pk):
     report = get_object_or_404(PeriodicReport, pk=pk)
     try:
-        approve_annual_opinion(report, request.user)
+        approve_annual_opinion(report, request.user, actor_ip=client_ip(request))
     except PermissionDenied:
         raise
     except (ValueError, ValidationError) as exc:
         messages.error(request, exc.messages[0] if isinstance(exc, ValidationError) else str(exc))
     else:
-        with transaction.atomic():
-            record(
-                "annual_opinion_approved",
-                actor=request.user,
-                ip=client_ip(request),
-                object_type="reports.AnnualAuditOpinion",
-                object_id=report.pk,
-            )
         messages.success(request, _("اعتمُد الرأي المهني المستقل."), extra_tags="celebrate")
     return redirect("reports:report_detail", pk=report.pk)
 
@@ -975,10 +975,12 @@ def management_pack_generate(request):
         messages.error(request, _("قناة التوزيع مطلوبة."))
         return redirect("reports:management_pack")
     try:
-        report = pack_service.get_or_create_pack_report(year, request.user)
-        version, distribution, _password = pack_service.generate_and_distribute(
-            report, request.user, distributed_on, channel
-        )
+        # التقرير الحاوي والنسخة والتوزيع وأحداث السجل في معاملة واحدة (ع-01): لا يبقى تقرير بلا أثر عند الفشل.
+        with transaction.atomic():
+            report = pack_service.get_or_create_pack_report(year, request.user)
+            version, distribution, _password = pack_service.generate_and_distribute(
+                report, request.user, distributed_on, channel
+            )
     except PdfUnavailableError:
         messages.error(request, _("محرك PDF (WeasyPrint) غير متاح على هذا الخادم."))
         return redirect("reports:management_pack")
