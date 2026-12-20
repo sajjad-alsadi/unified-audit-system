@@ -94,6 +94,7 @@ class FormRenderingRulesTest(SimpleTestCase):
         for path in template_files():
             text = path.read_text(encoding="utf-8")
             for match in pattern.finditer(text):
-                if match.group(1) not in catalog:
+                # وسم translate يضاعف «%» قبل البحث في الكتالوج (Variable.resolve)، فمفتاح الكتالوج «%%»
+                if match.group(1).replace("%", "%%") not in catalog:
                     violations.append(f"{rel(path)}: {match.group(1)[:60]}")
         self.assertEqual(violations, [])
