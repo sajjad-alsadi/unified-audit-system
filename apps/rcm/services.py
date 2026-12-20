@@ -42,101 +42,178 @@ def create_template(user, title_ar, audit_type, description=""):
     return template, version
 
 
-def add_risk(user, version, sequence, title_ar, description=""):
-    _ensure_editable(version)
-    return RcmRisk.objects.create(
-        version=version,
-        sequence=sequence,
-        title_ar=(title_ar or "").strip(),
-        description=description or "",
-    )
+EDITABLE_STATES = frozenset({VersionState.DRAFT})
 
 
-def add_control(user, risk, sequence, title_ar, description=""):
-    _ensure_editable(risk.version)
-    return RcmControl.objects.create(
-        risk=risk,
-        sequence=sequence,
-        title_ar=(title_ar or "").strip(),
-        description=description or "",
-    )
-
-
-def add_procedure(user, control, sequence, description):
-    _ensure_editable(control.risk.version)
-    return RcmTestProcedure.objects.create(
-        control=control,
-        sequence=sequence,
-        description=(description or "").strip(),
-    )
+def _locked_version(version):
+    """يقفل صف النسخة داخل المعاملة الجارية لإعادة فحص حالتها قبل أي تعديل أو انتقال (ع-01، ع-04)."""
+    return RcmTemplateVersion.objects.select_for_update().get(pk=version.pk)
 
 
 def _ensure_editable(version):
+    """المحتوى يُعدَّل في المسودة وحدها؛ بعد التقديم للمراجعة يُجمَّد حتى يُعاد للمسودة (ع-04، PRD 9.3)."""
     if version.is_frozen:
         raise ValidationError(_("النسخة المعتمدة مجمّدة — أي تعديل يعني إصداراً جديداً."))
+    if version.state not in EDITABLE_STATES:
+        raise ValidationError(_("لا يُعدَّل محتوى النسخة بعد تقديمها للمراجعة؛ يُعدَّل في المسودة فقط."))
+
+
+def _record_content_added(user, version, obj, kind, sequence):
+    record(
+        "rcm_content_added",
+        actor=user,
+        object_type=f"rcm.{type(obj).__name__}",
+        object_id=obj.pk,
+        version_id=str(version.pk),
+        version_no=version.version_no,
+        kind=kind,
+        sequence=sequence,
+    )
+
+
+def add_risk(user, version, sequence, title_ar, description=""):
+    with transaction.atomic():
+        version = _locked_version(version)
+        _ensure_editable(version)
+        risk = RcmRisk.objects.create(
+            version=version,
+            sequence=sequence,
+            title_ar=(title_ar or "").strip(),
+            description=description or "",
+            created_by=user,
+        )
+        _record_content_added(user, version, risk, "risk", sequence)
+    return risk
+
+
+def add_control(user, risk, sequence, title_ar, description=""):
+    with transaction.atomic():
+        version = _locked_version(risk.version)
+        _ensure_editable(version)
+        control = RcmControl.objects.create(
+            risk=risk,
+            sequence=sequence,
+            title_ar=(title_ar or "").strip(),
+            description=description or "",
+            created_by=user,
+        )
+        _record_content_added(user, version, control, "control", sequence)
+    return control
+
+
+def add_procedure(user, control, sequence, description):
+    with transaction.atomic():
+        version = _locked_version(control.risk.version)
+        _ensure_editable(version)
+        procedure = RcmTestProcedure.objects.create(
+            control=control,
+            sequence=sequence,
+            description=(description or "").strip(),
+            created_by=user,
+        )
+        _record_content_added(user, version, procedure, "procedure", sequence)
+    return procedure
+
+
+def _content_author_ids(version):
+    """معرّفات كل من أضاف خطراً أو ضابطاً أو إجراءً إلى النسخة (صفوف بلا منشئ مسجّل تُستبعد)."""
+    authors = set(RcmRisk.objects.filter(version=version).values_list("created_by", flat=True))
+    authors |= set(RcmControl.objects.filter(risk__version=version).values_list("created_by", flat=True))
+    authors |= set(
+        RcmTestProcedure.objects.filter(control__risk__version=version).values_list("created_by", flat=True)
+    )
+    authors.discard(None)
+    return authors
+
+
+def _sync(target, locked, fields):
+    for field in fields:
+        setattr(target, field, getattr(locked, field))
+
+
+_TRANSITION_FIELDS = ("state", "submitted_by_id", "reviewed_by_id", "approved_by_id", "approved_at", "effective_from")
 
 
 def submit_review(version, user):
-    if version.state != VersionState.DRAFT:
-        raise ValueError(_("تُرسل للمراجعة النسخ المسودة فقط."))
-    if version.template.is_deleted:
-        raise ValueError(_("القالب محذوف."))
-    version.state = VersionState.UNDER_REVIEW
-    version.save()
-    record(
-        "rcm_version_submitted",
-        actor=user,
-        object_type="rcm.RcmTemplateVersion",
-        object_id=version.pk,
-        version_no=version.version_no,
-    )
+    with transaction.atomic():
+        locked = _locked_version(version)
+        if locked.state != VersionState.DRAFT:
+            raise ValueError(_("تُرسل للمراجعة النسخ المسودة فقط."))
+        if locked.template.is_deleted:
+            raise ValueError(_("القالب محذوف."))
+        locked.state = VersionState.UNDER_REVIEW
+        locked.submitted_by = user
+        locked.save()
+        record(
+            "rcm_version_submitted",
+            actor=user,
+            object_type="rcm.RcmTemplateVersion",
+            object_id=locked.pk,
+            version_no=locked.version_no,
+        )
+    _sync(version, locked, _TRANSITION_FIELDS)
     return version
 
 
 def record_review(version, user):
-    if version.state != VersionState.UNDER_REVIEW:
-        raise ValueError(_("تُراجَع النسخ قيد المراجعة فقط."))
-    if version.created_by_id == user.pk:
-        raise PermissionDenied(_("لا يراجع المنشئ نسخته."))
-    version.state = VersionState.REVIEWED
-    version.reviewed_by = user
-    version.save()
-    record(
-        "rcm_version_reviewed",
-        actor=user,
-        object_type="rcm.RcmTemplateVersion",
-        object_id=version.pk,
-        version_no=version.version_no,
-    )
+    with transaction.atomic():
+        locked = _locked_version(version)
+        if locked.state != VersionState.UNDER_REVIEW:
+            raise ValueError(_("تُراجَع النسخ قيد المراجعة فقط."))
+        if locked.created_by_id == user.pk:
+            raise PermissionDenied(_("لا يراجع المنشئ نسخته."))
+        if user.pk in _content_author_ids(locked) or locked.submitted_by_id == user.pk:
+            raise PermissionDenied(_("لا يستطيع أحد اعتماد عمل أنجزه بنفسه (فصل المهام)."))
+        locked.state = VersionState.REVIEWED
+        locked.reviewed_by = user
+        locked.save()
+        record(
+            "rcm_version_reviewed",
+            actor=user,
+            object_type="rcm.RcmTemplateVersion",
+            object_id=locked.pk,
+            version_no=locked.version_no,
+        )
+    _sync(version, locked, _TRANSITION_FIELDS)
     return version
 
 
 def approve_version(version, user):
-    if version.state != VersionState.REVIEWED:
-        raise ValueError(_("تُعتمد النسخ المُراجعة فقط."))
-    if version.created_by_id == user.pk:
-        raise PermissionDenied(_("لا يعتمد المنشئ قالبه."))
-    version.state = VersionState.APPROVED
-    version.approved_by = user
-    version.approved_at = timezone.now()
-    version.effective_from = timezone.localdate()
-    version.save()
-    record(
-        "rcm_version_approved",
-        actor=user,
-        object_type="rcm.RcmTemplateVersion",
-        object_id=version.pk,
-        version_no=version.version_no,
-        effective_from=str(version.effective_from),
-    )
+    with transaction.atomic():
+        locked = _locked_version(version)
+        if locked.state != VersionState.REVIEWED:
+            raise ValueError(_("تُعتمد النسخ المُراجعة فقط."))
+        if locked.created_by_id == user.pk:
+            raise PermissionDenied(_("لا يعتمد المنشئ قالبه."))
+        if (
+            locked.reviewed_by_id == user.pk
+            or locked.submitted_by_id == user.pk
+            or user.pk in _content_author_ids(locked)
+        ):
+            raise PermissionDenied(_("لا يستطيع أحد اعتماد عمل أنجزه بنفسه (فصل المهام)."))
+        locked.state = VersionState.APPROVED
+        locked.approved_by = user
+        locked.approved_at = timezone.now()
+        locked.effective_from = timezone.localdate()
+        locked.save()
+        record(
+            "rcm_version_approved",
+            actor=user,
+            object_type="rcm.RcmTemplateVersion",
+            object_id=locked.pk,
+            version_no=locked.version_no,
+            effective_from=str(locked.effective_from),
+        )
+    _sync(version, locked, _TRANSITION_FIELDS)
     return version
 
 
 def new_draft_from(version, user):
     """إصدار مسودة جديدة من نسخة معتمدة — النسخة المعتمدة تبقى مجمّدة."""
-    if not version.is_frozen:
-        raise ValueError(_("يُشتق الإصدار الجديد من نسخة معتمدة فقط."))
     with transaction.atomic():
+        version = _locked_version(version)
+        if not version.is_frozen:
+            raise ValueError(_("يُشتق الإصدار الجديد من نسخة معتمدة فقط."))
         next_no = version.version_no + 1
         draft = RcmTemplateVersion.objects.create(
             template=version.template,
@@ -149,6 +226,7 @@ def new_draft_from(version, user):
                 sequence=risk.sequence,
                 title_ar=risk.title_ar,
                 description=risk.description,
+                created_by=user,
             )
             for control in risk.controls.all():
                 new_control = RcmControl.objects.create(
@@ -156,12 +234,14 @@ def new_draft_from(version, user):
                     sequence=control.sequence,
                     title_ar=control.title_ar,
                     description=control.description,
+                    created_by=user,
                 )
                 for procedure in control.procedures.all():
                     RcmTestProcedure.objects.create(
                         control=new_control,
                         sequence=procedure.sequence,
                         description=procedure.description,
+                        created_by=user,
                     )
         record(
             "rcm_version_new_draft",
@@ -176,11 +256,15 @@ def new_draft_from(version, user):
 
 def copy_to_engagement(version, engagement, user):
     """نسخ عميق لجداول المهمة بمرجع المصدر — تحديث القالب لا يمس المهام السابقة."""
+    from apps.engagements.models import Engagement
+
     if not version.is_frozen:
         raise ValueError(_("تُنسخ إلى المهمة النسخ المعتمدة فقط."))
-    if EngagementRisk.objects.filter(engagement=engagement, source_risk__version=version).exists():
-        raise ValueError(_("هذه النسخة منسوخة مسبقاً إلى هذه المهمة."))
     with transaction.atomic():
+        # قفل صف المهمة يسلسل النسخ المتزامن فلا يتكرر النسخ بضغطتين
+        engagement = Engagement.objects.select_for_update().get(pk=engagement.pk)
+        if EngagementRisk.objects.filter(engagement=engagement, source_risk__version=version).exists():
+            raise ValueError(_("هذه النسخة منسوخة مسبقاً إلى هذه المهمة."))
         for risk in version.risks.select_related("version"):
             new_risk = EngagementRisk.objects.create(
                 engagement=engagement,
@@ -227,28 +311,38 @@ def link_finding(user, finding, control):
     """ربط ملاحظة بضابط المهمة — ويُمنع الربط بضابط خارج صلاحية الوصول."""
     if finding.engagement_id != control.engagement_id:
         raise ValidationError(_("لا يُربط أحد بضابط من مهمة أخرى."))
-    if FindingControlLink.objects.filter(finding=finding, control=control).exists():
-        raise ValidationError(_("الربط موجود مسبقاً."))
-    link = FindingControlLink.objects.create(finding=finding, control=control, created_by=user)
-    record(
-        "rcm_finding_linked",
-        actor=user,
-        object_type="rcm.FindingControlLink",
-        object_id=link.pk,
-        finding_id=str(finding.pk),
-        control_id=str(control.pk),
-    )
+    with transaction.atomic():
+        EngagementControl.objects.select_for_update().get(pk=control.pk)
+        if FindingControlLink.objects.filter(finding=finding, control=control).exists():
+            raise ValidationError(_("الربط موجود مسبقاً."))
+        link = FindingControlLink.objects.create(finding=finding, control=control, created_by=user)
+        record(
+            "rcm_finding_linked",
+            actor=user,
+            object_type="rcm.FindingControlLink",
+            object_id=link.pk,
+            finding_id=str(finding.pk),
+            control_id=str(control.pk),
+        )
     return link
 
 
-def unlink_finding(user, link):
-    link.delete()
-    record(
-        "rcm_finding_unlinked",
-        actor=user,
-        object_type="rcm.FindingControlLink",
-        object_id=link.pk,
-    )
+def unlink_finding(user, link, engagement=None):
+    """فك الربط؛ إن مُرّرت المهمة يُرفض ربط لا يخصها (ع-07)."""
+    with transaction.atomic():
+        locked = FindingControlLink.objects.select_for_update().select_related("finding", "control").get(pk=link.pk)
+        if locked.finding.engagement_id != locked.control.engagement_id:
+            raise PermissionDenied
+        if engagement is not None and locked.control.engagement_id != engagement.pk:
+            raise PermissionDenied
+        link_pk = locked.pk
+        locked.delete()
+        record(
+            "rcm_finding_unlinked",
+            actor=user,
+            object_type="rcm.FindingControlLink",
+            object_id=link_pk,
+        )
 
 
 def failure_report():
