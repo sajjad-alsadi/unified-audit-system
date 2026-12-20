@@ -17,7 +17,7 @@
 </div>
 <p>{% translate "حدّد تقييم الملاحظة صراحةً؛ لا تُعبّأ قيم افتراضية، وتُشتق الخطورة من الاحتمالية والأثر المختارين." %}</p>
 {% if form.errors %}<div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>{% endif %}
-<form method="post" action="{% url 'txn_analysis:exemption_convert' exemption.pk %}" data-hold-confirm="{% translate 'التحويل ينشئ ملاحظة مسودة لمراجعة بشرية ويُسجَّل في سجل التدقيق.' %}">
+<form method="post" action="{% url 'txn_analysis:exemption_convert' exemption.pk %}">
   {% csrf_token %}
   <input type="hidden" name="classify" value="1">
   {% for f in form %}{% field f %}{% endfor %}
