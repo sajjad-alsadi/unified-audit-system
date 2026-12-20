@@ -1,0 +1,26 @@
+{% extends "layouts/detail.html" %}{% load i18n ui %}
+{% block title %}{% translate "تحويل استثناء إلى ملاحظة" %}{% endblock %}
+{% block page_title %}{% translate "تحويل استثناء إلى ملاحظة" %}{% endblock %}
+{% block page_actions %}
+<a class="btn" data-variant="outline" href="{% url 'txn_analysis:batch_detail' exemption.batch_id %}">{% translate "عودة إلى الدفعة" %}</a>
+{% endblock %}
+{% block page_meta %}<p>{{ engagement.engagement_number|bdi }} — {{ engagement.title_ar }}</p>{% endblock %}
+{% block detail_main %}
+<div class="card">
+<dl class="uas-dl">
+<dt>{% translate "المرجع" %}</dt><dd><code>{{ exemption.record.reference|bdi }}</code></dd>
+<dt>{% translate "القاعدة" %}</dt><dd>{{ exemption.get_rule_code_display }} — {{ exemption.rule_version|bdi }}</dd>
+<dt>{% translate "التفصيل" %}</dt><dd>{{ exemption.detail }}</dd>
+<dt>{% translate "وقت المعاملة" %}</dt><dd>{{ exemption.record.occurred_at|bdi }}</dd>
+<dt>{% translate "المبلغ" %}</dt><dd>{{ exemption.record.amount|bdi }}</dd>
+</dl>
+</div>
+<p>{% translate "حدّد تقييم الملاحظة صراحةً؛ لا تُعبّأ قيم افتراضية، وتُشتق الخطورة من الاحتمالية والأثر المختارين." %}</p>
+{% if form.errors %}<div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>{% endif %}
+<form method="post" action="{% url 'txn_analysis:exemption_convert' exemption.pk %}" data-hold-confirm="{% translate 'التحويل ينشئ ملاحظة مسودة لمراجعة بشرية ويُسجَّل في سجل التدقيق.' %}">
+  {% csrf_token %}
+  <input type="hidden" name="classify" value="1">
+  {% for f in form %}{% field f %}{% endfor %}
+  <button type="submit" class="btn" data-variant="primary">{% translate "تحويل إلى ملاحظة" %}</button>
+</form>
+{% endblock %}

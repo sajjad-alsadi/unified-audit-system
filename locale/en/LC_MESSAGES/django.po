@@ -7179,3 +7179,18 @@ msgstr "Export periodic review register"
 
 msgid "تصدير تقرير السلف"
 msgstr "Export advance report"
+
+msgid "لا يُعدَّل محتوى النسخة بعد تقديمها للمراجعة؛ يُعدَّل في المسودة فقط."
+msgstr "The version content cannot be changed after it is submitted for review; it can be edited in draft only."
+
+msgid "حُوِّل الاستثناء إلى ملاحظة مسودة %s للمراجعة البشرية."
+msgstr "The exception was converted to draft finding %s for human review."
+
+msgid "تحويل استثناء إلى ملاحظة"
+msgstr "Convert exception to finding"
+
+msgid "عودة إلى الدفعة"
+msgstr "Back to batch"
+
+msgid "حدّد تقييم الملاحظة صراحةً؛ لا تُعبّأ قيم افتراضية، وتُشتق الخطورة من الاحتمالية والأثر المختارين."
+msgstr "Set the finding assessment explicitly; no default values are filled in, and severity is derived from the selected likelihood and impact."

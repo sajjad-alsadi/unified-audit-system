@@ -390,56 +390,69 @@ def disable_rule(rule, actor):
     return rule
 
 
-@transaction.atomic
-def convert_exemption(exemption, user):
-    from apps.findings.models import (
-        Finding,
-        Impact,
-        Likelihood,
-        RiskCategory,
-        RootCauseCategory,
-        Severity,
-        Source,
-        Status,
-    )
+CLASSIFICATION_FIELDS = ("finding_type", "likelihood", "impact", "risk_category", "root_cause_category")
 
-    if exemption.converted_finding_id is not None:
+
+@transaction.atomic
+def convert_exemption(exemption, user, *, classification):
+    """يحوّل استثناءً مقترحاً إلى ملاحظة مسودة بتصنيف أدخله المستخدم صراحة (ع-08).
+
+    - قواعد الكتابة على الملاحظات: صلاحية finding.write ونطاق الكتابة على المهمة ومهمة غير منتهية.
+    - قفل صف الاستثناء ورفض المحوَّل مسبقاً: الضغط المزدوج لا ينشئ ملاحظتين.
+    - لا قيم افتراضية للتقييم: الخطورة تُشتق من الاحتمالية × الأثر المختارين.
+    - حدث التدقيق داخل المعاملة نفسها (فشل مغلق).
+    """
+    from django.core.exceptions import PermissionDenied
+
+    from apps.engagements.access import engagement_for_write
+    from apps.findings.models import Finding, RootCauseCategory, Source, Status
+
+    from .models import SuggestedExemption
+
+    if not user.has_permission("finding.write"):
+        raise PermissionDenied
+    locked = SuggestedExemption.objects.select_for_update().get(pk=exemption.pk)
+    engagement = engagement_for_write(user, locked.record.engagement_id)
+    if locked.converted_finding_id is not None:
         raise ValidationError(_("الاستثناء محوَّل مسبقاً إلى ملاحظة مسودة."))
-    root_cause = RootCauseCategory.selectable().first()
-    if root_cause is None:
-        raise ValidationError(_("لا توجد تصنيفات أسباب جذرية مرجعية مفعّلة."))
+    classification = classification or {}
+    if any(not classification.get(field) for field in CLASSIFICATION_FIELDS):
+        raise ValidationError(_("يرجى تصحيح الأخطاء أدناه."))
+    root_cause = classification["root_cause_category"]
+    if not RootCauseCategory.selectable().filter(pk=root_cause.pk).exists():
+        raise ValidationError(_("تصنيف «غير مصنف» للسجلات التاريخية فقط — اختر تصنيفاً مرجعياً حقيقياً."))
     finding = Finding(
-        engagement=exemption.record.engagement,
+        engagement=engagement,
         prepared_by=user,
         title_ar=_("استثناء مقترح: %(rule)s — %(ref)s")
-        % {"rule": exemption.get_rule_code_display(), "ref": exemption.record.reference},
-        statement=_("استثناء مقترح من تحليل المعاملات الدورية: %(detail)s") % {"detail": exemption.detail},
+        % {"rule": locked.get_rule_code_display(), "ref": locked.record.reference},
+        statement=_("استثناء مقترح من تحليل المعاملات الدورية: %(detail)s") % {"detail": locked.detail},
         cause=_("مخرج قاعدة آلية %(code)s v%(version)s — يتطلب تدقيقاً بشرياً.")
-        % {"code": exemption.rule_code, "version": exemption.rule_version},
+        % {"code": locked.rule_code, "version": locked.rule_version},
         effect=_(
             "استثناء آلي دون تأكيد بشري: مخالفة محتملة لقاعدة التحليل v%(version)s "
             "تستدعي تقييم الأثر قبل اعتماد أي معالجة."
         )
-        % {"version": exemption.rule_version},
+        % {"version": locked.rule_version},
         recommendation_summary=_("مراجعة الاستثناء وتحديد المعالجة."),
-        finding_type="operating_deficiency",
-        likelihood=Likelihood.POSSIBLE,
-        impact=Impact.MEDIUM,
+        finding_type=classification["finding_type"],
+        likelihood=classification["likelihood"],
+        impact=classification["impact"],
         source=Source.INTERNAL_AUDIT,
-        risk_category=RiskCategory.BUSINESS_CONTINUITY,
+        risk_category=classification["risk_category"],
         root_cause_category=root_cause,
-        severity=Severity.MEDIUM,
     )
     finding._refresh_derived()
     finding.status = Status.DRAFT
     finding.save()
-    exemption.converted_finding = finding
-    exemption.save(update_fields=["converted_finding"])
+    locked.converted_finding = finding
+    locked.save(update_fields=["converted_finding"])
     record(
         "txn_exemption_converted",
         actor=user,
         object_type="txn_analysis.SuggestedExemption",
-        object_id=exemption.id,
+        object_id=locked.id,
         finding_id=str(finding.pk),
     )
+    exemption.converted_finding = finding
     return finding
