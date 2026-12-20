@@ -181,6 +181,18 @@ def login_view(request):
     return render(request, "accounts/login.html", {"form": form})
 
 
+TOTP_BLOCKED_MSG = _lazy("تم تجاوز عدد محاولات رمز المصادقة؛ أعد تسجيل الدخول بعد %(minutes)s دقيقة.")
+
+
+def _end_pending_after_totp_block(request):
+    """قرار س6.4: بعد بلوغ حد TOTP تُمسح الحالة المعلّقة فيلزم إعادة كلمة المرور كاملة، لا الاستمرار بالتخمين بعد الحظر (م-05)."""
+
+    _clear_pending(request)
+    request.session.pop(POST_LOGIN_NEXT, None)
+    messages.error(request, TOTP_BLOCKED_MSG % {"minutes": settings.TOTP_BLOCK_MINUTES})
+    return redirect("accounts:login")
+
+
 def login_totp(request):
     user = _pending_user(request)
     if user is None:
@@ -189,39 +201,41 @@ def login_totp(request):
         return redirect("accounts:mfa_setup")
     form = TotpForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        if user.is_totp_blocked():
-            with transaction.atomic():
-                record("totp_blocked", actor=user, ip=client_ip(request), result="failed")
-            form.add_error(None, _("تم تجاوز عدد المحاولات. أعد المحاولة بعد %(minutes)s دقيقة.") % {"minutes": settings.TOTP_BLOCK_MINUTES})
-        elif (step := totp_service.verify_code_step(user.mfa_secret_plaintext, form.cleaned_data["code"])) is not None:
-            with transaction.atomic():
-                locked = User.objects.select_for_update().get(pk=user.pk)
+        ip = client_ip(request)
+        blocked = False
+        with transaction.atomic():
+            # الحظر والعداد والإعادة كلها على الصف المقفل (م-05): لا قرار على نسخة مقروءة قبل القفل
+            locked = User.objects.select_for_update().get(pk=user.pk)
+            if locked.is_totp_blocked():
+                record("totp_blocked", actor=locked, ip=ip, result="failed")
+                blocked = True
+            elif (step := totp_service.verify_code_step(locked.mfa_secret_plaintext, form.cleaned_data["code"])) is not None:
                 if locked.totp_last_timestep is not None and step <= locked.totp_last_timestep:
-                    record("totp_replay", actor=locked, ip=client_ip(request), result="failed")
+                    record("totp_replay", actor=locked, ip=ip, result="failed")
                     form.add_error(None, GENERIC_TOTP_ERROR)
                 else:
                     locked.totp_failed_count = 0
                     locked.totp_last_timestep = step
                     locked.save(update_fields=["totp_failed_count", "totp_last_timestep"])
                     return _complete_login(request, locked)
-        else:
-            with transaction.atomic():
-                locked = User.objects.select_for_update().get(pk=user.pk)
+            else:
                 new_count = locked.totp_failed_count + 1
                 if new_count >= settings.TOTP_MAX_ATTEMPTS:
                     locked.totp_blocked_until = timezone.now() + timedelta(minutes=settings.TOTP_BLOCK_MINUTES)
                     locked.totp_failed_count = 0
-                    record("totp_blocked", actor=locked, ip=client_ip(request), result="failed")
+                    record("totp_blocked", actor=locked, ip=ip, result="failed")
+                    blocked = True
                 else:
                     locked.totp_failed_count = new_count
                 locked.save(update_fields=["totp_failed_count", "totp_blocked_until"])
-                record("login_failed", actor=locked, ip=client_ip(request), result="failed", step="totp")
-            form.add_error(None, GENERIC_TOTP_ERROR)
-            remaining = settings.TOTP_MAX_ATTEMPTS - locked.totp_failed_count
-            if locked.is_totp_blocked():
-                form.add_error(None, _("تم تجاوز عدد المحاولات. أعد المحاولة بعد %(minutes)s دقيقة.") % {"minutes": settings.TOTP_BLOCK_MINUTES})
-            elif remaining > 0:
-                form.add_error(None, _("المحاولات المتبقية: %(n)s.") % {"n": remaining})
+                record("login_failed", actor=locked, ip=ip, result="failed", step="totp")
+                if not blocked:
+                    form.add_error(None, GENERIC_TOTP_ERROR)
+                    remaining = settings.TOTP_MAX_ATTEMPTS - locked.totp_failed_count
+                    if remaining > 0:
+                        form.add_error(None, _("المحاولات المتبقية: %(n)s.") % {"n": remaining})
+        if blocked:
+            return _end_pending_after_totp_block(request)
     return render(request, "accounts/login_totp.html", {"form": form})
 
 

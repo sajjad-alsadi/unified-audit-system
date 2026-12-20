@@ -7295,3 +7295,6 @@ msgstr "Add an item to a risk and control matrix version"
 
 msgid "تصدير سجل تدقيق النظام"
 msgstr "Export the system audit log"
+
+msgid "تم تجاوز عدد محاولات رمز المصادقة؛ أعد تسجيل الدخول بعد %(minutes)s دقيقة."
+msgstr "Too many authentication code attempts; sign in again after %(minutes)s minutes."
