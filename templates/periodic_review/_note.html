@@ -1,0 +1,25 @@
+{% load i18n %}
+<article class="card"><section>
+<h3>{% if portal %}<bdi>{{ note.advance.number }} / {{ note.advance.year }}</bdi> · {% endif %}{{ note.get_kind_display }} · {{ note.get_status_display }}</h3>
+<p>{{ note.text|linebreaksbr }}</p>
+{% for message in note.messages.all %}
+<p><strong>{% if message.is_reply %}{% translate "رد الجهة" %}{% else %}{% translate "طلب استكمال" %}{% endif %}</strong> · <bdi>{{ message.created_at|date:"Y/m/d H:i" }}</bdi></p>
+<p>{{ message.text|linebreaksbr }}</p>
+{% endfor %}
+{% if portal %}
+{% if note.status == "sent" or note.status == "requested" %}
+<form method="post" action="{% url 'periodic_review:note_action' note.pk 'reply' %}" class="uas-form">
+{% csrf_token %}<label>{% translate "رد الجهة" %}<textarea name="text" rows="3" maxlength="4000" required></textarea></label>
+<button class="btn" data-variant="outline" type="submit">{% translate "إرسال الرد" %}</button></form>
+{% endif %}
+{% elif note.status == "draft" and can_approve and note.author_id != user.pk %}
+<form method="post" action="{% url 'periodic_review:note_action' note.pk 'approve' %}">{% csrf_token %}<button class="btn" data-variant="outline" type="submit">{% translate "اعتماد الملاحظة" %}</button></form>
+{% elif note.status == "approved" and can_send %}
+<form method="post" action="{% url 'periodic_review:note_action' note.pk 'send' %}">{% csrf_token %}<button class="btn" data-variant="outline" type="submit">{% translate "إرسال الملاحظة" %}</button></form>
+{% elif note.status == "replied" and can_write %}
+<form method="post" action="{% url 'periodic_review:note_action' note.pk 'request' %}" class="uas-form">{% csrf_token %}
+<label>{% translate "نص الرسالة" %}<textarea name="text" rows="3" maxlength="4000" required></textarea></label>
+<button class="btn" data-variant="outline" type="submit">{% translate "طلب استكمال" %}</button></form>
+<form method="post" action="{% url 'periodic_review:note_action' note.pk 'accept' %}">{% csrf_token %}<button class="btn" data-variant="outline" type="submit">{% translate "قبول المعالجة" %}</button></form>
+{% endif %}
+</section></article>

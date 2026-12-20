@@ -6981,3 +6981,186 @@ msgstr "Response window opened"
 
 msgid "إلغاء رد الإدارة"
 msgstr "Management response cancelled"
+
+msgid "أدخل اسم العمل الرقابي."
+msgstr "Enter the name of the control activity."
+
+msgid "أدخل رسالة من 1 إلى 4000 حرف."
+msgstr "Enter a message of 1 to 4000 characters."
+
+msgid "أدخل رمز العملة بثلاثة أحرف لاتينية كبيرة."
+msgstr "Use three uppercase Latin letters for the currency code."
+
+msgid "إثبات التدقيق"
+msgstr "Record review"
+
+msgid "إرسال الرد"
+msgstr "Send reply"
+
+msgid "إرسال الملاحظة"
+msgstr "Send note"
+
+msgid "إضافة ملاحظة"
+msgstr "Add note"
+
+msgid "إعادة ضبط"
+msgstr "Reset"
+
+msgid "اعتماد الإغلاق"
+msgstr "Approve closure"
+
+msgid "الإجراء غير متاح في الحالة الحالية."
+msgstr "This action is unavailable in the current state."
+
+msgid "الإغلاق"
+msgstr "Closure"
+
+msgid "التدقيق إلى"
+msgstr "Reviewed through"
+
+msgid "التدقيق من"
+msgstr "Reviewed from"
+
+msgid "السلف"
+msgstr "Advances"
+
+msgid "الصرف إلى"
+msgstr "Paid through"
+
+msgid "الصرف من"
+msgstr "Paid from"
+
+msgid "العملة"
+msgstr "Currency"
+
+msgid "الغرض"
+msgstr "Purpose"
+
+msgid "القيد مسجّل سابقًا لهذه الجهة والسنة."
+msgstr "This entry already exists for this entity and year."
+
+msgid "المجاميع"
+msgstr "Totals"
+
+msgid "المستفيد"
+msgstr "Beneficiary"
+
+msgid "بانتظار اعتماد الإغلاق"
+msgstr "Awaiting closure approval"
+
+msgid "بانتظار التدقيق"
+msgstr "Awaiting review"
+
+msgid "بلا ملاحظات"
+msgstr "No notes"
+
+msgid "تاريخ الإطفاء"
+msgstr "Settlement date"
+
+msgid "تاريخ الصرف"
+msgstr "Payment date"
+
+msgid "تاريخ النهاية يسبق البداية."
+msgstr "The end date precedes the start date."
+
+msgid "تحقق من مرشحات التقرير."
+msgstr "Check the report filters."
+
+msgid "تسجيل الإطفاء الكامل"
+msgstr "Record full settlement"
+
+msgid "تسجيل السلفة"
+msgstr "Register advance"
+
+msgid "حالة الملاحظات"
+msgstr "Note status"
+
+msgid "داخلية"
+msgstr "Internal"
+
+msgid "رد الجهة"
+msgstr "Entity reply"
+
+msgid "رقم قيد الصرف"
+msgstr "Payment entry number"
+
+msgid "سجل الإجراءات"
+msgstr "Activity history"
+
+msgid "سجل السلف"
+msgstr "Advance register"
+
+msgid "سنة القيد"
+msgstr "Entry year"
+
+msgid "طلب استكمال"
+msgstr "Request clarification"
+
+msgid "طلب الإغلاق"
+msgstr "Request closure"
+
+msgid "عمل رقابي آخر"
+msgstr "Other control activity"
+
+msgid "غير مغلقة"
+msgstr "Not closed"
+
+msgid "قبول المعالجة"
+msgstr "Accept resolution"
+
+msgid "قيد الإطفاء"
+msgstr "Settlement entry"
+
+msgid "قُبلت المعالجة"
+msgstr "Resolution accepted"
+
+msgid "لا مراسلات حتى الآن."
+msgstr "No correspondence yet."
+
+msgid "مخالفة للرد"
+msgstr "Violation requiring a reply"
+
+msgid "مدققة"
+msgstr "Reviewed"
+
+msgid "مراجعة سياسة"
+msgstr "Policy review"
+
+msgid "مراجعة عقد"
+msgstr "Contract review"
+
+msgid "مراسلات السلف"
+msgstr "Advance correspondence"
+
+msgid "مطلوب استكمال"
+msgstr "Clarification requested"
+
+msgid "مفتوحة"
+msgstr "Open"
+
+msgid "ملاحظة داخلية"
+msgstr "Internal note"
+
+msgid "ملاحظة للرد"
+msgstr "Note requiring a reply"
+
+msgid "ملف السلفة"
+msgstr "Advance file"
+
+msgid "نص الرسالة"
+msgstr "Message"
+
+msgid "ورد الرد"
+msgstr "Reply received"
+
+msgid "يتطلب الإغلاق اكتمال التدقيق وقبول جميع المعالجات."
+msgstr "Closure requires a completed review and acceptance of all resolutions."
+
+msgid "يجب أن يكون المبلغ موجبًا."
+msgstr "The amount must be positive."
+
+msgid "تصدير سجل الأعمال الدورية"
+msgstr "Export periodic review register"
+
+msgid "تصدير تقرير السلف"
+msgstr "Export advance report"

@@ -63,6 +63,15 @@ class SeedTests(BaseUserTestCase):
                 if key.startswith("FIRST_ADMIN_"):
                     os.environ.pop(key)
 
+    def test_advance_matrix(self):
+        for _ in range(2):
+            call_command("seed_roles", stdout=StringIO())
+        actual = set(RolePermission.objects.filter(permission__code__startswith="advance.").values_list(
+            "role__code", "permission__code"))
+        expected = {(role, "advance." + action) for role in ("head", "supervisor")
+                    for action in ("view", "approve_note", "send_note", "approve_closure")}
+        self.assertEqual(actual, expected | {("auditor", "advance.view")})
+
     def test_bundle_permissions_match_prd_9_2_matrix(self):
         call_command("seed_roles", stdout=StringIO())
         granted = {
@@ -227,6 +236,7 @@ class SeedTests(BaseUserTestCase):
             "reports.view_all", "report.review", "followup.update", "dashboard.view",
             "task.assign", "task.execute", "periodic_review.write", "retention.review",
             "rcm.author", "rcm.review", "sampling.execute",
+            "advance.view", "advance.approve_note", "advance.send_note", "advance.approve_closure",
         ]))
 
     def test_report_permissions_match_approved_spec_matrix(self):

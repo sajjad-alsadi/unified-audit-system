@@ -192,6 +192,18 @@ class PeriodicReviewPermissionTests(PeriodicReviewSetup):
 
 
 class PeriodicReviewViewTests(PeriodicReviewSetup):
+    def test_new_work_types_and_export_event(self):
+        _login(self.client, self.auditor.username)
+        for kind in ("policy", "contract", "other"):
+            payload = self.create_payload(transaction_type=kind, title="Example", reference="001")
+            self.assertEqual(self.client.post(reverse("periodic_review:create"), payload).status_code, 302)
+            self.assertEqual(PeriodicReview.objects.get(transaction_type=kind).reference, "001")
+        payload["title"] = " "
+        self.assertEqual(self.client.post(reverse("periodic_review:create"), payload).status_code, 200)
+        self.assertContains(self.client.get(reverse("periodic_review:list"), {"type": "other"}), "Example")
+        self.client.get(reverse("periodic_review:export"), {"type": "other"})
+        self.assertInAuditLog("periodic_review_exported", username=self.auditor.username)
+
     def test_create_by_auditor_records_event(self):
         _login(self.client, self.auditor.username)
         response = self.client.post(reverse("periodic_review:create"), self.create_payload())

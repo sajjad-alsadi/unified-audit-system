@@ -51,6 +51,12 @@ ROUTE_KINDS = {
     # ops
     "ops:health": "page",
     # periodic_review
+    "periodic_review:advances": "page",
+    "periodic_review:advance_create": "page",
+    "periodic_review:advance": "page",
+    "periodic_review:advance_action": "page",
+    "periodic_review:advance_export": "download",
+    "periodic_review:inbox": "page",
     "periodic_review:create": "page",
     "periodic_review:edit": "page",
     "periodic_review:export": "download",

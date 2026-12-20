@@ -63,6 +63,7 @@ def review_list(request):
     page, querystring = paginate(request, reviews)
     context = {
         "page_obj": page,
+        "can_view_advances": request.user.has_permission("advance.view"),
         "can_write": request.user.has_permission("periodic_review.write"),
         "transaction_type_choices": TransactionType.choices,
         "result_choices": Result.choices,
@@ -168,7 +169,7 @@ def review_export(request):
             str(_("آخر تعديل")),
         ]
     )
-    for review in reviews:
+    for row_index, review in enumerate(reviews, 2):
         sheet.append(
             [
                 review.transaction_date,
@@ -180,8 +181,15 @@ def review_export(request):
                 timezone.localtime(review.updated_at).strftime("%Y-%m-%d %H:%M"),
             ]
         )
+        for column in range(1, 8):
+            cell = sheet.cell(row_index, column)
+            if cell.data_type == "f":
+                cell.data_type = "s"
     buffer = BytesIO()
     workbook.save(buffer)
     buffer.seek(0)
     filename = f"periodic-reviews-{timezone.localdate().isoformat()}.xlsx"
+    with transaction.atomic():
+        record("periodic_review_exported", actor=request.user, ip=client_ip(request),
+               object_type="PeriodicReview", rows=len(reviews))
     return FileResponse(buffer, as_attachment=True, filename=filename)

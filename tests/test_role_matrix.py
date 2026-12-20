@@ -17,6 +17,7 @@ from tests.base import totp_now
 
 PRD_9_2_MATRIX = {
     "head": {
+        "advance.view", "advance.approve_note", "advance.send_note", "advance.approve_closure",
         "auditlog.view", "universe.manage", "universe.view", "plan.manage", "plan.view",
         "engagement.create", "task.assign", "task.execute", "engagement.view_all",
         "engagement.export_bundle", "engagement.bundle_full",
@@ -30,6 +31,7 @@ PRD_9_2_MATRIX = {
         "sampling.execute",
     },
     "supervisor": {
+        "advance.view", "advance.approve_note", "advance.send_note", "advance.approve_closure",
         "auditlog.view", "universe.manage", "universe.view", "plan.manage", "plan.view",
         "engagement.create", "engagement.view_all", "engagement.export_bundle", "workpaper.execute", "workpaper.review",
         "workpaper.approve", "finding.write", "finding.approve", "finding.send_to_auditee",
@@ -38,6 +40,7 @@ PRD_9_2_MATRIX = {
         "rcm.author", "rcm.review", "sampling.execute",
     },
     "auditor": {
+        "advance.view",
         "universe.view", "engagement.view_all", "engagement.export_bundle", "workpaper.execute",
         "finding.write", "reports.view_all", "report.create", "followup.update",
         "dashboard.view", "task.execute", "periodic_review.write", "retention.review", "sampling.execute",

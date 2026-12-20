@@ -1,0 +1,14 @@
+{% extends "layouts/form.html" %}
+{% load i18n ui %}
+{% block title %}{{ heading }}{% endblock %}
+{% block page_title %}{{ heading }}{% endblock %}
+{% block page_crumb %}{% translate "سجل السلف" %} {{ advance.number }}{% endblock %}
+{% block form_body %}
+{{ form.non_field_errors }}
+{% for f in form %}{% field f %}{% endfor %}
+{% endblock %}
+{% block form_actions %}
+{% if advance %}{% url 'periodic_review:advance' advance.pk as cancel_url %}{% else %}{% url 'periodic_review:advances' as cancel_url %}{% endif %}
+{% translate "إلغاء" as cancel_label %}
+{% include "components/form_actions.html" with submit_label=heading cancel_url=cancel_url cancel_label=cancel_label %}
+{% endblock %}

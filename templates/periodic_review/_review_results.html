@@ -26,7 +26,7 @@
     {% for review in page_obj.object_list %}
     <tr>
       <td class="col-date" data-label="{% translate 'تاريخ العملية' %}">{{ review.transaction_date|date:"Y/m/d"|bdi }}</td>
-      <td class="col-long" data-label="{% translate 'نوع المعاملة' %}">{{ review.get_transaction_type_display }}</td>
+      <td class="col-long" data-label="{% translate 'نوع المعاملة' %}">{{ review.get_transaction_type_display }}{% if review.title %} · {{ review.title }}{% endif %}{% if review.reference %} · {{ review.reference }}{% endif %}</td>
       <td class="col-long" data-label="{% translate 'الشعبة' %}">{{ review.entity|display_name }}</td>
       <td class="col-text" data-label="{% translate 'المدقق' %}">{{ review.auditor.full_name }}</td>
       <td class="col-status" data-label="{% translate 'النتيجة' %}">{{ review.get_result_display }}</td>
