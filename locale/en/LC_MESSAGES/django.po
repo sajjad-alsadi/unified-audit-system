@@ -7289,3 +7289,6 @@ msgstr "The account was created with the approved request's specification, and a
 
 msgid "يؤخذ الدور والبريد والشعبة والكيان من الطلب المعتمد ولا تُعدَّل هنا. يرسل النظام رابط تعيين كلمة المرور لمرة واحدة إلى البريد المعتمد، وتسلّم أنت اسم المستخدم لصاحبه بقناة أخرى."
 msgstr "The role, email, division and entity come from the approved request and cannot be changed here. The system sends a one-time password-setup link to the approved email, and you deliver the username to its owner through a different channel."
+
+msgid "إضافة عنصر إلى نسخة مصفوفة المخاطر والضوابط"
+msgstr "Add an item to a risk and control matrix version"

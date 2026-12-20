@@ -1,4 +1,6 @@
 import ast
+import glob
+import os
 import secrets
 from datetime import timedelta
 from unittest.mock import patch
@@ -64,7 +66,13 @@ class AuditRollbackTests(BaseUserTestCase):
             with self.assertRaises(RuntimeError):
                 self.client.post(
                     reverse("accounts:admin_access_requests"),
-                    {"request_type": "create_account", "target_username": "arb_new_user", "reference": "REF-ARB"},
+                    {
+                        "request_type": "create_account",
+                        "target_username": "arb_new_user",
+                        "reference": "REF-ARB",
+                        "target_role": Role.objects.get(code="auditor").pk,
+                        "target_email": "arb_new_user@alsaqi.iq",
+                    },
                 )
         self.assertEqual(AccessRequest.objects.count(), before)
         self.assertFalse(AuditEvent.objects.filter(event_code="access_request_created").exists())
@@ -94,7 +102,13 @@ class AuditRollbackTests(BaseUserTestCase):
         _login(self.client, "arb_req3")
         self.client.post(
             reverse("accounts:admin_access_requests"),
-            {"request_type": "create_account", "target_username": "arb_target3", "reference": "REF-ARB3"},
+            {
+                "request_type": "create_account",
+                "target_username": "arb_target3",
+                "reference": "REF-ARB3",
+                "target_role": Role.objects.get(code="auditor").pk,
+                "target_email": "arb_target3@alsaqi.iq",
+            },
         )
         row = AccessRequest.objects.latest("created_at")
         _login(self.client, "arb_app3")
@@ -102,14 +116,8 @@ class AuditRollbackTests(BaseUserTestCase):
         _login(self.client, "arb_exe3")
         self.client.post(reverse("accounts:admin_access_request_execute", args=[row.id]))
 
-        payload = {
-            "username": "arb_target3",
-            "email": "arb_target3@alsaqi.iq",
-            "full_name": "مستخدم اختبار",
-            "role": Role.objects.get(code="auditor").pk,
-            "division": "",
-            "temporary_password": TEST_PASSWORD,
-        }
+        # ع-12: الدور والبريد من الطلب المعتمد، ولا كلمة مرور يختارها المنفّذ.
+        payload = {"username": "arb_target3", "full_name": "مستخدم اختبار"}
         with patch("apps.accounts.views.record", side_effect=_record_fails_for("user_created")):
             with self.assertRaises(RuntimeError):
                 self.client.post(reverse("accounts:admin_user_create"), payload)
@@ -163,56 +171,61 @@ class AuditRollbackTests(BaseUserTestCase):
 
 
 class AuditAtomicityGuardTests(SimpleTestCase):
-    """حارس تصميمي: كل استدعاء record() في apps/accounts/views.py داخل transaction.atomic()
-    عدا الاستثناءات الموثقة أدناه، لمنع عودة نمط «تعديل بيانات ثم حدث رقابي خارج المعاملة»."""
+    """حارس تصميمي على مستوى المستودع (ع-01، PRD B7/D4): كل استدعاء record() في apps/ يقع داخل
+    transaction.atomic() (كتلة with أو مزخرف @transaction.atomic)، عدا الاستثناءات الموثقة أدناه،
+    لمنع عودة نمط «تعديل بيانات ثم حدث رقابي خارج المعاملة».
 
-    VIEW_PATH = "apps/accounts/views.py"
+    الدالة المساعدة الخاصة (اسمها يبدأ بـ «_» أو اسمها log) التي تستدعي record() خارج كتلة
+    تُعامَل كأداة تسجيل: يجب أن يقع كل استدعاء لها في الملف نفسه داخل معاملة.
+    """
+
+    APPS_DIR = "apps"
+    SKIP = ("/migrations/", "apps/auditlog/service.py")
 
     ALLOWED_OUTSIDE_ATOMIC = {
         # forgot_password: يسجّل فشل إرسال البريد الخارجي بعد إتمام معاملة إنشاء الرمز؛
         # لا يوجد تعديل بيانات ضمن هذا الاستدعاء وإرسال البريد يبقى خارج المعاملة عمداً.
-        ("forgot_password", "email_send_failed"),
+        ("apps/accounts/views.py", "forgot_password", "email_send_failed"),
+        # سجلات وصول للقراءة فقط (تنزيل/معاينة/تصدير) بلا تعديل بيانات يُراد ربطه بالحدث.
+        ("apps/engagements/views.py", "engagement_bundle", "engagement_bundle_exported"),
+        ("apps/responses/views.py", "attachment_preview", "response_attachment_previewed"),
+        ("apps/responses/views.py", "attachment_download", "response_attachment_downloaded"),
+        ("apps/workpapers/views.py", "evidence_download", "evidence_downloaded"),
+        ("apps/workpapers/views.py", "evidence_preview", "evidence_previewed"),
+        # محاولات مرفوضة تُسجَّل بنتيجة فشل ولا يصاحبها تعديل بيانات.
+        ("apps/planning/views.py", "item_delete", "plan_item_delete_blocked"),
+        ("apps/workpapers/views.py", "evidence_upload", "evidence_uploaded"),
     }
 
-    def _unprotected_record_calls(self):
-        with open(self.VIEW_PATH, encoding="utf-8") as handle:
-            tree = ast.parse(handle.read())
+    @staticmethod
+    def _is_atomic(expr):
+        if isinstance(expr, ast.Call):
+            expr = expr.func
+        if isinstance(expr, ast.Attribute):
+            return expr.attr == "atomic"
+        return isinstance(expr, ast.Name) and expr.id == "atomic"
 
-        def is_atomic_with(node):
-            if not isinstance(node, (ast.With, ast.AsyncWith)):
-                return False
-            for item in node.items:
-                expr = item.context_expr
-                if isinstance(expr, ast.Call):
-                    func = expr.func
-                    if isinstance(func, ast.Attribute) and func.attr == "atomic":
-                        return isinstance(func.value, ast.Name) and func.value.id == "transaction"
-                    if isinstance(func, ast.Name) and func.id == "atomic":
-                        return True
-            return False
-
+    def _calls_outside_atomic(self, tree, targets):
         stack = []
         found = []
 
         def visit(node):
             pushed = False
             if isinstance(node, (ast.With, ast.AsyncWith)):
-                stack.append(is_atomic_with(node))
+                stack.append(any(self._is_atomic(item.context_expr) for item in node.items))
                 pushed = True
             elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                stack.append(("fn", node.name))
+                stack.append(("fn", node.name, any(self._is_atomic(d) for d in node.decorator_list)))
                 pushed = True
             if isinstance(node, ast.Call):
                 func = node.func
-                name = None
-                if isinstance(func, ast.Name):
-                    name = func.id
-                elif isinstance(func, ast.Attribute):
-                    name = func.attr
-                if name == "record":
-                    in_atomic = any(flag is True for flag in stack if not isinstance(flag, tuple))
+                name = func.id if isinstance(func, ast.Name) else getattr(func, "attr", None)
+                if name in targets:
+                    in_atomic = any(
+                        flag is True or (isinstance(flag, tuple) and flag[2]) for flag in stack
+                    )
                     fn = next((f[1] for f in reversed(stack) if isinstance(f, tuple)), "<module>")
-                    event = "<dynamic>"
+                    event = name
                     if node.args and isinstance(node.args[0], ast.Constant):
                         event = node.args[0].value
                     if not in_atomic:
@@ -225,9 +238,31 @@ class AuditAtomicityGuardTests(SimpleTestCase):
         visit(tree)
         return found
 
+    def _unprotected_record_calls(self):
+        found = set()
+        for path in sorted(glob.glob(os.path.join(self.APPS_DIR, "**", "*.py"), recursive=True)):
+            path = path.replace(os.sep, "/")
+            if any(part in path for part in self.SKIP):
+                continue
+            with open(path, encoding="utf-8") as handle:
+                tree = ast.parse(handle.read())
+            direct = self._calls_outside_atomic(tree, {"record"})
+            helpers = {
+                fn
+                for fn, _event, _line in direct
+                if (fn.startswith("_") and not fn.startswith("__")) or fn == "log"
+            }
+            for fn, event, _line in direct:
+                if fn not in helpers:
+                    found.add((path, fn, event))
+            if helpers:
+                for fn, event, _line in self._calls_outside_atomic(tree, helpers):
+                    if fn not in helpers:
+                        found.add((path, fn, event))
+        return found
+
     def test_every_record_call_is_atomic_except_documented_exceptions(self):
-        found = {(fn, event) for fn, event, _line in self._unprotected_record_calls()}
-        unexpected = found - self.ALLOWED_OUTSIDE_ATOMIC
+        unexpected = self._unprotected_record_calls() - self.ALLOWED_OUTSIDE_ATOMIC
         self.assertEqual(
             unexpected,
             set(),
@@ -235,8 +270,7 @@ class AuditAtomicityGuardTests(SimpleTestCase):
         )
 
     def test_allowlist_stays_honest(self):
-        found = {(fn, event) for fn, event, _line in self._unprotected_record_calls()}
-        stale = self.ALLOWED_OUTSIDE_ATOMIC - found
+        stale = self.ALLOWED_OUTSIDE_ATOMIC - self._unprotected_record_calls()
         self.assertEqual(
             stale,
             set(),

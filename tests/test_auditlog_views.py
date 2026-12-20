@@ -218,5 +218,5 @@ class AuditLogReadOnlyTests(AuditLogSetup):
         self.assertEqual(AuditEvent.objects.count(), before)
 
     def test_labels_fallback_to_raw_code(self):
-        self.assertEqual(len(EVENT_LABELS), 158)  # +13 للسلف وتصدير السجل، + 38 تسمية (tasks/plan-audit-event-labels.md) بعد 90، و15 أخرى عبر _record (ملاحظة Codex)، +2 evidence_previewed/response_attachment_previewed
+        self.assertEqual(len(EVENT_LABELS), 160)  # +2 finding_closed/rcm_content_added (ع-14، ع-04)، +13 للسلف وتصدير السجل، + 38 تسمية (tasks/plan-audit-event-labels.md) بعد 90، و15 أخرى عبر _record (ملاحظة Codex)، +2 evidence_previewed/response_attachment_previewed
         self.assertEqual(event_label("brand_new_event"), "brand_new_event")
