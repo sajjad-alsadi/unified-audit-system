@@ -9,6 +9,7 @@ from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
 
 from apps.accounts.middleware import client_ip
@@ -49,12 +50,13 @@ from apps.reports.services import (
     save_annual_opinion,
 )
 
+# gettext_lazy (ن-17): تُترجم عند العرض بلغة الطلب.
 PERIODIC_LABELS = {
-    "total": _("إجمالي القيود"),
-    "accepted": _("مقبولة"),
-    "returned": _("أُعيدت لاستيفاء"),
-    "violation": _("مخالفة"),
-    "violation_rate": _("نسبة المخالفات"),
+    "total": gettext_lazy("إجمالي القيود"),
+    "accepted": gettext_lazy("مقبولة"),
+    "returned": gettext_lazy("أُعيدت لاستيفاء"),
+    "violation": gettext_lazy("مخالفة"),
+    "violation_rate": gettext_lazy("نسبة المخالفات"),
 }
 
 REGULATORY_ICONS = {

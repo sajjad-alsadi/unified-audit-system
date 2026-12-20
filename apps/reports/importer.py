@@ -1,5 +1,6 @@
 import csv
 import pathlib
+from collections.abc import Sequence
 from datetime import date as date_cls
 from datetime import datetime
 from io import BytesIO, TextIOWrapper
@@ -8,7 +9,9 @@ from django.core.exceptions import ValidationError
 from django.core.files.base import File
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_noop
 
 from apps.auditlog.service import record
 from apps.engagements.models import Engagement
@@ -29,25 +32,50 @@ IMPORT_MAX_FILE_SIZE = 10 * 1024 * 1024
 IMPORT_MAX_ROWS = 5000
 
 
-TEMPLATE_COLUMNS = [
-    ("engagement_number", _("رقم المهمة")),
-    ("finding_number", _("رقم الملاحظة")),
-    ("title_ar", _("عنوان الملاحظة")),
-    ("statement", _("الواقع")),
-    ("cause", _("السبب")),
-    ("effect", _("الأثر")),
-    ("recommendation_summary", _("التوصية")),
-    ("finding_type", _("نوع الملاحظة (design_deficiency/operating_deficiency)")),
-    ("likelihood", _("الاحتمالية (confirmed/likely/possible/unlikely/rare)")),
-    ("impact", _("الأثر (severe/high/medium/minor/negligible)")),
-    ("source", _("المصدر (internal_audit/regulatory_report/external_auditor)")),
-    ("risk_category", _("فئة الخطر (regulatory_compliance/aml_ctf/infosec/...)")),
-    ("status", _("الحالة (draft/approved/sent_to_auditee/awaiting_response/responded/in_treatment/closed)")),
-    ("opened_at", _("تاريخ الفتح (yyyy-mm-dd)")),
-    ("closed_at", _("تاريخ الإغلاق (اتركه فارغًا إن لم تُغلق)")),
-    ("is_repeat", _("متكررة (yes/no)")),
-    ("root_cause_category", _("تصنيف السبب الجذري (individuals/procedures/systems/governance)")),
+_TEMPLATE_COLUMN_SOURCES = [
+    ("engagement_number", gettext_noop("رقم المهمة")),
+    ("finding_number", gettext_noop("رقم الملاحظة")),
+    ("title_ar", gettext_noop("عنوان الملاحظة")),
+    ("statement", gettext_noop("الواقع")),
+    ("cause", gettext_noop("السبب")),
+    ("effect", gettext_noop("الأثر")),
+    ("recommendation_summary", gettext_noop("التوصية")),
+    ("finding_type", gettext_noop("نوع الملاحظة (design_deficiency/operating_deficiency)")),
+    ("likelihood", gettext_noop("الاحتمالية (confirmed/likely/possible/unlikely/rare)")),
+    ("impact", gettext_noop("الأثر (severe/high/medium/minor/negligible)")),
+    ("source", gettext_noop("المصدر (internal_audit/regulatory_report/external_auditor)")),
+    ("risk_category", gettext_noop("فئة الخطر (regulatory_compliance/aml_ctf/infosec/...)")),
+    ("status", gettext_noop("الحالة (draft/approved/sent_to_auditee/awaiting_response/responded/in_treatment/closed)")),
+    ("opened_at", gettext_noop("تاريخ الفتح (yyyy-mm-dd)")),
+    ("closed_at", gettext_noop("تاريخ الإغلاق (اتركه فارغًا إن لم تُغلق)")),
+    ("is_repeat", gettext_noop("متكررة (yes/no)")),
+    ("root_cause_category", gettext_noop("تصنيف السبب الجذري (individuals/procedures/systems/governance)")),
 ]
+
+
+class _TemplateColumns(Sequence):
+    """أعمدة القالب: (المفتاح، التسمية) تُترجم عند كل قراءة بلغة الطلب الجارية (ن-17)، لا عند استيراد الوحدة."""
+
+    def __getitem__(self, index):
+        if isinstance(index, slice):
+            return [self[i] for i in range(*index.indices(len(self)))]
+        key, source = _TEMPLATE_COLUMN_SOURCES[index]
+        return key, gettext(source)
+
+    def __len__(self):
+        return len(_TEMPLATE_COLUMN_SOURCES)
+
+
+TEMPLATE_COLUMNS = _TemplateColumns()
+
+
+def _label_to_key():
+    """مطابقة رأس الملف: يُقبل القالب بالعربية (لغة المصدر) أو بلغة الواجهة الجارية."""
+    mapping = {}
+    for key, source in _TEMPLATE_COLUMN_SOURCES:
+        mapping[source.strip()] = key
+        mapping[gettext(source).strip()] = key
+    return mapping
 
 
 def write_template(path, fmt="xlsx"):
@@ -125,8 +153,9 @@ def _read_rows(file_or_path):
         header = list(cells[0])
         data = [list(row) for row in cells[1:]]
     labels = [str(label).strip() for label in header]
-    key_by_label = {str(label).strip(): key for key, label in TEMPLATE_COLUMNS}
-    if not set(key_by_label).issubset(set(labels)):
+    key_by_label = _label_to_key()
+    found_keys = {key_by_label[label] for label in labels if label in key_by_label}
+    if found_keys != {key for key, _source in _TEMPLATE_COLUMN_SOURCES}:
         raise ValidationError(_("القالب غير صالح — استخدم القالب القياسي دون تعديل الأعمدة."))
     rows = []
     for row in data:

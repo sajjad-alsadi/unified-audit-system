@@ -1,6 +1,7 @@
 """تسميات المؤشرات المشتركة بين لوحة المؤشرات وحزمة التقرير الإداري (M7-03)."""
 
-from django.utils.translation import gettext as _
+# gettext_lazy (ن-17): القواميس تُبنى عند استيراد الوحدة، فتُترجم التسمية عند العرض بلغة الطلب لا بلغة أول استيراد.
+from django.utils.translation import gettext_lazy as _
 
 REGULATORY_LABELS = {
     "regulatory_unprocessed": _("ملاحظات الجهة الرقابية غير المعالجة"),
