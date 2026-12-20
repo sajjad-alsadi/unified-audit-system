@@ -250,6 +250,11 @@ class SamplingViewTests(SamplingBaseCase):
         self.assertEqual(response.status_code, 403)
 
     def test_head_supervisor_auditor_can_execute(self):
+        from apps.engagements.models import EngagementMember
+
+        # تنفيذ العينة لفريق المهمة ضمن النطاق (ع-07)
+        EngagementMember.objects.create(engagement=self.engagement, user=self.supervisor)
+        EngagementMember.objects.create(engagement=self.engagement, user=self.auditor)
         for username in ("smp_head", "smp_sup", "smp_aud"):
             SamplingRun.objects.all().delete()
             SamplingItem.objects.all().delete()
@@ -260,6 +265,9 @@ class SamplingViewTests(SamplingBaseCase):
             self.assertEqual(response.status_code, 200, username)
 
     def test_detail_visible_to_execute_holders(self):
+        from apps.engagements.models import EngagementMember
+
+        EngagementMember.objects.create(engagement=self.engagement, user=self.auditor)  # ع-07: النطاق
         self._post_run()
         run = SamplingRun.objects.get()
         _login_client(self.client, "smp_aud")

@@ -6,15 +6,23 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.accounts.permissions import require_permission
+from apps.engagements.access import can_write_engagement, engagement_for_write
 from apps.engagements.models import Engagement
 from apps.sampling import services
 from apps.sampling.models import SamplingMethod, SamplingRun, SamplingSizeMethod
 
 
+def _scoped_runs(user):
+    """سجلات العينات في المهام ضمن نطاق المستخدم فقط (عضوية أو الشعبة نفسها أو مدير القسم؛ ع-07)."""
+    engagements = Engagement.objects.filter(is_deleted=False, sampling_runs__isnull=False).distinct()
+    allowed = [engagement.pk for engagement in engagements if can_write_engagement(user, engagement)]
+    return SamplingRun.objects.filter(engagement__in=allowed)
+
+
 @login_required
 @require_permission("sampling.execute")
 def run_list(request):
-    runs = SamplingRun.objects.select_related("engagement", "executed_by")
+    runs = _scoped_runs(request.user).select_related("engagement", "executed_by")
     engagement_pk = request.GET.get("engagement")
     if engagement_pk:
         runs = runs.filter(engagement__pk=engagement_pk)
@@ -24,7 +32,7 @@ def run_list(request):
 @login_required
 @require_permission("sampling.execute")
 def run_create(request, engagement_pk):
-    engagement = get_object_or_404(Engagement, pk=engagement_pk)
+    engagement = engagement_for_write(request.user, engagement_pk)
     if request.method == "POST":
         file = request.FILES.get("community_file")
         if file is None:
@@ -62,7 +70,7 @@ def run_create(request, engagement_pk):
 @require_permission("sampling.execute")
 def run_detail(request, pk):
     run = get_object_or_404(
-        SamplingRun.objects.select_related("engagement", "executed_by"), pk=pk
+        _scoped_runs(request.user).select_related("engagement", "executed_by"), pk=pk
     )
     return render(
         request,
@@ -75,7 +83,7 @@ def run_detail(request, pk):
 @require_POST
 @require_permission("sampling.execute")
 def run_reproduce(request, pk):
-    run = get_object_or_404(SamplingRun, pk=pk)
+    run = get_object_or_404(_scoped_runs(request.user), pk=pk)
     if run.method != SamplingMethod.STATISTICAL:
         messages.error(request, _("إعادة الإنتاج متاحة للأسلوب الإحصائي فقط."))
         return redirect("sampling:run_detail", pk=run.pk)

@@ -1,7 +1,10 @@
+import uuid
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import models
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
@@ -9,6 +12,7 @@ from django.views.decorators.http import require_POST
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
+from apps.engagements.access import NON_TERMINAL_STATUSES, can_write_engagement, engagement_for_write
 from apps.engagements.models import Engagement
 from apps.rcm import services
 from apps.rcm.models import (
@@ -17,6 +21,14 @@ from apps.rcm.models import (
     VersionState,
 )
 from apps.planning.models import AuditType
+
+
+def _writable_engagements(user):
+    """المهام غير المحذوفة وغير المنتهية التي يملك المستخدم الكتابة فيها (ع-07)."""
+    candidates = Engagement.objects.filter(is_deleted=False, status__in=NON_TERMINAL_STATUSES).order_by(
+        "-engagement_year", "sequence"
+    )
+    return [engagement for engagement in candidates if can_write_engagement(user, engagement)]
 
 
 @login_required
@@ -72,9 +84,7 @@ def version_detail(request, pk):
         {
             "version": version,
             "risks": risks,
-            "engagements": Engagement.objects.filter(is_deleted=False).order_by(
-                "-engagement_year", "sequence"
-            )[:50],
+            "engagements": _writable_engagements(request.user)[:50],
         },
     )
 
@@ -179,8 +189,10 @@ def version_new_draft(request, pk):
 @require_permission("rcm.author")
 def copy_to_engagement(request, pk):
     version = get_object_or_404(RcmTemplateVersion, pk=pk)
-    engagement = Engagement.objects.filter(pk=request.POST.get("engagement") or None, is_deleted=False).first()
-    if engagement is None:
+    try:
+        engagement_pk = uuid.UUID(str(request.POST.get("engagement") or ""))
+        engagement = engagement_for_write(request.user, engagement_pk)
+    except (ValueError, Http404):
         messages.error(request, _("المهمة غير موجودة."))
         return redirect("rcm:version_detail", pk=version.pk)
     try:
@@ -219,8 +231,10 @@ def engagement_rcm(request, pk):
             "procedures": procedures,
             "findings": findings,
             "work_procedures": work_procedures,
-            "can_edit_work_program": request.user.has_permission("engagement.create"),
-            "can_write_finding": request.user.has_permission("finding.write"),
+            "can_edit_work_program": request.user.has_permission("engagement.create")
+            and can_write_engagement(request.user, engagement),
+            "can_write_finding": request.user.has_permission("finding.write")
+            and can_write_engagement(request.user, engagement),
         },
     )
 
@@ -231,7 +245,7 @@ def engagement_rcm(request, pk):
 def link_work_procedure(request, pk):
     from apps.rcm.models import EngagementProcedure, WorkProgramProcedure as _WPP
 
-    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    engagement = engagement_for_write(request.user, pk)
     work_procedure = _WPP.objects.filter(
         pk=request.POST.get("work_procedure") or None,
         work_program__engagement=engagement,
@@ -259,7 +273,7 @@ def link_finding(request, pk):
     from apps.findings.models import Finding
     from apps.rcm.models import EngagementControl, FindingControlLink
 
-    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    engagement = engagement_for_write(request.user, pk)
     finding = Finding.objects.filter(
         pk=request.POST.get("finding") or None,
         engagement=engagement,
@@ -287,12 +301,16 @@ def link_finding(request, pk):
 def unlink_finding(request, pk):
     from apps.rcm.models import FindingControlLink
 
-    link = get_object_or_404(FindingControlLink, pk=request.POST.get("link") or None)
-    if link.finding.engagement_id != link.control.engagement_id:
-        raise PermissionDenied()
-    services.unlink_finding(request.user, link)
+    engagement = engagement_for_write(request.user, pk)
+    try:
+        link_pk = uuid.UUID(str(request.POST.get("link") or ""))
+    except ValueError as error:
+        raise Http404 from error
+    # الربط يُحمَّل من ضوابط المهمة في الرابط حصراً: معرّف ربط من مهمة أخرى يعطي 404 (ع-07)
+    link = get_object_or_404(FindingControlLink, pk=link_pk, control__engagement=engagement)
+    services.unlink_finding(request.user, link, engagement=engagement)
     messages.success(request, _("فُصِل ربط الملاحظة بالضابط."))
-    return redirect("rcm:engagement_rcm", pk=link.control.engagement_id)
+    return redirect("rcm:engagement_rcm", pk=engagement.pk)
 
 
 @login_required
