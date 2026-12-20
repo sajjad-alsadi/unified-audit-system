@@ -789,6 +789,57 @@
     });
   })();
 
+  /* معاينة المستندات داخل النظام (tasks/plan-document-preview.md): زر [data-preview-url] يفتح #uas-preview ويحمّل المستند في <img> أو <iframe>
+     من أصل النظام نفسه؛ التضمين مسموح لاستجابة المعاينة وحدها (SAMEORIGIN). يُفرَّغ المحتوى عند الإغلاق فلا يبقى تحميل في الخلفية، ويعود التركيز إلى الزر. */
+  (function () {
+    var opener = null;
+    function dialog() { return document.getElementById("uas-preview"); }
+    function clear(dlg) { var body = dlg.querySelector("[data-preview-body]"); if (body) body.textContent = ""; }
+    function wire(dlg) {
+      /* علامة الربط على عنصر النافذة نفسه لا متغيراً عاماً: التنقل المعزَّز يستبدل #main (والنافذة داخله) فتحتاج النافذة الجديدة مستمعيها */
+      if (dlg.hasAttribute("data-preview-wired")) return;
+      dlg.setAttribute("data-preview-wired", "1");
+      dlg.addEventListener("close", function () {
+        clear(dlg);
+        if (opener && document.contains(opener)) opener.focus();
+        opener = null;
+      });
+      dlg.addEventListener("click", function (e) { if (e.target === dlg) { dlg.close(); clear(dlg); } }); /* النقر على التعتيم يغلق */
+    }
+    function show(btn) {
+      var dlg = dialog();
+      if (!dlg || !dlg.showModal) return;
+      wire(dlg);
+      opener = btn;
+      var name = btn.getAttribute("data-preview-name") || "", kind = btn.getAttribute("data-preview-kind"), url = btn.getAttribute("data-preview-url");
+      var title = dlg.querySelector("#uas-preview-title");
+      title.textContent = name;
+      title.setAttribute("title", name);
+      dlg.querySelector("[data-preview-download-link]").setAttribute("href", btn.getAttribute("data-preview-download") || "#");
+      var body = dlg.querySelector("[data-preview-body]");
+      clear(dlg);
+      var el;
+      if (kind === "image") {
+        el = document.createElement("img");
+        el.alt = name;
+        el.addEventListener("error", function () { body.textContent = dlg.getAttribute("data-error") || ""; });
+      } else {
+        el = document.createElement("iframe");
+        el.title = name;
+      }
+      el.setAttribute("src", url);
+      body.appendChild(el);
+      dlg.showModal();
+      dlg.querySelector("[data-preview-close]").focus();
+    }
+    document.addEventListener("click", function (e) {
+      var open = e.target.closest("[data-preview-url]");
+      if (open) { e.preventDefault(); show(open); return; }
+      var close = e.target.closest("[data-preview-close]");
+      if (close) { var dlg = dialog(); if (dlg && dlg.close) { dlg.close(); clear(dlg); } }
+    });
+  })();
+
   /* مؤشر تطابق كلمة المرور وتأكيدها (إرشادي فقط؛ الخادم هو الضابط): يظهر حين يُكتب في حقل التأكيد ويُحدَّث بتعديل أيٍّ من الحقلين */
   UAS.init("pw-match", "input[type=password]", function (input) {
     var name = input.name || "";

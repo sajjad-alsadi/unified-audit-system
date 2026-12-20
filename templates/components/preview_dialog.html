@@ -1,0 +1,11 @@
+{% load i18n %}{# نافذة معاينة المستندات: تُضمَّن مرة في base.html وتُملأ عبر app.js من سمات data-preview-* على الزر؛ لا مكتبات خارجية. #}
+<dialog id="uas-preview" class="uas-preview" aria-labelledby="uas-preview-title" data-error="{% translate 'تعذّرت المعاينة؛ نزِّل الملف.' %}">
+  <header class="uas-preview__bar">
+    <h2 id="uas-preview-title"></h2>
+    <div class="uas-preview__actions">
+      <a class="btn" data-variant="outline" data-size="sm" hx-boost="false" data-preview-download-link href="#">{% translate "تنزيل" %}</a>
+      <button type="button" class="btn" data-variant="primary" data-size="sm" data-preview-close>{% translate "إغلاق" %}</button>
+    </div>
+  </header>
+  <div class="uas-preview__body" data-preview-body></div>
+</dialog>

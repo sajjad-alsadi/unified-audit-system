@@ -47,7 +47,7 @@
   <tbody>
     {% for attachment in attachments %}
     <tr>
-      <td class="col-text" data-label="{% translate "الملف" %}"><a hx-boost="false" href="{% url 'responses:attachment_download' attachment.pk %}">{{ attachment.original_name }}</a></td>
+      <td class="col-text" data-label="{% translate "الملف" %}"><a hx-boost="false" href="{% url 'responses:attachment_download' attachment.pk %}">{{ attachment.original_name }}</a>{% with kind=attachment.original_name|preview_kind:attachment.size_bytes %}{% if kind %} {% url 'responses:attachment_preview' attachment.pk as preview_url %}{% url 'responses:attachment_download' attachment.pk as download_url %}{% include "components/preview_button.html" with url=preview_url download_url=download_url name=attachment.original_name kind=kind %}{% endif %}{% endwith %}</td>
       <td class="col-num" data-label="{% translate "الحجم" %}">{{ attachment.size_bytes|filesizeformat }}</td>
       <td class="col-text" data-label="{% translate "بصمة SHA-256" %}"><code>{{ attachment.sha256|truncatechars:16 }}</code></td>
       <td class="col-text" data-label="{% translate "الرافع" %}">{{ attachment.uploaded_by.full_name }}</td>

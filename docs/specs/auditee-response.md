@@ -103,7 +103,7 @@
 
 ## 5. سجل التدقيق وi18n
 
-- **أحداث سجل التدقيق (B7)** عبر `apps.auditlog.service.record(...)`: `finding_sent_to_auditee` (مع المستلمين والمهلة والسبب إن وُجد)، `response_deadline_extended` (§2.8)، `response_submitted`، `response_attachment_uploaded` / `response_attachment_deleted` (منطقي)، `response_accepted` / `response_clarification_requested` / `response_objection_kept`، `response_deleted` (إلغاء منطقي).
+- **أحداث سجل التدقيق (B7)** عبر `apps.auditlog.service.record(...)`: `finding_sent_to_auditee` (مع المستلمين والمهلة والسبب إن وُجد)، `response_deadline_extended` (§2.8)، `response_submitted`، `response_attachment_uploaded` / `response_attachment_deleted` (منطقي)، `response_attachment_downloaded` / **`response_attachment_previewed`** (معاينة المرفق داخل النظام لـPDF/PNG/JPG/TXT/CSV: الفحص نفسه للتنزيل بدالة مشتركة وعزل `auditee` كما هو، تُسجَّل بالفشل المغلق والمرفوض لا يُسجَّل — 0.7.0)، `response_accepted` / `response_clarification_requested` / `response_objection_kept`، `response_deleted` (إلغاء منطقي).
 - **i18n:** النصوص العربية مفاتيح ترجمة تُستخرج إلى `locale/en/LC_MESSAGES/django.po` وتُجمَّع عبر `scripts/po_tools.py compile` بدمج مستقر (إضافات فقط)، واختبار الصفحات عبر `/en/…` (F2 وF7) — ولا نص عربي ثابت خارج `{% translate %}`/gettext.
 
 ## 6. معايير القبول 🔶

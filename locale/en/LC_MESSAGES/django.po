@@ -6982,6 +6982,21 @@ msgstr "Response window opened"
 msgid "إلغاء رد الإدارة"
 msgstr "Management response cancelled"
 
+msgid "معاينة"
+msgstr "Preview"
+
+msgid "تعذّرت المعاينة؛ نزِّل الملف."
+msgstr "The preview failed; download the file."
+
+msgid "اقتُطع العرض؛ نزِّل الملف كاملاً."
+msgstr "The view was truncated; download the full file."
+
+msgid "معاينة دليل"
+msgstr "Evidence previewed"
+
+msgid "معاينة مرفق رد"
+msgstr "Response attachment previewed"
+
 msgid "أدخل اسم العمل الرقابي."
 msgstr "Enter the name of the control activity."
 
