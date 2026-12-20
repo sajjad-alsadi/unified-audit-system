@@ -6868,3 +6868,150 @@ msgstr "Match"
 
 msgid "غير متطابقة"
 msgstr "Do not match"
+
+msgid "اعتماد الرأي المهني السنوي"
+msgstr "Annual professional opinion approved"
+
+msgid "حفظ الرأي المهني السنوي"
+msgstr "Annual professional opinion saved"
+
+msgid "الموافقة على طلب إتلاف"
+msgstr "Destruction request approved"
+
+msgid "رفض طلب إتلاف"
+msgstr "Destruction request rejected"
+
+msgid "اعتماد ملاحظة"
+msgstr "Finding approved"
+
+msgid "إرجاع ملاحظة للتعديل"
+msgstr "Finding returned for revision"
+
+msgid "إرسال ملاحظة إلى عميل التدقيق"
+msgstr "Finding sent to the auditee"
+
+msgid "توليد حزمة الإدارة"
+msgstr "Management pack generated"
+
+msgid "تحديث تفضيلات التنبيهات"
+msgstr "Notification preferences updated"
+
+msgid "تسجيل الحالة التشغيلية"
+msgstr "Operational status recorded"
+
+msgid "نسخ مصفوفة المخاطر والضوابط إلى مهمة"
+msgstr "RCM copied to an engagement"
+
+msgid "ربط ملاحظة بمصفوفة المخاطر والضوابط"
+msgstr "Finding linked to the RCM"
+
+msgid "فك ربط ملاحظة من مصفوفة المخاطر والضوابط"
+msgstr "Finding unlinked from the RCM"
+
+msgid "إنشاء قالب مصفوفة المخاطر والضوابط"
+msgstr "RCM template created"
+
+msgid "اعتماد نسخة مصفوفة المخاطر والضوابط"
+msgstr "RCM version approved"
+
+msgid "إنشاء مسودة جديدة لمصفوفة المخاطر والضوابط"
+msgstr "New RCM draft version created"
+
+msgid "مراجعة نسخة مصفوفة المخاطر والضوابط"
+msgstr "RCM version reviewed"
+
+msgid "تقديم نسخة مصفوفة المخاطر والضوابط للمراجعة"
+msgstr "RCM version submitted for review"
+
+msgid "إنشاء ملاحظة من استيراد تقرير"
+msgstr "Finding created from a report import"
+
+msgid "تحديث ملاحظة من استيراد تقرير"
+msgstr "Finding updated from a report import"
+
+msgid "قبول رد عميل التدقيق"
+msgstr "Auditee response accepted"
+
+msgid "تنزيل مرفق رد"
+msgstr "Response attachment downloaded"
+
+msgid "طلب استيضاح على الرد"
+msgstr "Clarification requested on the response"
+
+msgid "إعادة احتساب مهلة الرد"
+msgstr "Response deadline recomputed"
+
+msgid "إبقاء الملاحظة مع تسجيل اعتراض الكيان"
+msgstr "Finding kept with the entity's objection recorded"
+
+msgid "تنفيذ سحب عينة"
+msgstr "Sampling run executed"
+
+msgid "رفض رمز تحقق مُعاد الاستعمال"
+msgstr "Reused verification code rejected"
+
+msgid "تحويل استثناء معاملات إلى ملاحظة"
+msgstr "Transaction exception converted to a finding"
+
+msgid "اعتماد استيراد معاملات"
+msgstr "Transaction import committed"
+
+msgid "معاينة استيراد معاملات"
+msgstr "Transaction import previewed"
+
+msgid "اعتماد قاعدة تحليل معاملات"
+msgstr "Transaction rule approved"
+
+msgid "تعطيل قاعدة تحليل معاملات"
+msgstr "Transaction rule disabled"
+
+msgid "إنشاء نسخة قاعدة تحليل معاملات"
+msgstr "Transaction rule version created"
+
+msgid "إرجاع ورقة عمل للتعديل"
+msgstr "Workpaper returned for revision"
+
+msgid "مراجعة ورقة عمل"
+msgstr "Workpaper reviewed"
+
+msgid "تقديم ورقة عمل للمراجعة"
+msgstr "Workpaper submitted for review"
+
+msgid "إنشاء ملاحظة"
+msgstr "Finding created"
+
+msgid "تحديث ملاحظة"
+msgstr "Finding updated"
+
+msgid "تقديم ملاحظة للمراجعة"
+msgstr "Finding submitted for review"
+
+msgid "أرشفة ملاحظة"
+msgstr "Finding archived"
+
+msgid "وسم جوهرية ملاحظة يدوياً"
+msgstr "Finding materiality set manually"
+
+msgid "تغيير علامة تجاوز حد التحمّل"
+msgstr "Tolerance-breach flag changed"
+
+msgid "رفع الحجز الرقابي عن ملاحظة"
+msgstr "Regulatory hold lifted from a finding"
+
+msgid "إنشاء جولة متابعة"
+msgstr "Follow-up round created"
+
+msgid "إلغاء جولة متابعة"
+msgstr "Follow-up round cancelled"
+
+msgid "وسم ملاحظة بأنها متكررة"
+msgstr "Finding marked as a repeat"
+
+msgid "إزالة وسم التكرار عن ملاحظة"
+msgstr "Repeat mark removed from a finding"
+
+msgid "فتح نافذة الرد"
+msgstr "Response window opened"
+
+msgid "إلغاء رد الإدارة"
+msgstr "Management response cancelled"
