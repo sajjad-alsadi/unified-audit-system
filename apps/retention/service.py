@@ -1,5 +1,3 @@
-from datetime import timedelta
-
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
@@ -15,8 +13,23 @@ WORKPAPERS_EVIDENCE = "workpapers_evidence"
 CATEGORY_CODES_WITH_CANDIDATES = (FINDINGS_RESPONSES, WORKPAPERS_EVIDENCE)
 
 
+MIN_RETENTION_YEARS = 10
+
+
+def add_years(start_point, years):
+    """إضافة سنوات تقويمية (م-28، PRD س8.1): 365×السنوات تسبق التاريخ الصحيح بعدد الأيام الكبيسة.
+
+    يوم 29 فبراير يُرحَّل إلى 1 مارس في السنة الهدف غير الكبيسة (الأحوط: لا يسبق المدة أبداً).
+    """
+    target_year = start_point.year + years
+    try:
+        return start_point.replace(year=target_year)
+    except ValueError:
+        return start_point.replace(year=target_year, month=3, day=1)
+
+
 def _eligible_at(start_point, years):
-    return start_point + timedelta(days=365 * years)
+    return add_years(start_point, years)
 
 
 def build_candidates(now=None):

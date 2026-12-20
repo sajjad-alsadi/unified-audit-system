@@ -9,7 +9,6 @@
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from datetime import timedelta
 
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -24,6 +23,7 @@ from apps.retention.models import (
     RetentionCategory,
 )
 from apps.responses.models import ManagementResponse, ResponseAttachment
+from apps.retention.service import add_years
 from apps.workpapers.models import EvidenceFile, Workpaper
 
 FINDINGS_RESPONSES = "findings_responses"
@@ -40,7 +40,7 @@ _KIND_EVIDENCE = "evidence_file"
 
 
 def _eligible_at(start_point, years):
-    return start_point + timedelta(days=365 * years)
+    return add_years(start_point, years)
 
 
 def _require_distinct(*pairs):

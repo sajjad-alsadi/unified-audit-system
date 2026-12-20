@@ -32,7 +32,7 @@ from apps.findings.models import FindingType
 from apps.planning.models import AnnualPlan, MandatoryReference, PlanItem
 from apps.responses.models import ManagementResponse, ResponseAttachment, Stance
 from apps.retention.models import RetentionCategory
-from apps.retention.service import build_candidates
+from apps.retention.service import add_years, build_candidates
 from apps.reports.models import PeriodicReport, ReportType, ReportVersion
 from apps.universe.models import AuditableEntity
 from apps.workpapers.models import EvidenceFile, Workpaper
@@ -264,7 +264,8 @@ class RetentionCandidateDiscoveryTests(RetentionSetup):
         finding_rows = [r for r in data["candidates"] if r["object_id"] == str(items["finding"].pk)]
         self.assertEqual(len(finding_rows), 1)
         self.assertEqual(finding_rows[0]["engagement_number"], engagement.engagement_number)
-        expected_eligible = closed_at + TEN_YEARS
+        # سنوات تقويمية لا 3650 يوماً (م-28)
+        expected_eligible = add_years(closed_at, 10)
         self.assertEqual(finding_rows[0]["eligible_at"], expected_eligible)
 
     def test_not_yet_eligible_engagement_excluded(self):
