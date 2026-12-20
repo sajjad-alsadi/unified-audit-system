@@ -5,6 +5,10 @@ from apps.accounts.crypto import decrypt_secret, encrypt_secret
 from apps.reports.models import ReportDistribution
 
 
+class InvalidSourcePdfError(Exception):
+    """ملف النسخة المخزَّن ليس PDF صالحاً (فارغ أو تالف): يُرفض التنزيل مغلقاً بدل خطأ 500."""
+
+
 def generate_distribution_password():
     return secrets.token_urlsafe(12)
 
@@ -26,16 +30,19 @@ def protect_pdf(source_bytes, password):
         modify_other=False,
     )
     output = BytesIO()
-    with pikepdf.open(BytesIO(source_bytes)) as pdf:
-        pdf.save(
-            output,
-            encryption=pikepdf.Encryption(
-                user=password,
-                owner=owner_password,
-                R=6,
-                allow=recipient_permissions,
-            ),
-        )
+    try:
+        with pikepdf.open(BytesIO(source_bytes)) as pdf:
+            pdf.save(
+                output,
+                encryption=pikepdf.Encryption(
+                    user=password,
+                    owner=owner_password,
+                    R=6,
+                    allow=recipient_permissions,
+                ),
+            )
+    except pikepdf.PdfError as exc:
+        raise InvalidSourcePdfError(type(exc).__name__) from exc
     return output.getvalue()
 
 
