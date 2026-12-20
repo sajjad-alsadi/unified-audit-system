@@ -117,3 +117,21 @@ class PasswordFieldUxTests(BrowserTestCase):
         page.fill(NEW, STRONG)
         page.fill(CONFIRM, STRONG)
         self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 360)
+
+    def test_force_change_auth_page_shows_the_match_text(self):
+        """ملاحظة Codex: صفحات المصادقة (قالب base_auth) يجب أن يظهر فيها نص التطابق فعلاً لا عنصر فارغ."""
+        user = account("pwux2", "head", must_change=True)
+        cookie = session_cookie(user, self.live_server_url)
+        for locale, path, same, diff in (
+            ("ar", "/password/force-change/", "متطابقة", "غير متطابقة"),
+            ("en", "/en/password/force-change/", "Match", "Do not match"),
+        ):
+            with self.subTest(locale=locale):
+                page = self.new_context(width=1400, height=900, locale=locale, dark=False, cookies=[cookie]).new_page()
+                page.goto(self.live_server_url + path, wait_until="networkidle")
+                indicator = page.locator(".field:has(input[name=new_password2]) .uas-pw-match")
+                page.fill(NEW, STRONG)
+                page.fill(CONFIRM, STRONG + "x")
+                self.assertEqual(indicator.inner_text().strip(), diff)
+                page.fill(CONFIRM, STRONG)
+                self.assertEqual(indicator.inner_text().strip(), same)

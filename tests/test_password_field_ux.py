@@ -6,11 +6,13 @@
 import re
 
 from django import forms
+from django.core import mail
 from django.template.loader import render_to_string
 from django.test import SimpleTestCase
 from django.urls import reverse
 
 from apps.accounts.forms import PasswordChangeForm
+from apps.accounts.models import User
 from apps.accounts.management.commands.seed_roles import Command as SeedRoles
 from tests.base import BaseUserTestCase
 from tests.base import TEST_PASSWORD
@@ -77,3 +79,37 @@ class PagesWithPasswordFieldsTests(BaseUserTestCase):
         self._login()
         html = self.client.get(reverse("accounts:mfa_recovery_codes")).content.decode()
         self._assert_every_password_input_has_a_toggle(html)
+
+
+class AuthPagesMatchTextTests(BaseUserTestCase):
+    """ملاحظة Codex على PR #142: صفحتا إعادة الضبط والتغيير الإلزامي ترثان `base_auth.html` لا `base.html`، فيجب أن تحملا نصّي التطابق أيضاً
+    وإلا يُنشأ مؤشر التطابق بنص فارغ (لا تغذية راجعة ولا إعلان لقارئ الشاشة)."""
+
+    def _assert_match_texts(self, html, same, diff):
+        self.assertIn(f'data-pw-match="{same}"', html)
+        self.assertIn(f'data-pw-mismatch="{diff}"', html)
+
+    def _reset_page(self, prefix=""):
+        if not User.objects.filter(username="reset_user").exists():
+            make_user("reset_user")
+        self.client.post(reverse("accounts:forgot_password"), {"username": "reset_user"})
+        token = re.search(r"/password/reset/([^/\s]+)/", mail.outbox[-1].body).group(1)
+        path = reverse("accounts:password_reset", args=[token])
+        return self.client.get(prefix + path if prefix else path)
+
+    def test_reset_page_has_match_texts_in_arabic_and_english(self):
+        self._assert_match_texts(self._reset_page().content.decode(), "متطابقة", "غير متطابقة")
+        self._assert_match_texts(self._reset_page("/en").content.decode(), "Match", "Do not match")
+
+    def test_force_change_page_has_match_texts_in_arabic_and_english(self):
+        user = make_user("fresh_user")
+        user.must_change_password = True
+        user.save(update_fields=["must_change_password"])
+        enable_mfa(user)
+        self.client.post(reverse("accounts:login"), {"username": "fresh_user", "password": TEST_PASSWORD})
+        self.client.post(reverse("accounts:login_totp"), {"code": totp_now(user)})
+        for path, same, diff in (("/password/force-change/", "متطابقة", "غير متطابقة"), ("/en/password/force-change/", "Match", "Do not match")):
+            with self.subTest(path=path):
+                html = self.client.get(path).content.decode()
+                self.assertIn('name="new_password2"', html, "الصفحة لم تُعرض (إعادة توجيه؟)")
+                self._assert_match_texts(html, same, diff)
