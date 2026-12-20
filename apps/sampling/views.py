@@ -75,7 +75,12 @@ def run_detail(request, pk):
     return render(
         request,
         "sampling/run_detail.html",
-        {"run": run, "items": run.items.all()},
+        {
+            "run": run,
+            "items": run.items.all(),
+            # كل تشغيلات المهمة ظاهرة للمراجع: لا يُخفى تشغيل سابق أعيد بملف معدّل (م-47)
+            "engagement_run_count": SamplingRun.objects.filter(engagement_id=run.engagement_id).count(),
+        },
     )
 
 
@@ -83,22 +88,22 @@ def run_detail(request, pk):
 @require_POST
 @require_permission("sampling.execute")
 def run_reproduce(request, pk):
+    """يعيد الاختيار من ملف المجتمع المرفوع بالبذرة المخزّنة ويقارنه بالعينة المخزّنة (م-46)."""
     run = get_object_or_404(_scoped_runs(request.user), pk=pk)
     if run.method != SamplingMethod.STATISTICAL:
         messages.error(request, _("إعادة الإنتاج متاحة للأسلوب الإحصائي فقط."))
         return redirect("sampling:run_detail", pk=run.pk)
-    refs = [item.item_ref for item in run.items.order_by("selection_order")]
-    try:
-        expected = services.select_sample(run.seed, refs, run.sample_size)
-    except ValidationError as exc:
-        messages.error(request, str(exc))
+    file = request.FILES.get("community_file")
+    if file is None:
+        messages.error(request, _("ملف المجتمع مطلوب."))
         return redirect("sampling:run_detail", pk=run.pk)
-    actual = [
-        (item.item_ref, item.selection_hash)
-        for item in run.items.order_by("selection_order")
-    ]
-    if actual == expected:
-        messages.success(request, _("أعادت الخوارزمية %s نفس العينة من نفس البذرة." % run.algorithm_version))
+    try:
+        matches = services.verify_reproduction(run, file)
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
+        return redirect("sampling:run_detail", pk=run.pk)
+    if matches:
+        messages.success(request, _("أعادت الخوارزمية %s نفس العينة من نفس البذرة.") % run.algorithm_version)
     else:
-        messages.error(request, _("اختلف ترتيب الخوارزمية %s عن المخزَّن — يلزم مراجعة." % run.algorithm_version))
+        messages.error(request, _("اختلف ترتيب الخوارزمية %s عن المخزَّن — يلزم مراجعة.") % run.algorithm_version)
     return redirect("sampling:run_detail", pk=run.pk)

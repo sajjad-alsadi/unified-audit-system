@@ -96,8 +96,9 @@ class SamplingBaseCase(TestCase):
         if method == "statistical":
             data.update(
                 {
-                    "confidence_level": "95",
-                    "margin_of_error": "5",
+                    # م-47: الحجم 3 من 10 لا يسند ثقة 95% وهامش 5%؛ هذه القيم يسندها (الحد الأدنى 2)
+                    "confidence_level": "80",
+                    "margin_of_error": "50",
                     "size_method": "fixed",
                 }
             )
@@ -312,7 +313,12 @@ class SamplingViewTests(SamplingBaseCase):
         self._post_run()
         run = SamplingRun.objects.get()
         _login_client(self.client, "smp_head")
-        response = self.client.post(reverse("sampling:run_reproduce", args=[run.pk]), follow=True)
+        # م-46: التحقق يعيد الاختيار من ملف المجتمع الأصلي لا من العينة المخزّنة
+        response = self.client.post(
+            reverse("sampling:run_reproduce", args=[run.pk]),
+            {"community_file": _csv_file([f"TX-{i:04d}" for i in range(1, 11)])},
+            follow=True,
+        )
         messages_text = " ".join(str(m) for m in response.context["messages"])
         self.assertIn("نفس العينة", messages_text)
 

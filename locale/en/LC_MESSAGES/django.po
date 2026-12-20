@@ -7292,3 +7292,30 @@ msgstr "The role, email, division and entity come from the approved request and 
 
 msgid "إضافة عنصر إلى نسخة مصفوفة المخاطر والضوابط"
 msgstr "Add an item to a risk and control matrix version"
+
+msgid "طريقة تحديد حجم العينة غير معروفة."
+msgstr "Unknown sample size method."
+
+msgid "مستوى الثقة يجب أن يكون نسبة بين 50 و99.99 بمنزلتين عشريتين على الأكثر."
+msgstr "The confidence level must be a percentage between 50 and 99.99 with at most two decimal places."
+
+msgid "هامش الخطأ يجب أن يكون نسبة أكبر من صفر حتى 50 بمنزلتين عشريتين على الأكثر."
+msgstr "The margin of error must be a percentage above zero and up to 50 with at most two decimal places."
+
+msgid "حجم العينة أقل من الحد الأدنى (%(minimum)s) الذي تتطلبه قيم الثقة والهامش وطريقة الحجم المُدخلة."
+msgstr "The sample size is below the minimum (%(minimum)s) required by the entered confidence level, margin and size method."
+
+msgid "الملف المرفوع لا يطابق بصمة ملف المجتمع المسجّلة لهذه العينة."
+msgstr "The uploaded file does not match the recorded fingerprint of this sample's population file."
+
+msgid "ملف المجتمع الأصلي لإعادة الاختيار (csv أو xlsx)"
+msgstr "Original population file to redo the selection (csv or xlsx)"
+
+msgid "يُعاد اختيار العينة من الملف بالبذرة المخزّنة بعد مطابقة بصمته بالبصمة المسجّلة."
+msgstr "The sample is selected again from the file with the stored seed after its fingerprint is matched against the recorded one."
+
+msgid "عدد تشغيلات العينة في هذه المهمة:"
+msgstr "Number of sampling runs in this engagement:"
+
+msgid "عرض كل تشغيلات المهمة"
+msgstr "Show all runs for the engagement"
