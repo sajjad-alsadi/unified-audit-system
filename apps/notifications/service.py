@@ -1,5 +1,6 @@
 import logging
 import smtplib
+import uuid
 
 from django.conf import settings
 from django.core.mail import send_mail
@@ -14,6 +15,7 @@ logger = logging.getLogger(__name__)
 TARGET_URL_NAMES = {
     "finding": "findings:finding_detail",
     "task": None,
+    "engagement": "engagements:engagement_detail",
     "entity": "universe:entity_detail",
     "user": "accounts:admin_users",
 }
@@ -30,6 +32,11 @@ def reference_for(notification):
 
         task = Task.objects.filter(pk=notification.target_id).select_related("engagement").first()
         return task.engagement.engagement_number if task else ""
+    if notification.target_type == "engagement" and notification.target_id:
+        from apps.engagements.models import Engagement
+
+        engagement = Engagement.objects.filter(pk=notification.target_id).first()
+        return engagement.engagement_number if engagement else ""
     if notification.target_type == "entity" and notification.target_id:
         from apps.universe.models import AuditableEntity
 
@@ -54,10 +61,17 @@ def base_url():
 
 
 def target_url(notification):
+    if notification.target_type == "task" and notification.target_id:
+        # لا صفحة لمهمة فرعية بذاتها: يُفتح تبويب «المهام» في مهمة التدقيق التي تتبعها
+        from apps.engagements.tabs import tab_url
+        from apps.tasks.models import Task
+
+        engagement_id = Task.objects.filter(pk=notification.target_id).values_list("engagement_id", flat=True).first()
+        return tab_url(engagement_id, "tasks") if engagement_id else ""
     url_name = TARGET_URL_NAMES.get(notification.target_type)
     if url_name and notification.target_id:
         try:
-            if notification.target_type in {"finding", "entity"}:
+            if notification.target_type in {"finding", "entity", "engagement"}:
                 return reverse(url_name, args=[notification.target_id])
             return reverse(url_name)
         except NoReverseMatch:
@@ -135,22 +149,34 @@ def _muted_user_ids(event_code, recipients):
     }
 
 
-def notify(event_code, *, recipients, target_type="", target_id="", due_date=None, reference="", force=False):
+def _occurrence(due_date, occurrence_key):
+    """مفتاح الحدوث: الصريح أولاً، ثم التاريخ للمؤرَّخة (سلوك القيد القديم)، وإلا "" (الحدوث الوحيد للهدف)."""
+    if occurrence_key:
+        return str(occurrence_key)[:64]
+    return due_date.isoformat() if due_date else ""
+
+
+def notify(
+    event_code, *, recipients, target_type="", target_id="", due_date=None, reference="", force=False, occurrence_key=""
+):
     created = []
     muted = _muted_user_ids(event_code, recipients)
+    key = _occurrence(due_date, occurrence_key)
     for user in recipients:
         if user is None or user.pk is None or user._state.adding:
             continue
         if user.pk in muted:
             continue
+        target = str(target_id) if target_id else ""
         if force:
             created.append(
                 Notification.objects.create(
                     recipient=user,
                     event_code=event_code,
                     target_type=target_type,
-                    target_id=str(target_id) if target_id else "",
+                    target_id=target,
                     due_date=due_date,
+                    occurrence_key=f"force:{uuid.uuid4().hex}",
                 )
             )
             continue
@@ -158,13 +184,62 @@ def notify(event_code, *, recipients, target_type="", target_id="", due_date=Non
             recipient=user,
             event_code=event_code,
             target_type=target_type,
-            target_id=str(target_id) if target_id else "",
-            due_date=due_date,
+            target_id=target,
+            occurrence_key=key,
+            defaults={"due_date": due_date},
         )
         if created_flag:
             created.append(notification)
     send_emails(created, reference=reference)
     return created
+
+
+def _eligible(users, *, actor):
+    """مستلمون فعّالون فريدون عدا المنفِّذ (لا يُنبَّه أحد بفعله)."""
+    unique = {}
+    for user in users:
+        if user is None or not user.is_active or getattr(user, "is_deleted", False):
+            continue
+        if actor is not None and user.pk == actor.pk:
+            continue
+        unique[user.pk] = user
+    return list(unique.values())
+
+
+def notify_task_assigned(task, *, actor, audit_event):
+    """إسناد مهمة فرعية: ينبَّه المكلَّف الجديد. يُستدعى داخل معاملة الإجراء بعد تسجيل حدث التدقيق."""
+    return notify(
+        Event.TASK_ASSIGNED,
+        recipients=_eligible([task.assignee], actor=actor),
+        target_type="task",
+        target_id=task.pk,
+        reference=task.engagement.engagement_number,
+        occurrence_key=audit_event.pk,
+    )
+
+
+def notify_task_status_changed(task, *, actor, audit_event):
+    """تغيّر حالة مهمة: ينبَّه مشرف المهمة والمكلَّف عدا المنفِّذ."""
+    return notify(
+        Event.TASK_STATUS_CHANGED,
+        recipients=_eligible([task.engagement.lead_supervisor, task.assignee], actor=actor),
+        target_type="task",
+        target_id=task.pk,
+        reference=task.engagement.engagement_number,
+        occurrence_key=audit_event.pk,
+    )
+
+
+def notify_engagement_member(member, *, actor, audit_event):
+    """إسناد عضو إلى مهمة تدقيق أو سحبه منها: ينبَّه العضو المعني وحده."""
+    return notify(
+        Event.ENGAGEMENT_MEMBER,
+        recipients=_eligible([member.user], actor=actor),
+        target_type="engagement",
+        target_id=member.engagement_id,
+        reference=member.engagement.engagement_number,
+        occurrence_key=audit_event.pk,
+    )
 
 
 def retry_pending_emails(limit=200):

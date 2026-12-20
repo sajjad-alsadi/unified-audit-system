@@ -7203,3 +7203,12 @@ msgstr "View report PDF"
 
 msgid "تنزيل نسخة التوزيع"
 msgstr "Download distribution copy"
+
+msgid "إسناد مهمة"
+msgstr "Task assigned"
+
+msgid "تغيّر حالة مهمة"
+msgstr "Task status changed"
+
+msgid "إسناد أو سحب عضو من مهمة التدقيق"
+msgstr "Engagement member assigned or removed"

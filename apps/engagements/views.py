@@ -34,6 +34,7 @@ from apps.engagements.forms import (
     WorkProgramProcedureForm,
 )
 from apps.engagements.tabs import tab_url
+from apps.notifications.service import notify_engagement_member
 from apps.engagements.models import (
     Engagement,
     EngagementMember,
@@ -405,24 +406,26 @@ def member_assign(request, pk):
         messages.error(request, _("اختر عضواً من منتسبي القسم ودوره في الفريق."))
         return redirect("engagements:engagement_detail", engagement.pk)
     try:
-        member = form.save(commit=False)
-        member.engagement = engagement
-        member.assigned_by = request.user
-        member.full_clean()
-        member.save()
+        with transaction.atomic():
+            member = form.save(commit=False)
+            member.engagement = engagement
+            member.assigned_by = request.user
+            member.full_clean()
+            member.save()
+            event = record(
+                "engagement_member_assigned",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="EngagementMember",
+                object_id=member.id,
+                engagement_number=engagement.engagement_number,
+                member=str(member.user.username),
+                role_in_team=member.role_in_team,
+            )
+            notify_engagement_member(member, actor=request.user, audit_event=event)
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return redirect("engagements:engagement_detail", engagement.pk)
-    record(
-        "engagement_member_assigned",
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="EngagementMember",
-        object_id=member.id,
-        engagement_number=engagement.engagement_number,
-        member=str(member.user.username),
-        role_in_team=member.role_in_team,
-    )
     messages.success(request, _("أُسندت المهمة إلى العضو."))
     return redirect("engagements:engagement_detail", engagement.pk)
 
@@ -435,19 +438,21 @@ def member_remove(request, pk, member_pk):
     if _reject_terminal(request, engagement):
         return redirect("engagements:engagement_detail", engagement.pk)
     try:
-        member.delete()
+        with transaction.atomic():
+            member.delete()
+            event = record(
+                "engagement_member_unassigned",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="EngagementMember",
+                object_id=member.id,
+                engagement_number=engagement.engagement_number,
+                member=str(member.user.username),
+            )
+            notify_engagement_member(member, actor=request.user, audit_event=event)
     except ValidationError:
         messages.error(request, _("لا يُسحب العضو قبل إزالة إقرار استقلاليته (سجل إلحاقي)."))
         return redirect("engagements:engagement_detail", engagement.pk)
-    record(
-        "engagement_member_unassigned",
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="EngagementMember",
-        object_id=member.id,
-        engagement_number=engagement.engagement_number,
-        member=str(member.user.username),
-    )
     messages.success(request, _("سُحبت المهمة من العضو."))
     return redirect("engagements:engagement_detail", engagement.pk)
 
