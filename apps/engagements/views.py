@@ -23,6 +23,7 @@ from apps.auditlog.service import record
 from apps.core.pagination import paginate
 from apps.core.sorting import apply_sort
 from apps.core.templatetags.ui import STATUS_VARIANTS
+from apps.engagements.access import can_modify_engagement
 from apps.engagements.forms import (
     CancelEngagementForm,
     DeclarationSignForm,
@@ -151,13 +152,13 @@ def engagement_detail(request, pk):
     engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
     user = request.user
     is_head = user.role.code == "head"
-    can_manage = user.has_permission("engagement.create")
+    can_manage = user.has_permission("engagement.create") and can_modify_engagement(user, engagement)
     is_member = engagement.members.filter(user=user).exists()
     member = engagement.members.filter(user=user).first()
     signed = bool(member and engagement.independence_declarations.filter(member=member).exists())
     user_role = user.role.code
     can_view_tasks = user_role in {"head", "supervisor", "auditor"}
-    can_manage_tasks = user_role == "head" or engagement.lead_supervisor_id == user.id
+    can_manage_tasks = can_modify_engagement(user, engagement) and (user_role == "head" or engagement.lead_supervisor_id == user.id)
     can_view_workpapers = user_role in {"head", "supervisor", "auditor"}
     can_view_findings = user_role in {"head", "supervisor", "auditor", "viewer"}
     can_view_evidence = can_view_workpapers or can_view_findings
@@ -315,9 +316,31 @@ def _error_messages(request, error):
     messages.error(request, "; ".join(str(message) for message in error.messages))
 
 
-def _lock_engagement(pk):
-    """يقفل صف المهمة داخل المعاملة الجارية ليُعاد فحص حالتها قبل التغيير (ع-01، PRD D4)."""
-    return get_object_or_404(Engagement.objects.select_for_update(), pk=pk, is_deleted=False)
+def _is_head(user):
+    return bool(getattr(user, "role", None)) and user.role.code == "head"
+
+
+def _modifiable_engagement(request, pk):
+    """المهمة غير المحذوفة إن كانت ضمن نطاق تعديل المستخدم، وإلا 403 (ع-06، PRD 9.1، 9.3).
+
+    النطاق: مدير القسم، أو المشرف الرئيسي على المهمة، أو مسؤول الشعبة المنفِّذة نفسها؛
+    الصلاحية العامة engagement.create وحدها لا تكفي لتعديل مهمة شعبة أخرى.
+    """
+    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    if not can_modify_engagement(request.user, engagement):
+        raise PermissionDenied
+    return engagement
+
+
+def _lock_engagement(pk, user=None):
+    """يقفل صف المهمة داخل المعاملة الجارية ليُعاد فحص حالتها قبل التغيير (ع-01، PRD D4).
+
+    مع `user` يُعاد فحص نطاق التعديل على الصف المقفل (ع-06): الشعبة أو المشرف قد يتغيّران بالتزامن.
+    """
+    engagement = get_object_or_404(Engagement.objects.select_for_update(), pk=pk, is_deleted=False)
+    if user is not None and not can_modify_engagement(user, engagement):
+        raise PermissionDenied
+    return engagement
 
 
 @require_permission("engagement.create")
@@ -379,22 +402,27 @@ def engagement_create(request):
 
 @require_permission("engagement.create")
 def engagement_edit(request, pk):
-    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    engagement = _modifiable_engagement(request, pk)
     if engagement.status != EngagementStatus.PLANNED:
         messages.error(request, _("تُحرَّر بيانات المهمة وهي مخططة فقط."))
         return redirect("engagements:engagement_detail", engagement.pk)
-    form = EngagementEditForm(request.POST or None, instance=engagement)
+    can_change_division = _is_head(request.user)
+    form = EngagementEditForm(request.POST or None, instance=engagement, can_change_division=can_change_division)
     if request.method == "POST" and form.is_valid():
         tracked = ("division", "title_ar", "title_en", "objective", "scope")
         try:
             with transaction.atomic():
-                locked = _lock_engagement(engagement.pk)
+                locked = _lock_engagement(engagement.pk, request.user)
                 if locked.status != EngagementStatus.PLANNED:
                     messages.error(request, _("تُحرَّر بيانات المهمة وهي مخططة فقط."))
                     return redirect("engagements:engagement_detail", locked.pk)
                 before = {field: getattr(locked, field) for field in tracked}
-                for field in form.fields:
-                    setattr(locked, field, form.cleaned_data[field])
+                for name, field in form.fields.items():
+                    if field.disabled:
+                        continue
+                    setattr(locked, name, form.cleaned_data[name])
+                if locked.division != before["division"] and not can_change_division:
+                    raise PermissionDenied
                 locked.updated_by = request.user
                 locked.save()
                 changed = [field for field in tracked if getattr(locked, field) != before[field]]
@@ -418,16 +446,20 @@ def engagement_edit(request, pk):
 @require_POST
 @require_permission("engagement.create")
 def member_assign(request, pk):
-    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    engagement = _modifiable_engagement(request, pk)
     if _reject_terminal(request, engagement):
         return redirect("engagements:engagement_detail", engagement.pk)
     form = MemberAssignForm(request.POST)
     if not form.is_valid():
         messages.error(request, _("اختر عضواً من منتسبي القسم ودوره في الفريق."))
         return redirect("engagements:engagement_detail", engagement.pk)
+    if form.cleaned_data["user"].pk == request.user.pk and not _is_head(request.user):
+        # الإسناد الذاتي يمنح حق الكتابة على الملاحظات وأوراق العمل؛ يقرره مدير القسم (PRD 9.1، 9.3).
+        messages.error(request, _("لا تُسند نفسك إلى فريق المهمة؛ يسندك مدير القسم."))
+        return redirect("engagements:engagement_detail", engagement.pk)
     try:
         with transaction.atomic():
-            engagement = _lock_engagement(engagement.pk)
+            engagement = _lock_engagement(engagement.pk, request.user)
             if _reject_terminal(request, engagement):
                 return redirect("engagements:engagement_detail", engagement.pk)
             member = form.save(commit=False)
@@ -455,13 +487,13 @@ def member_assign(request, pk):
 @require_POST
 @require_permission("engagement.create")
 def member_remove(request, pk, member_pk):
-    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    engagement = _modifiable_engagement(request, pk)
     get_object_or_404(EngagementMember, pk=member_pk, engagement=engagement)
     if _reject_terminal(request, engagement):
         return redirect("engagements:engagement_detail", engagement.pk)
     try:
         with transaction.atomic():
-            engagement = _lock_engagement(engagement.pk)
+            engagement = _lock_engagement(engagement.pk, request.user)
             if _reject_terminal(request, engagement):
                 return redirect("engagements:engagement_detail", engagement.pk)
             member = get_object_or_404(EngagementMember.objects.select_for_update(), pk=member_pk, engagement=engagement)
@@ -536,7 +568,7 @@ def _transition(request, pk, target_status, *, reason="", guard=None, before_sav
     """
     try:
         with transaction.atomic():
-            engagement = _lock_engagement(pk)
+            engagement = _lock_engagement(pk, request.user)
             if guard is not None:
                 problem = guard(engagement)
                 if problem:
@@ -563,7 +595,7 @@ def _transition_response(request, engagement, problem, success_message):
 @require_POST
 @require_permission("engagement.create")
 def engagement_start(request, pk):
-    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    engagement = _modifiable_engagement(request, pk)
     engagement, problem = _transition(request, engagement.pk, EngagementStatus.IN_PROGRESS)
     return _transition_response(request, engagement, problem, _("بدأ تنفيذ المهمة بعد اكتمال الاعتماد والإقرارات."))
 
@@ -571,7 +603,7 @@ def engagement_start(request, pk):
 @require_POST
 @require_permission("engagement.create")
 def engagement_under_review(request, pk):
-    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    engagement = _modifiable_engagement(request, pk)
     engagement, problem = _transition(request, engagement.pk, EngagementStatus.UNDER_REVIEW)
     return _transition_response(request, engagement, problem, _("انتقلت المهمة إلى المراجعة."))
 
@@ -585,7 +617,7 @@ def _reopen_guard(engagement):
 @require_POST
 @require_permission("engagement.create")
 def engagement_reopen(request, pk):
-    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    engagement = _modifiable_engagement(request, pk)
     if engagement.status != EngagementStatus.UNDER_REVIEW:
         messages.error(request, _("إعادة الفتح متاحة من حالة المراجعة فقط."))
         return redirect("engagements:engagement_detail", engagement.pk)
@@ -610,21 +642,21 @@ def _head_transition(request, engagement, target_status, success_message):
 @require_POST
 @require_permission("engagement.create")
 def engagement_to_reporting(request, pk):
-    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    engagement = _modifiable_engagement(request, pk)
     return _head_transition(request, engagement, EngagementStatus.REPORTING, _("بدأ إعداد التقرير."))
 
 
 @require_POST
 @require_permission("engagement.create")
 def engagement_complete(request, pk):
-    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    engagement = _modifiable_engagement(request, pk)
     return _head_transition(request, engagement, EngagementStatus.COMPLETED, _("اكتملت المهمة."))
 
 
 @require_POST
 @require_permission("engagement.create")
 def engagement_cancel(request, pk):
-    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    engagement = _modifiable_engagement(request, pk)
     if request.user.role.code != "head":
         messages.error(request, _("إلغاء المهمة من صلاحية مدير القسم وحده."))
         return redirect("engagements:engagement_detail", engagement.pk)
@@ -657,7 +689,7 @@ def work_program_manage(request, pk):
         "program": program,
         "procedures": procedures,
         "procedure_form": WorkProgramProcedureForm(),
-        "can_manage": request.user.has_permission("engagement.create"),
+        "can_manage": request.user.has_permission("engagement.create") and can_modify_engagement(request.user, engagement),
         "is_head": request.user.role.code == "head",
         "is_creator": engagement.created_by_id == request.user.id,
         "can_approve": can_approve,
@@ -669,11 +701,11 @@ def work_program_manage(request, pk):
 @require_POST
 @require_permission("engagement.create")
 def work_program_create(request, pk):
-    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    engagement = _modifiable_engagement(request, pk)
     if _reject_terminal(request, engagement):
         return redirect("engagements:work_program", engagement.pk)
     with transaction.atomic():
-        engagement = _lock_engagement(engagement.pk)
+        engagement = _lock_engagement(engagement.pk, request.user)
         if _reject_terminal(request, engagement):
             return redirect("engagements:work_program", engagement.pk)
         if WorkProgram.objects.filter(engagement=engagement).exists():
@@ -705,7 +737,7 @@ def _lock_program(engagement):
 @require_POST
 @require_permission("engagement.create")
 def procedure_add(request, pk):
-    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    engagement = _modifiable_engagement(request, pk)
     get_object_or_404(WorkProgram, engagement=engagement)
     if _reject_terminal(request, engagement):
         return _procedure_context(engagement.pk)
@@ -715,7 +747,7 @@ def procedure_add(request, pk):
         return _procedure_context(engagement.pk)
     try:
         with transaction.atomic():
-            engagement = _lock_engagement(engagement.pk)
+            engagement = _lock_engagement(engagement.pk, request.user)
             if _reject_terminal(request, engagement):
                 return _procedure_context(engagement.pk)
             program = _lock_program(engagement)
@@ -743,7 +775,7 @@ def procedure_add(request, pk):
 @require_POST
 @require_permission("engagement.create")
 def procedure_edit(request, pk, procedure_pk):
-    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    engagement = _modifiable_engagement(request, pk)
     procedure = get_object_or_404(WorkProgramProcedure, pk=procedure_pk, work_program__engagement=engagement, is_deleted=False)
     if _reject_terminal(request, engagement):
         return _procedure_context(engagement.pk)
@@ -754,7 +786,7 @@ def procedure_edit(request, pk, procedure_pk):
     reason = (request.POST.get("change_reason") or "").strip()
     try:
         with transaction.atomic():
-            engagement = _lock_engagement(engagement.pk)
+            engagement = _lock_engagement(engagement.pk, request.user)
             if _reject_terminal(request, engagement):
                 return _procedure_context(engagement.pk)
             program = _lock_program(engagement)
@@ -804,12 +836,12 @@ def procedure_edit(request, pk, procedure_pk):
 @require_POST
 @require_permission("engagement.create")
 def procedure_remove(request, pk, procedure_pk):
-    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    engagement = _modifiable_engagement(request, pk)
     get_object_or_404(WorkProgramProcedure, pk=procedure_pk, work_program__engagement=engagement, is_deleted=False)
     if _reject_terminal(request, engagement):
         return _procedure_context(engagement.pk)
     with transaction.atomic():
-        engagement = _lock_engagement(engagement.pk)
+        engagement = _lock_engagement(engagement.pk, request.user)
         if _reject_terminal(request, engagement):
             return _procedure_context(engagement.pk)
         program = _lock_program(engagement)
@@ -838,7 +870,7 @@ def procedure_remove(request, pk, procedure_pk):
 @require_POST
 @require_permission("engagement.create")
 def work_program_approve(request, pk):
-    engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    engagement = _modifiable_engagement(request, pk)
     get_object_or_404(WorkProgram, engagement=engagement)
     if _reject_terminal(request, engagement):
         return _procedure_context(engagement.pk)
@@ -847,7 +879,7 @@ def work_program_approve(request, pk):
         return _procedure_context(engagement.pk)
     try:
         with transaction.atomic():
-            engagement = _lock_engagement(engagement.pk)
+            engagement = _lock_engagement(engagement.pk, request.user)
             if _reject_terminal(request, engagement):
                 return _procedure_context(engagement.pk)
             program = _lock_program(engagement)

@@ -17,6 +17,7 @@ from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
 from apps.core.export import xlsx_response
 from apps.core.pagination import paginate
+from apps.engagements.access import can_modify_engagement
 from apps.engagements.models import Engagement, EngagementStatus
 from apps.tasks.forms import (
     TaskBlockedForm,
@@ -36,6 +37,12 @@ def _detail_url(engagement):
 
 
 def _can_manage(engagement, user):
+    """إدارة المهام الفرعية: مدير القسم أو المشرف الرئيسي على المهمة، ضمن نطاق تعديل المهمة (ع-06، PRD 9.1).
+
+    can_modify_engagement يرفض المهمة المحذوفة ومن خارج النطاق؛ والقيد الأضيق (المشرف الرئيسي) يبقى كما هو.
+    """
+    if not can_modify_engagement(user, engagement):
+        return False
     return user.role.code == "head" or engagement.lead_supervisor_id == user.id
 
 
@@ -124,7 +131,7 @@ def task_create(request, engagement_pk):
 def task_edit(request, pk):
     task = get_object_or_404(Task.objects.select_related("engagement"), pk=pk)
     engagement = task.engagement
-    if _reject_manage(request, engagement):
+    if _reject_manage(request, engagement) or _reject_terminal(request, engagement):
         return _detail_url(engagement)
     form = TaskEditForm(request.POST or None, instance=task)
     if request.method == "POST" and form.is_valid():
@@ -132,7 +139,7 @@ def task_edit(request, pk):
         try:
             with transaction.atomic():
                 locked = _lock_task(task.pk)
-                if _reject_manage(request, locked.engagement):
+                if _reject_manage(request, locked.engagement) or _reject_terminal(request, locked.engagement):
                     return _detail_url(locked.engagement)
                 before = {field: getattr(locked, field) for field in tracked}
                 for field in form.fields:
@@ -162,7 +169,7 @@ def _manager_transition(request, pk, target_status, *, reason_field, reason, eve
     try:
         with transaction.atomic():
             task = _lock_task(pk)
-            if _reject_manage(request, task.engagement):
+            if _reject_manage(request, task.engagement) or _reject_terminal(request, task.engagement):
                 return task, False
             old_status = task.status
             task.status = target_status
@@ -189,7 +196,7 @@ def _manager_transition(request, pk, target_status, *, reason_field, reason, eve
 def task_cancel(request, pk):
     task = get_object_or_404(Task.objects.select_related("engagement"), pk=pk)
     engagement = task.engagement
-    if _reject_manage(request, engagement):
+    if _reject_manage(request, engagement) or _reject_terminal(request, engagement):
         return _detail_url(engagement)
     form = TaskCancelForm(request.POST)
     if not form.is_valid():
@@ -213,7 +220,7 @@ def task_cancel(request, pk):
 def task_reopen(request, pk):
     task = get_object_or_404(Task.objects.select_related("engagement"), pk=pk)
     engagement = task.engagement
-    if _reject_manage(request, engagement):
+    if _reject_manage(request, engagement) or _reject_terminal(request, engagement):
         return _detail_url(engagement)
     form = TaskReopenForm(request.POST)
     if not form.is_valid():

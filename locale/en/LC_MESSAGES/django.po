@@ -7182,3 +7182,9 @@ msgstr "Export advance report"
 
 msgid "تغيّرت الخطة أو البند أثناء التعديل؛ أعد المحاولة."
 msgstr "The plan or item changed while you were editing; please try again."
+
+msgid "لا تُسند نفسك إلى فريق المهمة؛ يسندك مدير القسم."
+msgstr "You cannot assign yourself to the engagement team; the Head of Department assigns you."
+
+msgid "تغيير الشعبة المنفِّذة من صلاحية مدير القسم وحده."
+msgstr "Only the Head of Department can change the executing division."
