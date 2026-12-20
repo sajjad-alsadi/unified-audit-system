@@ -24,7 +24,7 @@ from apps.retention.models import (
     RetentionCategory,
 )
 from apps.responses.models import ManagementResponse, ResponseAttachment
-from apps.retention.service import add_years
+from apps.retention.service import add_years, held_findings_q
 from apps.workpapers.models import EvidenceFile, Workpaper
 
 FINDINGS_RESPONSES = "findings_responses"
@@ -64,11 +64,18 @@ def _require_permission(user, code, label):
 
 
 def _hold_active(engagement):
-    return Finding.objects.filter(
-        engagement=engagement,
-        regulatory_hold=True,
-        regulatory_hold_lifted_at__isnull=True,
-    ).exists()
+    return Finding.objects.filter(held_findings_q(), engagement=engagement).exists()
+
+
+def _require_not_hold_lifter(approver, engagement):
+    """من رفع الحجز الرقابي عن ملاحظة في المهمة لا يعتمد إتلاف بنودها (فصل المهام، م-30)."""
+    lifted_by = Finding.objects.filter(
+        engagement=engagement, regulatory_hold_lifted_by__isnull=False
+    ).values_list("regulatory_hold_lifted_by_id", flat=True)
+    if approver.pk in set(lifted_by):
+        raise ValidationError(
+            _("فصل المهام: من رفع الحجز الرقابي عن ملاحظة في المهمة لا يعتمد إتلاف بنودها.")
+        )
 
 
 def _item_specs(engagement, categories_by_code):
@@ -218,6 +225,7 @@ def approve_request(request, approver, now=None):
         _require_distinct(("approver", approver), ("requestor", locked.requested_by))
         if locked.status != DestructionRequest.Status.REQUESTED:
             raise ValidationError(_("لا يُعتمد إلا طلب في حالة «مطلوب» ولم يُرفض أو يُنفَّذ."))
+        _require_not_hold_lifter(approver, locked.engagement)
         _reverify(locked, now=now)
         _assert_deletable(locked)
         locked.status = DestructionRequest.Status.APPROVED

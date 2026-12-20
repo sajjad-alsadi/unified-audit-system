@@ -1,8 +1,9 @@
+from django.db.models import Q
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
 from apps.engagements.models import Engagement, EngagementStatus
-from apps.findings.models import Finding, FollowupRound, Recommendation
+from apps.findings.models import Finding, FollowupRound, Recommendation, RiskCategory
 from apps.responses.models import ManagementResponse, ResponseAttachment
 from apps.retention.models import RetentionCategory
 from apps.workpapers.models import EvidenceFile, Workpaper
@@ -30,6 +31,13 @@ def add_years(start_point, years):
 
 def _eligible_at(start_point, years):
     return add_years(start_point, years)
+
+
+def held_findings_q():
+    """معيار الحجز الرقابي الفعّال (PRD س8.1/س8.2، م-30): علامة حجز لم تُرفع، أو ملاحظة من فئة
+    «التنظيمية والامتثال» لم يُسجَّل لها قرار رفع؛ فما يمسّ أموراً رقابية يبقى ولا يُتلف."""
+    not_lifted = Q(regulatory_hold_lifted_at__isnull=True)
+    return (Q(regulatory_hold=True) | Q(risk_category=RiskCategory.REGULATORY_COMPLIANCE)) & not_lifted
 
 
 def build_candidates(now=None):
@@ -60,11 +68,9 @@ def build_candidates(now=None):
         completed_at__isnull=False,
     )
     held_engagement_ids = set(
-        Finding.objects.filter(
-            engagement__in=completed,
-            regulatory_hold=True,
-            regulatory_hold_lifted_at__isnull=True,
-        ).values_list("engagement_id", flat=True)
+        Finding.objects.filter(held_findings_q(), engagement__in=completed).values_list(
+            "engagement_id", flat=True
+        )
     )
     categories_by_code = {cat["code"]: cat for cat in categories}
     for engagement in completed:
