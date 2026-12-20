@@ -5007,10 +5007,10 @@ msgstr "1 item selected"
 msgid "عنصران محددان"
 msgstr "2 items selected"
 
-msgid "%n عناصر محددة"
+msgid "%%n عناصر محددة"
 msgstr "%n items selected"
 
-msgid "%n عنصراً محدداً"
+msgid "%%n عنصراً محدداً"
 msgstr "%n items selected"
 
 msgid "بدء التنفيذ للمحدد"
@@ -6270,10 +6270,10 @@ msgstr "Sample size"
 msgid "البذرة"
 msgstr "Seed"
 
-msgid "مستوى الثقة (%)"
+msgid "مستوى الثقة (%%)"
 msgstr "Confidence level (%)"
 
-msgid "هامش الخطأ (%)"
+msgid "هامش الخطأ (%%)"
 msgstr "Margin of error (%)"
 
 msgid "طريقة تحديد الحجم"
@@ -6317,10 +6317,10 @@ msgstr "Community file (csv or xlsx)"
 msgid "مصدر المجتمع (النظام أو الورقة المصدر)"
 msgstr "Population source (system or source document)"
 
-msgid "إرشاد فقط: يُقترح 95% — لا تُحفظ قيمة قبل اختيارك."
+msgid "إرشاد فقط: يُقترح 95%% — لا تُحفظ قيمة قبل اختيارك."
 msgstr "Guidance only: 95% is suggested — no value is saved before you choose it."
 
-msgid "إرشاد فقط: يُقترح 5% — لا تُحفظ قيمة قبل اختيارك."
+msgid "إرشاد فقط: يُقترح 5%% — لا تُحفظ قيمة قبل اختيارك."
 msgstr "Guidance only: 5% is suggested — no value is saved before you choose it."
 
 msgid "تنفيذ العينة"

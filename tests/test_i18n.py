@@ -54,6 +54,11 @@ def blocktranslate_msgid(tag_options, content):
     return msg
 
 
+def template_tag_msgid(literal):
+    """msgid كما يبحث عنه وسم translate: Django يضاعف «%» في النص الحرفي قبل البحث ثم يستعيدها (Variable.resolve)."""
+    return literal.replace("%", "%%")
+
+
 def translatable_strings_in_templates():
     strings = []
     blocktranslate_pattern = re.compile(
@@ -63,7 +68,7 @@ def translatable_strings_in_templates():
     for path in sorted((REPO_ROOT / "templates").rglob("*.html")):
         source = path.read_text(encoding="utf-8")
         for match in re.finditer(r"{%\s*trans(?:late)?\s+(['\"])(.*?)\1", source):
-            strings.append((path.name, match.group(2)))
+            strings.append((path.name, template_tag_msgid(match.group(2))))
         for match in blocktranslate_pattern.finditer(source):
             strings.append((path.name, blocktranslate_msgid(match.group(1), match.group(2))))
     return strings
@@ -81,6 +86,53 @@ class CatalogCoverageTests(TestCase):
     def test_catalog_has_no_empty_translations(self):
         empty = [entry.msgid for entry in polib.pofile(str(CATALOG_PATH)) if not entry.msgstr.strip()]
         self.assertEqual(empty, [])
+
+
+class PercentSignTemplateStringsTests(TestCase):
+    """نصوص القوالب الحاوية «%» تُترجَم فعلاً على صفحات الإنكليزية (tasks/plan-remaining-work.md S2).
+
+    كان الكتالوج يخزّن مفتاحها بـ«%» مفردة بينما يبحث وسم translate عن «%%»، فبقيت عربية على /en/ بلا أي خطأ ظاهر.
+    """
+
+    def percent_strings(self):
+        found = {}
+        for name, msgid in translatable_strings_in_templates():
+            if "%%" in msgid.replace("%%(", ""):
+                found.setdefault(msgid, name)
+        return found
+
+    def test_there_are_percent_strings_to_guard(self):
+        self.assertGreaterEqual(len(self.percent_strings()), 6)
+
+    def test_every_percent_string_renders_translated_in_english(self):
+        from django.template import Context, Template
+
+        untranslated = []
+        with translation.override("en"):
+            for msgid, name in self.percent_strings().items():
+                arabic = msgid.replace("%%", "%")
+                rendered = Template('{% load i18n %}{% translate "' + arabic + '" %}').render(Context())
+                if rendered == arabic:
+                    untranslated.append(f"{name}: {arabic}")
+        self.assertEqual(untranslated, [], "نصوص قالب بـ«%» بقيت عربية على /en/: مفتاح الكتالوج يلزمه «%%»")
+
+    def test_arabic_keeps_the_source_text(self):
+        from django.template import Context, Template
+
+        with translation.override("ar"):
+            self.assertEqual(
+                Template('{% load i18n %}{% translate "مستوى الثقة (%)" %}').render(Context()), "مستوى الثقة (%)"
+            )
+
+
+class AuthShellPasswordLabelsTests(TestCase):
+    """صدفة المصادقة تحمل تسميات مؤشر القوة مترجمة كما في الصدفة الرئيسية (S2)، فلا تبقى عربية في /en/."""
+
+    def test_login_shell_carries_strength_labels_in_both_languages(self):
+        self.assertContains(self.client.get("/login/"), 'data-pw-labels="ضعيفة جداً,ضعيفة,متوسطة,قوية,قوية جداً"')
+        self.assertContains(
+            self.client.get("/en/login/"), 'data-pw-labels="Very weak,Weak,Medium,Strong,Very strong"'
+        )
 
 
 class I18nTests(BaseUserTestCase):
