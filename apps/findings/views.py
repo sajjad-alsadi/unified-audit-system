@@ -96,6 +96,20 @@ def _error_messages(error):
     return "; ".join(str(message) for message in error.messages)
 
 
+def _add_model_error(form, error):
+    """يلحق أخطاء التحقق على مستوى النموذج بالحقل إن كان في النموذج، وإلا كخطأ عام (م-12).
+
+    form.add_error(None, error) يرفع ValueError حين يسمّي الخطأ حقلاً ليس في النموذج، فيصير الرفض خطأ 500.
+    """
+    if hasattr(error, "error_dict"):
+        for field, field_errors in error.error_dict.items():
+            target = field if field in form.fields else None
+            for field_error in field_errors:
+                form.add_error(target, field_error.messages)
+    else:
+        form.add_error(None, error)
+
+
 def _reject_no_write(request, engagement):
     if not _can_write(request.user, engagement):
         messages.error(request, _("كتابة الملاحظات والتوصيات لفريق المهمة المُسند ضمن نطاقه حصراً."))
@@ -224,7 +238,7 @@ def finding_create(request, engagement_pk):
                 finding.save()
                 _record(request, "finding_created", finding, title=finding.title_ar)
         except ValidationError as error:
-            form.add_error(None, error)
+            _add_model_error(form, error)
         else:
             messages.success(request, _("أُنشئت الملاحظة كمسودة."))
             return _detail_url(finding)
@@ -349,7 +363,7 @@ def finding_edit(request, pk):
                 locked.save()
                 _record(request, "finding_updated", locked)
         except ValidationError as error:
-            form.add_error(None, error)
+            _add_model_error(form, error)
         else:
             messages.success(request, _("حُدِّثت الملاحظة."))
             return _detail_url(locked)
@@ -518,7 +532,7 @@ def recommendation_edit(request, pk, recommendation_pk):
                 recommendation.save()
                 _record_recommendation(request, "recommendation_updated", locked, recommendation)
         except ValidationError as error:
-            form.add_error(None, error)
+            _add_model_error(form, error)
         else:
             messages.success(request, _("حُدِّثت التوصية."))
             return _detail_url(finding)
