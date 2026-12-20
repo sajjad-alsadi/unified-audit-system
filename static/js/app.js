@@ -651,17 +651,27 @@
   document.addEventListener("keydown", capsHint);
   document.addEventListener("keyup", capsHint);
 
+  function setPasswordVisible(btn, show) {
+    var input = btn.parentElement.querySelector("input");
+    if (!input) return;
+    input.type = show ? "text" : "password";
+    btn.setAttribute("aria-pressed", show ? "true" : "false");
+    var label = show ? btn.getAttribute("data-label-hide") : btn.getAttribute("data-label-show");
+    if (label) btn.setAttribute("aria-label", label);
+  }
   document.addEventListener("click", function (e) {
     var btn = e.target.closest("[data-pw-toggle]");
     if (!btn) return;
     var input = btn.parentElement.querySelector("input");
     if (!input) return;
-    var show = input.type === "password";
-    input.type = show ? "text" : "password";
-    btn.setAttribute("aria-pressed", show ? "true" : "false");
-    var label = show ? btn.getAttribute("data-label-hide") : btn.getAttribute("data-label-show");
-    if (label) btn.setAttribute("aria-label", label);
+    setPasswordVisible(btn, input.type === "password");
   });
+  /* كلمة المرور المكشوفة تعود مخفية عند الإرسال وعند مغادرة الصفحة (pagehide) فلا تبقى مكشوفة في لقطة bfcache أو بعد الإرسال */
+  function hideAllPasswords() {
+    [].forEach.call(document.querySelectorAll("[data-pw-toggle][aria-pressed=true]"), function (btn) { setPasswordVisible(btn, false); });
+  }
+  window.addEventListener("pagehide", hideAllPasswords);
+  document.addEventListener("submit", hideAllPasswords, true);
 
   /* نافذة تفسير رقم الإصدار في تذييل صفحات المصادقة */
   var verBtn = document.querySelector("[data-ver-toggle]"), verPop = document.getElementById("ver-pop");
@@ -742,7 +752,7 @@
       return list;
     }
     UAS.init("pw-meter", "input[type=password]", function (input) {
-      if (!/password1|new_password/.test(input.name || "")) return;
+      if (!/(^|_)password1$|^new_password$/.test(input.name || "")) return;
       var meter = document.createElement("div");
       meter.className = "uas-pw-meter";
       meter.setAttribute("aria-hidden", "true");
@@ -778,6 +788,31 @@
       update();
     });
   })();
+
+  /* مؤشر تطابق كلمة المرور وتأكيدها (إرشادي فقط؛ الخادم هو الضابط): يظهر حين يُكتب في حقل التأكيد ويُحدَّث بتعديل أيٍّ من الحقلين */
+  UAS.init("pw-match", "input[type=password]", function (input) {
+    var name = input.name || "";
+    if (!/(^|_)password2$/.test(name)) return;
+    var form = input.form;
+    var first = form && form.querySelector('input[name="' + name.replace(/2$/, "1") + '"]');
+    if (!first) return;
+    var field = input.closest(".field") || input.parentElement;
+    var note = document.createElement("p");
+    note.className = "uas-pw-match";
+    note.setAttribute("aria-live", "polite");
+    note.hidden = true;
+    field.appendChild(note);
+    var update = function () {
+      if (!input.value) { note.hidden = true; note.textContent = ""; return; }
+      var same = input.value === first.value;
+      note.hidden = false;
+      note.classList.toggle("is-ok", same);
+      note.classList.toggle("is-bad", !same);
+      note.textContent = document.body.getAttribute(same ? "data-pw-match" : "data-pw-mismatch") || "";
+    };
+    input.addEventListener("input", update);
+    first.addEventListener("input", update);
+  });
 
   /* حقل التاريخ المحلي yyyy/mm/dd (PRD F5): قناع وأرقام لاتينية وزر تقويم بصيغتنا لا بصيغة المتصفح. تحسين تدريجي فقط:
      الحقل النصي صالح بدون هذا الكود، والخادم هو الضابط (يقبل yyyy/mm/dd وISO ويرفض غيرهما). لا مكتبات ولا طلبات خارجية. */

@@ -21,9 +21,7 @@
    "role": "anonymous"
   },
   "accounts:login#0": {
-   "checks": {
-    "overlap": 1
-   },
+   "checks": {},
    "role": "anonymous"
   },
   "accounts:password_change#0": {
@@ -386,9 +384,7 @@
    "role": "anonymous"
   },
   "accounts:login#0": {
-   "checks": {
-    "overlap": 1
-   },
+   "checks": {},
    "role": "anonymous"
   },
   "accounts:password_change#0": {
@@ -751,9 +747,7 @@
    "role": "anonymous"
   },
   "accounts:login#0": {
-   "checks": {
-    "overlap": 1
-   },
+   "checks": {},
    "role": "anonymous"
   },
   "accounts:password_change#0": {
@@ -1116,10 +1110,7 @@
    "role": "anonymous"
   },
   "accounts:login#0": {
-   "checks": {
-    "overlap": 1,
-    "touch_target_small": 1
-   },
+   "checks": {},
    "role": "anonymous"
   },
   "accounts:password_change#0": {
