@@ -92,10 +92,12 @@ class DirtyGuardFormsTests(BrowserTestCase):
     def test_leaving_an_edited_form_asks_and_staying_keeps_the_data(self):
         page = self._open("universe:entity_create")
         page.evaluate(EDIT_JS)
-        messages = []
-        page.on("dialog", lambda d: (messages.append(d.message), d.dismiss()))
+        native = []
+        page.on("dialog", lambda d: (native.append(d.message), d.dismiss()))
         before = page.url
         page.click(".uas-nav a[href='/tasks/']")
-        page.wait_for_timeout(600)
-        self.assertEqual(len(messages), 1, "لا تحذير (أو تحذير مكرر) عند مغادرة نموذج معدَّل")
+        page.wait_for_selector("#uas-confirm[open]", timeout=3000)
+        self.assertEqual(native, [], "نافذة المتصفح الأصلية يجب ألا تظهر (التحذير داخل النظام)")
+        page.click("#uas-confirm [data-confirm-cancel]")
+        page.wait_for_timeout(300)
         self.assertEqual(page.url, before)

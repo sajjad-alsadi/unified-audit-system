@@ -142,18 +142,21 @@ class BoostedNavigationTests(BrowserTestCase):
     def test_unsaved_form_asks_before_a_boosted_navigation(self):
         page = self.open("/planning/new/")
         page.fill("#main form input[type=number]", "2031")
-        messages = []
-        page.on("dialog", lambda d: (messages.append(d.message), d.dismiss()))
+        native = []
+        page.on("dialog", lambda d: (native.append(d.message), d.dismiss()))
         page.click(".uas-nav a[href='/universe/']")
-        page.wait_for_timeout(600)
-        self.assertEqual(len(messages), 1, "لا تحذير من فقد البيانات (أو تحذير مكرر)")
+        page.wait_for_selector("#uas-confirm[open]", timeout=3000)
+        self.assertEqual(native, [], "نافذة المتصفح الأصلية يجب ألا تظهر (التحذير داخل النظام)")
+        page.click("#uas-confirm [data-confirm-cancel]")
+        page.wait_for_timeout(300)
         self.assertIn("/planning/new/", page.url)
 
     def test_unsaved_form_navigation_proceeds_when_confirmed(self):
         page = self.open("/planning/new/")
         page.fill("#main form input[type=number]", "2031")
-        page.on("dialog", lambda d: d.accept())
         page.click(".uas-nav a[href='/universe/']")
+        page.wait_for_selector("#uas-confirm[open]", timeout=3000)
+        page.click("#uas-confirm [data-confirm-ok]")
         page.wait_for_url("**/universe/")
         self.assertEqual(page.evaluate("window.__alive"), "yes")
 
@@ -168,8 +171,9 @@ class BoostedNavigationTests(BrowserTestCase):
     def test_a_removed_dirty_form_no_longer_blocks_leaving(self):
         page = self.open("/planning/new/")
         page.fill("#main form input[type=number]", "2031")
-        page.on("dialog", lambda d: d.accept())
         page.click(".uas-nav a[href='/universe/']")
+        page.wait_for_selector("#uas-confirm[open]", timeout=3000)
+        page.click("#uas-confirm [data-confirm-ok]")
         page.wait_for_url("**/universe/")
         self.assertFalse(page.evaluate("UAS.hasUnsavedChanges()"))
 
