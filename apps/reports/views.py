@@ -890,20 +890,12 @@ def annual_opinion_write(request, pk):
     if request.method == "POST":
         body = request.POST.get("body", "")
         try:
-            save_annual_opinion(report, request.user, body)
+            save_annual_opinion(report, request.user, body, actor_ip=client_ip(request))
         except PermissionDenied:
             raise
         except (ValueError, ValidationError) as exc:
             messages.error(request, exc.messages[0] if isinstance(exc, ValidationError) else str(exc))
         else:
-            with transaction.atomic():
-                record(
-                    "annual_opinion_saved",
-                    actor=request.user,
-                    ip=client_ip(request),
-                    object_type="reports.AnnualAuditOpinion",
-                    object_id=report.pk,
-                )
             messages.success(request, _("حُفظ مسودة الرأي المهني."))
             return redirect("reports:report_detail", pk=report.pk)
     return render(
@@ -919,20 +911,12 @@ def annual_opinion_write(request, pk):
 def annual_opinion_approve(request, pk):
     report = get_object_or_404(PeriodicReport, pk=pk)
     try:
-        approve_annual_opinion(report, request.user)
+        approve_annual_opinion(report, request.user, actor_ip=client_ip(request))
     except PermissionDenied:
         raise
     except (ValueError, ValidationError) as exc:
         messages.error(request, exc.messages[0] if isinstance(exc, ValidationError) else str(exc))
     else:
-        with transaction.atomic():
-            record(
-                "annual_opinion_approved",
-                actor=request.user,
-                ip=client_ip(request),
-                object_type="reports.AnnualAuditOpinion",
-                object_id=report.pk,
-            )
         messages.success(request, _("اعتمُد الرأي المهني المستقل."), extra_tags="celebrate")
     return redirect("reports:report_detail", pk=report.pk)
 

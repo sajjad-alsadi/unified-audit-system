@@ -7185,3 +7185,6 @@ msgstr "The report reviewer must be different from its preparer (segregation of 
 
 msgid "معتمد التقرير يجب أن يختلف عن مُعِدّه وعن مراجعه (فصل المهام)."
 msgstr "The report approver must be different from its preparer and its reviewer (segregation of duties)."
+
+msgid "معتمد الرأي المهني يجب أن يختلف عن آخر من حرّر نصه (فصل المهام)."
+msgstr "The professional opinion approver must be different from the last person who edited its text (segregation of duties)."
