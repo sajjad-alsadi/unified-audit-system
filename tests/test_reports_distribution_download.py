@@ -113,6 +113,7 @@ class DistributionDownloadTests(BaseUserTestCase):
 
     def test_missing_file_on_disk_is_refused_and_audited(self):
         distribution = self._distribution(_valid_pdf_bytes())
+        distribution.version.file.close()
         os.remove(distribution.version.file.path)
         self._login("chief")
         response = self._download(distribution)
