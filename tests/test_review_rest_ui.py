@@ -226,3 +226,16 @@ class DashboardChartTableTest(SimpleTestCase):
         self.assertIn('<th scope="col">', body)
         self.assertEqual(body.count('<th scope="row">'), html.count('class="uas-chart__col"'))
         self.assertGreater(html.count('class="uas-chart__col"'), 0)
+
+
+class NotificationCountOobTest(SimpleTestCase):
+    """و-13: عداد التنبيهات في الشريط العلوي يُحدَّث مع كل تنقل معزَّز عبر hx-select-oob (معرّف ثابت في الصفحة)."""
+
+    def test_bell_has_id_listed_in_select_oob(self):
+        import re
+
+        source = (ROOT / "templates" / "base.html").read_text(encoding="utf-8")
+        oob = re.search(r'hx-select-oob="([^"]+)"', source).group(1).split(",")
+        self.assertIn("#uas-notif", oob)
+        bell = re.search(r"<a [^>]*href=\"{% url 'notifications:list' %}\"[^>]*>", source).group(0)
+        self.assertIn('id="uas-notif"', bell)
