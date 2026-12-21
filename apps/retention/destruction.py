@@ -186,7 +186,11 @@ def create_batch_request(engagement, requested_by, now=None):
 
 
 def _reverify(request, now=None):
-    """إعادة تحقق إجبارية قبل الاعتماد/التنفيذ — القاعدة المحافظة (D-20)."""
+    """إعادة تحقق إجبارية قبل الاعتماد/التنفيذ — القاعدة المحافظة (D-20).
+
+    الأهلية الزمنية تُفحص دائماً: الواجهات لا تمرّر now فيُستخدم الوقت الحالي (ن-36).
+    """
+    now = timezone.now() if now is None else now
     engagement = request.engagement
     if engagement.status != EngagementStatus.COMPLETED or engagement.completed_at is None:
         raise ValidationError(_("المهمة لم تعد مؤهلة."))
@@ -197,7 +201,7 @@ def _reverify(request, now=None):
         category = categories.get(item.category.code)
         if category is None or not category.destruction_allowed or category.retention_years is None:
             raise ValidationError(_("فئة بند غير مسموحة للإتلاف."))
-        if now is not None and now < _eligible_at(engagement.completed_at, category.retention_years):
+        if now < _eligible_at(engagement.completed_at, category.retention_years):
             raise ValidationError(_("بند لم يستحق بعد انتهاء مدة الاحتفاظ."))
         model = item.content_type.model_class()
         if model is None or not model.objects.filter(pk=item.object_id).exists():
