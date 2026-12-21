@@ -121,6 +121,7 @@ EVENT_LABELS = {
     "notification_preferences_updated": _("تحديث تفضيلات التنبيهات"),
     "ops_status_recorded": _("تسجيل الحالة التشغيلية"),
     "rcm_content_added": _("إضافة عنصر إلى نسخة مصفوفة المخاطر والضوابط"),
+    "rcm_version_returned_to_draft": _("إعادة نسخة مصفوفة المخاطر والضوابط إلى المسودة"),
     "rcm_copied_to_engagement": _("نسخ مصفوفة المخاطر والضوابط إلى مهمة"),
     "rcm_finding_linked": _("ربط ملاحظة بمصفوفة المخاطر والضوابط"),
     "rcm_finding_unlinked": _("فك ربط ملاحظة من مصفوفة المخاطر والضوابط"),
