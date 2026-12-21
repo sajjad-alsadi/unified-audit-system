@@ -7307,3 +7307,6 @@ msgstr "An item in the request no longer exists: %(ref)s."
 
 msgid "تغيير نتيجة «مخالفة» أو ربط ملاحظتها يتطلب صلاحية الاعتماد الإشرافي."
 msgstr "Changing a “violation” result or its linked finding requires supervisory approval permission."
+
+msgid "لم يُسنَد إلى حسابك دور بعد؛ تظهر المؤشرات بعد أن يسند إليك مدير النظام دوراً."
+msgstr "No role has been assigned to your account yet; indicators appear once the system administrator assigns you a role."

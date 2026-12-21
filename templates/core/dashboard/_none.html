@@ -1,0 +1,3 @@
+{% load i18n %}{# مستخدم بلا دور معروف: لا مؤشرات حتى يُسنَد إليه دور (ن-46). #}
+{% translate "لم يُسنَد إلى حسابك دور بعد؛ تظهر المؤشرات بعد أن يسند إليك مدير النظام دوراً." as no_role_text %}
+{% include "components/empty_state.html" with text=no_role_text %}
