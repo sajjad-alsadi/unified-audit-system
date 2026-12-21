@@ -253,6 +253,8 @@ class PostLoginDestinationTests(TestCase):
 
 
 LOCK_MESSAGE = "تم تجاوز عدد المحاولات. أعد المحاولة بعد 15 دقيقة."
+# م-05 (قرار س6.4): بلوغ حد TOTP عند الدخول يُنهي الحالة المعلّقة ويعيد إلى صفحة الدخول مع هذا الإعلان
+LOGIN_LOCK_MESSAGE = "تم تجاوز عدد محاولات رمز المصادقة؛ أعد تسجيل الدخول بعد 15 دقيقة."
 
 
 @FAST_HASHER
@@ -269,13 +271,15 @@ class TotpLockAnnouncementTests(TestCase):
         user = make_user("tl_user", "auditor")
         enable_mfa(user)
         self.client.post("/login/", {"username": "tl_user", "password": TEST_PASSWORD})
-        first, second, third = self.wrong_attempts("/login/totp/", 3)
-        self.assertNotContains(first, LOCK_MESSAGE)
+        first, second = self.wrong_attempts("/login/totp/", 2)
+        third = self.client.post("/login/totp/", {"code": "000000"}, follow=True)
+        self.assertNotContains(first, LOGIN_LOCK_MESSAGE)
         self.assertContains(first, "المحاولات المتبقية: 2")
-        self.assertNotContains(second, LOCK_MESSAGE)
+        self.assertNotContains(second, LOGIN_LOCK_MESSAGE)
         self.assertContains(second, "المحاولات المتبقية: 1")
-        self.assertContains(third, LOCK_MESSAGE)
+        self.assertContains(third, LOGIN_LOCK_MESSAGE)
         self.assertNotContains(third, "المحاولات المتبقية")
+        self.assertNotIn("pending_user_id", self.client.session)
         user.refresh_from_db()
         self.assertTrue(user.is_totp_blocked())
         self.assertEqual(user.totp_failed_count, 0)
@@ -285,9 +289,11 @@ class TotpLockAnnouncementTests(TestCase):
         enable_mfa(user)
         self.client.post("/login/", {"username": "tl_user2", "password": TEST_PASSWORD})
         self.wrong_attempts("/login/totp/", 3)
-        fourth = self.client.post("/login/totp/", {"code": totp_now(user)})
-        self.assertContains(fourth, LOCK_MESSAGE)
-        self.assertEqual(fourth.status_code, 200)
+        # الحالة المعلّقة انتهت؛ بعد إعادة كلمة المرور يبقى الحظر نافذاً حتى برمز صحيح
+        self.client.post("/login/", {"username": "tl_user2", "password": TEST_PASSWORD})
+        fourth = self.client.post("/login/totp/", {"code": totp_now(user)}, follow=True)
+        self.assertContains(fourth, LOGIN_LOCK_MESSAGE)
+        self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_third_wrong_code_during_mfa_enrolment_announces_the_lock(self):
         user = make_user("tl_setup", "auditor")
@@ -303,5 +309,6 @@ class TotpLockAnnouncementTests(TestCase):
         user = make_user("tl_en", "auditor")
         enable_mfa(user)
         self.client.post("/en/login/", {"username": "tl_en", "password": TEST_PASSWORD})
-        third = self.wrong_attempts("/en/login/totp/", 3)[2]
-        self.assertContains(third, "Too many attempts. Please try again in 15 minutes.")
+        self.wrong_attempts("/en/login/totp/", 2)
+        third = self.client.post("/en/login/totp/", {"code": "000000"}, follow=True)
+        self.assertContains(third, "Too many authentication code attempts; sign in again after 15 minutes.")
