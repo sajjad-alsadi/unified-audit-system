@@ -300,3 +300,19 @@ class DesignDocsReferencesTest(SimpleTestCase):
         text = (ROOT / "DESIGN.md").read_text(encoding="utf-8")
         self.assertNotIn("`.uas-nav__theme`", text)
         self.assertIn("`#theme-toggle` · `.uas-topbar__btn`", text)
+
+
+class SingleFullLogoTest(SimpleTestCase):
+    """ج-06: نسخة واحدة من الشعار الأفقي (logo-full.png الشفاف) بلا ملف مكرر متطابق البايتات."""
+
+    def test_no_byte_identical_images_and_templates_use_canonical_logo(self):
+        import hashlib
+
+        seen = {}
+        for path in sorted((ROOT / "static" / "img").iterdir()):
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            self.assertNotIn(digest, seen, f"{path.name} مطابق لـ {seen.get(digest)}")
+            seen[digest] = path.name
+        for tpl in ("base.html", "base_auth.html"):
+            source = (ROOT / "templates" / tpl).read_text(encoding="utf-8")
+            self.assertNotIn("logo-full-transparent.png", source, tpl)

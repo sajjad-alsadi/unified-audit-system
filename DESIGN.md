@@ -91,7 +91,7 @@
 ## 6. الأيقونات والشعار
 
 - أيقونات خطية (stroke) بسُمك `1.8` وأطراف مستديرة، `1.1rem`، تأخذ `currentColor`، من sprite داخل الصفحة (لا ملفات خارجية).
-- الشعار: `logo-full.png` و`logo-icon.png` و`favicon.png`. الأفقي الحالي بخلفية بيضاء مصغّرة وينتظر الأصل الشفاف (انظر `docs/design-system.md` §7).
+- الشعار: `logo-full.png` (أفقي، PNG شفاف منذ 2026-12-07؛ نسخة واحدة تستعملها `base.html` و`base_auth.html`) و`logo-icon.png` و`favicon.png` (انظر `docs/design-system.md` §7).
 - استثناء معتمد (2026-12-07): أيقونة اللوحة في `base_auth.html` تُعرض بيضاء عبر `filter: brightness(0) invert(1)` بقرار المالك حتى توفير `logo-icon-white.png` الرسمي؛ لا يُنسخ النمط إلى مواضع أخرى.
 
 ## 7. التفاعل (HTMX)
