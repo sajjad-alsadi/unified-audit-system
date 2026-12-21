@@ -23,4 +23,8 @@ RUN SECRET_KEY=build-only-key FIELD_ENCRYPTION_KEY=$(python3 -c "import base64,o
 
 EXPOSE 8000
 
-CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--access-logfile", "-", "--error-logfile", "-"]
+# عدد العمال يُضبط بـ WEB_CONCURRENCY (يقرؤه gunicorn) دون إعادة البناء؛ والمهلة 120 ثانية تكفي استيراد
+# الملفات وتوليد PDF بدل 30 ثانية الافتراضية التي تقتل العامل أثناءها (ن-48). مهلة قراءة nginx أطول منها.
+ENV WEB_CONCURRENCY=3
+
+CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--timeout", "120", "--graceful-timeout", "30", "--access-logfile", "-", "--error-logfile", "-"]

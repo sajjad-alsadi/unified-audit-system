@@ -3,6 +3,7 @@ from io import BytesIO
 import openpyxl
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -81,7 +82,7 @@ def review_list(request):
 @require_permission("periodic_review.write")
 def review_create(request):
     if request.method == "POST":
-        form = PeriodicReviewForm(request.POST)
+        form = PeriodicReviewForm(request.POST, user=request.user)
         if form.is_valid():
             review = form.save(commit=False)
             review.created_by = request.user
@@ -100,7 +101,7 @@ def review_create(request):
             messages.success(request, _("تم إنشاء قيد العمل الرقابي الدوري."))
             return redirect("periodic_review:list")
     else:
-        form = PeriodicReviewForm()
+        form = PeriodicReviewForm(user=request.user)
     return render(request, "periodic_review/review_form.html", {"form": form, "review": None})
 
 
@@ -108,12 +109,15 @@ def review_create(request):
 @require_permission("periodic_review.write")
 def review_edit(request, pk):
     review = get_object_or_404(PeriodicReview, pk=pk)
+    _require_can_edit(request.user, review)
     previous_finding_id = review.finding_id
     if request.method == "POST":
-        form = PeriodicReviewForm(request.POST, instance=review)
+        before = _audited_values(review)
+        form = PeriodicReviewForm(request.POST, instance=review, user=request.user)
         if form.is_valid():
             with transaction.atomic():
                 review = form.save()
+                after = _audited_values(review)
                 record(
                     "periodic_review_updated",
                     actor=request.user,
@@ -123,6 +127,9 @@ def review_edit(request, pk):
                     transaction_type=review.transaction_type,
                     result=review.result,
                     finding_id=str(review.finding_id) if review.finding_id else "",
+                    changes={
+                        field: [before[field], after[field]] for field in after if before[field] != after[field]
+                    },
                 )
                 if review.finding_id != previous_finding_id:
                     if review.finding_id:
@@ -146,8 +153,29 @@ def review_edit(request, pk):
             messages.success(request, _("تم حفظ تعديلات القيد."))
             return redirect("periodic_review:list")
     else:
-        form = PeriodicReviewForm(instance=review)
+        form = PeriodicReviewForm(instance=review, user=request.user)
     return render(request, "periodic_review/review_form.html", {"form": form, "review": review})
+
+
+_AUDITED_FIELDS = PeriodicReviewForm.Meta.fields
+
+
+def _audited_values(review):
+    """قيم حقول القيد كنصوص لتسجيل «قبل/بعد» في حدث التعديل (م-34)."""
+    values = {}
+    for field in _AUDITED_FIELDS:
+        value = getattr(review, f"{field}_id" if field in ("entity", "auditor", "finding") else field)
+        values[field] = "" if value is None else str(value)
+    return values
+
+
+def _require_can_edit(user, review):
+    """لا يعدّل القيد إلا منشئه أو مدققه أو صاحب صلاحية الاعتماد الإشرافي (م-34، PRD 9.3)."""
+    if user.pk in (review.created_by_id, review.auditor_id):
+        return
+    if user.has_permission(PeriodicReviewForm.SUPERVISORY_PERMISSION):
+        return
+    raise PermissionDenied
 
 
 @login_required
