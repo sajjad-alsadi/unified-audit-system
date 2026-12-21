@@ -7292,3 +7292,6 @@ msgstr "The role, email, division and entity come from the approved request and 
 
 msgid "إضافة عنصر إلى نسخة مصفوفة المخاطر والضوابط"
 msgstr "Add an item to a risk and control matrix version"
+
+msgid "هل تريد تنفيذ الإتلاف؟ يُحذف محتوى البنود نهائياً ولا يمكن التراجع."
+msgstr "Execute the destruction? The items' content is permanently deleted and cannot be restored."
