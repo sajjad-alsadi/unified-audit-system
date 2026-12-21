@@ -1340,7 +1340,8 @@
       if (e.target.closest && e.target.closest("#palette-open")) openPalette();
     });
     document.addEventListener("keydown", function (e) {
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === "k" || e.key === "K")) {
+      /* e.code يطابق موضع المفتاح فيعمل الاختصار بلوحة المفاتيح العربية أيضاً (و-15): K تعطي «ن» و? تعطي «؟» و/ تعطي «ظ» */
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === "k" || e.key === "K" || e.code === "KeyK")) {
         if (!canModal(palette)) return;
         if (palette.open) { e.preventDefault(); palette.close(); return; } /* من حقل اللوحة نفسها يُغلقها */
         if (uasTyping(e.target)) return; /* أثناء تحرير حقل: لا نعترض الاختصار (وظيفته الأصلية في الحقل تبقى) */
@@ -1348,7 +1349,8 @@
         openPalette();
         return;
       }
-      if (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey && canModal(help)) {
+      var question = e.key === "?" || e.key === "\u061f" || (e.code === "Slash" && e.shiftKey);
+      if (question && !e.ctrlKey && !e.metaKey && !e.altKey && canModal(help)) {
         if (uasTyping(e.target) || anyDialogOpen()) return;
         e.preventDefault();
         help.showModal();
@@ -1358,7 +1360,8 @@
 
   /* اختصار لوحة المفاتيح: زر "/" ينقل التركيز إلى حقل البحث الشامل */
   document.addEventListener("keydown", function (e) {
-    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+    var slash = e.key === "/" || (e.code === "Slash" && !e.shiftKey);
+    if (!slash || e.ctrlKey || e.metaKey || e.altKey) return;
     if (uasTyping(e.target) || document.querySelector("dialog[open]")) return;
     var search = document.querySelector(".uas-search input[name='q']");
     if (search) {

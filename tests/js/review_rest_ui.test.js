@@ -369,6 +369,42 @@ scenario("w14", function (check) {
   check("w14 ordinary fragment is swapped as before", frag.detail.shouldSwap === true && win2.assigned === undefined);
 });
 
+/* و-15: الاختصارات تعمل بلوحة المفاتيح العربية (e.code لا e.key وحده) */
+function shortcutsSetup() {
+  var doc = makeDocument("ar");
+  var palette = new FakeNode({ tag: "dialog" });
+  palette.showModal = function () { palette.opened = true; };
+  var help = new FakeNode({ tag: "dialog" });
+  help.showModal = function () { help.opened = true; };
+  doc.byId["uas-palette"] = palette; doc.byId["uas-shortcuts"] = help;
+  doc.byId["uas-palette-input"] = new FakeNode({ tag: "input" });
+  doc.byId["uas-palette-list"] = new FakeNode({ tag: "ul" });
+  var search = new FakeNode({ tag: "input" });
+  search.focus = function () { search.focused = true; };
+  doc.qs[".uas-search input[name='q']"] = search;
+  loadApp(doc);
+  var key = function (opts) { opts.target = doc.body; return doc.dispatch("keydown", opts); };
+  return { palette: palette, help: help, search: search, key: key };
+}
+scenario("w15", function (check) {
+  var a = shortcutsSetup();
+  a.key({ key: "ن", code: "KeyK", ctrlKey: true });
+  check("w15 Ctrl+K opens the palette on the Arabic layout", a.palette.opened === true);
+  var b = shortcutsSetup();
+  b.key({ key: "؟", code: "Slash", shiftKey: true });
+  check("w15 Shift+/ (Arabic ؟) opens the shortcuts help", b.help.opened === true);
+  var c = shortcutsSetup();
+  c.key({ key: "ظ", code: "Slash" });
+  check("w15 the / key focuses search on the Arabic layout", c.search.focused === true);
+  var d = shortcutsSetup();
+  d.key({ key: "k", code: "KeyK", ctrlKey: true });
+  d.key({ key: "/", code: "Slash" });
+  check("w15 Latin layout keeps working", d.palette.opened === true);
+  var e = shortcutsSetup();
+  e.key({ key: "ن", code: "KeyK" });
+  check("w15 a plain letter does not open the palette", !e.palette.opened);
+});
+
 /* @@SCENARIOS@@ */
 
 /* RUNNER */

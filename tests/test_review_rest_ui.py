@@ -246,3 +246,10 @@ class PartialRequestSessionEndTest(SimpleTestCase):
 
     def test_js_partial_login_scenarios(self):
         run_js_scenario(self, "w14")
+
+
+class ArabicKeyboardShortcutsTest(SimpleTestCase):
+    """و-15: اختصارات Ctrl+K و? و/ تعمل بلوحة المفاتيح العربية عبر e.code."""
+
+    def test_js_shortcut_scenarios(self):
+        run_js_scenario(self, "w15")
