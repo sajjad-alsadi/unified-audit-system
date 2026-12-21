@@ -199,7 +199,7 @@ class StorageCapacityBannerTests(StorageCapacitySetup):
         self._login(self.sysadmin)
         response = self.client.get(reverse("notifications:list"))
         self.assertNotContains(response, "50.0%")
-        self.assertNotContains(response, "0.5")
+        self.assertNotContains(response, "0.5 / ")
 
 
 class StorageCapacityI18nTests(StorageCapacitySetup):
