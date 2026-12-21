@@ -19,13 +19,31 @@ NON_TERMINAL_STATUSES = frozenset(
 )
 
 
-def _role(user):
+def role_code(user):
+    """رمز دور المستخدم أو "" لمن لا دور له، بدل user.role.code الذي يعطي خطأ 500 (ن-35)."""
     role = getattr(user, "role", None)
     return role.code if role else ""
 
 
+_role = role_code
+
+
 def is_member(user, engagement):
     return engagement.members.filter(user=user).exists()
+
+
+def is_working_member(user, engagement):
+    """عضو يحق له العمل في المهمة (م-20، PRD 4.6).
+
+    بوابة البدء تشترط إقرار كل الأعضاء الموجودين عند البدء؛ ومن أُسند بعد بدء التنفيذ
+    لا يعمل حتى يوقّع إقرار استقلاليته.
+    """
+    member = engagement.members.filter(user=user).first()
+    if member is None:
+        return False
+    if engagement.started_at is not None and member.assigned_at > engagement.started_at:
+        return engagement.independence_declarations.filter(member=member).exists()
+    return True
 
 
 def can_write_engagement(user, engagement):
@@ -36,9 +54,9 @@ def can_write_engagement(user, engagement):
     if role == "head":
         return True
     if role == "supervisor":
-        return engagement.division == user.division or is_member(user, engagement)
+        return engagement.division == user.division or is_working_member(user, engagement)
     if role == "auditor":
-        return is_member(user, engagement)
+        return is_working_member(user, engagement)
     return False
 
 

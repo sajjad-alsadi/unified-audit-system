@@ -2,6 +2,18 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from apps.findings.models import Finding, FollowupRound, Recommendation, RootCauseCategory
+from apps.workpapers.evidence import contains_pan
+
+# م-17 (PRD 11.1، PCI DSS): لا يُخزَّن رقم بطاقة كامل في الحقول النصية الحرة؛ الفحص نفسه المطبَّق على الأدلة.
+PAN_TEXT_ERROR = _("لا يُدخل رقم بطاقة كامل في النص؛ يُقنَّع الرقم (أول 6 وآخر 4 أرقام فقط).")
+
+
+def reject_pan_fields(form, field_names):
+    """يضيف خطأ على كل حقل نصي يحوي رقم بطاقة كاملاً صالحاً (Luhn)."""
+    for name in field_names:
+        value = form.cleaned_data.get(name)
+        if isinstance(value, str) and contains_pan(value):
+            form.add_error(name, PAN_TEXT_ERROR)
 
 
 class FindingForm(forms.ModelForm):
@@ -58,6 +70,14 @@ class FindingForm(forms.ModelForm):
             )
         return category
 
+    def clean(self):
+        cleaned = super().clean()
+        reject_pan_fields(
+            self,
+            ("title_ar", "title_en", "cause", "effect", "statement", "recommendation_summary"),
+        )
+        return cleaned
+
 
 class FindingReturnForm(forms.Form):
     return_reason = forms.CharField(
@@ -95,7 +115,8 @@ class FindingSendForm(forms.Form):
 class DeadlineExtendForm(forms.Form):
     deadline_days = forms.IntegerField(
         label=_("المدة الجديدة لمهلة الرد بالأيام"),
-        min_value=1,
+        # م-15: لا تُقصَّر المهلة دون الحد الأدنى للرد (3 أيام عمل).
+        min_value=3,
     )
     reason = forms.CharField(
         label=_("سبب تمديد مهلة الرد (إلزامي)"),
@@ -114,6 +135,11 @@ class RecommendationForm(forms.ModelForm):
             "text_ar": _("نص التوصية بالعربية (إلزامي)"),
             "text_en": _("نص التوصية بالإنجليزية (اختياري)"),
         }
+
+    def clean(self):
+        cleaned = super().clean()
+        reject_pan_fields(self, ("title_ar", "title_en", "text_ar", "text_en"))
+        return cleaned
 
 
 class FindingMaterialityForm(forms.Form):
@@ -140,6 +166,16 @@ class ToleranceBreachForm(forms.Form):
     )
 
 
+class RegulatoryHoldLiftForm(forms.Form):
+    """م-16: رفع الحجز الرقابي يفتح باب الإتلاف، فسببه إلزامي مسجَّل."""
+
+    reason = forms.CharField(
+        label=_("سبب رفع الحجز الرقابي (إلزامي)"),
+        max_length=300,
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
+
+
 class FollowupRoundForm(forms.ModelForm):
     class Meta:
         model = FollowupRound
@@ -149,6 +185,11 @@ class FollowupRoundForm(forms.ModelForm):
             "progress_notes": _("ملاحظات التقدم"),
             "target_date": _("التاريخ المستهدف للإغلاق (اختياري)"),
         }
+
+    def clean(self):
+        cleaned = super().clean()
+        reject_pan_fields(self, ("progress_notes",))
+        return cleaned
 
 
 class FindingRepeatForm(forms.Form):
@@ -176,3 +217,8 @@ class FindingCloseForm(forms.Form):
         label=_("مرجع دليل التحقق من المعالجة (إلزامي)"),
         max_length=300,
     )
+
+    def clean(self):
+        cleaned = super().clean()
+        reject_pan_fields(self, ("closing_note", "evidence_reference"))
+        return cleaned

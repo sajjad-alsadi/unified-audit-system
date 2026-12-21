@@ -166,7 +166,8 @@ class TaskModelTests(BaseUserTestCase):
         task.reopen_reason = "خطأ في تسجيل الساعات"
         task.save()
         self.assertEqual(task.status, Status.IN_PROGRESS)
-        self.assertIsNotNone(task.completed_at)
+        # ن-27: إعادة الفتح تمسح تاريخ الإنجاز السابق فلا يبقى قديماً على مهمة مفتوحة.
+        self.assertIsNone(task.completed_at)
 
     def test_protect_on_engagement_and_assignee(self):
         task = self._task()

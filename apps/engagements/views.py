@@ -23,7 +23,7 @@ from apps.auditlog.service import record
 from apps.core.pagination import paginate
 from apps.core.sorting import apply_sort
 from apps.core.templatetags.ui import STATUS_VARIANTS
-from apps.engagements.access import can_modify_engagement
+from apps.engagements.access import can_modify_engagement, is_working_member, role_code
 from apps.engagements.forms import (
     CancelEngagementForm,
     DeclarationSignForm,
@@ -152,12 +152,12 @@ def engagement_list(request):
 def engagement_detail(request, pk):
     engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
     user = request.user
-    is_head = user.role.code == "head"
+    is_head = role_code(user) == "head"
     can_manage = user.has_permission("engagement.create") and can_modify_engagement(user, engagement)
     is_member = engagement.members.filter(user=user).exists()
     member = engagement.members.filter(user=user).first()
     signed = bool(member and engagement.independence_declarations.filter(member=member).exists())
-    user_role = user.role.code
+    user_role = role_code(user)
     can_view_tasks = user_role in {"head", "supervisor", "auditor"}
     can_manage_tasks = can_modify_engagement(user, engagement) and (user_role == "head" or engagement.lead_supervisor_id == user.id)
     can_view_workpapers = user_role in {"head", "supervisor", "auditor"}
@@ -182,7 +182,7 @@ def engagement_detail(request, pk):
     can_review_workpaper = user.has_permission("workpaper.review")
     can_create_workpaper = (
         user.has_permission("workpaper.execute")
-        and is_member
+        and is_working_member(user, engagement)
         and engagement.status in NON_TERMINAL_ENGAGEMENT_STATUSES
     )
     work_program = WorkProgram.objects.filter(engagement=engagement).first()
@@ -216,8 +216,9 @@ def engagement_detail(request, pk):
             .filter(engagement=engagement)
             .select_related("prepared_by")
             .annotate(
+                # ن-32: نطاق مسؤول الشعبة يضمّ الأعضاء فيكرّر الصفوف؛ العدّ المميَّز يمنع التضخيم.
                 recommendation_count=Count(
-                    "recommendations", filter=Q(recommendations__is_deleted=False)
+                    "recommendations", filter=Q(recommendations__is_deleted=False), distinct=True
                 )
             )
             .order_by("finding_number")
@@ -318,7 +319,7 @@ def _error_messages(request, error):
 
 
 def _is_head(user):
-    return bool(getattr(user, "role", None)) and user.role.code == "head"
+    return role_code(user) == "head"
 
 
 def _modifiable_engagement(request, pk):
@@ -348,7 +349,7 @@ def _lock_engagement(pk, user=None):
 def engagement_create(request):
     kind = request.POST.get("kind") or request.GET.get("kind") or "scheduled"
     is_unscheduled = kind == "unscheduled"
-    if is_unscheduled and request.user.role.code != "head":
+    if is_unscheduled and role_code(request.user) != "head":
         messages.error(request, _("المهمة غير المجدولة ينشئها مدير القسم وحده بمرجع تكليف."))
         return redirect("engagements:engagement_list")
     form_class = EngagementUnscheduledForm if is_unscheduled else EngagementScheduledForm
@@ -386,6 +387,23 @@ def engagement_create(request):
                     commission_ref=engagement.commission_ref,
                     plan_item_id=str(engagement.plan_item_id or ""),
                     division=engagement.division,
+                )
+                # م-20: المشرف الرئيسي عضو في الفريق تلقائياً فتشمله بوابة إقرار الاستقلالية قبل البدء.
+                lead_member = EngagementMember.objects.create(
+                    engagement=engagement,
+                    user=request.user,
+                    role_in_team=EngagementMember.TeamRole.LEAD_SUPERVISOR,
+                    assigned_by=request.user,
+                )
+                record(
+                    "engagement_member_assigned",
+                    actor=request.user,
+                    ip=client_ip(request),
+                    object_type="EngagementMember",
+                    object_id=lead_member.id,
+                    engagement_number=engagement.engagement_number,
+                    member=str(request.user.username),
+                    role_in_team=lead_member.role_in_team,
                 )
         except IntegrityError:
             form.add_error(None, _("تم إنشاء مهمة أخرى في اللحظة ذاتها؛ أعد المحاولة."))
@@ -522,6 +540,9 @@ def member_remove(request, pk, member_pk):
 @require_permission("engagement.view_all")
 def declaration_sign(request, pk):
     engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
+    if _reject_terminal(request, engagement):
+        # م-20: الإقرار يسبق العمل؛ لا يوقَّع على مهمة مغلقة.
+        return redirect("engagements:engagement_detail", engagement.pk)
     member = engagement.members.filter(user=request.user).first()
     if member is None:
         messages.error(request, _("الإقرار يوقّعه كل عضو بحسابه؛ أنت لست عضواً في فريق هذه المهمة."))
@@ -536,6 +557,8 @@ def declaration_sign(request, pk):
     try:
         with transaction.atomic():
             engagement = _lock_engagement(engagement.pk)
+            if _reject_terminal(request, engagement):
+                return redirect("engagements:engagement_detail", engagement.pk)
             member = get_object_or_404(EngagementMember.objects.select_for_update(), pk=member.pk, engagement=engagement)
             if engagement.independence_declarations.filter(member=member).exists():
                 messages.error(request, _("أنت موقع إقرارك مسبقاً."))
@@ -595,11 +618,18 @@ def _transition_response(request, engagement, problem, success_message):
     return redirect("engagements:engagement_detail", engagement.pk)
 
 
+def _start_guard(engagement):
+    # م-19: البدء من «مخططة» وحدها؛ العودة من المراجعة إلى التنفيذ عبر إعادة الفتح بسبب إلزامي.
+    if engagement.status != EngagementStatus.PLANNED:
+        return _("يبدأ تنفيذ المهمة من حالة «مخططة» وحدها؛ إعادة الفتح من المراجعة بسبب مسجَّل.")
+    return None
+
+
 @require_POST
 @require_permission("engagement.create")
 def engagement_start(request, pk):
     engagement = _modifiable_engagement(request, pk)
-    engagement, problem = _transition(request, engagement.pk, EngagementStatus.IN_PROGRESS)
+    engagement, problem = _transition(request, engagement.pk, EngagementStatus.IN_PROGRESS, guard=_start_guard)
     return _transition_response(request, engagement, problem, _("بدأ تنفيذ المهمة بعد اكتمال الاعتماد والإقرارات."))
 
 
@@ -634,11 +664,11 @@ def engagement_reopen(request, pk):
     return _transition_response(request, engagement, problem, _("أُعيدت المهمة إلى التنفيذ."))
 
 
-def _head_transition(request, engagement, target_status, success_message):
-    if request.user.role.code != "head":
+def _head_transition(request, engagement, target_status, success_message, guard=None, before_save=None):
+    if role_code(request.user) != "head":
         messages.error(request, _("هذا الانتقال من صلاحية مدير القسم وحده."))
         return redirect("engagements:engagement_detail", engagement.pk)
-    engagement, problem = _transition(request, engagement.pk, target_status)
+    engagement, problem = _transition(request, engagement.pk, target_status, guard=guard, before_save=before_save)
     return _transition_response(request, engagement, problem, success_message)
 
 
@@ -653,14 +683,52 @@ def engagement_to_reporting(request, pk):
 @require_permission("engagement.create")
 def engagement_complete(request, pk):
     engagement = _modifiable_engagement(request, pk)
-    return _head_transition(request, engagement, EngagementStatus.COMPLETED, _("اكتملت المهمة."))
+
+    def _derive_last_audit(locked):
+        # ن-31: تاريخ آخر تدقيق للجهة يُشتق من اكتمال المهمة بدل بقائه يدوياً قديماً.
+        entity = locked.linked_entity
+        today = timezone.localdate()
+        if entity is not None and (entity.last_audit_date is None or entity.last_audit_date < today):
+            type(entity).objects.filter(pk=entity.pk).update(last_audit_date=today, updated_at=timezone.now())
+            record(
+                "entity_updated",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="AuditableEntity",
+                object_id=entity.id,
+                code=entity.code,
+                changed_fields=["last_audit_date"],
+                engagement_number=locked.engagement_number,
+            )
+
+    return _head_transition(
+        request,
+        engagement,
+        EngagementStatus.COMPLETED,
+        _("اكتملت المهمة."),
+        guard=_complete_guard,
+        before_save=_derive_last_audit,
+    )
+
+
+def _complete_guard(engagement):
+    """م-18: تكتمل المهمة عند اعتماد تقريرها وإصداره (PRD 4.2، س4.16)؛ completed_at يبدأ عداد الاحتفاظ."""
+    from apps.reports.models import ReportState, ReportType
+
+    issued = engagement.reports.filter(
+        report_type=ReportType.ENGAGEMENT_RESULTS,
+        state__in=[ReportState.ISSUED, ReportState.CORRECTED],
+    ).exists()
+    if not issued:
+        return _("لا تكتمل المهمة قبل اعتماد تقريرها وإصداره.")
+    return None
 
 
 @require_POST
 @require_permission("engagement.create")
 def engagement_cancel(request, pk):
     engagement = _modifiable_engagement(request, pk)
-    if request.user.role.code != "head":
+    if role_code(request.user) != "head":
         messages.error(request, _("إلغاء المهمة من صلاحية مدير القسم وحده."))
         return redirect("engagements:engagement_detail", engagement.pk)
     form = CancelEngagementForm(request.POST)
@@ -683,7 +751,7 @@ def work_program_manage(request, pk):
     procedures = program.procedures.filter(is_deleted=False).order_by("sequence") if program else WorkProgramProcedure.objects.none()
     is_contributor = bool(program) and request.user.id in program.contributor_ids()
     can_approve = bool(
-        request.user.role.code == "head"
+        role_code(request.user) == "head"
         and engagement.created_by_id != request.user.id
         and not is_contributor
         and program
@@ -695,7 +763,7 @@ def work_program_manage(request, pk):
         "procedures": procedures,
         "procedure_form": WorkProgramProcedureForm(),
         "can_manage": request.user.has_permission("engagement.create") and can_modify_engagement(request.user, engagement),
-        "is_head": request.user.role.code == "head",
+        "is_head": role_code(request.user) == "head",
         "is_creator": engagement.created_by_id == request.user.id or is_contributor,
         "can_approve": can_approve,
         "is_draft": bool(program and program.status == ProgramStatus.DRAFT),
@@ -902,7 +970,7 @@ def work_program_approve(request, pk):
     get_object_or_404(WorkProgram, engagement=engagement)
     if _reject_terminal(request, engagement):
         return _procedure_context(engagement.pk)
-    if request.user.role.code != "head":
+    if role_code(request.user) != "head":
         messages.error(request, _("اعتماد برنامج العمل من صلاحية مدير القسم وحده."))
         return _procedure_context(engagement.pk)
     try:

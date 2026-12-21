@@ -166,9 +166,11 @@ class AuditableEntity(models.Model):
 
     @property
     def current_assessment(self):
+        # ن-31: تقييم بتاريخ لاحق لليوم لا يحلّ محل التقييم الساري.
         return (
             self.risk_assessments.filter(
-                models.Q(matrix_defined=True) | models.Q(approved_at__isnull=False)
+                models.Q(matrix_defined=True) | models.Q(approved_at__isnull=False),
+                assessment_date__lte=timezone.localdate(),
             )
             .order_by("-assessment_date", "-created_at")
             .first()
@@ -238,6 +240,9 @@ class RiskAssessment(models.Model):
         return f"{self.entity.code} — {self.assessment_date}"
 
     def clean(self):
+        if self.assessment_date and self.assessment_date > timezone.localdate():
+            # ن-31: لا يُسجَّل تقييم بتاريخ مستقبلي.
+            raise ValidationError({"assessment_date": _("تاريخ التقييم لا يتجاوز اليوم.")})
         if (
             self.impact
             and self.likelihood

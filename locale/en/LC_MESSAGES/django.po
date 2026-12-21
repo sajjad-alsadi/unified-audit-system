@@ -7435,3 +7435,51 @@ msgstr "Reason (required)"
 
 msgid "تأكيد الإلزام"
 msgstr "Confirm"
+
+msgid "مهلة الرد الجديدة يجب أن تتجاوز المهلة الحالية."
+msgstr "The new response deadline must be later than the current deadline."
+
+msgid "لا يوجد حساب عميل تدقيق نشط للجهة؛ لا تُرسل الملاحظة قبل تفعيله."
+msgstr "The entity has no active auditee account; the finding cannot be sent until one is activated."
+
+msgid "سبب رفع الحجز الرقابي (إلزامي)"
+msgstr "Reason for lifting the regulatory hold (required)"
+
+msgid "قرارات الجوهرية وتجاوز حد التحمّل تُتخذ قبل الإرسال الرسمي لعميل التدقيق فقط."
+msgstr "Materiality and tolerance-breach decisions can only be made before the finding is formally sent to the auditee."
+
+msgid "سبب رفع الحجز الرقابي إلزامي مسجَّل."
+msgstr "A recorded reason for lifting the regulatory hold is required."
+
+msgid "لا يُدخل رقم بطاقة كامل في النص؛ يُقنَّع الرقم (أول 6 وآخر 4 أرقام فقط)."
+msgstr "Do not enter a full card number in the text; mask it (first 6 and last 4 digits only)."
+
+msgid "انقضت مهلة الرد ولا تُعدَّل مرفقاته بعدها."
+msgstr "The response deadline has passed; its attachments can no longer be changed."
+
+msgid "ملف الدليل (بحد أقصى 10MB)"
+msgstr "Evidence file (maximum 10MB)"
+
+msgid "يبدأ تنفيذ المهمة من حالة «مخططة» وحدها؛ إعادة الفتح من المراجعة بسبب مسجَّل."
+msgstr "Execution starts only from the planned status; returning from review is a reopen with a recorded reason."
+
+msgid "لا تكتمل المهمة قبل اعتماد تقريرها وإصداره."
+msgstr "The engagement cannot be completed before its report is approved and issued."
+
+msgid "وقّع إقرار الاستقلالية قبل العمل في هذه المهمة."
+msgstr "Sign the independence declaration before working on this engagement."
+
+msgid "سنة المهمة غير المجدولة السنة الجارية أو السابقة أو التالية لها."
+msgstr "The year of an unscheduled engagement must be the current, previous or next year."
+
+msgid "لا يُعطَّل كيان مرتبط بمهمة تدقيق مفتوحة؛ يُعطَّل بعد إغلاقها."
+msgstr "An entity linked to an open engagement cannot be deactivated until the engagement is closed."
+
+msgid "تُرفع الأدلة وتُسحب على مسودة ورقة العمل وحدها؛ بعد التقديم تُعاد للتعديل أولاً."
+msgstr "Evidence can be uploaded or withdrawn only on a draft workpaper; after submission it must be returned for revision first."
+
+msgid "تاريخ التقييم لا يتجاوز اليوم."
+msgstr "The assessment date cannot be later than today."
+
+msgid "تم إنشاء كيان آخر في اللحظة ذاتها؛ أعد المحاولة."
+msgstr "Another entity was created at the same moment; please try again."
