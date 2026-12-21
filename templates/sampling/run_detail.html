@@ -4,7 +4,8 @@
 {% block page_actions %}
 <a class="btn" data-variant="outline" href="{% url 'sampling:run_list' %}">{% translate "سجل العينات" %}</a>
 {% endblock %}
-{% block page_meta %}<p><a class="linklike" href="{% url 'engagements:engagement_detail' run.engagement.pk %}">{% translate "عودة إلى المهمة" %}</a></p>{% endblock %}
+{% block page_meta %}<p><a class="linklike" href="{% url 'engagements:engagement_detail' run.engagement.pk %}">{% translate "عودة إلى المهمة" %}</a></p>
+<p>{% translate "عدد تشغيلات العينة في هذه المهمة:" %} {{ engagement_run_count|bdi }} — <a class="linklike" href="{% url 'sampling:run_list' %}?engagement={{ run.engagement.pk }}">{% translate "عرض كل تشغيلات المهمة" %}</a></p>{% endblock %}
 {% block detail_main %}
 <div class="card">
 <dl class="uas-dl">
@@ -24,8 +25,9 @@
 <dt>{% translate "وقت التنفيذ" %}</dt><dd>{{ run.executed_at|bdi }}</dd>
 </dl>
 {% if run.method == 'statistical' %}{% has_permission request.user 'sampling.execute' as can_execute %}{% if can_execute %}
-<form method="post" action="{% url 'sampling:run_reproduce' run.pk %}">
+<form method="post" action="{% url 'sampling:run_reproduce' run.pk %}" enctype="multipart/form-data">
   {% csrf_token %}
+  <div class="field"><label class="label" for="id_reproduce_file">{% translate "ملف المجتمع الأصلي لإعادة الاختيار (csv أو xlsx)" %} <span class="uas-required" aria-hidden="true">*</span></label><input type="file" name="community_file" id="id_reproduce_file" accept=".csv,.xlsx" required aria-describedby="id_reproduce_hint"><span id="id_reproduce_hint">{% translate "يُعاد اختيار العينة من الملف بالبذرة المخزّنة بعد مطابقة بصمته بالبصمة المسجّلة." %}</span></div>
   <button type="submit" class="btn" data-variant="primary">{% translate "التحقق من إعادة الإنتاج" %}</button>
 </form>
 {% endif %}{% endif %}
