@@ -7319,3 +7319,30 @@ msgstr "Number of sampling runs in this engagement:"
 
 msgid "عرض كل تشغيلات المهمة"
 msgstr "Show all runs for the engagement"
+
+msgid "التسلسل خارج المدى المسموح."
+msgstr "The sequence number is out of the allowed range."
+
+msgid "التنبيه"
+msgstr "Warning"
+
+msgid "المبلغ خارج المدى المسموح."
+msgstr "The amount is out of the allowed range."
+
+msgid "المرجع أطول من %(max)s حرفاً."
+msgstr "The reference is longer than %(max)s characters."
+
+msgid "تعذّرت قراءة ملف csv — قد يكون تالفاً أو بصيغة غير مدعومة."
+msgstr "The csv file could not be read — it may be damaged or in an unsupported format."
+
+msgid "صفوف مكررة تماماً"
+msgstr "Exact duplicate rows"
+
+msgid "صفوف مكررة تماماً — لا تُدرج مرة ثانية"
+msgstr "Exact duplicate rows — not inserted a second time"
+
+msgid "معاملة مطابقة تماماً لسجل ملتزَم سابقاً في المهمة — لن تُدرج مرة ثانية."
+msgstr "This transaction exactly matches a record already committed in the engagement — it will not be inserted again."
+
+msgid "معاملة مطابقة تماماً للصف %(row)s — تُحتسب في قاعدة تكرار المرجع ولا تُدرج مرة ثانية."
+msgstr "This transaction exactly matches row %(row)s — it counts for the duplicate reference rule but is not inserted again."

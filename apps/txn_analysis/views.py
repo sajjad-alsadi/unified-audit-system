@@ -153,6 +153,7 @@ def batch_detail(request, pk):
     )
     exemptions = SuggestedExemption.objects.filter(batch=batch).select_related("record", "converted_finding")
     failed_rows = [row for row in batch.parsed_rows if row["errors"]]
+    warning_rows = [row for row in batch.parsed_rows if row.get("warnings")]
     return render(
         request,
         "txn_analysis/batch_detail.html",
@@ -160,6 +161,7 @@ def batch_detail(request, pk):
             "batch": batch,
             "exemptions": exemptions,
             "failed_rows": failed_rows,
+            "warning_rows": warning_rows,
             "can_commit": batch.state == TxnBatchState.PREVIEWED and not batch.rows_failed,
         },
     )
