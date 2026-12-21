@@ -32,6 +32,11 @@ class Event(models.TextChoices):
     MFA_RESET = "mfa_reset", _("أُعيد ضبط المصادقة الثنائية لحسابك")
     ACCOUNT_UNLOCKED = "account_unlocked", _("فُتح قفل حسابك")
     ACCESS_REQUEST = "access_request", _("طلب وصول أو قرار بشأنه")
+    WORKPAPER_SUBMITTED = "workpaper_submitted", _("ورقة عمل قُدِّمت للمراجعة")
+    WORKPAPER_RETURNED = "workpaper_returned", _("قرار مراجعة ورقة عمل")
+    FINDING_DECISION = "finding_decision", _("قرار اعتماد ملاحظة أو إرجاعها")
+    RESPONSE_DECISION = "response_decision", _("قرار مراجعة رد الإدارة")
+    DESTRUCTION_STEP = "destruction_step", _("خطوة في طلب إتلاف")
 
 
 EMAIL_EVENTS = frozenset(

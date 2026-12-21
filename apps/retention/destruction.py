@@ -17,6 +17,7 @@ from django.utils.translation import gettext as _
 from apps.auditlog.service import record as audit_record
 from apps.engagements.models import Engagement, EngagementStatus
 from apps.findings.models import Finding, FollowupRound, Recommendation
+from apps.notifications.service import notify_destruction_step
 from apps.retention.models import (
     DestructionRecord,
     DestructionRequest,
@@ -150,6 +151,7 @@ def create_batch_request(engagement, requested_by, now=None):
         request.save()
         for spec in items:
             DestructionRequestItem.objects.create(request=request, **spec)
+        notify_destruction_step(request, "request", actor=requested_by)
     audit_record(
         "destruction.request",
         actor=requested_by,
@@ -189,7 +191,9 @@ def approve_request(request, approver, now=None):
     request.status = DestructionRequest.Status.APPROVED
     request.approver = approver
     request.approved_at = timezone.now()
-    request.save()
+    with transaction.atomic():
+        request.save()
+        notify_destruction_step(request, "approve", actor=approver)
     audit_record(
         "destruction.approve",
         actor=approver,
@@ -210,7 +214,9 @@ def reject_request(request, rejector, reason, now=None):
     request.status = DestructionRequest.Status.REJECTED
     request.rejection_reason = reason.strip()
     request.rejected_at = timezone.now()
-    request.save()
+    with transaction.atomic():
+        request.save()
+        notify_destruction_step(request, "reject", actor=rejector)
     audit_record(
         "destruction.reject",
         actor=rejector,
@@ -297,6 +303,7 @@ def execute_request(request, executor, now=None):
         request.executed_at = timezone.now()
         request.method = DESTRUCTION_METHOD
         request.save()
+        notify_destruction_step(request, "execute", actor=executor)
 
     def _remove_files():
         import os

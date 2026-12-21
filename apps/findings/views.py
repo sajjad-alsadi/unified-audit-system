@@ -38,6 +38,7 @@ from apps.findings.models import (
     Severity,
     Status,
 )
+from apps.notifications import service as notification_service
 from apps.notifications.models import Event
 from apps.notifications.service import notify
 from apps.responses.forms import ResponseReviewForm
@@ -171,19 +172,23 @@ def _notify_critical_alert(finding):
 
 
 def _save_transition(request, finding, *, event_code, **detail):
-    finding.save()
-    record(
-        event_code,
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="Finding",
-        object_id=finding.id,
-        engagement_number=finding.engagement.engagement_number,
-        finding_number=finding.finding_number,
-        from_status=detail.pop("from_status", None),
-        to_status=finding.status,
-        **detail,
-    )
+    # الحفظ وحدث التدقيق (وتنبيه معدّ الملاحظة عند الاعتماد/الإرجاع) في معاملة واحدة (AGENTS §5)
+    with transaction.atomic():
+        finding.save()
+        event = record(
+            event_code,
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="Finding",
+            object_id=finding.id,
+            engagement_number=finding.engagement.engagement_number,
+            finding_number=finding.finding_number,
+            from_status=detail.pop("from_status", None),
+            to_status=finding.status,
+            **detail,
+        )
+        if event_code in {"finding_approved", "finding_returned"}:
+            notification_service.notify_finding_decision(finding, actor=request.user, audit_event=event)
 
 
 @require_permission("finding.write")
