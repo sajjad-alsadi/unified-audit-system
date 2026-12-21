@@ -54,7 +54,9 @@ class RcmProcedureUiTests(RcmBaseCase):
         control = services.add_control(self.supervisor, risk, 1, "ضابط")
         _login_client(self.client, "rcm_sup")
         page = self.client.get(reverse("rcm:version_detail", args=[self.version.pk]))
-        self.assertContains(page, 'name="control_id" value="%s"' % control.pk)
+        # النموذج خارج خلية الجدول بقائمة ضوابط الخطر (حارس form_in_cell).
+        self.assertContains(page, 'name="control_id"')
+        self.assertContains(page, '<option value="%s">' % control.pk)
         response = self.client.post(
             reverse("rcm:version_edit", args=[self.version.pk]),
             {"kind": "procedure", "control_id": str(control.pk), "sequence": "1", "description": "اختبار العينة"},
