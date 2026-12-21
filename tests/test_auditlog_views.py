@@ -221,5 +221,5 @@ class AuditLogReadOnlyTests(AuditLogSetup):
         self.assertTrue(AuditEvent.objects.filter(event_code="auditlog_exported").exists())
 
     def test_labels_fallback_to_raw_code(self):
-        self.assertEqual(len(EVENT_LABELS), 163)  # +2 first_admin_created/role_permissions_seeded (ن-03)، +1 auditlog_exported (م-02)، +2 finding_closed/rcm_content_added (ع-14، ع-04)، +13 للسلف وتصدير السجل، + 38 تسمية (tasks/plan-audit-event-labels.md) بعد 90، و15 أخرى عبر _record (ملاحظة Codex)، +2 evidence_previewed/response_attachment_previewed
+        self.assertEqual(len(EVENT_LABELS), 164)  # +1 password_change_enforced (م-10)، +2 first_admin_created/role_permissions_seeded (ن-03)، +1 auditlog_exported (م-02)، +2 finding_closed/rcm_content_added (ع-14، ع-04)، +13 للسلف وتصدير السجل، + 38 تسمية (tasks/plan-audit-event-labels.md) بعد 90، و15 أخرى عبر _record (ملاحظة Codex)، +2 evidence_previewed/response_attachment_previewed
         self.assertEqual(event_label("brand_new_event"), "brand_new_event")

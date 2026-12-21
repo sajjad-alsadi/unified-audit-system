@@ -9,6 +9,7 @@ EVENT_LABELS = {
     "account_unlocked": _("فك قفل الحساب"),
     "first_admin_created": _("إنشاء المدير الأول"),
     "role_permissions_seeded": _("زرع مصفوفة الصلاحيات"),
+    "password_change_enforced": _("إلزام مستخدم بتغيير كلمة المرور عند الاشتباه"),
     "annual_plan_archived": _("أرشفة الخطة السنوية"),
     "annual_plan_created": _("إنشاء الخطة السنوية"),
     "annual_plan_decision_recorded": _("تدوين قرار الخطة السنوية"),

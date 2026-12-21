@@ -7334,3 +7334,33 @@ msgstr "The owner of the target account may not approve or execute the request (
 
 msgid "هذه الصلاحية تخالف فصل إدارة النظام عن محتوى التدقيق؛ لا تُمنح لهذا الدور."
 msgstr "This permission breaks the separation between system administration and audit content; it cannot be granted to this role."
+
+msgid "إلزام مستخدم بتغيير كلمة المرور عند الاشتباه"
+msgstr "User required to change password on suspicion"
+
+msgid "تغيير كلمة المرور — نظام التدقيق الموحّد"
+msgstr "Password changed — Unified Audit System"
+
+msgid "تغيّرت كلمة مرور حسابك في نظام التدقيق الموحّد. إن لم تُجرِ هذا التغيير فأبلغ مدير التطبيق فوراً."
+msgstr "The password of your Unified Audit System account was changed. If you did not make this change, inform the system administrator immediately."
+
+msgid "يجب ذكر سبب الإلزام بتغيير كلمة المرور (500 حرف كحد أقصى)."
+msgstr "A reason for requiring the password change is mandatory (500 characters at most)."
+
+msgid "أُلزم المستخدم بتغيير كلمة المرور عند دخوله التالي وأُبطلت جلساته."
+msgstr "The user must change their password at next sign-in, and their sessions were invalidated."
+
+msgid "إلزام بتغيير كلمة المرور"
+msgstr "Require password change"
+
+msgid "هل تريد إلزام هذا المستخدم بتغيير كلمة المرور؟ ستُبطل جلساته النشطة."
+msgstr "Require this user to change their password? Their active sessions will be invalidated."
+
+msgid "سبب الإلزام"
+msgstr "Reason"
+
+msgid "سبب الإلزام (إلزامي)"
+msgstr "Reason (required)"
+
+msgid "تأكيد الإلزام"
+msgstr "Confirm"

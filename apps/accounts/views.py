@@ -466,6 +466,34 @@ def password_change(request):
     return render(request, "accounts/password_change.html", {"form": form})
 
 
+def _send_password_changed_email(user_id, email, ip):
+    """إشعار صاحب الحساب بتغيير كلمة مروره (PRD A19، م-10)، فيكتشف التغيير الذي لم يُجره هو.
+
+    يُستدعى عبر on_commit فقط، أي بعد نجاح التغيير وحدث التدقيق معاً؛ لا يحمل كلمة المرور ولا رابطاً.
+    """
+
+    try:
+        send_mail(
+            subject=_("تغيير كلمة المرور — نظام التدقيق الموحّد"),
+            message=_("تغيّرت كلمة مرور حسابك في نظام التدقيق الموحّد. إن لم تُجرِ هذا التغيير فأبلغ مدير التطبيق فوراً."),
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[email],
+            fail_silently=False,
+        )
+    except Exception as exc:
+        with transaction.atomic():
+            record(
+                "email_send_failed",
+                actor=None,
+                ip=ip,
+                object_type="User",
+                object_id=user_id,
+                target=email,
+                result=AuditEvent.RESULT_FAILED,
+                error=exc.__class__.__name__,
+            )
+
+
 def _apply_password_change(request, user, new_password, forced: bool):
     old_hash = user.password
     validate_password(new_password, user)
@@ -480,6 +508,8 @@ def _apply_password_change(request, user, new_password, forced: bool):
         actor=user,
             ip=client_ip(request),
         )
+        user_id, email, ip = user.id, user.email, client_ip(request)
+        transaction.on_commit(lambda: _send_password_changed_email(user_id, email, ip))
     messages.success(request, _("تم تغيير كلمة المرور بنجاح."))
 
 
@@ -575,6 +605,8 @@ def password_reset(request, token):
             user.save(update_fields=["password", "password_changed_at", "must_change_password"])
             UserSession.invalidate_user_sessions(user, UserSession.REASON_PASSWORD_CHANGE)
             record("password_reset_completed", actor=user, ip=client_ip(request))
+            user_id, email, ip = user.id, user.email, client_ip(request)
+            transaction.on_commit(lambda: _send_password_changed_email(user_id, email, ip))
         messages.success(request, _("تم ضبط كلمة المرور. يمكنك الدخول الآن."))
         return redirect("accounts:login")
     return render(request, "accounts/reset.html", {"form": form})
@@ -796,6 +828,34 @@ def admin_user_mfa_reset(request, user_id):
         record("mfa_reset", actor=request.user, ip=client_ip(request), object_type="User", object_id=target.id, target=target.username, reason=reason)
     _notify_account_security(target, detail="mfa_reset")
     messages.success(request, _("أُعيد ضبط المصادقة الثنائية وسيُلزم المستخدم بتفعيلك جديدة عند دخوله."))
+    return redirect("accounts:admin_users")
+
+
+@require_POST
+@require_permission("users.manage")
+def admin_user_force_password_change(request, user_id):
+    """PRD A14 (م-10): عند الاشتباه باختراق كلمة المرور يُلزم مدير التطبيق صاحبها بتغييرها وتُبطل جلساته، بسبب موثّق."""
+    target = get_object_or_404(User, id=user_id, is_deleted=False)
+    reason = (request.POST.get("reason") or "").strip()
+    if not reason or len(reason) > 500:
+        messages.error(request, _("يجب ذكر سبب الإلزام بتغيير كلمة المرور (500 حرف كحد أقصى)."))
+        return redirect("accounts:admin_users")
+    with transaction.atomic():
+        locked = User.objects.select_for_update().get(pk=target.pk)
+        locked.must_change_password = True
+        locked.save(update_fields=["must_change_password"])
+        UserSession.invalidate_user_sessions(locked, UserSession.REASON_ADMIN)
+        record(
+            "password_change_enforced",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="User",
+            object_id=locked.id,
+            target=locked.username,
+            reason=reason,
+        )
+    _notify_account_security(target, detail="password_change_enforced")
+    messages.success(request, _("أُلزم المستخدم بتغيير كلمة المرور عند دخوله التالي وأُبطلت جلساته."))
     return redirect("accounts:admin_users")
 
 
