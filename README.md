@@ -8,15 +8,15 @@
 
 | البند | الحالة |
 |---|---|
-| وثيقة المتطلبات (PRD) | ✅ **v0.6 معتمدة** — انظر [`PRD-unified-audit-system-v0.7.md`](docs/PRD-unified-audit-system-v0.7.md) |
+| وثيقة المتطلبات (PRD) | ✅ المرجع الحاكم: [`PRD-unified-audit-system-v0.7.md`](docs/PRD-unified-audit-system-v0.7.md)، وسجل تعديلاته الداخلي يوثّق حتى v0.8 |
 | مرحلة البناء | ✅ **M0 مكتملة ومدمجة** — الدخول وMFA، الأدوار، سجل التدقيق، الترجمة المركزية |
-| الكود | ✅ **M0 + وحدات M1 الأربعة (`audit-universe` و`annual-plan` و`engagements` و`tasks`) + وحدتا M2 (`workpapers-evidence` و`findings-recommendations`) + وحدات M3 (`auditee-response` و`followup` و`notifications`) + وحدة M4 (`reporting`) + وحدة M5 (`periodic-review`) + وحدة الإعدادات المركزية والترجمات (`settings-i18n`)**: هيكل Django + تطبيقات `accounts`/`auditlog`/`core`/`universe`/`planning`/`engagements`/`tasks`/`workpapers`/`findings`/`responses`/`notifications`/`reports`/`periodic_review`/`settings_i18n` + حزمة اختبارات متنامية (شغّل `manage.py test tests` وراجع العدد الفعلي) — انظر [`docs/specs/README.md`](docs/specs/README.md) |
+| الكود | ✅ Django + **19 تطبيقًا فعليًا** تحت `apps/`، والقائمة الكاملة في [`docs/specs/README.md`](docs/specs/README.md) + حزمة اختبارات تُشغَّل بـ`manage.py test tests` وراجع نتيجتها الفعلية |
 
 ## الحزمة التقنية (معتمدة في PRD القسم 7)
 
 - **الخلفية:** Django (Python) + PostgreSQL، بنية Monolith
 - **الواجهة:** قوالب Django + HTMX، عربية RTL افتراضية مع إنكليزية LTR
-- **النشر:** Docker Compose (`web` + `db` + `proxy`) على Ubuntu LTS، بلا إنترنت (Air-gapped)
+- **النشر:** Docker Compose (`web` + `migrate` + `db` + `proxy`) على Ubuntu LTS، بلا إنترنت (Air-gapped)
 - **توليد PDF:** WeasyPrint مع خط Noto Naskh Arabic
 - **الأمن:** TOTP إلزامي، RBAC، سجل تدقيق غير قابل للتعديل، HTTPS داخلي
 
@@ -71,7 +71,7 @@ DEBUG=1 SECRET_KEY=test /tmp/uas-venv/bin/python manage.py check
 python scripts/po_tools.py compile locale/en/LC_MESSAGES/django.po
 ```
 
-> `DEBUG=1` للتطوير والاختبار فقط؛ الإنتاج يفرض `SECRET_KEY` كاملاً ومفاتيح التشفير عبر متغيرات البيئة.
+> `DEBUG=1` للتطوير والاختبار فقط؛ الإنتاج يفرض `SECRET_KEY` عشوائيًا من 32 حرفًا على الأقل ومفاتيح التشفير و`SMTP_HOST` مع TLS عبر متغيرات البيئة.
 > المدير الأول يُنشأ بأمر `seed_first_admin` (متغيرات `FIRST_ADMIN_*` في `.env.example`) بدور `sysadmin` — انظر [`docs/deployment.md`](docs/deployment.md).
 > سكربت `scripts/po_tools.py` (بايثون خالص) بديل أدوات GNU gettext غير المتوفرة على الخادم المحجوب.
 
@@ -88,7 +88,7 @@ audit_system/
 ├── apps/
 │   ├── accounts/      → identity-access
 │   ├── auditlog/      → system-audit-log
-│   ├── core/          → settings-i18n
+│   ├── core/          → البنية المشتركة
 │   ├── universe/      → audit-universe
 │   ├── planning/      → annual-plan
 │   ├── engagements/   → engagements
@@ -97,7 +97,14 @@ audit_system/
 │   ├── findings/      → findings-recommendations + followup
 │   ├── responses/     → auditee-response
 │   ├── reports/       → reporting
-│   └── notifications/ → notifications
+│   ├── periodic_review/ → periodic-review
+│   ├── notifications/ → notifications
+│   ├── settings_i18n/ → settings-i18n
+│   ├── ops/           → ops
+│   ├── retention/     → retention
+│   ├── rcm/           → rcm
+│   ├── sampling/      → sampling
+│   └── txn_analysis/  → txn-analysis
 ├── locale/            → ملفات الترجمة المركزية (ar / en)
 ├── scripts/           → أدوات التطوير (po_tools.py لتجميع كتالوجات الترجمة)
 ├── templates/  static/  media/

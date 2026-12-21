@@ -1,6 +1,6 @@
 # AGENTS.md — دليل عمل وكلاء الذكاء الاصطناعي
 
-هذا الملف مرجع العمل اليومي في المستودع، مشتق من الوثيقة الحاكمة [`docs/PRD-unified-audit-system-v0.7.md`](docs/PRD-unified-audit-system-v0.7.md). عند التعارض: **PRD تسبق**، ثم هذا الملف، ثم بقية الوثائق. إن وجدت تناقضاً داخلياً فتوقف واسأل المالك بدل التخمين.
+هذا الملف مرجع العمل اليومي في المستودع، مشتق من الوثيقة الحاكمة [`docs/PRD-unified-audit-system-v0.7.md`](docs/PRD-unified-audit-system-v0.7.md) (سجل تعديلاتها الداخلي يوثّق حتى v0.8). عند التعارض: **PRD تسبق**، ثم هذا الملف، ثم بقية الوثائق. إن وجدت تناقضاً داخلياً فتوقف واسأل المالك بدل التخمين.
 
 ## 1. السياق والحدود
 
@@ -9,7 +9,7 @@
 - تصنيف المشروع «محدود التداول»: لا تضع أسماء أو بيانات أو أسراراً حقيقية في الكود أو الوثائق أو أدوات الذكاء الاصطناعي.
 - الردود والوثائق والـcommits والـPRs **بالعربية**؛ معرّفات الكود إنكليزية؛ حقول القوائم المرجعية `name_ar`/`name_en`.
 - التواريخ `yyyy/mm/dd` بأرقام لاتينية، والتوقيت `Asia/Baghdad`.
-- التطبيقات المنفذة (15): `core`, `auditlog`, `accounts`, `universe`, `planning`, `engagements`, `tasks`, `workpapers`, `findings`, `responses`, `notifications`, `reports`, `periodic_review`, `settings_i18n`, `ops`.
+- التطبيقات المنفذة (19): `core`, `auditlog`, `accounts`, `universe`, `planning`, `engagements`, `tasks`, `workpapers`, `findings`, `responses`, `notifications`, `reports`, `periodic_review`, `settings_i18n`, `ops`, `retention`, `rcm`, `sampling`, `txn_analysis`.
 
 ## 2. التشغيل والاختبار
 
@@ -17,7 +17,7 @@
   ```powershell
   $env:DEBUG="1"; $env:SECRET_KEY="test"
   ```
-  الإنتاج (`DEBUG=0`) يفرض `SECRET_KEY` قوياً و`FIELD_ENCRYPTION_KEY` (base64 لـ32 بايت).
+  الإنتاج (`DEBUG=0`) يفرض `SECRET_KEY` عشوائيًا من 32 حرفًا على الأقل و`FIELD_ENCRYPTION_KEY` (base64 لـ32 بايت) و`SMTP_HOST` مع TLS.
 - قاعدة التطوير SQLite (`db.sqlite3`، غير متتبعة). PostgreSQL تُستخدم فقط عند ضبط `POSTGRES_HOST` مع `POSTGRES_DB` و`POSTGRES_USER` و`POSTGRES_PASSWORD`.
 - `ALLOWED_HOSTS` افتراضياً `localhost,127.0.0.1`؛ للوصول من الشبكة أضف عنوان الجهاز أو النطاق.
 - من قاعدة فارغة:

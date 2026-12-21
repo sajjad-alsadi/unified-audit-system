@@ -1,12 +1,12 @@
 # خطة المراجعة الأمنية والتقنية الشاملة — Unified Audit System
 
-التاريخ: 2026/12/21  
-الحالة: بانتظار موافقة المالك قبل بدء تعديل الكود  
+التاريخ: 2026/12/21
+الحالة: الخطة معتمدة ونُفِّذت الدفعات المختبرة؛ تبقى البنود التي تحتاج قراراً أو بيئة PostgreSQL مفتوحةً بشكل صريح
 المستودع: `sajjad-alsadi/unified-audit-system`
 
 ## 1. نطاق الفحص والمنهجية
 
-- جرد المستودع: 968 ملفاً متتبعاً، منها نحو 520 ملف Python و244 ملف Markdown ونحو 130 ملف HTML، و20 تطبيقاً فعلياً تحت `apps/`.
+- جرد المستودع شمل ملفات Python وMarkdown وHTML وMigrations وDocker وCI والتوثيق، و19 تطبيقاً فعلياً تحت `apps/`؛ يُوثّق العدد النهائي في التقرير.
 - مراجعة الكود والاختبارات وال migrations وDocker وCI والتوثيق، مع تتبع المدخلات والصلاحيات والمعاملات وسجل التدقيق.
 - لا يُعتبر وجود اختبار دليلاً على صحة السلوك؛ تُراجع جودة السيناريوهات، وتُضاف اختبارات حمراء قبل الإصلاح حيثما أمكن.
 - لا تُستخدم SQLite لإثبات سلوك PostgreSQL. اختبارات القفل والتزامن والصلاحيات الفعلية تُشغّل على PostgreSQL عند توافر البيئة، وإلا تُوثَّق بوضوح كاختبارات غير منفذة.
@@ -16,11 +16,11 @@
 
 | الرقم | الأولوية | الدليل | المشكلة والأثر | المعالجة المقترحة |
 |---|---|---|---|---|
-| SEC-01 | P1 | `config/settings.py`، `forgot_password` في `apps/accounts/views.py` |-production قد يختار `console.EmailBackend` عند غياب SMTP، وقد يقبل `SECRET_KEY` قيم placeholder قصيرة/معروفة؛ كذلك يسجل `str(exc)` في مسار استعادة كلمة المرور | fail-closed للإنتاج، رفض القيم المعروفة والضعيفة، توحيد سجل الأخطاء دون تفاصيل أو روابط، اختبارات إعدادات الإنتاج |
+| SEC-01 | P1 | `config/settings.py`، `forgot_password` في `apps/accounts/views.py` | الإنتاج قد يختار `console.EmailBackend` عند غياب SMTP، وقد يقبل `SECRET_KEY` قيم placeholder قصيرة/معروفة؛ كذلك يسجل `str(exc)` في مسار استعادة كلمة المرور | fail-closed للإنتاج، رفض القيم المعروفة والضعيفة، توحيد سجل الأخطاء دون تفاصيل أو روابط، اختبارات إعدادات الإنتاج |
 | SEC-02 | P1 | `apps/accounts/views.py::forgot_password` و`password_reset` | قفل صف الرمز فقط لا يمنع طلبَي إصدار أو استهلاك متزامِنين لرمزين مختلفين | قفل صف `User` داخل المعاملة، إبطال الرموز السابقة، اختبارات تزامن PostgreSQL لطلبين ورمزين ومستهلكَين |
 | SEC-03 | P1 | `apps/auditlog/service.py::compute_entry_hash` | تجميع الحقول بـ`|` يتيح collision بين قيم تحوي الفاصل؛ أُثبت عملياً بين `alpha`/`x|bob` و`alpha|x`/`bob` | إصدار `HASH_VERSION_V3` بتوحيد JSON canonical مع قراءة V1/V2، واختبار collision دون backfill صامت |
-| SEC-04 | P1 | `apps/auditlog/migrations/0006_restrict_app_role.py` | الهجرة تعود بنجاح عند غير PostgreSQL أو غياب المتغيرات/الدور/الجدول أو تطابق مستخدم التطبيق مع الإدارة | fail-closed في الإنتاج، تمييز التطوير، REVOKE و verification فعلي لـUPDATE/DELETE/TRUNCATE، اختبارات الحالات كلها |
-| SEC-05 | P1 | `deploy/postgres/init/01-create-app-role.sh` و`scripts/verify_db_privileges.sh` و`scripts/restore_test.sh` | إدراج قيم البيئة داخل SQL يتيح injection عبر أسماء الأدوار وكلمات المرور وعلامات الاقتباس | تحقق صارم + psql variables/quoting آمن، دون كشف كلمة المرور في argv أو logs، اختباراتقيم خاصة وغير صالحة |
+| SEC-04 | P1 | `apps/auditlog/migrations/0006_restrict_app_role.py` والمنشور منه؛ الإصلاح في ترحيل جديد `0007_enforce_app_role_restrictions.py` | الهجرة تعود بنجاح عند غير PostgreSQL أو غياب المتغيرات/الدور/الجدول أو تطابق مستخدم التطبيق مع الإدارة؛ وتعديل ترحيل منشور لا يعالجه على القواعد القائمة | fail-closed في الإنتاج في `0007`، تمييز التطوير، REVOKE و verification فعلي لـUPDATE/DELETE/TRUNCATE، اختبارات الحالات كلها وإبقاء `0006` دون تغيير |
+| SEC-05 | P1 | `deploy/postgres/init/01-create-app-role.sh` و`scripts/verify_db_privileges.sh` و`scripts/restore_test.sh` | إدراج قيم البيئة داخل SQL يتيح injection عبر أسماء الأدوار وكلمات المرور وعلامات الاقتباس | تحقق صارم + psql variables/quoting آمن، دون كشف كلمة المرور في argv أو logs، اختبارات قيم خاصة وغير صالحة |
 | SEC-06 | P1/P2 | `apps/accounts/views.py::_execute_access_request` | تغيير الدور لا يُبطل جلسات المستخدم رغم شرط `docs/specs/identity-access.md` | إبطال الجلسات داخل المعاملة واختبارها؛ توضيح أن منح `RolePermission` يؤثر على الدور كاملًا |
 | SEC-07 | P2 | `apps/accounts/views.py::login_view` | مستخدم `is_deleted=True` و`is_active=True` قد يصل إلى `user.is_locked()` بعد `user=None` وتسبب خطأ 500 | رفض الحساب بالرسالة العامة نفسها واختبار حالة legacy |
 | SEC-08 | P2 | `apps/txn_analysis/services.py::_parse_occurred_at` | `text[:16]` يقبل قيمًا غير صالحة ويقتطعها | صيغ صريحة ومختبرة مع خطة توافق عند الحاجة |
@@ -53,7 +53,7 @@
 
 ### الدفعة 3 — سجل التدقيق وقاعدة البيانات ونشر PostgreSQL
 - HASH_VERSION_V3 وتوحيد canonicalization مع قراءة الإصدارات القديمة.
-- fail-closed في migration 0006 والتحقق من الصلاحيات الفعلية.
+- fail-closed في migration جديد 0007 بعد 0006 المنشور، والتحقق من الصلاحيات الفعلية.
 - تعقيم SQL في سكربتات النشر والاستعادة وverification.
 - اختبارات tamper/delete/rebuild وحالات bypass، مع توثيق حدود نموذج التهديد.
 
@@ -63,11 +63,11 @@
 
 ### الدفعة 5 — الواجهة والتوثيق والإصدار
 - تحديث القوالب/الرسائل/التوثيق المتأثرة، وAPP_VERSION وCHANGELOG.md وفق سياسة الإصدار.
-- مراجعة final diff للـregression، ثم full tests، `check --deploy`، `makemigrations --check`، و`pip-audit` حيث ممكن.
+- مراجعة الـdiff النهائي بحثاً عن الانحدار، ثم الحزمة الكاملة، و`check --deploy`، و`makemigrations --check`، و`pip-audit` حيث ممكن.
 
 ## 5. معايير القبول والتقرير
 
 - كل إصلاح له اختبار مناسب، ونتيجة حمراء قبل الإصلاح عندما يكون ذلك ممكنًا.
-- النتائج النهائية تذكر Files reviewed/unreviewable وأسبابها، والمشكلات P0–P4 بحالة مفتوحة/مُصلَحة/تحتاج قرارًا.
+- النتائج النهائية تذكر الملفات المراجعة وغير القابلة للفحص وأسبابها، والمشكلات P0–P4 بحالة مفتوحة/مُصلَحة/تحتاج قرارًا.
 - لا يُعلن أن المشروع آمن لمجرد نجاح الاختبارات؛ تُذكر حدود الفحص وعدم تشغيل PostgreSQL إذا استمر الوضع.
 - التسليم عبر فرع `vibe/comprehensive-security-review-0c6a53` وDraft PR إلى `main` بعد الموافقة والتنفيذ.

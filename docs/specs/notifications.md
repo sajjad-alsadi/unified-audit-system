@@ -1,7 +1,7 @@
 # مواصفة وحدة `notifications` — التنبيهات والمواعيد النهائية
 
 > **الحالة:** ✅ معتمدة v1.1 — القرارات ق1–ق5 أُغلقت بموافقة المالك (2026-12-05)؛ ق6 (فجوة إعادة التسلح D-09) أُغلقت بموافقة المالك ضمن خطة M6. المرحلة M3؛ توسعة v1.1 من M6-02. تعتمد على `tasks` و`followup` و`auditee-response`.
-> المرجع الحاكم: PRD v0.6 — 4.2.1 (2، 6، 7) و4.2.2 و4.16 وB4 وB14 وB15 وD11 وD21 و§13.4 و9.2، وجدول البيانات (`notifications` ← tasks/followup/auditee-response).
+> المرجع الحاكم: PRD الحاكم — 4.2.1 (2، 6، 7) و4.2.2 و4.16 وB4 وB14 وB15 وD11 وD21 و§13.4 و9.2، وجدول البيانات (`notifications` ← tasks/followup/auditee-response).
 
 ## 1. الغرض والنطاق
 
@@ -128,7 +128,7 @@
 
 ## 6. الإعداد والتشغيل
 
-- إعدادات SMTP الداخلية عبر متغيرات بيئة (`EMAIL_HOST*` و`EMAIL_PORT` و`EMAIL_HOST_USER`/`EMAIL_HOST_PASSWORD` و`DEFAULT_FROM_EMAIL` بقالب الخدمة المخصصة §13.4)؛ الاختبارات على `locmem` الافتراضي.
+- إعدادات SMTP عبر متغيرات البيئة (`SMTP_HOST` و`SMTP_PORT` و`SMTP_TLS` و`SMTP_USER`/`SMTP_PASSWORD` و`DEFAULT_FROM_EMAIL`) وفق §13.4؛ تُترجم إلى إعدادات Django الداخلية، والاختبارات على `locmem` الافتراضي.
 - توثيق جدولة `notifications_scan` (مثال cron/Task Scheduler) في `docs/deployment.md`.
 
 ## 7. معايير القبول 🔶
