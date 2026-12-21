@@ -7,14 +7,14 @@ from pathlib import Path
 
 from django.test import SimpleTestCase
 
-from tests.test_settings_security import FIELD_KEY
+from tests.test_settings_security import FIELD_KEY, PROD_SECRET_KEY
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 def run_python(code, **env_overrides):
     env = {k: v for k, v in os.environ.items() if k not in ("POSTGRES_HOST", "ALLOW_SQLITE", "FIELD_ENCRYPTION_KEY")}
-    env.update({"DEBUG": "0", "SECRET_KEY": "prod-strong-secret-key-value-42", "FIELD_ENCRYPTION_KEY": FIELD_KEY, "DJANGO_SETTINGS_MODULE": "config.settings"})
+    env.update({"DEBUG": "0", "SECRET_KEY": PROD_SECRET_KEY, "FIELD_ENCRYPTION_KEY": FIELD_KEY, "SMTP_HOST": "smtp.test.invalid", "SMTP_TLS": "1", "DJANGO_SETTINGS_MODULE": "config.settings"})
     env.update(env_overrides)
     return subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=BASE_DIR, env=env)
 
@@ -38,7 +38,7 @@ class DatabaseFailClosedTests(SimpleTestCase):
 
     def test_deploy_check_warns_without_postgres(self):
         env = {k: v for k, v in os.environ.items() if k != "POSTGRES_HOST"}
-        env.update({"DEBUG": "0", "SECRET_KEY": "prod-strong-secret-key-value-42", "FIELD_ENCRYPTION_KEY": FIELD_KEY, "ALLOW_SQLITE": "1"})
+        env.update({"DEBUG": "0", "SECRET_KEY": PROD_SECRET_KEY, "FIELD_ENCRYPTION_KEY": FIELD_KEY, "SMTP_HOST": "smtp.test.invalid", "SMTP_TLS": "1", "ALLOW_SQLITE": "1"})
         result = subprocess.run([sys.executable, "manage.py", "check", "--deploy"], capture_output=True, text=True, cwd=BASE_DIR, env=env)
         self.assertIn("auditlog.W004", result.stdout + result.stderr)
 

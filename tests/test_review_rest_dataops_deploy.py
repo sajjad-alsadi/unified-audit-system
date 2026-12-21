@@ -67,3 +67,17 @@ class NginxHardeningTests(SimpleTestCase):
     def test_no_duplicate_frame_or_hsts_headers(self):
         self.assertNotIn("add_header X-Frame-Options", self.nginx)
         self.assertNotIn("add_header Strict-Transport-Security", self.nginx)
+
+
+class ProductionBuildConfigurationTests(SimpleTestCase):
+    def test_collectstatic_generates_secret_and_configures_smtp(self):
+        dockerfile = _read("Dockerfile")
+        self.assertIn("secrets.token_urlsafe", dockerfile)
+        self.assertIn("SMTP_HOST=", dockerfile)
+        self.assertNotIn("build-only-key", dockerfile)
+
+    def test_deploy_ci_generates_secret_and_configures_smtp(self):
+        workflow = _read(".github", "workflows", "tests.yml")
+        self.assertIn("secrets.token_urlsafe", workflow)
+        self.assertIn("SMTP_HOST: smtp.ci.invalid", workflow)
+        self.assertNotIn("ci-deploy-check-secret", workflow)

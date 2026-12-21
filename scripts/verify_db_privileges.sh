@@ -13,38 +13,52 @@ COMPOSE_FILE="${COMPOSE_FILE:-/srv/unified-audit-system/docker-compose.yml}"
 ADMIN_USER="${POSTGRES_USER:-audit_admin}"
 APP_USER="${POSTGRES_APP_USER:-audit_app}"
 DB_NAME="${POSTGRES_DB:-audit_system}"
-DC="docker compose -f $COMPOSE_FILE"
 
+compose() { docker compose -f "$COMPOSE_FILE" "$@"; }
 fail() { echo "فشل التحقق من حصانة سجل التدقيق: $1" >&2; exit 1; }
 
-SUPER="$( $DC exec -T db psql -U "$ADMIN_USER" -d "$DB_NAME" -tA -c \
-  "SELECT coalesce((SELECT rolsuper FROM pg_roles WHERE rolname = '$APP_USER'), NULL);")"
+case "$APP_USER" in
+  ""|*[!A-Za-z0-9_]*|[0-9]*)
+    fail "POSTGRES_APP_USER must start with a letter or underscore and contain only letters, digits, and underscores"
+    ;;
+esac
+
+# متغيرات psql (:'app_user') لا تُستبدل داخل -c، فتُمرَّر الاستعلامات التي تستخدمها عبر الإدخال القياسي.
+SUPER="$(printf '%s\n' "SELECT coalesce((SELECT rolsuper FROM pg_roles WHERE rolname = :'app_user'), NULL);" | \
+  compose exec -T db psql -v ON_ERROR_STOP=1 -U "$ADMIN_USER" -d "$DB_NAME" -v app_user="$APP_USER" -tA)"
 if [ -z "$SUPER" ]; then
   fail "دور التطبيق $APP_USER غير موجود في قاعدة البيانات"
 fi
 [ "$SUPER" = "f" ] || fail "دور التطبيق $APP_USER Superuser"
 
-OWNER="$( $DC exec -T db psql -U "$ADMIN_USER" -d "$DB_NAME" -tA -c \
+OWNER="$(compose exec -T db psql -v ON_ERROR_STOP=1 -U "$ADMIN_USER" -d "$DB_NAME" -tA -c \
   "SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid = 'auditlog_auditevent'::regclass;")"
+[ -n "$OWNER" ] || fail "جدول سجل التدقيق غير موجود"
 [ "$OWNER" != "$APP_USER" ] || fail "دور التطبيق $APP_USER مالك جدول سجل التدقيق"
 
-PRIVS="$( $DC exec -T db psql -U "$ADMIN_USER" -d "$DB_NAME" -tA -c \
-  "SELECT has_table_privilege('$APP_USER', 'auditlog_auditevent', 'INSERT') || ',' || \
-          has_table_privilege('$APP_USER', 'auditlog_auditevent', 'UPDATE') || ',' || \
-          has_table_privilege('$APP_USER', 'auditlog_auditevent', 'DELETE');")"
-[ "$PRIVS" = "t,f,f" ] || fail "صلاحيات دور التطبيق على سجل التدقيق ليست (INSERT فقط): $PRIVS"
+PRIVS="$(printf '%s\n' "SELECT has_table_privilege(:'app_user', 'auditlog_auditevent', 'INSERT') || ',' || \
+          has_table_privilege(:'app_user', 'auditlog_auditevent', 'UPDATE') || ',' || \
+          has_table_privilege(:'app_user', 'auditlog_auditevent', 'DELETE') || ',' || \
+          has_table_privilege(:'app_user', 'auditlog_auditevent', 'TRUNCATE') || ',' || \
+          has_table_privilege(:'app_user', 'auditlog_auditevent', 'TRIGGER');" | \
+  compose exec -T db psql -v ON_ERROR_STOP=1 -U "$ADMIN_USER" -d "$DB_NAME" -v app_user="$APP_USER" -tA)"
+[ "$PRIVS" = "true,false,false,false,false" ] || fail "صلاحيات دور التطبيق على سجل التدقيق ليست (INSERT فقط): $PRIVS"
 
-TRIGGER="$( $DC exec -T db psql -U "$ADMIN_USER" -d "$DB_NAME" -tA -c \
+TRIGGER="$(compose exec -T db psql -v ON_ERROR_STOP=1 -U "$ADMIN_USER" -d "$DB_NAME" -tA -c \
   "SELECT count(*) FROM pg_trigger WHERE tgrelid = 'auditlog_auditevent'::regclass AND tgname = 'audit_event_append_only';")"
 [ "$TRIGGER" = "1" ] || fail "مُحفِِّز append-only غير موجود على جدول سجل التدقيق"
 
-if $DC exec -T db psql -U "$APP_USER" -d "$DB_NAME" -c \
+if compose exec -T db psql -v ON_ERROR_STOP=1 -U "$APP_USER" -d "$DB_NAME" -c \
   "UPDATE auditlog_auditevent SET event_code = event_code WHERE false;" >/dev/null 2>&1; then
   fail "نجح UPDATE على سجل التدقيق بحساب التطبيق"
 fi
-if $DC exec -T db psql -U "$APP_USER" -d "$DB_NAME" -c \
+if compose exec -T db psql -v ON_ERROR_STOP=1 -U "$APP_USER" -d "$DB_NAME" -c \
   "DELETE FROM auditlog_auditevent WHERE false;" >/dev/null 2>&1; then
   fail "نجح DELETE على سجل التدقيق بحساب التطبيق"
 fi
+if compose exec -T db psql -v ON_ERROR_STOP=1 -U "$APP_USER" -d "$DB_NAME" -c \
+  "BEGIN; TRUNCATE auditlog_auditevent; ROLLBACK;" >/dev/null 2>&1; then
+  fail "نجح TRUNCATE على سجل التدقيق بحساب التطبيق"
+fi
 
-echo "حصانة سجل التدقيق مؤكَّدة: دور التطبيق $APP_USER بلا UPDATE/DELETE ولا ملكية، والمُحفِِّز append-only قائم."
+echo "حصانة سجل التدقيق مؤكَّدة: دور التطبيق $APP_USER بلا UPDATE/DELETE/TRUNCATE ولا ملكية، والمُحفِِّز append-only قائم."

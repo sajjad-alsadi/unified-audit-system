@@ -107,6 +107,7 @@ class AccessRequestForm(forms.ModelForm):
             "target_division",
             "target_entity",
             "reference",
+            "reason",
         ]
         labels = {
             "request_type": _("نوع الطلب"),
@@ -117,6 +118,7 @@ class AccessRequestForm(forms.ModelForm):
             "target_division": _("الشعبة"),
             "target_entity": _("الكيان"),
             "reference": _("مرجع الموافقة الأصلية"),
+            "reason": _("سبب الطلب"),
         }
         widgets = {
             "target_username": forms.TextInput(attrs={"autocomplete": "off"}),
@@ -153,6 +155,19 @@ class AccessRequestForm(forms.ModelForm):
         elif request_type == AccessRequest.TYPE_GRANT_PERMISSION:
             if target_permission is None:
                 raise forms.ValidationError(_("يجب تحديد الصلاحية المطلوبة عند طلب منح صلاحية."))
+            cleaned["target_role"] = None
+        elif request_type == AccessRequest.TYPE_REVOKE_PERMISSION:
+            from apps.accounts.models import UserPermission
+
+            if target_permission is None:
+                raise forms.ValidationError(_("يجب تحديد الصلاحية المطلوب سحبها."))
+            if not (cleaned.get("reason") or "").strip():
+                raise forms.ValidationError(_("يجب ذكر سبب سحب الصلاحية."))
+            username = (cleaned.get("target_username") or "").strip()
+            if not UserPermission.objects.filter(
+                user__username=username, user__is_deleted=False, permission=target_permission
+            ).exists():
+                raise forms.ValidationError(_("لا توجد صلاحية شخصية بهذا الاسم لهذا المستخدم."))
             cleaned["target_role"] = None
         elif request_type == AccessRequest.TYPE_REACTIVATE_ACCOUNT:
             from apps.accounts.models import User

@@ -11,6 +11,7 @@
 <form method="post">
   {% csrf_token %}
   {{ form.non_field_errors }}
+  <p class="hint">{% translate "عند اختيار منح صلاحية، تُمنح الصلاحية للمستخدم المستهدف وحده، ولا تمتد إلى بقية مستخدمي دوره، وتسقط إذا تغيّر دوره." %}</p>
   {% for f in form %}{% field f %}{% endfor %}
   <button type="submit" class="btn" data-variant="primary">{% translate "تسجيل الطلب" %}</button>
 </form>
@@ -39,7 +40,7 @@
 <tbody>
 {% for row in requests_list %}
 <tr>
-  <td class="col-text" data-label="{% translate 'نوع الطلب' %}">{{ row.get_request_type_display }}</td>
+  <td class="col-text" data-label="{% translate 'نوع الطلب' %}">{{ row.get_request_type_display }}{% if row.reason %}<br><small>{% translate "السبب:" %} {{ row.reason }}</small>{% endif %}</td>
   <td class="col-text" data-label="{% translate 'اسم المستخدم المستهدف' %}">{{ row.target_username }}</td>
   <td class="col-text" data-label="{% translate 'الهدف' %}">{% if row.target_role %}{{ row.target_role.name_ar }}{% if row.target_email %} — {{ row.target_email }}{% endif %}{% if row.target_division %} — {{ row.get_target_division_display }}{% endif %}{% if row.target_entity %} — {{ row.target_entity }}{% endif %}{% elif row.target_permission %}{{ row.target_permission.code }}{% else %}—{% endif %}</td>
   <td class="col-id" data-label="{% translate 'المرجع' %}">{{ row.reference|default:"—" }}</td>

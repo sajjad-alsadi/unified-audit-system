@@ -177,6 +177,23 @@ class EntryHashUnitTests(BaseUserTestCase):
         event.prev_hash = "b" * 64
         self.assertNotEqual(compute_entry_hash(event), base_hash)
 
+    def test_v3_hash_prevents_delimiter_collision(self):
+        from apps.auditlog.service import GENESIS_HASH, compute_entry_hash
+
+        common = {
+            "id": uuid.uuid4(),
+            "object_type": "tests.AuditEvent",
+            "object_id": "",
+            "result": AuditEvent.RESULT_SUCCESS,
+            "detail": {},
+            "prev_hash": GENESIS_HASH,
+            "created_at": timezone.now(),
+            "hash_version": 3,
+        }
+        first = AuditEvent(**common, event_code="alpha", username_snapshot="x|bob")
+        second = AuditEvent(**common, event_code="alpha|x", username_snapshot="bob")
+        self.assertNotEqual(compute_entry_hash(first), compute_entry_hash(second))
+
 
 class HashVersionTests(BaseUserTestCase):
     def _tamper_update(self, queryset, **fields):
@@ -199,12 +216,12 @@ class HashVersionTests(BaseUserTestCase):
                     cursor.execute(APPEND_ONLY_FUNCTION_SQL)
                     cursor.execute(APPEND_ONLY_TRIGGER_SQL)
 
-    def test_new_events_use_v2_with_actor_in_hash(self):
-        from apps.auditlog.service import HASH_VERSION_V2
+    def test_new_events_use_v3_with_actor_in_hash(self):
+        from apps.auditlog.service import HASH_VERSION_V3
 
         user = make_user("v2actor")
         event = record("v2event", actor=user, object_type="t", object_id="1")
-        self.assertEqual(event.hash_version, HASH_VERSION_V2)
+        self.assertEqual(event.hash_version, HASH_VERSION_V3)
 
         event.actor = make_user("v2other")
         self.assertNotEqual(compute_entry_hash(event), event.entry_hash)
@@ -218,6 +235,22 @@ class HashVersionTests(BaseUserTestCase):
         self._tamper_update(AuditEvent.objects.filter(pk=event.pk), actor_id=other.pk)
         with self.assertRaises(CommandError):
             call_command("check_audit_chain")
+
+    def test_zero_hash_version_is_rejected(self):
+        event = record("zero-version", object_type="t", object_id="1")
+        event.hash_version = 0
+        with self.assertRaises(ValueError):
+            compute_entry_hash(event)
+
+    def test_unknown_hash_version_is_reported_as_chain_failure(self):
+        event = record("unknown-version", object_type="t", object_id="1")
+        self._tamper_update(AuditEvent.objects.filter(pk=event.pk), hash_version=99)
+        with self.assertRaises(CommandError) as ctx:
+            call_command("check_audit_chain")
+        self.assertIn("unsupported audit hash version", str(ctx.exception))
+        self.assertIn(str(event.id), str(ctx.exception))
+        from apps.ops.models import OpsStatus
+        self.assertEqual(OpsStatus.objects.get(component="audit_chain").status, OpsStatus.Status.FAILED)
 
     def test_v1_rows_remain_valid_without_actor(self):
         from apps.auditlog.service import backfill_audit_chain

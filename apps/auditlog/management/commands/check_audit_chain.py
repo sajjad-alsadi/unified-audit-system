@@ -19,11 +19,18 @@ class Command(BaseCommand):
             if event.prev_hash != expected_prev:
                 broken = "prev_hash does not match previous entry_hash"
                 break
-            if compute_entry_hash(event) != event.entry_hash:
-                broken = "entry_hash mismatch (tampering detected)"
-                break
-            expected_prev = event.entry_hash
-            checked += 1
+            try:
+                calculated_hash = compute_entry_hash(event)
+            except ValueError as exc:
+                broken = str(exc)
+            else:
+                if calculated_hash != event.entry_hash:
+                    broken = "entry_hash mismatch (tampering detected)"
+                else:
+                    expected_prev = event.entry_hash
+                    checked += 1
+                    continue
+            break
         if broken is None:
             record_status("audit_chain", "ok", source="manage.py check_audit_chain", detail=f"events={checked}", audit=False)
             self.stdout.write(self.style.SUCCESS(f"check_audit_chain: OK ({checked} events verified)"))

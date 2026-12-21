@@ -19,7 +19,10 @@ RUN addgroup --system uas && adduser --system --ingroup uas uas \
     && mkdir -p /app/staticfiles /app/media && chown -R uas:uas /app
 USER uas
 
-RUN SECRET_KEY=build-only-key FIELD_ENCRYPTION_KEY=$(python3 -c "import base64,os;print(base64.b64encode(os.urandom(32)).decode())") python3 manage.py collectstatic --noinput
+RUN SECRET_KEY=$(python3 -c "import secrets;print(secrets.token_urlsafe(48))") \
+    FIELD_ENCRYPTION_KEY=$(python3 -c "import base64,os;print(base64.b64encode(os.urandom(32)).decode())") \
+    SMTP_HOST=build-only.invalid SMTP_TLS=1 \
+    python3 manage.py collectstatic --noinput
 
 EXPOSE 8000
 

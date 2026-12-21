@@ -1,9 +1,15 @@
 """سياسة كلمة المرور (م-03، ن-10): لا إعادة للكلمة الحالية، والتشابه يشمل الاسم الكامل."""
+from unittest import mock
+
 from django.contrib.auth.password_validation import validate_password
+from django.contrib.sessions.backends.db import SessionStore
 from django.core.exceptions import ValidationError
+from django.test import RequestFactory
 from django.urls import reverse
 
+from apps.accounts.models import PasswordHistory
 from apps.accounts.models import User
+from apps.accounts.views import _apply_password_change
 
 from tests.base import TEST_PASSWORD
 from tests.base import BaseUserTestCase
@@ -40,3 +46,30 @@ class CurrentPasswordReuseTests(BaseUserTestCase):
         user.set_unusable_password()
         user.save()
         validate_password(TEST_PASSWORD, user)
+
+
+class StalePasswordChangeTests(BaseUserTestCase):
+    def test_stale_old_hash_is_rejected_inside_transaction(self):
+        user = make_user("stale_password_user")
+        stale = User.objects.get(pk=user.pk)
+        other = User.objects.get(pk=user.pk)
+        other.set_password("0ther!Secure#Pass")
+        other.save()
+        request = RequestFactory().post(reverse("accounts:password_change"))
+        request.user = stale
+        request.session = SessionStore()
+
+        with (
+            mock.patch("apps.accounts.views.record"),
+            mock.patch("apps.accounts.views.messages.success"),
+            mock.patch("apps.accounts.views._send_password_changed_email"),
+        ):
+            with self.assertRaises(ValidationError):
+                _apply_password_change(
+                    request,
+                    stale,
+                    "N3w!Secure#Passphrase",
+                    forced=False,
+                )
+
+        self.assertEqual(PasswordHistory.objects.filter(user=user).count(), 0)

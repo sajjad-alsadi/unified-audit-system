@@ -60,10 +60,46 @@ def load_trusted_proxies() -> tuple:
 
 
 INSECURE_DEV_SECRET_KEY = "insecure-dev-only-secret-key-change-me"
+PRODUCTION_SECRET_KEY_MIN_LENGTH = 32
+INSECURE_PRODUCTION_SECRET_KEYS = frozenset(
+    {
+        INSECURE_DEV_SECRET_KEY,
+        "change-me-generate-a-random-value",
+        "ci-deploy-check-secret",
+        "build-only-key",
+        "test",
+        "secret",
+        "password",
+        "changeme",
+        "change-me",
+    }
+)
+INSECURE_SECRET_MARKERS = (
+    "change-me",
+    "generate-a-random",
+    "insecure-dev-only",
+    "build-only",
+    "ci-deploy-check",
+)
+
+
+def _valid_production_secret_key(value):
+    if not value or value != value.strip() or len(value) < PRODUCTION_SECRET_KEY_MIN_LENGTH:
+        return False
+    normalized = value.lower()
+    if normalized in INSECURE_PRODUCTION_SECRET_KEYS:
+        return False
+    if any(marker in normalized for marker in INSECURE_SECRET_MARKERS):
+        return False
+    return len(set(value)) >= 8
+
+
 SECRET_KEY = os.environ.get("SECRET_KEY", INSECURE_DEV_SECRET_KEY)
 DEBUG = env_bool("DEBUG")
-if not DEBUG and (not SECRET_KEY or SECRET_KEY == INSECURE_DEV_SECRET_KEY):
-    raise RuntimeError("SECRET_KEY must be set to a strong unique value in production (PRD A6/B12)")
+if not DEBUG and not _valid_production_secret_key(SECRET_KEY):
+    raise RuntimeError(
+        "SECRET_KEY must be a unique random value of at least 32 characters in production (PRD A6/B12)"
+    )
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
 TRUSTED_PROXIES = load_trusted_proxies()
 
@@ -263,7 +299,7 @@ PASSWORD_RESET_MAX_PER_HOUR = 3
 LOGIN_IP_MAX_FAILURES = int(os.environ.get("LOGIN_IP_MAX_FAILURES", "20"))
 LOGIN_IP_WINDOW_MINUTES = int(os.environ.get("LOGIN_IP_WINDOW_MINUTES", "15"))
 POLICY_NOTICE_VERSION = "1.0"
-APP_VERSION = "0.20.0"
+APP_VERSION = "0.21.0"
 
 FIELD_ENCRYPTION_KEY_BYTES = load_field_encryption_key()
 # معرّف المفتاح الحالي يُكتب في كل كتلة مشفّرة (ن-06)؛ عند التدوير تُرفع القيمة ويُنقل المفتاح السابق
@@ -276,9 +312,14 @@ FIELD_ENCRYPTION_KEYRING[FIELD_ENCRYPTION_KEY_ID] = FIELD_ENCRYPTION_KEY_BYTES
 
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "audit-system@alsaqi.iq")
 NOTIFICATIONS_BASE_URL = os.environ.get("NOTIFICATIONS_BASE_URL", "")
-if os.environ.get("SMTP_HOST"):
+SMTP_HOST = os.environ.get("SMTP_HOST", "").strip()
+if not DEBUG and not SMTP_HOST:
+    raise RuntimeError("SMTP_HOST must be configured with TLS in production")
+if SMTP_HOST and not DEBUG and not env_bool("SMTP_TLS", "1"):
+    raise RuntimeError("SMTP_TLS must be enabled in production")
+if SMTP_HOST:
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-    EMAIL_HOST = os.environ["SMTP_HOST"]
+    EMAIL_HOST = SMTP_HOST
     EMAIL_PORT = int(os.environ.get("SMTP_PORT", "25"))
     EMAIL_HOST_USER = os.environ.get("SMTP_USER", "")
     EMAIL_HOST_PASSWORD = os.environ.get("SMTP_PASSWORD", "")

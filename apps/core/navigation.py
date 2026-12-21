@@ -62,13 +62,11 @@ CRUMB_ONLY = {"notifications": _("التنبيهات")}
 
 def _allowed_codes(user):
     """رموز صلاحيات المستخدم باستعلام واحد (بدل استعلام لكل عنصر)."""
-    from apps.accounts.models import RolePermission
-
     if user.is_superuser:
         return None  # None = كل شيء
     if getattr(user, "role_id", None) is None:
         return set()
-    return set(RolePermission.objects.filter(role_id=user.role_id).values_list("permission__code", flat=True))
+    return set(user._permission_codes())  # صلاحيات الدور والمنح المباشر للمستخدم
 
 
 def _permitted(item, user, codes):

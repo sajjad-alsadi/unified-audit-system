@@ -2,10 +2,11 @@ import secrets
 import threading
 import time
 from datetime import timedelta
-from unittest import skipUnless
+from unittest import mock, skipUnless
 
 from django.db import connection, transaction
-from django.test import TransactionTestCase
+from django.test import Client, TransactionTestCase
+from django.urls import reverse
 from django.utils import timezone
 
 from apps.accounts.models import PasswordHistory
@@ -96,3 +97,90 @@ class PasswordResetTokenRaceTests(TransactionTestCase):
         user.refresh_from_db()
         self.assertTrue(user.check_password(NEW_PASSWORDS[winner]))
         self.assertFalse(user.check_password(NEW_PASSWORDS[1 - winner]))
+
+
+@skipUnless(
+    connection.vendor == "postgresql",
+    "اختبارات مسار العرض المتزامن تتطلب PostgreSQL حقيقية",
+)
+class PasswordResetViewRaceTests(TransactionTestCase):
+    def _run_concurrently(self, callbacks):
+        results = {}
+        start = threading.Barrier(len(callbacks))
+
+        def run(index, callback):
+            try:
+                connection.close()
+                start.wait(10)
+                results[index] = callback()
+            except Exception as exc:
+                results[index] = exc
+            finally:
+                connection.close()
+
+        threads = [
+            threading.Thread(target=run, args=(index, callback))
+            for index, callback in enumerate(callbacks)
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(45)
+        self.assertFalse(any(thread.is_alive() for thread in threads), "thread did not finish")
+        for value in results.values():
+            self.assertNotIsInstance(value, Exception, value)
+        return results
+
+    def test_concurrent_issue_requests_leave_one_active_token(self):
+        user = make_user("race_issue_user")
+        url = reverse("accounts:forgot_password")
+
+        def request_reset():
+            return Client().post(url, {"username": user.username}).status_code
+
+        with mock.patch("apps.accounts.views.send_mail"):
+            results = self._run_concurrently([request_reset, request_reset])
+
+        self.assertEqual(sorted(results.values()), [200, 200], results)
+        self.assertEqual(PasswordResetToken.objects.filter(user=user).count(), 2)
+        self.assertEqual(
+            PasswordResetToken.objects.filter(user=user, used_at__isnull=True).count(),
+            1,
+        )
+
+    def test_concurrent_consumption_of_two_tokens_allows_one_reset(self):
+        user = make_user("race_consume_user")
+        raws = [secrets.token_urlsafe(32), secrets.token_urlsafe(32)]
+        for raw in raws:
+            PasswordResetToken.objects.create(
+                user=user,
+                token_hash=hash_reset_token(raw),
+                expires_at=timezone.now() + timedelta(minutes=10),
+            )
+
+        def consume(index):
+            return Client().post(
+                reverse("accounts:password_reset", args=[raws[index]]),
+                {
+                    "new_password1": NEW_PASSWORDS[index],
+                    "new_password2": NEW_PASSWORDS[index],
+                },
+            ).status_code
+
+        with mock.patch("apps.accounts.views.send_mail"):
+            results = self._run_concurrently(
+                [lambda: consume(0), lambda: consume(1)]
+            )
+
+        self.assertEqual(sorted(results.values()), [302, 400], results)
+        self.assertEqual(PasswordHistory.objects.filter(user=user).count(), 1)
+        self.assertEqual(AuditEvent.objects.filter(event_code="password_reset_completed").count(), 1)
+        self.assertEqual(
+            PasswordResetToken.objects.filter(user=user, used_at__isnull=True).count(),
+            0,
+        )
+        user.refresh_from_db()
+        self.assertEqual(
+            sum(user.check_password(password) for password in NEW_PASSWORDS),
+            1,
+        )

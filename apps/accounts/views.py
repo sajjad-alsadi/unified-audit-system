@@ -37,6 +37,7 @@ from apps.accounts.models import (
     RecoveryCode,
     Role,
     RolePermission,
+    UserPermission,
     User,
     UserSession,
     hash_reset_token,
@@ -64,6 +65,7 @@ INVALID_RECOVERY_CODE_ERROR = _lazy("رمز الاسترداد غير صحيح."
 RECOVERY_THROTTLE_ERROR = _lazy("تم تجاوز الحد المسموح لمحاولات رمز الاسترداد؛ أعد المحاولة لاحقاً.")
 THROTTLE_LOGIN_ERROR = _lazy("تم تعطيل تسجيل الدخول مؤقتاً بعد محاولات متكررة؛ حاول بعد قليل.")
 MISSING_RESET_REASON_MSG = _lazy("لا يمكن إعادة ضبط المصادقة الثنائية دون سبب موثّق.")
+PASSWORD_CHANGE_CONFLICT_MSG = _lazy("تغيّرت كلمة المرور في طلب آخر؛ أعد المحاولة.")
 NO_APPROVED_REQUEST_MSG = _lazy("لا يوجد طلب معتمد من جهة أخرى لهذا المستخدم؛ لا حساب بلا طلب موافق عليه.")
 INCOMPLETE_CREATE_REQUEST_MSG = _lazy("الطلب المعتمد لا يحدد الدور والبريد الإلكتروني للحساب؛ سجّل طلباً جديداً مكتملاً.")
 
@@ -155,7 +157,7 @@ def login_view(request):
             return render(request, "accounts/login.html", {"form": form})
         user = User.objects.filter(username=username, is_deleted=False).first()
         auth_user = authenticate(request, username=username, password=password)
-        if auth_user is None or not auth_user.is_active:
+        if user is None or auth_user is None or not auth_user.is_active or auth_user.is_deleted:
             with transaction.atomic():
                 if user is not None:
                     # العداد يُقرأ ويُحدَّث على الصف المقفل (م-04): الطلبات المتوازية لا تفقد زيادات فتتجاوز حد A7
@@ -444,8 +446,12 @@ def force_change_password(request):
         return redirect("core:dashboard")
     form = SetNewPasswordForm(request.POST or None, user=request.user)
     if request.method == "POST" and form.is_valid():
-        _apply_password_change(request, request.user, form.cleaned_data["new_password1"], forced=True)
-        return redirect("core:dashboard")
+        try:
+            _apply_password_change(request, request.user, form.cleaned_data["new_password1"], forced=True)
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            return redirect("core:dashboard")
     return render(request, "accounts/force_change.html", {"form": form})
 
 
@@ -454,8 +460,12 @@ def password_change(request):
         return redirect("accounts:login")
     form = PasswordChangeForm(request.POST or None, user=request.user)
     if request.method == "POST" and form.is_valid():
-        _apply_password_change(request, request.user, form.cleaned_data["new_password1"], forced=False)
-        return redirect("accounts:profile")
+        try:
+            _apply_password_change(request, request.user, form.cleaned_data["new_password1"], forced=False)
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            return redirect("accounts:profile")
     if request.method == "POST" and form.has_error("old_password"):
         # كلمة المرور الحالية الخاطئة تُعدّ على عداد قفل الحساب نفسه (ن-07، PRD A7)؛
         # عند بلوغ الحد يُقفل الحساب وتُنهى الجلسة فلا يُخمَّن عبر جلسة مفتوحة.
@@ -495,7 +505,6 @@ def _send_password_changed_email(user_id, email, ip):
                 ip=ip,
                 object_type="User",
                 object_id=user_id,
-                target=email,
                 result=AuditEvent.RESULT_FAILED,
                 error=exc.__class__.__name__,
             )
@@ -503,20 +512,24 @@ def _send_password_changed_email(user_id, email, ip):
 
 def _apply_password_change(request, user, new_password, forced: bool):
     old_hash = user.password
-    validate_password(new_password, user)
     with transaction.atomic():
-        PasswordHistory.objects.create(user=user, password_hash=old_hash)
-        user.set_password(new_password)
-        user.must_change_password = False
-        user.save(update_fields=["password", "password_changed_at", "must_change_password"])
-        UserSession.invalidate_user_sessions(user, UserSession.REASON_PASSWORD_CHANGE, exclude_key=request.session.session_key)
+        locked = User.objects.select_for_update().get(pk=user.pk)
+        if (not forced and locked.password != old_hash) or (forced and not locked.must_change_password):
+            raise ValidationError(PASSWORD_CHANGE_CONFLICT_MSG)
+        validate_password(new_password, locked)
+        PasswordHistory.objects.create(user=locked, password_hash=locked.password)
+        locked.set_password(new_password)
+        locked.must_change_password = False
+        locked.save(update_fields=["password", "password_changed_at", "must_change_password"])
+        UserSession.invalidate_user_sessions(locked, UserSession.REASON_PASSWORD_CHANGE, exclude_key=request.session.session_key)
         record(
             "password_forced_change" if forced else "password_changed",
-        actor=user,
+            actor=locked,
             ip=client_ip(request),
         )
-        user_id, email, ip = user.id, user.email, client_ip(request)
+        user_id, email, ip = locked.id, locked.email, client_ip(request)
         transaction.on_commit(lambda: _send_password_changed_email(user_id, email, ip))
+        user.refresh_from_db()
     messages.success(request, _("تم تغيير كلمة المرور بنجاح."))
 
 
@@ -548,6 +561,10 @@ def forgot_password(request):
         hour_ago = timezone.now() - timedelta(hours=1)
         raw_token = None
         with transaction.atomic():
+            if user is not None:
+                user = User.objects.select_for_update().filter(
+                    pk=user.pk, is_deleted=False, is_active=True
+                ).first()
             # حد A19 لكل عنوان IP يعدّ كل الطلبات ولو لأسماء غير موجودة، وحد الحساب يعدّ رموزه؛
             # وبلوغ أيٍّ منهما لا يغيّر الرد العام فلا يُستدل به على وجود الحساب (ن-01).
             by_ip = (
@@ -584,7 +601,15 @@ def forgot_password(request):
                     fail_silently=False,
                 )
             except Exception as exc:
-                record("email_send_failed", actor=user, ip=ip, object_type="User", object_id=user.id, target=user.email, result=AuditEvent.RESULT_FAILED, error=str(exc))
+                record(
+                    "email_send_failed",
+                    actor=user,
+                    ip=ip,
+                    object_type="User",
+                    object_id=user.id,
+                    result=AuditEvent.RESULT_FAILED,
+                    error=exc.__class__.__name__,
+                )
     return render(request, "accounts/forgot.html", {"form": form, "done": request.method == "POST" and not form.errors, "generic": generic, "reset_minutes": settings.PASSWORD_RESET_TOKEN_MINUTES})
 
 
@@ -600,10 +625,17 @@ def password_reset(request, token):
     form = SetNewPasswordForm(request.POST or None, user=reset.user)
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
+            user = User.objects.select_for_update().filter(
+                pk=reset.user_id, is_deleted=False, is_active=True
+            ).first()
+            if user is None:
+                transaction.set_rollback(True)
+                return render(request, "accounts/reset_invalid.html", status=400)
             reset = (
                 PasswordResetToken.objects.select_for_update()
                 .filter(
                     token_hash=hash_reset_token(token),
+                    user=user,
                     used_at__isnull=True,
                     expires_at__gt=timezone.now(),
                 )
@@ -612,10 +644,12 @@ def password_reset(request, token):
             if reset is None:
                 transaction.set_rollback(True)
                 return render(request, "accounts/reset_invalid.html", status=400)
-            user = reset.user
             if not reset.consume():
                 transaction.set_rollback(True)
                 return render(request, "accounts/reset_invalid.html", status=400)
+            PasswordResetToken.objects.filter(
+                user=user, used_at__isnull=True
+            ).exclude(pk=reset.pk).update(used_at=timezone.now())
             PasswordHistory.objects.create(user=user, password_hash=user.password)
             user.set_password(form.cleaned_data["new_password1"])
             user.must_change_password = False
@@ -688,7 +722,6 @@ def _send_account_activation_email(user_id, email, link, ip):
                 ip=ip,
                 object_type="User",
                 object_id=user_id,
-                target=email,
                 result=AuditEvent.RESULT_FAILED,
                 error=exc.__class__.__name__,
             )
@@ -942,7 +975,10 @@ def admin_roles(request):
         }
         for permission in permissions
     ]
-    return render(request, "accounts/admin_roles.html", {"roles": roles, "rows": rows})
+    direct_grants = UserPermission.objects.select_related(
+        "user", "user__role", "permission", "granted_by", "access_request"
+    ).order_by("user__username", "permission__code")
+    return render(request, "accounts/admin_roles.html", {"roles": roles, "rows": rows, "direct_grants": direct_grants})
 
 
 @require_permission("users.manage")
@@ -955,7 +991,16 @@ def admin_access_requests(request):
                 row = form.save(commit=False)
                 row.requested_by = request.user
                 row.save()
-                event = record("access_request_created", actor=request.user, ip=client_ip(request), object_type="AccessRequest", object_id=row.id, target=row.target_username)
+                event = record(
+                    "access_request_created",
+                    actor=request.user,
+                    ip=client_ip(request),
+                    object_type="AccessRequest",
+                    object_id=row.id,
+                    target=row.target_username,
+                    request_type=row.request_type,
+                    **({"reason": row.reason} if row.reason else {}),
+                )
                 notification_service.notify_access_request(row, actor=request.user, audit_event=event, created=True)
             messages.success(request, _("سُجِّل الطلب وينتظر اعتماد جهة أخرى."))
             return redirect("accounts:admin_access_requests")
@@ -1022,6 +1067,32 @@ def _execute_access_request(row, executor):
         target.is_active = True
         target.save(update_fields=["is_active", "updated_at"])
         return {"reactivated_user_id": str(target.id)}
+    if row.request_type == AccessRequest.TYPE_REVOKE_PERMISSION:
+        # السحب يُنفَّذ ولو كان الحساب معطَّلاً، فلا تبقى صلاحية شخصية معلّقة تعود بإعادة التفعيل
+        target = User.objects.select_for_update().filter(username=row.target_username, is_deleted=False).first()
+        grant = (
+            # القفل على صف المنح وحده: PostgreSQL لا تقبل FOR UPDATE على الطرف الاختياري من الربط الخارجي
+            UserPermission.objects.select_for_update(of=("self",))
+            .select_related("permission", "granted_by", "access_request")
+            .filter(user=target, permission_id=row.target_permission_id)
+            .first()
+            if target is not None
+            else None
+        )
+        if grant is None:
+            raise ValueError(_("لا توجد صلاحية شخصية بهذا الاسم لهذا المستخدم."))
+        change = {
+            "role": target.role.code if target.role_id else "",
+            "permission": grant.permission.code,
+            "scope": "user",
+            "target_user_id": str(target.id),
+            "reason": row.reason,
+            "granted_at": grant.granted_at.isoformat(),
+            "granted_by": grant.granted_by.username if grant.granted_by_id else "",
+            "granted_via_request": str(grant.access_request_id) if grant.access_request_id else "",
+        }
+        grant.delete()
+        return change
     target = (
         User.objects.select_for_update()
         .filter(username=row.target_username, is_active=True, is_deleted=False)
@@ -1046,10 +1117,18 @@ def _execute_access_request(row, executor):
         except ValidationError as exc:
             raise ValueError(" ".join(exc.messages)) from exc
         target.save(update_fields=["role", "division", "entity", "updated_at"])
-        return {
+        # المنح المباشر قُدِّر للدور السابق؛ يسقط عند تغيير الدور ويُطلب من جديد إن لزم (أقل الصلاحيات)
+        direct = UserPermission.objects.filter(user=target)
+        revoked = sorted(direct.values_list("permission__code", flat=True))
+        direct.delete()
+        UserSession.invalidate_user_sessions(target, UserSession.REASON_ADMIN)
+        change = {
             "old_role": old_role.code if old_role else "",
             "new_role": row.target_role.code,
         }
+        if revoked:
+            change["revoked_direct_permissions"] = revoked
+        return change
     if row.request_type == AccessRequest.TYPE_GRANT_PERMISSION:
         if row.target_permission_id is None:
             raise ValueError(_("الطلب لا يحدد الصلاحية المطلوبة."))
@@ -1057,12 +1136,20 @@ def _execute_access_request(row, executor):
             raise ValueError(_("المستخدم المستهدف بلا دور؛ لا يمكن منح صلاحية مباشرة."))
         if _breaks_admin_content_separation(target.role.code, row.target_permission.code):
             raise ValueError(_("هذه الصلاحية تخالف فصل إدارة النظام عن محتوى التدقيق؛ لا تُمنح لهذا الدور."))
-        granted, created = RolePermission.objects.get_or_create(role=target.role, permission=row.target_permission)
-        if not created:
-            raise ValueError(_("الصلاحية ممنوحة أصلاً لدور المستخدم المستهدف."))
+        if target.has_permission(row.target_permission.code):
+            raise ValueError(_("الصلاحية متاحة أصلاً للمستخدم المستهدف."))
+        # المنح للمستخدم المستهدف وحده لا لدوره كله، فلا يكتسبها بقية أعضاء الدور (قرار المالك، مبدأ أقل الصلاحيات)
+        UserPermission.objects.create(
+            user=target,
+            permission=row.target_permission,
+            access_request=row,
+            granted_by=executor,
+        )
         return {
             "role": target.role.code,
             "permission": row.target_permission.code,
+            "scope": "user",
+            "target_user_id": str(target.id),
         }
     raise ValueError(_("نوع طلب غير معروف."))
 

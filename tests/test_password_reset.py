@@ -5,6 +5,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.accounts.models import PasswordResetToken
+from apps.accounts.models import hash_reset_token
 
 from tests.base import TEST_PASSWORD
 from tests.base import BaseUserTestCase
@@ -64,8 +65,9 @@ class PasswordResetTests(BaseUserTestCase):
         row = AuditEvent.objects.filter(event_code="email_send_failed").latest("created_at")
         self.assertEqual(row.result, AuditEvent.RESULT_FAILED)
         self.assertEqual(row.username_snapshot, "reset_user")
-        self.assertEqual(row.detail.get("target"), "reset_user@alsaqi.iq")
-        self.assertEqual(row.detail.get("error"), "smtp down")
+        self.assertNotIn("target", row.detail)
+        self.assertEqual(row.detail.get("error"), "Exception")
+        self.assertNotIn("smtp down", str(row.detail))
 
     def test_unknown_user_same_generic_response(self):
         response = self._request_reset("ghost_user")
@@ -94,6 +96,27 @@ class PasswordResetTests(BaseUserTestCase):
 
         reuse = self.client.get(reverse("accounts:password_reset", args=[token]))
         self.assertEqual(reuse.status_code, 400)
+
+    def test_consuming_reset_invalidates_other_active_tokens(self):
+        user = make_user("reset_user")
+        self._request_reset("reset_user")
+        token = self._latest_link()
+        other_raw = "another-active-reset-token"
+        other = PasswordResetToken.objects.create(
+            user=user,
+            token_hash=hash_reset_token(other_raw),
+            expires_at=timezone.now() + timezone.timedelta(minutes=10),
+        )
+
+        response = self._complete_reset(token)
+
+        self.assertEqual(response.status_code, 302)
+        other.refresh_from_db()
+        self.assertIsNotNone(other.used_at)
+        self.assertEqual(
+            PasswordResetToken.objects.filter(user=user, used_at__isnull=True).count(),
+            0,
+        )
 
     def test_expired_link_rejected(self):
         make_user("reset_user")
