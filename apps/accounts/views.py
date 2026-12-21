@@ -483,6 +483,13 @@ def _apply_password_change(request, user, new_password, forced: bool):
     messages.success(request, _("تم تغيير كلمة المرور بنجاح."))
 
 
+def _system_link(path: str) -> str:
+    """رابط مطلق من عنوان النظام المضبوط (NOTIFICATIONS_BASE_URL) لا من ترويسة Host التي يتحكم بها الطالب (ن-01)."""
+    from apps.notifications.service import base_url
+
+    return base_url() + path
+
+
 @_sensitive_page
 def forgot_password(request):
     generic = _("إن كان الحساب موجوداً فقد أُرسل رابط إعادة الضبط إلى البريد المسجل.")
@@ -491,15 +498,26 @@ def forgot_password(request):
         username = form.cleaned_data["username"].strip()
         ip = client_ip(request)
         user = User.objects.filter(username=username, is_deleted=False, is_active=True).first()
-        if user is not None:
-            hour_ago = timezone.now() - timedelta(hours=1)
-            by_user = PasswordResetToken.objects.filter(user=user, requested_at__gte=hour_ago).count()
-            by_ip = PasswordResetToken.objects.filter(requested_ip=ip, requested_at__gte=hour_ago).count()
-            if by_user >= settings.PASSWORD_RESET_MAX_PER_HOUR or by_ip >= settings.PASSWORD_RESET_MAX_PER_HOUR:
-                form.add_error(None, _("تم تجاوز عدد الطلبات المسموح. أعد المحاولة لاحقاً."))
-                return render(request, "accounts/forgot.html", {"form": form})
-            raw_token = secrets.token_urlsafe(32)
-            with transaction.atomic():
+        hour_ago = timezone.now() - timedelta(hours=1)
+        raw_token = None
+        with transaction.atomic():
+            # حد A19 لكل عنوان IP يعدّ كل الطلبات ولو لأسماء غير موجودة، وحد الحساب يعدّ رموزه؛
+            # وبلوغ أيٍّ منهما لا يغيّر الرد العام فلا يُستدل به على وجود الحساب (ن-01).
+            by_ip = (
+                AuditEvent.objects.filter(event_code="password_reset_requested", ip_address=ip, created_at__gte=hour_ago).count()
+                if ip
+                else 0
+            )
+            by_user = PasswordResetToken.objects.filter(user=user, requested_at__gte=hour_ago).count() if user else 0
+            limit = settings.PASSWORD_RESET_MAX_PER_HOUR
+            if by_ip >= limit or by_user >= limit:
+                record("password_reset_requested", actor=None, username=username, ip=ip, result=AuditEvent.RESULT_FAILED, reason="throttled")
+            elif user is None:
+                record("password_reset_requested", actor=None, username=username, ip=ip)
+            else:
+                # رمز واحد صالح في كل وقت: الرموز السابقة غير المستعملة تُبطل
+                PasswordResetToken.objects.filter(user=user, used_at__isnull=True).update(used_at=timezone.now())
+                raw_token = secrets.token_urlsafe(32)
                 PasswordResetToken.objects.create(
                     user=user,
                     token_hash=hash_reset_token(raw_token),
@@ -507,7 +525,8 @@ def forgot_password(request):
                     expires_at=timezone.now() + timedelta(minutes=settings.PASSWORD_RESET_TOKEN_MINUTES),
                 )
                 record("password_reset_requested", actor=None, username=username, ip=ip)
-            reset_path = request.build_absolute_uri(f"/password/reset/{raw_token}/")
+        if raw_token is not None:
+            reset_path = _system_link(reverse("accounts:password_reset", args=[raw_token]))
             try:
                 send_mail(
                     subject=_("إعادة ضبط كلمة المرور — نظام التدقيق الموحّد"),
@@ -667,7 +686,7 @@ def _create_account_from_request(request, request_row, full_name):
             credential_delivery="activation_link",
         )
         _notify_account_security(user, detail="user_created")
-        link = request.build_absolute_uri(reverse("accounts:password_reset", args=[raw_token]))
+        link = _system_link(reverse("accounts:password_reset", args=[raw_token]))
         user_id, email = user.id, user.email
         transaction.on_commit(lambda: _send_account_activation_email(user_id, email, link, ip))
     return user
