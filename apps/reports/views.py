@@ -338,6 +338,16 @@ def kpi_export(request):
     buffer = BytesIO()
     workbook.save(buffer)
     buffer.seek(0)
+    # تصدير المؤشرات يُخرج بيانات من النظام، فيُسجَّل بالفترة (ن-15).
+    with transaction.atomic():
+        record(
+            "kpi_exported",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.KpiDashboard",
+            year=year,
+            quarter=quarter or "",
+        )
     filename = f"kpi-{timezone.localdate().isoformat()}.xlsx"
     return FileResponse(buffer, as_attachment=True, filename=filename)
 
@@ -1182,7 +1192,7 @@ def management_pack_generate(request):
         with transaction.atomic():
             report = pack_service.get_or_create_pack_report(year, request.user)
             version, distribution, _password = pack_service.generate_and_distribute(
-                report, request.user, distributed_on, channel
+                report, request.user, distributed_on, channel, actor_ip=client_ip(request)
             )
     except PdfUnavailableError:
         messages.error(request, _("محرك PDF (WeasyPrint) غير متاح على هذا الخادم."))

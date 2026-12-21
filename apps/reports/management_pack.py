@@ -11,7 +11,8 @@ append-only ببصمة SHA-256، ويُسجَّل توزيعها عبر `reports
 from io import BytesIO
 
 from django.conf import settings
-from django.db import models, transaction
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, models, transaction
 from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -193,29 +194,45 @@ def render_management_pack_pdf_bytes(year, watermarked=False, version_no=None):
     return html_to_pdf(html)
 
 
-def get_or_create_pack_report(year, user):
-    report = (
-        PeriodicReport.objects.filter(report_type=ReportType.MANAGEMENT_PACK, period_year=year)
-        .order_by("-report_number")
-        .first()
-    )
-    if report is not None:
-        return report
-    number = (
+def _next_report_number(year):
+    return (
         PeriodicReport.objects.filter(period_year=year).aggregate(models.Max("report_number"))[
             "report_number__max"
         ]
         or 0
     ) + 1
-    return PeriodicReport.objects.create(
-        report_type=ReportType.MANAGEMENT_PACK,
-        period_year=year,
-        report_number=number,
-        created_by=user,
-    )
+
+
+PACK_CREATE_ATTEMPTS = 3
+
+
+def get_or_create_pack_report(year, user):
+    """تقرير الحزمة للسنة؛ تصادم الرقم مع طلب متزامن يُعاد بمحاولة جديدة بدل خطأ 500 (ن-12)."""
+    for attempt in range(PACK_CREATE_ATTEMPTS):
+        report = (
+            PeriodicReport.objects.filter(report_type=ReportType.MANAGEMENT_PACK, period_year=year)
+            .order_by("-report_number")
+            .first()
+        )
+        if report is not None:
+            return report
+        try:
+            with transaction.atomic():
+                return PeriodicReport.objects.create(
+                    report_type=ReportType.MANAGEMENT_PACK,
+                    period_year=year,
+                    report_number=_next_report_number(year),
+                    created_by=user,
+                )
+        except IntegrityError:
+            if attempt == PACK_CREATE_ATTEMPTS - 1:
+                raise ValidationError(_("تم إنشاء تقرير آخر في اللحظة ذاتها؛ أعد المحاولة."))
+    raise ValidationError(_("تم إنشاء تقرير آخر في اللحظة ذاتها؛ أعد المحاولة."))
 
 
 def generate_management_pack_version(report, created_by):
+    # رقم النسخة يُحسب على صف التقرير المقفل (ن-12): طلبان متزامنان لا يحسبان الرقم نفسه.
+    report = PeriodicReport.objects.select_for_update().get(pk=report.pk)
     next_no = (report.versions.order_by("-version_no").values_list("version_no", flat=True).first() or 0) + 1
     content = render_management_pack_pdf_bytes(
         year=report.period_year, watermarked=False, version_no=next_no
@@ -235,7 +252,7 @@ def generate_management_pack_version(report, created_by):
     return version
 
 
-def generate_and_distribute(report, user, distributed_on, channel):
+def generate_and_distribute(report, user, distributed_on, channel, actor_ip=None):
     """توليد نسخة جديدة وتسجيل توزيعها للمستلم المعتمد (D-14) — تُعاد كلمة المرور هنا، وكل عرض لاحق لها يُسجَّل (م-38)."""
     from apps.auditlog.service import record
     from apps.reports.distribution import create_distribution
@@ -253,6 +270,7 @@ def generate_and_distribute(report, user, distributed_on, channel):
         record(
             "management_pack_generated",
             actor=user,
+            ip=actor_ip,
             object_type="reports.PeriodicReport",
             object_id=report.pk,
             version_no=version.version_no,
@@ -261,6 +279,7 @@ def generate_and_distribute(report, user, distributed_on, channel):
         record(
             "report_distributed",
             actor=user,
+            ip=actor_ip,
             object_type="reports.ReportDistribution",
             object_id=distribution.pk,
             report_id=str(report.pk),
