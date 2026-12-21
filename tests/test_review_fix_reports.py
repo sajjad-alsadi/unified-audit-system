@@ -34,20 +34,24 @@ class ReportFixBase(reports_tests.ReportsBase):
 class ReportCycleSegregationTests(ReportFixBase):
     """ع-02: المراجع ≠ المُعِدّ، والمعتمد ≠ المُعِدّ وغير المراجع — على الخادم."""
 
-    def test_preparer_cannot_submit_own_report_for_review(self):
+    def test_preparer_cannot_review_own_report_after_submitting(self):
+        # ن-11: التقديم للمُعِدّ، والمراجعة خطوة مستقلة لا يؤديها المُعِدّ.
         report = self._report(created_by=self.head)
         _login_client(self.client, "rep_head")
-        response = self.client.post(reverse("reports:report_submit_review", args=[report.pk]))
+        self.client.post(reverse("reports:report_submit_review", args=[report.pk]))
+        response = self.client.post(reverse("reports:report_review", args=[report.pk]))
         self.assertEqual(response.status_code, 302)
         report.refresh_from_db()
-        self.assertEqual(report.state, ReportState.DRAFT)
+        self.assertEqual(report.state, ReportState.UNDER_REVIEW)
         self.assertIsNone(report.reviewed_by)
-        self.assertFalse(AuditEvent.objects.filter(event_code="report_submitted_review").exists())
+        self.assertFalse(AuditEvent.objects.filter(event_code="report_reviewed").exists())
 
     def test_reviewer_cannot_approve_report_they_reviewed(self):
         report = self._report(created_by=self.auditor)
-        _login_client(self.client, "rep_head")
+        _login_client(self.client, "rep_aud")
         self.client.post(reverse("reports:report_submit_review", args=[report.pk]))
+        _login_client(self.client, "rep_head")
+        self.client.post(reverse("reports:report_review", args=[report.pk]))
         report.refresh_from_db()
         self.assertEqual(report.state, ReportState.UNDER_REVIEW)
         self.assertEqual(report.reviewed_by, self.head)
@@ -60,8 +64,10 @@ class ReportCycleSegregationTests(ReportFixBase):
 
     def test_preparer_cannot_approve_own_report(self):
         report = self._report(created_by=self.head)
-        _login_client(self.client, "rep_sup")
+        _login_client(self.client, "rep_head")
         self.client.post(reverse("reports:report_submit_review", args=[report.pk]))
+        _login_client(self.client, "rep_sup")
+        self.client.post(reverse("reports:report_review", args=[report.pk]))
         report.refresh_from_db()
         self.assertEqual(report.state, ReportState.UNDER_REVIEW)
         _login_client(self.client, "rep_head")
@@ -73,8 +79,10 @@ class ReportCycleSegregationTests(ReportFixBase):
 
     def test_distinct_preparer_reviewer_and_approver_succeed(self):
         report = self._report(created_by=self.auditor)
-        _login_client(self.client, "rep_sup")
+        _login_client(self.client, "rep_aud")
         self.client.post(reverse("reports:report_submit_review", args=[report.pk]))
+        _login_client(self.client, "rep_sup")
+        self.client.post(reverse("reports:report_review", args=[report.pk]))
         _login_client(self.client, "rep_head")
         self.client.post(reverse("reports:report_approve", args=[report.pk]))
         report.refresh_from_db()
@@ -128,7 +136,7 @@ class ReportCycleAtomicityTests(ReportFixBase):
 
     def test_submit_review_rolls_back_when_audit_fails(self):
         report = self._report(created_by=self.auditor)
-        _login_client(self.client, "rep_sup")
+        _login_client(self.client, "rep_aud")
         with patch("apps.reports.views.record", side_effect=AUDIT_DOWN):
             with self.assertRaises(RuntimeError):
                 self.client.post(reverse("reports:report_submit_review", args=[report.pk]))

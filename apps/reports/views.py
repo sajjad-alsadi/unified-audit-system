@@ -518,15 +518,15 @@ def _discard_uncommitted_file(field_file):
 
 @login_required
 @require_POST
-@require_permission("report.review")
+@require_permission("report.create")
 def report_submit_review(request, pk):
+    """المُعِدّ (حامل report.create) يقدّم المسودة للمراجعة؛ لا يُضبط المراجع هنا (ن-11)."""
     try:
         with transaction.atomic():
             report = _locked_report(pk)
             if report.state != ReportState.DRAFT:
                 raise PermissionDenied()
             report.state = ReportState.UNDER_REVIEW
-            report.reviewed_by = request.user
             report.save()
             record(
                 "report_submitted_review",
@@ -545,12 +545,41 @@ def report_submit_review(request, pk):
 @login_required
 @require_POST
 @require_permission("report.review")
+def report_review(request, pk):
+    """خطوة مراجعة الشعبة الصريحة (ن-11): يُسجَّل المراجع عند إتمام المراجعة، وهو غير المُعِدّ (PRD 9.3)."""
+    try:
+        with transaction.atomic():
+            report = _locked_report(pk)
+            if report.state != ReportState.UNDER_REVIEW or report.reviewed_by_id is not None:
+                raise PermissionDenied()
+            report.reviewed_by = request.user
+            report.save()
+            record(
+                "report_reviewed",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="reports.PeriodicReport",
+                object_id=report.pk,
+            )
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
+        return redirect("reports:report_detail", pk=pk)
+    messages.success(request, _("سُجّلت مراجعة الشعبة للتقرير."))
+    return redirect("reports:report_detail", pk=report.pk)
+
+
+@login_required
+@require_POST
+@require_permission("report.review")
 def report_return_draft(request, pk):
     with transaction.atomic():
         report = _locked_report(pk)
         if report.state != ReportState.UNDER_REVIEW:
             raise PermissionDenied()
+        previous_reviewer_id = report.reviewed_by_id
         report.state = ReportState.DRAFT
+        # دورة مراجعة جديدة بعد الإعادة (ن-11): المراجعة السابقة لا تغطي المحتوى المعدَّل.
+        report.reviewed_by = None
         report.save()
         record(
             "report_returned_draft",
@@ -558,6 +587,7 @@ def report_return_draft(request, pk):
             ip=client_ip(request),
             object_type="reports.PeriodicReport",
             object_id=report.pk,
+            review_cleared=previous_reviewer_id is not None,
         )
     messages.success(request, _("أُعيد التقرير إلى المسودة."))
     return redirect("reports:report_detail", pk=report.pk)

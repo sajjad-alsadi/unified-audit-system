@@ -7,10 +7,16 @@
     {% if 'under_review' in transitions %}
     <form method="post" action="{% url 'reports:report_submit_review' report.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إرسال لمراجعة الشعبة" %}</button></form>
     {% endif %}
+    {% if report.state == 'under_review' and not report.reviewed_by %}
+    {% has_permission request.user 'report.review' as can_review_report %}
+    {% if can_review_report %}
+    <form method="post" action="{% url 'reports:report_review' report.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "تأكيد مراجعة الشعبة" %}</button></form>
+    {% endif %}
+    {% endif %}
     {% if 'draft' in transitions %}
     <form method="post" action="{% url 'reports:report_return_draft' report.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="outline">{% translate "إعادة إلى المسودة" %}</button></form>
     {% endif %}
-    {% if 'approved' in transitions %}
+    {% if 'approved' in transitions and report.reviewed_by %}
     <form method="post" action="{% url 'reports:report_approve' report.pk %}" data-hold-confirm="{% translate 'اعتماد التقرير إجراء رسمي مسجَّل في سجل التدقيق ولا يمكن التراجع عنه.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "اعتماد التقرير" %}</button></form>
     {% endif %}
     {% if 'issued' in transitions %}

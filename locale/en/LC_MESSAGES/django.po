@@ -7292,3 +7292,12 @@ msgstr "The role, email, division and entity come from the approved request and 
 
 msgid "إضافة عنصر إلى نسخة مصفوفة المخاطر والضوابط"
 msgstr "Add an item to a risk and control matrix version"
+
+msgid "لا يُعتمد التقرير قبل إتمام مراجعة الشعبة."
+msgstr "The report cannot be approved before the division review is completed."
+
+msgid "سُجّلت مراجعة الشعبة للتقرير."
+msgstr "The division review of the report was recorded."
+
+msgid "تأكيد مراجعة الشعبة"
+msgstr "Confirm division review"

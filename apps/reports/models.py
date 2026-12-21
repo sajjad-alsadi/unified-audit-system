@@ -159,12 +159,22 @@ class PeriodicReport(models.Model):
 
     def save(self, *args, **kwargs):
         if not self._state.adding:
-            old_state = type(self).objects.filter(pk=self.pk).values_list("state", flat=True).first()
+            old = type(self).objects.filter(pk=self.pk).values("state", "reviewed_by_id").first()
+            old_state = old["state"] if old else None
+            if (
+                old is not None
+                and self.reviewed_by_id is not None
+                and old["reviewed_by_id"] != self.reviewed_by_id
+            ):
+                # المراجعة خطوة مستقلة (ن-11): المراجع ≠ المُعِدّ ولو لم تتغير الحالة.
+                self._check_segregation_of_duties(target_state=ReportState.UNDER_REVIEW)
             if old_state is not None and old_state != self.state:
                 if self.state not in STATE_TRANSITIONS.get(old_state, set()):
                     raise ValidationError(_("انتقال حالة التقرير غير مسموح وفق المسار المعتمد."))
                 if self.state in (ReportState.UNDER_REVIEW, ReportState.APPROVED):
                     self._check_segregation_of_duties(target_state=self.state)
+                if self.state == ReportState.APPROVED and self.reviewed_by_id is None:
+                    raise ValidationError(_("لا يُعتمد التقرير قبل إتمام مراجعة الشعبة."))
                 if (
                     self.state == ReportState.APPROVED
                     and self.report_type == ReportType.ANNUAL_INTERNAL_AUDIT
