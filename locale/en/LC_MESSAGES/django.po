@@ -7295,3 +7295,12 @@ msgstr "Add an item to a risk and control matrix version"
 
 msgid "هل تريد تنفيذ الإتلاف؟ يُحذف محتوى البنود نهائياً ولا يمكن التراجع."
 msgstr "Execute the destruction? The items' content is permanently deleted and cannot be restored."
+
+msgid "فصل المهام: من رفع الحجز الرقابي عن ملاحظة في المهمة لا يعتمد إتلاف بنودها."
+msgstr "Segregation of duties: whoever lifted the regulatory hold on a finding in the engagement may not approve the destruction of its items."
+
+msgid "سجلات أخرى مرتبطة ببنود الطلب تمنع إتلافها؛ راجع الروابط قبل الاعتماد."
+msgstr "Other records linked to the request's items prevent their destruction; review the links before approval."
+
+msgid "بند من الطلب لم يعد موجودًا: %(ref)s."
+msgstr "An item in the request no longer exists: %(ref)s."
