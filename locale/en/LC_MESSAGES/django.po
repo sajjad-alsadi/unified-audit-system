@@ -7705,3 +7705,6 @@ msgstr "Enter the entry number."
 
 msgid "فتح ملف السلفة المسجلة"
 msgstr "Open the newly registered advance"
+
+msgid "عند اختيار منح صلاحية، تُمنح الصلاحية للدور الذي يشغله المستخدم المستهدف، فيستفيد منها كل مستخدمي الدور وليس المستخدم وحده."
+msgstr "When granting a permission, it is granted to the role held by the target user, so all users of that role benefit—not only the target user."

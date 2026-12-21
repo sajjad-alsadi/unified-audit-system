@@ -159,6 +159,7 @@ class GrantPermissionExecutionTests(BaseUserTestCase):
             },
         )
         target = User.objects.get(username="target_user")
+        other_target = make_user("target_user_second", "viewer")
         self.assertFalse(target.has_permission("finding.approve"))
         response = self.client.post(reverse("accounts:admin_access_request_execute", args=[row.id]))
         self.assertEqual(response.status_code, 302)
@@ -176,6 +177,25 @@ class GrantPermissionExecutionTests(BaseUserTestCase):
         self.assertIsNotNone(event)
         self.assertEqual(event.detail.get("permission"), "finding.approve")
         self.assertEqual(event.detail.get("role"), "viewer")
+        self.assertEqual(event.detail.get("scope"), "role")
+        self.assertTrue(User.objects.get(pk=target.pk).has_permission("finding.approve"))
+        self.assertTrue(other_target.has_permission("finding.approve"))
+
+    def test_grant_scope_is_explained_in_request_page(self):
+        _approved_flow(
+            self.client,
+            "req_admin",
+            "appr_admin",
+            "exec_admin",
+            {
+                "request_type": "grant_permission",
+                "target_username": "target_user",
+                "target_permission": Permission.objects.get(code="finding.approve").pk,
+                "reference": "REF-GRANT-SCOPE",
+            },
+        )
+        response = self.client.get(reverse("accounts:admin_access_requests"))
+        self.assertContains(response, "كل مستخدمي الدور")
 
     def test_grant_permission_requires_permission_in_form(self):
         make_user("req_admin", "sysadmin")

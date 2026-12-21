@@ -1083,6 +1083,7 @@ def _execute_access_request(row, executor):
         return {
             "role": target.role.code,
             "permission": row.target_permission.code,
+            "scope": "role",
         }
     raise ValueError(_("نوع طلب غير معروف."))
 

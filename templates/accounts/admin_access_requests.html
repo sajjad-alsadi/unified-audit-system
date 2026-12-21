@@ -11,6 +11,7 @@
 <form method="post">
   {% csrf_token %}
   {{ form.non_field_errors }}
+  <p class="hint">{% translate "عند اختيار منح صلاحية، تُمنح الصلاحية للدور الذي يشغله المستخدم المستهدف، فيستفيد منها كل مستخدمي الدور وليس المستخدم وحده." %}</p>
   {% for f in form %}{% field f %}{% endfor %}
   <button type="submit" class="btn" data-variant="primary">{% translate "تسجيل الطلب" %}</button>
 </form>
