@@ -2,6 +2,7 @@
 import base64
 import hashlib
 import re
+from html.parser import HTMLParser
 from pathlib import Path
 
 from django.urls import reverse
@@ -18,6 +19,35 @@ def _sha(text):
 def _directives(header):
     return {part.split()[0]: part.split()[1:] for part in (p.strip() for p in header.split(";")) if part}
 
+
+
+class _InlineScriptCollector(HTMLParser):
+    """يجمع نص كل <script> بلا src بمحلّل HTML لا بتعبير نمطي (تنبيه CodeQL)."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self.bodies = []
+        self._current = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "script" and not any(name == "src" for name, _value in attrs):
+            self._current = []
+
+    def handle_data(self, data):
+        if self._current is not None:
+            self._current.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "script" and self._current is not None:
+            self.bodies.append("".join(self._current))
+            self._current = None
+
+
+def _inline_scripts(source):
+    collector = _InlineScriptCollector()
+    collector.feed(source)
+    collector.close()
+    return collector.bodies
 
 class CspHeaderTests(BaseUserTestCase):
     def _policy(self):
@@ -38,9 +68,7 @@ class CspHeaderTests(BaseUserTestCase):
         allowed = self._policy()["script-src"]
         found = 0
         for path in list((ROOT / "templates").rglob("*.html")):
-            for body in re.findall(
-                r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script\s*>", path.read_text(encoding="utf-8"), re.S | re.I
-            ):
+            for body in _inline_scripts(path.read_text(encoding="utf-8")):
                 if "{%" in body or "{{" in body:
                     self.fail(f"{path}: inline script with template tags cannot be hashed")
                 self.assertIn(_sha(body), allowed, path)
