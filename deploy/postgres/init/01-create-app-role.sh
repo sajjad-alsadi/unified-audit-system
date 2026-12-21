@@ -7,7 +7,7 @@
 # دور التطبيق (POSTGRES_APP_USER): يشغّله Django وقت التشغيل — بلا SUPERUSER
 # وبلا CREATE على المخطط، وصلاحياته DML على جداول التطبيق فقط.
 # سحب UPDATE/DELETE على جدول سجل التدقيق يتم لاحقاً بترحيل
-# apps/auditlog/migrations/0006_restrict_app_role.py لأن الجداول لا وجود لها بعد هنا.
+# apps/auditlog/migrations/0007_enforce_app_role_restrictions.py لأن الجداول لا وجود لها بعد هنا.
 set -eu
 
 APP_USER="${POSTGRES_APP_USER:-}"

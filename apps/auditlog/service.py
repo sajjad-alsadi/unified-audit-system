@@ -42,7 +42,9 @@ HASH_VERSION_V3 = 3
 
 def compute_entry_hash(event):
     created_at_utc = _to_utc(event.created_at)
-    version = getattr(event, "hash_version", HASH_VERSION_V1) or HASH_VERSION_V1
+    version = getattr(event, "hash_version", HASH_VERSION_V1)
+    if version is None:
+        version = HASH_VERSION_V1
     if version not in (HASH_VERSION_V1, HASH_VERSION_V2, HASH_VERSION_V3):
         raise ValueError(f"unsupported audit hash version: {version}")
     if version >= HASH_VERSION_V3:

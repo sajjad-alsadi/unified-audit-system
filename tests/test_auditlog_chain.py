@@ -236,6 +236,22 @@ class HashVersionTests(BaseUserTestCase):
         with self.assertRaises(CommandError):
             call_command("check_audit_chain")
 
+    def test_zero_hash_version_is_rejected(self):
+        event = record("zero-version", object_type="t", object_id="1")
+        event.hash_version = 0
+        with self.assertRaises(ValueError):
+            compute_entry_hash(event)
+
+    def test_unknown_hash_version_is_reported_as_chain_failure(self):
+        event = record("unknown-version", object_type="t", object_id="1")
+        self._tamper_update(AuditEvent.objects.filter(pk=event.pk), hash_version=99)
+        with self.assertRaises(CommandError) as ctx:
+            call_command("check_audit_chain")
+        self.assertIn("unsupported audit hash version", str(ctx.exception))
+        self.assertIn(str(event.id), str(ctx.exception))
+        from apps.ops.models import OpsStatus
+        self.assertEqual(OpsStatus.objects.get(component="audit_chain").status, OpsStatus.Status.FAILED)
+
     def test_v1_rows_remain_valid_without_actor(self):
         from apps.auditlog.service import backfill_audit_chain
 
