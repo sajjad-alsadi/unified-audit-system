@@ -35,7 +35,7 @@
     </span>
   </footer></section>
   <aside class="uas-auth__panel">
-    <div class="uas-auth__rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <svg class="uas-auth__mark" aria-hidden="true"><use href="{% static_v 'img/logo-3d.svg' %}#mark"/></svg>
     <div class="uas-auth__lang">
       {% get_current_language as LANG %}{% if LANG == 'ar' %}<a href="{% switch_language 'en' %}" lang="en" hreflang="en">English</a>{% else %}<a href="{% switch_language 'ar' %}" lang="ar" hreflang="ar">العربية</a>{% endif %}
     </div>
