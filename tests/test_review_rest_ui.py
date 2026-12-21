@@ -253,3 +253,31 @@ class ArabicKeyboardShortcutsTest(SimpleTestCase):
 
     def test_js_shortcut_scenarios(self):
         run_js_scenario(self, "w15")
+
+
+class VendorInventoryTest(SimpleTestCase):
+    """و-12: كل ملف مكتبة أو خط مضمّن في static/ مجرود في static/vendor/INVENTORY.md بإصداره وبصمته، مع خطة ترقية htmx."""
+
+    INVENTORY = ROOT / "static" / "vendor" / "INVENTORY.md"
+
+    def test_every_served_vendor_file_is_inventoried_with_its_hash(self):
+        import hashlib
+
+        text = self.INVENTORY.read_text(encoding="utf-8")
+        files = [p for p in (ROOT / "static" / "vendor").rglob("*") if p.is_file() and p.suffix != ".md"]
+        files += list((ROOT / "static" / "fonts").glob("*"))
+        self.assertTrue(files)
+        for path in files:
+            rel = path.relative_to(ROOT).as_posix()
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            self.assertIn(f"`{rel}`", text, f"{rel} غير مجرود")
+            self.assertIn(digest, text, f"بصمة {rel} في الجرد قديمة")
+
+    def test_htmx_version_and_upgrade_note(self):
+        import re
+
+        text = self.INVENTORY.read_text(encoding="utf-8")
+        js = (ROOT / "static" / "vendor" / "htmx.min.js").read_text(encoding="utf-8")
+        version = re.search(r'version:"([0-9.]+)"', js).group(1)
+        self.assertIn(f"| htmx | {version} |", text)
+        self.assertIn("خطة الترقية", text)
