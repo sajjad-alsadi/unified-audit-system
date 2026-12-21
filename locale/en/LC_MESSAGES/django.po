@@ -7376,3 +7376,15 @@ msgstr "The engagement already has a copied matrix — a second matrix cannot be
 
 msgid "نوع تدقيق القالب لا يطابق نوع المهمة."
 msgstr "The template's audit type does not match the engagement type."
+
+msgid "أُعيدت النسخة إلى المسودة مع سبب الإعادة."
+msgstr "The version was returned to draft with the reason recorded."
+
+msgid "تُعاد إلى المسودة النسخ قيد المراجعة فقط."
+msgstr "Only versions under review can be returned to draft."
+
+msgid "سبب الإعادة إلى المسودة"
+msgstr "Reason for returning to draft"
+
+msgid "سبب الإعادة إلى المسودة مطلوب."
+msgstr "A reason for returning to draft is required."

@@ -17,6 +17,15 @@
 </p>
 {% endblock %}
 {% block detail_main %}
+{% if version.state == 'under_review' %}{% has_permission request.user 'rcm.review' as can_return %}{% if can_return %}
+<div class="card">
+<form method="post" action="{% url 'rcm:version_return' version.pk %}">
+  {% csrf_token %}
+  <div class="field"><label class="label" for="id_return_reason">{% translate "سبب الإعادة إلى المسودة" %} <span class="uas-required" aria-hidden="true">*</span></label><textarea name="reason" id="id_return_reason" rows="2" required></textarea></div>
+  <button type="submit" class="btn" data-variant="outline">{% translate "إعادة إلى المسودة" %}</button>
+</form>
+</div>
+{% endif %}{% endif %}
 {# متغيرات الصلاحية محصورة بفتحتها: تُقيَّم هنا أيضاً لأن نماذج الإضافة والنسخ أدناه تستعملها #}
 {% has_permission request.user 'rcm.author' as can_author %}{% has_permission request.user 'rcm.author' as can_author2 %}
 <h2>{% translate "المخاطر والضوابط وإجراءات الاختبار" %}</h2>

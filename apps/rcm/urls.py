@@ -11,6 +11,7 @@ urlpatterns = [
     path("versions/<uuid:pk>/edit/", views.version_edit, name="version_edit"),
     path("versions/<uuid:pk>/submit/", views.version_submit, name="version_submit"),
     path("versions/<uuid:pk>/review/", views.version_review, name="version_review"),
+    path("versions/<uuid:pk>/return/", views.version_return, name="version_return"),
     path("versions/<uuid:pk>/approve/", views.version_approve, name="version_approve"),
     path("versions/<uuid:pk>/new-draft/", views.version_new_draft, name="version_new_draft"),
     path("versions/<uuid:pk>/copy/", views.copy_to_engagement, name="copy_to_engagement"),

@@ -165,6 +165,19 @@ def version_review(request, pk):
 
 @login_required
 @require_POST
+@require_permission("rcm.review")
+def version_return(request, pk):
+    reason = request.POST.get("reason")
+    return _transition(
+        request,
+        pk,
+        lambda version, user: services.return_to_draft(version, user, reason),
+        _("أُعيدت النسخة إلى المسودة مع سبب الإعادة."),
+    )
+
+
+@login_required
+@require_POST
 @require_permission("rcm.approve")
 def version_approve(request, pk):
     return _transition(request, pk, services.approve_version, _("اعتُمدت النسخة وأُجمِّدت."))

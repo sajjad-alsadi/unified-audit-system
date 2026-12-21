@@ -178,6 +178,39 @@ def record_review(version, user):
     return version
 
 
+def return_to_draft(version, user, reason):
+    """يعيد المراجع نسخة مقدَّمة للمراجعة إلى المسودة لتعديل محتواها (under_review ← draft).
+
+    السبب إلزامي ويُسجَّل في حدث التدقيق داخل المعاملة نفسها؛ ولا يعيد المنشئ أو المقدِّم أو من أضاف
+    محتوى النسخة عملاً أنجزه بنفسه (فصل المهام، PRD 9.3).
+    """
+    reason = (reason or "").strip()
+    if not reason:
+        raise ValueError(_("سبب الإعادة إلى المسودة مطلوب."))
+    with transaction.atomic():
+        locked = _locked_version(version)
+        if locked.state != VersionState.UNDER_REVIEW:
+            raise ValueError(_("تُعاد إلى المسودة النسخ قيد المراجعة فقط."))
+        if (
+            locked.created_by_id == user.pk
+            or locked.submitted_by_id == user.pk
+            or user.pk in _content_author_ids(locked)
+        ):
+            raise PermissionDenied(_("لا يستطيع أحد اعتماد عمل أنجزه بنفسه (فصل المهام)."))
+        locked.state = VersionState.DRAFT
+        locked.save()
+        record(
+            "rcm_version_returned_to_draft",
+            actor=user,
+            object_type="rcm.RcmTemplateVersion",
+            object_id=locked.pk,
+            version_no=locked.version_no,
+            reason=reason,
+        )
+    _sync(version, locked, _TRANSITION_FIELDS)
+    return version
+
+
 def approve_version(version, user):
     with transaction.atomic():
         locked = _locked_version(version)
