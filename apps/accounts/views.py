@@ -975,7 +975,10 @@ def admin_roles(request):
         }
         for permission in permissions
     ]
-    return render(request, "accounts/admin_roles.html", {"roles": roles, "rows": rows})
+    direct_grants = UserPermission.objects.select_related(
+        "user", "user__role", "permission", "granted_by", "access_request"
+    ).order_by("user__username", "permission__code")
+    return render(request, "accounts/admin_roles.html", {"roles": roles, "rows": rows, "direct_grants": direct_grants})
 
 
 @require_permission("users.manage")
@@ -988,7 +991,16 @@ def admin_access_requests(request):
                 row = form.save(commit=False)
                 row.requested_by = request.user
                 row.save()
-                event = record("access_request_created", actor=request.user, ip=client_ip(request), object_type="AccessRequest", object_id=row.id, target=row.target_username)
+                event = record(
+                    "access_request_created",
+                    actor=request.user,
+                    ip=client_ip(request),
+                    object_type="AccessRequest",
+                    object_id=row.id,
+                    target=row.target_username,
+                    request_type=row.request_type,
+                    **({"reason": row.reason} if row.reason else {}),
+                )
                 notification_service.notify_access_request(row, actor=request.user, audit_event=event, created=True)
             messages.success(request, _("سُجِّل الطلب وينتظر اعتماد جهة أخرى."))
             return redirect("accounts:admin_access_requests")
@@ -1055,6 +1067,31 @@ def _execute_access_request(row, executor):
         target.is_active = True
         target.save(update_fields=["is_active", "updated_at"])
         return {"reactivated_user_id": str(target.id)}
+    if row.request_type == AccessRequest.TYPE_REVOKE_PERMISSION:
+        # السحب يُنفَّذ ولو كان الحساب معطَّلاً، فلا تبقى صلاحية شخصية معلّقة تعود بإعادة التفعيل
+        target = User.objects.select_for_update().filter(username=row.target_username, is_deleted=False).first()
+        grant = (
+            UserPermission.objects.select_for_update()
+            .select_related("permission", "granted_by", "access_request")
+            .filter(user=target, permission_id=row.target_permission_id)
+            .first()
+            if target is not None
+            else None
+        )
+        if grant is None:
+            raise ValueError(_("لا توجد صلاحية شخصية بهذا الاسم لهذا المستخدم."))
+        change = {
+            "role": target.role.code if target.role_id else "",
+            "permission": grant.permission.code,
+            "scope": "user",
+            "target_user_id": str(target.id),
+            "reason": row.reason,
+            "granted_at": grant.granted_at.isoformat(),
+            "granted_by": grant.granted_by.username if grant.granted_by_id else "",
+            "granted_via_request": str(grant.access_request_id) if grant.access_request_id else "",
+        }
+        grant.delete()
+        return change
     target = (
         User.objects.select_for_update()
         .filter(username=row.target_username, is_active=True, is_deleted=False)

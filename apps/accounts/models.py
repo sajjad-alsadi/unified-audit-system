@@ -276,11 +276,13 @@ class AccessRequest(models.Model):
     TYPE_CREATE_ACCOUNT = "create_account"
     TYPE_CHANGE_ROLE = "change_role"
     TYPE_GRANT_PERMISSION = "grant_permission"
+    TYPE_REVOKE_PERMISSION = "revoke_permission"
     TYPE_REACTIVATE_ACCOUNT = "reactivate_account"
     TYPE_CHOICES = [
         (TYPE_CREATE_ACCOUNT, _("إنشاء حساب")),
         (TYPE_CHANGE_ROLE, _("تغيير دور")),
         (TYPE_GRANT_PERMISSION, _("منح صلاحية")),
+        (TYPE_REVOKE_PERMISSION, _("سحب صلاحية شخصية")),
         (TYPE_REACTIVATE_ACCOUNT, _("إعادة تفعيل حساب")),
     ]
     STATUS_PENDING = "pending"
@@ -330,6 +332,8 @@ class AccessRequest(models.Model):
         related_name="access_requests_target_entity",
     )
     reference = models.CharField(max_length=200, blank=True)
+    # سبب الطلب: إلزامي لسحب الصلاحية الشخصية ويُسجَّل مع التنفيذ في سجل التدقيق
+    reason = models.TextField(blank=True)
     status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_PENDING)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

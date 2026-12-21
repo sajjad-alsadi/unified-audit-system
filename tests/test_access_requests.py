@@ -372,3 +372,91 @@ class CreateAccountFlowUnchangedTests(BaseUserTestCase):
         row.refresh_from_db()
         self.assertEqual(row.status, AccessRequest.STATUS_EXECUTED)
         self.assertFalse(User.objects.filter(username="new_hire").exists())
+
+
+class RevokePersonalPermissionTests(BaseUserTestCase):
+    def setUp(self):
+        super().setUp()
+        SeedRoles().handle()
+
+    def _grant(self, username="target_user", code="finding.approve"):
+        user = User.objects.get(username=username)
+        return UserPermission.objects.create(user=user, permission=Permission.objects.get(code=code))
+
+    def _revoke_flow(self, reason="انتهت الحاجة بعد إغلاق المهمة"):
+        make_user("req_admin", "sysadmin")
+        make_user("appr_admin", "sysadmin")
+        make_user("exec_admin", "sysadmin")
+        make_user("target_user", "viewer")
+        self._grant()
+        _login(self.client, "req_admin")
+        self.client.post(
+            reverse("accounts:admin_access_requests"),
+            {
+                "request_type": "revoke_permission",
+                "target_username": "target_user",
+                "target_permission": Permission.objects.get(code="finding.approve").pk,
+                "reference": "REF-REVOKE",
+                "reason": reason,
+            },
+        )
+        return AccessRequest.objects.filter(request_type="revoke_permission").order_by("-created_at").first()
+
+    def test_revoke_follows_request_approval_and_execution_by_three_parties(self):
+        row = self._revoke_flow()
+        self.assertIsNotNone(row)
+        # صاحب الطلب لا يعتمده، والمعتمِد لا ينفّذه (فصل المهام نفسه المطبّق على المنح)
+        self.client.post(reverse("accounts:admin_access_request_decide", args=[row.id]), {"decision": "approve"})
+        row.refresh_from_db()
+        self.assertEqual(row.status, AccessRequest.STATUS_PENDING)
+        self.client.logout()
+        _login(self.client, "appr_admin")
+        self.client.post(reverse("accounts:admin_access_request_decide", args=[row.id]), {"decision": "approve"})
+        self.client.post(reverse("accounts:admin_access_request_execute", args=[row.id]))
+        row.refresh_from_db()
+        self.assertEqual(row.status, AccessRequest.STATUS_APPROVED)
+        self.assertTrue(UserPermission.objects.filter(user__username="target_user").exists())
+        self.client.logout()
+        _login(self.client, "exec_admin")
+        response = self.client.post(reverse("accounts:admin_access_request_execute", args=[row.id]))
+        self.assertEqual(response.status_code, 302)
+        row.refresh_from_db()
+        self.assertEqual(row.status, AccessRequest.STATUS_EXECUTED)
+        self.assertFalse(UserPermission.objects.filter(user__username="target_user").exists())
+        self.assertFalse(User.objects.get(username="target_user").has_permission("finding.approve"))
+        event = AuditEvent.objects.get(event_code="access_request_executed", object_id=str(row.id))
+        self.assertEqual(event.actor.username, "exec_admin")
+        self.assertEqual(event.detail.get("request_type"), "revoke_permission")
+        self.assertEqual(event.detail.get("permission"), "finding.approve")
+        self.assertEqual(event.detail.get("reason"), "انتهت الحاجة بعد إغلاق المهمة")
+        self.assertEqual(event.detail.get("scope"), "user")
+
+    def test_revoke_requires_a_reason(self):
+        row = self._revoke_flow(reason="  ")
+        self.assertIsNone(row)
+
+    def test_revoke_rejected_when_user_has_no_personal_grant(self):
+        make_user("req_admin", "sysadmin")
+        make_user("target_user", "viewer")
+        _login(self.client, "req_admin")
+        self.client.post(
+            reverse("accounts:admin_access_requests"),
+            {
+                "request_type": "revoke_permission",
+                "target_username": "target_user",
+                "target_permission": Permission.objects.get(code="finding.approve").pk,
+                "reference": "REF-REVOKE-NONE",
+                "reason": "اختبار",
+            },
+        )
+        self.assertFalse(AccessRequest.objects.filter(request_type="revoke_permission").exists())
+
+    def test_role_matrix_page_lists_personal_grants(self):
+        make_user("roles_admin", "sysadmin")
+        make_user("target_user", "viewer")
+        self._grant()
+        _login(self.client, "roles_admin")
+        response = self.client.get(reverse("accounts:admin_roles"))
+        self.assertContains(response, "الصلاحيات الشخصية")
+        self.assertContains(response, "target_user")
+        self.assertContains(response, "finding.approve")

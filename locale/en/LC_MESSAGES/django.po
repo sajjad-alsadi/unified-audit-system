@@ -7711,3 +7711,33 @@ msgstr "When granting a permission, it is granted to the target user only. It do
 
 msgid "تغيّرت كلمة المرور في طلب آخر؛ أعد المحاولة."
 msgstr "The password was changed in another request; please try again."
+
+msgid "سحب صلاحية شخصية"
+msgstr "Revoke a personal permission"
+
+msgid "سبب الطلب"
+msgstr "Reason for the request"
+
+msgid "يجب تحديد الصلاحية المطلوب سحبها."
+msgstr "Select the permission to revoke."
+
+msgid "يجب ذكر سبب سحب الصلاحية."
+msgstr "Give a reason for revoking the permission."
+
+msgid "لا توجد صلاحية شخصية بهذا الاسم لهذا المستخدم."
+msgstr "This user has no personal grant of that permission."
+
+msgid "الصلاحيات الشخصية"
+msgstr "Personal permissions"
+
+msgid "صلاحيات ممنوحة لمستخدمين بعينهم عبر طلبات وصول منفّذة، خارج مصفوفة الأدوار. تُسحب بطلب «سحب صلاحية شخصية» يعتمده ويُنفّذه طرفان آخران."
+msgstr "Permissions granted to individual users through executed access requests, outside the role matrix. They are revoked with a “Revoke a personal permission” request that two other people approve and execute."
+
+msgid "تاريخ المنح"
+msgstr "Granted on"
+
+msgid "لا توجد صلاحيات شخصية ممنوحة حالياً."
+msgstr "No personal permissions are currently granted."
+
+msgid "السبب:"
+msgstr "Reason:"

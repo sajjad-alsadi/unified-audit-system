@@ -1,5 +1,5 @@
 {% extends "layouts/list.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block title %}{% translate "الأدوار والصلاحيات" %}{% endblock %}
 {% block page_title %}{% translate "الأدوار والصلاحيات" %}{% endblock %}
 {% block page_crumb %}{% translate "الإدارة والرقابة" %}{% endblock %}
@@ -24,4 +24,34 @@
 </tbody>
 </table>
 </section></div>
+<h2>{% translate "الصلاحيات الشخصية" %}</h2>
+<p class="hint">{% translate "صلاحيات ممنوحة لمستخدمين بعينهم عبر طلبات وصول منفّذة، خارج مصفوفة الأدوار. تُسحب بطلب «سحب صلاحية شخصية» يعتمده ويُنفّذه طرفان آخران." %}</p>
+{% if direct_grants %}
+<div class="card"><section class="uas-tablewrap" tabindex="0">
+<table class="table uas-cards"><caption class="sr-only">{% translate "الصلاحيات الشخصية" %}</caption>
+<thead>
+<tr>
+  <th class="col-text" scope="col">{% translate "المستخدم" %}</th>
+  <th class="col-text" scope="col">{% translate "الصلاحية" %}</th>
+  <th class="col-date" scope="col">{% translate "تاريخ المنح" %}</th>
+  <th class="col-text" scope="col">{% translate "المنفّذ" %}</th>
+  <th class="col-id" scope="col">{% translate "المرجع" %}</th>
+</tr>
+</thead>
+<tbody>
+{% for grant in direct_grants %}
+<tr>
+  <td class="col-text" data-label="{% translate "المستخدم" %}">{{ grant.user.full_name|default:grant.user.username }} <bdi>({{ grant.user.username }})</bdi></td>
+  <td class="col-text" data-label="{% translate "الصلاحية" %}"><code>{{ grant.permission.code }}</code></td>
+  <td class="col-date" data-label="{% translate "تاريخ المنح" %}">{{ grant.granted_at|date:"Y/m/d"|bdi }}</td>
+  <td class="col-text" data-label="{% translate "المنفّذ" %}">{{ grant.granted_by.username|default:"—" }}</td>
+  <td class="col-id" data-label="{% translate "المرجع" %}">{{ grant.access_request.reference|default:"—" }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</section></div>
+{% else %}
+<p>{% translate "لا توجد صلاحيات شخصية ممنوحة حالياً." %}</p>
+{% endif %}
 {% endblock %}
