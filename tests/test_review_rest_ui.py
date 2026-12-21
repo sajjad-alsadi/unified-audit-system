@@ -239,3 +239,10 @@ class NotificationCountOobTest(SimpleTestCase):
         self.assertIn("#uas-notif", oob)
         bell = re.search(r"<a [^>]*href=\"{% url 'notifications:list' %}\"[^>]*>", source).group(0)
         self.assertIn('id="uas-notif"', bell)
+
+
+class PartialRequestSessionEndTest(SimpleTestCase):
+    """و-14: انتهاء الجلسة أثناء تصفية جزئية لا يُدرج صفحة الدخول في منطقة النتائج بل ينتقل إليها تنقلاً كاملاً."""
+
+    def test_js_partial_login_scenarios(self):
+        run_js_scenario(self, "w14")

@@ -348,6 +348,27 @@ scenario("w09", function (check) {
   }
 });
 
+/* و-14: طلب HTMX جزئي (تصفية) تعود له صفحة كاملة بلا هيكل التطبيق (صفحة الدخول بعد انتهاء الجلسة) يتحول إلى تنقل كامل */
+function swapEvent(boosted, status, url, body) {
+  return { detail: { boosted: boosted, shouldSwap: true, xhr: { status: status, responseURL: url, responseText: body,
+    getResponseHeader: function (k) { return k === "Content-Type" ? "text/html; charset=utf-8" : null; } } } };
+}
+scenario("w14", function (check) {
+  var doc = makeDocument("ar");
+  var win = loadApp(doc);
+  var login = swapEvent(false, 200, "http://testserver/login/?next=/audit-log/",
+    '<!DOCTYPE html>\n<html lang="ar"><head></head><body><main id="main" class="uas-auth"><form></form></main></body></html>');
+  doc.dispatch("htmx:beforeSwap", login);
+  check("w14 login page is not swapped into the results region", login.detail.shouldSwap === false);
+  check("w14 full navigation to the login page instead", win.assigned === "http://testserver/login/?next=/audit-log/");
+
+  var doc2 = makeDocument("ar");
+  var win2 = loadApp(doc2);
+  var frag = swapEvent(false, 200, "http://testserver/audit-log/?q=x", '<table class="table"><tr><td>1</td></tr></table>');
+  doc2.dispatch("htmx:beforeSwap", frag);
+  check("w14 ordinary fragment is swapped as before", frag.detail.shouldSwap === true && win2.assigned === undefined);
+});
+
 /* @@SCENARIOS@@ */
 
 /* RUNNER */

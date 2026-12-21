@@ -49,6 +49,17 @@
       el.setAttribute("hx-boost", "false");
     }
   });
+  /* طلب جزئي (تصفية/ترقيم) تعود له صفحة كاملة بلا هيكل التطبيق — صفحة الدخول بعد انتهاء الجلسة عبر تحويل 302 يتبعه XHR —
+     لا يُدرج داخل منطقة النتائج بل يتحول إلى تنقل كامل إلى عنوانها (و-14). HX-Redirect من الخادم يبقى المسار المفضّل. */
+  document.addEventListener("htmx:beforeSwap", function (e) {
+    var d = e.detail;
+    if (!d || d.boosted || !d.xhr) return;
+    var body = d.xhr.responseText || "";
+    if (d.xhr.status >= 200 && d.xhr.status < 300 && /<html[\s>]/i.test(body) && body.indexOf('id="shell"') === -1) {
+      d.shouldSwap = false;
+      window.location.assign(d.xhr.responseURL || window.location.href);
+    }
+  });
   document.addEventListener("htmx:beforeSwap", function (e) {
     var d = e.detail;
     if (!d || !d.boosted) return;
