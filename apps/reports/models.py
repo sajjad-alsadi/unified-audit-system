@@ -115,6 +115,9 @@ class PeriodicReport(models.Model):
         related_name="reports_approved",
     )
     issued_at = models.DateTimeField(null=True, blank=True)
+    # لقطة المحتوى المعتمد (م-36): تُجمَّد عند الاعتماد ويُصدر منها، لا من البيانات الحية.
+    approved_content = models.JSONField(null=True, blank=True, editable=False)
+    approved_content_sha256 = models.CharField(max_length=64, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -159,12 +162,33 @@ class PeriodicReport(models.Model):
 
     def save(self, *args, **kwargs):
         if not self._state.adding:
-            old_state = type(self).objects.filter(pk=self.pk).values_list("state", flat=True).first()
+            old = (
+                type(self)
+                .objects.filter(pk=self.pk)
+                .values("state", "reviewed_by_id", "approved_content", "approved_content_sha256")
+                .first()
+            )
+            old_state = old["state"] if old else None
+            if old is not None and old["approved_content"] is not None and (
+                old["approved_content"] != self.approved_content
+                or old["approved_content_sha256"] != self.approved_content_sha256
+            ):
+                # اللقطة المعتمدة تُكتب مرة واحدة (م-36).
+                raise ValidationError(_("محتوى التقرير المعتمد مُجمَّد ولا يقبل التعديل بعد الاعتماد."))
+            if (
+                old is not None
+                and self.reviewed_by_id is not None
+                and old["reviewed_by_id"] != self.reviewed_by_id
+            ):
+                # المراجعة خطوة مستقلة (ن-11): المراجع ≠ المُعِدّ ولو لم تتغير الحالة.
+                self._check_segregation_of_duties(target_state=ReportState.UNDER_REVIEW)
             if old_state is not None and old_state != self.state:
                 if self.state not in STATE_TRANSITIONS.get(old_state, set()):
                     raise ValidationError(_("انتقال حالة التقرير غير مسموح وفق المسار المعتمد."))
                 if self.state in (ReportState.UNDER_REVIEW, ReportState.APPROVED):
                     self._check_segregation_of_duties(target_state=self.state)
+                if self.state == ReportState.APPROVED and self.reviewed_by_id is None:
+                    raise ValidationError(_("لا يُعتمد التقرير قبل إتمام مراجعة الشعبة."))
                 if (
                     self.state == ReportState.APPROVED
                     and self.report_type == ReportType.ANNUAL_INTERNAL_AUDIT
@@ -207,6 +231,9 @@ class ReportVersion(models.Model):
     version_no = models.PositiveIntegerField(default=1)
     file = models.FileField(upload_to=version_upload_path, max_length=500)
     sha256 = models.CharField(max_length=64, blank=True)
+    # بصمة لقطة المحتوى الذي وُلِّد منه الملف، وسبب التصحيح للنسخ المصحِّحة (م-36).
+    content_sha256 = models.CharField(max_length=64, blank=True)
+    correction_reason = models.TextField(blank=True)
     is_watermarked = models.BooleanField(default=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -254,6 +281,8 @@ class ReportVersion(models.Model):
             old.version_no != self.version_no
             or old.report_id != self.report_id
             or old.created_by_id != self.created_by_id
+            or old.content_sha256 != self.content_sha256
+            or old.correction_reason != self.correction_reason
         ):
             raise ValidationError(
                 _("حقول نسخة التقرير الرسمية غير قابلة للتعديل بعد الحفظ.")

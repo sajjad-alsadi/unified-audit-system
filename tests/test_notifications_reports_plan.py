@@ -40,10 +40,13 @@ class ReportNotificationTests(BaseUserTestCase):
         return sorted(n.recipient.username for n in Notification.objects.filter(event_code=event))
 
     def _state(self, state):
-        PeriodicReport.objects.filter(pk=self.report.pk).update(state=state)
+        # الاعتماد يتطلب مراجعة شعبة سابقة من غير المُعِدّ (ع-02، ن-11).
+        reviewed_by = self.supervisor if state != ReportState.DRAFT else None
+        PeriodicReport.objects.filter(pk=self.report.pk).update(state=state, reviewed_by=reviewed_by)
 
     def test_submit_for_review_notifies_the_approvers_not_the_actor(self):
-        _login(self.client, "planner")
+        # المُعِدّ يقدّم تقريره للمراجعة (ن-11): التقديم بصلاحية الإنشاء لا المراجعة.
+        _login(self.client, "auditor1")
         response = self.client.post(reverse("reports:report_submit_review", args=[self.report.pk]))
         self.assertEqual(response.status_code, 302)
         self.report.refresh_from_db()
@@ -69,10 +72,14 @@ class ReportNotificationTests(BaseUserTestCase):
     def test_issue_and_correct_notify_the_whole_audit_team_but_not_auditee_or_sysadmin(self):
         self._state(ReportState.APPROVED)
         _login(self.client, "chief")
-        with mock.patch("apps.reports.views.pdf_service.generate_report_version", return_value=mock.Mock(version_no=1, sha256="x")):
+        # يُفترض وجود قالب PDF للنوع (م-43 يمنع إصدار نوع بلا قالب)، والنسخة نفسها مُحاكاة.
+        with mock.patch("apps.reports.views.pdf_service.has_pdf_template", return_value=True), mock.patch(
+            "apps.reports.views.pdf_service.generate_report_version",
+            return_value=mock.Mock(version_no=1, sha256="x", content_sha256="y"),
+        ):
             self.client.post(reverse("reports:report_issue", args=[self.report.pk]))
             self.assertEqual(self._recipients(Event.REPORT_ISSUED), ["auditor1", "chief2", "planner", "watcher"])
-            self.client.post(reverse("reports:report_correct", args=[self.report.pk]))
+            self.client.post(reverse("reports:report_correct", args=[self.report.pk]), {"reason": "تصحيح رقم في الجدول"})
         self.assertEqual(Notification.objects.filter(event_code=Event.REPORT_ISSUED).count(), 8, "التصحيح تنبيه مميَّز")
 
     def test_distribution_notifies_other_heads_only(self):

@@ -154,6 +154,7 @@ class ReportPdfTests(TestCase):
         self.assertFalse(version.is_watermarked)
 
         self.report.state = ReportState.UNDER_REVIEW
+        self.report.reviewed_by = self.supervisor  # ن-11: الاعتماد يلي مراجعة الشعبة.
         self.report.save()
         self.report.state = ReportState.APPROVED
         self.report.save()

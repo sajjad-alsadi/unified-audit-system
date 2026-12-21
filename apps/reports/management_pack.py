@@ -11,7 +11,8 @@ append-only ببصمة SHA-256، ويُسجَّل توزيعها عبر `reports
 from io import BytesIO
 
 from django.conf import settings
-from django.db import models, transaction
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, models, transaction
 from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -30,16 +31,11 @@ from apps.reports.services import (
 
 
 def _open_findings():
-    return Finding.objects.filter(is_deleted=False).exclude(status=Status.CLOSED)
+    # المسودات ليست ملاحظات رسمية مفتوحة (م-40).
+    return Finding.objects.filter(is_deleted=False).exclude(status__in=[Status.CLOSED, Status.DRAFT])
 
 
 def build_pack_context(year, watermarked=False, version_no=None):
-    from apps.reports.services import (
-        compute_avg_closure_days,
-        compute_closure_rate,
-        compute_plan_compliance,
-    )
-
     today = timezone.localdate()
     kpis = compute_kpis(year=year, quarter=None)
     periodic_summary = compute_periodic_review_summary(year, quarter=None)
@@ -70,7 +66,7 @@ def build_pack_context(year, watermarked=False, version_no=None):
             }
         )
 
-    opened_qs = Finding.objects.filter(is_deleted=False, opened_at__year=year)
+    opened_qs = Finding.objects.filter(is_deleted=False, opened_at__year=year).exclude(status=Status.DRAFT)
     material_qs = _open_findings().filter(is_material=True).order_by("opened_at")
     material_findings = []
     for finding in material_qs:
@@ -113,9 +109,11 @@ def build_pack_context(year, watermarked=False, version_no=None):
     next_plan = AnnualPlan.objects.filter(
         year=year + 1, status=PlanStatus.EFFECTIVE, is_deleted=False
     ).first()
-    _closed_count, _total_count, closure_rate = compute_closure_rate(year)
-    _closed_n, avg_days = compute_avg_closure_days(year)
-    _executed, _planned, plan_rate = compute_plan_compliance(year)
+    # إعادة استخدام نتائج compute_kpis بدل إعادة الحساب (ن-16).
+    performance = {kpi["key"]: kpi for kpi in kpis["performance"]}
+    closure_rate = performance["closure_rate"]["value"]
+    avg_days = performance["avg_closure_days"]["value"]
+    plan_rate = performance["plan_compliance"]["value"]
 
     summary = {
         "year": year,
@@ -133,7 +131,7 @@ def build_pack_context(year, watermarked=False, version_no=None):
         "performance_misses": sum(1 for kpi in kpis["performance"] if not kpi["ok"]),
     }
 
-    by_key = {kpi["key"]: kpi for kpi in kpis["performance"]}
+    by_key = performance
     relative_items = [
         (str(PERFORMANCE_LABELS["closure_rate"]), by_key["closure_rate"]["value"]),
         (str(PERFORMANCE_LABELS["repeat_rate"]), by_key["repeat_rate"]["value"]),
@@ -187,42 +185,54 @@ def build_pack_context(year, watermarked=False, version_no=None):
 
 
 def render_management_pack_pdf_bytes(year, watermarked=False, version_no=None):
-    try:
-        from weasyprint import HTML
-    except Exception as exc:
-        raise PdfUnavailableError(str(exc)) from exc
+    from apps.reports.pdf import html_to_pdf
 
     html = render_to_string(
         "reports/management_pack_pdf.html",
         build_pack_context(year, watermarked=watermarked, version_no=version_no),
     )
-    pdf = HTML(string=html, base_url=f"{settings.BASE_DIR}/").write_pdf()
-    return bytes(pdf)
+    return html_to_pdf(html)
 
 
-def get_or_create_pack_report(year, user):
-    report = (
-        PeriodicReport.objects.filter(report_type=ReportType.MANAGEMENT_PACK, period_year=year)
-        .order_by("-report_number")
-        .first()
-    )
-    if report is not None:
-        return report
-    number = (
+def _next_report_number(year):
+    return (
         PeriodicReport.objects.filter(period_year=year).aggregate(models.Max("report_number"))[
             "report_number__max"
         ]
         or 0
     ) + 1
-    return PeriodicReport.objects.create(
-        report_type=ReportType.MANAGEMENT_PACK,
-        period_year=year,
-        report_number=number,
-        created_by=user,
-    )
+
+
+PACK_CREATE_ATTEMPTS = 3
+
+
+def get_or_create_pack_report(year, user):
+    """تقرير الحزمة للسنة؛ تصادم الرقم مع طلب متزامن يُعاد بمحاولة جديدة بدل خطأ 500 (ن-12)."""
+    for attempt in range(PACK_CREATE_ATTEMPTS):
+        report = (
+            PeriodicReport.objects.filter(report_type=ReportType.MANAGEMENT_PACK, period_year=year)
+            .order_by("-report_number")
+            .first()
+        )
+        if report is not None:
+            return report
+        try:
+            with transaction.atomic():
+                return PeriodicReport.objects.create(
+                    report_type=ReportType.MANAGEMENT_PACK,
+                    period_year=year,
+                    report_number=_next_report_number(year),
+                    created_by=user,
+                )
+        except IntegrityError:
+            if attempt == PACK_CREATE_ATTEMPTS - 1:
+                raise ValidationError(_("تم إنشاء تقرير آخر في اللحظة ذاتها؛ أعد المحاولة."))
+    raise ValidationError(_("تم إنشاء تقرير آخر في اللحظة ذاتها؛ أعد المحاولة."))
 
 
 def generate_management_pack_version(report, created_by):
+    # رقم النسخة يُحسب على صف التقرير المقفل (ن-12): طلبان متزامنان لا يحسبان الرقم نفسه.
+    report = PeriodicReport.objects.select_for_update().get(pk=report.pk)
     next_no = (report.versions.order_by("-version_no").values_list("version_no", flat=True).first() or 0) + 1
     content = render_management_pack_pdf_bytes(
         year=report.period_year, watermarked=False, version_no=next_no
@@ -242,8 +252,8 @@ def generate_management_pack_version(report, created_by):
     return version
 
 
-def generate_and_distribute(report, user, distributed_on, channel):
-    """توليد نسخة جديدة وتسجيل توزيعها للمستلم المعتمد (D-14) — تُعاد كلمة المرور مرة واحدة."""
+def generate_and_distribute(report, user, distributed_on, channel, actor_ip=None):
+    """توليد نسخة جديدة وتسجيل توزيعها للمستلم المعتمد (D-14) — تُعاد كلمة المرور هنا، وكل عرض لاحق لها يُسجَّل (م-38)."""
     from apps.auditlog.service import record
     from apps.reports.distribution import create_distribution
     from apps.reports.models import RecipientEntity
@@ -260,6 +270,7 @@ def generate_and_distribute(report, user, distributed_on, channel):
         record(
             "management_pack_generated",
             actor=user,
+            ip=actor_ip,
             object_type="reports.PeriodicReport",
             object_id=report.pk,
             version_no=version.version_no,
@@ -268,6 +279,7 @@ def generate_and_distribute(report, user, distributed_on, channel):
         record(
             "report_distributed",
             actor=user,
+            ip=actor_ip,
             object_type="reports.ReportDistribution",
             object_id=distribution.pk,
             report_id=str(report.pk),

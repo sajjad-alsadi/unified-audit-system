@@ -1,5 +1,7 @@
 import csv
 import pathlib
+import zipfile
+from collections.abc import Sequence
 from datetime import date as date_cls
 from datetime import datetime
 from io import BytesIO, TextIOWrapper
@@ -8,7 +10,9 @@ from django.core.exceptions import ValidationError
 from django.core.files.base import File
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_noop
 
 from apps.auditlog.service import record
 from apps.engagements.models import Engagement
@@ -27,27 +31,56 @@ from apps.reports.models import ImportState, ReportImportBatch
 
 IMPORT_MAX_FILE_SIZE = 10 * 1024 * 1024
 IMPORT_MAX_ROWS = 5000
+# حدود فك ضغط XLSX (م-44): مجموع الأحجام المفكوكة المعلنة وعدد الأجزاء؛ zipfile لا يفك أكثر من الحجم المعلن.
+IMPORT_MAX_UNCOMPRESSED_SIZE = 100 * 1024 * 1024
+IMPORT_MAX_ZIP_MEMBERS = 1000
+_XML_PROLOG_SCAN_LIMIT = 64 * 1024
 
 
-TEMPLATE_COLUMNS = [
-    ("engagement_number", _("رقم المهمة")),
-    ("finding_number", _("رقم الملاحظة")),
-    ("title_ar", _("عنوان الملاحظة")),
-    ("statement", _("الواقع")),
-    ("cause", _("السبب")),
-    ("effect", _("الأثر")),
-    ("recommendation_summary", _("التوصية")),
-    ("finding_type", _("نوع الملاحظة (design_deficiency/operating_deficiency)")),
-    ("likelihood", _("الاحتمالية (confirmed/likely/possible/unlikely/rare)")),
-    ("impact", _("الأثر (severe/high/medium/minor/negligible)")),
-    ("source", _("المصدر (internal_audit/regulatory_report/external_auditor)")),
-    ("risk_category", _("فئة الخطر (regulatory_compliance/aml_ctf/infosec/...)")),
-    ("status", _("الحالة (draft/approved/sent_to_auditee/awaiting_response/responded/in_treatment/closed)")),
-    ("opened_at", _("تاريخ الفتح (yyyy-mm-dd)")),
-    ("closed_at", _("تاريخ الإغلاق (اتركه فارغًا إن لم تُغلق)")),
-    ("is_repeat", _("متكررة (yes/no)")),
-    ("root_cause_category", _("تصنيف السبب الجذري (individuals/procedures/systems/governance)")),
+_TEMPLATE_COLUMN_SOURCES = [
+    ("engagement_number", gettext_noop("رقم المهمة")),
+    ("finding_number", gettext_noop("رقم الملاحظة")),
+    ("title_ar", gettext_noop("عنوان الملاحظة")),
+    ("statement", gettext_noop("الواقع")),
+    ("cause", gettext_noop("السبب")),
+    ("effect", gettext_noop("الأثر")),
+    ("recommendation_summary", gettext_noop("التوصية")),
+    ("finding_type", gettext_noop("نوع الملاحظة (design_deficiency/operating_deficiency)")),
+    ("likelihood", gettext_noop("الاحتمالية (confirmed/likely/possible/unlikely/rare)")),
+    ("impact", gettext_noop("الأثر (severe/high/medium/minor/negligible)")),
+    ("source", gettext_noop("المصدر (internal_audit/regulatory_report/external_auditor)")),
+    ("risk_category", gettext_noop("فئة الخطر (regulatory_compliance/aml_ctf/infosec/...)")),
+    ("status", gettext_noop("الحالة (draft/approved/sent_to_auditee/awaiting_response/responded/in_treatment/closed)")),
+    ("opened_at", gettext_noop("تاريخ الفتح (yyyy-mm-dd)")),
+    ("closed_at", gettext_noop("تاريخ الإغلاق (اتركه فارغًا إن لم تُغلق)")),
+    ("is_repeat", gettext_noop("متكررة (yes/no)")),
+    ("root_cause_category", gettext_noop("تصنيف السبب الجذري (individuals/procedures/systems/governance)")),
 ]
+
+
+class _TemplateColumns(Sequence):
+    """أعمدة القالب: (المفتاح، التسمية) تُترجم عند كل قراءة بلغة الطلب الجارية (ن-17)، لا عند استيراد الوحدة."""
+
+    def __getitem__(self, index):
+        if isinstance(index, slice):
+            return [self[i] for i in range(*index.indices(len(self)))]
+        key, source = _TEMPLATE_COLUMN_SOURCES[index]
+        return key, gettext(source)
+
+    def __len__(self):
+        return len(_TEMPLATE_COLUMN_SOURCES)
+
+
+TEMPLATE_COLUMNS = _TemplateColumns()
+
+
+def _label_to_key():
+    """مطابقة رأس الملف: يُقبل القالب بالعربية (لغة المصدر) أو بلغة الواجهة الجارية."""
+    mapping = {}
+    for key, source in _TEMPLATE_COLUMN_SOURCES:
+        mapping[source.strip()] = key
+        mapping[gettext(source).strip()] = key
+    return mapping
 
 
 def write_template(path, fmt="xlsx"):
@@ -84,49 +117,133 @@ def _parse_date(value):
     return datetime.strptime(str(value).strip(), "%Y-%m-%d").date()
 
 
+def _unreadable():
+    return ValidationError(_("تعذّرت قراءة الملف — قد يكون تالفاً أو بصيغة غير مدعومة."))
+
+
+def _read_limited(file_or_path):
+    """يُقرأ الملف حتى الحد فقط (م-44): الحجم المعلن يُفحص قبل القراءة، والقراءة لا تتجاوز الحد بايتاً واحداً."""
+    size = getattr(file_or_path, "size", None)
+    if size is not None and size > IMPORT_MAX_FILE_SIZE:
+        raise ValidationError(_("حجم الملف يتجاوز الحد المسموح للاستيراد."))
+    try:
+        content = file_or_path.read(IMPORT_MAX_FILE_SIZE + 1)
+    except TypeError:
+        # كائن ملف لا يقبل حجماً للقراءة (غير مألوف): يُقرأ ثم يُفحص حجمه.
+        content = file_or_path.read()
+    if len(content) > IMPORT_MAX_FILE_SIZE:
+        raise ValidationError(_("حجم الملف يتجاوز الحد المسموح للاستيراد."))
+    return content
+
+
+def _xml_prolog_declares_dtd(member):
+    """هل يسبق العنصرَ الجذر إعلانُ DOCTYPE/ENTITY؟ ملفات Excel لا تحويه، فوجوده محاولة توسيع كيانات (م-44)."""
+    head = member.read(_XML_PROLOG_SCAN_LIMIT)
+    index = 0
+    while True:
+        index = head.find(b"<", index)
+        if index == -1 or index + 1 >= len(head):
+            # لا عنصر جذر ضمن حد الفحص: ملف غير مألوف يُرفض.
+            return bool(head.strip())
+        marker = head[index + 1 : index + 2]
+        if marker == b"?":
+            index = head.find(b"?>", index)
+        elif head.startswith(b"<!--", index):
+            index = head.find(b"-->", index)
+        elif marker == b"!":
+            return True
+        else:
+            return False
+        if index == -1:
+            return True
+
+
+def _check_xlsx_container(content):
+    """فحص حاوية XLSX قبل openpyxl (م-44): حدود فك الضغط ورفض DTD في أجزاء XML."""
+    try:
+        archive = zipfile.ZipFile(BytesIO(content))
+    except (zipfile.BadZipFile, ValueError):
+        raise _unreadable()
+    with archive:
+        members = archive.infolist()
+        if len(members) > IMPORT_MAX_ZIP_MEMBERS:
+            raise ValidationError(_("حجم الملف يتجاوز الحد المسموح للاستيراد."))
+        if sum(member.file_size for member in members) > IMPORT_MAX_UNCOMPRESSED_SIZE:
+            raise ValidationError(_("حجم الملف يتجاوز الحد المسموح للاستيراد."))
+        for member in members:
+            if not member.filename.lower().endswith((".xml", ".rels", ".vml")):
+                continue
+            try:
+                with archive.open(member) as handle:
+                    if _xml_prolog_declares_dtd(handle):
+                        raise _unreadable()
+            except (zipfile.BadZipFile, OSError, RuntimeError, NotImplementedError):
+                raise _unreadable()
+
+
 def _read_rows(file_or_path):
     import openpyxl
 
-    def _check_size(content):
-        if len(content) > IMPORT_MAX_FILE_SIZE:
-            raise ValidationError(_("حجم الملف يتجاوز الحد المسموح للاستيراد."))
-
     def _csv_rows(content):
-        _check_size(content)
-        rows = list(csv.reader(TextIOWrapper(BytesIO(content), encoding="utf-8-sig")))
-        rows = [row for row in rows if row]
+        try:
+            reader = csv.reader(TextIOWrapper(BytesIO(content), encoding="utf-8-sig", errors="strict"))
+            rows = []
+            for row in reader:
+                if not row:
+                    continue
+                rows.append(row)
+                if len(rows) > IMPORT_MAX_ROWS + 1:
+                    break
+        except (UnicodeDecodeError, csv.Error):
+            # ترميز غير UTF-8 أو حقل يتجاوز حد csv: رسالة مفهومة بدل خطأ 500 (م-44).
+            raise _unreadable()
         if not rows:
             raise ValidationError(_("الملف فارغ — لا توجد أعمدة للاستيراد."))
         return rows
 
-    def _xlsx_cells(content, source):
-        _check_size(content)
+    def _xlsx_cells(content):
+        _check_xlsx_container(content)
         try:
-            workbook = openpyxl.load_workbook(source, data_only=True)
+            # read_only يقرأ الصفوف تدفقاً دون تحميل الورقة كاملة في الذاكرة (م-44).
+            workbook = openpyxl.load_workbook(BytesIO(content), data_only=True, read_only=True)
         except ValidationError:
             raise
         except Exception:
-            raise ValidationError(_("تعذّرت قراءة الملف — قد يكون تالفاً أو بصيغة غير مدعومة."))
-        sheet = workbook.active
-        cells = list(sheet.iter_rows(values_only=True))
+            raise _unreadable()
+        try:
+            sheet = workbook.active
+            if sheet is None:
+                raise _unreadable()
+            cells = []
+            for row in sheet.iter_rows(values_only=True):
+                cells.append(row)
+                if len(cells) > IMPORT_MAX_ROWS + 1:
+                    break
+        except ValidationError:
+            raise
+        except Exception:
+            raise _unreadable()
+        finally:
+            workbook.close()
         if not cells:
             raise ValidationError(_("الملف فارغ — لا توجد أعمدة للاستيراد."))
         return cells
 
     if not hasattr(file_or_path, "read"):
         raise ValidationError(_("يجب تمرير ملف مرفوع للقراءة — لا تُقبل مسارات نظام الملفات."))
-    content = file_or_path.read()
+    content = _read_limited(file_or_path)
     name = getattr(file_or_path, "name", "")
     if str(name).lower().endswith(".csv"):
         rows = _csv_rows(content)
         header, data = rows[0], rows[1:]
     else:
-        cells = _xlsx_cells(content, BytesIO(content))
+        cells = _xlsx_cells(content)
         header = list(cells[0])
         data = [list(row) for row in cells[1:]]
-    labels = [str(label).strip() for label in header]
-    key_by_label = {str(label).strip(): key for key, label in TEMPLATE_COLUMNS}
-    if not set(key_by_label).issubset(set(labels)):
+    labels = [str(label).strip() if label is not None else "" for label in header]
+    key_by_label = _label_to_key()
+    found_keys = {key_by_label[label] for label in labels if label in key_by_label}
+    if found_keys != {key for key, _source in _TEMPLATE_COLUMN_SOURCES}:
         raise ValidationError(_("القالب غير صالح — استخدم القالب القياسي دون تعديل الأعمدة."))
     rows = []
     for row in data:
@@ -179,6 +296,11 @@ def _validate_row(row, index):
         errors.append(_("تاريخ الإغلاق غير صالح بصيغة yyyy-mm-dd."))
     if value("status") == Status.CLOSED and closed is None:
         errors.append(_("تاريخ الإغلاق مطلوب للملاحظة المغلقة."))
+    if closed is not None and value("status") and value("status") != Status.CLOSED:
+        # تناقض (م-45): تاريخ إغلاق لملاحظة غير مغلقة يُفسد مؤشرات الإغلاق.
+        errors.append(_("تاريخ الإغلاق لا يُقبل لملاحظة غير مغلقة."))
+    if opened is not None and closed is not None and closed < opened:
+        errors.append(_("تاريخ الإغلاق يسبق تاريخ الفتح."))
     if value("is_repeat") and value("is_repeat").lower() not in ("yes", "no", "true", "false"):
         errors.append(_("حقل المتكررة يقبل yes/no فقط."))
     root_cause_code = value("root_cause_category").lower()
@@ -314,9 +436,10 @@ def preview_batch(file_or_path, created_by, actor_ip=None):
 
 
 def _aware_day(value):
+    """منتصف ليل اليوم بمنطقة المشروع الزمنية (م-45)، لا بالمنطقة المفعّلة للطلب الجاري."""
     if value is None:
         return None
-    return timezone.make_aware(datetime.combine(value, datetime.min.time()))
+    return timezone.make_aware(datetime.combine(value, datetime.min.time()), timezone.get_default_timezone())
 
 
 def _row_error(item, errors):
@@ -419,6 +542,9 @@ def commit_batch(batch, committed_by, actor_ip=None):
             seen_keys.add(source_key)
         created = 0
         updated = 0
+        # أحداث الصفوف تُجمَّع وتُكتب بعد معالجة كل الصفوف (م-52): record() يأخذ قفل سلسلة السجل الاستشاري
+        # حتى نهاية المعاملة، فكتابته مع أول صف كانت توقف كل كتابة في السجل (بما فيها الدخول) طوال الاستيراد.
+        pending_events = []
         for item in parsed:
             data = dict(item["data"])
             status = data.pop("status")
@@ -439,36 +565,42 @@ def commit_batch(batch, committed_by, actor_ip=None):
                     item, data, status, opened_at, closed_at, root_cause, committed_by
                 )
                 created += 1
-                record(
-                    "report_import_finding_created",
-                    actor=committed_by,
-                    ip=actor_ip,
-                    object_type="findings.Finding",
-                    object_id=instance.pk,
-                    target=instance.finding_number,
-                    engagement_number=item["engagement"].engagement_number,
-                    batch_id=str(locked.pk),
-                    historically_imported=instance.historically_imported,
-                    root_cause_category=root_cause_code,
-                    **data,
+                pending_events.append(
+                    (
+                        "report_import_finding_created",
+                        dict(
+                            object_type="findings.Finding",
+                            object_id=instance.pk,
+                            target=instance.finding_number,
+                            engagement_number=item["engagement"].engagement_number,
+                            batch_id=str(locked.pk),
+                            historically_imported=instance.historically_imported,
+                            root_cause_category=root_cause_code,
+                            **data,
+                        ),
+                    )
                 )
             else:
                 old_values, new_values = _update_imported_finding(
                     item, finding, data, status, closed_at, root_cause
                 )
                 updated += 1
-                record(
-                    "report_import_finding_updated",
-                    actor=committed_by,
-                    ip=actor_ip,
-                    object_type="findings.Finding",
-                    object_id=finding.pk,
-                    target=finding.finding_number,
-                    engagement_number=item["engagement"].engagement_number,
-                    batch_id=str(locked.pk),
-                    old=old_values,
-                    new=new_values,
+                pending_events.append(
+                    (
+                        "report_import_finding_updated",
+                        dict(
+                            object_type="findings.Finding",
+                            object_id=finding.pk,
+                            target=finding.finding_number,
+                            engagement_number=item["engagement"].engagement_number,
+                            batch_id=str(locked.pk),
+                            old=old_values,
+                            new=new_values,
+                        ),
+                    )
                 )
+        for event_code, detail in pending_events:
+            record(event_code, actor=committed_by, ip=actor_ip, **detail)
         locked.state = ImportState.COMMITTED
         locked.committed_by = committed_by
         locked.committed_at = timezone.now()
