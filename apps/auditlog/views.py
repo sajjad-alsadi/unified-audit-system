@@ -1,14 +1,12 @@
 import json
-from io import BytesIO
 
-import openpyxl
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.http import FileResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from apps.core.export import xlsx_response
 from apps.core.htmx import is_partial_request
 from apps.accounts.permissions import require_permission
 from apps.auditlog.labels import event_label
@@ -112,24 +110,21 @@ def object_history(request, object_type, object_id):
 @require_permission("auditlog.view")
 def log_export(request):
     events = _filtered_events(request)[:MAX_EXPORT_ROWS]
-    workbook = openpyxl.Workbook()
-    sheet = workbook.active
-    sheet.title = str(_("سجل تدقيق النظام"))
-    sheet.sheet_view.rightToLeft = True
-    sheet.append(
-        [
-            str(_("الطابع الزمني")),
-            str(_("الحدث")),
-            str(_("الفاعل")),
+    return xlsx_response(
+        request,
+        audit_event="log_exported",
+        sheet_title=_("سجل تدقيق النظام"),
+        headers=[
+            _("الطابع الزمني"),
+            _("الحدث"),
+            _("الفاعل"),
             "IP",
-            str(_("نوع الكائن")),
-            str(_("المعرّف")),
-            str(_("النتيجة")),
-            str(_("التفاصيل")),
-        ]
-    )
-    for event in events.iterator():
-        sheet.append(
+            _("نوع الكائن"),
+            _("المعرّف"),
+            _("النتيجة"),
+            _("التفاصيل"),
+        ],
+        rows=(
             [
                 timezone.localtime(event.created_at).strftime("%Y-%m-%d %H:%M:%S"),
                 str(event_label(event.event_code)),
@@ -140,9 +135,7 @@ def log_export(request):
                 str(event.get_result_display()),
                 json.dumps(event.detail, ensure_ascii=False, default=str) if event.detail else "—",
             ]
-        )
-    buffer = BytesIO()
-    workbook.save(buffer)
-    buffer.seek(0)
-    filename = f"audit-log-{timezone.localdate().isoformat()}.xlsx"
-    return FileResponse(buffer, as_attachment=True, filename=filename)
+            for event in events.iterator()
+        ),
+        filename_prefix="audit-log",
+    )

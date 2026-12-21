@@ -307,6 +307,8 @@ def entity_export(request):
             ]
         )
     return xlsx_response(
+        request,
+        audit_event="entity_exported",
         sheet_title=_("عالم التدقيق"),
         headers=[_("الرمز"), _("الاسم"), _("النوع"), _("الجهة الأعلى"), _("الحالة"), _("آخر تدقيق"), _("التدقيق المستحق التالي")],
         rows=rows,

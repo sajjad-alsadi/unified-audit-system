@@ -1,5 +1,6 @@
 import logging
 import smtplib
+import uuid
 
 from django.conf import settings
 from django.core.mail import send_mail
@@ -14,6 +15,11 @@ logger = logging.getLogger(__name__)
 TARGET_URL_NAMES = {
     "finding": "findings:finding_detail",
     "task": None,
+    "engagement": "engagements:engagement_detail",
+    "report": "reports:report_detail",
+    "plan": "planning:plan_detail",
+    "account": "accounts:profile",
+    "access_request": "accounts:admin_access_requests",
     "entity": "universe:entity_detail",
     "user": "accounts:admin_users",
 }
@@ -30,6 +36,26 @@ def reference_for(notification):
 
         task = Task.objects.filter(pk=notification.target_id).select_related("engagement").first()
         return task.engagement.engagement_number if task else ""
+    if notification.target_type == "engagement" and notification.target_id:
+        from apps.engagements.models import Engagement
+
+        engagement = Engagement.objects.filter(pk=notification.target_id).first()
+        return engagement.engagement_number if engagement else ""
+    if notification.target_type == "report" and notification.target_id:
+        from apps.reports.models import PeriodicReport
+
+        report = PeriodicReport.objects.filter(pk=notification.target_id).first()
+        return f"{report.period_year}/{report.report_number}" if report else ""
+    if notification.target_type == "access_request" and notification.target_id:
+        from apps.accounts.models import AccessRequest
+
+        row = AccessRequest.objects.filter(pk=notification.target_id).first()
+        return row.reference if row else ""
+    if notification.target_type == "plan" and notification.target_id:
+        from apps.planning.models import AnnualPlan
+
+        plan = AnnualPlan.objects.filter(pk=notification.target_id).first()
+        return str(plan.year) if plan else ""
     if notification.target_type == "entity" and notification.target_id:
         from apps.universe.models import AuditableEntity
 
@@ -54,10 +80,17 @@ def base_url():
 
 
 def target_url(notification):
+    if notification.target_type == "task" and notification.target_id:
+        # لا صفحة لمهمة فرعية بذاتها: يُفتح تبويب «المهام» في مهمة التدقيق التي تتبعها
+        from apps.engagements.tabs import tab_url
+        from apps.tasks.models import Task
+
+        engagement_id = Task.objects.filter(pk=notification.target_id).values_list("engagement_id", flat=True).first()
+        return tab_url(engagement_id, "tasks") if engagement_id else ""
     url_name = TARGET_URL_NAMES.get(notification.target_type)
     if url_name and notification.target_id:
         try:
-            if notification.target_type in {"finding", "entity"}:
+            if notification.target_type in {"finding", "entity", "engagement", "report", "plan"}:
                 return reverse(url_name, args=[notification.target_id])
             return reverse(url_name)
         except NoReverseMatch:
@@ -135,22 +168,34 @@ def _muted_user_ids(event_code, recipients):
     }
 
 
-def notify(event_code, *, recipients, target_type="", target_id="", due_date=None, reference="", force=False):
+def _occurrence(due_date, occurrence_key):
+    """مفتاح الحدوث: الصريح أولاً، ثم التاريخ للمؤرَّخة (سلوك القيد القديم)، وإلا "" (الحدوث الوحيد للهدف)."""
+    if occurrence_key:
+        return str(occurrence_key)[:64]
+    return due_date.isoformat() if due_date else ""
+
+
+def notify(
+    event_code, *, recipients, target_type="", target_id="", due_date=None, reference="", force=False, occurrence_key=""
+):
     created = []
     muted = _muted_user_ids(event_code, recipients)
+    key = _occurrence(due_date, occurrence_key)
     for user in recipients:
         if user is None or user.pk is None or user._state.adding:
             continue
         if user.pk in muted:
             continue
+        target = str(target_id) if target_id else ""
         if force:
             created.append(
                 Notification.objects.create(
                     recipient=user,
                     event_code=event_code,
                     target_type=target_type,
-                    target_id=str(target_id) if target_id else "",
+                    target_id=target,
                     due_date=due_date,
+                    occurrence_key=f"force:{uuid.uuid4().hex}",
                 )
             )
             continue
@@ -158,13 +203,174 @@ def notify(event_code, *, recipients, target_type="", target_id="", due_date=Non
             recipient=user,
             event_code=event_code,
             target_type=target_type,
-            target_id=str(target_id) if target_id else "",
-            due_date=due_date,
+            target_id=target,
+            occurrence_key=key,
+            defaults={"due_date": due_date},
         )
         if created_flag:
             created.append(notification)
     send_emails(created, reference=reference)
     return created
+
+
+def _eligible(users, *, actor):
+    """مستلمون فعّالون فريدون عدا المنفِّذ (لا يُنبَّه أحد بفعله)."""
+    unique = {}
+    for user in users:
+        if user is None or not user.is_active or getattr(user, "is_deleted", False):
+            continue
+        if actor is not None and user.pk == actor.pk:
+            continue
+        unique[user.pk] = user
+    return list(unique.values())
+
+
+def _users_with_roles(*role_codes):
+    from apps.accounts.models import User
+
+    return list(User.objects.filter(role__code__in=role_codes, is_active=True, is_deleted=False).distinct())
+
+
+def _users_with_permission(code):
+    from apps.accounts.models import RolePermission, User
+
+    role_ids = RolePermission.objects.filter(permission__code=code).values("role_id")
+    return list(User.objects.filter(role_id__in=role_ids, is_active=True, is_deleted=False).distinct())
+
+
+def _report_note(event_code, report, recipients, *, actor, audit_event):
+    return notify(
+        event_code,
+        recipients=_eligible(recipients, actor=actor),
+        target_type="report",
+        target_id=report.pk,
+        reference=f"{report.period_year}/{report.report_number}",
+        occurrence_key=audit_event.pk,
+    )
+
+
+def notify_report_submitted(report, *, actor, audit_event):
+    """تقرير قُدِّم للمراجعة: ينبَّه أصحاب صلاحية اعتماد التقرير."""
+    return _report_note(Event.REPORT_SUBMITTED, report, _users_with_permission("report.approve"), actor=actor, audit_event=audit_event)
+
+
+def notify_report_returned(report, *, actor, audit_event):
+    """إرجاع التقرير إلى المسودة: ينبَّه معدّه."""
+    return _report_note(Event.REPORT_RETURNED, report, [report.created_by], actor=actor, audit_event=audit_event)
+
+
+def notify_report_approved(report, *, actor, audit_event):
+    """اعتماد التقرير: ينبَّه معدّه ومديرو القسم."""
+    return _report_note(
+        Event.REPORT_APPROVED, report, [report.created_by, *_users_with_roles("head")], actor=actor, audit_event=audit_event
+    )
+
+
+def notify_report_issued(report, *, actor, audit_event):
+    """إصدار التقرير أو تصحيحه: ينبَّه فريق التدقيق كله (دون عميل التدقيق ومدير النظام)."""
+    return _report_note(
+        Event.REPORT_ISSUED, report, _users_with_roles("head", "supervisor", "auditor", "viewer"), actor=actor, audit_event=audit_event
+    )
+
+
+def notify_report_distributed(report, *, actor, audit_event):
+    """تسجيل توزيع التقرير: ينبَّه مديرو القسم الآخرون."""
+    return _report_note(Event.REPORT_DISTRIBUTED, report, _users_with_roles("head"), actor=actor, audit_event=audit_event)
+
+
+def _plan_note(event_code, plan, recipients, *, actor, audit_event):
+    return notify(
+        event_code,
+        recipients=_eligible(recipients, actor=actor),
+        target_type="plan",
+        target_id=plan.pk,
+        reference=str(plan.year),
+        occurrence_key=audit_event.pk,
+    )
+
+
+def notify_plan_approved(plan, *, actor, audit_event):
+    """اعتماد الخطة السنوية (داخلياً أو بقرار الإدارة العليا): بثّ لكل المستخدمين الفعّالين عدا عميل التدقيق."""
+    from apps.accounts.models import User
+
+    everyone = User.objects.filter(is_active=True, is_deleted=False).exclude(role__code="auditee")
+    return _plan_note(Event.PLAN_APPROVED, plan, list(everyone), actor=actor, audit_event=audit_event)
+
+
+def notify_plan_changed(plan, *, actor, audit_event):
+    """تعديل الملحق التشغيلي للخطة: ينبَّه مدير القسم ومشرفو الشعب."""
+    return _plan_note(Event.PLAN_CHANGED, plan, _users_with_roles("head", "supervisor"), actor=actor, audit_event=audit_event)
+
+
+def notify_mfa_reset(target, *, actor, audit_event):
+    """إعادة ضبط المصادقة الثنائية: ينبَّه صاحب الحساب نفسه (كشف إعادة ضبط غير متوقعة). نص عام بلا تفاصيل ولا سبب."""
+    return notify(
+        Event.MFA_RESET,
+        recipients=_eligible([target], actor=actor),
+        target_type="account",
+        target_id=target.pk,
+        occurrence_key=audit_event.pk,
+    )
+
+
+def notify_account_unlocked(target, *, actor, audit_event):
+    """فتح قفل حساب: ينبَّه صاحبه."""
+    return notify(
+        Event.ACCOUNT_UNLOCKED,
+        recipients=_eligible([target], actor=actor),
+        target_type="account",
+        target_id=target.pk,
+        occurrence_key=audit_event.pk,
+    )
+
+
+def notify_access_request(row, *, actor, audit_event, created=False):
+    """طلب وصول: عند الإنشاء ينبَّه أصحاب إدارة المستخدمين (المعتمِد الثاني)، وبعد ذلك مقدِّم الطلب (عدا المنفِّذ)."""
+    recipients = _users_with_permission("users.manage") if created else [row.requested_by]
+    return notify(
+        Event.ACCESS_REQUEST,
+        recipients=_eligible(recipients, actor=actor),
+        target_type="access_request",
+        target_id=row.pk,
+        reference=row.reference,
+        occurrence_key=audit_event.pk,
+    )
+
+
+def notify_task_assigned(task, *, actor, audit_event):
+    """إسناد مهمة فرعية: ينبَّه المكلَّف الجديد. يُستدعى داخل معاملة الإجراء بعد تسجيل حدث التدقيق."""
+    return notify(
+        Event.TASK_ASSIGNED,
+        recipients=_eligible([task.assignee], actor=actor),
+        target_type="task",
+        target_id=task.pk,
+        reference=task.engagement.engagement_number,
+        occurrence_key=audit_event.pk,
+    )
+
+
+def notify_task_status_changed(task, *, actor, audit_event):
+    """تغيّر حالة مهمة: ينبَّه مشرف المهمة والمكلَّف عدا المنفِّذ."""
+    return notify(
+        Event.TASK_STATUS_CHANGED,
+        recipients=_eligible([task.engagement.lead_supervisor, task.assignee], actor=actor),
+        target_type="task",
+        target_id=task.pk,
+        reference=task.engagement.engagement_number,
+        occurrence_key=audit_event.pk,
+    )
+
+
+def notify_engagement_member(member, *, actor, audit_event):
+    """إسناد عضو إلى مهمة تدقيق أو سحبه منها: ينبَّه العضو المعني وحده."""
+    return notify(
+        Event.ENGAGEMENT_MEMBER,
+        recipients=_eligible([member.user], actor=actor),
+        target_type="engagement",
+        target_id=member.engagement_id,
+        reference=member.engagement.engagement_number,
+        occurrence_key=audit_event.pk,
+    )
 
 
 def retry_pending_emails(limit=200):

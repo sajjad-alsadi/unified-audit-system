@@ -45,6 +45,7 @@ from apps.accounts.permissions import require_permission
 from apps.auditlog.models import AuditEvent
 from apps.auditlog.service import record
 from apps.core.sorting import apply_sort
+from apps.notifications import service as notification_service
 from apps.notifications.service import notify_security
 
 def _sensitive_page(view):
@@ -700,7 +701,8 @@ def admin_user_unlock(request, user_id):
         target.locked_until = None
         target.failed_login_count = 0
         target.save(update_fields=["locked_until", "failed_login_count"])
-        record("account_unlocked", actor=request.user, ip=client_ip(request), object_type="User", object_id=target.id, target=target.username)
+        event = record("account_unlocked", actor=request.user, ip=client_ip(request), object_type="User", object_id=target.id, target=target.username)
+        notification_service.notify_account_unlocked(target, actor=request.user, audit_event=event)
     _notify_account_security(target, detail="account_unlocked")
     messages.success(request, _("فُتح قفل الحساب."))
     return redirect("accounts:admin_users")
@@ -725,7 +727,8 @@ def admin_user_mfa_reset(request, user_id):
         target.save(update_fields=["mfa_secret_encrypted", "mfa_enabled_at", "totp_failed_count", "totp_blocked_until"])
         target.recovery_codes.all().delete()
         UserSession.invalidate_user_sessions(target, UserSession.REASON_ADMIN)
-        record("mfa_reset", actor=request.user, ip=client_ip(request), object_type="User", object_id=target.id, target=target.username, reason=reason)
+        event = record("mfa_reset", actor=request.user, ip=client_ip(request), object_type="User", object_id=target.id, target=target.username, reason=reason)
+        notification_service.notify_mfa_reset(target, actor=request.user, audit_event=event)
     _notify_account_security(target, detail="mfa_reset")
     messages.success(request, _("أُعيد ضبط المصادقة الثنائية وسيُلزم المستخدم بتفعيلك جديدة عند دخوله."))
     return redirect("accounts:admin_users")
@@ -791,7 +794,8 @@ def admin_access_requests(request):
                 row = form.save(commit=False)
                 row.requested_by = request.user
                 row.save()
-                record("access_request_created", actor=request.user, ip=client_ip(request), object_type="AccessRequest", object_id=row.id, target=row.target_username)
+                event = record("access_request_created", actor=request.user, ip=client_ip(request), object_type="AccessRequest", object_id=row.id, target=row.target_username)
+                notification_service.notify_access_request(row, actor=request.user, audit_event=event, created=True)
             messages.success(request, _("سُجِّل الطلب وينتظر اعتماد جهة أخرى."))
             return redirect("accounts:admin_access_requests")
     requests_list = AccessRequest.objects.select_related("requested_by", "approved_by", "rejected_by", "executed_by").order_by("-created_at")[:100]
@@ -817,14 +821,16 @@ def admin_access_request_decide(request, request_id):
             row.approved_by = request.user
             row.approved_at = timezone.now()
             row.save()
-            record("access_request_approved", actor=request.user, ip=client_ip(request), object_type="AccessRequest", object_id=row.id, target=row.target_username)
+            event = record("access_request_approved", actor=request.user, ip=client_ip(request), object_type="AccessRequest", object_id=row.id, target=row.target_username)
+            notification_service.notify_access_request(row, actor=request.user, audit_event=event)
             messages.success(request, _("اعتُمد الطلب؛ نفّذ الإجراء المرتبط به لإتمامه."))
         else:
             row.status = AccessRequest.STATUS_REJECTED
             row.rejected_by = request.user
             row.rejected_at = timezone.now()
             row.save()
-            record("access_request_rejected", actor=request.user, ip=client_ip(request), object_type="AccessRequest", object_id=row.id, target=row.target_username)
+            event = record("access_request_rejected", actor=request.user, ip=client_ip(request), object_type="AccessRequest", object_id=row.id, target=row.target_username)
+            notification_service.notify_access_request(row, actor=request.user, audit_event=event)
             messages.info(request, _("رُفض الطلب."))
     return redirect("accounts:admin_access_requests")
 
@@ -893,7 +899,7 @@ def admin_access_request_execute(request, request_id):
         row.executed_by = request.user
         row.executed_at = timezone.now()
         row.save(update_fields=["status", "executed_by", "executed_at"])
-        record(
+        event = record(
             "access_request_executed",
             actor=request.user,
             ip=client_ip(request),
@@ -903,6 +909,7 @@ def admin_access_request_execute(request, request_id):
             request_type=row.request_type,
             **(change or {}),
         )
+        notification_service.notify_access_request(row, actor=request.user, audit_event=event)
     _notify_account_security(User.objects.filter(username=row.target_username).first() or request.user, detail="access_request_executed")
     if row.request_type == AccessRequest.TYPE_CREATE_ACCOUNT:
         messages.success(request, _("عُلِّم الطلب كمنفَّذ؛ أكمل إنشاء الحساب من صفحة إنشاء مستخدم."))

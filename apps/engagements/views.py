@@ -35,6 +35,7 @@ from apps.engagements.forms import (
     WorkProgramProcedureForm,
 )
 from apps.engagements.tabs import tab_url
+from apps.notifications.service import notify_engagement_member
 from apps.engagements.models import (
     Engagement,
     EngagementMember,
@@ -467,7 +468,7 @@ def member_assign(request, pk):
             member.assigned_by = request.user
             member.full_clean()
             member.save()
-            record(
+            event = record(
                 "engagement_member_assigned",
                 actor=request.user,
                 ip=client_ip(request),
@@ -477,6 +478,7 @@ def member_assign(request, pk):
                 member=str(member.user.username),
                 role_in_team=member.role_in_team,
             )
+            notify_engagement_member(member, actor=request.user, audit_event=event)
     except ValidationError as error:
         _error_messages(request, error)
         return redirect("engagements:engagement_detail", engagement.pk)
@@ -499,7 +501,7 @@ def member_remove(request, pk, member_pk):
             member = get_object_or_404(EngagementMember.objects.select_for_update(), pk=member_pk, engagement=engagement)
             member_id, username = member.id, str(member.user.username)
             member.delete()
-            record(
+            event = record(
                 "engagement_member_unassigned",
                 actor=request.user,
                 ip=client_ip(request),
@@ -508,6 +510,7 @@ def member_remove(request, pk, member_pk):
                 engagement_number=engagement.engagement_number,
                 member=username,
             )
+            notify_engagement_member(member, actor=request.user, audit_event=event)
     except (ValidationError, ProtectedError):
         messages.error(request, _("لا يُسحب العضو قبل إزالة إقرار استقلاليته (سجل إلحاقي)."))
         return redirect("engagements:engagement_detail", engagement.pk)

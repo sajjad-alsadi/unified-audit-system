@@ -19,6 +19,7 @@ from apps.core.parsing import parse_ui_date
 from apps.core.sorting import apply_sort
 from apps.engagements.models import Engagement
 from apps.findings.models import Status
+from apps.notifications import service as notification_service
 from apps.planning.models import AnnualPlan, PlanStatus, Quarter
 from apps.reports import distribution as distribution_service
 from apps.reports import importer as importer_service
@@ -329,6 +330,17 @@ def kpi_export(request):
                 entry["violation"],
             ]
         )
+    # تصدير لوحة المؤشرات حدث تدقيق: بعد فحص الصلاحية وقبل إرجاع الملف، وفشل التسجيل يفشل الطلب (AGENTS §5)
+    with transaction.atomic():
+        record(
+            "kpi_exported",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="Export",
+            year=year,
+            quarter=quarter or "",
+            rows=sheet.max_row,
+        )
     buffer = BytesIO()
     workbook.save(buffer)
     buffer.seek(0)
@@ -526,13 +538,14 @@ def report_submit_review(request, pk):
             report.state = ReportState.UNDER_REVIEW
             report.reviewed_by = request.user
             report.save()
-            record(
+            event = record(
                 "report_submitted_review",
                 actor=request.user,
                 ip=client_ip(request),
                 object_type="reports.PeriodicReport",
                 object_id=report.pk,
             )
+            notification_service.notify_report_submitted(report, actor=request.user, audit_event=event)
     except ValidationError as exc:
         messages.error(request, exc.messages[0])
         return redirect("reports:report_detail", pk=pk)
@@ -550,13 +563,14 @@ def report_return_draft(request, pk):
             raise PermissionDenied()
         report.state = ReportState.DRAFT
         report.save()
-        record(
+        event = record(
             "report_returned_draft",
             actor=request.user,
             ip=client_ip(request),
             object_type="reports.PeriodicReport",
             object_id=report.pk,
         )
+        notification_service.notify_report_returned(report, actor=request.user, audit_event=event)
     messages.success(request, _("أُعيد التقرير إلى المسودة."))
     return redirect("reports:report_detail", pk=report.pk)
 
@@ -574,13 +588,14 @@ def report_approve(request, pk):
             report.approved_by = request.user
             # فصل المهام (ع-02): save() يرفض المعتمد إن كان مُعِدّ التقرير أو مراجعه.
             report.save()
-            record(
+            event = record(
                 "report_approved",
                 actor=request.user,
                 ip=client_ip(request),
                 object_type="reports.PeriodicReport",
                 object_id=report.pk,
             )
+            notification_service.notify_report_approved(report, actor=request.user, audit_event=event)
     except ValidationError as exc:
         messages.error(request, exc.messages[0])
         return redirect("reports:report_detail", pk=pk)
@@ -600,7 +615,7 @@ def _transition_with_version(request, pk, from_state, to_state, event_code):
                 report.issued_at = timezone.now()
             report.save()
             version = pdf_service.generate_report_version(report, request.user, watermarked=False)
-            record(
+            event = record(
                 event_code,
                 actor=request.user,
                 ip=client_ip(request),
@@ -609,6 +624,7 @@ def _transition_with_version(request, pk, from_state, to_state, event_code):
                 version_no=version.version_no,
                 sha256=version.sha256,
             )
+            notification_service.notify_report_issued(report, actor=request.user, audit_event=event)
     except Exception:
         if version is not None:
             _discard_uncommitted_file(version.file)
@@ -641,6 +657,18 @@ def report_correct(request, pk):
 def report_pdf(request, pk):
     report = get_object_or_404(PeriodicReport, pk=pk)
     content = pdf_service.render_report_pdf_bytes(report)
+    # عرض التقرير PDF حدث تدقيق (ملف يخرج من النظام): بعد فحص الصلاحية وقبل الإرجاع، وفشل التسجيل يفشل الطلب
+    with transaction.atomic():
+        record(
+            "report_pdf_viewed",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.PeriodicReport",
+            object_id=report.pk,
+            report_number=report.report_number,
+            period_year=report.period_year,
+            state=report.state,
+        )
     response = HttpResponse(content, content_type="application/pdf")
     response["Content-Disposition"] = f'inline; filename="report_{report.period_year}_{report.report_number}.pdf"'
     return response
@@ -672,7 +700,7 @@ def report_distribute(request, pk):
             channel=channel,
             created_by=request.user,
         )
-        record(
+        event = record(
             "report_distributed",
             actor=request.user,
             ip=client_ip(request),
@@ -681,6 +709,7 @@ def report_distribute(request, pk):
             report_id=str(report.pk),
             recipient_entity=recipient_entity,
         )
+        notification_service.notify_report_distributed(report, actor=request.user, audit_event=event)
     messages.success(request, _("سُجِّل التوزيع — بدون إرسال بريدي."))
     return redirect("reports:distribution_password", pk=distribution.pk)
 
@@ -720,6 +749,18 @@ def distribution_download(request, pk):
             )
         messages.error(request, _("تعذّر تنزيل نسخة التوزيع: ملف النسخة المخزَّن تالف أو مفقود. أصدر نسخة جديدة من التقرير ثم وزّعها."))
         return redirect("reports:report_detail", pk=report.pk)
+    # نجاح التنزيل حدث تدقيق (الفاشل يسجّل distribution_download_failed): قبل الإرجاع، وبلا كلمة المرور في الأثر
+    with transaction.atomic():
+        record(
+            "distribution_downloaded",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.ReportDistribution",
+            object_id=distribution.pk,
+            report_id=str(report.pk),
+            version_no=distribution.version.version_no,
+            recipient_entity=distribution.recipient_entity,
+        )
     response = HttpResponse(protected, content_type="application/pdf")
     response["Content-Disposition"] = f'attachment; filename="distribution_{distribution.pk}.pdf"'
     return response

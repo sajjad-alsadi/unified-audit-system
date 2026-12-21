@@ -214,9 +214,12 @@ class AuditLogReadOnlyTests(AuditLogSetup):
         before = AuditEvent.objects.count()
         self.client.get(reverse("auditlog:list"))
         self.client.get(reverse("auditlog:detail", args=[self.success_event.pk]))
+        self.assertEqual(AuditEvent.objects.count(), before, "القراءة الصفحية لا تكتب في السجل")
+        # التصدير ملف يخرج من النظام فيُسجَّل حدثاً واحداً (S3)، ولا شيء غيره
         self.client.get(reverse("auditlog:export"))
-        self.assertEqual(AuditEvent.objects.count(), before)
+        self.assertEqual(AuditEvent.objects.count(), before + 1)
+        self.assertEqual(AuditEvent.objects.latest("created_at").event_code, "log_exported")
 
     def test_labels_fallback_to_raw_code(self):
-        self.assertEqual(len(EVENT_LABELS), 160)  # +2 finding_closed/rcm_content_added (ع-14، ع-04)، +13 للسلف وتصدير السجل، + 38 تسمية (tasks/plan-audit-event-labels.md) بعد 90، و15 أخرى عبر _record (ملاحظة Codex)، +2 evidence_previewed/response_attachment_previewed
+        self.assertEqual(len(EVENT_LABELS), 168)  # +2 finding_closed/rcm_content_added (ع-14، ع-04)، +13 للسلف وتصدير السجل، + 38 تسمية (tasks/plan-audit-event-labels.md) بعد 90، و15 أخرى عبر _record (ملاحظة Codex)، +2 evidence_previewed/response_attachment_previewed
         self.assertEqual(event_label("brand_new_event"), "brand_new_event")

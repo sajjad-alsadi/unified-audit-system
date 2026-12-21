@@ -160,6 +160,14 @@ EVENT_LABELS = {
     "response_submitted": _("تقديم رد الإدارة"),
     "response_deleted": _("إلغاء رد الإدارة"),
     "evidence_previewed": _("معاينة دليل"),
+    "plan_exported": _("تصدير الخطط السنوية"),
+    "my_tasks_exported": _("تصدير مهامي"),
+    "entity_exported": _("تصدير عالم التدقيق"),
+    "followup_exported": _("تصدير متابعة الملاحظات"),
+    "kpi_exported": _("تصدير لوحة المؤشرات"),
+    "log_exported": _("تصدير سجل التدقيق"),
+    "report_pdf_viewed": _("عرض تقرير PDF"),
+    "distribution_downloaded": _("تنزيل نسخة التوزيع"),
     "response_attachment_previewed": _("معاينة مرفق رد"),
 }
 

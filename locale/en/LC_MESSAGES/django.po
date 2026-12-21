@@ -7292,3 +7292,59 @@ msgstr "The role, email, division and entity come from the approved request and 
 
 msgid "إضافة عنصر إلى نسخة مصفوفة المخاطر والضوابط"
 msgstr "Add an item to a risk and control matrix version"
+msgid "تصدير الخطط السنوية"
+msgstr "Export annual plans"
+
+msgid "تصدير مهامي"
+msgstr "Export my tasks"
+
+msgid "تصدير عالم التدقيق"
+msgstr "Export audit universe"
+
+msgid "تصدير متابعة الملاحظات"
+msgstr "Export finding follow-up"
+
+msgid "تصدير لوحة المؤشرات"
+msgstr "Export KPI dashboard"
+
+msgid "تصدير سجل التدقيق"
+msgstr "Export audit log"
+
+msgid "عرض تقرير PDF"
+msgstr "View report PDF"
+
+msgid "تنزيل نسخة التوزيع"
+msgstr "Download distribution copy"
+
+msgid "إسناد مهمة"
+msgstr "Task assigned"
+
+msgid "تغيّر حالة مهمة"
+msgstr "Task status changed"
+
+msgid "إسناد أو سحب عضو من مهمة التدقيق"
+msgstr "Engagement member assigned or removed"
+
+msgid "تقرير قُدِّم للمراجعة"
+msgstr "Report submitted for review"
+
+msgid "إرجاع تقرير إلى المسودة"
+msgstr "Report returned to draft"
+
+msgid "إصدار أو تصحيح تقرير"
+msgstr "Report issued or corrected"
+
+msgid "اعتماد الخطة السنوية"
+msgstr "Annual plan approved"
+
+msgid "تعديل الملحق التشغيلي للخطة"
+msgstr "Plan operational appendix changed"
+
+msgid "أُعيد ضبط المصادقة الثنائية لحسابك"
+msgstr "Two-factor authentication was reset on your account"
+
+msgid "فُتح قفل حسابك"
+msgstr "Your account was unlocked"
+
+msgid "طلب وصول أو قرار بشأنه"
+msgstr "Access request or its decision"
