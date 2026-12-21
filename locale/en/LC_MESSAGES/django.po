@@ -7741,3 +7741,15 @@ msgstr "No personal permissions are currently granted."
 
 msgid "السبب:"
 msgstr "Reason:"
+
+msgid "تم الحفظ"
+msgstr "Saved"
+
+msgid "فتح السجل"
+msgstr "Open record"
+
+msgid "حفظ وإضافة آخر"
+msgstr "Save and add another"
+
+msgid "تعذّر إتمام الطلب. تحقق من الاتصال وحالة السجل قبل إعادة المحاولة."
+msgstr "Unable to complete the request. Check your connection and the record before retrying."

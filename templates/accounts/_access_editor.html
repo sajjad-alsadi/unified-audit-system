@@ -1,0 +1,16 @@
+{% load i18n ui %}
+{% if editor_base %}<div data-editor-content>{% endif %}
+<div class="card" id="access-form">
+<header><h2>{% translate "طلب صلاحية جديد" %}</h2></header>
+<section>
+<form class="uas-form" data-dirty-guard method="post" action="{{ request.get_full_path }}">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <p class="hint">{% translate "عند اختيار منح صلاحية، تُمنح الصلاحية للمستخدم المستهدف وحده، ولا تمتد إلى بقية مستخدمي دوره، وتسقط إذا تغيّر دوره." %}</p>
+  {% for f in form %}{% field f %}{% endfor %}
+  <div class="uas-formbar"><button type="submit" class="btn" data-variant="primary">{% translate "تسجيل الطلب" %}</button>
+  {% if editor_base %}<button class="btn" type="button" data-variant="outline" data-editor-cancel>{% translate "إلغاء" %}</button>{% endif %}</div>
+</form>
+</section>
+</div>
+{% if editor_base %}</div>{% endif %}

@@ -5,7 +5,7 @@
 {% block page_crumb %}{% translate "الإدارة والرقابة" %}{% endblock %}
 {% block page_actions %}
 <div class="uas-actions">
-{% if can_write and not form %}<a class="btn" data-variant="primary" id="register-add" href="{% url 'periodic_review:advance_create' %}{% querystring %}">{% translate "تسجيل السلفة" %}</a>{% endif %}
+{% if can_write and not form %}<a data-editor="wide" aria-haspopup="dialog" hx-boost="false" data-repeat class="btn" data-variant="primary" id="register-add" href="{% url 'periodic_review:advance_create' %}{% querystring %}">{% translate "تسجيل السلفة" %}</a>{% endif %}
 {% if filters.is_valid %}<a class="btn uas-end" data-variant="outline" hx-boost="false" href="{% url 'periodic_review:advance_export' %}?{{ querystring }}">{% translate "تصدير Excel" %}</a>{% endif %}
 </div>
 {% endblock %}

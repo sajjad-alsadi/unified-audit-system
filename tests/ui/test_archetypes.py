@@ -183,7 +183,10 @@ class ArchetypeBodyLayoutTests(SimpleTestCase):
 class SettingsPageStructureTests(SimpleTestCase):
     """بطاقات الإعدادات قياسية: رأس + متن لكل بطاقة، ولا عنوان فرعي داخل بطاقة (حشو موحَّد)."""
 
-    SRC = (ROOT / "templates/settings_i18n/settings_page.html").read_text(encoding="utf-8")
+    SRC = (ROOT / "templates/settings_i18n/settings_page.html").read_text(encoding="utf-8").replace(
+        '{% include "settings_i18n/_holiday_editor.html" %}',
+        (ROOT / "templates/settings_i18n/_holiday_editor.html").read_text(encoding="utf-8"),
+    )
 
     def test_every_card_has_a_header_and_a_section(self):
         cards = re.findall(r'<div class="card"[^>]*>\s*(.*?)\n</div>', self.SRC, re.S)

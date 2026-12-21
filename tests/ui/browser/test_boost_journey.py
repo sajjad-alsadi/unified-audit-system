@@ -78,11 +78,35 @@ class BoostedNavigationTests(BrowserTestCase):
         page = self.open("/tasks/")
         self.go(page, "/planning/")
         page.click("a[href='/planning/new/']")
-        page.wait_for_url("**/planning/new/")
+        page.wait_for_selector("#uas-editor[open] form[data-dirty-guard]", timeout=4000)
+        self.assertTrue(page.url.endswith("/planning/"))
         page.wait_for_load_state("networkidle")
         self.assertEqual(page.evaluate("window.__alive"), "yes")
         self.assertGreaterEqual(page.locator("input[data-date]").count() or 1, 1)
         self.assertEqual(page.locator("input[data-date][data-date-ready]").count(), page.locator("input[data-date]").count())
+
+    def test_editor_save_repeat_discard_and_focus(self):
+        page = self.open("/planning/?page=1", width=360)
+        page.set_default_timeout(5000)
+        trigger = page.locator("a[href='/planning/new/']").first
+        trigger.click()
+        editor = page.locator("#uas-editor[open]")
+        editor.locator("[name=year]").fill("2031")
+        editor.locator("[name=title_ar]").fill("خطة تجريبية")
+        editor.locator("[data-add-another]").click()
+        page.wait_for_selector("#main a[data-saved-link]")
+        self.assertEqual(editor.locator("[name=title_ar]").input_value(), "")
+        self.assertTrue(page.url.endswith("/planning/?page=1"))
+        editor.locator("[name=title_ar]").fill("تعديل")
+        page.keyboard.press("Escape")
+        page.click("#uas-confirm [data-confirm-cancel]")
+        self.assertEqual(editor.locator("[name=title_ar]").input_value(), "تعديل")
+        page.keyboard.press("Escape")
+        page.click("#uas-confirm [data-confirm-ok]")
+        self.assertFalse(editor.count())
+        self.assertTrue(trigger.evaluate("el => el === document.activeElement"))
+        self.assertIn("خطة تجريبية", page.inner_text("#main"))
+        self.assertEqual(page.evaluate("window.__alive"), "yes")
 
     # ما لا يُعزَّز
     def test_post_forms_stay_native(self):
@@ -178,6 +202,17 @@ class BoostedNavigationTests(BrowserTestCase):
         self.assertFalse(page.evaluate("UAS.hasUnsavedChanges()"))
 
     # J-I
+    def test_expired_editor_open_shows_the_reason_outside_the_dialog(self):
+        page = self.open("/planning/")
+        UserSession.objects.filter(user=self.user).update(
+            last_seen_at=timezone.now() - timedelta(minutes=settings.IDLE_SESSION_MINUTES + 1)
+        )
+        page.locator("a[href='/planning/new/']").first.click()
+        page.wait_for_url("**/login/**", timeout=5000)
+        self.assertIn("الخمول", page.inner_text("body"))
+        self.assertIn("next=/planning/new/", page.url)
+        self.assertFalse(page.locator("#uas-editor").count())
+
     def test_session_expiry_during_a_boosted_navigation_reaches_login_with_the_reason(self):
         page = self.open("/tasks/")
         UserSession.objects.filter(user=self.user).update(last_seen_at=timezone.now() - timedelta(minutes=settings.IDLE_SESSION_MINUTES + 1))
@@ -241,7 +276,8 @@ class InlineScriptReplacementTests(BrowserTestCase):
         }""")
         page.click("#go")
         page.wait_for_url("**/admin/access-requests/")
-        page.wait_for_selector("select[name=request_type]")
+        page.click("[data-inline-editor=access-form]")
+        page.wait_for_selector("#uas-editor[open] select[name=request_type]")
         self.assertEqual(page.evaluate("window.__alive"), "yes", "الزيارة لم تكن معزَّزة")
         page.select_option("select[name=request_type]", "change_role")
         role_visible = page.locator("select[name=target_role]").is_visible()
@@ -250,3 +286,9 @@ class InlineScriptReplacementTests(BrowserTestCase):
         page.select_option("select[name=request_type]", "grant_permission")
         self.assertTrue(page.locator("select[name=target_permission]").is_visible())
         self.assertFalse(page.locator("select[name=target_role]").is_visible())
+        page.select_option("select[name=request_type]", "revoke_permission")
+        self.assertTrue(page.locator("select[name=target_permission]").is_visible())
+        page.select_option("select[name=request_type]", "create_account")
+        self.assertTrue(page.locator("select[name=target_role]").is_visible())
+        self.assertTrue(page.locator("[name=target_email]").is_visible())
+        self.assertFalse(page.locator("select[name=target_permission]").is_visible())

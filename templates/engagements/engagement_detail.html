@@ -148,7 +148,7 @@
     </details>
     {% endif %}
     {% if can_manage_tasks and task.status != 'done' and task.status != 'cancelled' %}
-    <a class="linklike" href="{% url 'tasks:task_edit' task.pk %}">{% translate "تعديل" %}</a>
+    <a data-editor="medium" aria-haspopup="dialog" hx-boost="false" class="linklike" href="{% url 'tasks:task_edit' task.pk %}">{% translate "تعديل" %}</a>
     <details class="inline">
       <summary class="linklike">{% translate "إلغاء" %}</summary>
       <form method="post" action="{% url 'tasks:task_cancel' task.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذه المهمة الفرعية؟' %}">{% csrf_token %}<div class="uas-command-form">{{ task_cancel_form.as_p }}</div><button type="submit" class="btn" data-variant="primary" data-size="sm">{% translate "تأكيد الإلغاء" %}</button></form>
@@ -177,7 +177,7 @@
 <p>{% translate "لا مهام فرعية بعد." %}</p>
 {% endif %}
 {% if can_manage_tasks and engagement.status != 'completed' and engagement.status != 'cancelled' %}
-<a class="btn" data-variant="primary" href="{% url 'tasks:task_create' engagement.pk %}">{% translate "إسناد مهمة فرعية" %}</a>
+<a data-editor="medium" aria-haspopup="dialog" hx-boost="false" data-repeat class="btn" data-variant="primary" href="{% url 'tasks:task_create' engagement.pk %}">{% translate "إسناد مهمة فرعية" %}</a>
 {% endif %}
 {% endif %}
 

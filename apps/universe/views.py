@@ -6,6 +6,7 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from apps.core.editor import render_editor, saved
 from apps.core.htmx import is_partial_request
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
@@ -141,8 +142,8 @@ def assessment_create(request, entity_pk):
                     level=assessment.inherent_risk_level or assessment.proposed_level,
                 )
             messages.success(request, _("حُفظ تقييم المخاطر كنسخة تاريخية جديدة."))
-            return redirect("universe:entity_detail", entity.pk)
-    return render(
+            return saved(request, redirect("universe:entity_detail", entity.pk))
+    return render_editor(
         request,
         "universe/assessment_form.html",
         {"form": form, "entity": entity, "preview": preview},
@@ -207,10 +208,10 @@ def entity_create(request):
                 entity._state.adding = True
                 if attempt == CODE_RETRIES - 1:
                     form.add_error(None, _("تم إنشاء كيان آخر في اللحظة ذاتها؛ أعد المحاولة."))
-                    return render(request, "universe/entity_form.html", {"form": form})
+                    return render_editor(request, "universe/entity_form.html", {"form": form})
         messages.success(request, _("أُنشئ الكيان برمز %(code)s.") % {"code": entity.code})
-        return redirect("universe:entity_detail", entity.pk)
-    return render(request, "universe/entity_form.html", {"form": form})
+        return saved(request, redirect("universe:entity_detail", entity.pk))
+    return render_editor(request, "universe/entity_form.html", {"form": form})
 
 
 @require_permission("universe.manage")
@@ -236,8 +237,8 @@ def entity_edit(request, pk):
                 changed_fields=changed,
             )
         messages.success(request, _("حُدِّث الكيان."))
-        return redirect("universe:entity_detail", updated.pk)
-    return render(request, "universe/entity_form.html", {"form": form, "entity": entity})
+        return saved(request, redirect("universe:entity_detail", updated.pk))
+    return render_editor(request, "universe/entity_form.html", {"form": form, "entity": entity})
 
 
 def _has_open_engagements(entity):

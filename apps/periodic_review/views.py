@@ -13,6 +13,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from apps.core.editor import is_editor, render_editor, saved
 from apps.core.htmx import is_partial_request
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
@@ -122,7 +123,9 @@ def finance_editor(request, section, kind, review=None):
             form.add_error("reference", _("القيد مسجّل سابقًا لهذه الجهة والسنة."))
         else:
             messages.success(request, _("تم حفظ القيد."))
-            return redirect("periodic_review:" + section)
+            return saved(request, redirect("periodic_review:" + section))
+    if is_editor(request):
+        return render_editor(request, "periodic_review/_finance_dialog.html", {"form": form, "heading": kind.label})
     return register(request, section, form, kind.label)
 
 
@@ -155,10 +158,10 @@ def review_create(request):
         if form.is_valid():
             save_review(request, form)
             messages.success(request, _("تم إنشاء قيد العمل الرقابي الدوري."))
-            return redirect("periodic_review:list")
+            return saved(request, redirect("periodic_review:list"))
     else:
         form = PeriodicReviewForm(user=request.user)
-    return render(request, "periodic_review/review_form.html", {"form": form, "review": None})
+    return render_editor(request, "periodic_review/review_form.html", {"form": form, "review": None})
 
 
 @login_required
@@ -177,10 +180,10 @@ def review_edit(request, pk):
         if form.is_valid():
             save_review(request, form, before)
             messages.success(request, _("تم حفظ تعديلات القيد."))
-            return redirect("periodic_review:list")
+            return saved(request, redirect("periodic_review:list"))
     else:
         form = PeriodicReviewForm(instance=review, user=request.user)
-    return render(request, "periodic_review/review_form.html", {"form": form, "review": review})
+    return render_editor(request, "periodic_review/review_form.html", {"form": form, "review": review})
 
 
 @login_required

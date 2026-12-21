@@ -141,6 +141,20 @@ class ExemptionConversionControlTests(TxnBaseCase):
         self.assertEqual(self.client.post(self.url, self._classification_post()).status_code, 403)
         self.assertFalse(Finding.objects.exists())
 
+    def test_conversion_editor_requires_explicit_classification(self):
+        self._member()
+        _login_client(self.client, "txn_aud")
+        headers = {"HTTP_X_UAS_EDITOR": "1"}
+        response = self.client.post(self.url, **headers)
+        self.assertContains(response, "data-editor-content")
+        self.assertNotContains(response, "<html")
+        self.assertFalse(Finding.objects.exists())
+        invalid = self.client.post(self.url, self._classification_post(impact=""), **headers)
+        self.assertIn("impact", invalid.context["form"].errors)
+        self.assertFalse(Finding.objects.exists())
+        response = self.client.post(self.url, self._classification_post(), **headers)
+        self.assertEqual(response.json()["saved"], reverse("findings:finding_detail", args=[Finding.objects.get().pk]))
+
     def test_first_press_shows_form_without_creating_finding(self):
         self._member()
         _login_client(self.client, "txn_aud")

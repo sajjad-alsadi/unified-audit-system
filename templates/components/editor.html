@@ -1,0 +1,8 @@
+{% load i18n %}
+<dialog id="uas-editor" class="uas-confirm uas-editor" aria-labelledby="editor-title" hx-boost="false"
+        data-another="{% translate 'حفظ وإضافة آخر' %}" data-saved="{% translate 'تم الحفظ' %}"
+        data-open="{% translate 'فتح السجل' %}" data-failed="{% translate 'تعذّر إتمام الطلب. تحقق من الاتصال وحالة السجل قبل إعادة المحاولة.' %}">
+  <button type="button" data-editor-close class="btn" data-variant="ghost" aria-label="{% translate 'إغلاق' %}"><span aria-hidden="true">×</span></button>
+  <div data-editor-body></div>
+  <div class="alert alert-error" role="alert" data-editor-error hidden></div>
+</dialog>

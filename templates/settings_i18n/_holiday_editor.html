@@ -1,0 +1,15 @@
+{% load i18n ui %}
+{% if editor_base %}<div data-editor-content>{% endif %}
+<div class="card" id="add-holiday">
+<header><h2>{% translate "إضافة عطلة رسمية" %}</h2></header>
+<section>
+  <form class="uas-form" data-dirty-guard method="post" action="{% url 'app_settings:holiday_create' %}">
+    {% csrf_token %}
+    <input type="hidden" name="year" value="{{ year }}">
+    {{ holiday_form.non_field_errors }}{% for f in holiday_form %}{% field f %}{% endfor %}
+    <div class="uas-formbar"><button type="submit" class="btn" data-variant="primary">{% translate "إضافة" %}</button>
+  {% if editor_base %}<button class="btn" type="button" data-variant="outline" data-editor-cancel>{% translate "إلغاء" %}</button>{% endif %}</div>
+  </form>
+</section>
+</div>
+{% if editor_base %}</div>{% endif %}

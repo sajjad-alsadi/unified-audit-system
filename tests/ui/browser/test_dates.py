@@ -22,6 +22,8 @@ class DateFieldJourneyTests(BrowserTestCase):
         self.ctx = self.new_context(width=1280, height=900, locale="ar", dark=False, cookies=[cookie])
         self.page = self.ctx.new_page()
         self.page.goto(f"{self.live_server_url}/settings/", wait_until="networkidle")
+        self.page.click('[data-inline-editor="add-holiday"]', timeout=4000)
+        self.page.wait_for_selector("#uas-editor[open] #add-holiday", timeout=4000)
         self.field = self.page.locator("#add-holiday input[data-date]")
 
     def test_the_field_is_a_latin_ltr_text_field_with_a_calendar_button(self):
@@ -58,14 +60,19 @@ class DateFieldJourneyTests(BrowserTestCase):
         self.assertEqual(self.field.input_value(), "2026/03/04")
 
     def test_submitting_arabic_digits_saves_the_holiday(self):
+        self.page.keyboard.press("Escape")
+        self.page.fill("#org [name=company_name]", "تعديل غير محفوظ")
+        self.page.click('[data-inline-editor="add-holiday"]')
         self.field.click()
         self.field.press_sequentially("٢٠٢٦١٢١٨")
         self.page.fill("#add-holiday #id_name_ar", "عطلة تجريبية")
         self.page.click("#add-holiday button[type=submit]")
+        self.page.wait_for_selector("#uas-editor[open]", state="hidden", timeout=5000)
         self.page.wait_for_load_state("networkidle")
         holiday = OfficialHoliday.objects.get(name_ar="عطلة تجريبية")
         self.assertEqual(holiday.date.isoformat(), "2026-12-18")
         self.assertIn("2026/12/18", self.page.locator("#holidays").inner_text())
+        self.assertEqual(self.page.input_value("#org [name=company_name]"), "تعديل غير محفوظ")
 
     def test_no_external_requests_are_made_by_the_component(self):
         external = []

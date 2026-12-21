@@ -9,6 +9,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.accounts.permissions import require_permission
+from apps.core.editor import render_editor, saved
 from apps.core.pagination import paginate
 from apps.engagements.access import NON_TERMINAL_STATUSES, can_write_engagement, engagement_for_write
 from apps.engagements.models import Engagement
@@ -213,8 +214,8 @@ def exemption_convert(request, pk):
             request,
             _("حُوِّل الاستثناء إلى ملاحظة مسودة %s للمراجعة البشرية.") % finding.finding_number,
         )
-        return redirect("findings:finding_detail", finding.pk)
-    return render(
+        return saved(request, redirect("findings:finding_detail", finding.pk))
+    return render_editor(
         request,
         "txn_analysis/exemption_convert.html",
         {"exemption": exemption, "engagement": engagement, "form": form},

@@ -7,8 +7,8 @@
 {% block page_actions %}
 {% has_permission request.user 'universe.manage' as can_manage %}
 {% if can_manage %}
-<a class="btn" data-variant="primary" href="{% url 'universe:entity_edit' entity.pk %}">{% translate "تعديل" %}</a>
-<a class="btn" data-variant="primary" href="{% url 'universe:assessment_create' entity.pk %}">{% translate "تقييم مخاطر جديد" %}</a>
+<a data-editor="medium" aria-haspopup="dialog" hx-boost="false" class="btn" data-variant="primary" href="{% url 'universe:entity_edit' entity.pk %}">{% translate "تعديل" %}</a>
+<a data-editor="wide" aria-haspopup="dialog" hx-boost="false" class="btn" data-variant="primary" href="{% url 'universe:assessment_create' entity.pk %}">{% translate "تقييم مخاطر جديد" %}</a>
 <form method="post" action="{% url 'universe:entity_toggle_active' entity.pk %}" class="inline">{% csrf_token %}<button class="btn" data-variant="primary">{% if entity.is_active %}{% translate "تعطيل" %}{% else %}{% translate "إعادة تفعيل" %}{% endif %}</button></form>
 {% endif %}
 <a class="btn" data-variant="outline" href="{% url 'universe:entity_list' %}">{% translate "عودة إلى القائمة" %}</a>

@@ -8,6 +8,7 @@ from . import advance_report
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_http_methods
 
+from apps.core.editor import is_editor, render_editor, saved
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.labels import event_label
@@ -27,7 +28,7 @@ def log(request, advance, event, **detail):
 
 
 def form_page(request, form, title, advance=None):
-    return render(request, "periodic_review/advance_form.html", {
+    return render_editor(request, "periodic_review/advance_form.html", {
         "form": form, "heading": title, "advance": advance,
     })
 
@@ -53,8 +54,10 @@ def create(request):
                 log(request, advance, "advance_created")
                 if request.POST.get("from_register"):
                     request.session["created_advance"] = str(advance.pk)
-                    return redirect(reverse("periodic_review:advances", query=request.GET))
+                    return saved(request, redirect(reverse("periodic_review:advances", query=request.GET)))
                 return redirect("periodic_review:advance", advance.pk)
+    if is_editor(request):
+        return render_editor(request, "periodic_review/_finance_dialog.html", {"form": form, "heading": _("تسجيل السلفة")})
     return advance_report.register(request, form)
 
 
@@ -95,7 +98,7 @@ def action(request, pk, action):
         note.status = NoteStatus.INTERNAL if note.kind == AdvanceNote.Kind.INTERNAL else NoteStatus.DRAFT
         note.save()
         log(request, advance, "advance_note", note_id=str(note.pk))
-        return redirect("periodic_review:advance", pk)
+        return saved(request, redirect("periodic_review:advance", pk))
     if action != "review":
         raise Http404
     if advance.auditor_id:
@@ -108,7 +111,7 @@ def action(request, pk, action):
     advance.result = form.cleaned_data["result"]
     advance.save()
     log(request, advance, "advance_review")
-    return redirect("periodic_review:advance", pk)
+    return saved(request, redirect("periodic_review:advance", pk))
 
 
 def visible_notes(user):
@@ -212,4 +215,4 @@ def settlement(request, advance, action):
         advance.approved_at = timezone.now()
     advance.save()
     log(request, advance, "advance_" + action)
-    return redirect("periodic_review:advance", advance.pk)
+    return saved(request, redirect("periodic_review:advance", advance.pk))

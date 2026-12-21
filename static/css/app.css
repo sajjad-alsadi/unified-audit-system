@@ -676,6 +676,31 @@ body.uas-has-toolbar{padding-bottom:4.5rem}
 @media print{.uas-auth__panel,.uas-auth__foot,.uas-auth__logo,.uas-ack{display:none!important}.uas-auth{display:block}}
 
 .finance-dialog{width:min(94vw,46rem);max-width:94vw;max-height:90dvh;overflow:auto}
+.uas-editor{width:min(94vw,39rem);max-width:94vw;max-height:90dvh;overflow:auto;padding:var(--space-5)}
+.uas-editor[data-size="small"]{width:min(94vw,30rem)}
+.uas-editor[data-size="wide"]{width:min(94vw,56rem)}
+.uas-editor .uas-head{margin-block-end:var(--space-4)}
+.uas-editor [data-editor-close]{position:absolute;inset-block-start:var(--space-3);inset-inline-end:var(--space-3);width:2.75rem;height:2.75rem;font-size:1.5rem}
+.uas-editor #editor-title{padding-inline-end:2.75rem;overflow-wrap:anywhere}
+.uas-editor h2#editor-title{color:var(--color-primary-strong);font-size:1.35rem;margin-block:0 var(--space-4)}
+.uas-editor .card:has(#editor-title){border:0;box-shadow:none;background:transparent;overflow:visible}
+.uas-editor .card:has(#editor-title)>:is(header,section){padding:0}
+.uas-editor [data-editor-content]>.uas-head .uas-head__sub:empty{display:none}
+.uas-editor [data-editor-content]>.uas-head+.uas-form{margin-block-start:var(--space-4)}
+.uas-editor .uas-detail{grid-template-columns:minmax(0,1fr)}
+[data-inline-editor][hidden],#access-form .field[hidden]{display:none}
+.uas-editor .uas-form{max-width:none;grid-template-columns:minmax(0,1fr);gap:var(--space-4)}
+.uas-editor .uas-formbar{inset-block-end:0;background:var(--card)}
+.uas-editor[data-size="wide"] .uas-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+.uas-editor .uas-form>:not(.field),.uas-editor .field:has(textarea,select[multiple]){grid-column:1/-1}
+.uas-editor .field,.uas-editor .field>*{min-width:0;max-width:100%}
+.uas-editor [data-editor-error][hidden]{display:none}
+body:has(.uas-editor[open]){overflow:hidden}
+@media(max-width:640px){
+ .uas-editor{padding:var(--space-4);max-height:94dvh}
+ .uas-editor[data-size="wide"] .uas-form{grid-template-columns:minmax(0,1fr)}
+ .uas-editor .uas-formbar .btn{flex:auto;min-height:2.75rem}
+}
 .finance-dialog .uas-form{max-width:none;margin-top:var(--space-4)}
 .finance-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4)}
 .finance-fields>.field{min-width:0;margin-bottom:0}

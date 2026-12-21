@@ -10,6 +10,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from apps.core.editor import is_editor, render_editor, saved
 from apps.engagements.tabs import tab_url
 from apps.accounts.middleware import client_ip
 from apps.accounts.models import User
@@ -541,7 +542,10 @@ def recommendation_edit(request, pk, recommendation_pk):
         return _detail_url(finding)
     if _reject_draft(request, finding, _("لا تُعدَّل توصيات إلا في مسودة ملاحظة.")):
         return _detail_url(finding)
-    form = RecommendationForm(request.POST or None, instance=recommendation)
+    form = RecommendationForm(
+        request.POST or None, instance=recommendation,
+        auto_id="editor_%s" if is_editor(request) else "id_%s",
+    )
     if request.method == "POST" and form.is_valid():
         recommendation = form.save(commit=False)
         try:
@@ -560,8 +564,8 @@ def recommendation_edit(request, pk, recommendation_pk):
             _add_model_error(form, error)
         else:
             messages.success(request, _("حُدِّثت التوصية."))
-            return _detail_url(finding)
-    return render(
+            return saved(request, _detail_url(finding))
+    return render_editor(
         request,
         "findings/recommendation_form.html",
         {"form": form, "finding": finding, "recommendation": recommendation},

@@ -109,7 +109,7 @@
 
 <h2>{% translate "التوصيات" %}</h2>
 {% if can_write_finding and user.id == finding.prepared_by_id and finding.status == "draft" %}
-<form method="post" action="{% url 'findings:recommendation_create' finding.pk %}">
+<form id="recommendation-draft" data-editor-preserve method="post" action="{% url 'findings:recommendation_create' finding.pk %}">
   {% csrf_token %}
   {% field recommendation_form.title_ar %}{% field recommendation_form.title_en %}{% field recommendation_form.text_ar %}{% field recommendation_form.text_en %}
   <button type="submit" class="btn" data-variant="primary">{% translate "إضافة توصية" %}</button>
@@ -129,7 +129,7 @@
       <td class="col-status">{% status_badge recommendation.status recommendation.get_status_display %}</td>
       <td class="col-actions">
         {% if can_write_finding and user.id == finding.prepared_by_id and finding.status == "draft" %}
-        <a class="btn" data-variant="primary" data-size="sm" href="{% url 'findings:recommendation_edit' finding.pk recommendation.pk %}">{% translate "تعديل" %}</a>
+        <a data-editor="medium" aria-haspopup="dialog" hx-boost="false" class="btn" data-variant="primary" data-size="sm" href="{% url 'findings:recommendation_edit' finding.pk recommendation.pk %}">{% translate "تعديل" %}</a>
         <form method="post" action="{% url 'findings:recommendation_archive' finding.pk recommendation.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذه التوصية؟' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "إلغاء" %}</button></form>
         {% endif %}
       </td>

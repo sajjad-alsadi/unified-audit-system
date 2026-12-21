@@ -649,7 +649,15 @@
     });
     holdCancels.push({ form: form, cancel: cancelHold });
     form.addEventListener("submit", function (e) {
-      if (!done && form.dataset.confirmed !== "1") e.preventDefault();
+      if (!done && form.dataset.confirmed !== "1") { e.preventDefault(); return; }
+      if (form.dataset.editor && UAS.openPostEditor) {
+        e.preventDefault();
+        e.stopPropagation();
+        done = false;
+        delete form.dataset.confirmed;
+        live.textContent = "";
+        UAS.openPostEditor(form);
+      }
     });
   });
 
@@ -707,7 +715,7 @@
       ok.setAttribute("data-default-label", ok.textContent);
       cancel.setAttribute("data-default-label", cancel.textContent);
       dlg.setAttribute("data-labels-saved", "1");
-      dlg.addEventListener("close", function () { resetConfirmLabels(dlg); });
+      dlg.addEventListener("close", function () { if (!dlg.open) resetConfirmLabels(dlg); });
     }
     pendingConfirm = opts.onOk;
     dlg.querySelector("#uas-confirm-text").textContent = opts.message || "";
@@ -717,6 +725,199 @@
     cancel.focus();
   }
   UAS.askConfirm = askConfirm;
+  /* نافذة الإدخال. يبقى الرابط صالحاً للتنقل المباشر، ويتولى الخادم التحقق والحفظ. */
+  if (window.HTMLDialogElement && HTMLDialogElement.prototype.showModal && window.fetch) {
+    UAS.init("inline-editor", "[data-inline-editor]", function (link) {
+      var fallback = document.getElementById(link.dataset.inlineEditor);
+      if (!fallback || fallback.querySelector(".errorlist")) return;
+      fallback.remove();
+      link.hidden = false;
+    });
+
+    var editorHeaders = { "X-UAS-Editor": "1", "HX-Request": "true", "HX-Boosted": "true" };
+    function editorRedirect(response, form) {
+      var redirect = response.headers.get("HX-Redirect") || (response.redirected && response.url);
+      if (!redirect) return false;
+      if (form) form.dataset.dirtySubmitted = "1";
+      location.assign(redirect);
+      return true;
+    }
+    function parsePage(text) {
+      return new DOMParser().parseFromString(text, "text/html");
+    }
+    function editorFocus(trigger) {
+      if (trigger.tagName === "FORM") trigger = trigger.querySelector("button[type=submit]");
+      var target = trigger.closest(".finance-menu") || trigger;
+      if (target !== trigger) {
+        target.open = false;
+        target = target.querySelector("summary");
+      }
+      target.focus({preventScroll: true});
+    }
+    function showEditor(dlg, trigger, fragment, invalid) {
+      var body = dlg.querySelector("[data-editor-body]");
+      var form = fragment.querySelector("form");
+      var title = fragment.querySelector("h1,h2");
+      if (!form || !title || form.method !== "post" || new URL(form.action).origin !== location.origin) {
+        throw new Error("editor");
+      }
+      title.id = "editor-title";
+      if (invalid) form.dataset.editorInvalid = "1";
+      var cancel = form.querySelector(".uas-formbar a,[data-editor-cancel]");
+      if (trigger.hasAttribute("data-repeat")) {
+        var another = document.createElement("button");
+        another.type = "submit";
+        another.className = "btn";
+        another.setAttribute("data-variant", "outline");
+        another.dataset.addAnother = "";
+        another.textContent = dlg.dataset.another;
+        cancel.before(another);
+      }
+      body.replaceChildren(fragment);
+      dlg.dataset.size = trigger.dataset.editor;
+      dlg.querySelector("[data-editor-error]").hidden = true;
+      UAS.run(body);
+      if (!dlg.open) dlg.showModal();
+      dlg.scrollTop = 0;
+      var first = form.querySelector('[aria-invalid="true"], .field:has(.errorlist) :is(input,select,textarea)') ||
+        form.querySelector("input:not([type=hidden]):not([disabled]),select,textarea");
+      if (first) first.focus();
+      function dismiss(event) {
+        event.preventDefault();
+        if (dlg.hasAttribute("aria-busy")) return;
+        function close() {
+          dlg.close();
+          body.replaceChildren();
+          editorFocus(trigger);
+        }
+        if (!UAS.hasUnsavedChanges(dlg)) return close();
+        askConfirm({message: document.body.dataset.leaveMsg, okLabel: document.body.dataset.leaveGo,
+          cancelLabel: document.body.dataset.leaveStay, onOk: close});
+      }
+      dlg.oncancel = dismiss;
+      var closeButton = dlg.querySelector("[data-editor-close]");
+      if (closeButton) closeButton.onclick = dismiss;
+      cancel.onclick = dismiss;
+      form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        delete form.dataset.dirtySubmitted;
+        if (dlg.hasAttribute("aria-busy")) return;
+        var repeat = event.submitter === another && !!another;
+        dlg.setAttribute("aria-busy", "true");
+        var data = new FormData(form);
+        form.inert = true;
+        var completed = false;
+        try {
+          var response = await fetch(form.action, {method: "POST", body: data, headers: editorHeaders});
+          if (editorRedirect(response, form)) return;
+          if (!response.ok) throw new Error("post");
+          if ((response.headers.get("Content-Type") || "").includes("application/json")) {
+            var result = await response.json();
+            if (!result.saved) throw new Error("response");
+            completed = true;
+            form.dataset.dirtySubmitted = "1";
+            await refreshEditorPage(dlg, trigger, result.saved, repeat);
+          } else {
+            showEditor(dlg, trigger, parsePage(await response.text()).querySelector("[data-editor-content]"), true);
+          }
+        } catch (err) {
+          if (completed) { location.reload(); return; }
+          var alert = dlg.querySelector("[data-editor-error]");
+          alert.textContent = dlg.dataset.failed;
+          alert.hidden = false;
+          alert.scrollIntoView({block: "nearest"});
+        } finally {
+          form.inert = false;
+          dlg.removeAttribute("aria-busy");
+        }
+      });
+    }
+    async function refreshEditorPage(dlg, trigger, savedUrl, repeat) {
+      var old = document.getElementById("main");
+      var response = await fetch(location.href, {
+        cache: "no-store", headers: {"HX-Request": "true", "HX-Boosted": "true"}
+      });
+      if (editorRedirect(response)) return;
+      var page = parsePage(await response.text());
+      var main = page.querySelector("#shell #main");
+      if (!response.ok || !main) throw new Error("refresh");
+      if (!old.contains(dlg)) return;
+      var x = window.scrollX, y = window.scrollY;
+      var href = trigger.href;
+      var notice = main.querySelector("[data-toast]");
+      if (!notice) {
+        notice = document.createElement("div");
+        notice.className = "uas-toast alert alert-success";
+        notice.setAttribute("role", "status");
+        notice.setAttribute("data-toast", "");
+        notice.textContent = dlg.dataset.saved;
+        main.prepend(notice);
+      }
+      var savedLink = document.createElement("a");
+      savedLink.href = savedUrl;
+      savedLink.dataset.savedLink = "";
+      savedLink.className = "linklike";
+      savedLink.textContent = dlg.dataset.open;
+      if (savedLink.pathname !== location.pathname) notice.append(" ", savedLink);
+      dlg.close();
+      // لا تُستعاد المسودات المستقلة إلا إذا ظل الخادم يعرضها للمستخدم.
+      old.querySelectorAll("[data-editor-preserve][id]").forEach(function (draft) {
+        var target = main.querySelector("#" + CSS.escape(draft.id) + "[data-editor-preserve]");
+        if (target) target.replaceWith(draft);
+      });
+      old.replaceWith(main);
+      document.title = page.title;
+      if (window.htmx) window.htmx.process(main);
+      UAS.run(main);
+      window.scrollTo(x, y);
+      var next = Array.from(main.querySelectorAll("a[data-editor]")).find(function (a) { return a.href === href; });
+      if (next) {
+        editorFocus(next);
+        if (repeat) await loadEditor(next);
+      } else {
+        var heading = main.querySelector("h1");
+        heading.tabIndex = -1;
+        heading.focus({preventScroll: true});
+      }
+    }
+    async function loadEditor(trigger, post) {
+      var dlg = document.getElementById("uas-editor");
+      if (!dlg || dlg.open || dlg.dataset.loading) return;
+      dlg.dataset.loading = "1";
+      trigger.setAttribute("aria-busy", "true");
+      var url = post ? trigger.action : (trigger.dataset.inlineEditor ? location.href : trigger.href);
+      try {
+        var options = {headers: editorHeaders, cache: "no-store"};
+        if (post) { options.method = "POST"; options.body = new FormData(trigger); }
+        var response = await fetch(url, options);
+        if (!trigger.isConnected || editorRedirect(response)) return;
+        var fragment = parsePage(await response.text()).querySelector("[data-editor-content]");
+        if (!trigger.isConnected) return;
+        if (!response.ok || !fragment) throw new Error("editor");
+        showEditor(dlg, trigger, fragment, false);
+      } catch (err) {
+        if (!trigger.isConnected) return;
+        if (post) {
+          var error = document.createElement("p");
+          error.setAttribute("role", "alert");
+          error.textContent = dlg.dataset.failed;
+          trigger.after(error);
+        } else location.assign(url);
+      } finally {
+        delete dlg.dataset.loading;
+        trigger.removeAttribute("aria-busy");
+      }
+    }
+    UAS.openPostEditor = function (form) { loadEditor(form, true); };
+    document.addEventListener("click", function (event) {
+      var link = event.target.closest("a[data-editor]");
+      if (!link || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey ||
+          event.shiftKey || event.altKey || !document.getElementById("uas-editor")) return;
+      event.preventDefault();
+      loadEditor(link);
+    });
+  }
   function openConfirm(form) {
     askConfirm({
       message: form.getAttribute("data-confirm"),
@@ -738,7 +939,7 @@
     if (action.hasAttribute("data-confirm-ok") && onOk) onOk();
   });
   document.addEventListener("close", function (e) {
-    if (e.target && e.target.id === "uas-confirm") pendingConfirm = null;
+    if (e.target && e.target.id === "uas-confirm" && !e.target.open) pendingConfirm = null;
   }, true);
 
   /* التنبيه اللحظي لقارئ الشاشة (و-09): التنبيه المرسوم مع الصفحة لا تعلنه المنطقة الحية، فيُنسخ نصه إلى #uas-live (بعد إعلان عنوان
@@ -868,10 +1069,18 @@
     var roleField = form.querySelector("select[name=target_role]");
     var permField = form.querySelector("select[name=target_permission]");
     if (!roleField || !permField) return;
+    function toggle(field, visible) {
+      if (!field) return;
+      field.closest(".field").hidden = !visible;
+      field.disabled = !visible;
+    }
     var sync = function () {
       var t = typeField.value;
-      roleField.parentElement.style.display = t === "change_role" ? "" : "none";
-      permField.parentElement.style.display = t === "grant_permission" ? "" : "none";
+      toggle(roleField, t === "change_role" || t === "create_account");
+      toggle(permField, t === "grant_permission" || t === "revoke_permission");
+      ["target_email", "target_division", "target_entity"].forEach(function (name) {
+        toggle(form.elements.namedItem(name), t === "create_account");
+      });
     };
     typeField.addEventListener("change", sync);
     sync();
@@ -1484,11 +1693,12 @@
     });
   });
   /* هل في الصفحة الحالية نموذج محروس معدَّل ولم يُرسَل؟ يُفحص الحي من DOM الحالي (لا مستمعات يتيمة لنماذج استُبدلت) */
-  UAS.hasUnsavedChanges = function () {
-    var forms = document.querySelectorAll("form[data-dirty-guard]");
+  UAS.hasUnsavedChanges = function (scope) {
+    var forms = (scope || document).querySelectorAll("form[data-dirty-guard]");
     for (var f = 0; f < forms.length; f++) {
       var form = forms[f];
       if (form.dataset.dirtySubmitted) continue;
+      if (form.dataset.editorInvalid) return true;
       var controls = form.querySelectorAll("input:not([type=hidden]):not([type=submit]),select,textarea");
       for (var i = 0; i < controls.length; i++) {
         var c = controls[i];
