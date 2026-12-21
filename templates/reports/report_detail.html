@@ -19,13 +19,15 @@
     {% if 'approved' in transitions and report.reviewed_by %}
     <form method="post" action="{% url 'reports:report_approve' report.pk %}" data-hold-confirm="{% translate 'اعتماد التقرير إجراء رسمي مسجَّل في سجل التدقيق ولا يمكن التراجع عنه.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "اعتماد التقرير" %}</button></form>
     {% endif %}
-    {% if 'issued' in transitions %}
+    {% if 'issued' in transitions and pdf_supported %}
     <form method="post" action="{% url 'reports:report_issue' report.pk %}" data-loading data-hold-confirm="{% translate 'إصدار التقرير يرسله للمدير المفوض ويُسجَّل في سجل التدقيق ولا يمكن التراجع عنه.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary" data-loading-label="{% translate 'جارٍ توليد ملف PDF…' %}"><span data-btn-text>{% translate "إصدار التقرير" %}</span></button></form>
     {% endif %}
-    {% if report.is_issued %}
+    {% if report.is_issued and pdf_supported %}
     <form method="post" action="{% url 'reports:report_correct' report.pk %}">{% csrf_token %}<label class="sr-only" for="report-correct-reason">{% translate "سبب التصحيح (إلزامي)" %}</label><input type="text" id="report-correct-reason" name="reason" required maxlength="500" placeholder="{% translate 'سبب التصحيح (إلزامي)' %}"><button type="submit" class="btn" data-variant="outline">{% translate "تصحيح بنسخة جديدة" %}</button></form>
     {% endif %}
+    {% if pdf_supported or report.is_issued %}
     <a class="btn" hx-boost="false" data-variant="outline" href="{% url 'reports:report_pdf' report.pk %}">{% translate "معاينة PDF" %}</a>
+    {% endif %}
     <a class="btn" data-variant="outline" href="{% url 'reports:list' %}">{% translate "عودة إلى القائمة" %}</a>
 {% endblock %}
 {% block page_meta %}

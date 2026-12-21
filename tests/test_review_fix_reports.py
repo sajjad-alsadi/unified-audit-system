@@ -167,7 +167,10 @@ class ReportCycleAtomicityTests(ReportFixBase):
 
     @skipUnless(pdf_service.weasyprint_available(), "WeasyPrint (pango) unavailable")
     def test_issue_rolls_back_and_removes_version_file_when_audit_fails(self):
-        report = self._report(created_by=self.auditor, state=ReportState.APPROVED)
+        # م-43: الإصدار مقصور على الأنواع التي لها قالب PDF رسمي.
+        report = self._report(
+            created_by=self.auditor, state=ReportState.APPROVED, report_type=ReportType.ENGAGEMENT_RESULTS
+        )
         _login_client(self.client, "rep_head")
         saved = []
         real_generate = pdf_service.generate_report_version

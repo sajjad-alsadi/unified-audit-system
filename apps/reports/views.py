@@ -489,6 +489,7 @@ def report_detail(request, pk):
             "recipient_entity_choices": RecipientEntity.choices,
             "texts": texts,
             "transitions": STATE_TRANSITIONS.get(report.state, set()),
+            "pdf_supported": pdf_service.has_pdf_template(report.report_type),
             "state_choices": ReportState.choices,
             "annual_opinion": (
                 AnnualAuditOpinion.objects.filter(report=report).select_related("prepared_by", "approved_by").first()
@@ -639,6 +640,8 @@ def _issue_with_version(request, pk):
             report = _locked_report(pk)
             if report.state != ReportState.APPROVED:
                 raise PermissionDenied()
+            if not pdf_service.has_pdf_template(report.report_type):
+                raise pdf_service.NoPdfTemplateError(report.report_type)
             if report.approved_content is not None:
                 if pdf_service.snapshot_sha256(report.approved_content) != report.approved_content_sha256:
                     raise FrozenContentMismatch()
@@ -676,6 +679,9 @@ def _issue_with_version(request, pk):
 def report_issue(request, pk):
     try:
         report = _issue_with_version(request, pk)
+    except pdf_service.NoPdfTemplateError:
+        messages.error(request, _("لا يتوفر قالب PDF رسمي معتمد لهذا النوع من التقارير بعد؛ لا يمكن إصداره أو معاينته."))
+        return redirect("reports:report_detail", pk=pk)
     except FrozenContentMismatch:
         # رفض مغلق: لا نسخة ولا تغيير حالة، ويبقى أثر للمحاولة في السجل.
         with transaction.atomic():
@@ -708,6 +714,9 @@ def report_correct(request, pk):
             report = _locked_report(pk)
             if report.state not in (ReportState.ISSUED, ReportState.CORRECTED):
                 raise PermissionDenied()
+            if not pdf_service.has_pdf_template(report.report_type):
+                messages.error(request, _("لا يتوفر قالب PDF رسمي معتمد لهذا النوع من التقارير بعد؛ لا يمكن إصداره أو معاينته."))
+                return redirect("reports:report_detail", pk=pk)
             report.state = ReportState.CORRECTED
             report.save()
             version = pdf_service.generate_report_version(
@@ -784,6 +793,9 @@ def report_pdf(request, pk):
         source, version_no = "stored_version", version.version_no
         filename = f"report_{report.period_year}_{report.report_number}_v{version_no}.pdf"
     else:
+        if not pdf_service.has_pdf_template(report.report_type):
+            messages.error(request, _("لا يتوفر قالب PDF رسمي معتمد لهذا النوع من التقارير بعد؛ لا يمكن إصداره أو معاينته."))
+            return redirect("reports:report_detail", pk=report.pk)
         content = pdf_service.render_report_pdf_bytes(report, watermarked=True, snapshot=report.approved_content)
         source, version_no = "preview", None
         filename = f"report_{report.period_year}_{report.report_number}_preview.pdf"

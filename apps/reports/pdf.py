@@ -3,11 +3,27 @@ from io import BytesIO
 from django.conf import settings
 from django.template.loader import render_to_string
 
-from apps.reports.models import ReportTextVersion, ReportVersion, TextKey
+from apps.reports.models import ReportTextVersion, ReportType, ReportVersion, TextKey
 
 
 class PdfUnavailableError(Exception):
     pass
+
+
+class NoPdfTemplateError(Exception):
+    """لا قالب PDF رسمياً لنوع التقرير؛ يُرفض الإصدار والمعاينة بدل الطباعة بقالب نوع آخر (م-43)."""
+
+
+# القوالب الرسمية المتاحة لكل نوع (م-43). قالب نتائج التدقيق يحوي أقسام التقرير السنوي (§3.3)؛
+# وبقية الأنواع لا تُصدر PDF حتى يُعتمد لها قالب. حزمة الإدارة لها مسارها وقالبها المستقلان.
+PDF_TEMPLATES = {
+    ReportType.ENGAGEMENT_RESULTS: "reports/engagement_results_pdf.html",
+    ReportType.ANNUAL_INTERNAL_AUDIT: "reports/engagement_results_pdf.html",
+}
+
+
+def has_pdf_template(report_type):
+    return report_type in PDF_TEMPLATES
 
 
 def weasyprint_available():
@@ -224,10 +240,13 @@ def _context_from_snapshot(report, snapshot, watermarked, version_no):
 
 def render_report_pdf_bytes(report, watermarked=True, version_no=None, snapshot=None):
     """يُعرض PDF دائماً من لقطة: المخزَّنة عند تمريرها، وإلا لقطة حية للمعاينة."""
+    template_name = PDF_TEMPLATES.get(report.report_type)
+    if template_name is None:
+        raise NoPdfTemplateError(report.report_type)
     if snapshot is None:
         snapshot = build_report_snapshot(report)
     html = render_to_string(
-        "reports/engagement_results_pdf.html",
+        template_name,
         _context_from_snapshot(report, snapshot, watermarked, version_no),
     )
     return html_to_pdf(html)
@@ -235,6 +254,8 @@ def render_report_pdf_bytes(report, watermarked=True, version_no=None, snapshot=
 
 def generate_report_version(report, created_by, watermarked, snapshot=None, correction_reason=""):
     """نسخة PDF مرقّمة من لقطة محددة؛ بلا لقطة تُبنى لقطة حية وتُسجَّل بصمتها (م-36)."""
+    if not has_pdf_template(report.report_type):
+        raise NoPdfTemplateError(report.report_type)
     if snapshot is None:
         snapshot = build_report_snapshot(report)
     next_no = (report.versions.order_by("-version_no").values_list("version_no", flat=True).first() or 0) + 1
