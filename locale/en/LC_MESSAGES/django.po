@@ -7346,3 +7346,21 @@ msgstr "This transaction exactly matches a record already committed in the engag
 
 msgid "معاملة مطابقة تماماً للصف %(row)s — تُحتسب في قاعدة تكرار المرجع ولا تُدرج مرة ثانية."
 msgstr "This transaction exactly matches row %(row)s — it counts for the duplicate reference rule but is not inserted again."
+
+msgid "أيام العطلة أرقام من 0 إلى 6 مفصولة بفاصلة."
+msgstr "Weekend days are numbers from 0 to 6 separated by commas."
+
+msgid "الإصدار الأم غير موجود لهذه القاعدة."
+msgstr "The parent version does not exist for this rule."
+
+msgid "التوقيت غير معروف — استخدم اسماً مثل Asia/Baghdad."
+msgstr "Unknown time zone — use a name such as Asia/Baghdad."
+
+msgid "بداية أوقات العمل يجب أن تسبق نهايتها."
+msgstr "The start of business hours must come before its end."
+
+msgid "حد المبلغ يجب أن يكون رقماً غير سالب ضمن المدى المسموح."
+msgstr "The amount threshold must be a non-negative number within the allowed range."
+
+msgid "وقت العمل يجب أن يكون بصيغة hh:mm."
+msgstr "Business hours must be in hh:mm format."

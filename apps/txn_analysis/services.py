@@ -410,25 +410,103 @@ def commit_batch(batch, committed_by):
     return created, exemptions_count
 
 
-@transaction.atomic
-def new_rule_version(previous, creator):
-    from .models import TxnRule
+RULE_PARAM_FIELDS = ("amount_threshold", "business_start", "business_end", "weekend_days", "timezone_name")
 
-    if previous.approved_by_id is None:
-        raise ValidationError(_("لا يُشتق إصدار جديد إلا من قاعدة معتمدة."))
-    next_version = (
-        TxnRule.objects.filter(code=previous.code).order_by("-version_no").first().version_no + 1
-    )
+
+def _clean_rule_params(params):
+    """م-50: يتحقق من معاملات القاعدة ويرجّع القيم المُدخلة فقط (الفارغ يعني الوراثة من الأم أو الافتراضي)."""
+    from zoneinfo import ZoneInfoNotFoundError
+
+    cleaned = {}
+    for field in RULE_PARAM_FIELDS:
+        raw = (params or {}).get(field)
+        if raw is None or (isinstance(raw, str) and not raw.strip()):
+            continue
+        value = raw.strip() if isinstance(raw, str) else raw
+        if field == "amount_threshold":
+            try:
+                amount = Decimal(str(value))
+            except (InvalidOperation, ValueError):
+                amount = None
+            if amount is None or not amount.is_finite() or amount < 0 or amount >= MAX_AMOUNT_ABS:
+                raise ValidationError(_("حد المبلغ يجب أن يكون رقماً غير سالب ضمن المدى المسموح."))
+            cleaned[field] = amount.quantize(AMOUNT_QUANTUM, rounding=ROUND_HALF_UP)
+        elif field in ("business_start", "business_end"):
+            if isinstance(value, time_cls):
+                cleaned[field] = value
+                continue
+            try:
+                cleaned[field] = time_cls.fromisoformat(str(value))
+            except ValueError as error:
+                raise ValidationError(_("وقت العمل يجب أن يكون بصيغة hh:mm.")) from error
+        elif field == "weekend_days":
+            parts = [part.strip() for part in str(value).split(",") if part.strip()]
+            if not parts or any(not part.isdigit() or int(part) > 6 for part in parts):
+                raise ValidationError(_("أيام العطلة أرقام من 0 إلى 6 مفصولة بفاصلة."))
+            cleaned[field] = ",".join(str(day) for day in sorted({int(part) for part in parts}))
+        else:
+            try:
+                ZoneInfo(str(value))
+            except (ZoneInfoNotFoundError, ValueError, TypeError) as error:
+                raise ValidationError(_("التوقيت غير معروف — استخدم اسماً مثل Asia/Baghdad.")) from error
+            cleaned[field] = str(value)
+    return cleaned
+
+
+def rule_parameters(rule):
+    """معاملات القاعدة بصيغة قابلة للتسلسل لتفاصيل حدث التدقيق."""
+    def _time(value):
+        return value.strftime("%H:%M") if isinstance(value, time_cls) else (str(value)[:5] if value else None)
+
+    amount = rule.amount_threshold
+    return {
+        "amount_threshold": str(Decimal(str(amount)).quantize(AMOUNT_QUANTUM)) if amount is not None else None,
+        "business_start": _time(rule.business_start),
+        "business_end": _time(rule.business_end),
+        "weekend_days": rule.weekend_days,
+        "timezone_name": rule.timezone_name,
+    }
+
+
+@transaction.atomic
+def create_rule_version(code, creator, *, parent=None, params=None):
+    """م-50: ينشئ إصدار قاعدة بكل معاملاته في خطوة واحدة ويسجّلها كاملة داخل المعاملة نفسها.
+
+    - مع الأم: إصدار جديد من قاعدة معتمدة، والمعامل الفارغ يرث قيمة الأم.
+    - بلا أم: أول إصدار لرمز لا قاعدة له بعد، بالقيم الافتراضية للمعامل الفارغ.
+    الإصدار الجديد معطّل وغير معتمد حتى يعتمده غير منشئه.
+    """
+    from .models import DEFAULT_TZ_NAME, DEFAULT_WEEKEND_DAYS, TxnRule, TxnRuleCode
+
+    if code not in TxnRuleCode.values:
+        raise ValidationError(_("رمز القاعدة غير معروف."))
+    cleaned = _clean_rule_params(params)
+    existing = list(TxnRule.objects.select_for_update().filter(code=code))
+    if parent is not None:
+        parent = next((rule for rule in existing if rule.pk == parent.pk), None)
+        if parent is None:
+            raise ValidationError(_("الإصدار الأم غير موجود لهذه القاعدة."))
+        if parent.approved_by_id is None:
+            raise ValidationError(_("لا يُشتق إصدار جديد إلا من قاعدة معتمدة."))
+        fields = {field: getattr(parent, field) for field in RULE_PARAM_FIELDS}
+        version_no = max(rule.version_no for rule in existing) + 1
+    else:
+        if existing:
+            raise ValidationError(_("القاعدة موجودة — أي تعديل يعني إصداراً جديداً من القاعدة المعتمدة."))
+        fields = {
+            "amount_threshold": None,
+            "business_start": None,
+            "business_end": None,
+            "weekend_days": DEFAULT_WEEKEND_DAYS,
+            "timezone_name": DEFAULT_TZ_NAME,
+        }
+        version_no = 1
+    fields.update(cleaned)
+    start, end = fields["business_start"], fields["business_end"]
+    if start is not None and end is not None and start >= end:
+        raise ValidationError(_("بداية أوقات العمل يجب أن تسبق نهايتها."))
     rule = TxnRule.objects.create(
-        code=previous.code,
-        version_no=next_version,
-        amount_threshold=previous.amount_threshold,
-        business_start=previous.business_start,
-        business_end=previous.business_end,
-        weekend_days=previous.weekend_days,
-        timezone_name=previous.timezone_name,
-        is_enabled=False,
-        created_by=creator,
+        code=code, version_no=version_no, is_enabled=False, created_by=creator, **fields
     )
     record(
         "txn_rule_version_created",
@@ -437,8 +515,14 @@ def new_rule_version(previous, creator):
         object_id=rule.id,
         code=rule.code,
         version_no=rule.version_no,
+        parent_version=parent.version_no if parent is not None else None,
+        parameters=rule_parameters(rule),
     )
     return rule
+
+
+def new_rule_version(previous, creator, params=None):
+    return create_rule_version(previous.code, creator, parent=previous, params=params)
 
 
 @transaction.atomic
@@ -460,6 +544,7 @@ def approve_rule(rule, approver):
         object_id=rule.id,
         code=rule.code,
         version_no=rule.version_no,
+        parameters=rule_parameters(rule),
     )
     return rule
 
