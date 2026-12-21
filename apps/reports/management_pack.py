@@ -30,16 +30,11 @@ from apps.reports.services import (
 
 
 def _open_findings():
-    return Finding.objects.filter(is_deleted=False).exclude(status=Status.CLOSED)
+    # المسودات ليست ملاحظات رسمية مفتوحة (م-40).
+    return Finding.objects.filter(is_deleted=False).exclude(status__in=[Status.CLOSED, Status.DRAFT])
 
 
 def build_pack_context(year, watermarked=False, version_no=None):
-    from apps.reports.services import (
-        compute_avg_closure_days,
-        compute_closure_rate,
-        compute_plan_compliance,
-    )
-
     today = timezone.localdate()
     kpis = compute_kpis(year=year, quarter=None)
     periodic_summary = compute_periodic_review_summary(year, quarter=None)
@@ -70,7 +65,7 @@ def build_pack_context(year, watermarked=False, version_no=None):
             }
         )
 
-    opened_qs = Finding.objects.filter(is_deleted=False, opened_at__year=year)
+    opened_qs = Finding.objects.filter(is_deleted=False, opened_at__year=year).exclude(status=Status.DRAFT)
     material_qs = _open_findings().filter(is_material=True).order_by("opened_at")
     material_findings = []
     for finding in material_qs:
@@ -113,9 +108,11 @@ def build_pack_context(year, watermarked=False, version_no=None):
     next_plan = AnnualPlan.objects.filter(
         year=year + 1, status=PlanStatus.EFFECTIVE, is_deleted=False
     ).first()
-    _closed_count, _total_count, closure_rate = compute_closure_rate(year)
-    _closed_n, avg_days = compute_avg_closure_days(year)
-    _executed, _planned, plan_rate = compute_plan_compliance(year)
+    # إعادة استخدام نتائج compute_kpis بدل إعادة الحساب (ن-16).
+    performance = {kpi["key"]: kpi for kpi in kpis["performance"]}
+    closure_rate = performance["closure_rate"]["value"]
+    avg_days = performance["avg_closure_days"]["value"]
+    plan_rate = performance["plan_compliance"]["value"]
 
     summary = {
         "year": year,
@@ -133,7 +130,7 @@ def build_pack_context(year, watermarked=False, version_no=None):
         "performance_misses": sum(1 for kpi in kpis["performance"] if not kpi["ok"]),
     }
 
-    by_key = {kpi["key"]: kpi for kpi in kpis["performance"]}
+    by_key = performance
     relative_items = [
         (str(PERFORMANCE_LABELS["closure_rate"]), by_key["closure_rate"]["value"]),
         (str(PERFORMANCE_LABELS["repeat_rate"]), by_key["repeat_rate"]["value"]),

@@ -108,7 +108,10 @@ def _performance_cards(performance):
         key = kpi["key"]
         label = PERFORMANCE_LABELS[key]
         if key == "high_severity_trend":
-            series_text = " · ".join(f"{entry['quarter'].upper()}: {entry['count']}" for entry in kpi["series"])
+            series_text = " · ".join(
+                f"{entry['quarter'].upper()}: {'—' if entry['count'] is None else entry['count']}"
+                for entry in kpi["series"]
+            )
             cards.append(
                 {
                     "label": label,

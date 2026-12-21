@@ -199,7 +199,7 @@
     {% for kpi in annual_kpis.performance %}
     <tr>
       <td>{{ kpi.key }}</td>
-      <td>{% if kpi.series %}{% for point in kpi.series %}{{ point.quarter }}: {{ point.count }}{% if not forloop.last %}؛ {% endif %}{% endfor %}{% else %}{{ kpi.value|default:"—" }}{% endif %}</td>
+      <td>{% if kpi.series %}{% for point in kpi.series %}{{ point.quarter }}: {{ point.count|default_if_none:"—" }}{% if not forloop.last %}؛ {% endif %}{% endfor %}{% else %}{{ kpi.value|default:"—" }}{% endif %}</td>
       <td>{{ kpi.target|default:"—" }}</td>
       <td>{% if kpi.ok %}{% translate "ملتزم" %}{% else %}{% translate "تجاوز" %}{% endif %}</td>
     </tr>
