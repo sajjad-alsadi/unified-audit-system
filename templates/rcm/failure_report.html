@@ -33,6 +33,7 @@
 </table>
 </section>
 </div>
+{% include "components/pager.html" with page_obj=page_obj qs=querystring %}
 {% else %}
 {% translate "لا ضوابط منسوخة بعد." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
 {% endif %}

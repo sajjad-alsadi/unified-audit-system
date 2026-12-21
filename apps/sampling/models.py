@@ -31,6 +31,16 @@ class SamplingSizeMethod(models.TextChoices):
 ALGORITHM_VERSION = "v1"
 
 
+class AppendOnlyQuerySet(models.QuerySet):
+    """ن-45: سجلات العينة إلحاقية على مستوى QuerySet أيضاً، لا في save()/delete() للنموذج وحدهما."""
+
+    def update(self, *args, **kwargs):
+        raise ValidationError(_("سجل العينة غير قابل للتعديل بعد التنفيذ."))
+
+    def delete(self):
+        raise ValidationError(_("سجل العينة إلحاقي — لا يُحذف."))
+
+
 class SamplingRun(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     engagement = models.ForeignKey(
@@ -61,6 +71,8 @@ class SamplingRun(models.Model):
         related_name="sampling_runs_executed",
     )
     executed_at = models.DateTimeField(auto_now_add=True)
+
+    objects = AppendOnlyQuerySet.as_manager()
 
     class Meta:
         ordering = ["-executed_at"]
@@ -100,6 +112,8 @@ class SamplingItem(models.Model):
     selection_order = models.PositiveIntegerField()
     selection_hash = models.CharField(max_length=64)
 
+    objects = AppendOnlyQuerySet.as_manager()
+
     class Meta:
         ordering = ["selection_order"]
         constraints = [
@@ -111,3 +125,11 @@ class SamplingItem(models.Model):
 
     def __str__(self):
         return self.item_ref
+
+    def save(self, *args, **kwargs):
+        if self.pk and SamplingItem.objects.filter(pk=self.pk).exists():
+            raise ValidationError(_("سجل العينة غير قابل للتعديل بعد التنفيذ."))
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError(_("سجل العينة إلحاقي — لا يُحذف."))

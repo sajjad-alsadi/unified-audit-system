@@ -1,7 +1,8 @@
 import hashlib
 
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Min, Q
+from django.db.models.functions import ExtractMonth
 from django.utils import timezone
 
 from apps.auditlog.service import record
@@ -24,43 +25,80 @@ REPEAT_RATE_TARGET = 10
 PLAN_COMPLIANCE_TARGET = 95
 
 OPEN_EXCLUDE_STATUSES = {Status.CLOSED}
+# المسودة ليست ملاحظة رسمية بعد (م-40): لا تُعدّ مفتوحة ولا تدخل أي مؤشر.
+NON_OFFICIAL_STATUSES = {Status.DRAFT}
+HIGH_SEVERITIES = (Severity.CRITICAL, Severity.HIGH)
 
 
-def _open_findings(**filters):
-    base = Finding.objects.filter(is_deleted=False).exclude(status=Status.CLOSED)
-    if filters:
-        base = base.filter(**filters)
-    return base
+def _official_findings():
+    return Finding.objects.filter(is_deleted=False).exclude(status__in=NON_OFFICIAL_STATUSES)
+
+
+def _open_at_q(as_of, inclusive=False):
+    """شرط «مفتوحة في لحظة as_of» (م-40): فُتحت قبلها ولم تُغلق قبلها.
+
+    حدّ الفترة حصري (ما فُتح في أول لحظة من الفترة التالية لا يخصها)؛ وقياس «الآن» يشمل ما فُتح في اللحظة ذاتها.
+    """
+    still_open = Q(closed_at__isnull=True) & ~Q(status=Status.CLOSED)
+    if inclusive:
+        return Q(opened_at__lte=as_of) & (still_open | Q(closed_at__gt=as_of))
+    return Q(opened_at__lt=as_of) & (still_open | Q(closed_at__gte=as_of))
 
 
 def _age_days(opened_at, now):
     return max((now - opened_at).days, 0)
 
 
-def compute_regulatory_kpis(now=None):
-    """المؤشرات الرقابية الأربعة وفق حدود POL-RM02 (PRD §4.7)."""
-    now = now or timezone.now()
-    max_age = 0
-    material_qs = _open_findings(is_material=True)
-    material_count = material_qs.count()
-    for opened_at in material_qs.values_list("opened_at", flat=True):
-        max_age = max(max_age, _age_days(opened_at, now))
+def _aware(*args):
+    return timezone.make_aware(timezone.datetime(*args))
 
-    aml_material_qs = _open_findings(is_material=True, risk_category=RiskCategory.AML_CTF)
-    aml_material_count = aml_material_qs.count()
 
-    aml_minor_qs = _open_findings(is_material=False, risk_category=RiskCategory.AML_CTF)
-    aml_minor_count = aml_minor_qs.count()
-    aml_minor_max_age = 0
-    for opened_at in aml_minor_qs.values_list("opened_at", flat=True):
-        aml_minor_max_age = max(aml_minor_max_age, _age_days(opened_at, now))
+def _year_bounds(year):
+    return _aware(year, 1, 1), _aware(year + 1, 1, 1)
 
+
+def _quarter_bounds(year, quarter):
+    idx = list(Quarter.values).index(quarter) + 1
+    start = _aware(year, 3 * (idx - 1) + 1, 1)
+    end = _aware(year, 3 * idx + 1, 1) if idx < 4 else _aware(year + 1, 1, 1)
+    return start, end
+
+
+def period_bounds(year, quarter=None):
+    """حدود الفترة [start, end) — الربع إن اختير وإلا السنة (م-39، م-40)."""
+    if quarter in Quarter.values:
+        return _quarter_bounds(year, quarter)
+    return _year_bounds(year)
+
+
+def compute_regulatory_kpis(now=None, as_of=None):
+    """المؤشرات الرقابية الأربعة وفق حدود POL-RM02 (PRD §4.7) — المفتوح في لحظة as_of (افتراضاً الآن).
+
+    استعلام واحد بتجميع شرطي (ن-16)؛ والعمر يُقاس حتى as_of.
+    """
+    inclusive = as_of is None
+    as_of = as_of or now or timezone.now()
+    material = Q(is_material=True)
+    aml_material = Q(is_material=True, risk_category=RiskCategory.AML_CTF)
+    aml_minor = Q(is_material=False, risk_category=RiskCategory.AML_CTF)
+    agg = _official_findings().filter(_open_at_q(as_of, inclusive=inclusive)).aggregate(
+        regulatory=Count("pk", filter=Q(source=Source.REGULATORY_REPORT)),
+        material=Count("pk", filter=material),
+        material_oldest=Min("opened_at", filter=material),
+        aml_material=Count("pk", filter=aml_material),
+        aml_minor=Count("pk", filter=aml_minor),
+        aml_minor_oldest=Min("opened_at", filter=aml_minor),
+    )
+    max_age = _age_days(agg["material_oldest"], as_of) if agg["material_oldest"] else 0
+    aml_minor_max_age = _age_days(agg["aml_minor_oldest"], as_of) if agg["aml_minor_oldest"] else 0
+    material_count = agg["material"]
+    aml_minor_count = agg["aml_minor"]
     return [
         {
             "key": "regulatory_unprocessed",
-            "value": _open_findings(source=Source.REGULATORY_REPORT).count(),
+            "value": agg["regulatory"],
             "target": 0,
-            "ok": _open_findings(source=Source.REGULATORY_REPORT).count() == 0,
+            "ok": agg["regulatory"] == 0,
         },
         {
             "key": "material_open",
@@ -71,9 +109,9 @@ def compute_regulatory_kpis(now=None):
         },
         {
             "key": "aml_material_open",
-            "value": aml_material_count,
+            "value": agg["aml_material"],
             "target": 0,
-            "ok": aml_material_count == 0,
+            "ok": agg["aml_material"] == 0,
         },
         {
             "key": "aml_minor_open",
@@ -86,55 +124,47 @@ def compute_regulatory_kpis(now=None):
     ]
 
 
-def _aware(*args):
-    return timezone.make_aware(timezone.datetime(*args))
+def compute_closure_rate(year, quarter=None):
+    """المغلق خلال الفترة ÷ (المفتوح في بدايتها + المفتوح خلالها) (§4.20، م-39).
 
-
-def _year_bounds(year):
-    return _aware(year, 1, 1), _aware(year + 1, 1, 1)
-
-
-def compute_closure_rate(year):
-    """ملاحظات مغلقة خلال السنة ÷ إجمالي الملاحظات المفتوحة حتى نهاية السنة (§4.20)."""
-    start, end = _year_bounds(year)
-    closed_count = Finding.objects.filter(
-        is_deleted=False,
-        closed_at__isnull=False,
-        closed_at__range=(start, end),
-    ).count()
-    total_count = Finding.objects.filter(
-        is_deleted=False,
-        opened_at__lt=end,
-    ).count()
+    الحد الأعلى حصري (__lt)، فلا تدخل أول لحظة من الفترة التالية.
+    """
+    start, end = period_bounds(year, quarter)
+    agg = (
+        _official_findings()
+        .filter(opened_at__lt=end)
+        .filter(
+            (Q(closed_at__isnull=True) & ~Q(status=Status.CLOSED)) | Q(closed_at__gte=start)
+        )
+        .aggregate(
+            total=Count("pk"),
+            closed=Count("pk", filter=Q(closed_at__gte=start, closed_at__lt=end)),
+        )
+    )
+    closed_count, total_count = agg["closed"], agg["total"]
     rate = round(closed_count * 100 / total_count) if total_count else None
     return closed_count, total_count, rate
 
 
-def compute_avg_closure_days(year):
-    start, end = _year_bounds(year)
+def compute_avg_closure_days(year, quarter=None):
+    start, end = period_bounds(year, quarter)
     durations = [
         (closed_at - opened_at).days
-        for opened_at, closed_at in Finding.objects.filter(
-            is_deleted=False,
-            closed_at__isnull=False,
-            closed_at__range=(start, end),
-        ).values_list("opened_at", "closed_at")
+        for opened_at, closed_at in _official_findings()
+        .filter(closed_at__gte=start, closed_at__lt=end)
+        .values_list("opened_at", "closed_at")
     ]
     avg = round(sum(durations) / len(durations)) if durations else None
     return len(durations), avg
 
 
-def compute_repeat_rate(year):
-    start, end = _year_bounds(year)
-    total_count = Finding.objects.filter(
-        is_deleted=False,
-        opened_at__range=(start, end),
-    ).count()
-    repeat_count = Finding.objects.filter(
-        is_deleted=False,
-        opened_at__range=(start, end),
-        is_repeat=True,
-    ).count()
+def compute_repeat_rate(year, quarter=None):
+    start, end = period_bounds(year, quarter)
+    agg = _official_findings().filter(opened_at__gte=start, opened_at__lt=end).aggregate(
+        total=Count("pk"),
+        repeat=Count("pk", filter=Q(is_repeat=True)),
+    )
+    repeat_count, total_count = agg["repeat"], agg["total"]
     rate = round(repeat_count * 100 / total_count) if total_count else None
     return repeat_count, total_count, rate
 
@@ -146,40 +176,47 @@ def compute_plan_compliance(year, quarter=None):
     )
     if quarter:
         qs = qs.filter(quarter=quarter)
-    planned = qs.count()
-    executed = qs.filter(status=EngagementStatus.COMPLETED).count()
+    agg = qs.aggregate(
+        planned=Count("pk"),
+        executed=Count("pk", filter=Q(status=EngagementStatus.COMPLETED)),
+    )
+    planned, executed = agg["planned"], agg["executed"]
     rate = round(executed * 100 / planned) if planned else None
     return executed, planned, rate
 
 
-def compute_high_severity_trend(year):
-    """عدد ملاحظات «عالية» مفتوحة في كل ربع (D22) — الهدف: اتجاه تنازلي."""
-    series = []
-    for idx, quarter_value in enumerate(Quarter.values, start=1):
-        start = _aware(year, 3 * (idx - 1) + 1, 1)
-        end = _aware(year, 3 * idx + 1, 1) if idx < 4 else _aware(year + 1, 1, 1)
-        count = Finding.objects.filter(
-            is_deleted=False,
-            severity=Severity.HIGH,
-            opened_at__gte=start,
-            opened_at__lt=end,
-        ).count()
-        series.append({"quarter": quarter_value, "count": count})
-    descending = all(
-        series[i]["count"] >= series[i + 1]["count"] for i in range(len(series) - 1)
+def compute_high_severity_trend(year, now=None):
+    """ملاحظات عالية الخطورة (حرجة وعالية) المفتوحة في نهاية كل ربع (D22، م-40) — الهدف: اتجاه تنازلي.
+
+    الربع الجاري يُقاس حتى الآن، والربع الذي لم يبدأ قيمته None (فجوة في الرسم). استعلام واحد (ن-16).
+    """
+    now = now or timezone.now()
+    aggregates = {}
+    for quarter_value in Quarter.values:
+        start, end = _quarter_bounds(year, quarter_value)
+        if start > now:
+            continue
+        aggregates[quarter_value] = Count(
+            "pk", filter=_open_at_q(now, inclusive=True) if now < end else _open_at_q(end)
+        )
+    counts = (
+        _official_findings().filter(severity__in=HIGH_SEVERITIES).aggregate(**aggregates)
+        if aggregates
+        else {}
     )
+    series = [{"quarter": q, "count": counts.get(q)} for q in Quarter.values]
+    known = [point["count"] for point in series if point["count"] is not None]
+    descending = all(known[i] >= known[i + 1] for i in range(len(known) - 1))
     return series, descending
 
 
-
-
-def compute_performance_kpis(year, quarter=None):
-    """المؤشرات الأداء الخمسة ربع السنوية (PRD §4.7 — خطة 2026)."""
-    closed_count, total_count, closure_rate = compute_closure_rate(year)
-    closed_n, avg_days = compute_avg_closure_days(year)
-    repeat_count, repeat_total, repeat_rate = compute_repeat_rate(year)
+def compute_performance_kpis(year, quarter=None, now=None):
+    """مؤشرات الأداء الخمسة (PRD §4.7 — خطة 2026) محسوبة على الفترة المختارة (م-40)."""
+    closed_count, total_count, closure_rate = compute_closure_rate(year, quarter)
+    closed_n, avg_days = compute_avg_closure_days(year, quarter)
+    repeat_count, repeat_total, repeat_rate = compute_repeat_rate(year, quarter)
     executed, planned, plan_rate = compute_plan_compliance(year, quarter)
-    series, descending = compute_high_severity_trend(year)
+    series, descending = compute_high_severity_trend(year, now=now)
     return [
         {
             "key": "closure_rate",
@@ -222,12 +259,15 @@ def compute_performance_kpis(year, quarter=None):
 
 
 def compute_kpis(year=None, quarter=None, now=None):
+    """كل المؤشرات لفترة واحدة؛ الرقابية تُقاس بنهاية الفترة أو الآن أيهما أسبق (م-40)."""
     year = year or timezone.localdate().year
+    now = now or timezone.now()
+    _start, end = period_bounds(year, quarter)
     return {
         "year": year,
         "quarter": quarter,
-        "regulatory": compute_regulatory_kpis(now=now),
-        "performance": compute_performance_kpis(year, quarter),
+        "regulatory": compute_regulatory_kpis(now=now) if now < end else compute_regulatory_kpis(as_of=end),
+        "performance": compute_performance_kpis(year, quarter, now=now),
     }
 
 
@@ -250,23 +290,39 @@ def compute_periodic_review_summary(year, quarter=None, *, include_financial=Tru
     reviews, months = _periodic_review_scope(year, quarter)
     if not include_financial:
         reviews = reviews.filter(transaction_type__in=GENERAL)
-    total = reviews.count()
-    accepted = reviews.filter(result=Result.ACCEPTED).count()
-    returned = reviews.filter(result=Result.RETURNED_FOR_COMPLETION).count()
-    violation = reviews.filter(result=Result.VIOLATION).count()
+    # تجميع شرطي بدل استعلام لكل نوع ولكل شهر (ن-16).
+    totals = reviews.aggregate(
+        total=Count("id"),
+        accepted=Count("id", filter=Q(result=Result.ACCEPTED)),
+        returned=Count("id", filter=Q(result=Result.RETURNED_FOR_COMPLETION)),
+        violation=Count("id", filter=Q(result=Result.VIOLATION)),
+    )
+    total = totals["total"]
+    accepted = totals["accepted"]
+    returned = totals["returned"]
+    violation = totals["violation"]
     violation_rate = round(violation * 100 / total, 1) if total else None
+    per_type = {
+        row["transaction_type"]: row
+        for row in reviews.order_by().values("transaction_type").annotate(
+            total=Count("id"),
+            accepted=Count("id", filter=Q(result=Result.ACCEPTED)),
+            returned=Count("id", filter=Q(result=Result.RETURNED_FOR_COMPLETION)),
+            violation=Count("id", filter=Q(result=Result.VIOLATION)),
+        )
+    }
     by_type = []
     for type_value, label in TransactionType.choices:
         if not include_financial and type_value not in GENERAL:
             continue
-        scoped = reviews.filter(transaction_type=type_value)
+        row = per_type.get(type_value, {})
         by_type.append(
             {
                 "label": label,
-                "total": scoped.count(),
-                "accepted": scoped.filter(result=Result.ACCEPTED).count(),
-                "returned": scoped.filter(result=Result.RETURNED_FOR_COMPLETION).count(),
-                "violation": scoped.filter(result=Result.VIOLATION).count(),
+                "total": row.get("total", 0),
+                "accepted": row.get("accepted", 0),
+                "returned": row.get("returned", 0),
+                "violation": row.get("violation", 0),
             }
         )
     by_entity = list(
@@ -281,10 +337,14 @@ def compute_periodic_review_summary(year, quarter=None, *, include_financial=Tru
             violation=Count("id", filter=Q(result=Result.VIOLATION)),
         ).order_by("-total", "auditor__full_name")
     )
-    monthly = [
-        {"month": month, "count": reviews.filter(transaction_date__month=month).count()}
-        for month in months
-    ]
+    per_month = {
+        row["month"]: row["count"]
+        for row in reviews.order_by()
+        .annotate(month=ExtractMonth("transaction_date"))
+        .values("month")
+        .annotate(count=Count("id"))
+    }
+    monthly = [{"month": month, "count": per_month.get(month, 0)} for month in months]
     return {
         "year": year,
         "quarter": quarter,

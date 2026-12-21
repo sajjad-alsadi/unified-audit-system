@@ -11,6 +11,7 @@ from django.views.decorators.http import require_POST
 
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
+from apps.core.pagination import paginate
 from apps.auditlog.service import record
 from apps.engagements.access import NON_TERMINAL_STATUSES, can_write_engagement, engagement_for_write
 from apps.engagements.models import Engagement
@@ -21,6 +22,14 @@ from apps.rcm.models import (
     VersionState,
 )
 from apps.planning.models import AuditType
+
+
+def _uuid_or_none(value):
+    """ن-45: معرّف من النموذج يُحوَّل إلى UUID أو None بدل أن يصل نصاً غير صالح إلى الاستعلام فيعطي 500."""
+    try:
+        return uuid.UUID(str(value or ""))
+    except ValueError:
+        return None
 
 
 def _writable_engagements(user):
@@ -39,11 +48,14 @@ def template_list(request):
         .prefetch_related("versions")
         .order_by("-created_at")
     )
+    page_obj, querystring = paginate(request, templates)
     return render(
         request,
         "rcm/template_list.html",
         {
-            "templates": templates,
+            "templates": page_obj,
+            "page_obj": page_obj,
+            "querystring": querystring,
             "audit_type_choices": AuditType.choices,
         },
     )
@@ -107,7 +119,7 @@ def version_edit(request, pk):
         elif kind == "control":
             from apps.rcm.models import RcmRisk
 
-            risk = get_object_or_404(RcmRisk, pk=request.POST.get("risk_id"), version=version)
+            risk = get_object_or_404(RcmRisk, pk=_uuid_or_none(request.POST.get("risk_id")), version=version)
             services.add_control(
                 request.user,
                 risk,
@@ -118,7 +130,7 @@ def version_edit(request, pk):
         elif kind == "procedure":
             from apps.rcm.models import RcmControl
 
-            control = get_object_or_404(RcmControl, pk=request.POST.get("control_id"))
+            control = get_object_or_404(RcmControl, pk=_uuid_or_none(request.POST.get("control_id")))
             if control.risk.version_id != version.pk:
                 raise PermissionDenied()
             services.add_procedure(
@@ -161,6 +173,19 @@ def version_submit(request, pk):
 @require_permission("rcm.review")
 def version_review(request, pk):
     return _transition(request, pk, services.record_review, _("أُقرّت النسخة للاعتماد."))
+
+
+@login_required
+@require_POST
+@require_permission("rcm.review")
+def version_return(request, pk):
+    reason = request.POST.get("reason")
+    return _transition(
+        request,
+        pk,
+        lambda version, user: services.return_to_draft(version, user, reason),
+        _("أُعيدت النسخة إلى المسودة مع سبب الإعادة."),
+    )
 
 
 @login_required
@@ -208,7 +233,10 @@ def copy_to_engagement(request, pk):
 @require_permission("engagement.view_all")
 def engagement_rcm(request, pk):
     engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
-    risks = engagement.rcm_risks.prefetch_related("controls__procedures").order_by("sequence")
+    # م-51: الملاحظات المرتبطة بكل ضابط تُجلب مسبقاً بدل استعلام لكل ربط
+    risks = engagement.rcm_risks.prefetch_related(
+        "controls__procedures", "controls__finding_links__finding"
+    ).order_by("sequence")
     approved_versions = RcmTemplateVersion.objects.filter(
         state=VersionState.APPROVED,
         template__audit_type=engagement.engagement_type,
@@ -247,18 +275,18 @@ def link_work_procedure(request, pk):
 
     engagement = engagement_for_write(request.user, pk)
     work_procedure = _WPP.objects.filter(
-        pk=request.POST.get("work_procedure") or None,
+        pk=_uuid_or_none(request.POST.get("work_procedure")),
         work_program__engagement=engagement,
     ).first()
     rcm_procedure = EngagementProcedure.objects.filter(
-        pk=request.POST.get("rcm_procedure") or None,
+        pk=_uuid_or_none(request.POST.get("rcm_procedure")),
         engagement=engagement,
     ).first()
     if work_procedure is None or rcm_procedure is None:
         messages.error(request, _("إجراء برنامج العمل وإجراء الاختبار المنسوخ مطلوبان."))
         return redirect("rcm:engagement_rcm", pk=engagement.pk)
     try:
-        services.link_work_program_procedure(work_procedure, rcm_procedure)
+        services.link_work_program_procedure(work_procedure, rcm_procedure, request.user)
     except ValidationError as exc:
         messages.error(request, exc.messages[0])
         return redirect("rcm:engagement_rcm", pk=engagement.pk)
@@ -275,12 +303,12 @@ def link_finding(request, pk):
 
     engagement = engagement_for_write(request.user, pk)
     finding = Finding.objects.filter(
-        pk=request.POST.get("finding") or None,
+        pk=_uuid_or_none(request.POST.get("finding")),
         engagement=engagement,
         is_deleted=False,
     ).first()
     control = EngagementControl.objects.filter(
-        pk=request.POST.get("control") or None,
+        pk=_uuid_or_none(request.POST.get("control")),
         engagement=engagement,
     ).first()
     if finding is None or control is None:
@@ -316,9 +344,9 @@ def unlink_finding(request, pk):
 @login_required
 @require_permission("reports.view_all")
 def failure_report(request):
-    controls = services.failure_report()
+    page_obj, querystring = paginate(request, services.failure_report())
     return render(
         request,
         "rcm/failure_report.html",
-        {"controls": controls},
+        {"controls": page_obj, "page_obj": page_obj, "querystring": querystring},
     )

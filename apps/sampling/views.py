@@ -1,3 +1,5 @@
+import uuid
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
@@ -6,6 +8,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.accounts.permissions import require_permission
+from apps.core.pagination import paginate
 from apps.engagements.access import can_write_engagement, engagement_for_write
 from apps.engagements.models import Engagement
 from apps.sampling import services
@@ -25,8 +28,17 @@ def run_list(request):
     runs = _scoped_runs(request.user).select_related("engagement", "executed_by")
     engagement_pk = request.GET.get("engagement")
     if engagement_pk:
-        runs = runs.filter(engagement__pk=engagement_pk)
-    return render(request, "sampling/run_list.html", {"runs": runs})
+        # ن-45: معرّف مهمة غير صالح يعطي قائمة فارغة لا خطأ 500
+        try:
+            runs = runs.filter(engagement__pk=uuid.UUID(str(engagement_pk)))
+        except ValueError:
+            runs = runs.none()
+    page_obj, querystring = paginate(request, runs)
+    return render(
+        request,
+        "sampling/run_list.html",
+        {"runs": page_obj, "page_obj": page_obj, "querystring": querystring},
+    )
 
 
 @login_required
@@ -75,7 +87,12 @@ def run_detail(request, pk):
     return render(
         request,
         "sampling/run_detail.html",
-        {"run": run, "items": run.items.all()},
+        {
+            "run": run,
+            "items": run.items.all(),
+            # كل تشغيلات المهمة ظاهرة للمراجع: لا يُخفى تشغيل سابق أعيد بملف معدّل (م-47)
+            "engagement_run_count": SamplingRun.objects.filter(engagement_id=run.engagement_id).count(),
+        },
     )
 
 
@@ -83,22 +100,22 @@ def run_detail(request, pk):
 @require_POST
 @require_permission("sampling.execute")
 def run_reproduce(request, pk):
+    """يعيد الاختيار من ملف المجتمع المرفوع بالبذرة المخزّنة ويقارنه بالعينة المخزّنة (م-46)."""
     run = get_object_or_404(_scoped_runs(request.user), pk=pk)
     if run.method != SamplingMethod.STATISTICAL:
         messages.error(request, _("إعادة الإنتاج متاحة للأسلوب الإحصائي فقط."))
         return redirect("sampling:run_detail", pk=run.pk)
-    refs = [item.item_ref for item in run.items.order_by("selection_order")]
-    try:
-        expected = services.select_sample(run.seed, refs, run.sample_size)
-    except ValidationError as exc:
-        messages.error(request, str(exc))
+    file = request.FILES.get("community_file")
+    if file is None:
+        messages.error(request, _("ملف المجتمع مطلوب."))
         return redirect("sampling:run_detail", pk=run.pk)
-    actual = [
-        (item.item_ref, item.selection_hash)
-        for item in run.items.order_by("selection_order")
-    ]
-    if actual == expected:
-        messages.success(request, _("أعادت الخوارزمية %s نفس العينة من نفس البذرة." % run.algorithm_version))
+    try:
+        matches = services.verify_reproduction(run, file)
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
+        return redirect("sampling:run_detail", pk=run.pk)
+    if matches:
+        messages.success(request, _("أعادت الخوارزمية %s نفس العينة من نفس البذرة.") % run.algorithm_version)
     else:
-        messages.error(request, _("اختلف ترتيب الخوارزمية %s عن المخزَّن — يلزم مراجعة." % run.algorithm_version))
+        messages.error(request, _("اختلف ترتيب الخوارزمية %s عن المخزَّن — يلزم مراجعة.") % run.algorithm_version)
     return redirect("sampling:run_detail", pk=run.pk)

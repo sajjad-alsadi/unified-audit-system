@@ -7502,6 +7502,165 @@ msgstr "Changing a “violation” result or its linked finding requires supervi
 msgid "لم يُسنَد إلى حسابك دور بعد؛ تظهر المؤشرات بعد أن يسند إليك مدير النظام دوراً."
 msgstr "No role has been assigned to your account yet; indicators appear once the system administrator assigns you a role."
 
+msgid "لا يُعتمد التقرير قبل إتمام مراجعة الشعبة."
+msgstr "The report cannot be approved before the division review is completed."
+
+msgid "سُجّلت مراجعة الشعبة للتقرير."
+msgstr "The division review of the report was recorded."
+
+msgid "تأكيد مراجعة الشعبة"
+msgstr "Confirm division review"
+
+msgid "محتوى التقرير المعتمد مُجمَّد ولا يقبل التعديل بعد الاعتماد."
+msgstr "The approved report content is frozen and cannot be changed after approval."
+
+msgid "محتوى التقرير المعتمد لا يطابق بصمته المسجَّلة عند الاعتماد؛ أُوقف الإصدار."
+msgstr "The approved report content does not match the fingerprint recorded at approval; issuing was stopped."
+
+msgid "سبب التصحيح مطلوب."
+msgstr "A correction reason is required."
+
+msgid "سبب التصحيح (إلزامي)"
+msgstr "Correction reason (required)"
+
+msgid "سبب التصحيح"
+msgstr "Correction reason"
+
+msgid "ملف نسخة التقرير المخزَّن تالف أو لا يطابق بصمته المسجَّلة؛ لا يمكن عرضه أو توزيعه."
+msgstr "The stored report version file is damaged or does not match its recorded fingerprint; it cannot be viewed or distributed."
+
+msgid "المستلم: رئيس التدقيق الداخلي — نطاق التداول: محدود التداول. كل توليد ينتج نسخة جديدة مرقّمة ببصمة SHA-256، وكلمة المرور متاحة لحامل صلاحية التوزيع ويُسجَّل كل عرض لها وكل تنزيل في سجل التدقيق."
+msgstr "Recipient: Head of Internal Audit — circulation: restricted. Each generation produces a new numbered version with a SHA-256 fingerprint; the password is available to holders of the distribution permission, and every view of it and every download is recorded in the audit log."
+
+msgid "لا يتوفر قالب PDF رسمي معتمد لهذا النوع من التقارير بعد؛ لا يمكن إصداره أو معاينته."
+msgstr "No approved official PDF template exists for this report type yet; it cannot be issued or previewed."
+
+msgid "تاريخ الإغلاق لا يُقبل لملاحظة غير مغلقة."
+msgstr "A closing date is not accepted for a finding that is not closed."
+
+msgid "تاريخ الإغلاق يسبق تاريخ الفتح."
+msgstr "The closing date is earlier than the opening date."
+
+msgid "مراجعة الشعبة لتقرير دوري"
+msgstr "Division review of a periodic report"
+
+msgid "إيقاف إصدار تقرير لعدم مطابقة محتواه المعتمد"
+msgstr "Report issue blocked: approved content mismatch"
+
+msgid "فشل التحقق من بصمة نسخة تقرير مخزّنة"
+msgstr "Stored report version failed integrity check"
+
+msgid "عرض كلمة مرور نسخة التوزيع"
+msgstr "View distribution copy password"
+
+msgid "طريقة تحديد حجم العينة غير معروفة."
+msgstr "Unknown sample size method."
+
+msgid "مستوى الثقة يجب أن يكون نسبة بين 50 و99.99 بمنزلتين عشريتين على الأكثر."
+msgstr "The confidence level must be a percentage between 50 and 99.99 with at most two decimal places."
+
+msgid "هامش الخطأ يجب أن يكون نسبة أكبر من صفر حتى 50 بمنزلتين عشريتين على الأكثر."
+msgstr "The margin of error must be a percentage above zero and up to 50 with at most two decimal places."
+
+msgid "حجم العينة أقل من الحد الأدنى (%(minimum)s) الذي تتطلبه قيم الثقة والهامش وطريقة الحجم المُدخلة."
+msgstr "The sample size is below the minimum (%(minimum)s) required by the entered confidence level, margin and size method."
+
+msgid "الملف المرفوع لا يطابق بصمة ملف المجتمع المسجّلة لهذه العينة."
+msgstr "The uploaded file does not match the recorded fingerprint of this sample's population file."
+
+msgid "ملف المجتمع الأصلي لإعادة الاختيار (csv أو xlsx)"
+msgstr "Original population file to redo the selection (csv or xlsx)"
+
+msgid "يُعاد اختيار العينة من الملف بالبذرة المخزّنة بعد مطابقة بصمته بالبصمة المسجّلة."
+msgstr "The sample is selected again from the file with the stored seed after its fingerprint is matched against the recorded one."
+
+msgid "عدد تشغيلات العينة في هذه المهمة:"
+msgstr "Number of sampling runs in this engagement:"
+
+msgid "عرض كل تشغيلات المهمة"
+msgstr "Show all runs for the engagement"
+
+msgid "التسلسل خارج المدى المسموح."
+msgstr "The sequence number is out of the allowed range."
+
+msgid "التنبيه"
+msgstr "Warning"
+
+msgid "المبلغ خارج المدى المسموح."
+msgstr "The amount is out of the allowed range."
+
+msgid "المرجع أطول من %(max)s حرفاً."
+msgstr "The reference is longer than %(max)s characters."
+
+msgid "تعذّرت قراءة ملف csv — قد يكون تالفاً أو بصيغة غير مدعومة."
+msgstr "The csv file could not be read — it may be damaged or in an unsupported format."
+
+msgid "صفوف مكررة تماماً"
+msgstr "Exact duplicate rows"
+
+msgid "صفوف مكررة تماماً — لا تُدرج مرة ثانية"
+msgstr "Exact duplicate rows — not inserted a second time"
+
+msgid "معاملة مطابقة تماماً لسجل ملتزَم سابقاً في المهمة — لن تُدرج مرة ثانية."
+msgstr "This transaction exactly matches a record already committed in the engagement — it will not be inserted again."
+
+msgid "معاملة مطابقة تماماً للصف %(row)s — تُحتسب في قاعدة تكرار المرجع ولا تُدرج مرة ثانية."
+msgstr "This transaction exactly matches row %(row)s — it counts for the duplicate reference rule but is not inserted again."
+
+msgid "أيام العطلة أرقام من 0 إلى 6 مفصولة بفاصلة."
+msgstr "Weekend days are numbers from 0 to 6 separated by commas."
+
+msgid "الإصدار الأم غير موجود لهذه القاعدة."
+msgstr "The parent version does not exist for this rule."
+
+msgid "التوقيت غير معروف — استخدم اسماً مثل Asia/Baghdad."
+msgstr "Unknown time zone — use a name such as Asia/Baghdad."
+
+msgid "بداية أوقات العمل يجب أن تسبق نهايتها."
+msgstr "The start of business hours must come before its end."
+
+msgid "حد المبلغ يجب أن يكون رقماً غير سالب ضمن المدى المسموح."
+msgstr "The amount threshold must be a non-negative number within the allowed range."
+
+msgid "وقت العمل يجب أن يكون بصيغة hh:mm."
+msgstr "Business hours must be in hh:mm format."
+
+msgid "إجراء برنامج العمل محذوف."
+msgstr "The work program procedure has been deleted."
+
+msgid "برنامج العمل معتمد — لا يُعدَّل ربط إجراءاته إلا بعد إعادته إلى المسودة."
+msgstr "The work program is approved — its procedure links cannot be changed until it is returned to draft."
+
+msgid "للمهمة مصفوفة منسوخة مسبقاً — لا تُنسخ مصفوفة ثانية إلى المهمة نفسها."
+msgstr "The engagement already has a copied matrix — a second matrix cannot be copied into the same engagement."
+
+msgid "نوع تدقيق القالب لا يطابق نوع المهمة."
+msgstr "The template's audit type does not match the engagement type."
+
+msgid "أُعيدت النسخة إلى المسودة مع سبب الإعادة."
+msgstr "The version was returned to draft with the reason recorded."
+
+msgid "تُعاد إلى المسودة النسخ قيد المراجعة فقط."
+msgstr "Only versions under review can be returned to draft."
+
+msgid "سبب الإعادة إلى المسودة"
+msgstr "Reason for returning to draft"
+
+msgid "سبب الإعادة إلى المسودة مطلوب."
+msgstr "A reason for returning to draft is required."
+
+msgid "إضافة إجراء اختبار"
+msgstr "Add test procedure"
+
+msgid "وصف إجراء الاختبار"
+msgstr "Test procedure description"
+
+msgid "إعادة نسخة مصفوفة المخاطر والضوابط إلى المسودة"
+msgstr "Return a risk and control matrix version to draft"
+
+msgid "{a} و{b}"
+msgstr "{a} and {b}"
+
 msgid "السلف والمعاملات المالية"
 msgstr "Advances and financial transactions"
 

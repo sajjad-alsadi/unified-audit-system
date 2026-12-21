@@ -51,7 +51,7 @@
     <thead><tr><th class="col-text" scope="col">{% translate "الربع" %}</th><th class="col-num" scope="col">{% translate "العدد" %}</th></tr></thead>
     <tbody>
       {% for quarter_label, count in charts.high_severity_rows %}
-      <tr><td class="col-text">{{ quarter_label }}</td><td class="uas-num col-num">{{ count }}</td></tr>
+      <tr><td class="col-text">{{ quarter_label }}</td><td class="uas-num col-num">{{ count|default_if_none:"—" }}</td></tr>
       {% endfor %}
     </tbody>
   </table>

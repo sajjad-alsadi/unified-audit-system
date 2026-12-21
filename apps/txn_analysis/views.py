@@ -9,6 +9,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.accounts.permissions import require_permission
+from apps.core.pagination import paginate
 from apps.engagements.access import NON_TERMINAL_STATUSES, can_write_engagement, engagement_for_write
 from apps.engagements.models import Engagement
 from apps.txn_analysis import services
@@ -55,29 +56,20 @@ def rule_create(request):
     if code not in TxnRuleCode.values:
         messages.error(request, _("رمز القاعدة غير معروف."))
         return redirect("txn_analysis:rule_list")
+    parent = None
+    parent_id = (request.POST.get("parent_id") or "").strip()
     try:
-        amount_threshold = request.POST.get("amount_threshold") or None
-        business_start = request.POST.get("business_start") or None
-        business_end = request.POST.get("business_end") or None
-        parent_id = request.POST.get("parent_id") or None
-        fields = {
-            "amount_threshold": amount_threshold,
-            "business_start": business_start,
-            "business_end": business_end,
-            "weekend_days": request.POST.get("weekend_days") or "4,5",
-            "timezone_name": request.POST.get("timezone_name") or "Asia/Baghdad",
-        }
         if parent_id:
-            parent = get_object_or_404(TxnRule, pk=parent_id, code=code)
-            rule = services.new_rule_version(parent, request.user)
-            for key, value in fields.items():
-                if value not in (None, ""):
-                    setattr(rule, key, value)
-            rule.save()
-        else:
-            if TxnRule.objects.filter(code=code).exists():
-                raise ValidationError(_("القاعدة موجودة — أي تعديل يعني إصداراً جديداً من القاعدة المعتمدة."))
-            rule = TxnRule.objects.create(code=code, created_by=request.user, **fields)
+            try:
+                parent = TxnRule.objects.get(pk=uuid.UUID(parent_id), code=code)
+            except (ValueError, TxnRule.DoesNotExist) as error:
+                raise ValidationError(_("الإصدار الأم غير موجود لهذه القاعدة.")) from error
+        services.create_rule_version(
+            code,
+            request.user,
+            parent=parent,
+            params={field: request.POST.get(field) for field in services.RULE_PARAM_FIELDS},
+        )
     except ValidationError as exc:
         messages.error(request, str(exc.message if hasattr(exc, "message") else exc))
         return redirect("txn_analysis:rule_list")
@@ -116,8 +108,14 @@ def rule_disable(request, pk):
 @login_required
 @require_permission("finding.write")
 def batch_list(request):
-    batches = _scoped_batches(request.user).select_related("engagement", "created_by")
-    return render(request, "txn_analysis/batch_list.html", {"batches": batches})
+    # م-51: parsed_rows قد يبلغ عشرات الميغابايت لكل دفعة — لا يُحمَّل في القائمة، والقائمة مرقّمة
+    batches = _scoped_batches(request.user).select_related("engagement", "created_by").defer("parsed_rows")
+    page_obj, querystring = paginate(request, batches)
+    return render(
+        request,
+        "txn_analysis/batch_list.html",
+        {"batches": page_obj, "page_obj": page_obj, "querystring": querystring},
+    )
 
 
 @login_required
@@ -153,6 +151,7 @@ def batch_detail(request, pk):
     )
     exemptions = SuggestedExemption.objects.filter(batch=batch).select_related("record", "converted_finding")
     failed_rows = [row for row in batch.parsed_rows if row["errors"]]
+    warning_rows = [row for row in batch.parsed_rows if row.get("warnings")]
     return render(
         request,
         "txn_analysis/batch_detail.html",
@@ -160,6 +159,7 @@ def batch_detail(request, pk):
             "batch": batch,
             "exemptions": exemptions,
             "failed_rows": failed_rows,
+            "warning_rows": warning_rows,
             "can_commit": batch.state == TxnBatchState.PREVIEWED and not batch.rows_failed,
         },
     )

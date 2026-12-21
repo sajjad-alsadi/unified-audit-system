@@ -1,7 +1,7 @@
 """خدمات مكتبة قوالب RCM (M8-01/02) — فصل المهام وفق D-17 و§9.3."""
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import transaction
+from django.db import models, transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -178,6 +178,39 @@ def record_review(version, user):
     return version
 
 
+def return_to_draft(version, user, reason):
+    """يعيد المراجع نسخة مقدَّمة للمراجعة إلى المسودة لتعديل محتواها (under_review ← draft).
+
+    السبب إلزامي ويُسجَّل في حدث التدقيق داخل المعاملة نفسها؛ ولا يعيد المنشئ أو المقدِّم أو من أضاف
+    محتوى النسخة عملاً أنجزه بنفسه (فصل المهام، PRD 9.3).
+    """
+    reason = (reason or "").strip()
+    if not reason:
+        raise ValueError(_("سبب الإعادة إلى المسودة مطلوب."))
+    with transaction.atomic():
+        locked = _locked_version(version)
+        if locked.state != VersionState.UNDER_REVIEW:
+            raise ValueError(_("تُعاد إلى المسودة النسخ قيد المراجعة فقط."))
+        if (
+            locked.created_by_id == user.pk
+            or locked.submitted_by_id == user.pk
+            or user.pk in _content_author_ids(locked)
+        ):
+            raise PermissionDenied(_("لا يستطيع أحد اعتماد عمل أنجزه بنفسه (فصل المهام)."))
+        locked.state = VersionState.DRAFT
+        locked.save()
+        record(
+            "rcm_version_returned_to_draft",
+            actor=user,
+            object_type="rcm.RcmTemplateVersion",
+            object_id=locked.pk,
+            version_no=locked.version_no,
+            reason=reason,
+        )
+    _sync(version, locked, _TRANSITION_FIELDS)
+    return version
+
+
 def approve_version(version, user):
     with transaction.atomic():
         locked = _locked_version(version)
@@ -214,7 +247,15 @@ def new_draft_from(version, user):
         version = _locked_version(version)
         if not version.is_frozen:
             raise ValueError(_("يُشتق الإصدار الجديد من نسخة معتمدة فقط."))
-        next_no = version.version_no + 1
+        # ن-45: الرقم التالي = أكبر رقم في القالب + 1 تحت قفل صف القالب (لا version_no + 1 الذي يتصادم
+        # حين تُشتق مسودتان من النسخة نفسها أو تُشتق مسودة من نسخة غير الأحدث)
+        RcmTemplate.objects.select_for_update().get(pk=version.template_id)
+        next_no = (
+            RcmTemplateVersion.objects.filter(template_id=version.template_id).aggregate(
+                top=models.Max("version_no")
+            )["top"]
+            + 1
+        )
         draft = RcmTemplateVersion.objects.create(
             template=version.template,
             version_no=next_no,
@@ -255,16 +296,27 @@ def new_draft_from(version, user):
 
 
 def copy_to_engagement(version, engagement, user):
-    """نسخ عميق لجداول المهمة بمرجع المصدر — تحديث القالب لا يمس المهام السابقة."""
+    """نسخ عميق لجداول المهمة بمرجع المصدر — تحديث القالب لا يمس المهام السابقة.
+
+    م-27: نوع تدقيق القالب يطابق نوع المهمة، ومصفوفة واحدة للمهمة (لا نسخة ثانية من قالب آخر
+    أو من إصدار آخر)، والقالب غير محذوف؛ الفحوص على الصفوف المقفلة.
+    """
     from apps.engagements.models import Engagement
 
-    if not version.is_frozen:
-        raise ValueError(_("تُنسخ إلى المهمة النسخ المعتمدة فقط."))
     with transaction.atomic():
         # قفل صف المهمة يسلسل النسخ المتزامن فلا يتكرر النسخ بضغطتين
         engagement = Engagement.objects.select_for_update().get(pk=engagement.pk)
+        version = RcmTemplateVersion.objects.select_for_update().select_related("template").get(pk=version.pk)
+        if not version.is_frozen:
+            raise ValueError(_("تُنسخ إلى المهمة النسخ المعتمدة فقط."))
+        if version.template.is_deleted:
+            raise ValueError(_("القالب محذوف."))
+        if version.template.audit_type != engagement.engagement_type:
+            raise ValueError(_("نوع تدقيق القالب لا يطابق نوع المهمة."))
         if EngagementRisk.objects.filter(engagement=engagement, source_risk__version=version).exists():
             raise ValueError(_("هذه النسخة منسوخة مسبقاً إلى هذه المهمة."))
+        if EngagementRisk.objects.filter(engagement=engagement).exists():
+            raise ValueError(_("للمهمة مصفوفة منسوخة مسبقاً — لا تُنسخ مصفوفة ثانية إلى المهمة نفسها."))
         for risk in version.risks.select_related("version"):
             new_risk = EngagementRisk.objects.create(
                 engagement=engagement,
@@ -300,11 +352,41 @@ def copy_to_engagement(version, engagement, user):
     return EngagementRisk.objects.filter(engagement=engagement, source_risk__version=version)
 
 
-def link_work_program_procedure(work_program_procedure, engagement_procedure):
-    """مفتاح اختياري من إجراء برنامج العمل إلى إجراء الاختبار المنسوخ (M8-02)."""
+def link_work_program_procedure(work_program_procedure, engagement_procedure, user):
+    """مفتاح اختياري من إجراء برنامج العمل إلى إجراء الاختبار المنسوخ (M8-02).
+
+    م-27: الربط تعديل على برنامج العمل — يُمنع على البرنامج المعتمد (يُعاد إلى المسودة بمساره أولاً)،
+    ويُسجَّل حدث work_program_updated داخل المعاملة نفسها، ويصير الرابط مساهماً لا يعتمد البرنامج (9.3).
+    """
+    from apps.engagements.models import ProgramStatus, WorkProgram, WorkProgramProcedure
     from apps.rcm.models import link_work_program_procedure as _link
 
-    return _link(work_program_procedure, engagement_procedure)
+    with transaction.atomic():
+        locked = WorkProgramProcedure.objects.select_for_update().get(pk=work_program_procedure.pk)
+        program = WorkProgram.objects.select_for_update().select_related("engagement").get(pk=locked.work_program_id)
+        if locked.is_deleted:
+            raise ValidationError(_("إجراء برنامج العمل محذوف."))
+        if program.status == ProgramStatus.APPROVED:
+            raise ValidationError(
+                _("برنامج العمل معتمد — لا يُعدَّل ربط إجراءاته إلا بعد إعادته إلى المسودة.")
+            )
+        previous_id = locked.rcm_procedure_id
+        locked.updated_by = user
+        locked.save(update_fields=["updated_by", "updated_at"])
+        _link(locked, engagement_procedure)
+        record(
+            "work_program_updated",
+            actor=user,
+            object_type="WorkProgramProcedure",
+            object_id=locked.pk,
+            engagement_number=program.engagement.engagement_number,
+            sequence=locked.sequence,
+            rcm_procedure_id=str(engagement_procedure.pk),
+            previous_rcm_procedure_id=str(previous_id) if previous_id else None,
+        )
+    work_program_procedure.rcm_procedure = locked.rcm_procedure
+    work_program_procedure.updated_by = user
+    return work_program_procedure
 
 
 def link_finding(user, finding, control):

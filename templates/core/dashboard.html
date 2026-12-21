@@ -72,7 +72,13 @@
       <h2>{{ chart_title }}</h2>
     </header>
     <section>
-      <div class="uas-chart" role="img" aria-label="{{ chart_aria }}">
+      {# و-10: المخطط المرئي مستبعد من شجرة الوصول، وبياناته نفسها في جدول مخفي بصرياً لقارئ الشاشة #}
+      <table class="sr-only">
+        <caption>{{ chart_aria }}</caption>
+        <thead><tr><th scope="col">{% translate "الشهر" %}</th><th scope="col">{% translate "العدد" %}</th></tr></thead>
+        <tbody>{% for bar in chart_bars %}<tr><th scope="row">{{ bar.label }}</th><td>{{ bar.count }}</td></tr>{% endfor %}</tbody>
+      </table>
+      <div class="uas-chart" aria-hidden="true">
         {% for bar in chart_bars %}
         <div class="uas-chart__col">
           <span class="uas-chart__value">{{ bar.count }}</span>

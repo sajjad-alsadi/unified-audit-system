@@ -376,7 +376,7 @@ class ImporterCoverageTests(ReportImportBase):
             importer.commit_batch(batch, self.head)
 
     def test_commit_approved_finding_marks_historical_import_without_fabricating_approver(self):
-        row = self._row_by_dict(self._valid_row(), status="approved")
+        row = self._row_by_dict(self._valid_row(), status="approved", closed_at="")  # م-45: لا تاريخ إغلاق لغير المغلقة
         path = _csv_path([row])
         try:
             batch, _ = importer.preview_batch(path.open("rb"), self.head)
@@ -459,7 +459,7 @@ class ImporterCoverageTests(ReportImportBase):
         self.assertEqual(finding.statement, "الواقع المعدّل")
 
     def test_imported_approved_finding_passes_model_validation(self):
-        row = self._row_by_dict(self._valid_row(), status="approved")
+        row = self._row_by_dict(self._valid_row(), status="approved", closed_at="")  # م-45: لا تاريخ إغلاق لغير المغلقة
         path = _csv_path([row])
         try:
             batch, _ = importer.preview_batch(path.open("rb"), self.head)
@@ -471,7 +471,7 @@ class ImporterCoverageTests(ReportImportBase):
         self.assertTrue(finding.historically_imported)
 
     def test_imported_draft_finding_not_marked_historical(self):
-        row = self._row_by_dict(self._valid_row(), status="draft")
+        row = self._row_by_dict(self._valid_row(), status="draft", closed_at="")  # م-45: لا تاريخ إغلاق لغير المغلقة
         path = _csv_path([row])
         try:
             batch, _ = importer.preview_batch(path.open("rb"), self.head)

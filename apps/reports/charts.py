@@ -2,13 +2,15 @@
 
 دوال نقية تعيد SVG نصياً بلوحة ألوان مُمرَّرة: لوحة الواجهة بقيم
 `var(--…)` من `tokens.css` (بلا hex ولا `style=`)، ولوحة PDF بقيم قالب
-`templates_pdf` المستقل. كل رسم يحقن `data-value` لأرقامه لضمان تطابقها
+`templates_pdf` المستقل. الناتج SafeString (م-42): كل نص أو رقم مُدخل يمر عبر `_esc`،
+فيُدرج الرسم في قالبي الواجهة وPDF دون تهريب مزدوج. كل رسم يحقن `data-value` لأرقامه لضمان تطابقها
 مع الجدول البديل والتصدير (نفس دالة الحساب)، ويحقن `data-value="none"`
 للنقاط غائبة القيمة.
 """
 
 from html import escape
 
+from django.utils.safestring import mark_safe
 from django.utils.translation import gettext as _
 
 WIDTH = 480
@@ -79,7 +81,7 @@ def bar_chart(*, chart_id, title, description, items, palette, rtl=True, value_s
             f'fill="{palette["muted"]}" font-size="13">{_esc(empty_note())}</text>'
         )
         parts.append("</svg>")
-        return "".join(parts)
+        return mark_safe("".join(parts))  # noqa: S308 — كل نص مُدخل يمر عبر _esc
     values = [value for _, value in items if value is not None]
     max_value = max(values, default=0)
     plot_top = MARGIN["top"]
@@ -119,7 +121,7 @@ def bar_chart(*, chart_id, title, description, items, palette, rtl=True, value_s
             f'fill="{palette["muted"]}" font-size="11">{_esc(_truncate(label))}</text>'
         )
     parts.append("</svg>")
-    return "".join(parts)
+    return mark_safe("".join(parts))  # noqa: S308 — كل نص مُدخل يمر عبر _esc
 
 
 def line_chart(*, chart_id, title, description, points, palette, rtl=True, value_suffix=""):
@@ -131,7 +133,7 @@ def line_chart(*, chart_id, title, description, points, palette, rtl=True, value
             f'fill="{palette["muted"]}" font-size="13">{_esc(empty_note())}</text>'
         )
         parts.append("</svg>")
-        return "".join(parts)
+        return mark_safe("".join(parts))  # noqa: S308 — كل نص مُدخل يمر عبر _esc
     values = [value for _, value in points if value is not None]
     max_value = max(values, default=0)
     plot_top = MARGIN["top"] + 8
@@ -189,7 +191,7 @@ def line_chart(*, chart_id, title, description, points, palette, rtl=True, value
             'stroke-width="2"/>'
         )
     parts.append("</svg>")
-    return "".join(parts)
+    return mark_safe("".join(parts))  # noqa: S308 — كل نص مُدخل يمر عبر _esc
 
 
 def _truncate(label, limit=16):

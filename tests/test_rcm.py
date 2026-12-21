@@ -277,7 +277,7 @@ class RcmWorkProgramLinkTests(RcmBaseCase):
 
         rcm_procedure = EngagementProcedure.objects.get(engagement=self.engagement)
         work_procedure = self._work_procedure()
-        services.link_work_program_procedure(work_procedure, rcm_procedure)
+        services.link_work_program_procedure(work_procedure, rcm_procedure, self.supervisor)
         work_procedure.refresh_from_db()
         self.assertEqual(work_procedure.rcm_procedure, rcm_procedure)
 

@@ -121,7 +121,10 @@ class ExportAuditTests(BaseUserTestCase):
 
     def test_report_pdf_view_is_audited_and_fails_closed(self):
         self._login("chief")
-        with mock.patch("apps.reports.views.pdf_service.render_report_pdf_bytes", return_value=_pdf_bytes()):
+        # معاينة نوع بلا قالب PDF رسمي ممنوعة (م-43)؛ يُفترض القالب هنا لاختبار التسجيل وحده.
+        with mock.patch("apps.reports.views.pdf_service.render_report_pdf_bytes", return_value=_pdf_bytes()), mock.patch(
+            "apps.reports.views.pdf_service.has_pdf_template", return_value=True
+        ):
             response = self.client.get(reverse("reports:report_pdf", args=[self.report.pk]))
             self.assertEqual(response.status_code, 200)
             event = AuditEvent.objects.get(event_code="report_pdf_viewed")

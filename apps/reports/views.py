@@ -1,3 +1,4 @@
+import hashlib
 from io import BytesIO
 
 import openpyxl
@@ -9,6 +10,7 @@ from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
 
 from apps.accounts.middleware import client_ip
@@ -50,12 +52,13 @@ from apps.reports.services import (
     save_annual_opinion,
 )
 
+# gettext_lazy (ن-17): تُترجم عند العرض بلغة الطلب.
 PERIODIC_LABELS = {
-    "total": _("إجمالي القيود"),
-    "accepted": _("مقبولة"),
-    "returned": _("أُعيدت لاستيفاء"),
-    "violation": _("مخالفة"),
-    "violation_rate": _("نسبة المخالفات"),
+    "total": gettext_lazy("إجمالي القيود"),
+    "accepted": gettext_lazy("مقبولة"),
+    "returned": gettext_lazy("أُعيدت لاستيفاء"),
+    "violation": gettext_lazy("مخالفة"),
+    "violation_rate": gettext_lazy("نسبة المخالفات"),
 }
 
 REGULATORY_ICONS = {
@@ -106,7 +109,10 @@ def _performance_cards(performance):
         key = kpi["key"]
         label = PERFORMANCE_LABELS[key]
         if key == "high_severity_trend":
-            series_text = " · ".join(f"{entry['quarter'].upper()}: {entry['count']}" for entry in kpi["series"])
+            series_text = " · ".join(
+                f"{entry['quarter'].upper()}: {'—' if entry['count'] is None else entry['count']}"
+                for entry in kpi["series"]
+            )
             cards.append(
                 {
                     "label": label,
@@ -320,7 +326,7 @@ def kpi_export(request):
         sheet.append([section_title])
         sheet.append([str(_("المؤشر")), str(_("القيمة")), str(_("ملاحظة"))])
         for card in cards:
-            sheet.append([str(card["label"]), card["value"], card.get("hint") or ""])
+            sheet.append([str(card["label"]), card["value"], str(card.get("hint") or "")])
         sheet.append([])
     sheet.append([str(_("التوزيع حسب نوع المعاملة"))])
     sheet.append([str(_("النوع")), str(_("الإجمالي")), str(_("مقبولة")), str(_("مُعادة للاستكمال")), str(_("مخالفة"))])
@@ -499,6 +505,7 @@ def report_detail(request, pk):
             "recipient_entity_choices": RecipientEntity.choices,
             "texts": texts,
             "transitions": STATE_TRANSITIONS.get(report.state, set()),
+            "pdf_supported": pdf_service.has_pdf_template(report.report_type),
             "state_choices": ReportState.choices,
             "annual_opinion": (
                 AnnualAuditOpinion.objects.filter(report=report).select_related("prepared_by", "approved_by").first()
@@ -532,15 +539,15 @@ def _discard_uncommitted_file(field_file):
 
 @login_required
 @require_POST
-@require_permission("report.review")
+@require_permission("report.create")
 def report_submit_review(request, pk):
+    """المُعِدّ (حامل report.create) يقدّم المسودة للمراجعة؛ لا يُضبط المراجع هنا (ن-11)."""
     try:
         with transaction.atomic():
             report = _locked_report(pk)
             if report.state != ReportState.DRAFT:
                 raise PermissionDenied()
             report.state = ReportState.UNDER_REVIEW
-            report.reviewed_by = request.user
             report.save()
             event = record(
                 "report_submitted_review",
@@ -560,12 +567,41 @@ def report_submit_review(request, pk):
 @login_required
 @require_POST
 @require_permission("report.review")
+def report_review(request, pk):
+    """خطوة مراجعة الشعبة الصريحة (ن-11): يُسجَّل المراجع عند إتمام المراجعة، وهو غير المُعِدّ (PRD 9.3)."""
+    try:
+        with transaction.atomic():
+            report = _locked_report(pk)
+            if report.state != ReportState.UNDER_REVIEW or report.reviewed_by_id is not None:
+                raise PermissionDenied()
+            report.reviewed_by = request.user
+            report.save()
+            record(
+                "report_reviewed",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="reports.PeriodicReport",
+                object_id=report.pk,
+            )
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
+        return redirect("reports:report_detail", pk=pk)
+    messages.success(request, _("سُجّلت مراجعة الشعبة للتقرير."))
+    return redirect("reports:report_detail", pk=report.pk)
+
+
+@login_required
+@require_POST
+@require_permission("report.review")
 def report_return_draft(request, pk):
     with transaction.atomic():
         report = _locked_report(pk)
         if report.state != ReportState.UNDER_REVIEW:
             raise PermissionDenied()
+        previous_reviewer_id = report.reviewed_by_id
         report.state = ReportState.DRAFT
+        # دورة مراجعة جديدة بعد الإعادة (ن-11): المراجعة السابقة لا تغطي المحتوى المعدَّل.
+        report.reviewed_by = None
         report.save()
         event = record(
             "report_returned_draft",
@@ -573,6 +609,7 @@ def report_return_draft(request, pk):
             ip=client_ip(request),
             object_type="reports.PeriodicReport",
             object_id=report.pk,
+            review_cleared=previous_reviewer_id is not None,
         )
         notification_service.notify_report_returned(report, actor=request.user, audit_event=event)
     messages.success(request, _("أُعيد التقرير إلى المسودة."))
@@ -590,6 +627,9 @@ def report_approve(request, pk):
                 raise PermissionDenied()
             report.state = ReportState.APPROVED
             report.approved_by = request.user
+            # تجميد المحتوى المعتمد (م-36): ما يُصدر لاحقاً هو هذه اللقطة وبصمتها لا البيانات الحية.
+            report.approved_content = pdf_service.build_report_snapshot(report)
+            report.approved_content_sha256 = pdf_service.snapshot_sha256(report.approved_content)
             # فصل المهام (ع-02): save() يرفض المعتمد إن كان مُعِدّ التقرير أو مراجعه.
             report.save()
             event = record(
@@ -598,6 +638,7 @@ def report_approve(request, pk):
                 ip=client_ip(request),
                 object_type="reports.PeriodicReport",
                 object_id=report.pk,
+                content_sha256=report.approved_content_sha256,
             )
             notification_service.notify_report_approved(report, actor=request.user, audit_event=event)
     except ValidationError as exc:
@@ -607,26 +648,42 @@ def report_approve(request, pk):
     return redirect("reports:report_detail", pk=report.pk)
 
 
-def _transition_with_version(request, pk, from_state, to_state, event_code):
+class FrozenContentMismatch(Exception):
+    """اللقطة المعتمدة المخزَّنة لا تطابق بصمتها المسجَّلة عند الاعتماد (م-36)."""
+
+
+def _issue_with_version(request, pk):
     version = None
     try:
         with transaction.atomic():
             report = _locked_report(pk)
-            if report.state != from_state:
+            if report.state != ReportState.APPROVED:
                 raise PermissionDenied()
-            report.state = to_state
-            if to_state == ReportState.ISSUED:
-                report.issued_at = timezone.now()
+            if not pdf_service.has_pdf_template(report.report_type):
+                raise pdf_service.NoPdfTemplateError(report.report_type)
+            if report.approved_content is not None:
+                if pdf_service.snapshot_sha256(report.approved_content) != report.approved_content_sha256:
+                    raise FrozenContentMismatch()
+                snapshot, frozen_at = report.approved_content, "approval"
+            else:
+                # تقرير اعتُمد قبل تجميد المحتوى: يُصدر من لقطة لحظة الإصدار ويُوسَم ذلك في الأثر.
+                snapshot, frozen_at = pdf_service.build_report_snapshot(report), "issue"
+            report.state = ReportState.ISSUED
+            report.issued_at = timezone.now()
             report.save()
-            version = pdf_service.generate_report_version(report, request.user, watermarked=False)
+            version = pdf_service.generate_report_version(
+                report, request.user, watermarked=False, snapshot=snapshot
+            )
             event = record(
-                event_code,
+                "report_issued",
                 actor=request.user,
                 ip=client_ip(request),
                 object_type="reports.PeriodicReport",
                 object_id=report.pk,
                 version_no=version.version_no,
                 sha256=version.sha256,
+                content_sha256=version.content_sha256,
+                content_frozen_at=frozen_at,
             )
             notification_service.notify_report_issued(report, actor=request.user, audit_event=event)
     except Exception:
@@ -640,7 +697,24 @@ def _transition_with_version(request, pk, from_state, to_state, event_code):
 @require_POST
 @require_permission("report.issue")
 def report_issue(request, pk):
-    report = _transition_with_version(request, pk, ReportState.APPROVED, ReportState.ISSUED, "report_issued")
+    try:
+        report = _issue_with_version(request, pk)
+    except pdf_service.NoPdfTemplateError:
+        messages.error(request, _("لا يتوفر قالب PDF رسمي معتمد لهذا النوع من التقارير بعد؛ لا يمكن إصداره أو معاينته."))
+        return redirect("reports:report_detail", pk=pk)
+    except FrozenContentMismatch:
+        # رفض مغلق: لا نسخة ولا تغيير حالة، ويبقى أثر للمحاولة في السجل.
+        with transaction.atomic():
+            record(
+                "report_issue_blocked",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="reports.PeriodicReport",
+                object_id=pk,
+                reason="approved_content_mismatch",
+            )
+        messages.error(request, _("محتوى التقرير المعتمد لا يطابق بصمته المسجَّلة عند الاعتماد؛ أُوقف الإصدار."))
+        return redirect("reports:report_detail", pk=pk)
     messages.success(request, _("صدر التقرير."))
     return redirect("reports:report_detail", pk=report.pk)
 
@@ -649,19 +723,103 @@ def report_issue(request, pk):
 @require_POST
 @require_permission("report.issue")
 def report_correct(request, pk):
-    report = _transition_with_version(
-        request, pk, ReportState.ISSUED, ReportState.CORRECTED, "report_corrected"
-    )
+    """تصحيح بنسخة جديدة مرقّمة بسبب إلزامي؛ يتكرر ما دام التقرير صادراً، ويبقى الأصل (م-36)."""
+    reason = (request.POST.get("reason") or "").strip()
+    if not reason:
+        messages.error(request, _("سبب التصحيح مطلوب."))
+        return redirect("reports:report_detail", pk=pk)
+    version = None
+    try:
+        with transaction.atomic():
+            report = _locked_report(pk)
+            if report.state not in (ReportState.ISSUED, ReportState.CORRECTED):
+                raise PermissionDenied()
+            if not pdf_service.has_pdf_template(report.report_type):
+                messages.error(request, _("لا يتوفر قالب PDF رسمي معتمد لهذا النوع من التقارير بعد؛ لا يمكن إصداره أو معاينته."))
+                return redirect("reports:report_detail", pk=pk)
+            report.state = ReportState.CORRECTED
+            report.save()
+            version = pdf_service.generate_report_version(
+                report, request.user, watermarked=False, correction_reason=reason
+            )
+            event = record(
+                "report_corrected",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="reports.PeriodicReport",
+                object_id=report.pk,
+                version_no=version.version_no,
+                sha256=version.sha256,
+                content_sha256=version.content_sha256,
+                reason=reason,
+            )
+            notification_service.notify_report_issued(report, actor=request.user, audit_event=event)
+    except Exception:
+        if version is not None:
+            _discard_uncommitted_file(version.file)
+        raise
     messages.success(request, _("صُحِّح التقرير بنسخة جديدة مرقّمة مع بقاء الأصل."))
     return redirect("reports:report_detail", pk=report.pk)
+
+
+class VersionIntegrityError(Exception):
+    """ملف نسخة التقرير المخزَّن لا يطابق بصمته المسجَّلة عند الإصدار (م-37، م-38)."""
+
+
+def _read_verified_version(version):
+    """يقرأ ملف النسخة ويتحقق من SHA-256 المسجَّلة قبل أي عرض أو توزيع؛ OSError إن كان الملف مفقوداً."""
+    version.file.open("rb")
+    try:
+        content = version.file.read()
+    finally:
+        version.file.close()
+    if not version.sha256 or hashlib.sha256(content).hexdigest() != version.sha256:
+        raise VersionIntegrityError()
+    return content
+
+
+def _record_version_integrity_failure(request, report, version, exc, action):
+    reason = "sha256_mismatch" if isinstance(exc, VersionIntegrityError) else "file_missing"
+    with transaction.atomic():
+        record(
+            "report_version_integrity_failed",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.PeriodicReport",
+            object_id=report.pk,
+            version_no=version.version_no,
+            reason=reason,
+            action=action,
+        )
 
 
 @login_required
 @require_permission("reports.view_all")
 def report_pdf(request, pk):
+    """معاينة PDF (م-37): الصادر يُقدَّم من نسخته المخزّنة الموثَّقة ببصمتها، وغيره معاينة بعلامة مائية دائماً.
+
+    المعاينة قبل الإصدار تُعرض من اللقطة المعتمدة إن وُجدت، وكل عرض يُسجَّل في سجل التدقيق.
+    """
     report = get_object_or_404(PeriodicReport, pk=pk)
-    content = pdf_service.render_report_pdf_bytes(report)
-    # عرض التقرير PDF حدث تدقيق (ملف يخرج من النظام): بعد فحص الصلاحية وقبل الإرجاع، وفشل التسجيل يفشل الطلب
+    if report.is_issued:
+        version = report.versions.order_by("-version_no").first()
+        if version is None:
+            raise Http404()
+        try:
+            content = _read_verified_version(version)
+        except (OSError, VersionIntegrityError) as exc:
+            _record_version_integrity_failure(request, report, version, exc, action="preview")
+            messages.error(request, _("ملف نسخة التقرير المخزَّن تالف أو لا يطابق بصمته المسجَّلة؛ لا يمكن عرضه أو توزيعه."))
+            return redirect("reports:report_detail", pk=report.pk)
+        source, version_no = "stored_version", version.version_no
+        filename = f"report_{report.period_year}_{report.report_number}_v{version_no}.pdf"
+    else:
+        if not pdf_service.has_pdf_template(report.report_type):
+            messages.error(request, _("لا يتوفر قالب PDF رسمي معتمد لهذا النوع من التقارير بعد؛ لا يمكن إصداره أو معاينته."))
+            return redirect("reports:report_detail", pk=report.pk)
+        content = pdf_service.render_report_pdf_bytes(report, watermarked=True, snapshot=report.approved_content)
+        source, version_no = "preview", None
+        filename = f"report_{report.period_year}_{report.report_number}_preview.pdf"
     with transaction.atomic():
         record(
             "report_pdf_viewed",
@@ -672,9 +830,11 @@ def report_pdf(request, pk):
             report_number=report.report_number,
             period_year=report.period_year,
             state=report.state,
+            source=source,
+            version_no=version_no,
         )
     response = HttpResponse(content, content_type="application/pdf")
-    response["Content-Disposition"] = f'inline; filename="report_{report.period_year}_{report.report_number}.pdf"'
+    response["Content-Disposition"] = f'inline; filename="{filename}"'
     return response
 
 
@@ -695,6 +855,13 @@ def report_distribute(request, pk):
         return redirect("reports:report_detail", pk=report.pk)
     if recipient_entity not in RecipientEntity.values or not channel:
         messages.error(request, _("الجهة المستلمة وقناة التوزيع مطلوبتان."))
+        return redirect("reports:report_detail", pk=report.pk)
+    try:
+        # لا يُوزَّع ملف تغيّر بعد إصداره (م-38).
+        _read_verified_version(version)
+    except (OSError, VersionIntegrityError) as exc:
+        _record_version_integrity_failure(request, report, version, exc, action="distribute")
+        messages.error(request, _("ملف نسخة التقرير المخزَّن تالف أو لا يطابق بصمته المسجَّلة؛ لا يمكن عرضه أو توزيعه."))
         return redirect("reports:report_detail", pk=report.pk)
     with transaction.atomic():
         distribution, _password = distribution_service.create_distribution(
@@ -722,6 +889,17 @@ def report_distribute(request, pk):
 @require_permission("report.distribute")
 def distribution_password(request, pk):
     distribution = get_object_or_404(ReportDistribution.objects.select_related("version__report"), pk=pk)
+    # كلمة المرور تُعرض لحامل report.distribute كلما طلبها، فيُسجَّل كل عرض (م-38) دون الكلمة نفسها.
+    with transaction.atomic():
+        record(
+            "distribution_password_viewed",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.ReportDistribution",
+            object_id=distribution.pk,
+            report_id=str(distribution.version.report_id),
+            version_no=distribution.version.version_no,
+        )
     return render(
         request,
         "reports/distribution_password.html",
@@ -735,11 +913,17 @@ def distribution_download(request, pk):
     distribution = get_object_or_404(ReportDistribution.objects.select_related("version__report"), pk=pk)
     report = distribution.version.report
     try:
-        source = distribution.version.file.read()
+        # التحقق من البصمة قبل الحماية والتسليم (م-38).
+        source = _read_verified_version(distribution.version)
         protected = distribution_service.protect_pdf(source, distribution_service.distribution_password(distribution))
-    except (OSError, ValueError, distribution_service.InvalidSourcePdfError) as exc:
+    except (OSError, ValueError, VersionIntegrityError, distribution_service.InvalidSourcePdfError) as exc:
         # ملف النسخة مفقود أو تالف: رفض مغلق برسالة مفهومة وحدث تدقيق (لا 500، ولا ملف يخرج، ولا كلمة مرور في الأثر).
-        reason = "invalid_pdf" if isinstance(exc, distribution_service.InvalidSourcePdfError) else "file_missing"
+        if isinstance(exc, distribution_service.InvalidSourcePdfError):
+            reason = "invalid_pdf"
+        elif isinstance(exc, VersionIntegrityError):
+            reason = "sha256_mismatch"
+        else:
+            reason = "file_missing"
         with transaction.atomic():
             record(
                 "distribution_download_failed",
@@ -764,6 +948,7 @@ def distribution_download(request, pk):
             report_id=str(report.pk),
             version_no=distribution.version.version_no,
             recipient_entity=distribution.recipient_entity,
+            sha256=distribution.version.sha256,
         )
     response = HttpResponse(protected, content_type="application/pdf")
     response["Content-Disposition"] = f'attachment; filename="distribution_{distribution.pk}.pdf"'
@@ -1024,7 +1209,7 @@ def management_pack_generate(request):
         with transaction.atomic():
             report = pack_service.get_or_create_pack_report(year, request.user)
             version, distribution, _password = pack_service.generate_and_distribute(
-                report, request.user, distributed_on, channel
+                report, request.user, distributed_on, channel, actor_ip=client_ip(request)
             )
     except PdfUnavailableError:
         messages.error(request, _("محرك PDF (WeasyPrint) غير متاح على هذا الخادم."))

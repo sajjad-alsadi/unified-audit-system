@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>{% translate "تقرير نتائج تدقيق الأعمال" %} — {{ engagement_ref }}</title>
+<title>{% if report.report_type == 'annual_internal_audit' %}{% translate "التقرير السنوي للتدقيق الداخلي" %}{% else %}{% translate "تقرير نتائج تدقيق الأعمال" %}{% endif %} — {{ engagement_ref }}</title>
 <style>
   :root {
     --uas-pdf-text: #1f2933;
@@ -112,7 +112,7 @@
 <div class="header">
   <div class="logo">{% translate "شعار القسم" %}</div>
   <div>
-    <h1>{% translate "تقرير نتائج تدقيق الأعمال" %}</h1>
+    <h1>{% if report.report_type == 'annual_internal_audit' %}{% translate "التقرير السنوي للتدقيق الداخلي" %}{% else %}{% translate "تقرير نتائج تدقيق الأعمال" %}{% endif %}</h1>
     <div class="doc-no">
       {% translate "رقم التقرير" %}: {{ report.period_year }}/{{ report.report_number }}
       — {% translate "مرجع المهمة" %}: {{ engagement_ref }}
@@ -199,7 +199,7 @@
     {% for kpi in annual_kpis.performance %}
     <tr>
       <td>{{ kpi.key }}</td>
-      <td>{% if kpi.series %}{% for point in kpi.series %}{{ point.quarter }}: {{ point.count }}{% if not forloop.last %}؛ {% endif %}{% endfor %}{% else %}{{ kpi.value|default:"—" }}{% endif %}</td>
+      <td>{% if kpi.series %}{% for point in kpi.series %}{{ point.quarter }}: {{ point.count|default_if_none:"—" }}{% if not forloop.last %}؛ {% endif %}{% endfor %}{% else %}{{ kpi.value|default:"—" }}{% endif %}</td>
       <td>{{ kpi.target|default:"—" }}</td>
       <td>{% if kpi.ok %}{% translate "ملتزم" %}{% else %}{% translate "تجاوز" %}{% endif %}</td>
     </tr>

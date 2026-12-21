@@ -182,15 +182,15 @@ class StorageCapacityBannerTests(StorageCapacitySetup):
         self.run_check(73)
         self._login(self.sysadmin)
         response = self.client.get(reverse("notifications:list"))
-        self.assertContains(response, "73,0%")
-        self.assertContains(response, "0,7")
-        self.assertContains(response, "1,0 GB")
+        self.assertContains(response, "73.0%")
+        self.assertContains(response, "0.7")
+        self.assertContains(response, "1.0 GB")
 
     def test_banner_hidden_for_other_roles(self):
         self.run_check(73)
         self._login(self.head)
         response = self.client.get(reverse("notifications:list"))
-        self.assertNotContains(response, "73,0%")
+        self.assertNotContains(response, "73.0%")
 
     def test_banner_shows_failure_state_without_values(self):
         self.run_check(50)
@@ -198,8 +198,8 @@ class StorageCapacityBannerTests(StorageCapacitySetup):
             scan_storage_capacity()
         self._login(self.sysadmin)
         response = self.client.get(reverse("notifications:list"))
-        self.assertNotContains(response, "50,0%")
-        self.assertNotContains(response, "0,5")
+        self.assertNotContains(response, "50.0%")
+        self.assertNotContains(response, "0.5 / ")
 
 
 class StorageCapacityI18nTests(StorageCapacitySetup):
