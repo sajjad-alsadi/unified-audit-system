@@ -159,7 +159,7 @@ class TableAndTokenAdditionsTest(TestCase):
         root = css.split('[data-theme="dark"]', 1)[0]
         self.assertIn("--muted-foreground:#52606d", root)
         self.assertIn("--border:#cbd2d9", root)
-        self.assertIn("--input:#cbd2d9", root)
+        self.assertIn("--input:#7b8794", root)  # و-08: إطار الحقول بتباين 3:1 (WCAG 1.4.11)
 
     def test_messages_render_as_toast_and_errors_persist(self):
         base = BASE.read_text(encoding="utf-8")

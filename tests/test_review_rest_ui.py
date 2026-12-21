@@ -133,3 +133,56 @@ class ThemeToggleIconOnPhonesTest(SimpleTestCase):
         self.assertTrue(rules, "قاعدة إخفاء نصوص أزرار الشريط العلوي غير موجودة")
         for selector in rules:
             self.assertIn(":not(.uas-theme__icon)", selector, selector)
+
+
+TOKENS_CSS = ROOT / "static" / "css" / "tokens.css"
+
+
+def _contrast(a, b):
+    def lum(h):
+        h = h.lstrip("#")
+        rgb = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+        lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+        return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+    hi, lo = sorted((lum(a), lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def _token(block, name):
+    import re
+
+    match = re.search(r"--" + re.escape(name) + r":\s*([^;]+);", block)
+    return match.group(1).strip() if match else None
+
+
+class NonTextContrastTest(SimpleTestCase):
+    """و-08: إطار الحقول ومؤشر التركيز بتباين 3:1 على الأقل (WCAG 1.4.11) في الوضعين."""
+
+    def setUp(self):
+        css = TOKENS_CSS.read_text(encoding="utf-8")
+        self.light, self.dark = css.split('[data-theme="dark"]{', 1)
+
+    def resolve(self, block, value):
+        while value and value.startswith("var(--"):
+            value = _token(block, value[6:-1]) or _token(self.light, value[6:-1])
+        return value
+
+    def test_input_border_contrast_light(self):
+        border = _token(self.light, "input")
+        for surface in (_token(self.light, "color-surface"), _token(self.light, "color-bg")):
+            self.assertGreaterEqual(_contrast(border, surface), 3.0, (border, surface))
+
+    def test_input_border_contrast_dark(self):
+        border = self.resolve(self.dark, _token(self.dark, "input"))
+        for surface in (_token(self.dark, "dark-bg"), _token(self.dark, "dark-card")):
+            self.assertGreaterEqual(_contrast(border, surface), 3.0, (border, surface))
+
+    def test_focus_indicator_is_a_solid_primary_outline_everywhere(self):
+        css = APP_CSS.read_text(encoding="utf-8")
+        self.assertIn(":focus-visible{outline:2px solid var(--color-primary)!important", css)
+        self.assertNotIn(":focus-visible{outline:0", css)
+        self.assertNotIn("outline:2px solid var(--ring)", css)
+        self.assertGreaterEqual(_contrast(_token(self.light, "color-primary"), "#ffffff"), 3.0)
+        dark_primary = self.resolve(self.dark, _token(self.dark, "color-primary"))
+        self.assertGreaterEqual(_contrast(dark_primary, _token(self.dark, "dark-bg")), 3.0)

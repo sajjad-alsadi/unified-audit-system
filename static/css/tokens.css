@@ -88,7 +88,7 @@
   --destructive:var(--color-danger);
   --muted-foreground:#52606d;       /* مشتق: نص ثانوي، تباين 6.46:1 على الأبيض و 5.83:1 على tint */
   --border:#cbd2d9;                 /* مشتق: حدود، تباين 1.53:1 (عنصر غير نصي) */
-  --input:#cbd2d9;                  /* مشتق: إطار الحقول */
+  --input:#7b8794;                  /* مشتق: إطار الحقول، تباين 3.66:1 على الأبيض و3.4:1 على --color-bg (WCAG 1.4.11، و-08) */
 }
 
 /* الوضع الداكن (PRD 10.3 — قرار تعديل معتمد 0.7 بتاريخ 2026-12-06).
@@ -121,6 +121,7 @@
   --dark-muted:#93a8ae;
   --dark-tint:#17333c;
   --dark-border:#24414b;
+  --dark-input:#5b7f8a;             /* إطار الحقول الداكن: 4.22:1 على --dark-bg و3.84:1 على --dark-card (WCAG 1.4.11) */
   --dark-primary:#3fb9cb;
   --dark-primary-strong:#7fd0dc;
   --dark-danger:#f2887f;
@@ -166,7 +167,7 @@
   --accent-foreground:var(--dark-primary-strong);
   --destructive:var(--dark-danger);
   --border:var(--dark-border);
-  --input:var(--dark-border);
+  --input:var(--dark-input);
 
   /* درجات الخطر — نسخة داكنة هادئة بتباين محسوب ≥ 4.5:1 (فجوة 4، 2026-12-07).
      قيم الوضع الفاتح أعلاه تبقى بمثال PRD 4.2.2 دون تغيير. */
