@@ -46,3 +46,29 @@ class ForgotPasswordHardeningTests(BaseUserTestCase):
         self._request("fp_rotate", ip="10.1.1.1")
         self._request("fp_rotate", ip="10.1.1.2")
         self.assertEqual(PasswordResetToken.objects.filter(user__username="fp_rotate", used_at__isnull=True).count(), 1)
+
+
+class ForgotPasswordLinkFallbackTests(BaseUserTestCase):
+    """دون NOTIFICATIONS_BASE_URL يبقى الرابط صالحاً على عنوان التشغيل الفعلي، ولا يُقبل Host خارج القائمة (ن-01)."""
+
+    def _request(self, username, **extra):
+        return self.client.post(reverse("accounts:forgot_password"), {"username": username}, REMOTE_ADDR="10.7.7.7", **extra)
+
+    @override_settings(NOTIFICATIONS_BASE_URL="", ALLOWED_HOSTS=["127.0.0.1", "localhost"])
+    def test_link_keeps_running_scheme_and_port_without_base_url(self):
+        make_user("fp_local")
+        self._request("fp_local", HTTP_HOST="127.0.0.1:8000")
+        self.assertIn("http://127.0.0.1:8000/", mail.outbox[-1].body)
+
+    @override_settings(NOTIFICATIONS_BASE_URL="", ALLOWED_HOSTS=["127.0.0.1"])
+    def test_host_outside_allowed_hosts_is_rejected(self):
+        make_user("fp_evil")
+        response = self._request("fp_evil", HTTP_HOST="evil.example")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(len(mail.outbox), 0)
+
+    @override_settings(NOTIFICATIONS_BASE_URL="", ALLOWED_HOSTS=["*"])
+    def test_wildcard_allowed_hosts_never_uses_request_host(self):
+        make_user("fp_wild")
+        self._request("fp_wild", HTTP_HOST="evil.example")
+        self.assertNotIn("evil.example", mail.outbox[-1].body)
