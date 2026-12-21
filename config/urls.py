@@ -10,6 +10,13 @@ handler500 = "apps.core.views.server_error"
 urlpatterns = []
 
 if settings.DEBUG:
+    from django.contrib.auth.views import redirect_to_login
+
+    def _admin_login_via_app(request, extra_context=None):
+        # لوحة Django للتطوير فقط، ودخولها عبر دخول النظام بالمصادقة الثنائية لا نموذجها بكلمة المرور وحدها (م-07)
+        return redirect_to_login(request.get_full_path(), "accounts:login")
+
+    admin.site.login = _admin_login_via_app
     urlpatterns += [path("django-admin/", admin.site.urls)]
 
 urlpatterns += i18n_patterns(

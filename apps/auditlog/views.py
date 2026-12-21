@@ -6,11 +6,11 @@ from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from apps.core.export import xlsx_response
 from apps.core.htmx import is_partial_request
 from apps.accounts.permissions import require_permission
 from apps.auditlog.labels import event_label
 from apps.auditlog.models import AuditEvent
+from apps.core.export import xlsx_response
 from apps.core.parsing import clean_date_range
 
 PAGE_SIZE = 50
@@ -106,13 +106,20 @@ def object_history(request, object_type, object_id):
     )
 
 
+EXPORT_FILTER_KEYS = ("event_code", "username", "object_type", "result", "from", "to")
+
+
 @login_required
 @require_permission("auditlog.view")
 def log_export(request):
+    """يصدّر السجل عبر المصدّر الموحّد: خلايا الصيغ تُحيَّد (م-01) ويُسجَّل التصدير بفلاتره قبل خروج الملف (م-02)."""
+
     events = _filtered_events(request)[:MAX_EXPORT_ROWS]
+    filters = {key: request.GET[key] for key in EXPORT_FILTER_KEYS if request.GET.get(key)}
     return xlsx_response(
         request,
         audit_event="log_exported",
+        audit_detail={"filters": filters},
         sheet_title=_("سجل تدقيق النظام"),
         headers=[
             _("الطابع الزمني"),

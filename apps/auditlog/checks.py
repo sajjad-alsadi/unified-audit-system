@@ -87,3 +87,19 @@ def check_audit_log_db_privileges(app_configs=None, **kwargs):
                 )
             )
     return errors
+
+
+@checks.register(checks.Tags.database, deploy=True)
+def check_audit_log_requires_postgresql(app_configs=None, **kwargs):
+    """حماية سجل التدقيق (المُحفِّز append-only وسحب الصلاحيات) لا توجد إلا على PostgreSQL (م-07)."""
+    from django.db import connections
+
+    if connections["default"].vendor == "postgresql":
+        return []
+    return [
+        checks.Warning(
+            "قاعدة البيانات ليست PostgreSQL — حماية سجل التدقيق (append-only وسحب الصلاحيات) غير مفعّلة؛ "
+            "اضبط POSTGRES_HOST في الإنتاج.",
+            id="auditlog.W004",
+        )
+    ]

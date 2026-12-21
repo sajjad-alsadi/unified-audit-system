@@ -13,17 +13,36 @@ def env_bool(name: str, default: str = "0") -> bool:
 
 
 def load_field_encryption_key() -> bytes:
+    """مفتاح مضبوط يجب أن يصح دائماً (م-07): القيمة المعطوبة لا تُستبدل بالأصفار حتى في التطوير.
+
+    مفتاح الأصفار مسموح فقط في وضع التطوير وحين لا يُضبط المفتاح أصلاً.
+    """
     raw = os.environ.get("FIELD_ENCRYPTION_KEY", "")
     if raw:
         try:
-            key = base64.b64decode(raw)
-            if len(key) == 32:
-                return key
-        except (binascii.Error, ValueError):
-            pass
+            key = base64.b64decode(raw, validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise RuntimeError("FIELD_ENCRYPTION_KEY must be base64 of 32 bytes") from exc
+        if len(key) != 32:
+            raise RuntimeError("FIELD_ENCRYPTION_KEY must be base64 of 32 bytes")
+        return key
     if not env_bool("DEBUG"):
         raise RuntimeError("FIELD_ENCRYPTION_KEY must be base64 of 32 bytes in production")
     return b"\x00" * 32
+
+
+def load_previous_field_keys() -> dict:
+    ring = {}
+    for item in filter(None, (part.strip() for part in os.environ.get("FIELD_ENCRYPTION_PREVIOUS_KEYS", "").split(","))):
+        key_id, _, raw = item.partition(":")
+        try:
+            key = base64.b64decode(raw, validate=True)
+            ring[int(key_id)] = key
+        except (binascii.Error, ValueError) as exc:
+            raise RuntimeError("FIELD_ENCRYPTION_PREVIOUS_KEYS must be id:base64 pairs") from exc
+        if len(key) != 32 or not 1 <= int(key_id) <= 255:
+            raise RuntimeError("FIELD_ENCRYPTION_PREVIOUS_KEYS must be id:base64 pairs of 32-byte keys")
+    return ring
 
 
 def load_trusted_proxies() -> tuple:
@@ -88,6 +107,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "apps.accounts.middleware.ContentSecurityPolicyMiddleware",
     "apps.accounts.middleware.SessionPolicyMiddleware",
 ]
 
@@ -129,13 +149,18 @@ if os.environ.get("POSTGRES_HOST"):
             "CONN_MAX_AGE": 60,
         }
     }
-else:
+elif DEBUG or env_bool("ALLOW_SQLITE"):
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
             "NAME": BASE_DIR / "db.sqlite3",
         }
     }
+else:
+    # خارج التطوير بلا POSTGRES_HOST ولا موافقة صريحة ALLOW_SQLITE=1: لا قاعدة بيانات أصلاً (م-07).
+    # المحرك الوهمي يرفض أي استعلام فيفشل التطبيق مغلقاً بدل الرجوع الصامت إلى SQLite بلا حماية سجل التدقيق،
+    # وتبقى الأوامر التي لا تمس القاعدة (مثل collectstatic عند بناء الصورة) تعمل.
+    DATABASES = {"default": {"ENGINE": "django.db.backends.dummy"}}
 
 AUTH_USER_MODEL = "accounts.User"
 
@@ -147,7 +172,11 @@ LOGOUT_REDIRECT_URL = "accounts:login"
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "apps.accounts.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 12}},
-    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
+        # نموذج المستخدم يحفظ الاسم في full_name لا first_name/last_name (ن-10)
+        "OPTIONS": {"user_attributes": ("username", "full_name", "email")},
+    },
     {"NAME": "apps.accounts.password_validation.CharacterClassValidator"},
     {"NAME": "apps.accounts.password_validation.PasswordHistoryValidator"},
 ]
@@ -173,6 +202,9 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# الأدلة المرفوعة لا تُقرأ لغير مالك العملية ومجموعته (ن-44)؛ الافتراضي يتبع umask فيخرج غالباً 0644
+FILE_UPLOAD_PERMISSIONS = 0o640
+FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o750
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {
@@ -199,6 +231,10 @@ CSRF_COOKIE_SAMESITE = "Lax"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
+# م-08: hash السكربت المضمّن الوحيد (تهيئة السمة في templates/base.html وtemplates/base_auth.html) ونمط مؤشر htmx
+# المضمّن؛ تغيير أيٍّ منهما يلزمه تحديث القيمة هنا (يحرسه tests/test_review_rest_identity_csp.py).
+CSP_SCRIPT_HASHES = ("sha256-xCr3vtMk+5qQ+fKihGW8PI4VuvN8z3EUUTl2pfXiIWA=",)
+CSP_STYLE_HASHES = ("sha256-pgn1TCGZX6O77zDvy0oTODMOxemn0oj0LeCnQTRj7Kg=",)
 
 if not DEBUG:
     SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", "1")
@@ -210,6 +246,9 @@ if not DEBUG:
     CSRF_COOKIE_SECURE = True
 
 IDLE_SESSION_MINUTES = 15
+SESSION_LAST_SEEN_WRITE_SECONDS = 60
+# مدة مطلقة للجلسة مهما استمر النشاط (ن-10)؛ بعدها يلزم الدخول من جديد بكلمة المرور والمصادقة الثنائية
+ABSOLUTE_SESSION_HOURS = int(os.environ.get("ABSOLUTE_SESSION_HOURS", "10"))
 LOCKOUT_ATTEMPTS = 3
 LOCKOUT_MINUTES = 30
 TOTP_MAX_ATTEMPTS = 3
@@ -224,9 +263,16 @@ PASSWORD_RESET_MAX_PER_HOUR = 3
 LOGIN_IP_MAX_FAILURES = int(os.environ.get("LOGIN_IP_MAX_FAILURES", "20"))
 LOGIN_IP_WINDOW_MINUTES = int(os.environ.get("LOGIN_IP_WINDOW_MINUTES", "15"))
 POLICY_NOTICE_VERSION = "1.0"
-APP_VERSION = "0.13.0"
+APP_VERSION = "0.14.0"
 
 FIELD_ENCRYPTION_KEY_BYTES = load_field_encryption_key()
+# معرّف المفتاح الحالي يُكتب في كل كتلة مشفّرة (ن-06)؛ عند التدوير تُرفع القيمة ويُنقل المفتاح السابق
+# إلى FIELD_ENCRYPTION_PREVIOUS_KEYS بصيغة "id:base64,id:base64" فتبقى الكتل القديمة مقروءة.
+FIELD_ENCRYPTION_KEY_ID = int(os.environ.get("FIELD_ENCRYPTION_KEY_ID", "1"))
+if not 1 <= FIELD_ENCRYPTION_KEY_ID <= 255:
+    raise RuntimeError("FIELD_ENCRYPTION_KEY_ID must be between 1 and 255")
+FIELD_ENCRYPTION_KEYRING = load_previous_field_keys()
+FIELD_ENCRYPTION_KEYRING[FIELD_ENCRYPTION_KEY_ID] = FIELD_ENCRYPTION_KEY_BYTES
 
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "audit-system@alsaqi.iq")
 NOTIFICATIONS_BASE_URL = os.environ.get("NOTIFICATIONS_BASE_URL", "")

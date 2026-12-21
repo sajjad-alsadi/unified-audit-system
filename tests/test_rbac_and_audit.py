@@ -1,6 +1,8 @@
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.accounts.management.commands.seed_roles import Command as SeedRoles
+from apps.accounts.models import AccessRequest
 from apps.accounts.models import Permission
 from apps.accounts.models import Role
 from apps.accounts.models import RolePermission
@@ -279,6 +281,17 @@ class DeactivateActivateTests(BaseUserTestCase):
     def test_activate_restores_user_and_records_audit(self):
         target = make_user("returning_user", "auditor")
         self.client.post(reverse("accounts:admin_user_deactivate", args=[target.id]))
+        # ن-02 (PRD A15): إعادة التفعيل تتطلب طلب وصول معتمداً من جهة أخرى، وينفّذها غير صاحبه ومعتمده
+        requester = make_user("reactivate_requester", "sysadmin")
+        approver = make_user("reactivate_approver", "sysadmin")
+        AccessRequest.objects.create(
+            request_type=AccessRequest.TYPE_REACTIVATE_ACCOUNT,
+            target_username="returning_user",
+            requested_by=requester,
+            approved_by=approver,
+            approved_at=timezone.now(),
+            status=AccessRequest.STATUS_APPROVED,
+        )
         response = self.client.post(reverse("accounts:admin_user_activate", args=[target.id]))
         self.assertRedirects(response, reverse("accounts:admin_users"))
         target.refresh_from_db()

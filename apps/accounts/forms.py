@@ -154,6 +154,14 @@ class AccessRequestForm(forms.ModelForm):
             if target_permission is None:
                 raise forms.ValidationError(_("يجب تحديد الصلاحية المطلوبة عند طلب منح صلاحية."))
             cleaned["target_role"] = None
+        elif request_type == AccessRequest.TYPE_REACTIVATE_ACCOUNT:
+            from apps.accounts.models import User
+
+            username = (cleaned.get("target_username") or "").strip()
+            if not User.objects.filter(username=username, is_active=False, is_deleted=False).exists():
+                raise forms.ValidationError(_("لا يوجد حساب معطَّل بهذا الاسم."))
+            cleaned["target_role"] = None
+            cleaned["target_permission"] = None
         else:
             cleaned["target_role"] = None
             cleaned["target_permission"] = None
@@ -178,7 +186,5 @@ class AccessRequestForm(forms.ModelForm):
             raise forms.ValidationError(_("لا تُحدَّد الشعبة لعميل التدقيق."))
         if entity and role.code != "auditee":
             raise forms.ValidationError(_("لا يُربط الكيان إلا بحساب عميل التدقيق."))
-
-
-class ApproveAccessRequestForm(forms.Form):
-    decision = forms.ChoiceField(choices=[("approve", _("اعتماد")), ("reject", _("رفض"))])
+        if role.code == "auditee" and entity is None:
+            raise forms.ValidationError(_("يجب ربط حساب عميل التدقيق بكيان."))

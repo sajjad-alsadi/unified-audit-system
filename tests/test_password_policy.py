@@ -25,7 +25,8 @@ class PasswordPolicyTests(BaseUserTestCase):
             validate_password("123456789012345", user)
 
     def test_full_policy_password_accepted(self):
-        user = make_user("u1")
+        # مستخدم بكلمة مختلفة: الكلمة الحالية نفسها مرفوضة الآن (م-03)
+        user = make_user("u1", password="0ther!Passphrase#5")
         validate_password(TEST_PASSWORD, user)
 
     def test_history_reuse_rejected(self):

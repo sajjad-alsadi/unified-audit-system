@@ -48,6 +48,14 @@ class PasswordHistoryValidator:
     def validate(self, password, user=None):
         if user is None or not getattr(user, "pk", None):
             return
+        # الكلمة الحالية نفسها ممنوعة (م-03، POL-IS02): وإلا بقيت المؤقتة التي اختارها المدير وتجدّدت مدة الـ90 يوماً
+        # دون تغيير فعلي. تُقارن بالتجزئة مباشرة لا بـuser.check_password الذي قد يعيد حفظ التجزئة جانبياً.
+        current_hash = getattr(user, "password", "") or ""
+        if current_hash and check_password(password, current_hash):
+            raise ValidationError(
+                _("لا يمكن استخدام إحدى كلمات المرور الأربع الأخيرة."),
+                code="password_reused",
+            )
         depth = settings.PASSWORD_HISTORY_DEPTH
         for history in PasswordHistory.objects.filter(user=user).order_by("-created_at")[:depth]:
             if check_password(password, history.password_hash):
