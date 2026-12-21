@@ -124,9 +124,17 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     @property
     def mfa_secret_plaintext(self) -> str:
-        from apps.accounts.crypto import decrypt_secret
+        from apps.accounts.crypto import decrypt_secret, mfa_context
 
-        return decrypt_secret(bytes(self.mfa_secret_encrypted)) if self.mfa_secret_encrypted else ""
+        if not self.mfa_secret_encrypted:
+            return ""
+        # مربوط بالمستخدم ولا تُقبل الصيغة القديمة غير المربوطة (ن-06): ترحيل 0009 أعاد تغليف الأسرار القائمة
+        return decrypt_secret(bytes(self.mfa_secret_encrypted), mfa_context(self.pk), allow_legacy=False)
+
+    def set_mfa_secret(self, plaintext: str) -> None:
+        from apps.accounts.crypto import encrypt_secret, mfa_context
+
+        self.mfa_secret_encrypted = encrypt_secret(plaintext, mfa_context(self.pk))
 
     def is_locked(self) -> bool:
         return self.locked_until is not None and self.locked_until > timezone.now()

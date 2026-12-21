@@ -326,9 +326,7 @@ def mfa_setup(request):
     if user.mfa_enabled:
         return redirect("core:dashboard")
     if user.mfa_secret_encrypted is None:
-        from apps.accounts.crypto import encrypt_secret
-
-        user.mfa_secret_encrypted = encrypt_secret(totp_service.generate_secret())
+        user.set_mfa_secret(totp_service.generate_secret())
         user.save(update_fields=["mfa_secret_encrypted"])
     uri = totp_service.provisioning_uri(user)
     setup_key = totp_service.format_setup_key(user.mfa_secret_plaintext)

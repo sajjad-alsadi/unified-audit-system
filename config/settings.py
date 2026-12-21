@@ -26,6 +26,20 @@ def load_field_encryption_key() -> bytes:
     return b"\x00" * 32
 
 
+def load_previous_field_keys() -> dict:
+    ring = {}
+    for item in filter(None, (part.strip() for part in os.environ.get("FIELD_ENCRYPTION_PREVIOUS_KEYS", "").split(","))):
+        key_id, _, raw = item.partition(":")
+        try:
+            key = base64.b64decode(raw, validate=True)
+            ring[int(key_id)] = key
+        except (binascii.Error, ValueError) as exc:
+            raise RuntimeError("FIELD_ENCRYPTION_PREVIOUS_KEYS must be id:base64 pairs") from exc
+        if len(key) != 32 or not 1 <= int(key_id) <= 255:
+            raise RuntimeError("FIELD_ENCRYPTION_PREVIOUS_KEYS must be id:base64 pairs of 32-byte keys")
+    return ring
+
+
 def load_trusted_proxies() -> tuple:
     raw = os.environ.get("TRUSTED_PROXIES", "")
     networks = []
@@ -227,6 +241,13 @@ POLICY_NOTICE_VERSION = "1.0"
 APP_VERSION = "0.9.0"
 
 FIELD_ENCRYPTION_KEY_BYTES = load_field_encryption_key()
+# معرّف المفتاح الحالي يُكتب في كل كتلة مشفّرة (ن-06)؛ عند التدوير تُرفع القيمة ويُنقل المفتاح السابق
+# إلى FIELD_ENCRYPTION_PREVIOUS_KEYS بصيغة "id:base64,id:base64" فتبقى الكتل القديمة مقروءة.
+FIELD_ENCRYPTION_KEY_ID = int(os.environ.get("FIELD_ENCRYPTION_KEY_ID", "1"))
+if not 1 <= FIELD_ENCRYPTION_KEY_ID <= 255:
+    raise RuntimeError("FIELD_ENCRYPTION_KEY_ID must be between 1 and 255")
+FIELD_ENCRYPTION_KEYRING = load_previous_field_keys()
+FIELD_ENCRYPTION_KEYRING[FIELD_ENCRYPTION_KEY_ID] = FIELD_ENCRYPTION_KEY_BYTES
 
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "audit-system@alsaqi.iq")
 NOTIFICATIONS_BASE_URL = os.environ.get("NOTIFICATIONS_BASE_URL", "")
