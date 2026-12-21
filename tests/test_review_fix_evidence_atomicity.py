@@ -152,8 +152,10 @@ class DestructionAtomicityTests(DestructionSetup):
         with self.captureOnCommitCallbacks(execute=False) as callbacks:
             destruction.execute_request(request, self.supervisor)
             self.assertTrue(os.path.exists(evidence_path))
-        self.assertEqual(len(callbacks), 1)
-        callbacks[0]()
+        # قد تُسجَّل استدعاءات أخرى بعد الالتزام (بريد التنبيهات، ن-41)؛ المهم ألا يُحذف الملف قبلها.
+        self.assertTrue(callbacks)
+        for callback in callbacks:
+            callback()
         self.assertFalse(os.path.exists(evidence_path))
 
     def test_approve_rolls_back_when_audit_fails(self):
