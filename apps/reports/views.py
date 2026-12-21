@@ -317,7 +317,7 @@ def kpi_export(request):
         sheet.append([section_title])
         sheet.append([str(_("المؤشر")), str(_("القيمة")), str(_("ملاحظة"))])
         for card in cards:
-            sheet.append([str(card["label"]), card["value"], card.get("hint") or ""])
+            sheet.append([str(card["label"]), card["value"], str(card.get("hint") or "")])
         sheet.append([])
     sheet.append([str(_("التوزيع حسب نوع المعاملة"))])
     sheet.append([str(_("النوع")), str(_("الإجمالي")), str(_("مقبولة")), str(_("مُعادة للاستكمال")), str(_("مخالفة"))])
