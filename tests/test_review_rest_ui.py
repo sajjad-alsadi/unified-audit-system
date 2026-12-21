@@ -186,3 +186,15 @@ class NonTextContrastTest(SimpleTestCase):
         self.assertGreaterEqual(_contrast(_token(self.light, "color-primary"), "#ffffff"), 3.0)
         dark_primary = self.resolve(self.dark, _token(self.dark, "color-primary"))
         self.assertGreaterEqual(_contrast(dark_primary, _token(self.dark, "dark-bg")), 3.0)
+
+
+class ToastAccessibilityTest(SimpleTestCase):
+    """و-09: التنبيه اللحظي يُعلَن عبر المنطقة الحية وله زر إغلاق مترجم، ولا ينقضي أثناء المرور أو التركيز."""
+
+    def test_js_toast_scenarios(self):
+        run_js_scenario(self, "w09")
+
+    def test_close_label_is_translated_on_body(self):
+        source = (ROOT / "templates" / "base.html").read_text(encoding="utf-8")
+        self.assertIn("data-toast-close=\"{% translate 'إغلاق' %}\"", source)
+        self.assertIn(".uas-toast__close{", APP_CSS.read_text(encoding="utf-8"))

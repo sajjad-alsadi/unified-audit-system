@@ -69,7 +69,7 @@
 | حقول | `.field` + `.label` + `.input`/`.select` | |
 | رابط التخطي | `.uas-skip` | يظهر عند التركيز فقط |
 | مؤشر تحميل | `components/spinner.html` · `.uas-spinner` | حلقة دوّارة `currentColor`، `role="status"`، `htmx=1` يضيف `htmx-indicator` للإخفاء التلقائي |
-| تنبيه لحظي | `components/toast.html` · `.uas-toast` | ثابت أسفل منتصف الشاشة، `aria-live="polite"`، يختفي بعد 5 ثوانٍ عبر `app.js` (`data-toast`)، `variant` كألوان alert |
+| تنبيه لحظي | `components/toast.html` · `.uas-toast` | ثابت أسفل منتصف الشاشة، `aria-live="polite"`، يُنسخ نصه إلى المنطقة الحية `#uas-live` وله زر إغلاق، وغير الخطأ يختفي بعد 8 ثوانٍ ويتوقف العدّ أثناء مرور المؤشر أو التركيز عليه عبر `app.js` (`data-toast`)، `variant` كألوان alert |
 | مُدخل الرمز المربّعات | `.uas-otp` + `.uas-otp__box` | 6 مربعات `data-otp-box` داخل حاوية `dir="ltr"` تحمل `data-otp` و`hidden` (يفعّلها `app.js`)، حقل `name="code"` خفي تُزامَن إليه القيمة المُدمجة، تقدّم تلقائي ولصق وأسهم وBackspace، وبديل `<noscript>` بحقل واحد |
 | ترقيم الصفحات | `components/pager.html` · `.uas-pager` | `page_obj` + `qs` اختياري لسلسلة الاستعلام، روابط سابق/تالي وحالة «الصفحة x / y» |
 | تبديل المظهر | زر `#theme-toggle` · `.uas-nav__theme` | في الشريط الجانبي بعد مبدّل اللغة؛ أيقونتا `i-moon`/`i-sun` من sprite؛ ثلاثي الحالة فاتح/داكن/تلقائي (`data-label-light/dark/auto`) مع انتقال ألوان `.uas-theme-anim` 200ms |

@@ -730,8 +730,46 @@
     if (e.target && e.target.id === "uas-confirm") pendingConfirm = null;
   }, true);
 
+  /* التنبيه اللحظي لقارئ الشاشة (و-09): التنبيه المرسوم مع الصفحة لا تعلنه المنطقة الحية، فيُنسخ نصه إلى #uas-live (بعد إعلان عنوان
+     الصفحة في التنقل المعزَّز)، ويُضاف زر إغلاق، ولا ينقضي التنبيه غير الخطأ أثناء مرور المؤشر أو التركيز عليه (WCAG 2.2.1). */
+  var liveQueue = [], liveTimer = null;
+  function announce(text) {
+    var live = document.getElementById("uas-live");
+    if (!live || !text) return;
+    liveQueue.push(text);
+    if (liveTimer) return;
+    liveTimer = setTimeout(function () {
+      liveTimer = null;
+      var cur = live.textContent || "";
+      live.textContent = (cur && cur === document.title ? cur + " " : "") + liveQueue.join(" ");
+      liveQueue = [];
+    }, 150);
+  }
+  UAS.init("toast-a11y", "[data-toast]", function (t) {
+    announce((t.textContent || "").trim());
+    var close = document.createElement("button");
+    close.setAttribute("type", "button");
+    close.className = "uas-toast__close";
+    var label = document.body.getAttribute("data-toast-close");
+    if (label) close.setAttribute("aria-label", label);
+    var mark = document.createElement("span");
+    mark.setAttribute("aria-hidden", "true");
+    mark.textContent = "\u00d7";
+    close.appendChild(mark);
+    close.addEventListener("click", function () { t.remove(); });
+    t.appendChild(close);
+  });
   UAS.init("toast-expire", "[data-toast]:not(.alert-error):not(.alert-danger)", function (t) {
-    setTimeout(function () { t.remove(); }, 5000);
+    var timer = null, hovered = false, focused = false;
+    var arm = function () {
+      clearTimeout(timer);
+      if (!hovered && !focused) timer = setTimeout(function () { t.remove(); }, 8000);
+    };
+    t.addEventListener("mouseenter", function () { hovered = true; clearTimeout(timer); });
+    t.addEventListener("mouseleave", function () { hovered = false; arm(); });
+    t.addEventListener("focusin", function () { focused = true; clearTimeout(timer); });
+    t.addEventListener("focusout", function () { focused = false; arm(); });
+    arm();
   });
 
   UAS.init("focus-error", "[data-focus-error]", function (errBox) { errBox.focus(); });

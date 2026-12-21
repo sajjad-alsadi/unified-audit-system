@@ -296,6 +296,58 @@ scenario("w03", function (check) {
   check("w03 unconfirmed submit stays blocked", blocked.defaultPrevented === true);
 });
 
+/* و-09: التنبيه المؤقت يُنسخ إلى المنطقة الحية، وله زر إغلاق، ولا يختفي أثناء مرور المؤشر أو التركيز عليه */
+function fakeTimers() {
+  var queue = [], now = 0, id = 0;
+  return {
+    setTimeout: function (fn, ms) { queue.push({ id: ++id, at: now + (ms || 0), fn: fn }); return id; },
+    clearTimeout: function (t) { queue = queue.filter(function (q) { return q.id !== t; }); },
+    advance: function (ms) {
+      now += ms;
+      var due = queue.filter(function (q) { return q.at <= now; });
+      queue = queue.filter(function (q) { return q.at > now; });
+      due.forEach(function (q) { q.fn(); });
+    },
+  };
+}
+scenario("w09", function (check) {
+  var timers = fakeTimers(), realSet = global.setTimeout, realClear = global.clearTimeout;
+  global.setTimeout = timers.setTimeout; global.clearTimeout = timers.clearTimeout;
+  try {
+    var doc = makeDocument("ar");
+    doc.body.setAttribute("data-toast-close", "إغلاق");
+    var live = new FakeNode({ attrs: { id: "uas-live" } });
+    doc.byId["uas-live"] = live;
+    var main = new FakeNode({ tag: "main", attrs: { id: "main" } });
+    var toast = new FakeNode({ attrs: { "data-toast": "", role: "status" }, classes: ["uas-toast", "alert", "alert-success"] });
+    toast.textContent = "تم حفظ الملاحظة.";
+    main.appendChild(toast);
+    var err = new FakeNode({ attrs: { "data-toast": "", role: "alert" }, classes: ["uas-toast", "alert", "alert-error"] });
+    err.textContent = "تعذّر الحفظ.";
+    main.appendChild(err);
+    doc.qsa["[data-toast]"] = [toast, err];
+    doc.qsa["[data-toast]:not(.alert-error):not(.alert-danger)"] = [toast];
+    loadApp(doc);
+    timers.advance(300);
+    check("w09 toast text copied to the live region", live.textContent.indexOf("تم حفظ الملاحظة.") !== -1);
+    check("w09 error toast text copied to the live region", live.textContent.indexOf("تعذّر الحفظ.") !== -1);
+    var close = toast.children.filter(function (c) { return c.tag === "button"; })[0];
+    check("w09 toast has a labelled close button", !!close && close.getAttribute("aria-label") === "إغلاق" && close.getAttribute("type") === "button");
+    var errClose = err.children.filter(function (c) { return c.tag === "button"; })[0];
+    check("w09 error toast also has a close button", !!errClose);
+    toast.dispatch("mouseenter");
+    timers.advance(20000);
+    check("w09 toast stays while hovered", !toast.removed);
+    toast.dispatch("mouseleave");
+    timers.advance(20000);
+    check("w09 toast expires after the pointer leaves", toast.removed === true);
+    errClose.dispatch("click");
+    check("w09 close button removes the toast", err.removed === true);
+  } finally {
+    global.setTimeout = realSet; global.clearTimeout = realClear;
+  }
+});
+
 /* @@SCENARIOS@@ */
 
 /* RUNNER */
