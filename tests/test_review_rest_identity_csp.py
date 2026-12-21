@@ -38,7 +38,9 @@ class CspHeaderTests(BaseUserTestCase):
         allowed = self._policy()["script-src"]
         found = 0
         for path in list((ROOT / "templates").rglob("*.html")):
-            for body in re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", path.read_text(encoding="utf-8"), re.S):
+            for body in re.findall(
+                r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script\s*>", path.read_text(encoding="utf-8"), re.S | re.I
+            ):
                 if "{%" in body or "{{" in body:
                     self.fail(f"{path}: inline script with template tags cannot be hashed")
                 self.assertIn(_sha(body), allowed, path)
