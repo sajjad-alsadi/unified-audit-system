@@ -17,9 +17,10 @@
     <a class="btn" data-variant="primary" data-ack-target href="{% url 'core:dashboard' %}">{% translate "متابعة" %}</a>
   </div>
   {% else %}
-  <p>{% translate "لتوليد رموز استرداد جديدة أدخل كلمة المرور الحالية؛ تُبطل الرموز السابقة." %}</p>
+  <p>{% translate "لتوليد رموز استرداد جديدة أدخل كلمة المرور الحالية ورمز المصادقة؛ تُبطل الرموز السابقة." %}</p>
   <form method="post">{% csrf_token %}
     <div class="field"><label for="current_password">{% translate "كلمة المرور الحالية" %}</label><div class="uas-pw"><input type="password" name="current_password" id="current_password" required>{% include "components/password_toggle.html" %}</div></div>
+    <div class="field"><label for="code">{% translate "رمز المصادقة" %}</label><input type="text" name="code" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required></div>
     <button type="submit" class="btn" data-variant="primary">{% translate "توليد رموز جديدة" %}</button>
   </form>
   {% endif %}

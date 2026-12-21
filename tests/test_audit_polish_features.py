@@ -102,9 +102,11 @@ class RecoveryCodesLockoutTests(BaseUserTestCase):
 
     def test_correct_password_resets_counter(self):
         self._post_wrong_password()
+        # التوليد يطلب رمز TOTP مع كلمة المرور (ن-07)؛ يُمسح آخر رمز مستعمل عند الدخول ليُقبل رمز الخطوة نفسها
+        User.objects.filter(pk=self.user.pk).update(totp_last_timestep=None)
         self.client.post(
             reverse("accounts:mfa_recovery_codes"),
-            {"current_password": TEST_PASSWORD},
+            {"current_password": TEST_PASSWORD, "code": totp_now(self.user)},
         )
         self.user.refresh_from_db()
         self.assertEqual(self.user.recovery_failed_count, 0)

@@ -7298,3 +7298,9 @@ msgstr "Export the system audit log"
 
 msgid "تم تجاوز عدد محاولات رمز المصادقة؛ أعد تسجيل الدخول بعد %(minutes)s دقيقة."
 msgstr "Too many authentication code attempts; sign in again after %(minutes)s minutes."
+
+msgid "كلمة المرور الحالية أو رمز المصادقة غير صحيح."
+msgstr "The current password or authentication code is incorrect."
+
+msgid "لتوليد رموز استرداد جديدة أدخل كلمة المرور الحالية ورمز المصادقة؛ تُبطل الرموز السابقة."
+msgstr "To generate new recovery codes, enter your current password and authentication code; previous codes will be invalidated."

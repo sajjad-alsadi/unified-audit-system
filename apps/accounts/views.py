@@ -378,32 +378,47 @@ def mfa_setup(request):
     )
 
 
+REAUTH_FAILED_MSG = _lazy("كلمة المرور الحالية أو رمز المصادقة غير صحيح.")
+
+
 def mfa_recovery_codes(request):
     if not request.user.is_authenticated:
         return redirect("accounts:login")
     codes = None
     if request.method == "POST":
-        user = request.user
-        if user.recovery_blocked_until and user.recovery_blocked_until > timezone.now():
-            messages.error(request, _("تم تجاوز الحد المسموح للمحاولات؛ أعد المحاولة لاحقًا."))
-        elif user.check_password(request.POST.get("current_password", "")):
-            with transaction.atomic():
-                user.recovery_failed_count = 0
-                user.recovery_blocked_until = None
-                user.save(update_fields=["recovery_failed_count", "recovery_blocked_until"])
-                plain_codes = totp_service.new_recovery_codes()
-                RecoveryCode.rotate_for(user, plain_codes)
-                record("recovery_codes_generated", actor=user, ip=client_ip(request))
-            codes = plain_codes
-        else:
-            with transaction.atomic():
-                user.recovery_failed_count += 1
-                if user.recovery_failed_count >= settings.RECOVERY_MAX_ATTEMPTS:
-                    user.recovery_blocked_until = timezone.now() + timedelta(minutes=settings.RECOVERY_BLOCK_MINUTES)
+        ip = client_ip(request)
+        password = request.POST.get("current_password", "")
+        code = request.POST.get("code", "")
+        failed = False
+        with transaction.atomic():
+            # توليد رموز الاسترداد يُبطل عامل المصادقة البديل، فيُطلب TOTP مع كلمة المرور،
+            # ويُعدّ الفشل على الصف المقفل (ن-07): لا تخمين متوازٍ ولا توليد بكلمة مرور مسروقة وحدها.
+            user = User.objects.select_for_update().get(pk=request.user.pk)
+            if user.recovery_blocked_until and user.recovery_blocked_until > timezone.now():
+                messages.error(request, _("تم تجاوز الحد المسموح للمحاولات؛ أعد المحاولة لاحقًا."))
+            else:
+                step = totp_service.verify_code_step(user.mfa_secret_plaintext, code) if (code and user.mfa_enabled) else None
+                if step is not None and user.totp_last_timestep is not None and step <= user.totp_last_timestep:
+                    step = None  # رمز مُستعمل سابقاً لا يُقبل مرتين
+                if user.check_password(password) and step is not None:
                     user.recovery_failed_count = 0
-                    record("recovery_codes_blocked", actor=user, ip=client_ip(request), result="failed")
-                user.save(update_fields=["recovery_failed_count", "recovery_blocked_until"])
-            messages.error(request, _("كلمة المرور الحالية غير صحيحة."))
+                    user.recovery_blocked_until = None
+                    user.totp_last_timestep = step
+                    user.save(update_fields=["recovery_failed_count", "recovery_blocked_until", "totp_last_timestep"])
+                    plain_codes = totp_service.new_recovery_codes()
+                    RecoveryCode.rotate_for(user, plain_codes)
+                    record("recovery_codes_generated", actor=user, ip=ip)
+                    codes = plain_codes
+                else:
+                    failed = True
+                    user.recovery_failed_count += 1
+                    if user.recovery_failed_count >= settings.RECOVERY_MAX_ATTEMPTS:
+                        user.recovery_blocked_until = timezone.now() + timedelta(minutes=settings.RECOVERY_BLOCK_MINUTES)
+                        user.recovery_failed_count = 0
+                        record("recovery_codes_blocked", actor=user, ip=ip, result="failed")
+                    user.save(update_fields=["recovery_failed_count", "recovery_blocked_until"])
+        if failed:
+            messages.error(request, REAUTH_FAILED_MSG)
     return render(request, "accounts/recovery_codes.html", {"codes": codes, "new_codes": True})
 
 
@@ -434,6 +449,20 @@ def password_change(request):
     if request.method == "POST" and form.is_valid():
         _apply_password_change(request, request.user, form.cleaned_data["new_password1"], forced=False)
         return redirect("accounts:profile")
+    if request.method == "POST" and form.has_error("old_password"):
+        # كلمة المرور الحالية الخاطئة تُعدّ على عداد قفل الحساب نفسه (ن-07، PRD A7)؛
+        # عند بلوغ الحد يُقفل الحساب وتُنهى الجلسة فلا يُخمَّن عبر جلسة مفتوحة.
+        ip = client_ip(request)
+        with transaction.atomic():
+            locked = User.objects.select_for_update().get(pk=request.user.pk)
+            just_locked = _register_failed_password(locked, username=locked.username, ip=ip)
+            if just_locked:
+                UserSession.invalidate_user_sessions(locked, UserSession.REASON_LOGOUT)
+                record("session_invalidated", actor=locked, ip=ip, reason="account_locked")
+        if just_locked:
+            logout(request)
+            messages.error(request, THROTTLE_LOGIN_ERROR)
+            return redirect("accounts:login")
     return render(request, "accounts/password_change.html", {"form": form})
 
 
