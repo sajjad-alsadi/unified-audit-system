@@ -1,4 +1,4 @@
-"""مخطط لوحة المؤشرات يرسم كل قيمة بنسبتها، والقائمة المنسدلة في النموذج تُظهر سهمها."""
+"""إصلاحات عرض: نِسب مخطط لوحة المؤشرات، وسهم القائمة المنسدلة، وتوسيط أرقام رمز المصادقة."""
 import re
 from pathlib import Path
 
@@ -64,3 +64,14 @@ class SelectArrowTests(RenderCase):
                 self.assertEqual(style["appearance"], "none")
                 self.assertIn("url(", style["image"])
                 self.assertEqual(style["repeat"], "no-repeat")
+
+
+class OtpBoxTests(RenderCase):
+    def test_digit_is_centered_in_its_box(self):
+        for modifier in ("", " uas-otp--code"):
+            for width in (360, 700):
+                with self.subTest(modifier=modifier, width=width):
+                    pg = self.render(f"<div class='field'><div class='uas-otp{modifier}' dir='ltr'><input class='uas-otp__box' type='text' maxlength='1' value='4'></div></div>", width)
+                    style = pg.evaluate("""() => { const c = getComputedStyle(document.querySelector('.uas-otp__box'));
+                        return [c.textAlign, c.paddingLeft, c.paddingRight, c.paddingTop, c.paddingBottom]; }""")
+                    self.assertEqual(style, ["center", "0px", "0px", "0px", "0px"])
