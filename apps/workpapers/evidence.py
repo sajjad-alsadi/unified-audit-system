@@ -4,6 +4,7 @@ import io
 import re
 import unicodedata
 import zipfile
+import zlib
 
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
@@ -38,6 +39,19 @@ OOXML_EXTENSIONS = {".docx", ".xlsx"}
 OOXML_XML_EXTENSION = ".xml"
 OOXML_MAX_PART_BYTES = 16 * 1024 * 1024
 OOXML_MAX_TOTAL_BYTES = 64 * 1024 * 1024
+# ن-40: سقف صفحات PDF يمنع ملفاً بآلاف الصفحات من حجز العامل أثناء المسح؛ ما يتجاوزه يُرفض.
+PDF_MAX_PAGES = 1000
+# ن-40: نوع المحتوى عند التنزيل يُشتق من الامتداد المسموح لا مما أرسله المتصفح عند الرفع.
+EXTENSION_CONTENT_TYPES = {
+    ".pdf": "application/pdf",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ".txt": "text/plain",
+    ".csv": "text/csv",
+}
 TEXT_DECODE_ENCODINGS = ("utf-8-sig", "cp1256", "latin-1")
 UTF_16_BOMS = (b"\xff\xfe", b"\xfe\xff")
 XML_TAG_RE = re.compile(r"<[^>]*>")
@@ -203,7 +217,8 @@ def extract_ooxml_text(uploaded_file):
                 part_text = XML_TAG_RE.sub(_tag_with_attribute_values, decode_xml_part(data))
                 part_text = html.unescape(part_text)
                 parts.append(XML_SPACE_RE.sub(" ", part_text))
-    except (zipfile.BadZipFile, NotImplementedError) as error:
+    except (zipfile.BadZipFile, NotImplementedError, RuntimeError, ValueError, EOFError, zlib.error) as error:
+        # ن-40: الأرشيف المشفَّر (RuntimeError) أو التالف يُرفض برسالة الفحص لا بخطأ 500.
         raise OoxmlScanFailed("invalid OOXML archive") from error
     finally:
         uploaded_file.seek(0)
@@ -218,11 +233,19 @@ def extract_pdf_text(uploaded_file):
         raise PdfScanFailed("pypdf is not installed") from error
     try:
         reader = PdfReader(io.BytesIO(uploaded_file.read()))
+        if len(reader.pages) > PDF_MAX_PAGES:
+            raise PdfScanFailed("PDF exceeds page limit")
         return "\n".join((page.extract_text() or "") for page in reader.pages)
     except Exception as error:
         raise PdfScanFailed("PDF text extraction failed") from error
     finally:
         uploaded_file.seek(0)
+
+
+def content_type_for(filename):
+    """نوع المحتوى الآمن لاسم ملف مسموح الامتداد (ن-40)."""
+    extension = filename[filename.rfind("."):].lower() if "." in (filename or "") else ""
+    return EXTENSION_CONTENT_TYPES.get(extension, "application/octet-stream")
 
 
 def compute_sha256(file_object):
