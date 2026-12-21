@@ -64,6 +64,7 @@ INVALID_RECOVERY_CODE_ERROR = _lazy("رمز الاسترداد غير صحيح."
 RECOVERY_THROTTLE_ERROR = _lazy("تم تجاوز الحد المسموح لمحاولات رمز الاسترداد؛ أعد المحاولة لاحقاً.")
 THROTTLE_LOGIN_ERROR = _lazy("تم تعطيل تسجيل الدخول مؤقتاً بعد محاولات متكررة؛ حاول بعد قليل.")
 MISSING_RESET_REASON_MSG = _lazy("لا يمكن إعادة ضبط المصادقة الثنائية دون سبب موثّق.")
+PASSWORD_CHANGE_CONFLICT_MSG = _lazy("تغيّرت كلمة المرور في طلب آخر؛ أعد المحاولة.")
 NO_APPROVED_REQUEST_MSG = _lazy("لا يوجد طلب معتمد من جهة أخرى لهذا المستخدم؛ لا حساب بلا طلب موافق عليه.")
 INCOMPLETE_CREATE_REQUEST_MSG = _lazy("الطلب المعتمد لا يحدد الدور والبريد الإلكتروني للحساب؛ سجّل طلباً جديداً مكتملاً.")
 
@@ -444,8 +445,12 @@ def force_change_password(request):
         return redirect("core:dashboard")
     form = SetNewPasswordForm(request.POST or None, user=request.user)
     if request.method == "POST" and form.is_valid():
-        _apply_password_change(request, request.user, form.cleaned_data["new_password1"], forced=True)
-        return redirect("core:dashboard")
+        try:
+            _apply_password_change(request, request.user, form.cleaned_data["new_password1"], forced=True)
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            return redirect("core:dashboard")
     return render(request, "accounts/force_change.html", {"form": form})
 
 
@@ -454,8 +459,12 @@ def password_change(request):
         return redirect("accounts:login")
     form = PasswordChangeForm(request.POST or None, user=request.user)
     if request.method == "POST" and form.is_valid():
-        _apply_password_change(request, request.user, form.cleaned_data["new_password1"], forced=False)
-        return redirect("accounts:profile")
+        try:
+            _apply_password_change(request, request.user, form.cleaned_data["new_password1"], forced=False)
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            return redirect("accounts:profile")
     if request.method == "POST" and form.has_error("old_password"):
         # كلمة المرور الحالية الخاطئة تُعدّ على عداد قفل الحساب نفسه (ن-07، PRD A7)؛
         # عند بلوغ الحد يُقفل الحساب وتُنهى الجلسة فلا يُخمَّن عبر جلسة مفتوحة.
@@ -502,20 +511,24 @@ def _send_password_changed_email(user_id, email, ip):
 
 def _apply_password_change(request, user, new_password, forced: bool):
     old_hash = user.password
-    validate_password(new_password, user)
     with transaction.atomic():
-        PasswordHistory.objects.create(user=user, password_hash=old_hash)
-        user.set_password(new_password)
-        user.must_change_password = False
-        user.save(update_fields=["password", "password_changed_at", "must_change_password"])
-        UserSession.invalidate_user_sessions(user, UserSession.REASON_PASSWORD_CHANGE, exclude_key=request.session.session_key)
+        locked = User.objects.select_for_update().get(pk=user.pk)
+        if (not forced and locked.password != old_hash) or (forced and not locked.must_change_password):
+            raise ValidationError(PASSWORD_CHANGE_CONFLICT_MSG)
+        validate_password(new_password, locked)
+        PasswordHistory.objects.create(user=locked, password_hash=locked.password)
+        locked.set_password(new_password)
+        locked.must_change_password = False
+        locked.save(update_fields=["password", "password_changed_at", "must_change_password"])
+        UserSession.invalidate_user_sessions(locked, UserSession.REASON_PASSWORD_CHANGE, exclude_key=request.session.session_key)
         record(
             "password_forced_change" if forced else "password_changed",
-        actor=user,
+            actor=locked,
             ip=client_ip(request),
         )
-        user_id, email, ip = user.id, user.email, client_ip(request)
+        user_id, email, ip = locked.id, locked.email, client_ip(request)
         transaction.on_commit(lambda: _send_password_changed_email(user_id, email, ip))
+        user.refresh_from_db()
     messages.success(request, _("تم تغيير كلمة المرور بنجاح."))
 
 
