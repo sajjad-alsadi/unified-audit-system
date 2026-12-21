@@ -22,6 +22,11 @@ class UserManager(BaseUserManager):
         return self._create(username, email, full_name, password, **extra)
 
     def create_superuser(self, username, email=None, full_name="", password=None, **extra):
+        from django.conf import settings
+
+        if not settings.DEBUG:
+            # المستخدم المميز يتخطى مصفوفة الصلاحيات ومسار طلب الوصول (PRD A15)؛ يُسمح به في التطوير فقط (م-54)
+            raise ValueError("لا يُنشأ مستخدم مميز (superuser) خارج وضع التطوير؛ استخدم seed_first_admin ومسار طلب الوصول.")
         extra.setdefault("is_superuser", True)
         extra.setdefault("is_staff", True)
         if extra.get("is_superuser") is not True:

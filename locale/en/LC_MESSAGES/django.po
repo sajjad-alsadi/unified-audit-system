@@ -7328,3 +7328,9 @@ msgstr "Permission matrix seeded"
 
 msgid "يجب ربط حساب عميل التدقيق بكيان."
 msgstr "An auditee account must be linked to an entity."
+
+msgid "لا يجوز لصاحب الحساب المستهدف أن يعتمد الطلب أو ينفّذه (فصل المهام)."
+msgstr "The owner of the target account may not approve or execute the request (segregation of duties)."
+
+msgid "هذه الصلاحية تخالف فصل إدارة النظام عن محتوى التدقيق؛ لا تُمنح لهذا الدور."
+msgstr "This permission breaks the separation between system administration and audit content; it cannot be granted to this role."

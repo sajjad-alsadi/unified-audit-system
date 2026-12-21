@@ -894,6 +894,9 @@ def admin_access_request_decide(request, request_id):
         if row.requested_by and row.requested_by.id == request.user.id:
             messages.error(request, _("لا يجوز اعتماد طلب أنشأته بنفسك (فصل المهام)."))
             return redirect("accounts:admin_access_requests")
+        if row.target_username == request.user.username:
+            messages.error(request, _("لا يجوز لصاحب الحساب المستهدف أن يعتمد الطلب أو ينفّذه (فصل المهام)."))
+            return redirect("accounts:admin_access_requests")
         if row.status != AccessRequest.STATUS_PENDING:
             messages.error(request, _("الحالة الحالية للطلب لا تسمح بالاعتماد."))
             return redirect("accounts:admin_access_requests")
@@ -912,6 +915,18 @@ def admin_access_request_decide(request, request_id):
             record("access_request_rejected", actor=request.user, ip=client_ip(request), object_type="AccessRequest", object_id=row.id, target=row.target_username)
             messages.info(request, _("رُفض الطلب."))
     return redirect("accounts:admin_access_requests")
+
+
+def _breaks_admin_content_separation(role_code: str, permission_code: str) -> bool:
+    """PRD 9.2 و9.5: مدير التطبيق يدير الحسابات والإعدادات بلا اطلاع على محتوى التدقيق، وأدوار التدقيق لا تدير النظام (م-54).
+
+    فلا يُمنح دور sysadmin غير صلاحياته المعتمدة، ولا تُمنح صلاحيات الإدارة لغيره.
+    """
+    from apps.accounts.management.commands.seed_roles import ADMIN_PERMISSIONS, MATRIX
+
+    if role_code == "sysadmin":
+        return permission_code not in MATRIX["sysadmin"]
+    return permission_code in ADMIN_PERMISSIONS
 
 
 def _execute_access_request(row, executor):
@@ -958,6 +973,8 @@ def _execute_access_request(row, executor):
             raise ValueError(_("الطلب لا يحدد الصلاحية المطلوبة."))
         if target.role_id is None:
             raise ValueError(_("المستخدم المستهدف بلا دور؛ لا يمكن منح صلاحية مباشرة."))
+        if _breaks_admin_content_separation(target.role.code, row.target_permission.code):
+            raise ValueError(_("هذه الصلاحية تخالف فصل إدارة النظام عن محتوى التدقيق؛ لا تُمنح لهذا الدور."))
         granted, created = RolePermission.objects.get_or_create(role=target.role, permission=row.target_permission)
         if not created:
             raise ValueError(_("الصلاحية ممنوحة أصلاً لدور المستخدم المستهدف."))
@@ -976,6 +993,9 @@ def _run_approved_request(request, row):
         return _("لا يجوز لمن اعتمد الطلب أن ينفّذه (فصل المهام).")
     if row.requested_by_id == request.user.id:
         return _("لا يجوز لصاحب الطلب أن ينفّذه (فصل المهام).")
+    if row.target_username == request.user.username:
+        # المستهدف لا يمنح نفسه الوصول ولو كان طرفاً ثالثاً في السلسلة (م-54)
+        return _("لا يجوز لصاحب الحساب المستهدف أن يعتمد الطلب أو ينفّذه (فصل المهام).")
     try:
         change = _execute_access_request(row, request.user)
     except ValueError as exc:
