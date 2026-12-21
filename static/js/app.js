@@ -725,6 +725,8 @@
     cancel.focus();
   }
   UAS.askConfirm = askConfirm;
+  // تستبدله تهيئة الجلسة عند تفعيل مهلة الخمول.
+  var recordSessionActivity = function () {};
   /* نافذة الإدخال. يبقى الرابط صالحاً للتنقل المباشر، ويتولى الخادم التحقق والحفظ. */
   if (window.HTMLDialogElement && HTMLDialogElement.prototype.showModal && window.fetch) {
     UAS.init("inline-editor", "[data-inline-editor]", function (link) {
@@ -735,6 +737,13 @@
     });
 
     var editorHeaders = { "X-UAS-Editor": "1", "HX-Request": "true", "HX-Boosted": "true" };
+    async function editorRequest(url, options) {
+      var response = await fetch(url, options);
+      if (response.ok && !response.redirected && !response.headers.has("HX-Redirect")) {
+        recordSessionActivity();
+      }
+      return response;
+    }
     function editorRedirect(response, form) {
       var redirect = response.headers.get("HX-Redirect") || (response.redirected && response.url);
       if (!redirect) return false;
@@ -809,7 +818,7 @@
         form.inert = true;
         var completed = false;
         try {
-          var response = await fetch(form.action, {method: "POST", body: data, headers: editorHeaders});
+          var response = await editorRequest(form.action, {method: "POST", body: data, headers: editorHeaders});
           if (editorRedirect(response, form)) return;
           if (!response.ok) throw new Error("post");
           if ((response.headers.get("Content-Type") || "").includes("application/json")) {
@@ -835,7 +844,7 @@
     }
     async function refreshEditorPage(dlg, trigger, savedUrl, repeat) {
       var old = document.getElementById("main");
-      var response = await fetch(location.href, {
+      var response = await editorRequest(location.href, {
         cache: "no-store", headers: {"HX-Request": "true", "HX-Boosted": "true"}
       });
       if (editorRedirect(response)) return;
@@ -890,7 +899,7 @@
       try {
         var options = {headers: editorHeaders, cache: "no-store"};
         if (post) { options.method = "POST"; options.body = new FormData(trigger); }
-        var response = await fetch(url, options);
+        var response = await editorRequest(url, options);
         if (!trigger.isConnected || editorRedirect(response)) return;
         var fragment = parsePage(await response.text()).querySelector("[data-editor-content]");
         if (!trigger.isConnected) return;
@@ -1579,7 +1588,7 @@
     }
   });
 
-  /* تنبيه انتهاء الجلسة الخاملة: العدّاد يطابق خمول الخادم (آخر طلب) — يُعاد ضبطه مع كل طلب HTMX ناجح، والتمديد يُصدر طلبًا فعليًا */
+  /* يتجدد العدّاد مع نجاح طلبات HTMX والنافذة والتمديد اليدوي فقط. */
   (function () {
     var idleMinutes = parseInt(document.body.getAttribute("data-idle-minutes") || "0", 10);
     if (!idleMinutes) return;
@@ -1605,12 +1614,16 @@
       showBanner(expiredText, false);
       window.location.href = loginUrl;
     };
-    document.addEventListener("htmx:afterRequest", function (event) {
+    recordSessionActivity = function () {
       if (done) return;
-      var xhr = event.detail && event.detail.xhr;
-      if (!xhr || xhr.status >= 400) return;
       startedAt = Date.now();
       if (banner) banner.hidden = true;
+    };
+    document.addEventListener("htmx:afterRequest", function (event) {
+      var xhr = event.detail && event.detail.xhr;
+      if (xhr && xhr.status >= 200 && xhr.status < 300 && !xhr.getResponseHeader("HX-Redirect")) {
+        recordSessionActivity();
+      }
     });
     if (extendBtn) {
       extendBtn.addEventListener("click", function () {
@@ -1619,8 +1632,7 @@
             goLogin();
             return;
           }
-          startedAt = Date.now();
-          if (banner) banner.hidden = true;
+          if (response.ok) recordSessionActivity();
         }).catch(function () {
           showBanner(expiredText, false);
         });

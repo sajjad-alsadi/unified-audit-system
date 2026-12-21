@@ -132,6 +132,43 @@ class EditorJourneyTests(BrowserTestCase):
         self.assertEqual(draft.input_value(), "توصية لم تكتمل")
         self.assertIn("توصية محررة", page.inner_text("#main"))
 
+    def test_editor_activity_resets_idle_warning_only_on_success(self):
+        page = self.browser_page("head1")
+        page.clock.install()
+        url = self.live_server_url + reverse("planning:plan_list")
+        page.goto(url, wait_until="networkidle")
+        banner = page.locator("#uas-session-banner")
+
+        def reach_warning():
+            page.clock.fast_forward((13 * 60 + 16) * 1000)
+            self.assertFalse(banner.evaluate("el => el.hidden"))
+
+        reach_warning()
+        page.locator("a[data-editor]").first.click()
+        editor = page.locator("#uas-editor[open]")
+        editor.wait_for()
+        self.assertTrue(banner.evaluate("el => el.hidden"))
+        reach_warning()
+        editor.locator("[name=year]").fill("2034")
+        editor.locator("[name=title_ar]").fill("خطة تجريبية")
+        submit = editor.locator("button[data-variant=primary]")
+        page.route("**/planning/new/", lambda route: route.fulfill(status=503), times=1)
+        submit.click()
+        editor.locator("[data-editor-error]").wait_for()
+        self.assertFalse(banner.evaluate("el => el.hidden"))
+
+        # أوقف جلب القائمة مؤقتاً لتمييز أثر الحفظ عن أثر تحديث القائمة.
+        pending = []
+        page.route(url, lambda route: pending.append(route), times=1)
+        with page.expect_request(url):
+            submit.click()
+        self.assertTrue(banner.evaluate("el => el.hidden"))
+        reach_warning()
+        pending[0].continue_()
+        editor.wait_for(state="hidden")
+        self.assertTrue(banner.evaluate("el => el.hidden"))
+        self.assertEqual(page.url, url)
+
     def test_validation_and_retry_without_duplicate_save(self):
         page = self.browser_page("head1")
         editor = self.open_editor(page, reverse("planning:plan_list"), "a[data-editor]")
