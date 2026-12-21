@@ -316,3 +316,52 @@ class SingleFullLogoTest(SimpleTestCase):
         for tpl in ("base.html", "base_auth.html"):
             source = (ROOT / "templates" / tpl).read_text(encoding="utf-8")
             self.assertNotIn("logo-full-transparent.png", source, tpl)
+
+
+class PoToolsContextAndPluralTest(SimpleTestCase):
+    """ج-08: po_tools يترجم msgctxt والجمع (msgid_plural/msgstr[n]) كما يقرؤها gettext، ولا يخلط سطورها بالمدخل السابق."""
+
+    PO = '''msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\\n"
+
+msgid "قبل"
+msgstr "Before"
+
+msgctxt "زر"
+msgid "حفظ"
+msgstr "Save"
+
+msgctxt "اسم"
+"مركّب"
+msgid "حفظ"
+msgstr "Saving"
+
+msgid "ملف واحد"
+msgid_plural "%(n)s ملفات"
+msgstr[0] "One file"
+msgstr[1] "%(n)s files"
+'''
+
+    def test_compile_round_trip(self):
+        import gettext
+        import importlib.util
+        import tempfile
+
+        spec = importlib.util.spec_from_file_location("po_tools", ROOT / "scripts" / "po_tools.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as tmp:
+            po = Path(tmp) / "t.po"
+            po.write_text(self.PO, encoding="utf-8")
+            mo = Path(tmp) / "t.mo"
+            module.write_mo(module.parse_po(po), mo)
+            with mo.open("rb") as handle:
+                catalog = gettext.GNUTranslations(handle)
+        self.assertEqual(catalog.gettext("قبل"), "Before")
+        self.assertEqual(catalog.pgettext("زر", "حفظ"), "Save")
+        self.assertEqual(catalog.pgettext("اسممركّب", "حفظ"), "Saving")
+        self.assertEqual(catalog.gettext("حفظ"), "حفظ", "مدخل له سياق لا يُترجم بلا سياق")
+        self.assertEqual(catalog.ngettext("ملف واحد", "%(n)s ملفات", 1), "One file")
+        self.assertEqual(catalog.ngettext("ملف واحد", "%(n)s ملفات", 3), "%(n)s files")
