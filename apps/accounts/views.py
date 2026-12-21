@@ -155,7 +155,7 @@ def login_view(request):
             return render(request, "accounts/login.html", {"form": form})
         user = User.objects.filter(username=username, is_deleted=False).first()
         auth_user = authenticate(request, username=username, password=password)
-        if auth_user is None or not auth_user.is_active:
+        if user is None or auth_user is None or not auth_user.is_active or auth_user.is_deleted:
             with transaction.atomic():
                 if user is not None:
                     # العداد يُقرأ ويُحدَّث على الصف المقفل (م-04): الطلبات المتوازية لا تفقد زيادات فتتجاوز حد A7
@@ -547,6 +547,10 @@ def forgot_password(request):
         hour_ago = timezone.now() - timedelta(hours=1)
         raw_token = None
         with transaction.atomic():
+            if user is not None:
+                user = User.objects.select_for_update().filter(
+                    pk=user.pk, is_deleted=False, is_active=True
+                ).first()
             # حد A19 لكل عنوان IP يعدّ كل الطلبات ولو لأسماء غير موجودة، وحد الحساب يعدّ رموزه؛
             # وبلوغ أيٍّ منهما لا يغيّر الرد العام فلا يُستدل به على وجود الحساب (ن-01).
             by_ip = (
@@ -607,10 +611,17 @@ def password_reset(request, token):
     form = SetNewPasswordForm(request.POST or None, user=reset.user)
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
+            user = User.objects.select_for_update().filter(
+                pk=reset.user_id, is_deleted=False, is_active=True
+            ).first()
+            if user is None:
+                transaction.set_rollback(True)
+                return render(request, "accounts/reset_invalid.html", status=400)
             reset = (
                 PasswordResetToken.objects.select_for_update()
                 .filter(
                     token_hash=hash_reset_token(token),
+                    user=user,
                     used_at__isnull=True,
                     expires_at__gt=timezone.now(),
                 )
@@ -619,10 +630,12 @@ def password_reset(request, token):
             if reset is None:
                 transaction.set_rollback(True)
                 return render(request, "accounts/reset_invalid.html", status=400)
-            user = reset.user
             if not reset.consume():
                 transaction.set_rollback(True)
                 return render(request, "accounts/reset_invalid.html", status=400)
+            PasswordResetToken.objects.filter(
+                user=user, used_at__isnull=True
+            ).exclude(pk=reset.pk).update(used_at=timezone.now())
             PasswordHistory.objects.create(user=user, password_hash=user.password)
             user.set_password(form.cleaned_data["new_password1"])
             user.must_change_password = False
@@ -1052,6 +1065,7 @@ def _execute_access_request(row, executor):
         except ValidationError as exc:
             raise ValueError(" ".join(exc.messages)) from exc
         target.save(update_fields=["role", "division", "entity", "updated_at"])
+        UserSession.invalidate_user_sessions(target, UserSession.REASON_ADMIN)
         return {
             "old_role": old_role.code if old_role else "",
             "new_role": row.target_role.code,

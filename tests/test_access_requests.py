@@ -6,6 +6,7 @@ from apps.accounts.models import Permission
 from apps.accounts.models import Role
 from apps.accounts.models import RolePermission
 from apps.accounts.models import User
+from apps.accounts.models import UserSession
 from apps.auditlog.models import AuditEvent
 
 from tests.base import TEST_PASSWORD
@@ -86,6 +87,26 @@ class ChangeRoleExecutionTests(BaseUserTestCase):
         self.assertIsNotNone(event)
         self.assertEqual(event.detail.get("old_role"), "viewer")
         self.assertEqual(event.detail.get("new_role"), "auditor")
+
+    def test_change_role_invalidates_target_sessions(self):
+        row = _approved_flow(
+            self.client,
+            "req_admin",
+            "appr_admin",
+            "exec_admin",
+            {
+                "request_type": "change_role",
+                "target_username": "target_user",
+                "target_role": Role.objects.get(code="auditor").pk,
+                "reference": "REF-ROLE-SESSION",
+            },
+        )
+        target = User.objects.get(username="target_user")
+        session = UserSession.objects.create(session_key="target-role-session", user=target)
+        response = self.client.post(reverse("accounts:admin_access_request_execute", args=[row.id]))
+        self.assertEqual(response.status_code, 302)
+        session.refresh_from_db()
+        self.assertEqual(session.invalidated_reason, UserSession.REASON_ADMIN)
 
     def test_change_role_requires_target_role_in_form(self):
         make_user("req_admin", "sysadmin")

@@ -48,6 +48,12 @@ class LoginLockoutTests(BaseUserTestCase):
         self.assertContains(response, "غير صحيح")
         self.assertNotContains(response, "مقفل")
 
+    def test_soft_deleted_active_account_gets_generic_error(self):
+        make_user("deleted_active", is_deleted=True)
+        response = self._post_login("deleted_active", TEST_PASSWORD)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "اسم المستخدم أو كلمة المرور غير صحيح")
+        self.assertNotIn("pending_user_id", self.client.session)
 
 
 class LoginIpThrottleTests(BaseUserTestCase):
