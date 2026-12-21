@@ -63,14 +63,14 @@ class PeriodicReviewEditControlTests(PeriodicReviewSetup):
         _login(self.client, self.supervisor.username)
         response = self.client.post(
             reverse("periodic_review:edit", args=[review.pk]),
-            self.create_payload(result=Result.ACCEPTED, finding="", transaction_type=TransactionType.RECEIPTS),
+            self.create_payload(result=Result.ACCEPTED, finding="", transaction_type=TransactionType.CONTRACT),
         )
         self.assertRedirects(response, reverse("periodic_review:list"))
         event = AuditEvent.objects.get(event_code="periodic_review_updated")
         changes = event.detail["changes"]
         self.assertEqual(changes["result"], [Result.VIOLATION, Result.ACCEPTED])
         self.assertEqual(changes["finding"], [str(self.finding.pk), ""])
-        self.assertEqual(changes["transaction_type"][1], TransactionType.RECEIPTS)
+        self.assertEqual(changes["transaction_type"][1], TransactionType.CONTRACT)
         self.assertNotIn("entity", changes)
 
     def test_auditor_list_offers_only_reviewers(self):

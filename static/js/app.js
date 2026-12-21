@@ -1430,6 +1430,42 @@
 
   /* حارس البيانات غير المحفوظة: النماذج الموسومة data-dirty-guard تحذّر قبل مغادرة
      الصفحة وتُبرز حقولها المعدّلة حتى يُحفظ (لا يعمل داخل طلبات HTMX الجزئية) */
+  UAS.init("finance-menu", ".finance-menu", function (menu) {
+    menu.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") {
+        menu.open = false;
+        menu.querySelector("summary").focus();
+      }
+    });
+    menu.addEventListener("focusout", function (event) {
+      if (!menu.contains(event.relatedTarget)) menu.open = false;
+    });
+  });
+  UAS.init("finance-dialog", "[data-finance-dialog]", function (dialog) {
+    if (!dialog.showModal) return;
+    dialog.removeAttribute("open");
+    dialog.showModal();
+    var field = dialog.querySelector('[aria-invalid="true"], .errorlist + input') ||
+      dialog.querySelector("select, input:not([type=hidden])");
+    if (field) field.focus();
+    dialog.addEventListener("cancel", function (event) {
+      event.preventDefault();
+      dialog.querySelector("[data-finance-cancel]").click();
+    });
+  });
+  document.addEventListener("click", function (event) {
+    if (event.target.closest("[data-finance-cancel]")) {
+      sessionStorage.setItem("financeReturn", event.target.closest("a").pathname);
+    }
+  });
+  UAS.init("finance-return", "#register-add", function (trigger) {
+    if (!document.querySelector("[data-finance-dialog]") &&
+        sessionStorage.getItem("financeReturn") === location.pathname) {
+      sessionStorage.removeItem("financeReturn");
+      requestAnimationFrame(function () { trigger.focus(); });
+    }
+  });
+
   UAS.init("dirty-guard", "form[data-dirty-guard]", function (form) {
     form.addEventListener("submit", function () { form.dataset.dirtySubmitted = "1"; });
     form.addEventListener("input", function (e) {

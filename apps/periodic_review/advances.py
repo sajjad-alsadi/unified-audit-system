@@ -2,7 +2,9 @@ from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
+from . import advance_report
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_http_methods
 
@@ -34,9 +36,10 @@ def form_page(request, form, title, advance=None):
 @require_permission(WRITE)
 @require_http_methods(["GET", "POST"])
 def create(request):
-    form = AdvanceForm(request.POST if request.method == "POST" else None)
+    form = AdvanceForm(request.POST if request.method == "POST" else None, auto_id="advance_%s")
     if form.is_valid():
         advance = form.save(commit=False)
+        advance.currency = "IQD"
         advance.created_by = request.user
         with transaction.atomic():
             try:
@@ -48,8 +51,11 @@ def create(request):
                 form.add_error(None, _("القيد مسجّل سابقًا لهذه الجهة والسنة."))
             else:
                 log(request, advance, "advance_created")
+                if request.POST.get("from_register"):
+                    request.session["created_advance"] = str(advance.pk)
+                    return redirect(reverse("periodic_review:advances", query=request.GET))
                 return redirect("periodic_review:advance", advance.pk)
-    return form_page(request, form, event_label("advance_created"))
+    return advance_report.register(request, form)
 
 
 @require_permission("advance.view")

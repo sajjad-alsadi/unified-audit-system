@@ -674,3 +674,16 @@ body.uas-has-toolbar{padding-bottom:4.5rem}
 .uas-ack label{display:flex;align-items:center;gap:var(--space-2)}
 .btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
 @media print{.uas-auth__panel,.uas-auth__foot,.uas-auth__logo,.uas-ack{display:none!important}.uas-auth{display:block}}
+
+.finance-dialog{width:min(94vw,46rem);max-width:94vw;max-height:90dvh;overflow:auto}
+.finance-dialog .uas-form{max-width:none;margin-top:var(--space-4)}
+.finance-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4)}
+.finance-fields>.field{min-width:0;margin-bottom:0}
+.finance-menu{position:relative}
+.finance-menu>div{position:absolute;inset-inline-start:0;top:100%;z-index:10;width:min(21rem,85vw);max-height:55dvh;overflow:auto;padding:var(--space-2);border:1px solid var(--border-soft);border-radius:var(--radius-lg);background:var(--card);box-shadow:var(--shadow-md)}
+.finance-menu a{display:block;padding:var(--space-2);border-radius:var(--radius-sm)}
+.finance-menu a:is(:hover,:focus-visible){background:var(--color-tint)}
+@media(min-width:641px){.finance-menu>div{inset-inline-start:auto;inset-inline-end:0}}
+
+.finance-fields :is(input,textarea,select){max-width:100%}
+@media(max-width:640px){.finance-fields{grid-template-columns:minmax(0,1fr)}.finance-dialog{padding:var(--space-4)}}

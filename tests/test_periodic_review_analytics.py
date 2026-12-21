@@ -51,7 +51,7 @@ class PeriodicReviewAnalyticsTests(PeriodicReviewSetup):
         balance_row = next(
             row
             for row in summary["by_type"]
-            if row["label"] == TransactionType.BALANCE_RECONCILIATION.label
+            if row["label"] == TransactionType.POLICY.label
         )
         self.assertEqual(balance_row["total"], 1)
         self.assertEqual(balance_row["violation"], 1)
@@ -109,8 +109,8 @@ class PeriodicReviewExportTests(PeriodicReviewSetup):
 
     def test_export_respects_filters(self):
         self.create_review()
-        self.create_review(transaction_type=TransactionType.RECEIPTS)
-        response = self._export("?type=receipts")
+        self.create_review(transaction_type=TransactionType.CONTRACT)
+        response = self._export("?type=contract")
         self.assertEqual(response.status_code, 200)
         workbook = openpyxl.load_workbook(io.BytesIO(b"".join(response.streaming_content)))
         self.assertEqual(len(list(workbook.active.iter_rows(values_only=True))), 2)

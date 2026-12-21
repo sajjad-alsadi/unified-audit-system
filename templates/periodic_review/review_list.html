@@ -1,22 +1,30 @@
 {% extends "layouts/list.html" %}
 {% load i18n %}
 {% load ui %}
-{% block title %}{% translate "سجل الأعمال الرقابية الدورية" %}{% endblock %}
-{% block page_title %}{% translate "سجل الأعمال الرقابية الدورية" %}{% endblock %}
+{% block title %}{% if financial %}{% translate "السلف والمعاملات المالية" %}{% else %}{% translate "سجل الأعمال الرقابية الدورية" %}{% endif %}{% endblock %}
+{% block page_title %}{% if financial %}{% translate "السلف والمعاملات المالية" %}{% else %}{% translate "سجل الأعمال الرقابية الدورية" %}{% endif %}{% endblock %}
 {% block page_crumb %}{% translate "الإدارة والرقابة" %}{% endblock %}
 {% block page_actions %}
 <div class="uas-actions">
-{% if can_view_advances %}<a class="btn" data-variant="outline" href="{% url 'periodic_review:advances' %}">{% translate "سجل السلف" %}</a>{% endif %}
-{% if can_write %}<a class="btn" data-variant="primary" href="{% url 'periodic_review:create' %}">{% translate "إضافة قيد" %}</a>{% endif %}
-<a class="btn uas-end" hx-boost="false" data-variant="outline" href="{% url 'periodic_review:export' %}{% if querystring %}?{{ querystring }}{% endif %}">{% translate "تصدير Excel" %}</a>
+{% if can_write and section == "entries" %}
+<a id="register-add" class="btn" data-variant="primary" href="{{ register_url }}{% querystring add='accounting_entries' %}">{% translate "إضافة قيد" %}</a>
+{% elif can_write and section == "transactions" %}
+<details class="finance-menu"><summary class="btn" data-variant="primary" id="register-add">{% translate "إضافة معاملة" %}</summary>
+<div>{% for value, label in transaction_type_choices %}<a href="{{ register_url }}{% querystring add=value %}">{{ label }}</a>{% endfor %}</div>
+</details>
+{% elif can_write and not financial %}<a class="btn" data-variant="primary" href="{% url 'periodic_review:create' %}">{% translate "إضافة قيد" %}</a>{% endif %}
+<a class="btn uas-end" hx-boost="false" data-variant="outline" href="{{ export_url }}{% if querystring %}?{{ querystring }}{% endif %}">{% translate "تصدير Excel" %}</a>
 </div>
 {% endblock %}
 {% block toolbar %}
 {% if filter_error %}
 {% include "components/alert.html" with tone="error" text=filter_error %}
 {% endif %}
-{% url 'periodic_review:list' as review_list_url %}
-{% filters action_url=review_list_url hx_get=review_list_url hx_target="#review-results" %}
+{% if financial %}{% include "periodic_review/_finance_tabs.html" %}{% endif %}
+{% if form %}{% include "periodic_review/_finance_dialog.html" %}{% endif %}
+{% filters action_url=register_url hx_get=register_url hx_target="#review-results" %}
+  {% if financial %}<label>{% translate "المرجع أو العنوان" %}<input type="search" name="q" value="{{ request.GET.q }}"></label>{% endif %}
+  {% if section != "entries" %}
   <label>{% translate "نوع المعاملة" %}
     <select name="type">
       <option value="">{% translate "الكل" %}</option>
@@ -25,6 +33,7 @@
       {% endfor %}
     </select>
   </label>
+  {% endif %}
   <label>{% translate "الشعبة" %}
     <select name="entity">
       <option value="">{% translate "الكل" %}</option>
@@ -52,7 +61,7 @@
   <label>{% translate "من" %} {% date_input "from" value=request.GET.from %}</label>
   <label>{% translate "إلى" %} {% date_input "to" value=request.GET.to %}</label>
   <button type="submit" class="btn" data-variant="outline">{% translate "تطبيق" %}</button>
-  <a class="btn" data-variant="outline" href="{% url 'periodic_review:list' %}">{% translate "تصفير" %}</a>
+  <a class="btn" data-variant="outline" href="{{ register_url }}">{% translate "تصفير" %}</a>
 {% endfilters %}
 {% endblock %}
 {% block results %}

@@ -9,11 +9,12 @@
 {% if page_obj.object_list %}
 <section class="uas-tablewrap uas-tablewrap--sticky" tabindex="0">
 <table class="table uas-cards">
-<caption class="sr-only">{% translate "سجل الأعمال الرقابية الدورية" %}</caption>
+<caption class="sr-only">{% if financial %}{% translate "السلف والمعاملات المالية" %}{% else %}{% translate "سجل الأعمال الرقابية الدورية" %}{% endif %}</caption>
   <thead>
     <tr>
       {% sort_header "date" h_date cls="col-date" %}
       {% sort_header "type" h_type cls="col-long" %}
+      {% if financial and section != "legacy" %}<th class="col-text" scope="col">{% translate "المبلغ بالدينار العراقي" %}</th>{% endif %}
       <th class="col-long" scope="col">{% translate "الشعبة" %}</th>
       <th class="col-text" scope="col">{% translate "المدقق" %}</th>
       {% sort_header "result" h_result cls="col-status" %}
@@ -26,7 +27,8 @@
     {% for review in page_obj.object_list %}
     <tr>
       <td class="col-date" data-label="{% translate 'تاريخ العملية' %}">{{ review.transaction_date|date:"Y/m/d"|bdi }}</td>
-      <td class="col-long" data-label="{% translate 'نوع المعاملة' %}">{{ review.get_transaction_type_display }}{% if review.title %} · {{ review.title }}{% endif %}{% if review.reference %} · {{ review.reference }}{% endif %}</td>
+      <td class="col-long" data-label="{% translate 'نوع المعاملة' %}">{{ review.get_transaction_type_display }}{% if review.title %} · {{ review.title }}{% endif %}{% if review.reference %} · <bdi>{{ review.reference }}{% if review.entry_year %} / {{ review.entry_year }}{% endif %}</bdi>{% endif %}</td>
+      {% if financial and section != "legacy" %}<td class="col-text" data-label="{% translate 'المبلغ بالدينار العراقي' %}">{{ review.amount_iqd|floatformat:"3u"|default:"—" }}</td>{% endif %}
       <td class="col-long" data-label="{% translate 'الشعبة' %}">{{ review.entity|display_name }}</td>
       <td class="col-text" data-label="{% translate 'المدقق' %}">{{ review.auditor.full_name }}</td>
       <td class="col-status" data-label="{% translate 'النتيجة' %}">{{ review.get_result_display }}</td>

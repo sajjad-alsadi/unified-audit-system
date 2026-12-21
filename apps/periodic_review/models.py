@@ -27,6 +27,13 @@ class TransactionType(models.TextChoices):
     AGENT_CURRENCIES = "agent_currencies", _("عملات الوكلاء والتجار")
 
 
+GENERAL = (TransactionType.POLICY, TransactionType.CONTRACT, TransactionType.OTHER)
+LEGACY = (TransactionType.LOAN_LAUNCH, TransactionType.LOAN_CLOSURE)
+ENTRIES = (TransactionType.ACCOUNTING_ENTRIES,)
+TRANSACTIONS = tuple(t for t in TransactionType if t not in GENERAL + LEGACY + ENTRIES)
+SECTIONS = {"list": GENERAL, "entries": ENTRIES, "transactions": TRANSACTIONS, "legacy": LEGACY}
+
+
 class Result(models.TextChoices):
     ACCEPTED = "accepted", _("مقبولة")
     RETURNED_FOR_COMPLETION = "returned_for_completion", _("أُعيدت لاستيفاء")
@@ -37,6 +44,9 @@ class PeriodicReview(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     title = models.CharField(_("العنوان"), max_length=200, blank=True)
     reference = models.CharField(_("المرجع"), max_length=100, blank=True)
+    entry_year = models.PositiveSmallIntegerField(_("سنة القيد"), null=True, blank=True)
+    amount_iqd = models.DecimalField(_("المبلغ بالدينار العراقي"), max_digits=15, decimal_places=3,
+                                     null=True, blank=True)
     transaction_type = models.CharField(max_length=32, choices=TransactionType.choices)
     entity = models.ForeignKey(
         AuditableEntity,
@@ -70,6 +80,11 @@ class PeriodicReview(models.Model):
     class Meta:
         ordering = ["-transaction_date", "-created_at"]
         constraints = [
+            models.UniqueConstraint(
+                fields=("entity", "entry_year", "reference"),
+                condition=Q(transaction_type=TransactionType.ACCOUNTING_ENTRIES, entry_year__isnull=False),
+                name="unique_financial_entry_per_entity_year",
+            ),
             models.CheckConstraint(
                 condition=Q(finding__isnull=True) | Q(result=Result.VIOLATION),
                 name="periodic_review_finding_only_violation",

@@ -4,7 +4,7 @@ from django.utils.translation import gettext_lazy as _
 from apps.accounts.models import User
 from apps.core.widgets import UasDateInput
 from apps.findings.models import Finding
-from apps.periodic_review.models import Advance, AdvanceNote, PeriodicReview, Result
+from apps.periodic_review.models import Advance, AdvanceNote, PeriodicReview, Result, GENERAL, ENTRIES, LEGACY
 from apps.universe.models import AuditableEntity
 
 
@@ -46,6 +46,8 @@ class PeriodicReviewForm(forms.ModelForm):
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.user = user
+        if "transaction_type" in self.fields:
+            self.fields["transaction_type"].choices = [("", "---------")] + [(t.value, t.label) for t in GENERAL]
         existing = not self.instance._state.adding  # المعرّف UUID يُولَّد قبل الحفظ فلا يدل pk على وجود القيد
         self._original_result = self.instance.result if existing else None
         self._original_finding_id = self.instance.finding_id if existing else None
@@ -78,15 +80,66 @@ class PeriodicReviewForm(forms.ModelForm):
         return cleaned
 
 
+class FinanceForm(PeriodicReviewForm):
+    class Meta(PeriodicReviewForm.Meta):
+        fields = ["reference", "entry_year", "transaction_date", "entity", "amount_iqd", "title",
+                  "auditor", "review_date", "result", "notes", "finding"]
+
+    def __init__(self, *args, kind, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.instance.transaction_type = kind
+        if kind in LEGACY:
+            del self.fields["amount_iqd"]
+        if kind not in ENTRIES:
+            del self.fields["entry_year"]
+        else:
+            self.fields["reference"].label = _("رقم القيد")
+            self.fields["title"].label = _("بيان القيد")
+            self.fields["transaction_date"].label = _("تاريخ القيد")
+            for field in ("entry_year", "title"):
+                self.fields[field].required = self.instance._state.adding or bool(getattr(self.instance, field))
+        if kind not in LEGACY:
+            for field in ("reference", "amount_iqd"):
+                self.fields[field].required = self.instance._state.adding or bool(getattr(self.instance, field))
+
+    def clean(self):
+        data = super().clean()
+        if self.data.get("transaction_type", self.instance.transaction_type) != self.instance.transaction_type:
+            raise forms.ValidationError(_("نوع المعاملة غير صالح."))
+        if self.data.get("currency", "IQD") != "IQD":
+            raise forms.ValidationError(_("العملة المعتمدة هي الدينار العراقي."))
+        if data.get("amount_iqd") is not None and data["amount_iqd"] <= 0:
+            self.add_error("amount_iqd", _("يجب أن يكون المبلغ موجبًا."))
+        year = data.get("entry_year")
+        if year is not None:
+            if not 1000 <= year <= 9999:
+                self.add_error("entry_year", _("أدخل سنة من أربعة أرقام."))
+            if not data.get("reference") and "reference" in data:
+                self.add_error("reference", _("أدخل رقم القيد."))
+            if PeriodicReview.objects.filter(transaction_type=self.instance.transaction_type,
+                    entity=data.get("entity"), entry_year=year, reference=data.get("reference")
+                    ).exclude(pk=self.instance.pk).exists():
+                self.add_error("reference", _("القيد مسجّل سابقًا لهذه الجهة والسنة."))
+        return data
+
+
 class AdvanceForm(forms.ModelForm):
     class Meta:
         model = Advance
-        fields = ("entity", "year", "number", "paid_on", "beneficiary", "purpose", "amount", "currency")
+        fields = ("entity", "year", "number", "paid_on", "beneficiary", "purpose", "amount")
+        labels = {"amount": _("المبلغ بالدينار العراقي")}
         widgets = {"paid_on": UasDateInput()}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["entity"].queryset = AuditableEntity.objects.filter(is_deleted=False)
+
+    def clean(self):
+        data = super().clean()
+        if self.data.get("currency", "IQD") != "IQD":
+            raise forms.ValidationError(_("العملة المعتمدة هي الدينار العراقي."))
+        self.instance.currency = "IQD"
+        return data
 
     def clean_amount(self):
         amount = self.cleaned_data["amount"]

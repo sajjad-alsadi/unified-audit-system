@@ -7,6 +7,7 @@ from django.db import transaction
 from django.db.models import Count, Exists, OuterRef, Sum
 from django.http import FileResponse, HttpResponseBadRequest
 from django.shortcuts import render
+from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
@@ -77,13 +78,27 @@ class Filters(forms.Form):
 
 @require_permission("advance.view")
 def index(request):
+    return register(request)
+
+
+def finance_tabs(section):
+    active = "advances" if section == "legacy" else section
+    return [
+        {"key": key, "label": label, "url": reverse("periodic_review:" + key), "active": key == active}
+        for key, label in (("advances", _("السلف")), ("entries", _("القيود المحاسبية")),
+                           ("transactions", _("المعاملات المالية")))
+    ]
+
+
+def register(request, editor=None):
     form = Filters(request.GET)
     rows = form.rows()
     page, qs = paginate(request, rows)
     totals = rows.order_by().values("currency").annotate(count=Count("pk"), total=Sum("amount")).order_by("currency")
     return render(request, "periodic_review/advances.html", {
         "page_obj": page, "querystring": qs, "can_write": request.user.has_permission("periodic_review.write"),
-        "filters": form, "totals": totals,
+        "filters": form, "totals": totals, "form": editor, "section": "advances", "tabs": finance_tabs("advances"),
+        "created": request.session.pop("created_advance", None) if editor is None else None,
     })
 
 
