@@ -7325,3 +7325,9 @@ msgstr "Recipient: Head of Internal Audit — circulation: restricted. Each gene
 
 msgid "لا يتوفر قالب PDF رسمي معتمد لهذا النوع من التقارير بعد؛ لا يمكن إصداره أو معاينته."
 msgstr "No approved official PDF template exists for this report type yet; it cannot be issued or previewed."
+
+msgid "تاريخ الإغلاق لا يُقبل لملاحظة غير مغلقة."
+msgstr "A closing date is not accepted for a finding that is not closed."
+
+msgid "تاريخ الإغلاق يسبق تاريخ الفتح."
+msgstr "The closing date is earlier than the opening date."
