@@ -5,7 +5,7 @@
 {% block page_crumb %}{% translate "الإدارة والرقابة" %}{% endblock %}
 {% block page_actions %}
 <div class="uas-actions">
-{% if can_write %}<a class="btn" data-variant="primary" id="register-add" href="{% url 'periodic_review:advance_create' %}{% querystring %}">{% translate "تسجيل السلفة" %}</a>{% endif %}
+{% if can_write and not form %}<a class="btn" data-variant="primary" id="register-add" href="{% url 'periodic_review:advance_create' %}{% querystring %}">{% translate "تسجيل السلفة" %}</a>{% endif %}
 {% if filters.is_valid %}<a class="btn uas-end" data-variant="outline" hx-boost="false" href="{% url 'periodic_review:advance_export' %}?{{ querystring }}">{% translate "تصدير Excel" %}</a>{% endif %}
 </div>
 {% endblock %}
@@ -19,7 +19,7 @@
 {% if created %}<p role="status"><a href="{% url 'periodic_review:advance' created %}">{% translate "فتح ملف السلفة المسجلة" %}</a></p>{% endif %}
 {% filters action_url=register_url %}
 {% for f in filters %}<label>{{ f.label }} {{ f }}{{ f.errors }}</label>{% endfor %}
-<button type="submit" class="btn" data-variant="primary">{% translate "تصفية" %}</button>
+<button type="submit" class="btn" data-variant="outline">{% translate "تصفية" %}</button>
 <a class="btn" data-variant="outline" href="{% url 'periodic_review:advances' %}">{% translate "إعادة ضبط" %}</a>
 {% endfilters %}
 {% endblock %}
