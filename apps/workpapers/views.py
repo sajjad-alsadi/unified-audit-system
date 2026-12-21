@@ -14,6 +14,7 @@ from apps.auditlog.models import AuditEvent
 from apps.auditlog.service import record
 from apps.core.preview import preview_kind, preview_response
 from apps.engagements.models import WorkProgramProcedure
+from apps.notifications import service as notification_service
 from apps.workpapers.evidence import MAX_FILE_SIZE_BYTES, validate_upload
 from apps.workpapers.forms import (
     EvidenceUploadForm,
@@ -110,6 +111,13 @@ def _reject_reviewer(request, workpaper):
     return False
 
 
+WORKPAPER_NOTIFIERS = {
+    "workpaper_submitted": notification_service.notify_workpaper_submitted,
+    "workpaper_reviewed": notification_service.notify_workpaper_decision,
+    "workpaper_returned": notification_service.notify_workpaper_decision,
+}
+
+
 class _Rejected(Exception):
     """رفض انتقال بعد إعادة فحص الصف المقفل؛ رسالته تُعرض للمستخدم ولا يُحفظ شيء."""
 
@@ -138,19 +146,24 @@ def _locked_transition(request, workpaper, *, allowed_from, rejected_message, ev
 
 
 def _save_transition(request, workpaper, *, event_code, **detail):
-    workpaper.updated_by = request.user
-    workpaper.save()
-    record(
-        event_code,
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="Workpaper",
-        object_id=workpaper.id,
-        engagement_number=_engagement(workpaper).engagement_number,
-        from_status=detail.pop("from_status", None),
-        to_status=workpaper.status,
-        **detail,
-    )
+    # الحفظ وحدث التدقيق والتنبيه في معاملة واحدة: فشل أيٌّ منها يسحب الجميع (AGENTS §5)
+    with transaction.atomic():
+        workpaper.updated_by = request.user
+        workpaper.save()
+        event = record(
+            event_code,
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="Workpaper",
+            object_id=workpaper.id,
+            engagement_number=_engagement(workpaper).engagement_number,
+            from_status=detail.pop("from_status", None),
+            to_status=workpaper.status,
+            **detail,
+        )
+        notifier = WORKPAPER_NOTIFIERS.get(event_code)
+        if notifier is not None:
+            notifier(workpaper, actor=request.user, audit_event=event)
 
 
 @require_permission("workpaper.execute")

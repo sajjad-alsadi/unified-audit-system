@@ -20,6 +20,8 @@ TARGET_URL_NAMES = {
     "plan": "planning:plan_detail",
     "account": "accounts:profile",
     "access_request": "accounts:admin_access_requests",
+    "workpaper": "workpapers:workpaper_detail",
+    "destruction": "retention:requests",
     "entity": "universe:entity_detail",
     "user": "accounts:admin_users",
 }
@@ -46,6 +48,11 @@ def reference_for(notification):
 
         report = PeriodicReport.objects.filter(pk=notification.target_id).first()
         return f"{report.period_year}/{report.report_number}" if report else ""
+    if notification.target_type == "destruction" and notification.target_id:
+        from apps.retention.models import DestructionRequest
+
+        row = DestructionRequest.objects.filter(pk=notification.target_id).first()
+        return row.engagement_number if row else ""
     if notification.target_type == "access_request" and notification.target_id:
         from apps.accounts.models import AccessRequest
 
@@ -90,7 +97,7 @@ def target_url(notification):
     url_name = TARGET_URL_NAMES.get(notification.target_type)
     if url_name and notification.target_id:
         try:
-            if notification.target_type in {"finding", "entity", "engagement", "report", "plan"}:
+            if notification.target_type in {"finding", "entity", "engagement", "report", "plan", "workpaper"}:
                 return reverse(url_name, args=[notification.target_id])
             return reverse(url_name)
         except NoReverseMatch:
@@ -300,6 +307,83 @@ def notify_plan_approved(plan, *, actor, audit_event):
 def notify_plan_changed(plan, *, actor, audit_event):
     """تعديل الملحق التشغيلي للخطة: ينبَّه مدير القسم ومشرفو الشعب."""
     return _plan_note(Event.PLAN_CHANGED, plan, _users_with_roles("head", "supervisor"), actor=actor, audit_event=audit_event)
+
+
+def notify_workpaper_submitted(workpaper, *, actor, audit_event):
+    """ورقة عمل قُدِّمت للمراجعة: ينبَّه مشرف مهمة التدقيق."""
+    engagement = workpaper.procedure.work_program.engagement
+    return notify(
+        Event.WORKPAPER_SUBMITTED,
+        recipients=_eligible([engagement.lead_supervisor], actor=actor),
+        target_type="workpaper",
+        target_id=workpaper.pk,
+        reference=engagement.engagement_number,
+        occurrence_key=audit_event.pk,
+    )
+
+
+def notify_workpaper_decision(workpaper, *, actor, audit_event):
+    """مراجعة ورقة العمل (اعتماد أو إرجاع): ينبَّه معدّها."""
+    engagement = workpaper.procedure.work_program.engagement
+    return notify(
+        Event.WORKPAPER_RETURNED,
+        recipients=_eligible([workpaper.prepared_by], actor=actor),
+        target_type="workpaper",
+        target_id=workpaper.pk,
+        reference=engagement.engagement_number,
+        occurrence_key=audit_event.pk,
+    )
+
+
+def notify_finding_decision(finding, *, actor, audit_event):
+    """اعتماد الملاحظة أو إرجاعها للتعديل: ينبَّه معدّها."""
+    return notify(
+        Event.FINDING_DECISION,
+        recipients=_eligible([finding.prepared_by], actor=actor),
+        target_type="finding",
+        target_id=finding.pk,
+        reference=finding.finding_number,
+        occurrence_key=audit_event.pk,
+    )
+
+
+def notify_response_decision(finding, *, actor, audit_event):
+    """مراجعة رد الإدارة: ينبَّه عملاء التدقيق **في جهة الملاحظة وحدها** ومعدّ الملاحظة (عزل جهة `auditee`)."""
+    from apps.accounts.models import User
+
+    entity_id = finding.engagement.linked_entity_id
+    auditees = (
+        list(User.objects.filter(role__code="auditee", entity_id=entity_id, is_active=True, is_deleted=False))
+        if entity_id
+        else []
+    )
+    return notify(
+        Event.RESPONSE_DECISION,
+        recipients=_eligible([*auditees, finding.prepared_by], actor=actor),
+        target_type="finding",
+        target_id=finding.pk,
+        reference=finding.finding_number,
+        occurrence_key=audit_event.pk,
+    )
+
+
+def notify_destruction_step(destruction_request, step, *, actor):
+    """خطوة إتلاف (طلب/اعتماد/رفض/تنفيذ): المعتمِد المختص عند الطلب، ومقدِّم الطلب (والمعتمِد عند التنفيذ) بعده.
+    المفتاح من الخطوة ومعرّف الطلب (لكل خطوة حدوث واحد)."""
+    if step == "request":
+        recipients = _users_with_permission("retention.approve_destruction")
+    elif step == "execute":
+        recipients = [destruction_request.requested_by, destruction_request.approver]
+    else:
+        recipients = [destruction_request.requested_by]
+    return notify(
+        Event.DESTRUCTION_STEP,
+        recipients=_eligible(recipients, actor=actor),
+        target_type="destruction",
+        target_id=destruction_request.pk,
+        reference=destruction_request.engagement_number,
+        occurrence_key=f"{step}:{destruction_request.pk}",
+    )
 
 
 def notify_mfa_reset(target, *, actor, audit_event):

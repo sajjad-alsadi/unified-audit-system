@@ -7348,3 +7348,18 @@ msgstr "Your account was unlocked"
 
 msgid "طلب وصول أو قرار بشأنه"
 msgstr "Access request or its decision"
+
+msgid "ورقة عمل قُدِّمت للمراجعة"
+msgstr "Workpaper submitted for review"
+
+msgid "قرار مراجعة ورقة عمل"
+msgstr "Workpaper review decision"
+
+msgid "قرار اعتماد ملاحظة أو إرجاعها"
+msgstr "Finding approval or return decision"
+
+msgid "قرار مراجعة رد الإدارة"
+msgstr "Management response review decision"
+
+msgid "خطوة في طلب إتلاف"
+msgstr "Destruction request step"
