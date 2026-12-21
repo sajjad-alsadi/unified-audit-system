@@ -49,6 +49,17 @@
       el.setAttribute("hx-boost", "false");
     }
   });
+  /* طلب جزئي (تصفية/ترقيم) تعود له صفحة كاملة بلا هيكل التطبيق — صفحة الدخول بعد انتهاء الجلسة عبر تحويل 302 يتبعه XHR —
+     لا يُدرج داخل منطقة النتائج بل يتحول إلى تنقل كامل إلى عنوانها (و-14). HX-Redirect من الخادم يبقى المسار المفضّل. */
+  document.addEventListener("htmx:beforeSwap", function (e) {
+    var d = e.detail;
+    if (!d || d.boosted || !d.xhr) return;
+    var body = d.xhr.responseText || "";
+    if (d.xhr.status >= 200 && d.xhr.status < 300 && /<html[\s>]/i.test(body) && body.indexOf('id="shell"') === -1) {
+      d.shouldSwap = false;
+      window.location.assign(d.xhr.responseURL || window.location.href);
+    }
+  });
   document.addEventListener("htmx:beforeSwap", function (e) {
     var d = e.detail;
     if (!d || !d.boosted) return;
@@ -285,6 +296,63 @@
     document.body.addEventListener("htmx:sendError", progressFinish);
   }
 
+  /* رسائل استجابة الرفع غير المتزامن (و-01): الخادم يعيد التوجيه مع رسائل Django فيتبعه XHR ويستهلكها في صفحة لا تُعرض.
+     تُقرأ هنا من التنبيهات [data-toast] في HTML الاستجابة، أو من {messages:[{level,text}], redirect} إن ردّ الخادم بـ JSON. */
+  var flashKey = "uas-flash";
+  function noteLevel(level) {
+    level = String(level || "").toLowerCase();
+    if (level === "error" || level === "danger") return "error";
+    return level === "success" || level === "warning" ? level : "info";
+  }
+  function responseNotes(req) {
+    var out = [];
+    out.redirect = "";
+    var type = (req.getResponseHeader && req.getResponseHeader("Content-Type")) || "", body = req.responseText || "";
+    if (/application\/json/i.test(type)) {
+      try {
+        var data = JSON.parse(body) || {};
+        (data.messages || []).forEach(function (m) { if (m && m.text) out.push({ v: noteLevel(m.level), t: String(m.text) }); });
+        if (typeof data.redirect === "string" && /^\/(?!\/)/.test(data.redirect)) {
+          out.redirect = window.URL ? new window.URL(data.redirect, window.location.href).href : data.redirect;
+        }
+      } catch (e) {}
+      return out;
+    }
+    if (!/text\/html/i.test(type) || !window.DOMParser) return out;
+    try {
+      var parsed = new window.DOMParser().parseFromString(body, "text/html");
+      Array.prototype.forEach.call(parsed.querySelectorAll("[data-toast]"), function (el) {
+        var m = /\balert-(error|danger|success|warning|info)\b/.exec(el.getAttribute("class") || "");
+        var text = (el.textContent || "").trim();
+        if (text) out.push({ v: noteLevel(m && m[1]), t: text });
+      });
+    } catch (e) {}
+    return out;
+  }
+  /* رسائل النجاح تُحفظ لمرة واحدة في sessionStorage وتُعرض بعد الانتقال في الصفحة نفسها فقط، خلال دقيقة (نص فقط عبر textContent) */
+  (function restoreFlash() {
+    var raw = null, data = null;
+    try {
+      raw = window.sessionStorage && window.sessionStorage.getItem(flashKey);
+      if (raw) window.sessionStorage.removeItem(flashKey);
+      data = raw ? JSON.parse(raw) : null;
+    } catch (e) { return; }
+    var here = String((window.location && window.location.href) || "").split("#")[0];
+    if (!data || data.u !== here || !(Date.now() - data.at < 60000) || !data.n || !data.n.slice) return;
+    var main = document.getElementById("main");
+    if (!main) return;
+    data.n.slice(0, 5).reverse().forEach(function (n) {
+      if (!n || typeof n.t !== "string") return;
+      var v = noteLevel(n.v), t = document.createElement("div");
+      t.className = "uas-toast alert alert-" + v;
+      t.setAttribute("data-toast", "");
+      t.setAttribute("role", v === "error" ? "alert" : "status");
+      if (v !== "error") t.setAttribute("aria-live", "polite");
+      t.textContent = n.t;
+      main.insertBefore(t, main.firstChild || null);
+    });
+  })();
+
   /* رفع الأدلة عبر XHR بنسبة وحجم وزر إلغاء (تحسين تدريجي: النموذج يعمل بلا JS) */
   UAS.init("upload-progress", "form[data-upload-progress]", function (form) {
     var fileInput = form.querySelector('input[type="file"]');
@@ -344,6 +412,7 @@
       xhr = new XMLHttpRequest();
       xhr.open("POST", form.action);
       if (token) xhr.setRequestHeader("X-CSRFToken", token.value);
+      xhr.setRequestHeader("X-Requested-With", "XMLHttpRequest");
       xhr.upload.addEventListener("progress", function (ev) {
         if (!ev.lengthComputable) return;
         var pct = Math.round((ev.loaded / ev.total) * 100);
@@ -351,11 +420,22 @@
         text.textContent = pct + "% — " + fmtSize(ev.loaded) + " / " + fmtSize(ev.total);
       });
       xhr.addEventListener("load", function () {
-        var code = xhr.status, url = xhr.responseURL;
+        var req = xhr, code = req.status, notes = responseNotes(req), url = notes.redirect || req.responseURL;
+        var errors = notes.filter(function (n) { return n.v === "error"; });
         xhr = null;
         cancelBtn.hidden = true;
+        if (errors.length) {
+          box.hidden = true;
+          fileInput.value = "";
+          err.textContent = errors.map(function (n) { return n.t; }).join(" ");
+          err.hidden = false;
+          return;
+        }
         if (code >= 200 && code < 400 && url) {
           box.hidden = true;
+          if (notes.length) {
+            try { window.sessionStorage.setItem(flashKey, JSON.stringify({ u: String(url).split("#")[0], n: notes.slice(0, 5), at: Date.now() })); } catch (e) {}
+          }
           window.location.assign(url);
           return;
         }
@@ -381,11 +461,23 @@
     var prefix = attr("prefix", "متبقٍ");
     var overLabel = attr("overdue", "تجاوزت المهلة");
     var lessHour = attr("less-hour", "أقل من ساعة");
+    /* صيغ الجمع من Intl.PluralRules للغة الصفحة (و-06): العربية one/two/few/many/other والإنكليزية one/other؛
+       الصيغة الناقصة ترجع إلى many ثم إلى الرقم وحده. والربط بين اليوم والساعة من قالب مترجم على body لا «و» ثابتة. */
+    var lang = (document.documentElement && document.documentElement.lang) || "ar";
+    var plural = null;
+    try { plural = window.Intl && window.Intl.PluralRules ? new window.Intl.PluralRules(lang) : null; } catch (e) { plural = null; }
     var unit = function (name, n) {
-      if (n === 1) return attr(name + "-one", String(n));
-      if (n === 2) return attr(name + "-two", String(n));
-      if (n >= 3 && n <= 10) return n + " " + attr(name + "-few", "");
-      return n + " " + attr(name + "-many", "");
+      var cat = plural ? plural.select(n) : (n === 1 ? "one" : n === 2 ? "two" : n % 100 >= 3 && n % 100 <= 10 ? "few" : "many");
+      if (cat === "one" && n === 1) return attr(name + "-one", String(n));
+      if (cat === "two" && n === 2) return attr(name + "-two", String(n));
+      var word = (cat === "one" || cat === "two" ? "" : attr(name + "-" + cat, "")) || attr(name + "-many", "");
+      return word ? n + " " + word : String(n);
+    };
+    var pair = function (a, b) {
+      var tpl = el.getAttribute("data-list-pair") || (document.body && document.body.getAttribute("data-list-pair"));
+      if (tpl && tpl.indexOf("{a}") !== -1 && tpl.indexOf("{b}") !== -1) return tpl.replace("{a}", a).replace("{b}", b);
+      try { if (window.Intl && window.Intl.ListFormat) return new window.Intl.ListFormat(lang, { type: "conjunction" }).format([a, b]); } catch (e) {}
+      return a + " " + b;
     };
     var render = function () {
       var diff = deadline.getTime() - Date.now();
@@ -399,7 +491,7 @@
       var days = Math.floor(totalHours / 24);
       var hours = totalHours % 24;
       var text = prefix + " ";
-      if (days > 0 && hours > 0) text += unit("day", days) + " و" + unit("hour", hours);
+      if (days > 0 && hours > 0) text += pair(unit("day", days), unit("hour", hours));
       else if (days > 0) text += unit("day", days);
       else if (hours > 0) text += unit("hour", hours);
       else text += lessHour;
@@ -539,6 +631,22 @@
     btn.addEventListener("keyup", function (e) {
       if (e.key === "Enter" || e.key === " ") cancelHold();
     });
+    /* بديل لا يعتمد على الضغط المطوّل (و-03، WCAG 2.1.1): قارئ الشاشة والتحكم الصوتي يرسلان نقرة بلا pointerdown ولا keydown،
+       فتفتح النقرة نافذة التأكيد الموحّدة #uas-confirm برسالة data-hold-confirm. نقرة المؤشر القصيرة تبقى تتطلب الضغط المطوّل. */
+    var lastPointer = 0;
+    btn.addEventListener("pointerdown", function () { lastPointer = Date.now(); });
+    btn.addEventListener("click", function (e) {
+      if (done || form.dataset.confirmed === "1") return;
+      e.preventDefault();
+      if (holding || (lastPointer && Date.now() - lastPointer < 3000)) return;
+      askConfirm({
+        message: form.getAttribute("data-hold-confirm") || "",
+        onOk: function () {
+          form.dataset.confirmed = "1";
+          if (form.requestSubmit) form.requestSubmit(); else form.submit();
+        }
+      });
+    });
     holdCancels.push({ form: form, cancel: cancelHold });
     form.addEventListener("submit", function (e) {
       if (!done && form.dataset.confirmed !== "1") e.preventDefault();
@@ -633,8 +741,46 @@
     if (e.target && e.target.id === "uas-confirm") pendingConfirm = null;
   }, true);
 
+  /* التنبيه اللحظي لقارئ الشاشة (و-09): التنبيه المرسوم مع الصفحة لا تعلنه المنطقة الحية، فيُنسخ نصه إلى #uas-live (بعد إعلان عنوان
+     الصفحة في التنقل المعزَّز)، ويُضاف زر إغلاق، ولا ينقضي التنبيه غير الخطأ أثناء مرور المؤشر أو التركيز عليه (WCAG 2.2.1). */
+  var liveQueue = [], liveTimer = null;
+  function announce(text) {
+    var live = document.getElementById("uas-live");
+    if (!live || !text) return;
+    liveQueue.push(text);
+    if (liveTimer) return;
+    liveTimer = setTimeout(function () {
+      liveTimer = null;
+      var cur = live.textContent || "";
+      live.textContent = (cur && cur === document.title ? cur + " " : "") + liveQueue.join(" ");
+      liveQueue = [];
+    }, 150);
+  }
+  UAS.init("toast-a11y", "[data-toast]", function (t) {
+    announce((t.textContent || "").trim());
+    var close = document.createElement("button");
+    close.setAttribute("type", "button");
+    close.className = "uas-toast__close";
+    var label = document.body.getAttribute("data-toast-close");
+    if (label) close.setAttribute("aria-label", label);
+    var mark = document.createElement("span");
+    mark.setAttribute("aria-hidden", "true");
+    mark.textContent = "\u00d7";
+    close.appendChild(mark);
+    close.addEventListener("click", function () { t.remove(); });
+    t.appendChild(close);
+  });
   UAS.init("toast-expire", "[data-toast]:not(.alert-error):not(.alert-danger)", function (t) {
-    setTimeout(function () { t.remove(); }, 5000);
+    var timer = null, hovered = false, focused = false;
+    var arm = function () {
+      clearTimeout(timer);
+      if (!hovered && !focused) timer = setTimeout(function () { t.remove(); }, 8000);
+    };
+    t.addEventListener("mouseenter", function () { hovered = true; clearTimeout(timer); });
+    t.addEventListener("mouseleave", function () { hovered = false; arm(); });
+    t.addEventListener("focusin", function () { focused = true; clearTimeout(timer); });
+    t.addEventListener("focusout", function () { focused = false; arm(); });
+    arm();
   });
 
   UAS.init("focus-error", "[data-focus-error]", function (errBox) { errBox.focus(); });
@@ -1194,7 +1340,8 @@
       if (e.target.closest && e.target.closest("#palette-open")) openPalette();
     });
     document.addEventListener("keydown", function (e) {
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === "k" || e.key === "K")) {
+      /* e.code يطابق موضع المفتاح فيعمل الاختصار بلوحة المفاتيح العربية أيضاً (و-15): K تعطي «ن» و? تعطي «؟» و/ تعطي «ظ» */
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === "k" || e.key === "K" || e.code === "KeyK")) {
         if (!canModal(palette)) return;
         if (palette.open) { e.preventDefault(); palette.close(); return; } /* من حقل اللوحة نفسها يُغلقها */
         if (uasTyping(e.target)) return; /* أثناء تحرير حقل: لا نعترض الاختصار (وظيفته الأصلية في الحقل تبقى) */
@@ -1202,7 +1349,8 @@
         openPalette();
         return;
       }
-      if (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey && canModal(help)) {
+      var question = e.key === "?" || e.key === "\u061f" || (e.code === "Slash" && e.shiftKey);
+      if (question && !e.ctrlKey && !e.metaKey && !e.altKey && canModal(help)) {
         if (uasTyping(e.target) || anyDialogOpen()) return;
         e.preventDefault();
         help.showModal();
@@ -1212,7 +1360,8 @@
 
   /* اختصار لوحة المفاتيح: زر "/" ينقل التركيز إلى حقل البحث الشامل */
   document.addEventListener("keydown", function (e) {
-    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+    var slash = e.key === "/" || (e.code === "Slash" && !e.shiftKey);
+    if (!slash || e.ctrlKey || e.metaKey || e.altKey) return;
     if (uasTyping(e.target) || document.querySelector("dialog[open]")) return;
     var search = document.querySelector(".uas-search input[name='q']");
     if (search) {
