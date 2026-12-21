@@ -620,6 +620,22 @@
     btn.addEventListener("keyup", function (e) {
       if (e.key === "Enter" || e.key === " ") cancelHold();
     });
+    /* بديل لا يعتمد على الضغط المطوّل (و-03، WCAG 2.1.1): قارئ الشاشة والتحكم الصوتي يرسلان نقرة بلا pointerdown ولا keydown،
+       فتفتح النقرة نافذة التأكيد الموحّدة #uas-confirm برسالة data-hold-confirm. نقرة المؤشر القصيرة تبقى تتطلب الضغط المطوّل. */
+    var lastPointer = 0;
+    btn.addEventListener("pointerdown", function () { lastPointer = Date.now(); });
+    btn.addEventListener("click", function (e) {
+      if (done || form.dataset.confirmed === "1") return;
+      e.preventDefault();
+      if (holding || (lastPointer && Date.now() - lastPointer < 3000)) return;
+      askConfirm({
+        message: form.getAttribute("data-hold-confirm") || "",
+        onOk: function () {
+          form.dataset.confirmed = "1";
+          if (form.requestSubmit) form.requestSubmit(); else form.submit();
+        }
+      });
+    });
     holdCancels.push({ form: form, cancel: cancelHold });
     form.addEventListener("submit", function (e) {
       if (!done && form.dataset.confirmed !== "1") e.preventDefault();

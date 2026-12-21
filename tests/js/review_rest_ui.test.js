@@ -249,6 +249,53 @@ scenario("w01", function (check) {
   check("w01 response without messages keeps the generic error", !e.err.hidden && e.err.textContent === "GENERIC");
 });
 
+/* و-03: الضغط المطوّل له بديل يعمل بقارئ الشاشة والتحكم الصوتي (نقرة بلا مؤشر تفتح #uas-confirm)، ويبقى الضغط المطوّل للمؤشر */
+function holdSetup() {
+  global.requestAnimationFrame = function () { return 1; };
+  global.cancelAnimationFrame = function () {};
+  var doc = makeDocument("ar");
+  var form = new FakeNode({ tag: "form", attrs: { "data-hold-confirm": "هل تريد سحب هذا الدليل؟" } });
+  form.dataset = {};
+  form.requestSubmit = function () { form.submitted = (form.submitted || 0) + 1; };
+  var btn = new FakeNode({ tag: "button", attrs: { type: "submit" } });
+  form.qs = { "button[type=submit]": btn };
+  doc.qsa["form[data-hold-confirm]"] = [form];
+  var dlg = new FakeNode({ tag: "dialog", attrs: { id: "uas-confirm" } });
+  var ok = new FakeNode({ attrs: { "data-confirm-ok": "" } }), cancel = new FakeNode({ attrs: { "data-confirm-cancel": "" } });
+  var text = new FakeNode();
+  [ok, cancel].forEach(function (b) { b.matchTags = ["[data-confirm-ok],[data-confirm-cancel]"]; b.parent = dlg; });
+  dlg.qs = { "[data-confirm-ok]": ok, "[data-confirm-cancel]": cancel, "#uas-confirm-text": text };
+  dlg.contains = function (n) { return n === ok || n === cancel; };
+  dlg.showModal = function () { dlg.opened = (dlg.opened || 0) + 1; };
+  dlg.close = function () { dlg.closed = true; };
+  doc.byId["uas-confirm"] = dlg;
+  loadApp(doc);
+  return { doc: doc, form: form, btn: btn, dlg: dlg, ok: ok, cancel: cancel, text: text };
+}
+scenario("w03", function (check) {
+  var a = holdSetup();
+  var ev = a.btn.dispatch("click", { detail: 0 });
+  check("w03 click without a pointer opens the confirm dialog", a.dlg.opened === 1 && a.text.textContent === "هل تريد سحب هذا الدليل؟");
+  check("w03 that click does not submit by itself", ev.defaultPrevented === true && !a.form.submitted);
+  a.doc.dispatch("click", { target: a.ok });
+  check("w03 confirming in the dialog submits the form once", a.form.submitted === 1 && a.form.dataset.confirmed === "1");
+  var after = a.form.dispatch("submit");
+  check("w03 confirmed submit is not blocked", after.defaultPrevented !== true);
+
+  var b = holdSetup();
+  b.btn.dispatch("click", { detail: 0 });
+  b.doc.dispatch("click", { target: b.cancel });
+  check("w03 cancelling the dialog does not submit", !b.form.submitted && b.form.dataset.confirmed === undefined);
+
+  var c = holdSetup();
+  c.btn.dispatch("pointerdown", { pointerType: "mouse" });
+  c.btn.dispatch("pointerup", { pointerType: "mouse" });
+  var tap = c.btn.dispatch("click", { detail: 1 });
+  check("w03 a short pointer press still requires the hold (no dialog)", !c.dlg.opened && tap.defaultPrevented === true && !c.form.submitted);
+  var blocked = c.form.dispatch("submit");
+  check("w03 unconfirmed submit stays blocked", blocked.defaultPrevented === true);
+});
+
 /* @@SCENARIOS@@ */
 
 /* RUNNER */

@@ -110,3 +110,10 @@ class EvidenceUploadMessagesTest(SimpleTestCase):
 
     def test_js_upload_scenarios(self):
         run_js_scenario(self, "w01")
+
+
+class HoldConfirmAlternativeTest(SimpleTestCase):
+    """و-03: الضغط المطوّل له بديل لقارئ الشاشة والتحكم الصوتي عبر #uas-confirm، دون إلغاء الضغط المطوّل للمؤشر (WCAG 2.1.1)."""
+
+    def test_js_hold_scenarios(self):
+        run_js_scenario(self, "w03")
