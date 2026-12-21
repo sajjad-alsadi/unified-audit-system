@@ -228,12 +228,14 @@ class UserSession(models.Model):
     REASON_ADMIN = "admin"
     REASON_PASSWORD_CHANGE = "password_change"
     REASON_IDLE_TIMEOUT = "idle_timeout"
+    REASON_MAX_AGE = "max_age"
     REASON_CHOICES = [
         (REASON_LOGOUT, _("خروج")),
         (REASON_NEW_LOGIN, _("دخول جديد")),
         (REASON_ADMIN, _("إداري")),
         (REASON_PASSWORD_CHANGE, _("تغيير كلمة المرور")),
         (REASON_IDLE_TIMEOUT, _("خمول")),
+        (REASON_MAX_AGE, _("انتهاء المدة القصوى للجلسة")),
     ]
 
     session_key = models.CharField(max_length=64, unique=True)

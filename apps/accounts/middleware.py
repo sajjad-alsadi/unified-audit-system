@@ -1,4 +1,5 @@
 import ipaddress
+from datetime import timedelta
 
 from urllib.parse import urlsplit
 
@@ -139,6 +140,18 @@ class SessionPolicyMiddleware:
             session_row = UserSession.objects.filter(session_key=key, invalidated_reason="").first()
             if session_row is None:
                 logout(request)
+                return session_ended_response(request, _("انتهت جلستك؛ سجّل الدخول من جديد."))
+            if timezone.now() - session_row.created_at > timedelta(hours=settings.ABSOLUTE_SESSION_HOURS):
+                # مدة مطلقة للجلسة (ن-10): النشاط المستمر لا يمدّها بلا حد
+                with transaction.atomic():
+                    UserSession.invalidate_user_sessions(user, UserSession.REASON_MAX_AGE)
+                    record(
+                        "session_invalidated",
+                        actor=user,
+                        ip=client_ip(request),
+                        reason=UserSession.REASON_MAX_AGE,
+                    )
+                request.session.flush()
                 return session_ended_response(request, _("انتهت جلستك؛ سجّل الدخول من جديد."))
             idle_limit = settings.IDLE_SESSION_MINUTES * 60
             if (timezone.now() - session_row.last_seen_at).total_seconds() > idle_limit:

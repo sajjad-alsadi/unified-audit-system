@@ -171,7 +171,11 @@ LOGOUT_REDIRECT_URL = "accounts:login"
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "apps.accounts.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 12}},
-    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
+        # نموذج المستخدم يحفظ الاسم في full_name لا first_name/last_name (ن-10)
+        "OPTIONS": {"user_attributes": ("username", "full_name", "email")},
+    },
     {"NAME": "apps.accounts.password_validation.CharacterClassValidator"},
     {"NAME": "apps.accounts.password_validation.PasswordHistoryValidator"},
 ]
@@ -237,6 +241,8 @@ if not DEBUG:
     CSRF_COOKIE_SECURE = True
 
 IDLE_SESSION_MINUTES = 15
+# مدة مطلقة للجلسة مهما استمر النشاط (ن-10)؛ بعدها يلزم الدخول من جديد بكلمة المرور والمصادقة الثنائية
+ABSOLUTE_SESSION_HOURS = int(os.environ.get("ABSOLUTE_SESSION_HOURS", "10"))
 LOCKOUT_ATTEMPTS = 3
 LOCKOUT_MINUTES = 30
 TOTP_MAX_ATTEMPTS = 3

@@ -7304,3 +7304,6 @@ msgstr "The current password or authentication code is incorrect."
 
 msgid "لتوليد رموز استرداد جديدة أدخل كلمة المرور الحالية ورمز المصادقة؛ تُبطل الرموز السابقة."
 msgstr "To generate new recovery codes, enter your current password and authentication code; previous codes will be invalidated."
+
+msgid "انتهاء المدة القصوى للجلسة"
+msgstr "Maximum session lifetime reached"
