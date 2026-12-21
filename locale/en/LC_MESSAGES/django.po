@@ -7307,3 +7307,12 @@ msgstr "Materiality and tolerance-breach decisions can only be made before the f
 
 msgid "سبب رفع الحجز الرقابي إلزامي مسجَّل."
 msgstr "A recorded reason for lifting the regulatory hold is required."
+
+msgid "لا يُدخل رقم بطاقة كامل في النص؛ يُقنَّع الرقم (أول 6 وآخر 4 أرقام فقط)."
+msgstr "Do not enter a full card number in the text; mask it (first 6 and last 4 digits only)."
+
+msgid "انقضت مهلة الرد ولا تُعدَّل مرفقاته بعدها."
+msgstr "The response deadline has passed; its attachments can no longer be changed."
+
+msgid "ملف الدليل (بحد أقصى 10MB)"
+msgstr "Evidence file (maximum 10MB)"

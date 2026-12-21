@@ -177,15 +177,17 @@ class FindingsAtomicityTests(AtomicitySetup):
         self.assertEqual(finding.recommendations.count(), 1)
 
     def test_tolerance_rolls_back_when_audit_fails(self):
+        # م-16: قرار تجاوز حد التحمّل قبل الإرسال الرسمي فقط، فيُختبر على مسودة لا على ملاحظة مرسلة.
+        finding = self._draft()
         _login(self.client, "chief")
         self._post_failing(
             "findings",
             "finding_tolerance_breach_changed",
-            reverse("findings:finding_tolerance", args=[self.finding.pk]),
+            reverse("findings:finding_tolerance", args=[finding.pk]),
             {"tolerance_breach": "on", "reason": "تجاوز حد التحمل"},
         )
-        self.finding.refresh_from_db()
-        self.assertFalse(self.finding.tolerance_breach)
+        finding.refresh_from_db()
+        self.assertFalse(finding.tolerance_breach)
         self.assertFalse(Notification.objects.exists())
 
     def test_extend_deadline_rolls_back_when_audit_fails(self):
@@ -277,7 +279,7 @@ class ResponsesAtomicityTests(AtomicitySetup):
                 "responses",
                 "response_attachment_uploaded",
                 reverse("responses:attachment_upload", args=[response_obj.pk]),
-                {"file": SimpleUploadedFile("evidence.png", PNG_BYTES, content_type="image/png")},
+                {"file": SimpleUploadedFile("evidence.png", PNG_BYTES, content_type="image/png"), "pan_attestation": "on"},
             )
         self.assertFalse(ResponseAttachment.objects.exists())
         self.assertEqual(len(stored), 1)
@@ -289,7 +291,7 @@ class ResponsesAtomicityTests(AtomicitySetup):
         _login(self.client, "auditee1")
         self.client.post(
             reverse("responses:attachment_upload", args=[response_obj.pk]),
-            {"file": SimpleUploadedFile("evidence.png", PNG_BYTES, content_type="image/png")},
+            {"file": SimpleUploadedFile("evidence.png", PNG_BYTES, content_type="image/png"), "pan_attestation": "on"},
         )
         attachment = ResponseAttachment.objects.get(response=response_obj)
         self._post_failing(

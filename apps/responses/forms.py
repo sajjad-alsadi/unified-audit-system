@@ -3,6 +3,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.widgets import UasDateInput
+from apps.findings.forms import reject_pan_fields
 from apps.responses.models import (
     ALLOWED_REVIEW_DECISIONS,
     ManagementResponse,
@@ -39,6 +40,7 @@ class ManagementResponseForm(forms.ModelForm):
                 "target_date",
                 _("التاريخ المستهدف للإنجاز لا يسبق تاريخ تقديم الرد."),
             )
+        reject_pan_fields(self, ("objection_justification", "processing_plan"))
         return cleaned
 
 
@@ -71,6 +73,7 @@ class ResponseReviewForm(forms.Form):
         cleaned = super().clean()
         decision = cleaned.get("decision")
         comment = cleaned.get("comment") or ""
+        reject_pan_fields(self, ("comment",))
         if decision == ReviewDecision.CLARIFICATION_REQUESTED and not comment:
             self.add_error("comment", _("سبب طلب الاستيضاح إلزامي مسجَّل."))
         if (
@@ -83,4 +86,9 @@ class ResponseReviewForm(forms.Form):
 
 
 class ResponseAttachmentForm(forms.Form):
-    file = forms.FileField(label="ملف الدليل (بحد أقصى 10MB)")
+    file = forms.FileField(label=_("ملف الدليل (بحد أقصى 10MB)"))
+    # م-17: الإقرار نفسه المطلوب عند رفع أدلة أوراق العمل.
+    pan_attestation = forms.BooleanField(
+        label=_("أُقرّ بأن الملف واسمه خاليان من أرقام البطاقات الكاملة وقد قُنِّعت أي أرقام (أول 6 وآخر 4 أرقام فقط)."),
+        required=True,
+    )

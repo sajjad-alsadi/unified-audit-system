@@ -216,3 +216,34 @@ class HeadDecisionStateTests(FindingFixtureMixin, BaseUserTestCase):
         event = self.assertInAuditLog("finding_regulatory_hold_lifted", username="chief")
         self.assertEqual(event.detail.get("reason"), "انتهت المتطلبات الرقابية.")
 
+
+PAN = "4111 1111 1111 1111"
+
+
+class PanInFreeTextTests(FindingFixtureMixin, BaseUserTestCase):
+    """م-17: الحقول النصية الحرة ترفض رقم البطاقة الكامل كما ترفضه الأدلة."""
+
+    def test_finding_create_rejects_pan_in_statement(self):
+        _login(self.client, "auditor1")
+        data = self._create_data(statement=f"العملية على البطاقة {PAN} لم تُراجع.")
+        response = self.client.post(reverse("findings:finding_create", args=[self.engagement.pk]), data)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Finding.objects.exists())
+
+    def test_masked_number_accepted(self):
+        finding = self._create_finding(statement="العملية على البطاقة 411111******1111 لم تُراجع.")
+        self.assertIn("******", finding.statement)
+
+    def test_recommendation_and_closure_forms_reject_pan(self):
+        from apps.findings.forms import FindingCloseForm, FollowupRoundForm, RecommendationForm
+
+        recommendation = RecommendationForm({"title_ar": "عنوان", "text_ar": f"راجِع البطاقة {PAN}"})
+        self.assertFalse(recommendation.is_valid())
+        self.assertIn("text_ar", recommendation.errors)
+        followup = FollowupRoundForm({"status": FollowupRoundStatus.IN_PROGRESS, "progress_notes": PAN})
+        self.assertFalse(followup.is_valid())
+        self.assertIn("progress_notes", followup.errors)
+        close = FindingCloseForm({"closing_note": "تمت المعالجة.", "evidence_reference": PAN})
+        self.assertFalse(close.is_valid())
+        self.assertIn("evidence_reference", close.errors)
+
