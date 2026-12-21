@@ -7304,3 +7304,6 @@ msgstr "Other records linked to the request's items prevent their destruction; r
 
 msgid "بند من الطلب لم يعد موجودًا: %(ref)s."
 msgstr "An item in the request no longer exists: %(ref)s."
+
+msgid "تغيير نتيجة «مخالفة» أو ربط ملاحظتها يتطلب صلاحية الاعتماد الإشرافي."
+msgstr "Changing a “violation” result or its linked finding requires supervisory approval permission."
