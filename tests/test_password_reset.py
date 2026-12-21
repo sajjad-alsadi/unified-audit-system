@@ -64,8 +64,9 @@ class PasswordResetTests(BaseUserTestCase):
         row = AuditEvent.objects.filter(event_code="email_send_failed").latest("created_at")
         self.assertEqual(row.result, AuditEvent.RESULT_FAILED)
         self.assertEqual(row.username_snapshot, "reset_user")
-        self.assertEqual(row.detail.get("target"), "reset_user@alsaqi.iq")
-        self.assertEqual(row.detail.get("error"), "smtp down")
+        self.assertNotIn("target", row.detail)
+        self.assertEqual(row.detail.get("error"), "Exception")
+        self.assertNotIn("smtp down", str(row.detail))
 
     def test_unknown_user_same_generic_response(self):
         response = self._request_reset("ghost_user")

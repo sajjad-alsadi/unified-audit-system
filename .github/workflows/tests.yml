@@ -44,12 +44,15 @@ jobs:
         run: python manage.py makemigrations --check --dry-run
 
       - name: فحص جاهزية النشر
-        run: python manage.py check --deploy
+        run: |
+          export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+          python manage.py check --deploy
         env:
           DEBUG: "0"
-          SECRET_KEY: ci-deploy-check-secret
           ALLOWED_HOSTS: localhost
           FIELD_ENCRYPTION_KEY: Y2ktZGVwbG95LWNoZWNrLWtleS0zMi1ieXRlcy1vayE=
+          SMTP_HOST: smtp.ci.invalid
+          SMTP_TLS: "1"
 
       - name: تشغيل الاختبارات
         run: python manage.py test tests --verbosity 2

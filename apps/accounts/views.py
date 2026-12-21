@@ -495,7 +495,6 @@ def _send_password_changed_email(user_id, email, ip):
                 ip=ip,
                 object_type="User",
                 object_id=user_id,
-                target=email,
                 result=AuditEvent.RESULT_FAILED,
                 error=exc.__class__.__name__,
             )
@@ -584,7 +583,15 @@ def forgot_password(request):
                     fail_silently=False,
                 )
             except Exception as exc:
-                record("email_send_failed", actor=user, ip=ip, object_type="User", object_id=user.id, target=user.email, result=AuditEvent.RESULT_FAILED, error=str(exc))
+                record(
+                    "email_send_failed",
+                    actor=user,
+                    ip=ip,
+                    object_type="User",
+                    object_id=user.id,
+                    result=AuditEvent.RESULT_FAILED,
+                    error=exc.__class__.__name__,
+                )
     return render(request, "accounts/forgot.html", {"form": form, "done": request.method == "POST" and not form.errors, "generic": generic, "reset_minutes": settings.PASSWORD_RESET_TOKEN_MINUTES})
 
 
@@ -688,7 +695,6 @@ def _send_account_activation_email(user_id, email, link, ip):
                 ip=ip,
                 object_type="User",
                 object_id=user_id,
-                target=email,
                 result=AuditEvent.RESULT_FAILED,
                 error=exc.__class__.__name__,
             )
