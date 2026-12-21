@@ -134,6 +134,16 @@ class ParsingTests(TxnBaseCase):
         self.assertEqual(parsed[0]["data"]["amount"], 1500.5)
         self.assertIn("+03", parsed[0]["data"]["occurred_at"])
 
+    def test_rejects_seconds_and_trailing_timestamp_content(self):
+        for value in ("2026-01-01 12:00junk", "2026-01-01 12:00:59", "2026-01-01T12:00XYZ"):
+            with self.subTest(value=value):
+                parsed = parse_txn_rows(self._csv([_row(1, "T-1", value, "100")]))
+                self.assertTrue(parsed[0]["errors"])
+
+    def test_accepts_iso_t_with_minute_precision(self):
+        parsed = parse_txn_rows(self._csv([_row(1, "T-1", "2026-01-01T12:00", "100")]))
+        self.assertEqual(parsed[0]["errors"], [])
+
     def test_missing_mandatory_columns_rejected(self):
         with self.assertRaises(ValidationError):
             parse_txn_rows(self._csv([_row(1, "T-1", "2026-03-08 10:30", "5")], header=("seq", "reference")))

@@ -92,9 +92,11 @@ def _parse_occurred_at(value):
     if isinstance(value, datetime):
         parsed = value
     else:
-        text = str(value).strip().replace("T", " ")
+        text = str(value).strip()
+        if text.count("T") == 1:
+            text = text.replace("T", " ", 1)
         try:
-            parsed = datetime.strptime(text[:16], "%Y-%m-%d %H:%M")
+            parsed = datetime.strptime(text, "%Y-%m-%d %H:%M")
         except ValueError as error:
             raise ValidationError(_("وقت المعاملة مطلوب بصيغة yyyy-mm-dd hh:mm.")) from error
     if timezone.is_naive(parsed):
@@ -531,23 +533,25 @@ def new_rule_version(previous, creator, params=None):
 def approve_rule(rule, approver):
     from .models import TxnRule
 
-    if rule.approved_by_id is not None:
+    locked = TxnRule.objects.select_for_update().get(pk=rule.pk)
+    if locked.approved_by_id is not None:
         raise ValidationError(_("القاعدة معتمدة مسبقاً."))
-    if rule.created_by_id is not None and rule.created_by_id == approver.id:
+    if locked.created_by_id is not None and locked.created_by_id == approver.id:
         raise ValidationError(_("لا يعتمد المنشئ قاعدته."))
-    rule.approved_by = approver
-    rule.approved_at = timezone.now()
-    rule.is_enabled = True
-    rule.save(update_fields=["approved_by", "approved_at", "is_enabled"])
+    locked.approved_by = approver
+    locked.approved_at = timezone.now()
+    locked.is_enabled = True
+    locked.save(update_fields=["approved_by", "approved_at", "is_enabled"])
     record(
         "txn_rule_approved",
         actor=approver,
         object_type="txn_analysis.TxnRule",
-        object_id=rule.id,
-        code=rule.code,
-        version_no=rule.version_no,
-        parameters=rule_parameters(rule),
+        object_id=locked.id,
+        code=locked.code,
+        version_no=locked.version_no,
+        parameters=rule_parameters(locked),
     )
+    rule.refresh_from_db()
     return rule
 
 
