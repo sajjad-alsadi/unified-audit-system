@@ -114,10 +114,10 @@ docker compose ps                 # web وdb وproxy كلها healthy
 
 ما يفعله التركيب:
 
-- `web`: Gunicorn على المنفذ الداخلي 8000 بمستخدم غير جذر (`uas`)، والملفات الثابتة مجمعّة أثناء البناء (`collectstatic`)، ومجلد `media/` (أدلة العمل والمرفقات) على وحدة تخزين دائمة `media` تحفظ الملفات المرفوعة عبر عمليات تحديث الإصدار وإعادة البناء (POL-IS05). يتصل بقاعدة البيانات بـ**دور التطبيق** `POSTGRES_APP_USER` لا بحساب الإدارة.
+- `web`: Gunicorn على المنفذ الداخلي 8000 بمستخدم غير جذر (`uas`)، والملفات الثابتة مجمعّة أثناء البناء (`collectstatic`)، ومجلد `media/` (أدلة العمل والمرفقات) على وحدة تخزين دائمة `media` تحفظ الملفات المرفوعة عبر عمليات تحديث الإصدار وإعادة البناء (POL-IS05). يتصل بقاعدة البيانات بـ**دور التطبيق** `POSTGRES_APP_USER` لا بحساب الإدارة. مهلة العامل 120 ثانية (`--timeout`) ومهلة قراءة nginx 130 ثانية، وعدد العمال يُضبط بالمتغير `WEB_CONCURRENCY` (الافتراضي 3).
 - `migrate`: خدمة لمرة واحدة تُطبّق الترحيلات بـ**حساب الإدارة** `POSTGRES_USER` (المالك الوحيد لكائنات قاعدة البيانات)، ولا تبدأ `web` إلا بعد اكتمالها بنجاح.
 - `db`: PostgreSQL 16 بحجم `pgdata` دائم، منفذه **غير معروض خارج شبكة الحاويات** (PRD 13.3). عند أول تهيئة يُنشئ `deploy/postgres/init/01-create-app-role.sh` دور التطبيق محدود الصلاحيات تلقائياً.
-- `proxy`: nginx يستمع على 443 (TLS 1.2/1.3) ويحوّل 80 إليه، ويرفع ترويسات `X-Real-IP` و`X-Forwarded-Proto`.
+- `proxy`: nginx يستمع على 443 (TLS 1.2/1.3) ويحوّل 80 إليه، ويرفع ترويسات `X-Real-IP` و`X-Forwarded-Proto`. يخفي إصداره (`server_tokens off`)، ويقيّد معدل طلبات مسار الدخول لكل IP (`limit_req`، ردّ 429)، ويترك ترويستي HSTS وX-Frame-Options لـDjango وحده.
 - الشبكة الداخلية `172.28.0.0/24` ثابتة، والمنفذان `80` و`443` منشوران للشبكة المحلية (80 للتحويل إلى HTTPS فقط). حاوية `worker` للمهام المجدولة تُعاد عند وصول مرحلتها.
 
 ### 3.4 التهيئة الأولى (مرة واحدة بعد أول نشر)
@@ -172,15 +172,27 @@ sudo /srv/unified-audit-system/scripts/backup.sh
 
 المتغيرات: `COMPOSE_FILE`، `BACKUP_DIR` (الافتراضي `/var/backups/unified-audit-system`)، `RETENTION_DAYS` (الافتراضي 14). أرشفة الأدلة تتم من داخل حاوية `web` (`/app/media`) فتعمل مع وحدة Docker المسمّاة `media` دون مسار على المضيف؛ وتعذّر الوصول إليها يوقف النسخ الاحتياطي بخطأ بدل تخطّيها بصمت.
 
-النسخة مشفرة افتراضيًا بـ AES-256 (`openssl enc -pbkdf2`) وتُنشأ بأذونات `600` (ومجلد النسخ `700`)؛ اضبط `BACKUP_PASSPHRASE` بجملة سر طويلة عشوائية، ولا تعطّل التشفير بـ `BACKUP_ENCRYPT=0` إلا إذا كانت وسيطة التخزين مشفرة بذاتها. عند فشل `pg_dump` يتوقف السكربت بخطأ قبل التدوير ولا تُحذف النسخ القديمة.
+التشفير إلزامي ومصادَق عليه: يمرّ تصريف القاعدة وأرشيف الأدلة في أنبوب واحد `… | gzip | gpg --symmetric --cipher-algo AES256` مع `pipefail`، فلا يُكتب على القرص أي محتوى نصي واضح، ويكشف رمز MDC في صيغة OpenPGP أي تعديل على النسخة عند فك التشفير. `BACKUP_ENCRYPT=0` يُرفض فشلًا، وكذلك ضبط `BACKUP_PASSPHRASE` في البيئة. يتطلب ذلك وجود `gpg` على الخادم (`gnupg` في Ubuntu). تُنشأ الملفات بأذونات `600` ومجلد النسخ `700`، وعند فشل أي مرحلة يتوقف السكربت قبل التدوير ولا تُحذف النسخ القديمة.
 
-كل نسخة تنتج ملف قاعدة البيانات `uas-<زمن>.sql.gz(.enc)` وأرشيف أدلة `media/` كاملاً `uas-<زمن>.media.tar.gz(.enc)` وملف سلامة `uas-<زمن>.sha256` بتجزئة SHA-256 لكل ملفات النسخة؛ يُتحقق منه آلياً قبل أي استعادة (انظر القسم 3.8).
+**مفاتيح منفصلة في ملفات مقيّدة (POL-IS06):** عبارة مرور للقاعدة وأخرى مختلفة للأدلة، كلٌّ في ملف يملكه `root` بأذونات `600` (أو `400`). يرفض السكربت ملفًا مفقودًا أو مقروءًا للمجموعة أو للآخرين أو مملوكًا لغير المشغِّل، ويرفض تطابق العبارتين. احفظ نسخة من العبارتين خارج الخادم لدى أمين المفاتيح؛ فقدانهما يعني فقدان النسخ.
 
-مثال جدولة cron يوميًا عند الساعة 02:30:
+```bash
+sudo install -d -m 700 /etc/unified-audit-system
+sudo sh -c 'umask 077; openssl rand -base64 48 > /etc/unified-audit-system/backup-db.key'
+sudo sh -c 'umask 077; openssl rand -base64 48 > /etc/unified-audit-system/backup-media.key'
+```
+
+المتغيران `BACKUP_DB_KEY_FILE` و`BACKUP_MEDIA_KEY_FILE` يحددان مساري الملفين (الافتراضيان أعلاه).
+
+كل نسخة تنتج ملف قاعدة البيانات `uas-<زمن>.sql.gz.gpg` وأرشيف أدلة `media/` كاملاً `uas-<زمن>.media.tar.gz.gpg` وملف سلامة `uas-<زمن>.sha256` بتجزئة SHA-256 لكل ملفات النسخة؛ يُتحقق منه آلياً قبل أي استعادة (انظر القسم 3.8). النسخ القديمة بصيغة `.enc` تبقى قابلة للاستعادة حتى يدوّرها `RETENTION_DAYS`.
+
+مثال جدولة cron يوميًا عند الساعة 02:30 (لا عبارة مرور في سطر الجدولة):
 
 ```cron
-30 2 * * * POSTGRES_USER=audit_admin POSTGRES_DB=audit_system BACKUP_PASSPHRASE='جملة-سر-طويلة' /srv/unified-audit-system/scripts/backup.sh >> /var/log/uas-backup.log 2>&1
+30 2 * * * POSTGRES_USER=audit_admin POSTGRES_DB=audit_system /srv/unified-audit-system/scripts/backup.sh >> /var/log/uas-backup.log 2>&1
 ```
+
+> نسخة موقع التعافي (DR) خارج الخادم ليست جزءًا من السكربت؛ نقلها وتوقيع بيانها قرار بنية تحتية لدى تقنية المعلومات.
 ### 3.7.1 أثر الإتلاف على النسخ الاحتياطية (M6-03b — قرار D-21)
 
 عند تنفيذ الإتلاف من سجل الاحتفاظ (`/retention/` — حذف صلب للبنود والملفات الفيزيائية وفق PRD D11 وPOL-IS05) تبقى النسخ الاحتياطية المشفّرة تحتفظ بالبيانات المتلفة حتى تداولها بحسب `RETENTION_DAYS`. يُنظر إلى ذلك كضمانة استرجاع لا كسرًا للإتلاف؛ إذ لا يمكن الوصول إلى هذه البيانات من واجهة التطبيق بعد الإتلاف، وسجل الإتلاف (`retention_destructionrecord`) إلحاقي دائم يوثّق نوع البيانات وتاريخ الإتلاف وطريقته والمسؤول والموافقة. من يريد ضمان إتلاف مطلق يشمل النسخ يقلّص `RETENTION_DAYS` ويدوّر النسخ بعد كل دورية إتلاف.
@@ -190,7 +202,7 @@ sudo /srv/unified-audit-system/scripts/backup.sh
 **نسخة لم تُختبر استعادتها تُعدّ غير موجودة.** كل شهر (مثلاً أول يوم أحد، 03:00) شغّل:
 
 ```bash
-sudo BACKUP_PASSPHRASE='جملة-سر-طويلة' /srv/unified-audit-system/scripts/restore_test.sh
+sudo /srv/unified-audit-system/scripts/restore_test.sh
 ```
 
 يتحقق السكربت من مظف SHA-256 لآخر نسخة، ثم يستعيد القاعدة في حاوية `postgres:16-alpine` مؤقتة معزولة (لا تلمس الإنتاج) مع `ON_ERROR_STOP`، ويفحص أرشيف الأدلة، ويقيس زمن الاستعادة RTO ويفشل صراحةً عند أي تلف أو تجاوز الحد الأقصى (افتراضياً 14400 ثانية = 4 ساعات وفق PRD 11). **وثّق نتيجة كل تشغيل (النسخة، RTO بالثواني، التاريخ، المنفّذ) في سجل اختبارات الاستعادة الشهري** — هذا السجل دليل مطابقة يتطلبه المدقق الخارجي.
@@ -204,9 +216,10 @@ python manage.py verify_media_integrity   # مطابقة SHA-256 لكل ملف �
 
 **قاعدة أي نقص = فشل:** فشل أي خطوة — فحص التجزئة، الاستعادة، فحص السلسلة، مطابقة الأدلة، حماية المساحة (يُجمع حجم الأرشيف + المجموع غير المضغوط مقابل المساحة الحرة قبل الاستخراج) — يُفشل الاختبار الكامل برمز خروج 1 ويسجَّل سبب الفشل عبر `record_ops_status` في وحدة `ops`.
 
-للاستعادة اليدارية في بيئة معزولة:
-`openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in uas-YYYYMMDD-HHMMSS.sql.gz.enc -pass pass:جملة-السر | gunzip -c | docker compose exec -T db psql -U $POSTGRES_USER $POSTGRES_DB`.
-وللنسخ غير المشفرة (عند `BACKUP_ENCRYPT=0`): `gunzip -c uas-YYYYMMDD-HHMMSS.sql.gz | docker compose exec -T db psql -U $POSTGRES_USER $POSTGRES_DB`.
+يقرأ السكربت ملفي المفاتيح نفسيهما (`BACKUP_DB_KEY_FILE` و`BACKUP_MEDIA_KEY_FILE`)، ويُفشل الاختبار إن فشل فك التشفير أو تحقق MDC. للنسخ القديمة بصيغة `.enc` فقط اضبط `BACKUP_PASSPHRASE` عند التشغيل اليدوي.
+
+للاستعادة اليدوية في بيئة معزولة:
+`gpg --batch --pinentry-mode loopback --passphrase-file /etc/unified-audit-system/backup-db.key --decrypt uas-YYYYMMDD-HHMMSS.sql.gz.gpg | gunzip -c | docker compose exec -T db psql -U $POSTGRES_USER $POSTGRES_DB`.
 
 ---
 

@@ -3,7 +3,8 @@ import smtplib
 import uuid
 
 from django.conf import settings
-from django.core.mail import send_mail
+from django.core.mail import get_connection, send_mail
+from django.db import transaction
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -11,6 +12,17 @@ from django.utils.translation import gettext as _
 from apps.notifications.models import EMAIL_EVENTS, Event, Notification, NotificationPreference
 
 logger = logging.getLogger(__name__)
+
+# مهلة اتصال SMTP بالثواني: بلا مهلة يعلّق خادم بريد بطيء طلب المستخدم وعامل gunicorn معه (ن-41).
+DEFAULT_EMAIL_TIMEOUT = 10
+
+
+def _email_timeout():
+    return getattr(settings, "EMAIL_TIMEOUT", None) or DEFAULT_EMAIL_TIMEOUT
+
+
+def _active(user):
+    return bool(user is not None and user.is_active and not getattr(user, "is_deleted", False))
 
 TARGET_URL_NAMES = {
     "finding": "findings:finding_detail",
@@ -106,10 +118,15 @@ def target_url(notification):
 
 
 def send_emails(notifications, *, reference=""):
-    pending = [n for n in notifications if n.event_code in EMAIL_EVENTS and n.emailed_at is None]
+    pending = [
+        n
+        for n in notifications
+        if n.event_code in EMAIL_EVENTS and n.emailed_at is None and _active(n.recipient)
+    ]
     if not pending:
         return
     base = base_url()
+    connection = get_connection(timeout=_email_timeout())
     for notification in pending:
         subject = _("تنبيه من نظام التدقيق الموحّد") + f": {notification.title}"
         link = target_url(notification)
@@ -130,6 +147,7 @@ def send_emails(notifications, *, reference=""):
                 from_email=settings.DEFAULT_FROM_EMAIL,
                 recipient_list=[notification.recipient.email],
                 fail_silently=False,
+                connection=connection,
             )
         except (smtplib.SMTPException, OSError):
             logger.warning("notifications: email delivery failed for %s", notification.id, exc_info=True)
@@ -191,6 +209,8 @@ def notify(
     for user in recipients:
         if user is None or user.pk is None or user._state.adding:
             continue
+        if not _active(user):  # الحسابات المعطلة أو المحذوفة لا تتلقى تنبيهات ولا بريداً (ن-41)
+            continue
         if user.pk in muted:
             continue
         target = str(target_id) if target_id else ""
@@ -216,7 +236,9 @@ def notify(
         )
         if created_flag:
             created.append(notification)
-    send_emails(created, reference=reference)
+    # البريد لا يُسترجع: يُرسل بعد ثبات المعاملة فقط، فلا يصل تنبيه عن تغيير تراجع (ن-41)
+    if created:
+        transaction.on_commit(lambda: send_emails(created, reference=reference))
     return created
 
 
@@ -463,6 +485,8 @@ def retry_pending_emails(limit=200):
             emailed_at__isnull=True,
             event_code__in=EMAIL_EVENTS,
             is_deleted=False,
+            recipient__is_active=True,
+            recipient__is_deleted=False,
         ).select_related("recipient")[:limit]
     )
     send_emails(pending, reference="")

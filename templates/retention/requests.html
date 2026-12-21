@@ -40,7 +40,7 @@
         <form method="post" action="{% url 'retention:request_reject' row.pk %}" class="uas-inline-form">{% csrf_token %}<input type="text" name="rejection_reason" placeholder="{% translate "سبب الرفض" %}" required><button type="submit" class="btn" data-variant="primary" data-size="sm">{% translate "رفض" %}</button></form>
         {% endif %}
         {% if row.status == 'approved' and request.user.id != row.requested_by_id and request.user.id != row.approver_id %}
-        <form method="post" action="{% url 'retention:request_execute' row.pk %}" class="uas-inline-form">{% csrf_token %}<button type="submit" class="btn" data-variant="primary" data-size="sm">{% translate "تنفيذ الإتلاف" %}</button></form>
+        <form method="post" action="{% url 'retention:request_execute' row.pk %}" class="uas-inline-form" data-confirm="{% translate 'هل تريد تنفيذ الإتلاف؟ يُحذف محتوى البنود نهائياً ولا يمكن التراجع.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "تنفيذ الإتلاف" %}</button></form>
         {% endif %}
       </td>
     </tr>
@@ -50,4 +50,5 @@
   </tbody>
 </table>
 </section>
+{% include "components/pager.html" with page_obj=page_obj qs=querystring %}
 {% endblock %}

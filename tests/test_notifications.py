@@ -175,7 +175,9 @@ class NotificationsSetup(BaseUserTestCase):
 
 class NotificationModelTests(NotificationsSetup):
     def test_notify_creates_one_notification_per_recipient(self):
-        created = self.notify_finding(Event.RESPONSE_STARTED, self.auditee)
+        # البريد يُرسل بعد ثبات المعاملة (ن-41)
+        with self.captureOnCommitCallbacks(execute=True):
+            created = self.notify_finding(Event.RESPONSE_STARTED, self.auditee)
         self.assertEqual(len(created), 1)
         notification = created[0]
         self.assertEqual(notification.recipient, self.auditee)
@@ -236,13 +238,15 @@ class NotificationModelTests(NotificationsSetup):
 
 class EmailDeliveryTests(NotificationsSetup):
     def test_email_event_sends_email_and_sets_emailed_at(self):
-        created = self.notify_finding(Event.RESPONSE_STARTED, self.auditee)
+        with self.captureOnCommitCallbacks(execute=True):
+            created = self.notify_finding(Event.RESPONSE_STARTED, self.auditee)
         self.assertEqual(len(mail.outbox), 1)
         created[0].refresh_from_db()
         self.assertIsNotNone(created[0].emailed_at)
 
     def test_email_body_is_generic_and_has_reference_and_link(self):
-        created = self.notify_finding(Event.RESPONSE_STARTED, self.auditee)
+        with self.captureOnCommitCallbacks(execute=True):
+            created = self.notify_finding(Event.RESPONSE_STARTED, self.auditee)
         message = mail.outbox[0]
         self.assertIn(self.finding.finding_number, message.body)
         self.assertIn(target_url(created[0]), message.body)
@@ -255,14 +259,16 @@ class EmailDeliveryTests(NotificationsSetup):
 
     @override_settings(EMAIL_BACKEND="tests.test_notifications.FailingEmailBackend")
     def test_email_failure_does_not_fail_the_action(self):
-        created = self.notify_finding(Event.RESPONSE_STARTED, self.auditee)
+        with self.captureOnCommitCallbacks(execute=True):
+            created = self.notify_finding(Event.RESPONSE_STARTED, self.auditee)
         self.assertEqual(len(created), 1)
         created[0].refresh_from_db()
         self.assertIsNone(created[0].emailed_at)
 
     def test_retry_pending_emails_sends_failed_notifications(self):
         with override_settings(EMAIL_BACKEND="tests.test_notifications.FailingEmailBackend"):
-            self.notify_finding(Event.RESPONSE_STARTED, self.auditee)
+            with self.captureOnCommitCallbacks(execute=True):
+                self.notify_finding(Event.RESPONSE_STARTED, self.auditee)
         retried = retry_pending_emails()
         self.assertEqual(retried, 1)
         notification = Notification.objects.get()

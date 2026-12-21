@@ -336,7 +336,10 @@ def _head(user):
 
 
 def _supervisor(user):
-    papers = Workpaper.objects.filter(is_deleted=False)
+    # نطاق البطاقات مطابق للتنبيهات والخطوات التالية: مهام يقودها المشرف (ن-46)
+    papers = Workpaper.objects.filter(
+        is_deleted=False, procedure__work_program__engagement__lead_supervisor=user
+    )
     pending = papers.filter(status=WorkpaperStatus.SUBMITTED_FOR_REVIEW).count()
     engagements = Engagement.objects.filter(is_deleted=False, lead_supervisor=user)
     today = timezone.localdate()
@@ -348,7 +351,9 @@ def _supervisor(user):
     overdue = tasks.filter(due_date__lt=today).exclude(
         status__in=[TaskStatus.DONE, TaskStatus.CANCELLED]
     ).count()
-    findings = Finding.objects.filter(is_deleted=False)
+    from apps.findings.views import visible_findings
+
+    findings = visible_findings(user)
     return {
         "papers_pending": pending,
         "papers_pending_tone": _tone(pending),
@@ -386,15 +391,15 @@ def _auditor(user):
 
 
 def _auditee(user):
-    findings = Finding.objects.filter(
-        is_deleted=False, engagement__is_deleted=False, engagement__linked_entity=user.entity
-    )
+    # المؤشرات من نطاق العميل نفسه (_findings_scope): جهته فقط وحالات ما بعد الإرسال إليه،
+    # وعميل بلا جهة لا يرى أعداداً (م-35)
+    findings = _findings_scope(user)
     awaiting = findings.filter(status=FindingStatus.AWAITING_RESPONSE).count()
     overdue = _findings_overdue(findings)
     rounds = FollowupRound.objects.filter(
         is_deleted=False,
         status=FollowupRoundStatus.IN_PROGRESS,
-        recommendation__finding__engagement__linked_entity=user.entity,
+        recommendation__finding__in=findings,
     ).count()
     return {
         "findings_awaiting": awaiting,
@@ -491,9 +496,20 @@ def _next_steps(user, role):
     return steps[:3]
 
 
+NO_ROLE = "none"
+
+
 def dashboard_context(user, period="all"):
-    """يرجع سياق بطاقات اللوحة المناسب لدور المستخدم (الافتراضي: عارض)."""
-    role = user.role.code if user.role else "viewer"
-    role_key = role if role in DASHBOARD_BY_ROLE else "viewer"
-    builder = DASHBOARD_BY_ROLE.get(role, _viewer)
-    return {"role": role_key, **builder(user), **_widgets(user, role_key, period), "next_steps": _next_steps(user, role_key)}
+    """يرجع سياق بطاقات اللوحة المناسب لدور المستخدم.
+
+    المستخدم بلا دور معروف لا يرث لوحة «مطّلع»: لا أعداد ولا تنبيهات حتى يُسنَد إليه دور (ن-46).
+    """
+    role = user.role.code if user.role else ""
+    if role not in DASHBOARD_BY_ROLE:
+        return {
+            "role": NO_ROLE,
+            "chart_bars": _monthly_bars(Finding.objects.none()),
+            "alerts": [],
+            "next_steps": [],
+        }
+    return {"role": role, **DASHBOARD_BY_ROLE[role](user), **_widgets(user, role, period), "next_steps": _next_steps(user, role)}
