@@ -108,3 +108,30 @@ class RegisterTests(AdvanceSetup):
         self.assertEqual(PeriodicReview.objects.count(), 7)
         self.assertEqual(self.client.get(url("advances")).context["page_obj"].paginator.count, 0)
         self.assertContains(self.client.get("/en/periodic-review/advances/new/"), "Amount in Iraqi dinars")
+
+    def test_financial_edit_preserves_supervision_and_audit(self):
+        from apps.auditlog.models import AuditEvent
+        from tests.base import make_user
+
+        row = self.create_review(transaction_type="receipts", result="violation", finding=self.finding)
+        path = url("edit", row.pk)
+        data = self.create_payload(transaction_type="receipts", amount_iqd="150", reference="TX-1")
+        self.assertContains(self.client.post(path, data), "<dialog")
+        row.refresh_from_db()
+        self.assertEqual(row.finding, self.finding)
+        outsider = make_user("another", "auditor")
+        _login(self.client, outsider.username)
+        self.assertEqual(self.client.post(path, data).status_code, 403)
+        _login(self.client, self.supervisor.username)
+        self.assertRedirects(self.client.post(path, data), url("transactions"))
+        event = AuditEvent.objects.get(event_code="periodic_review_updated")
+        self.assertEqual(event.detail["changes"]["amount_iqd"], ["", "150"])
+        self.assertEqual(event.detail["changes"]["finding"], [str(self.finding.pk), ""])
+
+    def test_failed_financial_audit_rolls_back(self):
+        from unittest.mock import patch
+
+        data = self.create_payload(transaction_type="receipts", amount_iqd="150", reference="TX-1")
+        with patch("apps.periodic_review.views.record", side_effect=RuntimeError), self.assertRaises(RuntimeError):
+            self.client.post(url("transactions") + "?add=receipts", data)
+        self.assertFalse(PeriodicReview.objects.exists())
