@@ -774,6 +774,10 @@ def admin_user_unlock(request, user_id):
 @require_permission("mfa.reset")
 def admin_user_mfa_reset(request, user_id):
     target = get_object_or_404(User, id=user_id, is_deleted=False)
+    if target.id == request.user.id:
+        # فصل المهام (ن-02، PRD A5): إعادة ضبط المصادقة الثنائية تتم لمستخدم آخر بيد مدير آخر، لا لنفسه
+        messages.error(request, _("لا يجوز إعادة ضبط المصادقة الثنائية لحسابك بنفسك؛ يتولاها مدير آخر."))
+        return redirect("accounts:admin_users")
     reason = (request.POST.get("reason") or "").strip()
     if not reason:
         messages.error(request, _(MISSING_RESET_REASON_MSG))
@@ -815,11 +819,28 @@ def admin_user_deactivate(request, user_id):
 @require_POST
 @require_permission("users.manage")
 def admin_user_activate(request, user_id):
+    """إعادة التفعيل منحٌ للوصول فتمر بطلب reactivate_account معتمد من جهة أخرى وينفّذه طرف ثالث (ن-02، PRD A15)."""
     target = get_object_or_404(User, id=user_id, is_deleted=False)
     with transaction.atomic():
-        target.is_active = True
-        target.save(update_fields=["is_active"])
-        record("user_activated", actor=request.user, ip=client_ip(request), object_type="User", object_id=target.id, target=target.username)
+        row = (
+            AccessRequest.objects.select_for_update()
+            .filter(
+                request_type=AccessRequest.TYPE_REACTIVATE_ACCOUNT,
+                target_username=target.username,
+                status=AccessRequest.STATUS_APPROVED,
+            )
+            .order_by("-approved_at")
+            .first()
+        )
+        if row is None:
+            messages.error(request, _("لا يوجد طلب إعادة تفعيل معتمد من جهة أخرى لهذا المستخدم؛ سجّل طلب وصول أولاً."))
+            return redirect("accounts:admin_users")
+        error = _run_approved_request(request, row)
+        if error:
+            transaction.set_rollback(True)
+            messages.error(request, error)
+            return redirect("accounts:admin_users")
+    _notify_account_security(target, detail="user_activated")
     messages.success(request, _("فُعِّل الحساب من جديد."))
     return redirect("accounts:admin_users")
 
@@ -897,6 +918,13 @@ def _execute_access_request(row, executor):
     """ينفّذ التغيير الفعلي المرتبط بالطلب داخل معاملة قائمة؛ يرمي ValueError عند الاستحالة."""
     if row.request_type == AccessRequest.TYPE_CREATE_ACCOUNT:
         return None
+    if row.request_type == AccessRequest.TYPE_REACTIVATE_ACCOUNT:
+        target = User.objects.select_for_update().filter(username=row.target_username, is_deleted=False).first()
+        if target is None or target.is_active:
+            raise ValueError(_("لا يوجد حساب معطَّل بهذا الاسم."))
+        target.is_active = True
+        target.save(update_fields=["is_active", "updated_at"])
+        return {"reactivated_user_id": str(target.id)}
     target = (
         User.objects.select_for_update()
         .filter(username=row.target_username, is_active=True, is_deleted=False)
@@ -931,6 +959,45 @@ def _execute_access_request(row, executor):
     raise ValueError(_("نوع طلب غير معروف."))
 
 
+def _run_approved_request(request, row):
+    """يفحص فصل المهام وينفّذ طلباً معتمداً مقفلاً ويسجّله داخل المعاملة القائمة؛ يعيد رسالة خطأ أو None."""
+    if row.status != AccessRequest.STATUS_APPROVED:
+        return _("لا يُنفَّذ الطلب إلا بعد اعتماده.")
+    if row.approved_by_id == request.user.id:
+        return _("لا يجوز لمن اعتمد الطلب أن ينفّذه (فصل المهام).")
+    if row.requested_by_id == request.user.id:
+        return _("لا يجوز لصاحب الطلب أن ينفّذه (فصل المهام).")
+    try:
+        change = _execute_access_request(row, request.user)
+    except ValueError as exc:
+        return str(exc)
+    row.status = AccessRequest.STATUS_EXECUTED
+    row.executed_by = request.user
+    row.executed_at = timezone.now()
+    row.save(update_fields=["status", "executed_by", "executed_at"])
+    record(
+        "access_request_executed",
+        actor=request.user,
+        ip=client_ip(request),
+        object_type="AccessRequest",
+        object_id=row.id,
+        target=row.target_username,
+        request_type=row.request_type,
+        **(change or {}),
+    )
+    if row.request_type == AccessRequest.TYPE_REACTIVATE_ACCOUNT:
+        record(
+            "user_activated",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="User",
+            object_id=change["reactivated_user_id"],
+            target=row.target_username,
+            access_request=str(row.id),
+        )
+    return None
+
+
 @require_POST
 @require_permission("users.manage")
 def admin_access_request_execute(request, request_id):
@@ -938,35 +1005,11 @@ def admin_access_request_execute(request, request_id):
         row = AccessRequest.objects.select_for_update().filter(id=request_id).first()
         if row is None:
             raise Http404
-        if row.status != AccessRequest.STATUS_APPROVED:
-            messages.error(request, _("لا يُنفَّذ الطلب إلا بعد اعتماده."))
-            return redirect("accounts:admin_access_requests")
-        if row.approved_by_id == request.user.id:
-            messages.error(request, _("لا يجوز لمن اعتمد الطلب أن ينفّذه (فصل المهام)."))
-            return redirect("accounts:admin_access_requests")
-        if row.requested_by_id == request.user.id:
-            messages.error(request, _("لا يجوز لصاحب الطلب أن ينفّذه (فصل المهام)."))
-            return redirect("accounts:admin_access_requests")
-        try:
-            change = _execute_access_request(row, request.user)
-        except ValueError as exc:
+        error = _run_approved_request(request, row)
+        if error:
             transaction.set_rollback(True)
-            messages.error(request, str(exc))
+            messages.error(request, error)
             return redirect("accounts:admin_access_requests")
-        row.status = AccessRequest.STATUS_EXECUTED
-        row.executed_by = request.user
-        row.executed_at = timezone.now()
-        row.save(update_fields=["status", "executed_by", "executed_at"])
-        record(
-            "access_request_executed",
-            actor=request.user,
-            ip=client_ip(request),
-            object_type="AccessRequest",
-            object_id=row.id,
-            target=row.target_username,
-            request_type=row.request_type,
-            **(change or {}),
-        )
     _notify_account_security(User.objects.filter(username=row.target_username).first() or request.user, detail="access_request_executed")
     if row.request_type == AccessRequest.TYPE_CREATE_ACCOUNT:
         messages.success(request, _("عُلِّم الطلب كمنفَّذ؛ أكمل إنشاء الحساب من صفحة إنشاء مستخدم."))

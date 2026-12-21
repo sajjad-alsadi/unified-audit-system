@@ -257,10 +257,12 @@ class AccessRequest(models.Model):
     TYPE_CREATE_ACCOUNT = "create_account"
     TYPE_CHANGE_ROLE = "change_role"
     TYPE_GRANT_PERMISSION = "grant_permission"
+    TYPE_REACTIVATE_ACCOUNT = "reactivate_account"
     TYPE_CHOICES = [
         (TYPE_CREATE_ACCOUNT, _("إنشاء حساب")),
         (TYPE_CHANGE_ROLE, _("تغيير دور")),
         (TYPE_GRANT_PERMISSION, _("منح صلاحية")),
+        (TYPE_REACTIVATE_ACCOUNT, _("إعادة تفعيل حساب")),
     ]
     STATUS_PENDING = "pending"
     STATUS_APPROVED = "approved"

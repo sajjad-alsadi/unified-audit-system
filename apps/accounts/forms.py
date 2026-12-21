@@ -154,6 +154,14 @@ class AccessRequestForm(forms.ModelForm):
             if target_permission is None:
                 raise forms.ValidationError(_("يجب تحديد الصلاحية المطلوبة عند طلب منح صلاحية."))
             cleaned["target_role"] = None
+        elif request_type == AccessRequest.TYPE_REACTIVATE_ACCOUNT:
+            from apps.accounts.models import User
+
+            username = (cleaned.get("target_username") or "").strip()
+            if not User.objects.filter(username=username, is_active=False, is_deleted=False).exists():
+                raise forms.ValidationError(_("لا يوجد حساب معطَّل بهذا الاسم."))
+            cleaned["target_role"] = None
+            cleaned["target_permission"] = None
         else:
             cleaned["target_role"] = None
             cleaned["target_permission"] = None
