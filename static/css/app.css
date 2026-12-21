@@ -485,7 +485,7 @@ body:has(>main.uas-auth){display:flex;flex-direction:column;min-height:100vh}
  .uas-nav__label{position:static;width:auto;height:auto;margin:0;overflow:hidden;clip:auto;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;max-width:100%;font-size:.6875rem;line-height:1.2;text-align:center}
  .uas-nav__link[aria-current=page]::before{display:none}
  .uas-nav form{display:contents}
- .uas-topbar__btn span:not(.uas-topbar__count){display:none}
+ .uas-topbar__btn span:not(.uas-topbar__count):not(.uas-theme__icon){display:none}
  .uas-main{padding:1rem;padding-bottom:4.75rem;gap:1rem}
  .uas-formbar{inset-block-end:calc(var(--space-9) + var(--space-2))}
  .uas-foot{padding-bottom:4.75rem}

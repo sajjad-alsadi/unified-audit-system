@@ -117,3 +117,19 @@ class HoldConfirmAlternativeTest(SimpleTestCase):
 
     def test_js_hold_scenarios(self):
         run_js_scenario(self, "w03")
+
+
+APP_CSS = ROOT / "static" / "css" / "app.css"
+
+
+class ThemeToggleIconOnPhonesTest(SimpleTestCase):
+    """و-07: قاعدة إخفاء نصوص أزرار الشريط العلوي على الهاتف لا تُخفي أيقونات تبديل السمة (span.uas-theme__icon)."""
+
+    def test_mobile_label_rule_spares_theme_icons(self):
+        import re
+
+        css = APP_CSS.read_text(encoding="utf-8")
+        rules = re.findall(r"(\.uas-topbar__btn span[^{]*)\{display:none\}", css)
+        self.assertTrue(rules, "قاعدة إخفاء نصوص أزرار الشريط العلوي غير موجودة")
+        for selector in rules:
+            self.assertIn(":not(.uas-theme__icon)", selector, selector)
