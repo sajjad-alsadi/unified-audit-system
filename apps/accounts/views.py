@@ -325,7 +325,9 @@ def mfa_setup(request):
         return redirect("accounts:login")
     if user.mfa_enabled:
         return redirect("core:dashboard")
-    if user.mfa_secret_encrypted is None:
+    if request.method != "POST" or user.mfa_secret_encrypted is None:
+        # سر جديد في كل زيارة حتى التأكيد (م-06): سرٌّ نسخه من عرف كلمة المرور المؤقتة يسقط بزيارة المستخدم الحقيقي،
+        # ويبقى السر المعروض نفسه عند إعادة المحاولة (POST) فلا يتغير الرمز تحت يد المستخدم.
         user.set_mfa_secret(totp_service.generate_secret())
         user.save(update_fields=["mfa_secret_encrypted"])
     uri = totp_service.provisioning_uri(user)
