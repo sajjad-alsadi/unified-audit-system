@@ -1,0 +1,177 @@
+/* اختبارات سلوكية لإصلاحات مراجعة الواجهة (و-01 إلى و-15) على static/js/app.js بلا متصفح: DOM زائف خفيف بلا اعتماديات.
+   التشغيل: node tests/js/review_rest_ui.test.js [معرّف السيناريو] — تُستدعى من tests.test_review_rest_ui لكل ملاحظة على حدة. */
+"use strict";
+
+function FakeNode(opts) {
+  opts = opts || {};
+  this.tag = opts.tag || "div";
+  this.attrs = opts.attrs || {};
+  this.classes = new Set(opts.classes || []);
+  this.listeners = {};
+  this.qs = {};
+  this.qsa = {};
+  this.children = [];
+  this.parent = null;
+  this.hidden = false;
+  this.checked = false;
+  this.disabled = false;
+  this.value = opts.value || "";
+  this.textContent = "";
+  var self = this;
+  this.style = { setProperty: function () {} };
+  this.classList = {
+    add: function (c) { self.classes.add(c); },
+    remove: function () {
+      for (var i = 0; i < arguments.length; i++) self.classes.delete(arguments[i]);
+    },
+    toggle: function (c, force) {
+      var has = self.classes.has(c);
+      var next = force === undefined ? !has : force;
+      if (next) self.classes.add(c); else self.classes.delete(c);
+      return next;
+    },
+    contains: function (c) { return self.classes.has(c); },
+  };
+}
+FakeNode.prototype.getAttribute = function (k) { return k in this.attrs ? this.attrs[k] : null; };
+FakeNode.prototype.setAttribute = function (k, v) { this.attrs[k] = String(v); };
+FakeNode.prototype.removeAttribute = function (k) { delete this.attrs[k]; };
+FakeNode.prototype.hasAttribute = function (k) { return k in this.attrs; };
+FakeNode.prototype.addEventListener = function (t, fn) { (this.listeners[t] = this.listeners[t] || []).push(fn); };
+FakeNode.prototype.querySelector = function (sel) { return this.qs[sel] || null; };
+FakeNode.prototype.querySelectorAll = function (sel) { return this.qsa[sel] || []; };
+FakeNode.prototype.appendChild = function (c) { c.parent = this; this.children.push(c); return c; };
+FakeNode.prototype.focus = function () {};
+FakeNode.prototype._match = function (sel) { return (this.matchTags || []).indexOf(sel) > -1; };
+Object.defineProperty(FakeNode.prototype, "id", { get: function () { return this.attrs.id || ""; } });
+FakeNode.prototype.matches = function (sel) { return this._match(sel); };
+FakeNode.prototype.closest = function (sel) {
+  var node = this;
+  while (node) {
+    if (node._match(sel)) return node;
+    node = node.parent;
+  }
+  return null;
+};
+Object.defineProperty(FakeNode.prototype, "innerHTML", {
+  set: function () { this.children = []; },
+  get: function () { return ""; },
+});
+FakeNode.prototype.insertBefore = function (c) { c.parent = this; this.children.unshift(c); return c; };
+FakeNode.prototype.insertAdjacentElement = function (pos, c) { c.parent = this.parent; (this.siblings = this.siblings || []).push(c); return c; };
+FakeNode.prototype.remove = function () { this.removed = true; if (this.parent) this.parent.children = this.parent.children.filter((n) => n !== this); };
+FakeNode.prototype.dispatch = function (type, ev) {
+  ev = ev || {};
+  ev.type = type;
+  ev.target = ev.target || this;
+  ev.preventDefault = ev.preventDefault || function () { ev.defaultPrevented = true; };
+  ev.stopPropagation = ev.stopPropagation || function () {};
+  (this.listeners[type] || []).slice().forEach(function (fn) { fn(ev); });
+  return ev;
+};
+
+function makeDocument(lang) {
+  var doc = {
+    listeners: {},
+    byId: {},
+    qs: {},
+    qsa: {},
+    body: new FakeNode({ tag: "body" }),
+    documentElement: new FakeNode({ tag: "html", attrs: { lang: lang || "ar" } }),
+    createElement: function (tag) { return new FakeNode({ tag: tag }); },
+    addEventListener: function (t, fn) { (doc.listeners[t] = doc.listeners[t] || []).push(fn); },
+    getElementById: function (id) { return doc.byId[id] || null; },
+    querySelector: function (sel) { return doc.qs[sel] || null; },
+    querySelectorAll: function (sel) { return doc.qsa[sel] || []; },
+    dispatch: function (type, ev) {
+      ev = ev || {};
+      ev.type = type;
+      ev.preventDefault = ev.preventDefault || function () { ev.defaultPrevented = true; };
+      ev.stopPropagation = ev.stopPropagation || function () {};
+      (doc.listeners[type] || []).slice().forEach(function (fn) { fn(ev); });
+      return ev;
+    },
+  };
+  Object.defineProperty(doc.documentElement, "lang", { get: function () { return this.attrs.lang || ""; } });
+  doc.body.parent = doc.documentElement;
+  return doc;
+}
+
+function makeStorage() {
+  var map = {};
+  return {
+    getItem: function (k) { return k in map ? map[k] : null; },
+    setItem: function (k, v) { map[k] = String(v); },
+    removeItem: function (k) { delete map[k]; },
+  };
+}
+
+function loadApp(doc, extraWindow) {
+  var fs = require("fs");
+  var path = require("path");
+  var src = fs.readFileSync(path.join(__dirname, "..", "..", "static", "js", "app.js"), "utf-8");
+  var window = {
+    matchMedia: function () { return { matches: false, addEventListener: function () {} }; },
+    addEventListener: function () {},
+    location: { href: "http://testserver/x/", assign: function (u) { window.assigned = u; }, reload: function () { window.reloaded = true; } },
+    Intl: Intl,
+  };
+  Object.assign(window, extraWindow || {});
+  var fn = new Function("window", "document", "localStorage", "XMLHttpRequest", "DOMParser", src);
+  fn(window, doc, makeStorage(), window.XMLHttpRequest, window.DOMParser);
+  return window;
+}
+
+var scenarios = {};
+function scenario(id, fn) { scenarios[id] = fn; }
+
+/* و-06: العد التنازلي لا يستعمل «و» العربية في الواجهة الإنكليزية، وصيغ الجمع من Intl.PluralRules للغة الصفحة */
+function deadlineEl(doc, ms) {
+  var el = new FakeNode({ tag: "span", attrs: {
+    "data-deadline": new Date(Date.now() + ms).toISOString(),
+    "data-prefix": "Remaining", "data-day-one": "1 day", "data-day-two": "2 days", "data-day-few": "days", "data-day-many": "days",
+    "data-hour-one": "1 hour", "data-hour-two": "2 hours", "data-hour-few": "hours", "data-hour-many": "hours",
+  } });
+  doc.qsa[".uas-deadline[data-deadline]"] = [el];
+  return el;
+}
+scenario("w06", function (check) {
+  var H = 3600000, slack = 5 * 60000;
+  var doc = makeDocument("en");
+  doc.body.setAttribute("data-list-pair", "{a} and {b}");
+  var el = deadlineEl(doc, 3 * 24 * H + 5 * H + slack);
+  loadApp(doc);
+  check("w06 english countdown joins with the translated pair, no Arabic waw", el.textContent === "Remaining 3 days and 5 hours");
+
+  var doc2 = makeDocument("en");
+  var el2 = deadlineEl(doc2, 1 * 24 * H + 2 * H + slack);
+  loadApp(doc2);
+  check("w06 english without the pair attribute never uses the Arabic waw", el2.textContent.indexOf("و") === -1 && /1 day.*2 hours/.test(el2.textContent));
+
+  var doc3 = makeDocument("ar");
+  doc3.body.setAttribute("data-list-pair", "{a} و{b}");
+  var el3 = new FakeNode({ tag: "span", attrs: {
+    "data-deadline": new Date(Date.now() + 101 * 24 * H + slack).toISOString(),
+    "data-prefix": "متبقٍ", "data-day-one": "يوم واحد", "data-day-two": "يومان", "data-day-few": "أيام", "data-day-many": "يوماً", "data-day-other": "يوم",
+  } });
+  doc3.qsa[".uas-deadline[data-deadline]"] = [el3];
+  loadApp(doc3);
+  check("w06 arabic 101 uses the plural 'other' form", el3.textContent === "متبقٍ 101 يوم");
+});
+
+/* @@SCENARIOS@@ */
+
+/* RUNNER */
+(async function () {
+  var only = process.argv[2];
+  var ids = Object.keys(scenarios).filter(function (id) { return !only || id === only; });
+  if (only && !ids.length) { console.error("unknown scenario: " + only); process.exit(2); }
+  var failures = [], passed = 0;
+  var check = function (name, cond) { if (cond) passed++; else failures.push(name); };
+  for (var i = 0; i < ids.length; i++) {
+    try { await scenarios[ids[i]](check); } catch (err) { failures.push(ids[i] + " threw: " + (err && err.stack || err)); }
+  }
+  console.log("passed: " + passed + ", failed: " + failures.length);
+  failures.forEach(function (f) { console.error("FAIL: " + f); });
+  process.exit(failures.length ? 1 : 0);
+})();

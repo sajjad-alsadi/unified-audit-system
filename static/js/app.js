@@ -381,11 +381,23 @@
     var prefix = attr("prefix", "متبقٍ");
     var overLabel = attr("overdue", "تجاوزت المهلة");
     var lessHour = attr("less-hour", "أقل من ساعة");
+    /* صيغ الجمع من Intl.PluralRules للغة الصفحة (و-06): العربية one/two/few/many/other والإنكليزية one/other؛
+       الصيغة الناقصة ترجع إلى many ثم إلى الرقم وحده. والربط بين اليوم والساعة من قالب مترجم على body لا «و» ثابتة. */
+    var lang = (document.documentElement && document.documentElement.lang) || "ar";
+    var plural = null;
+    try { plural = window.Intl && window.Intl.PluralRules ? new window.Intl.PluralRules(lang) : null; } catch (e) { plural = null; }
     var unit = function (name, n) {
-      if (n === 1) return attr(name + "-one", String(n));
-      if (n === 2) return attr(name + "-two", String(n));
-      if (n >= 3 && n <= 10) return n + " " + attr(name + "-few", "");
-      return n + " " + attr(name + "-many", "");
+      var cat = plural ? plural.select(n) : (n === 1 ? "one" : n === 2 ? "two" : n % 100 >= 3 && n % 100 <= 10 ? "few" : "many");
+      if (cat === "one" && n === 1) return attr(name + "-one", String(n));
+      if (cat === "two" && n === 2) return attr(name + "-two", String(n));
+      var word = (cat === "one" || cat === "two" ? "" : attr(name + "-" + cat, "")) || attr(name + "-many", "");
+      return word ? n + " " + word : String(n);
+    };
+    var pair = function (a, b) {
+      var tpl = el.getAttribute("data-list-pair") || (document.body && document.body.getAttribute("data-list-pair"));
+      if (tpl && tpl.indexOf("{a}") !== -1 && tpl.indexOf("{b}") !== -1) return tpl.replace("{a}", a).replace("{b}", b);
+      try { if (window.Intl && window.Intl.ListFormat) return new window.Intl.ListFormat(lang, { type: "conjunction" }).format([a, b]); } catch (e) {}
+      return a + " " + b;
     };
     var render = function () {
       var diff = deadline.getTime() - Date.now();
@@ -399,7 +411,7 @@
       var days = Math.floor(totalHours / 24);
       var hours = totalHours % 24;
       var text = prefix + " ";
-      if (days > 0 && hours > 0) text += unit("day", days) + " و" + unit("hour", hours);
+      if (days > 0 && hours > 0) text += pair(unit("day", days), unit("hour", hours));
       else if (days > 0) text += unit("day", days);
       else if (hours > 0) text += unit("hour", hours);
       else text += lessHour;

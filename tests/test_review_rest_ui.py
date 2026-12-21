@@ -72,3 +72,34 @@ class LocaleDisplayFormatsTest(SimpleTestCase):
         self.assertEqual(self.render(1234.5, "ar"), "1234.5")
         self.assertEqual(self.render(Decimal("1234.5"), "en"), "1234.5")
 
+
+def run_js_scenario(test, scenario):
+    """يشغّل سيناريو واحداً من tests/js/review_rest_ui.test.js (حزام Node بلا اعتماديات)؛ يُتخطّى بلا node."""
+    import shutil
+    import subprocess
+
+    node = shutil.which("node")
+    if not node:
+        test.skipTest("node غير متوفر في هذه البيئة")
+    result = subprocess.run(
+        [node, str(ROOT / "tests" / "js" / "review_rest_ui.test.js"), scenario],
+        capture_output=True, text=True, timeout=120,
+    )
+    test.assertEqual(result.returncode, 0, f"فشل سيناريو {scenario}:\n{result.stdout}\n{result.stderr}")
+    test.assertIn("failed: 0", result.stdout)
+
+
+class DeadlineCountdownLocaleTest(SimpleTestCase):
+    """و-06: العد التنازلي يربط اليوم والساعة بقالب مترجم وصيغ جمع اللغة، لا «و» العربية الثابتة."""
+
+    def test_js_countdown_scenarios(self):
+        run_js_scenario(self, "w06")
+
+    def test_base_carries_the_translated_pair_template(self):
+        from django.utils import translation
+
+        source = (ROOT / "templates" / "base.html").read_text(encoding="utf-8")
+        self.assertIn("data-list-pair=\"{% translate '{a} و{b}' %}\"", source)
+        with translation.override("en"):
+            self.assertEqual(translation.gettext("{a} و{b}"), "{a} and {b}")
+        self.assertNotIn('" و" + unit(', (ROOT / "static" / "js" / "app.js").read_text(encoding="utf-8"))
