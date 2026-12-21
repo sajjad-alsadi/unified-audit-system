@@ -2,12 +2,24 @@ from io import BytesIO
 
 from openpyxl import load_workbook
 
-from apps.periodic_review.models import Advance, PeriodicReview, TransactionType
+from apps.periodic_review.models import TRANSACTIONS, Advance, PeriodicReview, TransactionType
 from tests.test_advances import AdvanceSetup, url
 from tests.test_periodic_review import _login
 
 
 class RegisterTests(AdvanceSetup):
+    def test_editor_partial_errors_and_saved_response(self):
+        headers = {"HTTP_X_UAS_EDITOR": "1"}
+        path = url("transactions") + "?add=" + next(iter(TRANSACTIONS))
+        for verb in (self.client.get, self.client.post):
+            response = verb(path, **headers)
+            self.assertContains(response, "data-editor-content")
+            self.assertNotContains(response, "<html")
+            self.assertContains(response, "csrfmiddlewaretoken")
+        data = self.create_payload(reference="dialog01", amount_iqd="15")
+        data.pop("transaction_type")
+        self.assertEqual(self.client.post(path, data, **headers).json()["saved"], url("transactions"))
+
     def test_categories_partition_history_and_exports(self):
         rows = [self.create_review(transaction_type=t, title=t.value) for t in TransactionType]
         seen = []

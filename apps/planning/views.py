@@ -10,6 +10,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _lazy
 from django.views.decorators.http import require_POST
 
+from apps.core.editor import render_editor, saved
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
@@ -240,8 +241,8 @@ def plan_create(request):
                 title_ar=plan.title_ar,
             )
         messages.success(request, _("أُنشئت الخطة السنوية كمسودة."))
-        return redirect("planning:plan_detail", plan.pk)
-    return render(request, "planning/plan_form.html", {"form": form})
+        return saved(request, redirect("planning:plan_detail", plan.pk))
+    return render_editor(request, "planning/plan_form.html", {"form": form})
 
 
 @require_permission("plan.manage")
@@ -273,8 +274,8 @@ def plan_edit(request, pk):
                 changed_fields=changed,
             )
         messages.success(request, _("حُدِّثت بيانات الخطة."))
-        return redirect("planning:plan_detail", updated.pk)
-    return render(request, "planning/plan_form.html", {"form": form, "plan": plan})
+        return saved(request, redirect("planning:plan_detail", updated.pk))
+    return render_editor(request, "planning/plan_form.html", {"form": form, "plan": plan})
 
 
 @require_POST
@@ -421,8 +422,8 @@ def item_create(request, plan_pk):
             form.add_error(None, error)
         else:
             messages.success(request, _("أُضيف بند النشاط إلى الخطة."))
-            return redirect("planning:plan_detail", plan.pk)
-    return render(
+            return saved(request, redirect("planning:plan_detail", plan.pk))
+    return render_editor(
         request,
         "planning/item_form.html",
         {"form": form, "plan": plan, "change_form": change_form},
@@ -449,7 +450,7 @@ def item_edit(request, plan_pk, pk):
                 prospective_type=_detect_change_type(updated, before),
             )
             if not change_form.is_valid():
-                return render(
+                return render_editor(
                     request,
                     "planning/item_form.html",
                     {"form": form, "plan": plan, "item": item, "change_form": change_form},
@@ -490,8 +491,8 @@ def item_edit(request, plan_pk, pk):
             form.add_error(None, error)
         else:
             messages.success(request, _("حُدِّث بند النشاط."))
-            return redirect("planning:plan_detail", plan.pk)
-    return render(
+            return saved(request, redirect("planning:plan_detail", plan.pk))
+    return render_editor(
         request,
         "planning/item_form.html",
         {"form": form, "plan": plan, "item": item, "change_form": change_form},

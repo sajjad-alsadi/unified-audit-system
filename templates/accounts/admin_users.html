@@ -4,7 +4,7 @@
 {% block page_title %}{% translate "إدارة المستخدمين" %}{% endblock %}
 {% block page_crumb %}{% translate "الإدارة والرقابة" %}{% endblock %}
 {% block page_actions %}
-<a class="btn" data-variant="primary" href="{% url 'accounts:admin_user_create' %}">{% translate "إنشاء مستخدم" %}</a>
+<a class="btn" data-variant="primary" data-editor="medium" hx-boost="false" aria-haspopup="dialog" href="{% url 'accounts:admin_user_create' %}">{% translate "إنشاء مستخدم" %}</a>
 <a class="btn" data-variant="outline" href="{% url 'accounts:admin_access_requests' %}">{% translate "طلبات الصلاحية" %}</a>
 <a class="btn" data-variant="outline" href="{% url 'accounts:admin_roles' %}">{% translate "الأدوار والصلاحيات" %}</a>
 {% endblock %}

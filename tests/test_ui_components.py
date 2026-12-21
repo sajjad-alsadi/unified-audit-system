@@ -349,7 +349,8 @@ class ConfirmAndFieldsTest(TestCase):
         "templates/accounts/force_change.html",
         "templates/accounts/password_change.html",
         "templates/accounts/admin_user_create.html",
-        "templates/accounts/admin_access_requests.html",
+        "templates/accounts/_access_editor.html",
+        "templates/settings_i18n/_holiday_editor.html",
     ]
 
     def test_confirm_component_included_once_in_base(self):
@@ -418,7 +419,8 @@ class ConfirmAndFieldsTest(TestCase):
         for path in self.FIELD_TEMPLATES:
             src = (ROOT / path).read_text(encoding="utf-8")
             self.assertIn("{% field f %}", src, path)
-            self.assertIn("{{ form.non_field_errors }}", src, path)
+            form_name = "holiday_form" if path.endswith("/_holiday_editor.html") else "form"
+            self.assertIn("{{ %s.non_field_errors }}" % form_name, src, path)
             self.assertNotIn("form.as_p", src, path)
         item = (ROOT / "templates/planning/item_form.html").read_text(encoding="utf-8")
         self.assertIn("{% for f in change_form %}{% field f %}{% endfor %}", item)
@@ -494,7 +496,8 @@ class FeedbackAndPartialUpdatesTest(TestCase):
         converted = {
             "templates/responses/response_detail.html": ("attachment_form",),
             "templates/workpapers/workpaper_detail.html": ("evidence_form",),
-            "templates/settings_i18n/settings_page.html": ("form", "holiday_form"),
+            "templates/settings_i18n/settings_page.html": ("form",),
+            "templates/settings_i18n/_holiday_editor.html": ("holiday_form",),
         }
         for path, forms in converted.items():
             src = (ROOT / path).read_text(encoding="utf-8")

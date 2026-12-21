@@ -30,6 +30,16 @@ class SettingsSetup(BaseUserTestCase):
 
 
 class SettingsPermissionTests(SettingsSetup):
+    def test_holiday_editor_invalid_submission_and_permission(self):
+        path = reverse("app_settings:holiday_create")
+        _login(self.client, "sysroot")
+        response = self.client.post(path, {"year": "2030"}, HTTP_X_UAS_EDITOR="1")
+        self.assertContains(response, "data-editor-content")
+        self.assertContains(response, 'value="2030"')
+        self.assertTrue(response.context["holiday_form"].errors)
+        _login(self.client, "chief")
+        self.assertEqual(self.client.post(path, HTTP_X_UAS_EDITOR="1").status_code, 403)
+
     def test_sysadmin_reaches_settings_head_denied(self):
         _login(self.client, "sysroot")
         self.assertEqual(self.client.get(SETTINGS_AR).status_code, 200)

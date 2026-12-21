@@ -6,7 +6,7 @@
 {% block page_actions %}
 <div class="uas-actions">
 {% has_permission request.user 'plan.manage' as can_manage %}
-{% if can_manage %}<a class="btn" data-variant="primary" href="{% url 'planning:plan_create' %}">{% translate "خطة سنوية جديدة" %}</a>{% endif %}
+{% if can_manage %}<a data-editor="small" aria-haspopup="dialog" hx-boost="false" data-repeat class="btn" data-variant="primary" href="{% url 'planning:plan_create' %}">{% translate "خطة سنوية جديدة" %}</a>{% endif %}
 {% if page_obj.object_list %}<a class="btn uas-end" hx-boost="false" data-variant="outline" href="{% url 'planning:plan_export' %}{% if request.GET.sort %}?sort={{ request.GET.sort|urlencode }}{% if request.GET.dir %}&amp;dir={{ request.GET.dir|urlencode }}{% endif %}{% endif %}">{% translate "تصدير XLSX" %}</a>{% endif %}
 </div>
 {% endblock %}
@@ -30,6 +30,6 @@
 </tbody></table></section></div>
 {% include "components/pager.html" with page_obj=page_obj qs=querystring %}
 {% else %}
-<div class="card">{% translate "لا توجد خطط سنوية بعد." as empty_text %}{% if can_manage %}{% url 'planning:plan_create' as empty_action_url %}{% translate "خطة سنوية جديدة" as empty_action_label %}{% include "components/empty_state.html" with text=empty_text action_url=empty_action_url action_label=empty_action_label %}{% else %}{% include "components/empty_state.html" with text=empty_text %}{% endif %}</div>
+<div class="card">{% translate "لا توجد خطط سنوية بعد." as empty_text %}{% if can_manage %}{% url 'planning:plan_create' as empty_action_url %}{% translate "خطة سنوية جديدة" as empty_action_label %}{% include "components/empty_state.html" with text=empty_text editor_size="small" action_url=empty_action_url action_label=empty_action_label %}{% else %}{% include "components/empty_state.html" with text=empty_text %}{% endif %}</div>
 {% endif %}
 {% endblock %}

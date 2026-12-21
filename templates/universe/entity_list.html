@@ -6,7 +6,7 @@
 {% block page_crumb %}{% translate "التدقيق" %}{% endblock %}
 {% block page_actions %}
 {% has_permission request.user 'universe.manage' as can_manage %}
-{% if can_manage %}<a class="btn" data-variant="primary" href="{% url 'universe:entity_create' %}">{% translate "كيان جديد" %}</a>{% endif %}
+{% if can_manage %}<a data-editor="medium" aria-haspopup="dialog" hx-boost="false" data-repeat class="btn" data-variant="primary" href="{% url 'universe:entity_create' %}">{% translate "كيان جديد" %}</a>{% endif %}
 {% endblock %}
 {% block toolbar %}
 {% url 'universe:entity_list' as entity_list_url %}

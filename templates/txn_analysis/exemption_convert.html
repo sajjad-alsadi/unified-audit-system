@@ -2,7 +2,7 @@
 {% block title %}{% translate "تحويل استثناء إلى ملاحظة" %}{% endblock %}
 {% block page_title %}{% translate "تحويل استثناء إلى ملاحظة" %}{% endblock %}
 {% block page_actions %}
-<a class="btn" data-variant="outline" href="{% url 'txn_analysis:batch_detail' exemption.batch_id %}">{% translate "عودة إلى الدفعة" %}</a>
+{% if not editor_base %}<a class="btn" data-variant="outline" href="{% url 'txn_analysis:batch_detail' exemption.batch_id %}">{% translate "عودة إلى الدفعة" %}</a>{% endif %}
 {% endblock %}
 {% block page_meta %}<p>{{ engagement.engagement_number|bdi }} — {{ engagement.title_ar }}</p>{% endblock %}
 {% block detail_main %}
@@ -17,10 +17,11 @@
 </div>
 <p>{% translate "حدّد تقييم الملاحظة صراحةً؛ لا تُعبّأ قيم افتراضية، وتُشتق الخطورة من الاحتمالية والأثر المختارين." %}</p>
 {% if form.errors %}<div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>{% endif %}
-<form method="post" action="{% url 'txn_analysis:exemption_convert' exemption.pk %}">
+<form method="post" data-dirty-guard class="uas-form" action="{% url 'txn_analysis:exemption_convert' exemption.pk %}">
   {% csrf_token %}
   <input type="hidden" name="classify" value="1">
   {% for f in form %}{% field f %}{% endfor %}
-  <button type="submit" class="btn" data-variant="primary">{% translate "تحويل إلى ملاحظة" %}</button>
+  <div class="uas-formbar"><button type="submit" class="btn" data-variant="primary">{% translate "تحويل إلى ملاحظة" %}</button>
+  {% if editor_base %}<button type="button" class="btn" data-variant="outline" data-editor-cancel>{% translate "إلغاء" %}</button>{% endif %}</div>
 </form>
 {% endblock %}

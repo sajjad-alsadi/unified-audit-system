@@ -17,6 +17,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _lazy
 from django.views.decorators.http import require_POST
 
+from apps.core.editor import is_editor, render_editor, saved
 from apps.accounts import totp as totp_service
 from apps.accounts.forms import (
     AccessRequestForm,
@@ -833,9 +834,9 @@ def admin_user_create(request):
                             request,
                             _("أُنشئ الحساب بمواصفات الطلب المعتمد، وأُرسل رابط تعيين كلمة المرور لمرة واحدة إلى البريد المسجل. سلّم اسم المستخدم لصاحبه بقناة أخرى."),
                         )
-                        return redirect("accounts:admin_users")
+                        return saved(request, redirect("accounts:admin_users"))
 
-    return render(request, "accounts/admin_user_create.html", {"form": form, "available_requests": available})
+    return render_editor(request, "accounts/admin_user_create.html", {"form": form, "available_requests": available})
 
 
 @require_POST
@@ -1003,7 +1004,9 @@ def admin_access_requests(request):
                 )
                 notification_service.notify_access_request(row, actor=request.user, audit_event=event, created=True)
             messages.success(request, _("سُجِّل الطلب وينتظر اعتماد جهة أخرى."))
-            return redirect("accounts:admin_access_requests")
+            return saved(request, redirect("accounts:admin_access_requests"))
+    if is_editor(request):
+        return render_editor(request, "accounts/_access_editor.html", {"form": form})
     requests_list = AccessRequest.objects.select_related("requested_by", "approved_by", "rejected_by", "executed_by").order_by("-created_at")[:100]
     return render(request, "accounts/admin_access_requests.html", {"form": form, "requests_list": requests_list})
 

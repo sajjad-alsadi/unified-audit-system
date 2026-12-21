@@ -4,7 +4,7 @@
 {% block page_title %}{{ advance.entity|display_name }} · {{ advance.number|bdi }} / {{ advance.year }}{% endblock %}
 {% block page_crumb %}<a href="{% url 'periodic_review:advances' %}">{% translate "السلف والمعاملات المالية" %}</a>{% endblock %}
 {% block page_actions %}
-{% if can_write and not advance.auditor_id %}<a class="btn" data-variant="primary" href="{% url 'periodic_review:advance_action' advance.pk 'review' %}">{% translate "إثبات التدقيق" %}</a>{% endif %}
+{% if can_write and not advance.auditor_id %}<a data-editor="medium" aria-haspopup="dialog" hx-boost="false" class="btn" data-variant="primary" href="{% url 'periodic_review:advance_action' advance.pk 'review' %}">{% translate "إثبات التدقيق" %}</a>{% endif %}
 {% endblock %}
 {% block results %}
 <div class="card"><section>
@@ -23,9 +23,9 @@
 {% elif advance.requested_by_id and not advance.approved_by_id and can_close and advance.requested_by_id != user.pk %}
 <form method="post" action="{% url 'periodic_review:advance_action' advance.pk 'approve_closure' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "اعتماد الإغلاق" %}</button></form>
 {% endif %}
-{% elif can_write %}<a class="btn" data-variant="outline" href="{% url 'periodic_review:advance_action' advance.pk 'settle' %}">{% translate "تسجيل الإطفاء الكامل" %}</a>{% endif %}
+{% elif can_write %}<a data-editor="medium" aria-haspopup="dialog" hx-boost="false" class="btn" data-variant="outline" href="{% url 'periodic_review:advance_action' advance.pk 'settle' %}">{% translate "تسجيل الإطفاء الكامل" %}</a>{% endif %}
 </section></div>
-{% if can_write and not advance.approved_by_id %}<a class="btn" data-variant="outline" href="{% url 'periodic_review:advance_action' advance.pk 'note' %}">{% translate "إضافة ملاحظة" %}</a>{% endif %}
+{% if can_write and not advance.approved_by_id %}<a data-editor="medium" aria-haspopup="dialog" hx-boost="false" class="btn" data-variant="outline" href="{% url 'periodic_review:advance_action' advance.pk 'note' %}">{% translate "إضافة ملاحظة" %}</a>{% endif %}
 {% for note in notes %}{% include "periodic_review/_note.html" %}{% endfor %}
 <div class="card"><section>
 <h2>{% translate "سجل الإجراءات" %}</h2>

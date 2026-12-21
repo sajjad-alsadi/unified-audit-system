@@ -94,7 +94,7 @@
   {% if exemption.converted_finding_id %}
   <a class="linklike" href="{% url 'findings:finding_detail' exemption.converted_finding.pk %}">{% translate "ملاحظة مسودة" %}</a>
   {% else %}
-  <form method="post" action="{% url 'txn_analysis:exemption_convert' exemption.pk %}" data-hold-confirm="{% translate 'التحويل ينشئ ملاحظة مسودة لمراجعة بشرية ويُسجَّل في سجل التدقيق.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "تحويل إلى ملاحظة" %}</button></form>
+  <form method="post" action="{% url 'txn_analysis:exemption_convert' exemption.pk %}" data-editor="wide" data-hold-confirm="{% translate 'التحويل ينشئ ملاحظة مسودة لمراجعة بشرية ويُسجَّل في سجل التدقيق.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "تحويل إلى ملاحظة" %}</button></form>
   {% endif %}
 </td>
 </tr>

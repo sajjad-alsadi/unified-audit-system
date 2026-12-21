@@ -13,7 +13,7 @@
 {% if form.errors %}
 <div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>
 {% endif %}
-<div class="card" id="org">
+<div class="card" id="org" data-editor-preserve>
 <header><h2>{% translate "بيانات المؤسسة" %}</h2></header>
 <section>
   <form method="post" data-dirty-guard>
@@ -69,15 +69,6 @@
   {% endif %}
 </section>
 </div>
-<div class="card" id="add-holiday">
-<header><h2>{% translate "إضافة عطلة رسمية" %}</h2></header>
-<section>
-  <form method="post" action="{% url 'app_settings:holiday_create' %}">
-    {% csrf_token %}
-    <input type="hidden" name="year" value="{{ year }}">
-    {{ holiday_form.non_field_errors }}{% for f in holiday_form %}{% field f %}{% endfor %}
-    <button type="submit" class="btn" data-variant="primary">{% translate "إضافة" %}</button>
-  </form>
-</section>
-</div>
+<a href="#add-holiday" data-inline-editor="add-holiday" data-editor="small" data-repeat hidden hx-boost="false" aria-haspopup="dialog" class="btn" data-variant="primary">{% translate "إضافة عطلة رسمية" %}</a>
+{% include "settings_i18n/_holiday_editor.html" %}
 {% endblock %}

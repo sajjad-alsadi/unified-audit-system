@@ -1,5 +1,5 @@
 {% load i18n ui %}
-<dialog open class="uas-confirm finance-dialog" aria-labelledby="finance-heading" data-finance-dialog>
+{% if editor_base %}<div data-editor-content>{% else %}<dialog open class="uas-confirm finance-dialog" aria-labelledby="finance-heading" data-finance-dialog>{% endif %}
 <h2 id="finance-heading">{{ heading }}</h2>
 <form method="post" action="{{ request.get_full_path }}" hx-boost="false" data-dirty-guard class="uas-form">
 {% csrf_token %}
@@ -10,7 +10,8 @@
 </div>
 <div class="uas-actions">
 <button type="submit" class="btn" data-variant="primary">{% translate "حفظ" %}</button>
-<a class="btn" data-variant="outline" data-finance-cancel hx-boost="true" href="{{ register_url }}{% if request.GET %}{% querystring add=None %}{% endif %}">{% translate "إلغاء" %}</a>
+{% if editor_base %}<button class="btn" type="button" data-variant="outline" data-editor-cancel>{% translate "إلغاء" %}</button>{% else %}
+<a class="btn" data-variant="outline" data-finance-cancel hx-boost="true" href="{{ register_url }}{% if request.GET %}{% querystring add=None %}{% endif %}">{% translate "إلغاء" %}</a>{% endif %}
 </div>
 </form>
-</dialog>
+{% if editor_base %}</div>{% else %}</dialog>{% endif %}

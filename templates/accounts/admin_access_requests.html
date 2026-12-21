@@ -5,18 +5,8 @@
 {% block page_subtitle %}{% translate "سجّل الطلب، فيعتمده مستخدم آخر، ثم يُنفَّذ وفق فصل المهام." %}{% endblock %}
 {% block page_crumb %}{% translate "الإدارة والرقابة" %}{% endblock %}
 {% block results %}
-<div class="card">
-<header><h2>{% translate "طلب صلاحية جديد" %}</h2></header>
-<section>
-<form method="post">
-  {% csrf_token %}
-  {{ form.non_field_errors }}
-  <p class="hint">{% translate "عند اختيار منح صلاحية، تُمنح الصلاحية للمستخدم المستهدف وحده، ولا تمتد إلى بقية مستخدمي دوره، وتسقط إذا تغيّر دوره." %}</p>
-  {% for f in form %}{% field f %}{% endfor %}
-  <button type="submit" class="btn" data-variant="primary">{% translate "تسجيل الطلب" %}</button>
-</form>
-</section>
-</div>
+<a href="#access-form" data-inline-editor="access-form" data-editor="wide" hidden hx-boost="false" aria-haspopup="dialog" class="btn" data-variant="primary">{% translate "طلب صلاحية جديد" %}</a>
+{% include "accounts/_access_editor.html" %}
 
 <div class="card">
 <header><h2>{% translate "الطلبات المسجلة" %}</h2></header>

@@ -63,6 +63,10 @@ class AdminMigrationTests(SimpleTestCase):
         for rel, (_layout, _slot, needles) in PAGES.items():
             with self.subTest(template=rel):
                 text = self.text(rel)
+                if rel == "accounts/admin_access_requests.html":
+                    include = '{% include "accounts/_access_editor.html" %}'
+                    self.assertIn(include, text)
+                    text = text.replace(include, self.text("accounts/_access_editor.html"))
                 for needle in needles:
                     self.assertIn(needle, text, needle)
                 posts = len(re.findall(r'<form[^>]*method="post"', text))

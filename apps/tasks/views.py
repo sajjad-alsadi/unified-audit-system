@@ -9,6 +9,7 @@ from django.views.decorators.http import require_POST
 import uuid
 import logging
 
+from apps.core.editor import render_editor, saved
 from apps.engagements.tabs import tab_url
 from apps.core.htmx import is_partial_request
 from apps.accounts.middleware import client_ip
@@ -127,8 +128,8 @@ def task_create(request, engagement_pk):
             form.add_error(None, error)
         else:
             messages.success(request, _("أُسندت المهمة الفرعية إلى المسؤول بالتاريخ المحدد."))
-            return _detail_url(engagement)
-    return render(request, "tasks/task_form.html", {"form": form, "engagement": engagement})
+            return saved(request, _detail_url(engagement))
+    return render_editor(request, "tasks/task_form.html", {"form": form, "engagement": engagement})
 
 
 @require_permission("task.assign")
@@ -164,8 +165,8 @@ def task_edit(request, pk):
             form.add_error(None, error)
         else:
             messages.success(request, _("حُدِّثت المهمة الفرعية."))
-            return _detail_url(engagement)
-    return render(request, "tasks/task_form.html", {"form": form, "engagement": engagement, "task": task})
+            return saved(request, _detail_url(engagement))
+    return render_editor(request, "tasks/task_form.html", {"form": form, "engagement": engagement, "task": task})
 
 
 def _manager_transition(request, pk, target_status, *, reason_field, reason, event_code):

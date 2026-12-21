@@ -31,6 +31,17 @@ class AdminTemplatesTests(BaseUserTestCase):
         self.admin = make_user("admin_user", "sysadmin")
         _login(self.client, self.admin.username)
 
+    def test_admin_editors_respect_permissions_and_validate_in_place(self):
+        for name in ("admin_user_create", "admin_access_requests"):
+            path = reverse("accounts:" + name)
+            response = self.client.post(path, {"username": "x"}, HTTP_X_UAS_EDITOR="1")
+            self.assertContains(response, "data-editor-content")
+            self.assertNotContains(response, "<html")
+            self.assertTrue(response.context["form"].errors)
+        self.client.logout()
+        _login(self.client, self.head.username)
+        self.assertEqual(self.client.get(reverse("accounts:admin_user_create"), HTTP_X_UAS_EDITOR="1").status_code, 403)
+
     def test_access_requests_page_renders(self):
         response = self.client.get(reverse("accounts:admin_access_requests"))
         self.assertEqual(response.status_code, 200)

@@ -11,6 +11,7 @@ from django.views.decorators.http import require_http_methods
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
+from apps.core.editor import is_editor, render_editor, saved
 from apps.settings_i18n.forms import OfficialHolidayForm, SystemSettingsForm
 from apps.settings_i18n.models import WORKING_WEEKDAYS, OfficialHoliday, SystemSettings
 from apps.settings_i18n.services import recompute_open_response_deadlines
@@ -33,6 +34,10 @@ def _holidays_url(year):
 def settings_page(request):
     settings_obj = SystemSettings.load()
     year = _holiday_year(request)
+    if request.method == "GET" and is_editor(request):
+        return render_editor(request, "settings_i18n/_holiday_editor.html", {
+            "holiday_form": OfficialHolidayForm(), "year": year,
+        })
     holidays = OfficialHoliday.objects.filter(date__year=year)
     if request.method == "POST":
         form = SystemSettingsForm(request.POST, instance=settings_obj)
@@ -102,8 +107,10 @@ def holiday_create(request):
                     new_deadline=finding.response_deadline.isoformat(),
                 )
         messages.success(request, _("تمت إضافة العطلة الرسمية."))
-    else:
-        messages.error(request, _("تعذر حفظ العطلة الرسمية."))
+        return saved(request, HttpResponseRedirect(_holidays_url(year)))
+    if is_editor(request):
+        return render_editor(request, "settings_i18n/_holiday_editor.html", {"holiday_form": form, "year": year})
+    messages.error(request, _("تعذر حفظ العطلة الرسمية."))
     return HttpResponseRedirect(_holidays_url(year))
 
 

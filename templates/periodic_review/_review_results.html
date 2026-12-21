@@ -34,7 +34,7 @@
       <td class="col-status" data-label="{% translate 'النتيجة' %}">{{ review.get_result_display }}</td>
       <td class="col-text" data-label="{% translate 'ملاحظة مرتبطة' %}">{% if review.finding %}<a href="{% url 'findings:finding_detail' review.finding.pk %}">{{ review.finding|display_name }}</a>{% else %}—{% endif %}</td>
       <td class="col-date" data-label="{% translate 'آخر تعديل' %}">{{ review.updated_at|date:"Y/m/d H:i"|bdi }}</td>
-      {% if can_write %}<td class="col-actions"><a class="btn" data-variant="primary" data-size="sm" href="{% url 'periodic_review:edit' review.pk %}">{% translate "تعديل" %}</a></td>{% endif %}
+      {% if can_write %}<td class="col-actions"><a data-editor="wide" aria-haspopup="dialog" hx-boost="false" class="btn" data-variant="primary" data-size="sm" href="{% url 'periodic_review:edit' review.pk %}">{% translate "تعديل" %}</a></td>{% endif %}
     </tr>
     {% endfor %}
   </tbody>
