@@ -7435,3 +7435,48 @@ msgstr "Reason (required)"
 
 msgid "تأكيد الإلزام"
 msgstr "Confirm"
+
+msgid "السلف والمعاملات المالية"
+msgstr "Advances and financial transactions"
+
+msgid "المعاملات المالية"
+msgstr "Financial transactions"
+
+msgid "قيود الإطلاق والإطفاء السابقة"
+msgstr "Historical disbursement and settlement entries"
+
+msgid "إضافة معاملة"
+msgstr "Add transaction"
+
+msgid "المرجع أو العنوان"
+msgstr "Reference or title"
+
+msgid "رقم القيد"
+msgstr "Entry number"
+
+msgid "بيان القيد"
+msgstr "Entry description"
+
+msgid "تاريخ القيد"
+msgstr "Entry date"
+
+msgid "تم حفظ القيد."
+msgstr "Entry saved."
+
+msgid "المبلغ بالدينار العراقي"
+msgstr "Amount in Iraqi dinars"
+
+msgid "نوع المعاملة غير صالح."
+msgstr "Invalid transaction type."
+
+msgid "العملة المعتمدة هي الدينار العراقي."
+msgstr "Only Iraqi dinars are accepted."
+
+msgid "أدخل سنة من أربعة أرقام."
+msgstr "Enter a four-digit year."
+
+msgid "أدخل رقم القيد."
+msgstr "Enter the entry number."
+
+msgid "فتح ملف السلفة المسجلة"
+msgstr "Open the newly registered advance"

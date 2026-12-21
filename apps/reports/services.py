@@ -243,11 +243,13 @@ def _periodic_review_scope(year, quarter=None):
     return reviews, months
 
 
-def compute_periodic_review_summary(year, quarter=None):
+def compute_periodic_review_summary(year, quarter=None, *, include_financial=True):
     """مؤشرات سجل الأعمال الرقابية الدورية (تحسين ق6 — إضافة v1.1) — قراءة فقط."""
-    from apps.periodic_review.models import Result, TransactionType
+    from apps.periodic_review.models import GENERAL, Result, TransactionType
 
     reviews, months = _periodic_review_scope(year, quarter)
+    if not include_financial:
+        reviews = reviews.filter(transaction_type__in=GENERAL)
     total = reviews.count()
     accepted = reviews.filter(result=Result.ACCEPTED).count()
     returned = reviews.filter(result=Result.RETURNED_FOR_COMPLETION).count()
@@ -255,6 +257,8 @@ def compute_periodic_review_summary(year, quarter=None):
     violation_rate = round(violation * 100 / total, 1) if total else None
     by_type = []
     for type_value, label in TransactionType.choices:
+        if not include_financial and type_value not in GENERAL:
+            continue
         scoped = reviews.filter(transaction_type=type_value)
         by_type.append(
             {

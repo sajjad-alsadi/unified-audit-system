@@ -3,8 +3,12 @@ from io import BytesIO
 import openpyxl
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db import transaction
-from django.http import FileResponse
+from django.core.exceptions import PermissionDenied
+from django.db import IntegrityError, transaction
+from django.db.models import Q
+from django.http import FileResponse, Http404
+from django.urls import reverse
+from django.views.decorators.http import require_http_methods
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -16,16 +20,19 @@ from apps.auditlog.service import record
 from apps.core.pagination import paginate
 from apps.core.parsing import clean_date_range
 from apps.core.sorting import apply_sort
-from apps.periodic_review.forms import PeriodicReviewForm
-from apps.periodic_review.models import PeriodicReview, Result, TransactionType
+from apps.periodic_review.advance_report import finance_tabs
+from apps.periodic_review.forms import FinanceForm, PeriodicReviewForm
+from apps.periodic_review.models import GENERAL, SECTIONS, PeriodicReview, Result, TransactionType
 from apps.universe.models import AuditableEntity
 
 PAGE_SIZE = 20
 MAX_EXPORT_ROWS = 50000
 
 
-def _filtered_reviews(request):
-    reviews = PeriodicReview.objects.select_related("entity", "auditor", "finding")
+def _filtered_reviews(request, types):
+    reviews = PeriodicReview.objects.filter(transaction_type__in=types).select_related("entity", "auditor", "finding")
+    if query := request.GET.get("q", "").strip():
+        reviews = reviews.filter(Q(reference__icontains=query) | Q(title__icontains=query))
     if request.GET.get("type"):
         reviews = reviews.filter(transaction_type=request.GET["type"])
     if request.GET.get("entity"):
@@ -58,23 +65,81 @@ REVIEW_SORTS = {
 @login_required
 @require_permission("dashboard.view")
 def review_list(request):
-    reviews = _filtered_reviews(request)
+    return register(request, "list")
+
+
+def register(request, section, form=None, heading=None):
+    request.nav_url_name = section
+    types = SECTIONS[section]
+    reviews = _filtered_reviews(request, types)
     reviews = apply_sort(request, reviews, REVIEW_SORTS, ("-transaction_date", "-id"))
     page, querystring = paginate(request, reviews)
     context = {
-        "page_obj": page,
-        "can_view_advances": request.user.has_permission("advance.view"),
+        "page_obj": page, "section": section, "financial": section != "list",
+        "form": form, "heading": heading, "tabs": finance_tabs(section) if section != "list" else [],
+        "register_url": reverse("periodic_review:" + section),
+        "export_url": reverse("periodic_review:" + ("export" if section == "list" else section + "_export")),
         "can_write": request.user.has_permission("periodic_review.write"),
-        "transaction_type_choices": TransactionType.choices,
+        "transaction_type_choices": [(t.value, t.label) for t in types],
         "result_choices": Result.choices,
         "entity_choices": AuditableEntity.objects.filter(is_deleted=False),
-        "auditor_choices": PeriodicReview.objects.values("auditor_id", "auditor__full_name").distinct(),
+        "auditor_choices": PeriodicReview.objects.filter(transaction_type__in=types).order_by().values(
+            "auditor_id", "auditor__full_name").distinct(),
         "filter_error": _date_filter_error(request),
         "querystring": querystring,
     }
-    if is_partial_request(request):
+    if not form and is_partial_request(request):
         return render(request, "periodic_review/_review_results.html", context)
     return render(request, "periodic_review/review_list.html", context)
+
+
+@require_permission("advance.view")
+@require_http_methods(["GET", "POST"])
+def financial(request, section):
+    kind = request.GET.get("add")
+    if not kind and request.method == "GET":
+        return register(request, section)
+    if section == "legacy" or kind not in SECTIONS[section]:
+        raise Http404
+    if not request.user.has_permission("periodic_review.write"):
+        raise PermissionDenied
+    return finance_editor(request, section, TransactionType(kind))
+
+
+def finance_editor(request, section, kind, review=None):
+    previous = review.finding_id if review else None
+    form = FinanceForm(request.POST if request.method == "POST" else None, kind=kind,
+                       instance=review, initial={} if review else {"auditor": request.user.pk})
+    if form.is_valid():
+        try:
+            save_review(request, form, previous)
+        except IntegrityError:
+            item = form.instance
+            if not item.entry_year or not PeriodicReview.objects.filter(
+                    entity=item.entity, transaction_type=kind, entry_year=item.entry_year,
+                    reference=item.reference).exclude(pk=item.pk).exists():
+                raise
+            form.add_error("reference", _("القيد مسجّل سابقًا لهذه الجهة والسنة."))
+        else:
+            messages.success(request, _("تم حفظ القيد."))
+            return redirect("periodic_review:" + section)
+    return register(request, section, form, kind.label)
+
+
+@transaction.atomic
+def save_review(request, form, previous=None):
+    item = form.save(commit=False)
+    creating = item._state.adding
+    if creating:
+        item.created_by = request.user
+    item.save()
+    details = dict(actor=request.user, ip=client_ip(request), object_type="PeriodicReview", object_id=item.id)
+    record("periodic_review_created" if creating else "periodic_review_updated", **details,
+           transaction_type=item.transaction_type, result=item.result,
+           finding_id=str(item.finding_id) if item.finding_id else "")
+    if not creating and item.finding_id != previous:
+        record("periodic_review_finding_linked" if item.finding_id else "periodic_review_finding_unlinked",
+               **details, finding_id=str(item.finding_id or previous))
 
 
 @login_required
@@ -83,20 +148,7 @@ def review_create(request):
     if request.method == "POST":
         form = PeriodicReviewForm(request.POST)
         if form.is_valid():
-            review = form.save(commit=False)
-            review.created_by = request.user
-            with transaction.atomic():
-                review.save()
-                record(
-                    "periodic_review_created",
-                    actor=request.user,
-                    ip=client_ip(request),
-                    object_type="PeriodicReview",
-                    object_id=review.id,
-                    transaction_type=review.transaction_type,
-                    result=review.result,
-                    finding_id=str(review.finding_id) if review.finding_id else "",
-                )
+            save_review(request, form)
             messages.success(request, _("تم إنشاء قيد العمل الرقابي الدوري."))
             return redirect("periodic_review:list")
     else:
@@ -108,41 +160,16 @@ def review_create(request):
 @require_permission("periodic_review.write")
 def review_edit(request, pk):
     review = get_object_or_404(PeriodicReview, pk=pk)
+    if review.transaction_type not in GENERAL:
+        if not request.user.has_permission("advance.view"):
+            raise PermissionDenied
+        section = next(key for key, types in SECTIONS.items() if review.transaction_type in types)
+        return finance_editor(request, section, TransactionType(review.transaction_type), review)
     previous_finding_id = review.finding_id
     if request.method == "POST":
         form = PeriodicReviewForm(request.POST, instance=review)
         if form.is_valid():
-            with transaction.atomic():
-                review = form.save()
-                record(
-                    "periodic_review_updated",
-                    actor=request.user,
-                    ip=client_ip(request),
-                    object_type="PeriodicReview",
-                    object_id=review.id,
-                    transaction_type=review.transaction_type,
-                    result=review.result,
-                    finding_id=str(review.finding_id) if review.finding_id else "",
-                )
-                if review.finding_id != previous_finding_id:
-                    if review.finding_id:
-                        record(
-                            "periodic_review_finding_linked",
-                            actor=request.user,
-                            ip=client_ip(request),
-                            object_type="PeriodicReview",
-                            object_id=review.id,
-                            finding_id=str(review.finding_id),
-                        )
-                    else:
-                        record(
-                            "periodic_review_finding_unlinked",
-                            actor=request.user,
-                            ip=client_ip(request),
-                            object_type="PeriodicReview",
-                            object_id=review.id,
-                            finding_id=str(previous_finding_id),
-                        )
+            save_review(request, form, previous_finding_id)
             messages.success(request, _("تم حفظ تعديلات القيد."))
             return redirect("periodic_review:list")
     else:
@@ -153,10 +180,21 @@ def review_edit(request, pk):
 @login_required
 @require_permission("dashboard.view")
 def review_export(request):
-    reviews = _filtered_reviews(request)[:MAX_EXPORT_ROWS]
+    return export_rows(request, "list")
+
+
+@require_permission("advance.view")
+def financial_export(request, section):
+    return export_rows(request, section)
+
+
+def export_rows(request, section):
+    reviews = apply_sort(request, _filtered_reviews(request, SECTIONS[section]), REVIEW_SORTS,
+                         ("-transaction_date", "-created_at"))[:MAX_EXPORT_ROWS]
+    financial = section != "list"
     workbook = openpyxl.Workbook()
     sheet = workbook.active
-    sheet.title = str(_("سجل الأعمال الرقابية الدورية"))
+    sheet.title = str(_("السلف والمعاملات المالية") if financial else _("سجل الأعمال الرقابية الدورية"))[:31]
     sheet.sheet_view.rightToLeft = True
     sheet.append(
         [
@@ -167,8 +205,10 @@ def review_export(request):
             str(_("النتيجة")),
             str(_("الملاحظة المرتبطة")),
             str(_("آخر تعديل")),
-        ]
+        ] + ([str(_("المرجع")), str(_("سنة القيد")), str(_("المبلغ بالدينار العراقي")), str(_("العنوان"))]
+             if financial else [])
     )
+    column_count = sheet.max_column
     for row_index, review in enumerate(reviews, 2):
         sheet.append(
             [
@@ -179,17 +219,18 @@ def review_export(request):
                 str(review.get_result_display()),
                 review.finding.title_ar if review.finding else "—",
                 timezone.localtime(review.updated_at).strftime("%Y-%m-%d %H:%M"),
-            ]
+            ] + ([review.reference, review.entry_year, review.amount_iqd, review.title] if financial else [])
         )
-        for column in range(1, 8):
+        for column in range(1, column_count + 1):
             cell = sheet.cell(row_index, column)
             if cell.data_type == "f":
                 cell.data_type = "s"
     buffer = BytesIO()
     workbook.save(buffer)
     buffer.seek(0)
-    filename = f"periodic-reviews-{timezone.localdate().isoformat()}.xlsx"
+    prefix = section if financial else "periodic-reviews"
+    filename = f"{prefix}-{timezone.localdate().isoformat()}.xlsx"
     with transaction.atomic():
         record("periodic_review_exported", actor=request.user, ip=client_ip(request),
-               object_type="PeriodicReview", rows=len(reviews))
+               object_type="PeriodicReview", section=section, rows=len(reviews))
     return FileResponse(buffer, as_attachment=True, filename=filename)

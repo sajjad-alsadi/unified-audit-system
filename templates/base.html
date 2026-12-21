@@ -23,7 +23,7 @@
 <div class="uas-shell" id="shell">
   <header class="uas-topbar">
     <nav class="uas-topbar__crumbs" id="uas-crumbs" aria-label="{% translate 'مسار التنقل' %}">
-      {% if app and app != 'core' %}<a href="{% url 'core:dashboard' %}">{% translate "لوحة المؤشرات" %}</a><span class="uas-topbar__sep" aria-hidden="true">/</span><span aria-current="page">{% nav_label app url_name %}</span>{% else %}<span aria-current="page">{% translate "لوحة المؤشرات" %}</span>{% endif %}
+      {% if app and app != 'core' %}<a href="{% url 'core:dashboard' %}">{% translate "لوحة المؤشرات" %}</a><span class="uas-topbar__sep" aria-hidden="true">/</span><span aria-current="page">{% if app == "periodic_review" and nav_state.current_label %}{{ nav_state.current_label }}{% else %}{% nav_label app url_name %}{% endif %}</span>{% else %}<span aria-current="page">{% translate "لوحة المؤشرات" %}</span>{% endif %}
     </nav>
     {% has_permission request.user 'dashboard.view' as can_search %}{% if can_search %}
     <form class="uas-search" role="search" method="get" action="{% url 'core:search' %}">

@@ -153,7 +153,9 @@ def kpi_dashboard(request):
     if quarter not in Quarter.values:
         quarter = None
     kpis = compute_kpis(year=year, quarter=quarter)
-    periodic_summary = compute_periodic_review_summary(year, quarter)
+    periodic_summary = compute_periodic_review_summary(
+        year, quarter, include_financial=request.user.has_permission("advance.view")
+    )
     periodic_cards = [
         {
             "label": PERIODIC_LABELS["total"],
@@ -265,7 +267,9 @@ def kpi_export(request):
     if quarter not in Quarter.values:
         quarter = None
     kpis = compute_kpis(year=year, quarter=quarter)
-    periodic_summary = compute_periodic_review_summary(year, quarter)
+    periodic_summary = compute_periodic_review_summary(
+        year, quarter, include_financial=request.user.has_permission("advance.view")
+    )
     sections = [
         (str(_("المؤشرات الرقابية")), _regulatory_cards(kpis["regulatory"])),
         (str(_("مؤشرات الأداء الربع سنوية")), _performance_cards(kpis["performance"])),

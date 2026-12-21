@@ -1,16 +1,22 @@
 {% extends "layouts/list.html" %}
 {% load i18n ui %}
-{% block title %}{% translate "سجل السلف" %}{% endblock %}
-{% block page_title %}{% translate "سجل السلف" %}{% endblock %}
-{% block page_crumb %}<a href="{% url 'periodic_review:list' %}">{% translate "سجل الأعمال الرقابية الدورية" %}</a>{% endblock %}
+{% block title %}{% translate "السلف والمعاملات المالية" %}{% endblock %}
+{% block page_title %}{% translate "السلف والمعاملات المالية" %}{% endblock %}
+{% block page_crumb %}{% translate "الإدارة والرقابة" %}{% endblock %}
 {% block page_actions %}
 <div class="uas-actions">
-{% if can_write %}<a class="btn" data-variant="primary" href="{% url 'periodic_review:advance_create' %}">{% translate "تسجيل السلفة" %}</a>{% endif %}
+{% if can_write %}<a class="btn" data-variant="primary" id="register-add" href="{% url 'periodic_review:advance_create' %}{% querystring %}">{% translate "تسجيل السلفة" %}</a>{% endif %}
 {% if filters.is_valid %}<a class="btn uas-end" data-variant="outline" hx-boost="false" href="{% url 'periodic_review:advance_export' %}?{{ querystring }}">{% translate "تصدير Excel" %}</a>{% endif %}
 </div>
 {% endblock %}
 {% block toolbar %}
 {% url 'periodic_review:advances' as register_url %}
+{% include "periodic_review/_finance_tabs.html" %}
+{% if form %}
+{% translate "تسجيل السلفة" as heading %}
+{% include "periodic_review/_finance_dialog.html" %}
+{% endif %}
+{% if created %}<p role="status"><a href="{% url 'periodic_review:advance' created %}">{% translate "فتح ملف السلفة المسجلة" %}</a></p>{% endif %}
 {% filters action_url=register_url %}
 {% for f in filters %}<label>{{ f.label }} {{ f }}{{ f.errors }}</label>{% endfor %}
 <button type="submit" class="btn" data-variant="primary">{% translate "تصفية" %}</button>

@@ -1,0 +1,5 @@
+{% load i18n %}
+{% translate "السلف والمعاملات المالية" as tabs_label %}
+{% include "components/tabs.html" with tabs=tabs label=tabs_label %}
+{% if section == "legacy" %}<h2>{% translate "قيود الإطلاق والإطفاء السابقة" %}</h2>{% endif %}
+{% if section == "advances" %}<p><a href="{% url 'periodic_review:legacy' %}">{% translate "قيود الإطلاق والإطفاء السابقة" %}</a></p>{% endif %}

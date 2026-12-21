@@ -106,7 +106,7 @@ class PeriodicReviewSetup(BaseUserTestCase):
 
     def create_review(self, **overrides):
         params = dict(
-            transaction_type=TransactionType.BALANCE_RECONCILIATION,
+            transaction_type=TransactionType.POLICY,
             entity=self.entity,
             auditor=self.auditor,
             transaction_date=date(2026, 11, 30),
@@ -120,7 +120,7 @@ class PeriodicReviewSetup(BaseUserTestCase):
 
     def create_payload(self, **overrides):
         params = {
-            "transaction_type": TransactionType.BALANCE_RECONCILIATION,
+            "transaction_type": TransactionType.POLICY,
             "entity": str(self.entity.pk),
             "auditor": str(self.auditor.pk),
             "transaction_date": "2026-11-30",
@@ -155,13 +155,13 @@ class PeriodicReviewModelTests(PeriodicReviewSetup):
         response = self.client.get("/periodic-review/")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "سجل الأعمال الرقابية الدورية")
-        self.assertContains(response, "مطابقة أرصدة الصناديق والبنوك وتسويات أنظمة الدفع")
+        self.assertContains(response, "مراجعة سياسة")
         response_en = self.client.get("/en/periodic-review/")
         self.assertEqual(response_en.status_code, 200)
         self.assertContains(response_en, "Periodic review register")
         self.assertContains(
             response_en,
-            "Cash and bank balance reconciliation and payment system settlements",
+            "Policy review",
         )
 
 
@@ -234,14 +234,14 @@ class PeriodicReviewViewTests(PeriodicReviewSetup):
         review = self.create_review()
         _login(self.client, self.supervisor.username)
         payload = self.create_payload(
-            transaction_type=TransactionType.RECEIPTS,
+            transaction_type=TransactionType.CONTRACT,
             result=Result.VIOLATION,
             finding=str(self.finding.pk),
         )
         response = self.client.post(reverse("periodic_review:edit", args=[review.pk]), payload)
         self.assertRedirects(response, reverse("periodic_review:list"))
         review.refresh_from_db()
-        self.assertEqual(review.transaction_type, TransactionType.RECEIPTS)
+        self.assertEqual(review.transaction_type, TransactionType.CONTRACT)
         self.assertEqual(review.finding, self.finding)
         self.assertInAuditLog("periodic_review_updated", username=self.supervisor.username)
         self.assertInAuditLog("periodic_review_finding_linked", username=self.supervisor.username)
@@ -257,9 +257,9 @@ class PeriodicReviewViewTests(PeriodicReviewSetup):
         self.assertInAuditLog("periodic_review_finding_unlinked", username=self.supervisor.username)
 
     def test_list_filters(self):
-        self.create_review(transaction_type=TransactionType.RECEIPTS)
+        self.create_review(transaction_type=TransactionType.CONTRACT)
         self.create_review(
-            transaction_type=TransactionType.LOAN_LAUNCH,
+            transaction_type=TransactionType.POLICY,
             result=Result.VIOLATION,
             finding=self.finding,
         )
@@ -267,8 +267,8 @@ class PeriodicReviewViewTests(PeriodicReviewSetup):
         response = self.client.get(reverse("periodic_review:list"), {"result": Result.VIOLATION})
         rows = list(response.context["page_obj"].object_list)
         self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0].transaction_type, TransactionType.LOAN_LAUNCH)
-        response = self.client.get(reverse("periodic_review:list"), {"type": TransactionType.RECEIPTS})
+        self.assertEqual(rows[0].transaction_type, TransactionType.POLICY)
+        response = self.client.get(reverse("periodic_review:list"), {"type": TransactionType.CONTRACT})
         rows = list(response.context["page_obj"].object_list)
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0].result, Result.ACCEPTED)

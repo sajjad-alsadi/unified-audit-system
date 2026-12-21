@@ -1,0 +1,16 @@
+{% load i18n ui %}
+<dialog open class="uas-confirm finance-dialog" aria-labelledby="finance-heading" data-finance-dialog>
+<h2 id="finance-heading">{{ heading }}</h2>
+<form method="post" action="{{ request.get_full_path }}" hx-boost="false" data-dirty-guard class="uas-form">
+{% csrf_token %}
+<input type="hidden" name="from_register" value="1">
+{{ form.non_field_errors }}
+<div class="finance-fields">
+{% for f in form %}{% field f %}{% endfor %}
+</div>
+<div class="uas-actions">
+<button type="submit" class="btn" data-variant="primary">{% translate "حفظ" %}</button>
+<a class="btn" data-variant="outline" data-finance-cancel hx-boost="true" href="{{ register_url }}{% if request.GET %}{% querystring add=None %}{% endif %}">{% translate "إلغاء" %}</a>
+</div>
+</form>
+</dialog>

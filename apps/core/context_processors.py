@@ -14,7 +14,7 @@ def navigation(request):
         groups = nav.nav_for(getattr(request, "user", None))
         match = getattr(request, "resolver_match", None)
         app_name = getattr(match, "app_name", "") or ""
-        url_name = getattr(match, "url_name", "") or ""
+        url_name = getattr(request, "nav_url_name", None) or getattr(match, "url_name", "") or ""
         primary, more = nav.mobile_split(groups)
         more_keys = {i.key for i in more}
 
@@ -35,6 +35,7 @@ def navigation(request):
             "groups": shaped,
             "more": more_items,
             "more_current": any(i["current"] for i in more_items),
+            "current_label": current[0]["label"] if current else "",
             "current_key": current[0]["key"] if current else "",
         }
 

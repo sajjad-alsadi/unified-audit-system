@@ -17,7 +17,10 @@ class ReportTests(NoteSetup):
         self.note(text="One")
         self.note(text="Two")
         for number, amount in (("003", 30), ("004", 40)):
-            self.create(number=number, amount=amount, currency="USD")
+            # Historical currency fixture, before IQD-only registration.
+            self.create(number=number, amount=amount)
+            self.advance.currency = "USD"
+            self.advance.save(update_fields=["currency"])
             self.review()
             self.act("settle", settlement_number=number, settled_on="2026/02/04")
             self.act("close")
