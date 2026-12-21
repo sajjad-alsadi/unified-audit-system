@@ -1,0 +1,123 @@
+import os
+import subprocess
+import tempfile
+from pathlib import Path
+
+from django.test import SimpleTestCase
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def read_script(relative):
+    return (REPO_ROOT / relative).read_text(encoding="utf-8")
+
+
+class CreateAppRoleScriptTests(SimpleTestCase):
+    def run_with_fake_psql(self, app_user="audit_app", app_password="p@ss'word\\with\"quotes;$HOME"):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            args_file = root / "args"
+            sql_file = root / "sql"
+            fake_psql = root / "psql"
+            fake_psql.write_text(
+                "#!/bin/sh\n"
+                "printf '%s\\n' \"$@\" > \"$CAPTURE_ARGS\"\n"
+                "cat > \"$CAPTURE_SQL\"\n",
+                encoding="utf-8",
+            )
+            fake_psql.chmod(0o755)
+            env = os.environ.copy()
+            env.update(
+                {
+                    "PATH": f"{root}{os.pathsep}{env['PATH']}",
+                    "POSTGRES_USER": "audit_admin",
+                    "POSTGRES_DB": "audit_system",
+                    "POSTGRES_APP_USER": app_user,
+                    "POSTGRES_APP_PASSWORD": app_password,
+                    "CAPTURE_ARGS": str(args_file),
+                    "CAPTURE_SQL": str(sql_file),
+                }
+            )
+            result = subprocess.run(
+                ["sh", str(REPO_ROOT / "deploy/postgres/init/01-create-app-role.sh")],
+                capture_output=True,
+                text=True,
+                env=env,
+            )
+            args = args_file.read_text(encoding="utf-8") if args_file.exists() else ""
+            sql = sql_file.read_text(encoding="utf-8") if sql_file.exists() else ""
+            return result, args, sql, app_password
+
+    def test_password_is_not_in_argv_or_interpolated_sql(self):
+        result, args, sql, password = self.run_with_fake_psql()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn(password, args)
+        self.assertNotIn(password, sql)
+        self.assertIn("\\getenv app_password POSTGRES_APP_PASSWORD", sql)
+        self.assertIn("PASSWORD :'app_password'", sql)
+        self.assertIn('CREATE ROLE :"app_user"', sql)
+
+    def test_invalid_role_name_is_rejected_before_psql(self):
+        result, args, sql, _ = self.run_with_fake_psql(app_user='bad";DROP ROLE x;--')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("POSTGRES_APP_USER", result.stderr)
+        self.assertEqual(args, "")
+        self.assertEqual(sql, "")
+
+
+class SqlInterpolationGuardsTests(SimpleTestCase):
+    def test_privilege_verifier_uses_psql_literals(self):
+        script = read_script("scripts/verify_db_privileges.sh")
+        self.assertIn(":'app_user'", script)
+        self.assertNotIn("rolname = '$APP_USER'", script)
+        self.assertNotIn("has_table_privilege('$APP_USER'", script)
+        self.assertIn("TRUNCATE", script)
+        self.assertIn("TRIGGER", script)
+        self.assertIn("ON_ERROR_STOP=1", script)
+        self.assertIn("BEGIN; TRUNCATE auditlog_auditevent; ROLLBACK;", script)
+
+    def test_privilege_verifier_rejects_invalid_role_name(self):
+        env = os.environ.copy()
+        env["POSTGRES_APP_USER"] = 'bad";DROP ROLE x;--'
+        result = subprocess.run(
+            ["sh", str(REPO_ROOT / "scripts/verify_db_privileges.sh")],
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("POSTGRES_APP_USER", result.stderr)
+
+    def test_restore_script_uses_identifiers_instead_of_heredoc_interpolation(self):
+        script = read_script("scripts/restore_test.sh")
+        self.assertIn("\\getenv restore_owner RESTORE_OWNER", script)
+        self.assertIn("\\getenv restore_app_user RESTORE_APP_USER", script)
+        self.assertIn("format('CREATE ROLE %I NOLOGIN'", script)
+        self.assertNotIn("rolname = '$RESTORE_OWNER'", script)
+        self.assertNotIn('CREATE ROLE "$RESTORE_OWNER"', script)
+        self.assertNotIn('CREATE ROLE "$RESTORE_APP_USER"', script)
+        self.assertNotIn("VERIFY_ARGS", script)
+
+    def test_restore_script_rejects_invalid_role_before_backup_processing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fake_docker = Path(directory) / "docker"
+            fake_docker.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            fake_docker.chmod(0o755)
+            env = os.environ.copy()
+            env.update(
+                {
+                    "PATH": f"{directory}{os.pathsep}{env['PATH']}",
+                    "RESTORE_OWNER": 'bad";DROP ROLE x;--',
+                    "RESTORE_APP_USER": "audit_app",
+                    "BACKUP_DIR": "/definitely/missing/uas-backup",
+                }
+            )
+            result = subprocess.run(
+                ["sh", str(REPO_ROOT / "scripts/restore_test.sh")],
+                capture_output=True,
+                text=True,
+                env=env,
+            )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("RESTORE_OWNER", result.stderr)
+        self.assertNotIn("مجلد النسخ", result.stderr)

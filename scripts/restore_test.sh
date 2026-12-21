@@ -49,6 +49,19 @@ fail() {
   exit 1
 }
 
+case "$RESTORE_OWNER" in
+  ""|*[!A-Za-z0-9_]*|[0-9]*)
+    fail "RESTORE_OWNER must start with a letter or underscore and contain only letters, digits, and underscores"
+    ;;
+esac
+case "$RESTORE_APP_USER" in
+  ""|*[!A-Za-z0-9_]*|[0-9]*)
+    fail "RESTORE_APP_USER must start with a letter or underscore and contain only letters, digits, and underscores"
+    ;;
+esac
+[ "$RESTORE_OWNER" != "$RESTORE_APP_USER" ] || fail "RESTORE_OWNER و RESTORE_APP_USER يجب أن يختلفا"
+[ -n "$RESTORE_DB" ] || fail "RESTORE_DB لا يمكن أن يكون فارغًا"
+
 [ -d "$BACKUP_DIR" ] || fail "مجلد النسخ $BACKUP_DIR غير موجود"
 
 # فك تشفير نسخ gpg (AES-256 مع MDC): أي تعديل على النص المشفر يُفشل فك التشفير (م-32).
@@ -139,17 +152,14 @@ done
 [ "$READY" = "1" ] || fail "لم تصبح حاوية الاستعادة جاهزة خلال 60 ثانية"
 
 # pg_dump يُصدر أوامر ALTER ... OWNER TO لمالك الكائنات؛ يُنشأ الدور قبل الاستيراد حتى لا يفشل ON_ERROR_STOP.
-docker exec -i "$CONTAINER" psql -v ON_ERROR_STOP=1 -U restore_test -d "$RESTORE_DB" <<SQL > "$WORK/roles.log" 2>&1 || { tail -n 20 "$WORK/roles.log" >&2; fail "فشل إنشاء أدوار الاستعادة في الحاوية المؤقتة"; }
-DO \$restore\$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$RESTORE_OWNER') THEN
-    CREATE ROLE "$RESTORE_OWNER" NOLOGIN;
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$RESTORE_APP_USER') THEN
-    CREATE ROLE "$RESTORE_APP_USER" NOLOGIN;
-  END IF;
-END
-\$restore\$;
+docker exec -i -e RESTORE_OWNER="$RESTORE_OWNER" -e RESTORE_APP_USER="$RESTORE_APP_USER" \
+  "$CONTAINER" psql -v ON_ERROR_STOP=1 -U restore_test -d "$RESTORE_DB" > "$WORK/roles.log" 2>&1 <<'SQL' || { tail -n 20 "$WORK/roles.log" >&2; fail "فشل إنشاء أدوار الاستعادة في الحاوية المؤقتة"; }
+\getenv restore_owner RESTORE_OWNER
+\getenv restore_app_user RESTORE_APP_USER
+SELECT format('CREATE ROLE %I NOLOGIN', :'restore_owner')
+WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'restore_owner') \gexec
+SELECT format('CREATE ROLE %I NOLOGIN', :'restore_app_user')
+WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'restore_app_user') \gexec
 SQL
 
 gunzip -c "$WORK/restore.sql.gz" | \
@@ -170,16 +180,25 @@ docker network connect --alias db "$NETWORK" "$CONTAINER" >/dev/null 2>&1 \
 APP_IMAGE="${RESTORE_WEB_IMAGE:-$(docker compose -f "$COMPOSE_FILE" images -q web 2>/dev/null)}"
 [ -n "$APP_IMAGE" ] || fail "تعذّر تحديد صورة التطبيق؛ اضبط RESTORE_WEB_IMAGE"
 mkdir -p "$WORK/media_restored"
-VERIFY_ARGS="-e POSTGRES_HOST=db -e POSTGRES_DB=$RESTORE_DB -e POSTGRES_USER=restore_test -e POSTGRES_PASSWORD=restore-test-only -e DEBUG=1 -e SECRET_KEY=restore-test-only"
 docker run --rm --network "$NETWORK" \
   -v "$WORK/media_restored":/app/media:ro \
-  $VERIFY_ARGS \
+  -e POSTGRES_HOST=db \
+  -e POSTGRES_DB="$RESTORE_DB" \
+  -e POSTGRES_USER=restore_test \
+  -e POSTGRES_PASSWORD=restore-test-only \
+  -e DEBUG=1 \
+  -e SECRET_KEY=restore-test-only \
   "$APP_IMAGE" \
   python manage.py check_audit_chain \
   || fail "فشل فحص سلسلة التدقيق على القاعدة المستعادة"
 docker run --rm --network "$NETWORK" \
   -v "$WORK/media_restored":/app/media:ro \
-  $VERIFY_ARGS \
+  -e POSTGRES_HOST=db \
+  -e POSTGRES_DB="$RESTORE_DB" \
+  -e POSTGRES_USER=restore_test \
+  -e POSTGRES_PASSWORD=restore-test-only \
+  -e DEBUG=1 \
+  -e SECRET_KEY=restore-test-only \
   "$APP_IMAGE" \
   python manage.py verify_media_integrity \
   || fail "فشل التحقق من سلامة الأدلة المستعادة (SHA-256)"

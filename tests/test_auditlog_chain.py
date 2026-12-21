@@ -177,6 +177,23 @@ class EntryHashUnitTests(BaseUserTestCase):
         event.prev_hash = "b" * 64
         self.assertNotEqual(compute_entry_hash(event), base_hash)
 
+    def test_v3_hash_prevents_delimiter_collision(self):
+        from apps.auditlog.service import GENESIS_HASH, compute_entry_hash
+
+        common = {
+            "id": uuid.uuid4(),
+            "object_type": "tests.AuditEvent",
+            "object_id": "",
+            "result": AuditEvent.RESULT_SUCCESS,
+            "detail": {},
+            "prev_hash": GENESIS_HASH,
+            "created_at": timezone.now(),
+            "hash_version": 3,
+        }
+        first = AuditEvent(**common, event_code="alpha", username_snapshot="x|bob")
+        second = AuditEvent(**common, event_code="alpha|x", username_snapshot="bob")
+        self.assertNotEqual(compute_entry_hash(first), compute_entry_hash(second))
+
 
 class HashVersionTests(BaseUserTestCase):
     def _tamper_update(self, queryset, **fields):
@@ -199,12 +216,12 @@ class HashVersionTests(BaseUserTestCase):
                     cursor.execute(APPEND_ONLY_FUNCTION_SQL)
                     cursor.execute(APPEND_ONLY_TRIGGER_SQL)
 
-    def test_new_events_use_v2_with_actor_in_hash(self):
-        from apps.auditlog.service import HASH_VERSION_V2
+    def test_new_events_use_v3_with_actor_in_hash(self):
+        from apps.auditlog.service import HASH_VERSION_V3
 
         user = make_user("v2actor")
         event = record("v2event", actor=user, object_type="t", object_id="1")
-        self.assertEqual(event.hash_version, HASH_VERSION_V2)
+        self.assertEqual(event.hash_version, HASH_VERSION_V3)
 
         event.actor = make_user("v2other")
         self.assertNotEqual(compute_entry_hash(event), event.entry_hash)
