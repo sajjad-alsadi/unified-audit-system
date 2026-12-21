@@ -329,8 +329,14 @@ def mfa_setup(request):
     if request.method != "POST" or user.mfa_secret_encrypted is None:
         # سر جديد في كل زيارة حتى التأكيد (م-06): سرٌّ نسخه من عرف كلمة المرور المؤقتة يسقط بزيارة المستخدم الحقيقي،
         # ويبقى السر المعروض نفسه عند إعادة المحاولة (POST) فلا يتغير الرمز تحت يد المستخدم.
-        user.set_mfa_secret(totp_service.generate_secret())
-        user.save(update_fields=["mfa_secret_encrypted"])
+        # التدوير تحت قفل الصف نفسه الذي يأخذه التأكيد، مع إعادة فحص التفعيل: زيارة متأخرة لا تكتب فوق سرٍّ اعتُمد للتو.
+        with transaction.atomic():
+            locked = User.objects.select_for_update().get(pk=user.pk)
+            if locked.mfa_enabled:
+                return redirect("core:dashboard")
+            locked.set_mfa_secret(totp_service.generate_secret())
+            locked.save(update_fields=["mfa_secret_encrypted"])
+        user.mfa_secret_encrypted = locked.mfa_secret_encrypted
     uri = totp_service.provisioning_uri(user)
     setup_key = totp_service.format_setup_key(user.mfa_secret_plaintext)
     form = TotpForm(request.POST or None)
@@ -514,10 +520,20 @@ def _apply_password_change(request, user, new_password, forced: bool):
     messages.success(request, _("تم تغيير كلمة المرور بنجاح."))
 
 
-def _system_link(path: str) -> str:
-    """رابط مطلق من عنوان النظام المضبوط (NOTIFICATIONS_BASE_URL) لا من ترويسة Host التي يتحكم بها الطالب (ن-01)."""
+def _system_link(request, path: str) -> str:
+    """رابط مطلق لاستعادة الحساب لا يثق بترويسة Host الحرّة (ن-01).
+
+    الأولوية لعنوان النظام المضبوط (NOTIFICATIONS_BASE_URL). وفي غيابه يُبنى الرابط من الطلب فقط إن
+    كانت ALLOWED_HOSTS قائمة صريحة بلا نجمة ولا نطاق فرعي مفتوح: عندها يرفض Django أي Host خارجها،
+    فيبقى المضيف واحداً من عناوين النظام نفسها مع البروتوكول والمنفذ الفعليين (127.0.0.1:8000 مثلاً).
+    """
     from apps.notifications.service import base_url
 
+    if getattr(settings, "NOTIFICATIONS_BASE_URL", ""):
+        return base_url() + path
+    hosts = list(settings.ALLOWED_HOSTS)
+    if hosts and not any(h == "*" or h.startswith(".") for h in hosts):
+        return request.build_absolute_uri(path)
     return base_url() + path
 
 
@@ -557,7 +573,7 @@ def forgot_password(request):
                 )
                 record("password_reset_requested", actor=None, username=username, ip=ip)
         if raw_token is not None:
-            reset_path = _system_link(reverse("accounts:password_reset", args=[raw_token]))
+            reset_path = _system_link(request, reverse("accounts:password_reset", args=[raw_token]))
             try:
                 send_mail(
                     subject=_("إعادة ضبط كلمة المرور — نظام التدقيق الموحّد"),
@@ -719,7 +735,7 @@ def _create_account_from_request(request, request_row, full_name):
             credential_delivery="activation_link",
         )
         _notify_account_security(user, detail="user_created")
-        link = _system_link(reverse("accounts:password_reset", args=[raw_token]))
+        link = _system_link(request, reverse("accounts:password_reset", args=[raw_token]))
         user_id, email = user.id, user.email
         transaction.on_commit(lambda: _send_account_activation_email(user_id, email, link, ip))
     return user
