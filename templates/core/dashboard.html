@@ -81,8 +81,10 @@
       <div class="uas-chart" aria-hidden="true">
         {% for bar in chart_bars %}
         <div class="uas-chart__col">
-          <span class="uas-chart__value">{{ bar.count }}</span>
-          <span class="uas-chart__bar uas-chart__bar--{{ bar.pct }}"></span>
+          <div class="uas-chart__plot">
+            <span class="uas-chart__value">{{ bar.count }}</span>
+            <span class="uas-chart__bar uas-chart__bar--{{ bar.pct }}"></span>
+          </div>
           <span class="uas-chart__label">{{ bar.label }}</span>
         </div>
         {% endfor %}
