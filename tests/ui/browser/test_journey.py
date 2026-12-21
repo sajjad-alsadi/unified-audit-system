@@ -87,9 +87,13 @@ class JourneyTests(BrowserTestCase):
         self.submit_code(page, "000000")
         self.assertIn("المحاولات المتبقية: 1", page.inner_text("body"))
         self.submit_code(page, "000000")
-        self.submit_code(page, totp_now(user))
-        self.assertIn("/login/totp/", page.url, "الرمز الصحيح قُبل أثناء القفل")
+        # م-05: بلوغ الحد ينهي حالة الدخول المعلّقة، فيعود المستخدم إلى صفحة الدخول برسالة الحظر.
+        self.assertNotIn("/login/totp/", page.url)
         self.assertIn("15 دقيقة", page.inner_text("body"))
+        self.password_login(page, "totp1")
+        if "/login/totp/" in page.url:
+            self.submit_code(page, totp_now(user))
+        self.assertIn("/login/", page.url, "الرمز الصحيح قُبل أثناء القفل")
 
     def test_third_wrong_code_announces_the_lock(self):
         account("totp2")
