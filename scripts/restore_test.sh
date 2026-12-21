@@ -6,7 +6,9 @@
 #   BACKUP_DIR         مجلد النسخ (افتراضي /var/backups/unified-audit-system)
 #   RESTORE_IMAGE      صورة PostgreSQL المعزولة (افتراضي postgres:16-alpine — نفس صورة الإنتاج)
 #   RESTORE_DB         اسم القاعدة داخل الحاوية المؤقتة (افتراضي audit_system)
-#   BACKUP_PASSPHRASE  كلمة سر فك التشفير؛ إلزامية للنسخ المشفرة
+#   BACKUP_DB_KEY_FILE    ملف عبارة مرور القاعدة للنسخ الحالية .gpg (افتراضي /etc/unified-audit-system/backup-db.key)
+#   BACKUP_MEDIA_KEY_FILE ملف عبارة مرور الأدلة للنسخ الحالية .gpg (افتراضي /etc/unified-audit-system/backup-media.key)
+#   BACKUP_PASSPHRASE     للنسخ القديمة .enc (openssl) فقط حتى تنقضي مدة احتفاظها
 #   RESTORE_OWNER      دور مالك الكائنات في النسخة (افتراضي audit_admin — حساب الإدارة)
 #   RESTORE_APP_USER   دور التطبيق المحدود المذكور في أوامر GRANT داخل النسخة (افتراضي audit_app)
 #   RTO_MAX_SECONDS    الحد الأقصى المقبول لزمن الاستعادة (افتراضي 14400 = 4 ساعات وفق PRD 11)
@@ -20,6 +22,8 @@ RESTORE_DB="${RESTORE_DB:-audit_system}"
 RESTORE_OWNER="${RESTORE_OWNER:-audit_admin}"
 RESTORE_APP_USER="${RESTORE_APP_USER:-audit_app}"
 RTO_MAX_SECONDS="${RTO_MAX_SECONDS:-14400}"
+BACKUP_DB_KEY_FILE="${BACKUP_DB_KEY_FILE:-/etc/unified-audit-system/backup-db.key}"
+BACKUP_MEDIA_KEY_FILE="${BACKUP_MEDIA_KEY_FILE:-/etc/unified-audit-system/backup-media.key}"
 CONTAINER="uas-restore-test-$$"
 NETWORK="uas-restore-net-$$"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/uas-restore-test.XXXXXX")"
@@ -47,6 +51,14 @@ fail() {
 
 [ -d "$BACKUP_DIR" ] || fail "مجلد النسخ $BACKUP_DIR غير موجود"
 
+# فك تشفير نسخ gpg (AES-256 مع MDC): أي تعديل على النص المشفر يُفشل فك التشفير (م-32).
+gpg_decrypt() {
+  [ -r "$1" ] || fail "ملف المفتاح $1 غير مقروء"
+  mkdir -p "$WORK/gnupg"
+  GNUPGHOME="$WORK/gnupg" gpg --batch --yes --no-tty --quiet --pinentry-mode loopback \
+    --passphrase-file "$1" --decrypt --output "$3" "$2"
+}
+
 # 1) آخر ملف سلامة، ثم التحقق من كل ملفات تلك النسخة قبل أي استعادة.
 HASH_FILE="$(ls -t "$BACKUP_DIR"/uas-*.sha256 2>/dev/null | head -n 1 || true)"
 [ -n "$HASH_FILE" ] || fail "لا يوجد ملف تجزئة uas-*.sha256 في $BACKUP_DIR"
@@ -55,7 +67,10 @@ sha256sum -c "$HASH_FILE" --quiet || fail "فشل التحقق من تجزئة �
 
 # 2) آخر ملف قاعدة بيانات ضمن تلك النسخة (مشفّر أو غير مشفّر).
 STAMP="$(basename "$HASH_FILE" .sha256)"
-if [ -f "$BACKUP_DIR/$STAMP.sql.gz.enc" ]; then
+if [ -f "$BACKUP_DIR/$STAMP.sql.gz.gpg" ]; then
+  gpg_decrypt "$BACKUP_DB_KEY_FILE" "$BACKUP_DIR/$STAMP.sql.gz.gpg" "$WORK/restore.sql.gz" \
+    || fail "فشل فك تشفير قاعدة البيانات أو التحقق من سلامتها"
+elif [ -f "$BACKUP_DIR/$STAMP.sql.gz.enc" ]; then
   : "${BACKUP_PASSPHRASE:?يجب ضبط BACKUP_PASSPHRASE لفك تشفير النسخة.}"
   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in "$BACKUP_DIR/$STAMP.sql.gz.enc" \
     -out "$WORK/restore.sql.gz" -pass env:BACKUP_PASSPHRASE || fail "فشل فك التشفير"
@@ -67,7 +82,10 @@ fi
 gzip -t "$WORK/restore.sql.gz" || fail "أرشيف قاعدة البيانات تالف (gzip -t)"
 
 # 3) فحص أرشيف الأدلة إن وُجد في نفس النسخة.
-if [ -f "$BACKUP_DIR/$STAMP.media.tar.gz.enc" ]; then
+if [ -f "$BACKUP_DIR/$STAMP.media.tar.gz.gpg" ]; then
+  gpg_decrypt "$BACKUP_MEDIA_KEY_FILE" "$BACKUP_DIR/$STAMP.media.tar.gz.gpg" "$WORK/media.tar.gz" \
+    || fail "فشل فك تشفير أرشيف الأدلة أو التحقق من سلامته"
+elif [ -f "$BACKUP_DIR/$STAMP.media.tar.gz.enc" ]; then
   : "${BACKUP_PASSPHRASE:?يجب ضبط BACKUP_PASSPHRASE لفك تشفير أرشيف الأدلة.}"
   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in "$BACKUP_DIR/$STAMP.media.tar.gz.enc" \
     -out "$WORK/media.tar.gz" -pass env:BACKUP_PASSPHRASE || fail "فشل فك تشفير أرشيف الأدلة"
