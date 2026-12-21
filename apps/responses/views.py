@@ -30,7 +30,11 @@ from apps.responses.models import (
     ReviewDecision,
     decision_allowed_for_stance,
 )
+from apps.settings_i18n.services import working_deadline
 from apps.workpapers.models import NON_TERMINAL_ENGAGEMENT_STATUSES
+
+# المدة الافتراضية لمهلة الرد بأيام العمل (PRD 4.2.1؛ الافتراضية نفسها في الإرسال الرسمي).
+DEFAULT_RESPONSE_DAYS = 3
 
 
 def _record(request, event_code, finding, **detail):
@@ -331,6 +335,7 @@ def response_review(request, pk):
                 return redirect("findings:finding_detail", finding.pk)
             old_status = finding.status
             celebrate = False
+            deadline_detail = {}
             response.record_review(request.user, decision, comment)
             if decision == ReviewDecision.ACCEPTED:
                 finding.status = Status.IN_TREATMENT
@@ -338,6 +343,13 @@ def response_review(request, pk):
                 message = _("قُبل رد الإدارة وانتقلت الملاحظة إلى «قيد المعالجة».")
             elif decision == ReviewDecision.CLARIFICATION_REQUESTED:
                 finding.status = Status.AWAITING_RESPONSE
+                # م-15: طلب الاستيضاح يفتح نسخة رد جديدة بمهلة جديدة (المدة الافتراضية) لا بالمهلة المنقضية.
+                previous_deadline = finding.response_deadline
+                finding.response_deadline = working_deadline(timezone.now(), DEFAULT_RESPONSE_DAYS)
+                deadline_detail = {
+                    "old_deadline": previous_deadline.isoformat() if previous_deadline else None,
+                    "new_deadline": finding.response_deadline.isoformat(),
+                }
                 event_code = "response_clarification_requested"
                 message = _("طُلب استيضاح الرد وعادت الملاحظة إلى «بانتظار الرد» مع فتح نسخة جديدة.")
             else:
@@ -354,6 +366,7 @@ def response_review(request, pk):
                 response_id=str(response.id),
                 version=response.version,
                 comment=comment,
+                **deadline_detail,
             )
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))

@@ -69,3 +69,150 @@ class FollowupRoundNumberTests(FollowupSetup):
             2,
         )
 
+
+class SendAndDeadlineTests(FindingFixtureMixin, BaseUserTestCase):
+    """م-15: التمديد لا يقصّر المهلة ولا ينزل دون 3 أيام عمل؛ ن-19: لا إرسال دون عميل تدقيق نشط."""
+
+    def _send(self, finding):
+        _login(self.client, "planner")
+        return self.client.post(reverse("findings:finding_send_to_auditee", args=[finding.pk]), {"deadline_days": 3})
+
+    def _sent_finding(self):
+        self.auditee.entity = self.entity
+        self.auditee.save(update_fields=["entity"])
+        finding = self._approved_finding()
+        self._send(finding)
+        finding.refresh_from_db()
+        self.assertEqual(finding.status, Status.SENT_TO_AUDITEE)
+        return finding
+
+    def test_send_rejected_without_active_auditee_account(self):
+        finding = self._approved_finding()
+        self._send(finding)
+        finding.refresh_from_db()
+        self.assertEqual(finding.status, Status.APPROVED)
+        self.assertIsNone(finding.response_deadline)
+        self.assertFalse(AuditEvent.objects.filter(event_code="finding_sent_to_auditee").exists())
+
+    def test_send_succeeds_with_active_auditee_account(self):
+        self._sent_finding()
+        self.assertInAuditLog("finding_sent_to_auditee", username="planner")
+
+    def test_extension_cannot_shorten_current_deadline(self):
+        finding = self._sent_finding()
+        far = timezone.now() + timedelta(days=40)
+        Finding.objects.filter(pk=finding.pk).update(response_deadline=far)
+        _login(self.client, "planner")
+        self.client.post(
+            reverse("findings:finding_extend_deadline", args=[finding.pk]),
+            {"deadline_days": 4, "reason": "طلب الجهة وقتاً إضافياً."},
+        )
+        finding.refresh_from_db()
+        self.assertEqual(finding.response_deadline, far)
+        self.assertFalse(AuditEvent.objects.filter(event_code="response_deadline_extended").exists())
+
+    def test_extension_below_minimum_rejected(self):
+        finding = self._sent_finding()
+        before = finding.response_deadline
+        _login(self.client, "planner")
+        self.client.post(
+            reverse("findings:finding_extend_deadline", args=[finding.pk]),
+            {"deadline_days": 1, "reason": "طلب الجهة."},
+        )
+        finding.refresh_from_db()
+        self.assertEqual(finding.response_deadline, before)
+
+    def test_extension_beyond_current_deadline_accepted(self):
+        finding = self._sent_finding()
+        before = finding.response_deadline
+        _login(self.client, "planner")
+        self.client.post(
+            reverse("findings:finding_extend_deadline", args=[finding.pk]),
+            {"deadline_days": 10, "reason": "طلب الجهة وقتاً إضافياً."},
+        )
+        finding.refresh_from_db()
+        self.assertGreater(finding.response_deadline, before)
+        self.assertInAuditLog("response_deadline_extended", username="planner")
+
+
+class HeadDecisionStateTests(FindingFixtureMixin, BaseUserTestCase):
+    """م-16، ن-24: قرارات الجوهرية والتحمّل قبل الإرسال فقط مع إعادة الاعتماد، وسبب إلزامي لرفع الحجز."""
+
+    def _low_finding(self, username="auditor1"):
+        return self._create_finding(username, likelihood=Likelihood.RARE, impact=Impact.MINOR)
+
+    def test_materiality_rejected_after_sending(self):
+        finding = self._low_finding()
+        Finding.objects.filter(pk=finding.pk).update(status=Status.SENT_TO_AUDITEE)
+        _login(self.client, "chief")
+        self.client.post(
+            reverse("findings:finding_materiality", args=[finding.pk]),
+            {"is_material": "on", "materiality_override_reason": "أثر تراكمي."},
+        )
+        finding.refresh_from_db()
+        self.assertFalse(finding.is_material)
+
+    def test_tolerance_rejected_after_closure(self):
+        finding = self._create_finding()
+        Finding.objects.filter(pk=finding.pk).update(status=Status.CLOSED)
+        _login(self.client, "chief")
+        self.client.post(
+            reverse("findings:finding_tolerance", args=[finding.pk]),
+            {"tolerance_breach": "on", "reason": "تجاوز الحد المعتمد."},
+        )
+        finding.refresh_from_db()
+        self.assertFalse(finding.tolerance_breach)
+
+    def test_decision_on_approved_finding_requires_reapproval(self):
+        finding = self._approved_finding()
+        self.assertEqual(finding.status, Status.APPROVED)
+        _login(self.client, "chief")
+        self.client.post(
+            reverse("findings:finding_tolerance", args=[finding.pk]),
+            {"tolerance_breach": "on", "reason": "تجاوز الحد المعتمد."},
+        )
+        finding.refresh_from_db()
+        self.assertTrue(finding.tolerance_breach)
+        self.assertEqual(finding.status, Status.DRAFT)
+        self.assertIsNone(finding.submitted_at)
+        self.assertTrue(finding.return_reason)
+
+    def test_head_cannot_decide_materiality_of_own_finding(self):
+        finding = self._low_finding(username="chief")
+        self.client.post(
+            reverse("findings:finding_materiality", args=[finding.pk]),
+            {"is_material": "on", "materiality_override_reason": "أثر تراكمي."},
+        )
+        finding.refresh_from_db()
+        self.assertFalse(finding.is_material)
+
+    def test_unmark_reason_recorded_in_event(self):
+        finding = self._low_finding()
+        _login(self.client, "chief")
+        self.client.post(
+            reverse("findings:finding_materiality", args=[finding.pk]),
+            {"is_material": "on", "materiality_override_reason": "أثر تراكمي."},
+        )
+        self.client.post(
+            reverse("findings:finding_materiality", args=[finding.pk]),
+            {"materiality_override_reason": "زال الأثر بعد التحقق."},
+        )
+        reasons = [
+            event.detail.get("reason")
+            for event in AuditEvent.objects.filter(event_code="finding_materiality_overridden")
+        ]
+        self.assertIn("زال الأثر بعد التحقق.", reasons)
+
+    def test_hold_lift_requires_reason(self):
+        finding = self._create_finding(source="regulatory_report")
+        self.assertTrue(finding.regulatory_hold)
+        _login(self.client, "chief")
+        self.client.post(reverse("findings:finding_hold_lift", args=[finding.pk]), {"reason": ""})
+        finding.refresh_from_db()
+        self.assertTrue(finding.regulatory_hold)
+        self.client.post(reverse("findings:finding_hold_lift", args=[finding.pk]), {"reason": "انتهت المتطلبات الرقابية."})
+        finding.refresh_from_db()
+        self.assertFalse(finding.regulatory_hold)
+        event = self.assertInAuditLog("finding_regulatory_hold_lifted", username="chief")
+        self.assertEqual(event.detail.get("reason"), "انتهت المتطلبات الرقابية.")
+

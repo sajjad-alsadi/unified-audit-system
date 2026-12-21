@@ -205,6 +205,7 @@
 
 {% if can_override_finding %}
 <h2>{% translate "قرارات مدير القسم" %}</h2>
+{% if finding.status == "draft" or finding.status == "approved" %}
 {% if finding.severity != "critical" and finding.severity != "high" %}
 <form method="post" action="{% url 'findings:finding_materiality' finding.pk %}">
   {% csrf_token %}
@@ -217,8 +218,13 @@
   <div class="uas-command-form">{{ tolerance_form.as_p }}</div>
   <button type="submit" class="btn" data-variant="primary">{% translate "سجِّل قرار تجاوز حد التحمّل" %}</button>
 </form>
+{% endif %}
 {% if finding.regulatory_hold %}
-<form method="post" action="{% url 'findings:finding_hold_lift' finding.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "رفع الحجز الرقابي" %}</button></form>
+<form method="post" action="{% url 'findings:finding_hold_lift' finding.pk %}">
+  {% csrf_token %}
+  <div class="uas-command-form">{{ hold_lift_form.as_p }}</div>
+  <button type="submit" class="btn" data-variant="primary">{% translate "رفع الحجز الرقابي" %}</button>
+</form>
 {% endif %}
 {% endif %}
 {% endblock %}

@@ -7292,3 +7292,18 @@ msgstr "The role, email, division and entity come from the approved request and 
 
 msgid "إضافة عنصر إلى نسخة مصفوفة المخاطر والضوابط"
 msgstr "Add an item to a risk and control matrix version"
+
+msgid "مهلة الرد الجديدة يجب أن تتجاوز المهلة الحالية."
+msgstr "The new response deadline must be later than the current deadline."
+
+msgid "لا يوجد حساب عميل تدقيق نشط للجهة؛ لا تُرسل الملاحظة قبل تفعيله."
+msgstr "The entity has no active auditee account; the finding cannot be sent until one is activated."
+
+msgid "سبب رفع الحجز الرقابي (إلزامي)"
+msgstr "Reason for lifting the regulatory hold (required)"
+
+msgid "قرارات الجوهرية وتجاوز حد التحمّل تُتخذ قبل الإرسال الرسمي لعميل التدقيق فقط."
+msgstr "Materiality and tolerance-breach decisions can only be made before the finding is formally sent to the auditee."
+
+msgid "سبب رفع الحجز الرقابي إلزامي مسجَّل."
+msgstr "A recorded reason for lifting the regulatory hold is required."

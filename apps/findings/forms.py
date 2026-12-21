@@ -95,7 +95,8 @@ class FindingSendForm(forms.Form):
 class DeadlineExtendForm(forms.Form):
     deadline_days = forms.IntegerField(
         label=_("المدة الجديدة لمهلة الرد بالأيام"),
-        min_value=1,
+        # م-15: لا تُقصَّر المهلة دون الحد الأدنى للرد (3 أيام عمل).
+        min_value=3,
     )
     reason = forms.CharField(
         label=_("سبب تمديد مهلة الرد (إلزامي)"),
@@ -135,6 +136,16 @@ class ToleranceBreachForm(forms.Form):
     )
     reason = forms.CharField(
         label=_("سبب قرار تجاوز حد التحمّل (إلزامي)"),
+        max_length=300,
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
+
+
+class RegulatoryHoldLiftForm(forms.Form):
+    """م-16: رفع الحجز الرقابي يفتح باب الإتلاف، فسببه إلزامي مسجَّل."""
+
+    reason = forms.CharField(
+        label=_("سبب رفع الحجز الرقابي (إلزامي)"),
         max_length=300,
         widget=forms.Textarea(attrs={"rows": 2}),
     )
