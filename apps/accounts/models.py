@@ -150,9 +150,21 @@ class User(AbstractBaseUser, PermissionsMixin):
     def has_permission(self, code: str) -> bool:
         if self.is_superuser:
             return True
-        if self.role is None:
+        if self.role_id is None:
             return False
-        return RolePermission.objects.filter(role=self.role, permission__code=code).exists()
+        return code in self._permission_codes()
+
+    def _permission_codes(self) -> frozenset:
+        """صلاحيات الدور تُقرأ مرة واحدة لكل نسخة (أي لكل طلب) بدل استعلام لكل فحص (ن-47).
+
+        المفتاح معرّف الدور، فتغيير الدور على النسخة نفسها يعيد القراءة.
+        """
+        cached = getattr(self, "_permission_cache", None)
+        if cached is None or cached[0] != self.role_id:
+            codes = frozenset(RolePermission.objects.filter(role_id=self.role_id).values_list("permission__code", flat=True))
+            cached = (self.role_id, codes)
+            self._permission_cache = cached
+        return cached[1]
 
     def set_password(self, raw_password):
         super().set_password(raw_password)

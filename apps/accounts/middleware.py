@@ -165,8 +165,10 @@ class SessionPolicyMiddleware:
                     )
                 request.session.flush()
                 return session_ended_response(request, _("انتهت جلستك بسبب الخمول، سجّل الدخول من جديد."))
-            session_row.last_seen_at = timezone.now()
-            session_row.save(update_fields=["last_seen_at"])
+            # كتابة last_seen_at مرة كل دقيقة على الأكثر لا في كل طلب (ن-47)؛ دقة مهلة الخمول (15 دقيقة) تبقى ضمن دقيقة
+            if (timezone.now() - session_row.last_seen_at).total_seconds() >= settings.SESSION_LAST_SEEN_WRITE_SECONDS:
+                session_row.last_seen_at = timezone.now()
+                session_row.save(update_fields=["last_seen_at"])
 
             path = _path_without_language_prefix(request.path)
             if not user.mfa_enabled:

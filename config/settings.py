@@ -246,6 +246,7 @@ if not DEBUG:
     CSRF_COOKIE_SECURE = True
 
 IDLE_SESSION_MINUTES = 15
+SESSION_LAST_SEEN_WRITE_SECONDS = 60
 # مدة مطلقة للجلسة مهما استمر النشاط (ن-10)؛ بعدها يلزم الدخول من جديد بكلمة المرور والمصادقة الثنائية
 ABSOLUTE_SESSION_HOURS = int(os.environ.get("ABSOLUTE_SESSION_HOURS", "10"))
 LOCKOUT_ATTEMPTS = 3
