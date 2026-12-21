@@ -198,3 +198,31 @@ class ToastAccessibilityTest(SimpleTestCase):
         source = (ROOT / "templates" / "base.html").read_text(encoding="utf-8")
         self.assertIn("data-toast-close=\"{% translate 'إغلاق' %}\"", source)
         self.assertIn(".uas-toast__close{", APP_CSS.read_text(encoding="utf-8"))
+
+
+class DashboardChartTableTest(SimpleTestCase):
+    """و-10: بيانات مخطط لوحة المؤشرات متاحة لقارئ الشاشة في جدول مخفي بصرياً، والمخطط المرئي مستبعد من شجرة الوصول."""
+
+    databases = "__all__"
+
+    def test_chart_has_visually_hidden_data_table(self):
+        import re
+
+        from django.urls import reverse
+
+        from apps.accounts.management.commands.seed_roles import Command as SeedRoles
+        from tests.base import make_user
+        from tests.test_role_dashboard import _login
+
+        SeedRoles().handle()
+        make_user("chief", "head")
+        _login(self.client, "chief")
+        html = self.client.get(reverse("core:dashboard")).content.decode()
+        self.assertIn('class="uas-chart" aria-hidden="true"', html)
+        table = re.search(r'<table class="sr-only">(.*?)</table>', html, re.S)
+        self.assertIsNotNone(table, "لا جدول بديل للمخطط")
+        body = table.group(1)
+        self.assertIn("<caption>", body)
+        self.assertIn('<th scope="col">', body)
+        self.assertEqual(body.count('<th scope="row">'), html.count('class="uas-chart__col"'))
+        self.assertGreater(html.count('class="uas-chart__col"'), 0)
