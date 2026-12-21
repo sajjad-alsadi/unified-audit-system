@@ -412,6 +412,8 @@ class DashboardWidgetsTests(BaseUserTestCase):
         from apps.core.dashboard import dashboard_context
 
         sysadmin = make_user("sysroot", "sysadmin")
+        # الزرع نفسه يُسجَّل حدثاً (ن-03)، فيُقاس الأساس قبل إضافة أحداث الاختبار.
+        baseline = dashboard_context(sysadmin)["chart_bars"][-1]["count"]
         for index in range(3):
             AuditEvent.objects.create(
                 id=uuid.uuid4(),
@@ -422,7 +424,7 @@ class DashboardWidgetsTests(BaseUserTestCase):
             )
         context = dashboard_context(sysadmin)
         self.assertEqual(len(context["chart_bars"]), 7)
-        self.assertEqual(context["chart_bars"][-1]["count"], 3)
+        self.assertEqual(context["chart_bars"][-1]["count"], baseline + 3)
         self.assertTrue(all(alert["kind"] == "audit_event_failed" for alert in context["alerts"]))
         self.assertTrue(all(alert["tone"] == "danger" for alert in context["alerts"]))
 
