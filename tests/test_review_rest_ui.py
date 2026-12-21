@@ -32,3 +32,43 @@ class KpiCardZeroValueTest(SimpleTestCase):
         self.assertNotIn("uas-kpi__value", render_component("kpi_card", label="حرجة", value=None))
         self.assertNotIn("uas-kpi__value", render_component("kpi_card", label="حرجة", value=""))
         self.assertNotIn("uas-kpi__bar", render_component("kpi_card", label="حرجة", value=3))
+
+
+class LocaleDisplayFormatsTest(SimpleTestCase):
+    """و-04 وو-05: العرض الافتراضي للتواريخ yyyy/mm/dd والفاصلة العشرية «.» في اللغتين (PRD F5).
+
+    القوالب التي تطبع {{ obj.date_field }} بلا مرشّح (سجلات الإتلاف والصحة) ترث صيغة اللغة، فالضابط هنا في ملفات الصيغ.
+    """
+
+    def render(self, value, lang):
+        from django.template import Context, Template
+        from django.utils import translation
+
+        with translation.override(lang):
+            return Template("{{ v }}").render(Context({"v": value}))
+
+    def test_dates_render_yyyy_mm_dd_in_both_languages(self):
+        from datetime import date, datetime
+
+        for lang in ("ar", "en"):
+            self.assertEqual(self.render(date(2026, 3, 7), lang), "2026/03/07", lang)
+            self.assertEqual(self.render(datetime(2026, 3, 7, 9, 5), lang), "2026/03/07 09:05", lang)
+
+    def test_short_formats_follow_the_same_rule(self):
+        from datetime import date, datetime
+
+        from django.utils import formats, translation
+
+        for lang in ("ar", "en"):
+            with translation.override(lang):
+                self.assertEqual(formats.date_format(date(2026, 3, 7), "SHORT_DATE_FORMAT"), "2026/03/07", lang)
+                self.assertEqual(formats.date_format(datetime(2026, 3, 7, 9, 5), "SHORT_DATETIME_FORMAT"),
+                                 "2026/03/07 09:05", lang)
+
+    def test_decimal_separator_is_a_dot_in_arabic(self):
+        from decimal import Decimal
+
+        self.assertEqual(self.render(Decimal("1234.5"), "ar"), "1234.5")
+        self.assertEqual(self.render(1234.5, "ar"), "1234.5")
+        self.assertEqual(self.render(Decimal("1234.5"), "en"), "1234.5")
+
