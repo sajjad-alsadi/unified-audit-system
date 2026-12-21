@@ -7364,3 +7364,15 @@ msgstr "The amount threshold must be a non-negative number within the allowed ra
 
 msgid "وقت العمل يجب أن يكون بصيغة hh:mm."
 msgstr "Business hours must be in hh:mm format."
+
+msgid "إجراء برنامج العمل محذوف."
+msgstr "The work program procedure has been deleted."
+
+msgid "برنامج العمل معتمد — لا يُعدَّل ربط إجراءاته إلا بعد إعادته إلى المسودة."
+msgstr "The work program is approved — its procedure links cannot be changed until it is returned to draft."
+
+msgid "للمهمة مصفوفة منسوخة مسبقاً — لا تُنسخ مصفوفة ثانية إلى المهمة نفسها."
+msgstr "The engagement already has a copied matrix — a second matrix cannot be copied into the same engagement."
+
+msgid "نوع تدقيق القالب لا يطابق نوع المهمة."
+msgstr "The template's audit type does not match the engagement type."

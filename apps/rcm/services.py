@@ -255,16 +255,27 @@ def new_draft_from(version, user):
 
 
 def copy_to_engagement(version, engagement, user):
-    """نسخ عميق لجداول المهمة بمرجع المصدر — تحديث القالب لا يمس المهام السابقة."""
+    """نسخ عميق لجداول المهمة بمرجع المصدر — تحديث القالب لا يمس المهام السابقة.
+
+    م-27: نوع تدقيق القالب يطابق نوع المهمة، ومصفوفة واحدة للمهمة (لا نسخة ثانية من قالب آخر
+    أو من إصدار آخر)، والقالب غير محذوف؛ الفحوص على الصفوف المقفلة.
+    """
     from apps.engagements.models import Engagement
 
-    if not version.is_frozen:
-        raise ValueError(_("تُنسخ إلى المهمة النسخ المعتمدة فقط."))
     with transaction.atomic():
         # قفل صف المهمة يسلسل النسخ المتزامن فلا يتكرر النسخ بضغطتين
         engagement = Engagement.objects.select_for_update().get(pk=engagement.pk)
+        version = RcmTemplateVersion.objects.select_for_update().select_related("template").get(pk=version.pk)
+        if not version.is_frozen:
+            raise ValueError(_("تُنسخ إلى المهمة النسخ المعتمدة فقط."))
+        if version.template.is_deleted:
+            raise ValueError(_("القالب محذوف."))
+        if version.template.audit_type != engagement.engagement_type:
+            raise ValueError(_("نوع تدقيق القالب لا يطابق نوع المهمة."))
         if EngagementRisk.objects.filter(engagement=engagement, source_risk__version=version).exists():
             raise ValueError(_("هذه النسخة منسوخة مسبقاً إلى هذه المهمة."))
+        if EngagementRisk.objects.filter(engagement=engagement).exists():
+            raise ValueError(_("للمهمة مصفوفة منسوخة مسبقاً — لا تُنسخ مصفوفة ثانية إلى المهمة نفسها."))
         for risk in version.risks.select_related("version"):
             new_risk = EngagementRisk.objects.create(
                 engagement=engagement,
@@ -300,11 +311,41 @@ def copy_to_engagement(version, engagement, user):
     return EngagementRisk.objects.filter(engagement=engagement, source_risk__version=version)
 
 
-def link_work_program_procedure(work_program_procedure, engagement_procedure):
-    """مفتاح اختياري من إجراء برنامج العمل إلى إجراء الاختبار المنسوخ (M8-02)."""
+def link_work_program_procedure(work_program_procedure, engagement_procedure, user):
+    """مفتاح اختياري من إجراء برنامج العمل إلى إجراء الاختبار المنسوخ (M8-02).
+
+    م-27: الربط تعديل على برنامج العمل — يُمنع على البرنامج المعتمد (يُعاد إلى المسودة بمساره أولاً)،
+    ويُسجَّل حدث work_program_updated داخل المعاملة نفسها، ويصير الرابط مساهماً لا يعتمد البرنامج (9.3).
+    """
+    from apps.engagements.models import ProgramStatus, WorkProgram, WorkProgramProcedure
     from apps.rcm.models import link_work_program_procedure as _link
 
-    return _link(work_program_procedure, engagement_procedure)
+    with transaction.atomic():
+        locked = WorkProgramProcedure.objects.select_for_update().get(pk=work_program_procedure.pk)
+        program = WorkProgram.objects.select_for_update().select_related("engagement").get(pk=locked.work_program_id)
+        if locked.is_deleted:
+            raise ValidationError(_("إجراء برنامج العمل محذوف."))
+        if program.status == ProgramStatus.APPROVED:
+            raise ValidationError(
+                _("برنامج العمل معتمد — لا يُعدَّل ربط إجراءاته إلا بعد إعادته إلى المسودة.")
+            )
+        previous_id = locked.rcm_procedure_id
+        locked.updated_by = user
+        locked.save(update_fields=["updated_by", "updated_at"])
+        _link(locked, engagement_procedure)
+        record(
+            "work_program_updated",
+            actor=user,
+            object_type="WorkProgramProcedure",
+            object_id=locked.pk,
+            engagement_number=program.engagement.engagement_number,
+            sequence=locked.sequence,
+            rcm_procedure_id=str(engagement_procedure.pk),
+            previous_rcm_procedure_id=str(previous_id) if previous_id else None,
+        )
+    work_program_procedure.rcm_procedure = locked.rcm_procedure
+    work_program_procedure.updated_by = user
+    return work_program_procedure
 
 
 def link_finding(user, finding, control):

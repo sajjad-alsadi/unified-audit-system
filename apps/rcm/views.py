@@ -258,7 +258,7 @@ def link_work_procedure(request, pk):
         messages.error(request, _("إجراء برنامج العمل وإجراء الاختبار المنسوخ مطلوبان."))
         return redirect("rcm:engagement_rcm", pk=engagement.pk)
     try:
-        services.link_work_program_procedure(work_procedure, rcm_procedure)
+        services.link_work_program_procedure(work_procedure, rcm_procedure, request.user)
     except ValidationError as exc:
         messages.error(request, exc.messages[0])
         return redirect("rcm:engagement_rcm", pk=engagement.pk)
