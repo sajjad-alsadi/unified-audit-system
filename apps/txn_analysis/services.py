@@ -357,7 +357,7 @@ def _run_rules(batch, reference_counts):
                     )
                 )
             previous_seq = record_.seq
-    SuggestedExemption.objects.bulk_create(exemptions, ignore_conflicts=True)
+    SuggestedExemption.objects.bulk_create(exemptions, batch_size=1000, ignore_conflicts=True)
     return len(exemptions)
 
 
@@ -395,7 +395,9 @@ def commit_batch(batch, committed_by):
     locked.state = TxnBatchState.COMMITTED
     locked.committed_by = committed_by
     locked.committed_at = timezone.now()
-    locked.save(update_fields=["state", "committed_by", "committed_at"])
+    # م-51: بعد الالتزام صارت الصفوف سجلات TxnRecord؛ يبقى من بيانات المعاينة ما لم يُدرج (التحذيرات) فقط
+    locked.parsed_rows = [row for row in locked.parsed_rows if row.get("warnings")]
+    locked.save(update_fields=["state", "committed_by", "committed_at", "parsed_rows"])
     exemptions_count = _run_rules(locked, reference_counts)
     record(
         "txn_import_committed",

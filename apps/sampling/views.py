@@ -1,3 +1,5 @@
+import uuid
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
@@ -6,6 +8,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.accounts.permissions import require_permission
+from apps.core.pagination import paginate
 from apps.engagements.access import can_write_engagement, engagement_for_write
 from apps.engagements.models import Engagement
 from apps.sampling import services
@@ -25,8 +28,17 @@ def run_list(request):
     runs = _scoped_runs(request.user).select_related("engagement", "executed_by")
     engagement_pk = request.GET.get("engagement")
     if engagement_pk:
-        runs = runs.filter(engagement__pk=engagement_pk)
-    return render(request, "sampling/run_list.html", {"runs": runs})
+        # ن-45: معرّف مهمة غير صالح يعطي قائمة فارغة لا خطأ 500
+        try:
+            runs = runs.filter(engagement__pk=uuid.UUID(str(engagement_pk)))
+        except ValueError:
+            runs = runs.none()
+    page_obj, querystring = paginate(request, runs)
+    return render(
+        request,
+        "sampling/run_list.html",
+        {"runs": page_obj, "page_obj": page_obj, "querystring": querystring},
+    )
 
 
 @login_required

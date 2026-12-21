@@ -11,6 +11,7 @@ from django.views.decorators.http import require_POST
 
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
+from apps.core.pagination import paginate
 from apps.auditlog.service import record
 from apps.engagements.access import NON_TERMINAL_STATUSES, can_write_engagement, engagement_for_write
 from apps.engagements.models import Engagement
@@ -39,11 +40,14 @@ def template_list(request):
         .prefetch_related("versions")
         .order_by("-created_at")
     )
+    page_obj, querystring = paginate(request, templates)
     return render(
         request,
         "rcm/template_list.html",
         {
-            "templates": templates,
+            "templates": page_obj,
+            "page_obj": page_obj,
+            "querystring": querystring,
             "audit_type_choices": AuditType.choices,
         },
     )
@@ -221,7 +225,10 @@ def copy_to_engagement(request, pk):
 @require_permission("engagement.view_all")
 def engagement_rcm(request, pk):
     engagement = get_object_or_404(Engagement, pk=pk, is_deleted=False)
-    risks = engagement.rcm_risks.prefetch_related("controls__procedures").order_by("sequence")
+    # م-51: الملاحظات المرتبطة بكل ضابط تُجلب مسبقاً بدل استعلام لكل ربط
+    risks = engagement.rcm_risks.prefetch_related(
+        "controls__procedures", "controls__finding_links__finding"
+    ).order_by("sequence")
     approved_versions = RcmTemplateVersion.objects.filter(
         state=VersionState.APPROVED,
         template__audit_type=engagement.engagement_type,
@@ -329,9 +336,9 @@ def unlink_finding(request, pk):
 @login_required
 @require_permission("reports.view_all")
 def failure_report(request):
-    controls = services.failure_report()
+    page_obj, querystring = paginate(request, services.failure_report())
     return render(
         request,
         "rcm/failure_report.html",
-        {"controls": controls},
+        {"controls": page_obj, "page_obj": page_obj, "querystring": querystring},
     )

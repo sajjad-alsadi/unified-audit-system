@@ -9,6 +9,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.accounts.permissions import require_permission
+from apps.core.pagination import paginate
 from apps.engagements.access import NON_TERMINAL_STATUSES, can_write_engagement, engagement_for_write
 from apps.engagements.models import Engagement
 from apps.txn_analysis import services
@@ -107,8 +108,14 @@ def rule_disable(request, pk):
 @login_required
 @require_permission("finding.write")
 def batch_list(request):
-    batches = _scoped_batches(request.user).select_related("engagement", "created_by")
-    return render(request, "txn_analysis/batch_list.html", {"batches": batches})
+    # م-51: parsed_rows قد يبلغ عشرات الميغابايت لكل دفعة — لا يُحمَّل في القائمة، والقائمة مرقّمة
+    batches = _scoped_batches(request.user).select_related("engagement", "created_by").defer("parsed_rows")
+    page_obj, querystring = paginate(request, batches)
+    return render(
+        request,
+        "txn_analysis/batch_list.html",
+        {"batches": page_obj, "page_obj": page_obj, "querystring": querystring},
+    )
 
 
 @login_required
