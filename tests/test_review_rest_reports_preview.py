@@ -44,6 +44,11 @@ class MediaMixin:
         patcher.start()
         self.addCleanup(patcher.stop)
 
+    def _tamper_file(self, version):
+        # تعديل الملف المخزَّن على القرص بعد إصداره (لا يمكن تعديل البصمة نفسها: ORM ومشغّل PostgreSQL يمنعانه).
+        with open(version.file.path, "wb") as handle:
+            handle.write(_pdf_bytes(pages=2))
+
     def _report_with_version(self, state=ReportState.ISSUED, content=None):
         report = PeriodicReport.objects.create(
             report_type=ReportType.ENGAGEMENT_RESULTS,
@@ -76,7 +81,7 @@ class IssuedPreviewTests(MediaMixin, ReportFixBase):
 
     def test_issued_preview_refuses_tampered_stored_file(self):
         report, version = self._report_with_version()
-        ReportVersion.objects.filter(pk=version.pk).update(sha256="0" * 64)
+        self._tamper_file(version)
         _login_client(self.client, "rep_view")
         response = self.client.get(reverse("reports:report_pdf", args=[report.pk]))
         self.assertEqual(response.status_code, 302)
@@ -137,7 +142,7 @@ class DistributionIntegrityTests(MediaMixin, ReportFixBase):
 
     def test_distribute_refuses_version_whose_file_no_longer_matches_fingerprint(self):
         report, version = self._report_with_version()
-        ReportVersion.objects.filter(pk=version.pk).update(sha256="f" * 64)
+        self._tamper_file(version)
         _login_client(self.client, "rep_head")
         self.client.post(
             reverse("reports:report_distribute", args=[report.pk]),
@@ -150,7 +155,7 @@ class DistributionIntegrityTests(MediaMixin, ReportFixBase):
     def test_download_refuses_file_that_does_not_match_fingerprint(self):
         _report, version = self._report_with_version()
         distribution, _password = self._distribute(version)
-        ReportVersion.objects.filter(pk=version.pk).update(sha256="f" * 64)
+        self._tamper_file(version)
         _login_client(self.client, "rep_head")
         response = self.client.get(reverse("reports:distribution_download", args=[distribution.pk]))
         self.assertEqual(response.status_code, 302)

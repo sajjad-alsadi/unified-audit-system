@@ -2,6 +2,7 @@
 from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
+from django.db import DatabaseError, connection, transaction
 from django.urls import reverse
 
 from apps.auditlog.models import AuditEvent
@@ -74,6 +75,12 @@ class FrozenContentTests(ReportFixBase):
         self._approve()
         content = dict(self.report.approved_content)
         content["findings"] = []
+        if connection.vendor == "postgresql":
+            # على PostgreSQL يمنع مشغّل ن-13 العبث أصلاً؛ فحص البصمة عند الإصدار خط الدفاع الثاني (يُختبر على SQLite).
+            with self.assertRaises(DatabaseError):
+                with transaction.atomic():
+                    PeriodicReport.objects.filter(pk=self.report.pk).update(approved_content=content)
+            return
         PeriodicReport.objects.filter(pk=self.report.pk).update(approved_content=content)
         self.client.post(reverse("reports:report_issue", args=[self.report.pk]))
         self.report.refresh_from_db()
