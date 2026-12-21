@@ -47,6 +47,8 @@ class FindingSendViewSetup(BaseUserTestCase):
         self.entity = AuditableEntity.objects.create(
             name_ar="قسم تقنية المعلومات", entity_type="department"
         )
+        # الإرسال يتطلب عميل تدقيق نشطاً للجهة (ن-19).
+        make_user("entity_auditee", "auditee", entity=self.entity)
         self.reference = MandatoryReference.objects.get(code="iso_27001")
         plan = AnnualPlan.objects.create(
             year=2026, title_ar="الخطة السنوية", created_by=self.head
