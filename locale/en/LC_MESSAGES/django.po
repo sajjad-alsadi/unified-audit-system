@@ -7319,3 +7319,9 @@ msgstr "You cannot reset two-factor authentication for your own account; another
 
 msgid "لا يوجد طلب إعادة تفعيل معتمد من جهة أخرى لهذا المستخدم؛ سجّل طلب وصول أولاً."
 msgstr "There is no reactivation request for this user approved by another party; file an access request first."
+
+msgid "إنشاء المدير الأول"
+msgstr "First administrator created"
+
+msgid "زرع مصفوفة الصلاحيات"
+msgstr "Permission matrix seeded"
