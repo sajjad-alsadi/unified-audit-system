@@ -4,6 +4,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.retention import destruction
 from apps.retention.models import DestructionRecord, DestructionRequest
@@ -58,7 +59,7 @@ def request_create(request, engagement_number):
 
     engagement = get_object_or_404(Engagement, engagement_number=engagement_number)
     try:
-        destruction.create_batch_request(engagement, request.user)
+        destruction.create_batch_request(engagement, request.user, ip=client_ip(request))
     except Exception as error:
         messages.error(request, str(getattr(error, "message", error)))
         return redirect("retention:register")
@@ -71,7 +72,7 @@ def request_create(request, engagement_number):
 def request_approve(request, pk):
     obj = get_object_or_404(DestructionRequest, pk=pk)
     try:
-        destruction.approve_request(obj, request.user)
+        destruction.approve_request(obj, request.user, ip=client_ip(request))
     except Exception as error:
         messages.error(request, str(getattr(error, "message", error)))
         return redirect("retention:requests")
@@ -84,7 +85,9 @@ def request_approve(request, pk):
 def request_reject(request, pk):
     obj = get_object_or_404(DestructionRequest, pk=pk)
     try:
-        destruction.reject_request(obj, request.user, request.POST.get("rejection_reason", ""))
+        destruction.reject_request(
+            obj, request.user, request.POST.get("rejection_reason", ""), ip=client_ip(request)
+        )
     except Exception as error:
         messages.error(request, str(getattr(error, "message", error)))
         return redirect("retention:requests")
@@ -97,7 +100,7 @@ def request_reject(request, pk):
 def request_execute(request, pk):
     obj = get_object_or_404(DestructionRequest, pk=pk)
     try:
-        destruction.execute_request(obj, request.user)
+        destruction.execute_request(obj, request.user, ip=client_ip(request))
     except Exception as error:
         messages.error(request, str(getattr(error, "message", error)))
         return redirect("retention:requests")

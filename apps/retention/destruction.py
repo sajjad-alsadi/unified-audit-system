@@ -6,6 +6,9 @@
 - التنفيذ: حذف صلب بمعاملة واحدة + حذف الملفات بعد إتمام المعاملة، وسجل إتلاف إلحاق فقط.
 """
 
+import logging
+import os
+
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
@@ -14,6 +17,7 @@ from django.db.models import ProtectedError, RestrictedError
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from apps.auditlog.models import AuditEvent
 from apps.auditlog.service import record as audit_record
 from apps.engagements.models import Engagement, EngagementStatus
 from apps.findings.models import Finding, FollowupRound, Recommendation
@@ -26,6 +30,8 @@ from apps.retention.models import (
 from apps.responses.models import ManagementResponse, ResponseAttachment
 from apps.retention.service import add_years, held_findings_q
 from apps.workpapers.models import EvidenceFile, Workpaper
+
+logger = logging.getLogger(__name__)
 
 FINDINGS_RESPONSES = "findings_responses"
 WORKPAPERS_EVIDENCE = "workpapers_evidence"
@@ -164,7 +170,7 @@ def _refresh_from_locked(request, locked):
         setattr(request, field, getattr(locked, field))
 
 
-def create_batch_request(engagement, requested_by, now=None):
+def create_batch_request(engagement, requested_by, now=None, ip=None):
     _require_permission(requested_by, "retention.review", _("الطلب"))
     with transaction.atomic():
         # قفل صف المهمة يسلسل الطلبات المتزامنة فلا تُنشأ دفعتان للمهمة نفسها
@@ -177,6 +183,7 @@ def create_batch_request(engagement, requested_by, now=None):
         audit_record(
             "destruction.request",
             actor=requested_by,
+            ip=ip,
             object_type="retention.DestructionRequest",
             object_id=str(request.pk),
             engagement_number=engagement.engagement_number,
@@ -222,7 +229,7 @@ def _assert_deletable(request):
     transaction.savepoint_rollback(savepoint)
 
 
-def approve_request(request, approver, now=None):
+def approve_request(request, approver, now=None, ip=None):
     _require_permission(approver, "retention.approve_destruction", _("الاعتماد"))
     with transaction.atomic():
         locked = _locked_request(request)
@@ -239,6 +246,7 @@ def approve_request(request, approver, now=None):
         audit_record(
             "destruction.approve",
             actor=approver,
+            ip=ip,
             object_type="retention.DestructionRequest",
             object_id=str(locked.pk),
             engagement_number=locked.engagement_number,
@@ -247,7 +255,7 @@ def approve_request(request, approver, now=None):
     return request
 
 
-def reject_request(request, rejector, reason, now=None):
+def reject_request(request, rejector, reason, now=None, ip=None):
     _require_permission(rejector, "retention.approve_destruction", _("الرفض"))
     if not reason or not reason.strip():
         raise ValidationError(_("سبب الرفض إلزامي."))
@@ -263,6 +271,7 @@ def reject_request(request, rejector, reason, now=None):
         audit_record(
             "destruction.reject",
             actor=rejector,
+            ip=ip,
             object_type="retention.DestructionRequest",
             object_id=str(locked.pk),
             engagement_number=locked.engagement_number,
@@ -316,18 +325,34 @@ def _delete_item_rows(request):
             model.objects.filter(pk__in=pks).delete()
 
 
-def _remove_files(file_paths):
-    import os
-
+def _remove_files(file_paths, request_pk=None, engagement_number="", executor=None, ip=None):
+    """حذف ملفات الدفعة بعد ثبات المعاملة. الفشل لا يُبتلع: يُسجَّل في سجل التطبيق وبحدث تدقيق
+    بنتيجة فشل يذكر عدد الملفات الباقية على القرص لمتابعتها يدوياً (ن-38، PRD D4)."""
+    failed = 0
     for path in file_paths:
         try:
             if path and os.path.exists(path):
                 os.remove(path)
         except OSError:
-            pass
+            failed += 1
+            logger.error("تعذّر حذف ملف ضمن تنفيذ طلب الإتلاف %s", request_pk, exc_info=True)
+    if failed:
+        with transaction.atomic():
+            audit_record(
+                "destruction.execute",
+                actor=executor,
+                ip=ip,
+                object_type="retention.DestructionRequest",
+                object_id=str(request_pk) if request_pk is not None else "",
+                result=AuditEvent.RESULT_FAILED,
+                engagement_number=engagement_number,
+                stage="file_removal",
+                files_not_removed=failed,
+            )
+    return failed
 
 
-def execute_request(request, executor, now=None):
+def execute_request(request, executor, now=None, ip=None):
     _require_permission(executor, "retention.review", _("التنفيذ"))
     with transaction.atomic():
         locked = _locked_request(request)
@@ -361,6 +386,7 @@ def execute_request(request, executor, now=None):
         audit_record(
             "destruction.execute",
             actor=executor,
+            ip=ip,
             object_type="retention.DestructionRequest",
             object_id=str(locked.pk),
             engagement_number=locked.engagement_number,
@@ -369,6 +395,11 @@ def execute_request(request, executor, now=None):
         )
         # الحذف الفعلي للملفات لا رجعة فيه: يُسجَّل داخل الكتلة فلا يُنفَّذ إلا بعد ثبات حذف الصفوف وسجل
         # الإتلاف وحدث التدقيق معاً؛ إن فشل أيٌّ منها تراجعت المعاملة وبقيت الملفات (ع-01، PRD B7/D4).
-        transaction.on_commit(lambda: _remove_files(file_paths))
+        request_pk, engagement_number = locked.pk, locked.engagement_number
+        transaction.on_commit(
+            lambda: _remove_files(
+                file_paths, request_pk=request_pk, engagement_number=engagement_number, executor=executor, ip=ip
+            )
+        )
     _refresh_from_locked(request, locked)
     return request
