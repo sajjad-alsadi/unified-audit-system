@@ -188,7 +188,3 @@ class AccessRequestForm(forms.ModelForm):
             raise forms.ValidationError(_("لا يُربط الكيان إلا بحساب عميل التدقيق."))
         if role.code == "auditee" and entity is None:
             raise forms.ValidationError(_("يجب ربط حساب عميل التدقيق بكيان."))
-
-
-class ApproveAccessRequestForm(forms.Form):
-    decision = forms.ChoiceField(choices=[("approve", _("اعتماد")), ("reject", _("رفض"))])

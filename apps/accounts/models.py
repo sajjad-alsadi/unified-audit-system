@@ -158,9 +158,6 @@ class User(AbstractBaseUser, PermissionsMixin):
         super().set_password(raw_password)
         self.password_changed_at = timezone.now()
 
-    def record_password_in_history(self):
-        PasswordHistory.objects.create(user=self, password_hash=self.password)
-
     def clean(self):
         super().clean()
         if self.role and self.role.code == "auditee" and self.division:
