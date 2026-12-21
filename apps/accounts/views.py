@@ -239,60 +239,47 @@ def login_totp(request):
     return render(request, "accounts/login_totp.html", {"form": form})
 
 
-def _recovery_gate(user):
-    """يتحقق من حظر رموز الاسترداد ويُحدّث العدادات ذرّياً. يُعيد (مسموح، محجوب الآن)."""
-    with transaction.atomic():
-        locked = User.objects.select_for_update().get(pk=user.pk)
-        now = timezone.now()
-        if locked.recovery_blocked_until and locked.recovery_blocked_until > now:
-            return False, True
-        new_count = locked.recovery_failed_count + 1
-        if new_count >= settings.RECOVERY_MAX_ATTEMPTS:
-            User.objects.filter(pk=locked.pk).update(
-                recovery_blocked_until=now + timedelta(minutes=settings.RECOVERY_BLOCK_MINUTES),
-                recovery_failed_count=0,
-            )
-            record(
-                "recovery_codes_blocked",
-                actor=locked,
-                ip=None,
-                result=AuditEvent.RESULT_FAILED,
-            )
-            return False, True
-        User.objects.filter(pk=locked.pk).update(recovery_failed_count=new_count)
-    return True, False
-
-
 def login_recovery(request):
     user = _pending_user(request)
     if user is None:
         return redirect("accounts:login")
     form = RecoveryCodeForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        allowed, blocked = _recovery_gate(user)
-        if blocked:
-            with transaction.atomic():
-                record("login_failed", actor=user, ip=client_ip(request), result="failed", step="recovery_blocked")
-            form.add_error(None, RECOVERY_THROTTLE_ERROR)
-            return render(request, "accounts/login_recovery.html", {"form": form})
-        if allowed:
-            raw = form.cleaned_data["code"].strip().upper()
-            with transaction.atomic():
-                consumed = False
-                for recovery in user.recovery_codes.filter(used_at__isnull=True):
+        ip = client_ip(request)
+        raw = form.cleaned_data["code"].strip().upper()
+        consumed = False
+        blocked = False
+        with transaction.atomic():
+            # الحظر يُفحص أولاً ثم يُقيَّم الرمز ثم يُعدّ الفشل، كله على الصف المقفل (ن-04):
+            # فتُقيَّم المحاولات الثلاث كلها ولا تُحجب الثالثة قبل تقييمها.
+            locked = User.objects.select_for_update().get(pk=user.pk)
+            if locked.recovery_blocked_until and locked.recovery_blocked_until > timezone.now():
+                record("login_failed", actor=locked, ip=ip, result="failed", step="recovery_blocked")
+                blocked = True
+            else:
+                for recovery in locked.recovery_codes.filter(used_at__isnull=True):
                     if recovery.check_and_consume(raw):
                         consumed = True
                         break
                 if consumed:
-                    user.recovery_failed_count = 0
-                    user.recovery_blocked_until = None
-                    user.save(update_fields=["recovery_failed_count", "recovery_blocked_until"])
-                    record("recovery_codes_used", actor=user, ip=client_ip(request))
+                    locked.recovery_failed_count = 0
+                    locked.recovery_blocked_until = None
+                    locked.save(update_fields=["recovery_failed_count", "recovery_blocked_until"])
+                    record("recovery_codes_used", actor=locked, ip=ip)
                 else:
-                    record("login_failed", actor=user, ip=client_ip(request), result="failed", step="recovery")
-            if consumed:
-                return _complete_login(request, user)
-            form.add_error(None, INVALID_RECOVERY_CODE_ERROR)
+                    new_count = locked.recovery_failed_count + 1
+                    if new_count >= settings.RECOVERY_MAX_ATTEMPTS:
+                        locked.recovery_blocked_until = timezone.now() + timedelta(minutes=settings.RECOVERY_BLOCK_MINUTES)
+                        locked.recovery_failed_count = 0
+                        record("recovery_codes_blocked", actor=locked, ip=ip, result=AuditEvent.RESULT_FAILED)
+                        blocked = True
+                    else:
+                        locked.recovery_failed_count = new_count
+                    locked.save(update_fields=["recovery_failed_count", "recovery_blocked_until"])
+                    record("login_failed", actor=locked, ip=ip, result="failed", step="recovery")
+        if consumed:
+            return _complete_login(request, locked)
+        form.add_error(None, RECOVERY_THROTTLE_ERROR if blocked else INVALID_RECOVERY_CODE_ERROR)
     return render(request, "accounts/login_recovery.html", {"form": form})
 
 
