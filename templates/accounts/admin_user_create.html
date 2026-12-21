@@ -13,7 +13,7 @@
 {% block form_body %}
 {{ form.non_field_errors }}
 {% for f in form %}{% field f %}{% endfor %}
-<p class="hint">{% translate "تُسلَّم بيانات الدخول بقناتين مختلفتين، وتُلزم كلمة المرور المؤقتة بالتغيير عند أول دخول." %}</p>
+<p class="hint">{% translate "يؤخذ الدور والبريد والشعبة والكيان من الطلب المعتمد ولا تُعدَّل هنا. يرسل النظام رابط تعيين كلمة المرور لمرة واحدة إلى البريد المعتمد، وتسلّم أنت اسم المستخدم لصاحبه بقناة أخرى." %}</p>
 {% endblock %}
 {% block form_actions %}
 {% translate "إنشاء" as submit_label %}

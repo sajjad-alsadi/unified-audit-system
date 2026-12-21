@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
@@ -23,6 +24,11 @@ from apps.universe.models import (
 from apps.universe.priority import resolve_priority
 
 TRACKED_FIELDS = ("name_ar", "name_en", "entity_type", "parent_id", "description", "last_audit_date")
+
+
+def _lock_entity(pk):
+    """يقفل صف الكيان داخل المعاملة الجارية قبل تغييره (ع-01، PRD D4)."""
+    return get_object_or_404(AuditableEntity.objects.select_for_update(), pk=pk, is_deleted=False)
 
 
 def _code_key(entity):
@@ -114,23 +120,25 @@ def assessment_create(request, entity_pk):
                     "appetite": RiskAppetite(result.proposed_appetite).label,
                 }
         if form.is_valid():
-            assessment = form.save(commit=False)
-            assessment.entity = entity
-            assessment.created_by = request.user
-            assessment.save()
-            form.save_m2m()
-            record(
-                "risk_assessment_created",
-                actor=request.user,
-                ip=client_ip(request),
-                object_type="RiskAssessment",
-                object_id=assessment.id,
-                entity_code=entity.code,
-                impact=assessment.impact,
-                likelihood=assessment.likelihood,
-                matrix_defined=assessment.matrix_defined,
-                level=assessment.inherent_risk_level or assessment.proposed_level,
-            )
+            with transaction.atomic():
+                entity = _lock_entity(entity.pk)
+                assessment = form.save(commit=False)
+                assessment.entity = entity
+                assessment.created_by = request.user
+                assessment.save()
+                form.save_m2m()
+                record(
+                    "risk_assessment_created",
+                    actor=request.user,
+                    ip=client_ip(request),
+                    object_type="RiskAssessment",
+                    object_id=assessment.id,
+                    entity_code=entity.code,
+                    impact=assessment.impact,
+                    likelihood=assessment.likelihood,
+                    matrix_defined=assessment.matrix_defined,
+                    level=assessment.inherent_risk_level or assessment.proposed_level,
+                )
             messages.success(request, _("حُفظ تقييم المخاطر كنسخة تاريخية جديدة."))
             return redirect("universe:entity_detail", entity.pk)
     return render(
@@ -144,27 +152,29 @@ def assessment_create(request, entity_pk):
 @require_permission("universe.manage")
 def assessment_approve(request, entity_pk, assessment_pk):
     entity = get_object_or_404(AuditableEntity, pk=entity_pk, is_deleted=False)
-    assessment = get_object_or_404(RiskAssessment, pk=assessment_pk, entity=entity)
-    if assessment.matrix_defined:
-        messages.error(request, _("التقييمات المعرَّفة في المصفوفة تصير حالية فور الحفظ دون اعتماد."))
-        return redirect("universe:entity_detail", entity.pk)
-    if assessment.approved_at is not None:
-        messages.error(request, _("التقييم معتمد مسبقاً."))
-        return redirect("universe:entity_detail", entity.pk)
-    if assessment.created_by_id == request.user.id:
-        messages.error(request, _("لا يمكن اعتماد تقييم أعددته بنفسك (فصل المهام)."))
-        return redirect("universe:entity_detail", entity.pk)
-    assessment.approve(request.user)
-    record(
-        "risk_assessment_override_approved",
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="RiskAssessment",
-        object_id=assessment.id,
-        entity_code=entity.code,
-        level=assessment.proposed_level,
-        override_reason=assessment.override_reason,
-    )
+    get_object_or_404(RiskAssessment, pk=assessment_pk, entity=entity)
+    with transaction.atomic():
+        assessment = get_object_or_404(RiskAssessment.objects.select_for_update(), pk=assessment_pk, entity=entity)
+        if assessment.matrix_defined:
+            messages.error(request, _("التقييمات المعرَّفة في المصفوفة تصير حالية فور الحفظ دون اعتماد."))
+            return redirect("universe:entity_detail", entity.pk)
+        if assessment.approved_at is not None:
+            messages.error(request, _("التقييم معتمد مسبقاً."))
+            return redirect("universe:entity_detail", entity.pk)
+        if assessment.created_by_id == request.user.id:
+            messages.error(request, _("لا يمكن اعتماد تقييم أعددته بنفسك (فصل المهام)."))
+            return redirect("universe:entity_detail", entity.pk)
+        assessment.approve(request.user)
+        record(
+            "risk_assessment_override_approved",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="RiskAssessment",
+            object_id=assessment.id,
+            entity_code=entity.code,
+            level=assessment.proposed_level,
+            override_reason=assessment.override_reason,
+        )
     messages.success(request, _("أُعتمد التقييم وصار التقييم الحالي للكيان."))
     return redirect("universe:entity_detail", entity.pk)
 
@@ -176,16 +186,17 @@ def entity_create(request):
         entity = form.save(commit=False)
         entity.created_by = request.user
         entity.updated_by = request.user
-        entity.save()
-        record(
-            "entity_created",
-            actor=request.user,
-            ip=client_ip(request),
-            object_type="AuditableEntity",
-            object_id=entity.id,
-            code=entity.code,
-            entity_type=entity.entity_type,
-        )
+        with transaction.atomic():
+            entity.save()
+            record(
+                "entity_created",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="AuditableEntity",
+                object_id=entity.id,
+                code=entity.code,
+                entity_type=entity.entity_type,
+            )
         messages.success(request, _("أُنشئ الكيان برمز %(code)s.") % {"code": entity.code})
         return redirect("universe:entity_detail", entity.pk)
     return render(request, "universe/entity_form.html", {"form": form})
@@ -196,20 +207,23 @@ def entity_edit(request, pk):
     entity = get_object_or_404(AuditableEntity, pk=pk, is_deleted=False)
     form = AuditableEntityForm(request.POST or None, instance=entity)
     if request.method == "POST" and form.is_valid():
-        before = {field: getattr(entity, field) for field in TRACKED_FIELDS}
-        updated = form.save(commit=False)
-        updated.updated_by = request.user
-        updated.save()
-        changed = [field for field in TRACKED_FIELDS if getattr(updated, field) != before[field]]
-        record(
-            "entity_updated",
-            actor=request.user,
-            ip=client_ip(request),
-            object_type="AuditableEntity",
-            object_id=updated.id,
-            code=updated.code,
-            changed_fields=changed,
-        )
+        with transaction.atomic():
+            updated = _lock_entity(entity.pk)
+            before = {field: getattr(updated, field) for field in TRACKED_FIELDS}
+            for field in form.fields:
+                setattr(updated, field, form.cleaned_data[field])
+            updated.updated_by = request.user
+            updated.save()
+            changed = [field for field in TRACKED_FIELDS if getattr(updated, field) != before[field]]
+            record(
+                "entity_updated",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="AuditableEntity",
+                object_id=updated.id,
+                code=updated.code,
+                changed_fields=changed,
+            )
         messages.success(request, _("حُدِّث الكيان."))
         return redirect("universe:entity_detail", updated.pk)
     return render(request, "universe/entity_form.html", {"form": form, "entity": entity})
@@ -218,30 +232,34 @@ def entity_edit(request, pk):
 @require_POST
 @require_permission("universe.manage")
 def entity_toggle_active(request, pk):
-    entity = get_object_or_404(AuditableEntity, pk=pk, is_deleted=False)
-    entity.is_active = not entity.is_active
-    entity.updated_by = request.user
-    entity.save(update_fields=["is_active", "updated_by", "updated_at"])
+    get_object_or_404(AuditableEntity, pk=pk, is_deleted=False)
+    with transaction.atomic():
+        entity = _lock_entity(pk)
+        entity.is_active = not entity.is_active
+        entity.updated_by = request.user
+        entity.save(update_fields=["is_active", "updated_by", "updated_at"])
+        if entity.is_active:
+            record(
+                "entity_updated",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="AuditableEntity",
+                object_id=entity.id,
+                code=entity.code,
+                action="activated",
+            )
+        else:
+            record(
+                "entity_deactivated",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="AuditableEntity",
+                object_id=entity.id,
+                code=entity.code,
+            )
     if entity.is_active:
-        record(
-            "entity_updated",
-            actor=request.user,
-            ip=client_ip(request),
-            object_type="AuditableEntity",
-            object_id=entity.id,
-            code=entity.code,
-            action="activated",
-        )
         messages.success(request, _("أُعيد تفعيل الكيان."))
     else:
-        record(
-            "entity_deactivated",
-            actor=request.user,
-            ip=client_ip(request),
-            object_type="AuditableEntity",
-            object_id=entity.id,
-            code=entity.code,
-        )
         messages.success(request, _("عُطِّل الكيان ولن يظهر في اختيارات الخطة."))
     return redirect("universe:entity_detail", entity.pk)
 
@@ -251,18 +269,20 @@ def entity_toggle_active(request, pk):
 def entity_delete(request, pk):
     entity = get_object_or_404(AuditableEntity, pk=pk, is_deleted=False)
     try:
-        entity.delete()
+        with transaction.atomic():
+            entity = _lock_entity(entity.pk)
+            entity.delete()
+            record(
+                "entity_deleted",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="AuditableEntity",
+                object_id=entity.id,
+                code=entity.code,
+            )
     except ValidationError:
         messages.error(request, _("لا يمكن حذف كيان مرتبط بتقييم مخاطر؛ عطّله بدلاً من ذلك."))
         return redirect(reverse("universe:entity_detail", args=[entity.pk]))
-    record(
-        "entity_deleted",
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="AuditableEntity",
-        object_id=entity.id,
-        code=entity.code,
-    )
     messages.success(request, _("أُزيل الكيان إزالة منطقية."))
     return redirect("universe:entity_list")
 

@@ -77,6 +77,13 @@ class RcmTemplateVersion(models.Model):
         on_delete=models.PROTECT,
         related_name="rcm_versions_created",
     )
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="rcm_versions_submitted",
+    )
     reviewed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,
@@ -106,6 +113,10 @@ class RcmTemplateVersion(models.Model):
             models.CheckConstraint(
                 check=~models.Q(approved_by=models.F("created_by")),
                 name="rcm_version_approver_differs_from_creator",
+            ),
+            models.CheckConstraint(
+                check=~models.Q(approved_by=models.F("reviewed_by")),
+                name="rcm_version_approver_differs_from_reviewer",
             ),
         ]
 
@@ -144,6 +155,13 @@ class RcmRisk(models.Model):
     sequence = models.PositiveIntegerField()
     title_ar = models.CharField(max_length=300)
     description = models.TextField(blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
 
     class Meta:
         ordering = ["version", "sequence"]
@@ -173,6 +191,13 @@ class RcmControl(models.Model):
     sequence = models.PositiveIntegerField()
     title_ar = models.CharField(max_length=300)
     description = models.TextField(blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
 
     class Meta:
         ordering = ["risk", "sequence"]
@@ -205,6 +230,13 @@ class RcmTestProcedure(models.Model):
     )
     sequence = models.PositiveIntegerField()
     description = models.CharField(max_length=500)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
 
     class Meta:
         ordering = ["control", "sequence"]

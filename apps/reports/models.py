@@ -137,6 +137,25 @@ class PeriodicReport(models.Model):
     def clean(self):
         if self.report_type == ReportType.ENGAGEMENT_RESULTS and self.engagement_id is None:
             raise ValidationError(_("تقرير نتائج تدقيق الأعمال يتطلب ربط مهمة تدقيق."))
+        self._check_segregation_of_duties()
+
+    def _check_segregation_of_duties(self, target_state=None):
+        """فصل المهام في دورة التقرير (PRD 9.3): المراجع ≠ المُعِدّ، والمعتمد ≠ المُعِدّ وغير المراجع.
+
+        يُفحص عند الانتقال إلى الحالة المعنية (target_state) أو كلما كانت الحقول مضبوطة (clean)،
+        فلا تتأثر سجلات تاريخية سبقت القيد عند انتقالات لاحقة لا تمسّ المراجعة أو الاعتماد.
+        """
+        check_review = target_state in (None, ReportState.UNDER_REVIEW)
+        check_approval = target_state in (None, ReportState.APPROVED)
+        if check_review and self.reviewed_by_id is not None and self.reviewed_by_id == self.created_by_id:
+            raise ValidationError(_("مراجع التقرير يجب أن يختلف عن مُعِدّه (فصل المهام)."))
+        if check_approval and self.approved_by_id is not None and self.approved_by_id in {
+            self.created_by_id,
+            self.reviewed_by_id,
+        }:
+            raise ValidationError(
+                _("معتمد التقرير يجب أن يختلف عن مُعِدّه وعن مراجعه (فصل المهام).")
+            )
 
     def save(self, *args, **kwargs):
         if not self._state.adding:
@@ -144,6 +163,8 @@ class PeriodicReport(models.Model):
             if old_state is not None and old_state != self.state:
                 if self.state not in STATE_TRANSITIONS.get(old_state, set()):
                     raise ValidationError(_("انتقال حالة التقرير غير مسموح وفق المسار المعتمد."))
+                if self.state in (ReportState.UNDER_REVIEW, ReportState.APPROVED):
+                    self._check_segregation_of_duties(target_state=self.state)
                 if (
                     self.state == ReportState.APPROVED
                     and self.report_type == ReportType.ANNUAL_INTERNAL_AUDIT
@@ -348,6 +369,7 @@ def _opinion_freeze_guard(instance):
         if (
             old.body != instance.body
             or old.prepared_by_id != instance.prepared_by_id
+            or old.last_edited_by_id != instance.last_edited_by_id
             or old.approved_by_id != instance.approved_by_id
             or old.approved_at != instance.approved_at
         ):
@@ -371,6 +393,14 @@ class AnnualAuditOpinion(models.Model):
         on_delete=models.PROTECT,
         related_name="annual_opinions_prepared",
     )
+    # آخر من حرّر نص الرأي (ع-03): يُمنع من الاعتماد كالمُعِدّ تماماً، فلا يعيد أحدٌ كتابة رأي غيره ثم يعتمده.
+    last_edited_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="annual_opinions_last_edited",
+    )
     approved_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,
@@ -388,6 +418,10 @@ class AnnualAuditOpinion(models.Model):
                 check=~models.Q(approved_by=models.F("prepared_by")),
                 name="annual_opinion_approver_differs_from_preparer",
             ),
+            models.CheckConstraint(
+                condition=~models.Q(approved_by=models.F("last_edited_by")),
+                name="annual_opinion_approver_differs_from_last_editor",
+            ),
         ]
 
     def __str__(self):
@@ -401,6 +435,10 @@ class AnnualAuditOpinion(models.Model):
         if self.approved_by_id is not None:
             if self.approved_by_id == self.prepared_by_id:
                 raise ValidationError(_("معتمد الرأي المهني يجب أن يختلف عن مُعِدّه (فصل المهام)."))
+            if self.approved_by_id == self.last_edited_by_id:
+                raise ValidationError(
+                    _("معتمد الرأي المهني يجب أن يختلف عن آخر من حرّر نصه (فصل المهام).")
+                )
             if self.approved_at is None:
                 raise ValidationError(_("وقت اعتماد الرأي المهني إلزامي عند الاعتماد."))
 

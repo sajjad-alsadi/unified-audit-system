@@ -1,5 +1,10 @@
+import hashlib
+
+from django.db import transaction
 from django.db.models import Count, Q
 from django.utils import timezone
+
+from apps.auditlog.service import record
 
 from apps.engagements.models import Engagement, EngagementStatus
 from apps.findings.models import (
@@ -291,34 +296,81 @@ def compute_periodic_review_summary(year, quarter=None):
     }
 
 
-def save_annual_opinion(report, user, body):
-    """كتابة/تعديل مسودة الرأي المهني السنوي — حامل report.create فقط (D-08 خيار ب)."""
+def _body_fingerprint(body):
+    body = body or ""
+    return hashlib.sha256(body.encode("utf-8")).hexdigest(), len(body)
+
+
+def _opinion_contributor_ids(opinion):
+    """كل من أعدّ نص الرأي أو حرّره: المُعِدّ، وآخر محرِّر، وكل فاعل في أحداث حفظ الرأي (سجل append-only)."""
+    from apps.auditlog.models import AuditEvent
+
+    ids = {opinion.prepared_by_id, opinion.last_edited_by_id}
+    ids.update(
+        AuditEvent.objects.filter(
+            event_code="annual_opinion_saved",
+            object_type="reports.AnnualAuditOpinion",
+            object_id=str(opinion.report_id),
+            actor__isnull=False,
+        ).values_list("actor_id", flat=True)
+    )
+    ids.discard(None)
+    return ids
+
+
+def save_annual_opinion(report, user, body, actor_ip=None):
+    """كتابة/تعديل مسودة الرأي المهني السنوي — حامل report.create فقط (D-08 خيار ب).
+
+    كل تعديل للنص يسجّل محرِّره في last_edited_by (ع-03) ويكتب بصمة النص القديم والجديد في حدث
+    التدقيق، داخل المعاملة ذاتها مع قفل التقرير والرأي (ع-01).
+    """
     from django.core.exceptions import PermissionDenied
 
-    from apps.reports.models import AnnualAuditOpinion, ReportState, ReportType
+    from apps.reports.models import AnnualAuditOpinion, PeriodicReport, ReportState, ReportType
 
     if not user.has_permission("report.create"):
         raise PermissionDenied()
-    if report.report_type != ReportType.ANNUAL_INTERNAL_AUDIT:
-        raise ValueError("annual opinion applies to annual_internal_audit reports only")
-    if report.state not in {ReportState.DRAFT, ReportState.UNDER_REVIEW}:
-        raise ValueError("opinion editable only before report approval")
     body = (body or "").strip()
-    if not body:
-        raise ValueError("opinion body is required")
-    opinion = AnnualAuditOpinion.objects.filter(report=report).first()
-    if opinion is None:
-        opinion = AnnualAuditOpinion(report=report, body=body, prepared_by=user)
-    else:
-        if opinion.approved_at is not None:
-            raise ValueError("approved opinion is frozen")
-        opinion.body = body
-    opinion.save()
+    with transaction.atomic():
+        report = PeriodicReport.objects.select_for_update().get(pk=report.pk)
+        if report.report_type != ReportType.ANNUAL_INTERNAL_AUDIT:
+            raise ValueError("annual opinion applies to annual_internal_audit reports only")
+        if report.state not in {ReportState.DRAFT, ReportState.UNDER_REVIEW}:
+            raise ValueError("opinion editable only before report approval")
+        if not body:
+            raise ValueError("opinion body is required")
+        opinion = AnnualAuditOpinion.objects.select_for_update().filter(report=report).first()
+        if opinion is None:
+            previous_sha256, previous_length = None, 0
+            opinion = AnnualAuditOpinion(
+                report=report, body=body, prepared_by=user, last_edited_by=user
+            )
+        else:
+            if opinion.approved_at is not None:
+                raise ValueError("approved opinion is frozen")
+            previous_sha256, previous_length = _body_fingerprint(opinion.body)
+            if opinion.body != body:
+                opinion.body = body
+                opinion.last_edited_by = user
+        opinion.save()
+        new_sha256, new_length = _body_fingerprint(opinion.body)
+        record(
+            "annual_opinion_saved",
+            actor=user,
+            ip=actor_ip,
+            object_type="reports.AnnualAuditOpinion",
+            object_id=report.pk,
+            previous_sha256=previous_sha256,
+            previous_length=previous_length,
+            sha256=new_sha256,
+            length=new_length,
+            body_changed=previous_sha256 != new_sha256,
+        )
     return opinion
 
 
-def approve_annual_opinion(report, user):
-    """اعتماد الرأي المهني السنوي — حامل report.approve مختلف عن مُعِدّه (D-08 خيار ب)."""
+def approve_annual_opinion(report, user, actor_ip=None):
+    """اعتماد الرأي المهني السنوي — حامل report.approve لم يُعِدّ النص ولم يحرّره (D-08 خيار ب، ع-03)."""
     from django.core.exceptions import PermissionDenied
 
     from apps.reports.models import AnnualAuditOpinion, ReportType
@@ -327,14 +379,25 @@ def approve_annual_opinion(report, user):
         raise PermissionDenied()
     if report.report_type != ReportType.ANNUAL_INTERNAL_AUDIT:
         raise ValueError("annual opinion applies to annual_internal_audit reports only")
-    opinion = AnnualAuditOpinion.objects.filter(report=report).first()
-    if opinion is None or not opinion.body.strip():
-        raise ValueError("a drafted opinion is required before approval")
-    if opinion.approved_at is not None:
-        raise ValueError("opinion already approved")
-    if opinion.prepared_by_id == user.pk:
-        raise PermissionDenied()
-    opinion.approved_by = user
-    opinion.approved_at = timezone.now()
-    opinion.save()
+    with transaction.atomic():
+        opinion = AnnualAuditOpinion.objects.select_for_update().filter(report=report).first()
+        if opinion is None or not opinion.body.strip():
+            raise ValueError("a drafted opinion is required before approval")
+        if opinion.approved_at is not None:
+            raise ValueError("opinion already approved")
+        if user.pk in _opinion_contributor_ids(opinion):
+            raise PermissionDenied()
+        opinion.approved_by = user
+        opinion.approved_at = timezone.now()
+        opinion.save()
+        sha256, length = _body_fingerprint(opinion.body)
+        record(
+            "annual_opinion_approved",
+            actor=user,
+            ip=actor_ip,
+            object_type="reports.AnnualAuditOpinion",
+            object_id=report.pk,
+            sha256=sha256,
+            length=length,
+        )
     return opinion

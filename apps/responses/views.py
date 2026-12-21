@@ -25,7 +25,12 @@ from apps.responses.forms import (
     ResponseAttachmentForm,
     ResponseReviewForm,
 )
-from apps.responses.models import ManagementResponse, ResponseAttachment, ReviewDecision
+from apps.responses.models import (
+    ManagementResponse,
+    ResponseAttachment,
+    ReviewDecision,
+    decision_allowed_for_stance,
+)
 from apps.workpapers.models import NON_TERMINAL_ENGAGEMENT_STATUSES
 
 
@@ -274,18 +279,18 @@ def response_cancel(request, pk):
             if finding.status == Status.RESPONDED:
                 finding.status = Status.AWAITING_RESPONSE
                 finding.save()
+            _record(
+                request,
+                "response_deleted",
+                finding,
+                response_id=str(response.id),
+                version=version,
+                from_status=old_status,
+                to_status=finding.status,
+            )
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return _auditee_response_url(finding)
-    _record(
-        request,
-        "response_deleted",
-        finding,
-        response_id=str(response.id),
-        version=version,
-        from_status=old_status,
-        to_status=finding.status,
-    )
     messages.success(
         request,
         _("أُلغي رد الإدارة إلغاءً منطقياً مسجَّلاً في السجل دون حذف النسخة."),
@@ -306,7 +311,7 @@ def response_review(request, pk):
     engagement = finding.engagement
     if _reject_terminal_engagement(request, engagement):
         return redirect("findings:finding_detail", finding.pk)
-    form = ResponseReviewForm(request.POST)
+    form = ResponseReviewForm(request.POST, stance=response.stance)
     if not form.is_valid():
         messages.error(request, "; ".join(form.non_field_errors() or [str(form.errors)]))
         return redirect("findings:finding_detail", finding.pk)
@@ -321,6 +326,9 @@ def response_review(request, pk):
                 return redirect("findings:finding_detail", finding.pk)
             if response.review_decision is not None:
                 messages.error(request, _("سجل المراجعة يُكتب مرة واحدة ولا يُعَدَّل."))
+                return redirect("findings:finding_detail", finding.pk)
+            if not decision_allowed_for_stance(response.stance, decision):
+                messages.error(request, _("قرار المراجعة لا يتوافق مع موقف عميل التدقيق من الملاحظة."))
                 return redirect("findings:finding_detail", finding.pk)
             old_status = finding.status
             celebrate = False
@@ -404,6 +412,12 @@ def response_detail(request, pk):
     )
 
 
+def _discard_stored_file(attachment):
+    name = attachment.file.name if attachment.file else ""
+    if name and getattr(attachment.file, "_committed", False):
+        attachment.file.storage.delete(name)
+
+
 @_auditee_view
 @require_POST
 def attachment_upload(request, response_pk):
@@ -428,30 +442,43 @@ def attachment_upload(request, response_pk):
         messages.error(request, "; ".join(error.messages))
         return redirect("responses:response_detail", response.pk)
     attachment = ResponseAttachment(
-        response=response,
         file=uploaded_file,
         uploaded_by=request.user,
         **metadata,
     )
     try:
-        attachment.save()
+        with transaction.atomic():
+            response = ManagementResponse.objects.select_for_update().get(pk=response.pk)
+            finding = _locked_finding(finding)
+            if response.is_deleted or response.review_decision is not None:
+                messages.error(request, _("لا يُرفَق دليل على نسخة رد سُجّل قرار مراجعتها؛ ارفع الأدلة على النسخة الجديدة."))
+                return redirect("responses:response_detail", response.pk)
+            if finding.status not in {Status.AWAITING_RESPONSE, Status.RESPONDED}:
+                messages.error(request, _("تُرفق الأدلة على الرد قبل تسجيل قرار المراجعة وحده."))
+                return redirect("responses:response_detail", response.pk)
+            attachment.response = response
+            attachment.save()
+            record(
+                "response_attachment_uploaded",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="ResponseAttachment",
+                object_id=attachment.id,
+                engagement_number=finding.engagement.engagement_number,
+                finding_number=finding.finding_number,
+                response_id=str(response.id),
+                version=response.version,
+                original_name=attachment.original_name,
+                size_bytes=attachment.size_bytes,
+                sha256=attachment.sha256,
+            )
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return redirect("responses:response_detail", response.pk)
-    record(
-        "response_attachment_uploaded",
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="ResponseAttachment",
-        object_id=attachment.id,
-        engagement_number=finding.engagement.engagement_number,
-        finding_number=finding.finding_number,
-        response_id=str(response.id),
-        version=response.version,
-        original_name=attachment.original_name,
-        size_bytes=attachment.size_bytes,
-        sha256=attachment.sha256,
-    )
+    except Exception:
+        # تراجعت المعاملة؛ يُحذف الملف المخزَّن حتى لا يبقى دليل يتيم بلا سجل ولا أثر تدقيق.
+        _discard_stored_file(attachment)
+        raise
     messages.success(request, _("رُفع دليل المعالجة ببصمة SHA-256 ومسار غير قابل للتخمين."))
     return redirect("responses:response_detail", response.pk)
 
@@ -476,21 +503,27 @@ def attachment_delete(request, pk):
         messages.error(request, _("لا يُلغى مرفق بعد تسجيل قرار مراجعة الرد."))
         return redirect("responses:response_detail", response.pk)
     try:
-        attachment.archive(request.user)
+        with transaction.atomic():
+            response = ManagementResponse.objects.select_for_update().get(pk=response.pk)
+            if response.review_decision is not None:
+                messages.error(request, _("لا يُلغى مرفق بعد تسجيل قرار مراجعة الرد."))
+                return redirect("responses:response_detail", response.pk)
+            attachment = ResponseAttachment.objects.select_for_update().get(pk=attachment.pk)
+            attachment.archive(request.user)
+            record(
+                "response_attachment_deleted",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="ResponseAttachment",
+                object_id=attachment.id,
+                engagement_number=finding.engagement.engagement_number,
+                finding_number=finding.finding_number,
+                response_id=str(response.id),
+                original_name=attachment.original_name,
+            )
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return redirect("responses:response_detail", response.pk)
-    record(
-        "response_attachment_deleted",
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="ResponseAttachment",
-        object_id=attachment.id,
-        engagement_number=finding.engagement.engagement_number,
-        finding_number=finding.finding_number,
-        response_id=str(response.id),
-        original_name=attachment.original_name,
-    )
     messages.success(request, _("أُلغي المرفق إلغاءً منطقياً مسجَّلاً في السجل."))
     return redirect("responses:response_detail", response.pk)
 

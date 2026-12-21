@@ -381,19 +381,19 @@ class UserEntityBindingTests(ResponseLifecycleSetup):
 
 
 class UserCreateFormEntityTests(ResponseLifecycleSetup):
+    # ع-12: الكيان صار جزءاً من طلب إنشاء الحساب المعتمد (AccessRequestForm) لا من نموذج المنفّذ.
     def test_form_rejects_entity_for_non_auditee(self):
-        from apps.accounts.forms import UserCreateForm
+        from apps.accounts.forms import AccessRequestForm
         from apps.accounts.models import Role
 
-        form = UserCreateForm(
+        form = AccessRequestForm(
             data={
-                "username": "newone",
-                "email": "newone@alsaqi.iq",
-                "full_name": "مستخدم جديد",
-                "role": Role.objects.get(code="auditor").pk,
-                "division": "financial_audit",
-                "entity": self.entity.pk,
-                "temporary_password": "Passw0rd!2026",
+                "request_type": "create_account",
+                "target_username": "newone",
+                "target_email": "newone@alsaqi.iq",
+                "target_role": Role.objects.get(code="auditor").pk,
+                "target_division": "financial_audit",
+                "target_entity": self.entity.pk,
             }
         )
         self.assertFalse(form.is_valid())
@@ -402,18 +402,17 @@ class UserCreateFormEntityTests(ResponseLifecycleSetup):
         )
 
     def test_form_accepts_entity_for_auditee(self):
-        from apps.accounts.forms import UserCreateForm
+        from apps.accounts.forms import AccessRequestForm
         from apps.accounts.models import Role
 
-        form = UserCreateForm(
+        form = AccessRequestForm(
             data={
-                "username": "client9",
-                "email": "client9@alsaqi.iq",
-                "full_name": "عميل التدقيق",
-                "role": Role.objects.get(code="auditee").pk,
-                "division": "",
-                "entity": self.entity.pk,
-                "temporary_password": "Passw0rd!2026",
+                "request_type": "create_account",
+                "target_username": "client9",
+                "target_email": "client9@alsaqi.iq",
+                "target_role": Role.objects.get(code="auditee").pk,
+                "target_division": "",
+                "target_entity": self.entity.pk,
             }
         )
         self.assertTrue(form.is_valid(), form.errors)

@@ -21,7 +21,8 @@
 
 {% if can_approve %}
 <form method="post" action="{% url 'engagements:work_program_approve' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "اعتماد برنامج العمل" %}</button></form>
-{% if is_creator %}<p class="alert alert-warning">{% translate "من أنشأ المهمة لا يعتمد برنامج عملها (فصل المهام)." %}</p>{% endif %}
+{% elif is_head and is_draft and is_creator %}
+<p class="alert alert-warning">{% translate "من أعدّ برنامج العمل أو كتب أحد إجراءاته أو عدّله لا يعتمده (فصل المهام)." %}</p>
 {% endif %}
 
 <h2>{% translate "الإجراءات" %}</h2>
@@ -52,7 +53,7 @@
         {% csrf_token %}
         <input type="number" name="sequence" value="{{ procedure.sequence }}" min="1" required aria-label="{% translate 'الترتيب' %}">
         <textarea name="description" rows="2" required aria-label="{% translate 'الوصف' %}">{{ procedure.description }}</textarea>
-        <textarea name="change_reason" rows="2" placeholder="{% translate "سبب التعديل (إلزامي بعد الاعتماد)" %}" required aria-label="{% translate 'سبب التعديل' %}"></textarea>
+        <textarea name="change_reason" rows="2" placeholder="{% translate "سبب التعديل (إلزامي؛ يعيد البرنامج إلى مسودة تنتظر إعادة الاعتماد)" %}" required aria-label="{% translate 'سبب التعديل' %}"></textarea>
         <button type="submit" class="btn" data-variant="primary" data-size="sm">{% translate "حفظ التعديل الموثَّق" %}</button>
       </form>
     </details>

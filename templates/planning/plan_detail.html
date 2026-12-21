@@ -7,7 +7,7 @@
 {% if can_manage and plan.status == 'draft' %}
 <a class="btn" data-variant="primary" href="{% url 'planning:plan_edit' plan.pk %}">{% translate "تعديل بيانات الخطة" %}</a>
 {% endif %}
-{% if is_head and plan.status == 'draft' %}
+{% if can_approve_internally and plan.status == 'draft' %}
 <form method="post" action="{% url 'planning:plan_internal_approve' plan.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "اعتماد داخلي (مدير القسم)" %}</button></form>
 {% endif %}
 {% endblock %}

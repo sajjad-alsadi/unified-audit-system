@@ -41,7 +41,7 @@
 <tr>
   <td class="col-text" data-label="{% translate 'نوع الطلب' %}">{{ row.get_request_type_display }}</td>
   <td class="col-text" data-label="{% translate 'اسم المستخدم المستهدف' %}">{{ row.target_username }}</td>
-  <td class="col-text" data-label="{% translate 'الهدف' %}">{% if row.target_role %}{{ row.target_role.name_ar }}{% elif row.target_permission %}{{ row.target_permission.code }}{% else %}—{% endif %}</td>
+  <td class="col-text" data-label="{% translate 'الهدف' %}">{% if row.target_role %}{{ row.target_role.name_ar }}{% if row.target_email %} — {{ row.target_email }}{% endif %}{% if row.target_division %} — {{ row.get_target_division_display }}{% endif %}{% if row.target_entity %} — {{ row.target_entity }}{% endif %}{% elif row.target_permission %}{{ row.target_permission.code }}{% else %}—{% endif %}</td>
   <td class="col-id" data-label="{% translate 'المرجع' %}">{{ row.reference|default:"—" }}</td>
   <td class="col-status" data-label="{% translate 'الحالة' %}">{% status_badge row.status row.get_status_display %}</td>
   <td class="col-text" data-label="{% translate 'المُنشئ' %}">{{ row.requested_by.username|default:"—" }}</td>

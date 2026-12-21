@@ -7180,6 +7180,118 @@ msgstr "Export periodic review register"
 msgid "تصدير تقرير السلف"
 msgstr "Export advance report"
 
+msgid "مراجع التقرير يجب أن يختلف عن مُعِدّه (فصل المهام)."
+msgstr "The report reviewer must be different from its preparer (segregation of duties)."
+
+msgid "معتمد التقرير يجب أن يختلف عن مُعِدّه وعن مراجعه (فصل المهام)."
+msgstr "The report approver must be different from its preparer and its reviewer (segregation of duties)."
+
+msgid "معتمد الرأي المهني يجب أن يختلف عن آخر من حرّر نصه (فصل المهام)."
+msgstr "The professional opinion approver must be different from the last person who edited its text (segregation of duties)."
+
+msgid "الصف يطابق ملاحظة ملغاة منطقياً؛ لا تُحدَّث عبر الاستيراد."
+msgstr "The row matches a cancelled finding; it cannot be updated through the import."
+
+msgid "الصف %(row)s (%(key)s) يخالف قواعد الملاحظة: %(errors)s"
+msgstr "Row %(row)s (%(key)s) violates the finding rules: %(errors)s"
+msgid "قرار المراجعة لا يتوافق مع موقف عميل التدقيق من الملاحظة."
+msgstr "The review decision does not match the auditee's stance on the finding."
+
+msgid "لا يُغلق إلا ملاحظة «قيد المعالجة»."
+msgstr "Only a finding that is in treatment can be closed."
+
+msgid "لا تُغلق الملاحظة قبل أن تكون آخر جولة متابعة لكل توصية غير ملغاة «منجز»."
+msgstr "A finding cannot be closed until the latest follow-up round of every active recommendation is marked done."
+
+msgid "لا يُغلق الملاحظة من وثّق جولة المتابعة الأخيرة لمعالجتها (فصل المهام)."
+msgstr "The person who recorded the latest follow-up round cannot close the finding (segregation of duties)."
+
+msgid "ملاحظة الإغلاق ومرجع دليل التحقق من المعالجة إلزاميان."
+msgstr "A closing note and a treatment verification evidence reference are required."
+
+msgid "أُغلقت الملاحظة بعد التحقق من المعالجة."
+msgstr "The finding was closed after the treatment was verified."
+
+msgid "ملاحظة الإغلاق ونتيجة التحقق من المعالجة (إلزامية)"
+msgstr "Closing note and verification result (required)"
+
+msgid "مرجع دليل التحقق من المعالجة (إلزامي)"
+msgstr "Treatment verification evidence reference (required)"
+
+msgid "إغلاق الملاحظة بعد التحقق من المعالجة"
+msgstr "Close finding after verifying treatment"
+
+msgid "إغلاق ملاحظة بعد التحقق من المعالجة"
+msgstr "Close a finding after treatment verification"
+msgid "تغيّرت الخطة أو البند أثناء التعديل؛ أعد المحاولة."
+msgstr "The plan or item changed while you were editing; please try again."
+
+msgid "لا تُسند نفسك إلى فريق المهمة؛ يسندك مدير القسم."
+msgstr "You cannot assign yourself to the engagement team; the Head of Department assigns you."
+
+msgid "تغيير الشعبة المنفِّذة من صلاحية مدير القسم وحده."
+msgstr "Only the Head of Department can change the executing division."
+
+msgid "لم يتغير شيء في الإجراء."
+msgstr "Nothing changed in the procedure."
+
+msgid "عُدِّل الإجراء وأُعيد برنامج العمل إلى مسودة تنتظر إعادة الاعتماد."
+msgstr "The procedure was changed and the work programme returned to draft pending re-approval."
+
+msgid "من أعدّ برنامج العمل أو كتب أحد إجراءاته أو عدّله لا يعتمده (فصل المهام)."
+msgstr "Whoever prepared the work programme or wrote or edited any of its procedures cannot approve it (segregation of duties)."
+
+msgid "سبب التعديل (إلزامي؛ يعيد البرنامج إلى مسودة تنتظر إعادة الاعتماد)"
+msgstr "Reason for change (required; returns the programme to draft pending re-approval)"
+
+msgid "من أعدّ الخطة أو كتب أحد بنودها أو عدّله لا يعتمدها داخلياً (فصل المهام)."
+msgstr "Whoever prepared the plan or wrote or edited any of its items cannot approve it internally (segregation of duties)."
+
+msgid "لا يُحذف إجراء مرتبط بأوراق عمل؛ يُعدَّل توثيقاً بالسبب."
+msgstr "A procedure linked to workpapers cannot be deleted; edit it with a documented reason instead."
+msgid "لا يُعدَّل محتوى النسخة بعد تقديمها للمراجعة؛ يُعدَّل في المسودة فقط."
+msgstr "The version content cannot be changed after it is submitted for review; it can be edited in draft only."
+
+msgid "حُوِّل الاستثناء إلى ملاحظة مسودة %s للمراجعة البشرية."
+msgstr "The exception was converted to draft finding %s for human review."
+
+msgid "تحويل استثناء إلى ملاحظة"
+msgstr "Convert exception to finding"
+
+msgid "عودة إلى الدفعة"
+msgstr "Back to batch"
+
+msgid "حدّد تقييم الملاحظة صراحةً؛ لا تُعبّأ قيم افتراضية، وتُشتق الخطورة من الاحتمالية والأثر المختارين."
+msgstr "Set the finding assessment explicitly; no default values are filled in, and severity is derived from the selected likelihood and impact."
+msgid "يجب تحديد الدور المطلوب للحساب الجديد."
+msgstr "The requested role must be specified for a new account."
+
+msgid "يجب تحديد البريد الإلكتروني للحساب الجديد."
+msgstr "The email address must be specified for a new account."
+
+msgid "الطلب المعتمد لا يحدد الدور والبريد الإلكتروني للحساب؛ سجّل طلباً جديداً مكتملاً."
+msgstr "The approved request does not specify the account's role and email address; file a new, complete request."
+
+msgid "تفعيل حسابك — نظام التدقيق الموحّد"
+msgstr "Activate your account — Unified Audit System"
+
+msgid ""
+"أُنشئ لك حساب في نظام التدقيق الموحّد. لتعيين كلمة المرور استخدم الرابط التالي مرة واحدة خلال %(minutes)s دقيقة:\n"
+"%(link)s\n"
+"يصلك اسم المستخدم بقناة منفصلة. إن انتهت صلاحية الرابط فاطلب رابطاً جديداً من «نسيت كلمة المرور»."
+msgstr ""
+"An account has been created for you in the Unified Audit System. To set your password, use the following link once within %(minutes)s minutes:\n"
+"%(link)s\n"
+"Your username will reach you through a separate channel. If the link expires, request a new one from \"Forgot password\"."
+
+msgid "أُنشئ الحساب بمواصفات الطلب المعتمد، وأُرسل رابط تعيين كلمة المرور لمرة واحدة إلى البريد المسجل. سلّم اسم المستخدم لصاحبه بقناة أخرى."
+msgstr "The account was created with the approved request's specification, and a one-time password-setup link was sent to the registered email. Deliver the username to its owner through a different channel."
+
+msgid "يؤخذ الدور والبريد والشعبة والكيان من الطلب المعتمد ولا تُعدَّل هنا. يرسل النظام رابط تعيين كلمة المرور لمرة واحدة إلى البريد المعتمد، وتسلّم أنت اسم المستخدم لصاحبه بقناة أخرى."
+msgstr "The role, email, division and entity come from the approved request and cannot be changed here. The system sends a one-time password-setup link to the approved email, and you deliver the username to its owner through a different channel."
+
+msgid "إضافة عنصر إلى نسخة مصفوفة المخاطر والضوابط"
+msgstr "Add an item to a risk and control matrix version"
 msgid "تصدير الخطط السنوية"
 msgstr "Export annual plans"
 

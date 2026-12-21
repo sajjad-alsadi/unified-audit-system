@@ -3,6 +3,7 @@ import ipaddress
 from urllib.parse import urlsplit
 
 from django.conf import settings
+from django.db import transaction
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.views import redirect_to_login
@@ -141,14 +142,15 @@ class SessionPolicyMiddleware:
                 return session_ended_response(request, _("انتهت جلستك؛ سجّل الدخول من جديد."))
             idle_limit = settings.IDLE_SESSION_MINUTES * 60
             if (timezone.now() - session_row.last_seen_at).total_seconds() > idle_limit:
-                UserSession.invalidate_user_sessions(user, UserSession.REASON_IDLE_TIMEOUT)
+                with transaction.atomic():
+                    UserSession.invalidate_user_sessions(user, UserSession.REASON_IDLE_TIMEOUT)
+                    record(
+                        "session_invalidated",
+                        actor=user,
+                        ip=client_ip(request),
+                        reason=UserSession.REASON_IDLE_TIMEOUT,
+                    )
                 request.session.flush()
-                record(
-                    "session_invalidated",
-                    actor=user,
-                    ip=client_ip(request),
-                    reason=UserSession.REASON_IDLE_TIMEOUT,
-                )
                 return session_ended_response(request, _("انتهت جلستك بسبب الخمول، سجّل الدخول من جديد."))
             session_row.last_seen_at = timezone.now()
             session_row.save(update_fields=["last_seen_at"])

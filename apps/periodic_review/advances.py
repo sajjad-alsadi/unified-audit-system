@@ -180,6 +180,7 @@ def unavailable():
     return HttpResponseBadRequest(_("الإجراء غير متاح في الحالة الحالية."))
 
 
+@transaction.atomic
 def settlement(request, advance, action):
     if action == "settle":
         if advance.settled_on or set(request.POST) - {"settlement_number", "settled_on", "csrfmiddlewaretoken"}:

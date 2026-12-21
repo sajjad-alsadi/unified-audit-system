@@ -416,9 +416,20 @@ class ExemptionConversionTests(TxnBaseCase):
         ]
         self.batch, _, _ = self._commit(rows)
         self.exemption = SuggestedExemption.objects.get(batch=self.batch)
+        # ع-08: التحويل لفريق المهمة وبتصنيف يُدخله المستخدم صراحة (لا قيم افتراضية)
+        from apps.engagements.models import EngagementMember
+
+        EngagementMember.objects.create(engagement=self.engagement, user=self.auditor)
+        self.classification = {
+            "finding_type": "operating_deficiency",
+            "likelihood": "possible",
+            "impact": "medium",
+            "risk_category": "business_continuity",
+            "root_cause_category": RootCauseCategory.objects.get(code="procedures"),
+        }
 
     def test_convert_creates_draft_finding_with_mandatory_root_cause(self):
-        finding = convert_exemption(self.exemption, self.auditor)
+        finding = convert_exemption(self.exemption, self.auditor, classification=self.classification)
         self.assertEqual(finding.status, Status.DRAFT)
         self.assertIsNotNone(finding.root_cause_category_id)
         self.assertNotEqual(finding.root_cause_category.code, "unclassified")
@@ -431,12 +442,12 @@ class ExemptionConversionTests(TxnBaseCase):
         )
 
     def test_convert_twice_rejected(self):
-        convert_exemption(self.exemption, self.auditor)
+        convert_exemption(self.exemption, self.auditor, classification=self.classification)
         with self.assertRaises(ValidationError):
-            convert_exemption(self.exemption, self.auditor)
+            convert_exemption(self.exemption, self.auditor, classification=self.classification)
 
     def test_converted_finding_not_sent_automatically(self):
-        finding = convert_exemption(self.exemption, self.auditor)
+        finding = convert_exemption(self.exemption, self.auditor, classification=self.classification)
         self.assertEqual(finding.status, Status.DRAFT)
         self.assertIsNone(finding.sent_to_auditee_at)
 
@@ -477,6 +488,9 @@ class TxnViewTests(TxnBaseCase):
         self.assertEqual(response.status_code, 403)
 
     def test_import_preview_then_commit_via_views(self):
+        from apps.engagements.models import EngagementMember
+
+        EngagementMember.objects.create(engagement=self.engagement, user=self.auditor)  # ع-07: النطاق
         rows = [
             _row(1, "T-1", "2026-03-08 10:30", "100"),
             _row(2, "T-2", "2026-03-08 11:00", "100"),

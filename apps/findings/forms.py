@@ -162,3 +162,17 @@ class FindingRepeatForm(forms.Form):
         super().__init__(*args, **kwargs)
         if previous_finding_queryset is not None:
             self.fields["previous_finding"].queryset = previous_finding_queryset
+
+
+class FindingCloseForm(forms.Form):
+    """إغلاق الملاحظة قيد المعالجة بعد التحقق من المعالجة: ملاحظة الإغلاق ومرجع دليل التحقق إلزاميان."""
+
+    closing_note = forms.CharField(
+        label=_("ملاحظة الإغلاق ونتيجة التحقق من المعالجة (إلزامية)"),
+        max_length=1000,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+    evidence_reference = forms.CharField(
+        label=_("مرجع دليل التحقق من المعالجة (إلزامي)"),
+        max_length=300,
+    )

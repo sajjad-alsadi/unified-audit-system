@@ -6,10 +6,12 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.db import transaction
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _lazy
@@ -63,6 +65,7 @@ RECOVERY_THROTTLE_ERROR = _lazy("تم تجاوز الحد المسموح لمح�
 THROTTLE_LOGIN_ERROR = _lazy("تم تعطيل تسجيل الدخول مؤقتاً بعد محاولات متكررة؛ حاول بعد قليل.")
 MISSING_RESET_REASON_MSG = _lazy("لا يمكن إعادة ضبط المصادقة الثنائية دون سبب موثّق.")
 NO_APPROVED_REQUEST_MSG = _lazy("لا يوجد طلب معتمد من جهة أخرى لهذا المستخدم؛ لا حساب بلا طلب موافق عليه.")
+INCOMPLETE_CREATE_REQUEST_MSG = _lazy("الطلب المعتمد لا يحدد الدور والبريد الإلكتروني للحساب؛ سجّل طلباً جديداً مكتملاً.")
 
 
 POST_LOGIN_NEXT = "post_login_next"
@@ -546,10 +549,94 @@ def admin_users(request):
     return render(request, "accounts/admin_users.html", {"users": users})
 
 
+def _send_account_activation_email(user_id, email, link, ip):
+    """يرسل رابط تعيين كلمة المرور لمرة واحدة إلى البريد المعتمد في الطلب (PRD A13).
+
+    لا تتضمن الرسالة اسم المستخدم: يسلّمه المنفّذ بقناة أخرى، فلا تجتمع بيانات الدخول في قناة واحدة.
+    تُستدعى عبر on_commit فقط، أي بعد نجاح إنشاء الحساب وحدث التدقيق معاً.
+    """
+
+    try:
+        send_mail(
+            subject=_("تفعيل حسابك — نظام التدقيق الموحّد"),
+            message=_(
+                "أُنشئ لك حساب في نظام التدقيق الموحّد. لتعيين كلمة المرور استخدم الرابط التالي مرة واحدة خلال %(minutes)s دقيقة:\n%(link)s\n"
+                "يصلك اسم المستخدم بقناة منفصلة. إن انتهت صلاحية الرابط فاطلب رابطاً جديداً من «نسيت كلمة المرور»."
+            )
+            % {"minutes": settings.PASSWORD_RESET_TOKEN_MINUTES, "link": link},
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[email],
+            fail_silently=False,
+        )
+    except Exception as exc:
+        with transaction.atomic():
+            record(
+                "email_send_failed",
+                actor=None,
+                ip=ip,
+                object_type="User",
+                object_id=user_id,
+                target=email,
+                result=AuditEvent.RESULT_FAILED,
+                error=exc.__class__.__name__,
+            )
+
+
+def _create_account_from_request(request, request_row, full_name):
+    """ينشئ الحساب بمواصفات الطلب المعتمد حرفياً، بلا كلمة مرور معروفة لأحد، مع حدث التدقيق في المعاملة نفسها.
+
+    يُعيد المستخدم الجديد، أو يرمي ValidationError إن خالفت المواصفات قواعد النموذج.
+    """
+
+    with transaction.atomic():
+        user = User(
+            username=request_row.target_username,
+            email=request_row.target_email,
+            full_name=full_name,
+            role=request_row.target_role,
+            division=request_row.target_division or "",
+            entity=request_row.target_entity,
+            must_change_password=True,
+            classification="secret",
+            circulation_scope="limited_distribution",
+        )
+        user.set_unusable_password()
+        user.full_clean()
+        user.save()
+        raw_token = secrets.token_urlsafe(32)
+        PasswordResetToken.objects.create(
+            user=user,
+            token_hash=hash_reset_token(raw_token),
+            requested_ip=None,
+            expires_at=timezone.now() + timedelta(minutes=settings.PASSWORD_RESET_TOKEN_MINUTES),
+        )
+        ip = client_ip(request)
+        record(
+            "user_created",
+            actor=request_row.executed_by,
+            ip=ip,
+            object_type="User",
+            object_id=user.id,
+            target=user.username,
+            role=request_row.target_role.code,
+            access_request=str(request_row.id),
+            credential_delivery="activation_link",
+        )
+        _notify_account_security(user, detail="user_created")
+        link = request.build_absolute_uri(reverse("accounts:password_reset", args=[raw_token]))
+        user_id, email = user.id, user.email
+        transaction.on_commit(lambda: _send_account_activation_email(user_id, email, link, ip))
+    return user
+
+
 @require_permission("users.manage")
 def admin_user_create(request):
     executed = (
-        AccessRequest.objects.filter(status=AccessRequest.STATUS_EXECUTED, executed_by=request.user)
+        AccessRequest.objects.filter(
+            status=AccessRequest.STATUS_EXECUTED,
+            request_type=AccessRequest.TYPE_CREATE_ACCOUNT,
+            executed_by=request.user,
+        )
         .values_list("target_username", flat=True)
     )
     used = set(User.objects.values_list("username", flat=True))
@@ -562,18 +649,22 @@ def admin_user_create(request):
             form.add_error(None, _(NO_APPROVED_REQUEST_MSG))
         else:
             with transaction.atomic():
+                # يُقرأ الطلب مقفلاً ويُعاد فحص فصل المهام ومواصفاته تحت القفل؛ لا يُؤخذ من النموذج إلا الاسم الكامل.
                 request_row = (
                     AccessRequest.objects.select_for_update()
                     .filter(
                         target_username=target,
                         request_type=AccessRequest.TYPE_CREATE_ACCOUNT,
                         status=AccessRequest.STATUS_EXECUTED,
+                        executed_by=request.user,
                     )
+                    .order_by("-executed_at", "-created_at")
                     .first()
                 )
                 if (
                     request_row is None
                     or not request_row.approved_by_id
+                    or not request_row.requested_by_id
                     or request_row.executed_by_id != request.user.id
                     or request_row.approved_by_id == request_row.requested_by_id
                     or request_row.approved_by_id == request_row.executed_by_id
@@ -582,24 +673,22 @@ def admin_user_create(request):
                 ):
                     transaction.set_rollback(True)
                     form.add_error(None, _(NO_APPROVED_REQUEST_MSG))
+                elif request_row.target_role_id is None or not request_row.target_email:
+                    transaction.set_rollback(True)
+                    form.add_error(None, _(INCOMPLETE_CREATE_REQUEST_MSG))
                 else:
-                    user = User(
-                        username=target,
-                        email=data["email"],
-                        full_name=data["full_name"],
-                        role=data["role"],
-                        division=data["division"] or "",
-                        entity=data["entity"],
-                        must_change_password=True,
-                        classification="secret",
-                        circulation_scope="limited_distribution",
-                    )
-                    user.set_password(data["temporary_password"])
-                    user.save()
-                    record("user_created", actor=request_row.executed_by, ip=client_ip(request), object_type="User", object_id=user.id, target=target, role=data["role"].code)
-                    _notify_account_security(user, detail="user_created")
-                    messages.success(request, _("أُنشئ الحساب ويُلزم صاحبه بتغيير كلمة المرور عند أول دخول."))
-                    return redirect("accounts:admin_users")
+                    try:
+                        _create_account_from_request(request, request_row, data["full_name"])
+                    except ValidationError as exc:
+                        transaction.set_rollback(True)
+                        for message in exc.messages:
+                            form.add_error(None, message)
+                    else:
+                        messages.success(
+                            request,
+                            _("أُنشئ الحساب بمواصفات الطلب المعتمد، وأُرسل رابط تعيين كلمة المرور لمرة واحدة إلى البريد المسجل. سلّم اسم المستخدم لصاحبه بقناة أخرى."),
+                        )
+                        return redirect("accounts:admin_users")
 
     return render(request, "accounts/admin_user_create.html", {"form": form, "available_requests": available})
 

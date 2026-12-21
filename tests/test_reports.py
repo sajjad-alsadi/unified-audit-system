@@ -208,15 +208,18 @@ class ReportLifecycleTests(ReportsBase):
 
         @skipUnless(pdf_service.weasyprint_available(), "WeasyPrint (pango) unavailable")
         def run(self):
-            _login_client(self.client, "rep_head")
+            # فصل المهام (ع-02): مُعِدّ ومراجع ومعتمد مختلفون؛ لا يقود مستخدم واحد الدورة كاملة.
+            _login_client(self.client, "rep_aud")
             self.client.post(
                 reverse("reports:report_create"),
                 {"report_type": "engagement_results", "period_year": 2026, "period_quarter": "q1", "engagement": self.engagement.pk},
             )
             report = PeriodicReport.objects.get(period_year=2026, report_number=1)
+            _login_client(self.client, "rep_sup")
             self.client.post(reverse("reports:report_submit_review", args=[report.pk]))
             report.refresh_from_db()
             self.assertEqual(report.state, ReportState.UNDER_REVIEW)
+            _login_client(self.client, "rep_head")
             self.client.post(reverse("reports:report_approve", args=[report.pk]))
             report.refresh_from_db()
             self.assertEqual(report.state, ReportState.APPROVED)

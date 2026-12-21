@@ -474,13 +474,14 @@ class ResponseConcurrencyTests(ResponseCycleFixtureMixin, TransactionTestCase):
             thread.start()
             self.assertTrue(started.wait(5))
 
+        # «إبقاء مع تسجيل الاعتراض» لا يجوز على رد موافقة (ع-13)، فالمحاولة المتأخرة طلب استيضاح.
         self.client.post(
             reverse("responses:response_review", args=[response_obj.pk]),
-            {"decision": "objection_kept", "comment": "محاولة متأخرة"},
+            {"decision": "clarification_requested", "comment": "محاولة متأخرة"},
         )
         self.client.post(
             reverse("responses:response_review", args=[response_obj.pk]),
-            {"decision": "objection_kept", "comment": "محاولة متأخرة"},
+            {"decision": "clarification_requested", "comment": "محاولة متأخرة"},
         )
         if connection.vendor != "sqlite":
             thread.join(10)
@@ -505,9 +506,11 @@ class ResponseConcurrencyTests(ResponseCycleFixtureMixin, TransactionTestCase):
                 ).exists()
             )
         else:
-            self.assertEqual(response_obj.review_decision, "objection_kept")
-            self.assertEqual(self.finding.status, Status.CLOSED)
+            self.assertEqual(response_obj.review_decision, "clarification_requested")
+            self.assertEqual(self.finding.status, Status.AWAITING_RESPONSE)
             self.assertEqual(
-                AuditEvent.objects.filter(event_code="response_objection_kept", object_id=str(self.finding.pk)).count(),
+                AuditEvent.objects.filter(
+                    event_code="response_clarification_requested", object_id=str(self.finding.pk)
+                ).count(),
                 1,
             )

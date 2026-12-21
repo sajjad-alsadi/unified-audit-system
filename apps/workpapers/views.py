@@ -118,6 +118,33 @@ WORKPAPER_NOTIFIERS = {
 }
 
 
+class _Rejected(Exception):
+    """رفض انتقال بعد إعادة فحص الصف المقفل؛ رسالته تُعرض للمستخدم ولا يُحفظ شيء."""
+
+
+def _locked_workpaper(workpaper):
+    """يقفل صف ورقة العمل داخل المعاملة الجارية لإعادة فحص الحالة قبل الحفظ (ع-01)."""
+    return Workpaper.objects.select_for_update().get(pk=workpaper.pk)
+
+
+def _locked_transition(request, workpaper, *, allowed_from, rejected_message, event_code, apply, check=None, **detail):
+    """انتقال ذرّي: قفل الصف ← إعادة فحص الحالة ← الحفظ ← حدث التدقيق، في معاملة واحدة.
+
+    فشل كتابة الحدث يتراجع عن الانتقال كله (فشل مغلق، PRD B7/D4). يعيد الورقة المحدَّثة أو يرفع
+    _Rejected/ValidationError دون حفظ.
+    """
+    with transaction.atomic():
+        locked = _locked_workpaper(workpaper)
+        if locked.status not in allowed_from:
+            raise _Rejected(rejected_message)
+        if check is not None:
+            check(locked)
+        old_status = locked.status
+        apply(locked)
+        _save_transition(request, locked, event_code=event_code, from_status=old_status, **detail)
+    return locked
+
+
 def _save_transition(request, workpaper, *, event_code, **detail):
     # الحفظ وحدث التدقيق والتنبيه في معاملة واحدة: فشل أيٌّ منها يسحب الجميع (AGENTS §5)
     with transaction.atomic():
@@ -157,20 +184,21 @@ def workpaper_create(request, procedure_pk):
         workpaper.created_by = request.user
         workpaper.updated_by = request.user
         try:
-            workpaper.save()
+            with transaction.atomic():
+                workpaper.save()
+                record(
+                    "workpaper_created",
+                    actor=request.user,
+                    ip=client_ip(request),
+                    object_type="Workpaper",
+                    object_id=workpaper.id,
+                    engagement_number=engagement.engagement_number,
+                    procedure_sequence=procedure.sequence,
+                    title=workpaper.title_ar,
+                )
         except ValidationError as error:
             form.add_error(None, error)
         else:
-            record(
-                "workpaper_created",
-                actor=request.user,
-                ip=client_ip(request),
-                object_type="Workpaper",
-                object_id=workpaper.id,
-                engagement_number=engagement.engagement_number,
-                procedure_sequence=procedure.sequence,
-                title=workpaper.title_ar,
-            )
             messages.success(request, _("أُنشئت ورقة العمل كمسودة."))
             return _detail_url(workpaper)
     return render(
@@ -235,23 +263,42 @@ def evidence_upload(request, pk):
         uploaded_by=request.user,
     )
     try:
-        evidence.save()
+        with transaction.atomic():
+            locked = _locked_workpaper(workpaper)
+            if locked.status == Status.REVIEWED or locked.is_deleted:
+                raise _Rejected(_("\u0644\u0627 \u064a\u064f\u0631\u0641\u0639 \u0623\u0648 \u064a\u064f\u0633\u062d\u0628 \u062f\u0644\u064a\u0644 \u0628\u0639\u062f \u0645\u0631\u0627\u062c\u0639\u0629 \u0648\u0631\u0642\u0629 \u0627\u0644\u0639\u0645\u0644."))
+            evidence.save()
+            record(
+                "evidence_uploaded",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="EvidenceFile",
+                object_id=evidence.id,
+                engagement_number=engagement.engagement_number,
+                original_filename=evidence.original_filename,
+                size_bytes=evidence.size_bytes,
+                sha256=evidence.sha256,
+            )
+    except _Rejected as rejection:
+        messages.error(request, str(rejection))
+        return _detail_url(workpaper)
     except ValidationError as error:
+        _discard_stored_file(evidence)
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return _detail_url(workpaper)
-    record(
-        "evidence_uploaded",
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="EvidenceFile",
-        object_id=evidence.id,
-        engagement_number=engagement.engagement_number,
-        original_filename=evidence.original_filename,
-        size_bytes=evidence.size_bytes,
-        sha256=evidence.sha256,
-    )
+    except Exception:
+        # تراجعت المعاملة (ومنها فشل حدث التدقيق): لا يبقى ملف يتيم بلا صف ولا أثر في السجل
+        _discard_stored_file(evidence)
+        raise
     messages.success(request, _("\u0631\u064f\u0641\u0639 \u0627\u0644\u062f\u0644\u064a\u0644 \u0648\u0633\u064f\u062c\u0650\u0651\u0644\u062a \u0628\u0635\u0645\u062a\u0647."))
     return _detail_url(workpaper)
+
+
+def _discard_stored_file(evidence):
+    """يحذف الملف المحفوظ في التخزين إن كان الحفظ قد كتبه قبل تراجع المعاملة."""
+    stored = evidence.file
+    if stored and getattr(stored, "_committed", False) and stored.name:
+        stored.storage.delete(stored.name)
 
 
 def _visible_evidence(request, pk, evidence_pk):
@@ -319,19 +366,22 @@ def evidence_withdraw(request, pk, evidence_pk):
     if _reject_reviewed(request, workpaper):
         return _detail_url(workpaper)
     try:
-        evidence.withdraw(request.user)
+        with transaction.atomic():
+            _locked_workpaper(workpaper)
+            evidence = EvidenceFile.objects.select_for_update().get(pk=evidence.pk)
+            evidence.withdraw(request.user)
+            record(
+                "evidence_withdrawn",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="EvidenceFile",
+                object_id=evidence.id,
+                engagement_number=_engagement(workpaper).engagement_number,
+                original_filename=evidence.original_filename,
+            )
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return _detail_url(workpaper)
-    record(
-        "evidence_withdrawn",
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="EvidenceFile",
-        object_id=evidence.id,
-        engagement_number=_engagement(workpaper).engagement_number,
-        original_filename=evidence.original_filename,
-    )
     messages.success(request, _("\u0633\u064f\u062d\u0628 \u0627\u0644\u062f\u0644\u064a\u0644 \u0633\u062d\u0628\u064b\u0627 \u0645\u0646\u0637\u0642\u064a\u064b\u0627 \u0645\u0633\u062c\u064e\u0651\u0644\u064b\u0627."))
     return _detail_url(workpaper)
 
@@ -350,18 +400,25 @@ def workpaper_edit(request, pk):
         workpaper = form.save(commit=False)
         workpaper.updated_by = request.user
         try:
-            workpaper.save()
+            with transaction.atomic():
+                locked = _locked_workpaper(workpaper)
+                if locked.status != Status.DRAFT or locked.prepared_by_id != request.user.id or locked.is_deleted:
+                    raise _Rejected(_("لا يُعدَّل إلا مسودة ورقة عمل."))
+                workpaper.save()
+                record(
+                    "workpaper_updated",
+                    actor=request.user,
+                    ip=client_ip(request),
+                    object_type="Workpaper",
+                    object_id=workpaper.id,
+                    engagement_number=engagement.engagement_number,
+                )
+        except _Rejected as rejection:
+            messages.error(request, str(rejection))
+            return _detail_url(workpaper)
         except ValidationError as error:
             form.add_error(None, error)
         else:
-            record(
-                "workpaper_updated",
-                actor=request.user,
-                ip=client_ip(request),
-                object_type="Workpaper",
-                object_id=workpaper.id,
-                engagement_number=engagement.engagement_number,
-            )
             messages.success(request, _("حُدِّثت ورقة العمل."))
             return _detail_url(workpaper)
     return render(
@@ -377,13 +434,18 @@ def workpaper_submit(request, pk):
     workpaper = _get_visible_workpaper(request, pk)
     if _reject_preparer(request, workpaper):
         return _detail_url(workpaper)
-    if workpaper.status != Status.DRAFT:
-        messages.error(request, _("التقديم للمراجعة من المسودة وحدها."))
-        return _detail_url(workpaper)
-    old_status = workpaper.status
-    workpaper.status = Status.SUBMITTED_FOR_REVIEW
     try:
-        _save_transition(request, workpaper, event_code="workpaper_submitted", from_status=old_status)
+        _locked_transition(
+            request,
+            workpaper,
+            allowed_from={Status.DRAFT},
+            rejected_message=_("التقديم للمراجعة من المسودة وحدها."),
+            event_code="workpaper_submitted",
+            apply=lambda locked: setattr(locked, "status", Status.SUBMITTED_FOR_REVIEW),
+        )
+    except _Rejected as rejection:
+        messages.error(request, str(rejection))
+        return _detail_url(workpaper)
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return _detail_url(workpaper)
@@ -404,12 +466,29 @@ def workpaper_review(request, pk):
     if not form.is_valid():
         messages.error(request, _("تعذَّرت قراءة ملاحظات المراجعة."))
         return _detail_url(workpaper)
-    old_status = workpaper.status
-    workpaper.status = Status.REVIEWED
-    workpaper.reviewed_by = request.user
-    workpaper.review_notes = form.cleaned_data["review_notes"]
+
+    def _apply_review(locked):
+        locked.status = Status.REVIEWED
+        locked.reviewed_by = request.user
+        locked.review_notes = form.cleaned_data["review_notes"]
+
+    def _check_reviewer(locked):
+        if locked.prepared_by_id == request.user.id:
+            raise _Rejected(_("لا يستطيع أحد اعتماد عمل أنجزه بنفسه (فصل المهام)."))
+
     try:
-        _save_transition(request, workpaper, event_code="workpaper_reviewed", from_status=old_status)
+        _locked_transition(
+            request,
+            workpaper,
+            allowed_from={Status.SUBMITTED_FOR_REVIEW},
+            rejected_message=_("لا تُراجَع إلا ورقة عمل مُقدَّمة للمراجعة."),
+            event_code="workpaper_reviewed",
+            apply=_apply_review,
+            check=_check_reviewer,
+        )
+    except _Rejected as rejection:
+        messages.error(request, str(rejection))
+        return _detail_url(workpaper)
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return _detail_url(workpaper)
@@ -430,17 +509,25 @@ def workpaper_return(request, pk):
     if not form.is_valid():
         messages.error(request, _("سبب إعادة الورقة للتعديل إلزامي."))
         return _detail_url(workpaper)
-    old_status = workpaper.status
-    workpaper.status = Status.RETURNED_FOR_REVISION
-    workpaper.return_reason = form.cleaned_data["return_reason"]
+    return_reason = form.cleaned_data["return_reason"]
+
+    def _apply_return(locked):
+        locked.status = Status.RETURNED_FOR_REVISION
+        locked.return_reason = return_reason
+
     try:
-        _save_transition(
+        _locked_transition(
             request,
             workpaper,
+            allowed_from={Status.SUBMITTED_FOR_REVIEW, Status.REVIEWED},
+            rejected_message=_("تُعاد للتعديل الورقة المُقدَّمة أو المُراجَعة حصراً."),
             event_code="workpaper_returned",
-            from_status=old_status,
-            reason=workpaper.return_reason,
+            apply=_apply_return,
+            reason=return_reason,
         )
+    except _Rejected as rejection:
+        messages.error(request, str(rejection))
+        return _detail_url(workpaper)
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return _detail_url(workpaper)
@@ -454,13 +541,18 @@ def workpaper_resume(request, pk):
     workpaper = _get_visible_workpaper(request, pk)
     if _reject_preparer(request, workpaper):
         return _detail_url(workpaper)
-    if workpaper.status != Status.RETURNED_FOR_REVISION:
-        messages.error(request, _("يُستأنف التعديل من الورقة المعادة للتعديل حصراً."))
-        return _detail_url(workpaper)
-    old_status = workpaper.status
-    workpaper.status = Status.DRAFT
     try:
-        _save_transition(request, workpaper, event_code="workpaper_updated", from_status=old_status)
+        _locked_transition(
+            request,
+            workpaper,
+            allowed_from={Status.RETURNED_FOR_REVISION},
+            rejected_message=_("يُستأنف التعديل من الورقة المعادة للتعديل حصراً."),
+            event_code="workpaper_updated",
+            apply=lambda locked: setattr(locked, "status", Status.DRAFT),
+        )
+    except _Rejected as rejection:
+        messages.error(request, str(rejection))
+        return _detail_url(workpaper)
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return _detail_url(workpaper)
@@ -475,17 +567,19 @@ def workpaper_archive(request, pk):
     if _reject_preparer(request, workpaper):
         return _detail_url(workpaper)
     try:
-        workpaper.archive(request.user)
+        with transaction.atomic():
+            locked = _locked_workpaper(workpaper)
+            locked.archive(request.user)
+            record(
+                "workpaper_archived",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="Workpaper",
+                object_id=locked.id,
+                engagement_number=_engagement(locked).engagement_number,
+            )
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return _detail_url(workpaper)
-    record(
-        "workpaper_archived",
-        actor=request.user,
-        ip=client_ip(request),
-        object_type="Workpaper",
-        object_id=workpaper.id,
-        engagement_number=_engagement(workpaper).engagement_number,
-    )
     messages.success(request, _("أُلغيت ورقة العمل إلغاءً منطقياً."))
     return _detail_url(workpaper)

@@ -143,23 +143,35 @@ def eligible_items_for_engagement(engagement, now=None):
     return eligible
 
 
+def _locked_request(request):
+    """يقفل صف طلب الإتلاف داخل المعاملة الجارية لإعادة فحص حالته قبل أي انتقال (ع-01)."""
+    return DestructionRequest.objects.select_for_update().get(pk=request.pk)
+
+
+def _refresh_from_locked(request, locked):
+    for field in ("status", "approver_id", "approved_at", "rejection_reason", "rejected_at", "executor_id", "executed_at", "method"):
+        setattr(request, field, getattr(locked, field))
+
+
 def create_batch_request(engagement, requested_by, now=None):
     _require_permission(requested_by, "retention.review", _("الطلب"))
-    items = eligible_items_for_engagement(engagement, now=now)
-    request = DestructionRequest(engagement=engagement, engagement_number=engagement.engagement_number, requested_by=requested_by)
     with transaction.atomic():
+        # قفل صف المهمة يسلسل الطلبات المتزامنة فلا تُنشأ دفعتان للمهمة نفسها
+        engagement = Engagement.objects.select_for_update().get(pk=engagement.pk)
+        items = eligible_items_for_engagement(engagement, now=now)
+        request = DestructionRequest(engagement=engagement, engagement_number=engagement.engagement_number, requested_by=requested_by)
         request.save()
         for spec in items:
             DestructionRequestItem.objects.create(request=request, **spec)
         notify_destruction_step(request, "request", actor=requested_by)
-    audit_record(
-        "destruction.request",
-        actor=requested_by,
-        object_type="retention.DestructionRequest",
-        object_id=str(request.pk),
-        engagement_number=engagement.engagement_number,
-        items=len(items),
-    )
+        audit_record(
+            "destruction.request",
+            actor=requested_by,
+            object_type="retention.DestructionRequest",
+            object_id=str(request.pk),
+            engagement_number=engagement.engagement_number,
+            items=len(items),
+        )
     return request
 
 
@@ -184,47 +196,51 @@ def _reverify(request, now=None):
 
 def approve_request(request, approver, now=None):
     _require_permission(approver, "retention.approve_destruction", _("الاعتماد"))
-    _require_distinct(("approver", approver), ("requestor", request.requested_by))
-    if request.status != DestructionRequest.Status.REQUESTED:
-        raise ValidationError(_("لا يُعتمد إلا طلب في حالة «مطلوب» ولم يُرفض أو يُنفَّذ."))
-    _reverify(request, now=now)
-    request.status = DestructionRequest.Status.APPROVED
-    request.approver = approver
-    request.approved_at = timezone.now()
     with transaction.atomic():
-        request.save()
-        notify_destruction_step(request, "approve", actor=approver)
-    audit_record(
-        "destruction.approve",
-        actor=approver,
-        object_type="retention.DestructionRequest",
-        object_id=str(request.pk),
-        engagement_number=request.engagement_number,
-    )
+        locked = _locked_request(request)
+        _require_distinct(("approver", approver), ("requestor", locked.requested_by))
+        if locked.status != DestructionRequest.Status.REQUESTED:
+            raise ValidationError(_("لا يُعتمد إلا طلب في حالة «مطلوب» ولم يُرفض أو يُنفَّذ."))
+        _reverify(locked, now=now)
+        locked.status = DestructionRequest.Status.APPROVED
+        locked.approver = approver
+        locked.approved_at = timezone.now()
+        locked.save()
+        notify_destruction_step(locked, "approve", actor=approver)
+        audit_record(
+            "destruction.approve",
+            actor=approver,
+            object_type="retention.DestructionRequest",
+            object_id=str(locked.pk),
+            engagement_number=locked.engagement_number,
+        )
+    _refresh_from_locked(request, locked)
     return request
 
 
 def reject_request(request, rejector, reason, now=None):
     _require_permission(rejector, "retention.approve_destruction", _("الرفض"))
-    _require_distinct(("rejector", rejector), ("requestor", request.requested_by))
-    if request.status != DestructionRequest.Status.REQUESTED:
-        raise ValidationError(_("لا يُرفض إلا طلب في حالة «مطلوب»."))
     if not reason or not reason.strip():
         raise ValidationError(_("سبب الرفض إلزامي."))
-    request.status = DestructionRequest.Status.REJECTED
-    request.rejection_reason = reason.strip()
-    request.rejected_at = timezone.now()
     with transaction.atomic():
-        request.save()
-        notify_destruction_step(request, "reject", actor=rejector)
-    audit_record(
-        "destruction.reject",
-        actor=rejector,
-        object_type="retention.DestructionRequest",
-        object_id=str(request.pk),
-        engagement_number=request.engagement_number,
-        reason=reason.strip(),
-    )
+        locked = _locked_request(request)
+        _require_distinct(("rejector", rejector), ("requestor", locked.requested_by))
+        if locked.status != DestructionRequest.Status.REQUESTED:
+            raise ValidationError(_("لا يُرفض إلا طلب في حالة «مطلوب»."))
+        locked.status = DestructionRequest.Status.REJECTED
+        locked.rejection_reason = reason.strip()
+        locked.rejected_at = timezone.now()
+        locked.save()
+        notify_destruction_step(locked, "reject", actor=rejector)
+        audit_record(
+            "destruction.reject",
+            actor=rejector,
+            object_type="retention.DestructionRequest",
+            object_id=str(locked.pk),
+            engagement_number=locked.engagement_number,
+            reason=reason.strip(),
+        )
+    _refresh_from_locked(request, locked)
     return request
 
 
@@ -272,57 +288,60 @@ def _delete_item_rows(request):
             model.objects.filter(pk__in=pks).delete()
 
 
+def _remove_files(file_paths):
+    import os
+
+    for path in file_paths:
+        try:
+            if path and os.path.exists(path):
+                os.remove(path)
+        except OSError:
+            pass
+
+
 def execute_request(request, executor, now=None):
     _require_permission(executor, "retention.review", _("التنفيذ"))
-    _require_distinct(
-        ("executor", executor), ("requestor", request.requested_by), ("approver", request.approver)
-    )
-    if request.status != DestructionRequest.Status.APPROVED:
-        raise ValidationError(_("لا يُنفَّذ إلا طلب معتمد ولم يُنفَّذ مسبقًا."))
-    _reverify(request, now=now)
-    categories = {cat.code: cat for cat in RetentionCategory.objects.all()}
-    file_paths = _collect_file_paths(request)
     with transaction.atomic():
-        for item in request.items.select_related("category", "content_type"):
+        locked = _locked_request(request)
+        _require_distinct(
+            ("executor", executor), ("requestor", locked.requested_by), ("approver", locked.approver)
+        )
+        if locked.status != DestructionRequest.Status.APPROVED:
+            raise ValidationError(_("لا يُنفَّذ إلا طلب معتمد ولم يُنفَّذ مسبقًا."))
+        _reverify(locked, now=now)
+        file_paths = _collect_file_paths(locked)
+        for item in locked.items.select_related("category", "content_type"):
             DestructionRecord.objects.create(
-                request=request,
+                request=locked,
                 category_code=item.category.code,
                 data_type=item.category.name_ar,
                 kind=item.kind,
                 object_ref=item.object_ref,
-                engagement_number=request.engagement_number,
+                engagement_number=locked.engagement_number,
                 method=DESTRUCTION_METHOD,
                 destroyed_at=timezone.now(),
                 executor=executor,
-                approver=request.approver,
-                requested_by=request.requested_by,
+                approver=locked.approver,
+                requested_by=locked.requested_by,
             )
-        _delete_item_rows(request)
-        request.status = DestructionRequest.Status.EXECUTED
-        request.executor = executor
-        request.executed_at = timezone.now()
-        request.method = DESTRUCTION_METHOD
-        request.save()
-        notify_destruction_step(request, "execute", actor=executor)
-
-    def _remove_files():
-        import os
-
-        for path in file_paths:
-            try:
-                if path and os.path.exists(path):
-                    os.remove(path)
-            except OSError:
-                pass
-
-    transaction.on_commit(_remove_files)
-    audit_record(
-        "destruction.execute",
-        actor=executor,
-        object_type="retention.DestructionRequest",
-        object_id=str(request.pk),
-        engagement_number=request.engagement_number,
-        method=DESTRUCTION_METHOD,
-        records=request.records.count(),
-    )
+        _delete_item_rows(locked)
+        locked.status = DestructionRequest.Status.EXECUTED
+        locked.executor = executor
+        locked.executed_at = timezone.now()
+        locked.method = DESTRUCTION_METHOD
+        locked.save()
+        notify_destruction_step(locked, "execute", actor=executor)
+        audit_record(
+            "destruction.execute",
+            actor=executor,
+            object_type="retention.DestructionRequest",
+            object_id=str(locked.pk),
+            engagement_number=locked.engagement_number,
+            method=DESTRUCTION_METHOD,
+            records=locked.records.count(),
+        )
+        # الحذف الفعلي للملفات لا رجعة فيه: يُسجَّل داخل الكتلة فلا يُنفَّذ إلا بعد ثبات حذف الصفوف وسجل
+        # الإتلاف وحدث التدقيق معاً؛ إن فشل أيٌّ منها تراجعت المعاملة وبقيت الملفات (ع-01، PRD B7/D4).
+        transaction.on_commit(lambda: _remove_files(file_paths))
+    _refresh_from_locked(request, locked)
     return request
