@@ -66,6 +66,9 @@ class BrowserTestCase(StaticLiveServerTestCase):
         context = self._browser.new_context(
             viewport={"width": width, "height": height}, locale="ar-IQ" if locale == "ar" else "en-US",
             color_scheme="dark" if dark else "light",
+            # الحزمة تحقن سكربت الفحص (axe) وتقيّم تعابير نصية؛ سياسة CSP للمنتَج (م-08) تمنعهما، فتُتجاوز
+            # في متصفح الاختبار وحده. السياسة نفسها مختبَرة في tests/test_review_rest_identity_csp.py.
+            bypass_csp=True,
         )
         if pin_theme:  # يثبّت المظهر عند كل تحميل؛ يُعطَّل في اختبار ثبات المظهر نفسه
             context.add_init_script(f"try{{localStorage.setItem('uas-theme','{'dark' if dark else 'light'}')}}catch(e){{}}")
