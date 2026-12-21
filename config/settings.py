@@ -107,6 +107,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "apps.accounts.middleware.ContentSecurityPolicyMiddleware",
     "apps.accounts.middleware.SessionPolicyMiddleware",
 ]
 
@@ -230,6 +231,10 @@ CSRF_COOKIE_SAMESITE = "Lax"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
+# م-08: hash السكربت المضمّن الوحيد (تهيئة السمة في templates/base.html وtemplates/base_auth.html) ونمط مؤشر htmx
+# المضمّن؛ تغيير أيٍّ منهما يلزمه تحديث القيمة هنا (يحرسه tests/test_review_rest_identity_csp.py).
+CSP_SCRIPT_HASHES = ("sha256-xCr3vtMk+5qQ+fKihGW8PI4VuvN8z3EUUTl2pfXiIWA=",)
+CSP_STYLE_HASHES = ("sha256-pgn1TCGZX6O77zDvy0oTODMOxemn0oj0LeCnQTRj7Kg=",)
 
 if not DEBUG:
     SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", "1")

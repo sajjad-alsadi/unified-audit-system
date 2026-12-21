@@ -211,3 +211,42 @@ class NoStoreMiddleware:
         if "no-store" not in response.headers.get("Cache-Control", ""):  # قرار العرض الصريح (_sensitive_page) يبقى كما هو
             add_never_cache_headers(response)
         return response
+
+
+class ContentSecurityPolicyMiddleware:
+    """سياسة CSP لكل استجابة ديناميكية (م-08).
+
+    لا 'unsafe-inline' ولا 'unsafe-eval': السكربت المضمّن الوحيد (تهيئة السمة في base.html وbase_auth.html)
+    ونمط مؤشر htmx المضمّن مسموحان بالـ hash في الإعدادات، فأي سكربت مُحقَن يُرفض. الاستجابة التي تضع
+    سياستها الخاصة (مثل معاينة المستندات) تبقى كما هي.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+        self.policy = build_csp_header()
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        if "Content-Security-Policy" not in response.headers:
+            response.headers["Content-Security-Policy"] = self.policy
+        return response
+
+
+def build_csp_header() -> str:
+    scripts = " ".join(f"'{h}'" for h in settings.CSP_SCRIPT_HASHES)
+    styles = " ".join(f"'{h}'" for h in settings.CSP_STYLE_HASHES)
+    return "; ".join(
+        [
+            "default-src 'self'",
+            f"script-src 'self' {scripts}".strip(),
+            f"style-src 'self' {styles}".strip(),
+            "img-src 'self' data:",
+            "font-src 'self'",
+            "connect-src 'self'",
+            "frame-src 'self'",
+            "object-src 'none'",
+            "base-uri 'self'",
+            "form-action 'self'",
+            "frame-ancestors 'none'",
+        ]
+    )
