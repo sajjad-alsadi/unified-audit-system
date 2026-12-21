@@ -17,7 +17,7 @@ from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
 from apps.core.export import xlsx_response
 from apps.core.pagination import paginate
-from apps.engagements.access import can_modify_engagement
+from apps.engagements.access import can_modify_engagement, role_code
 from apps.engagements.models import Engagement, EngagementStatus
 from apps.tasks.forms import (
     TaskBlockedForm,
@@ -43,7 +43,7 @@ def _can_manage(engagement, user):
     """
     if not can_modify_engagement(user, engagement):
         return False
-    return user.role.code == "head" or engagement.lead_supervisor_id == user.id
+    return role_code(user) == "head" or engagement.lead_supervisor_id == user.id
 
 
 def _reject_manage(request, engagement):
@@ -239,12 +239,21 @@ def task_reopen(request, pk):
     return _detail_url(engagement)
 
 
-def _assignee_transition(request, pk, target_status, *, apply=None, extra_event=None):
-    """انتقال يجريه صاحب المهمة الفرعية على صف مقفل؛ الحدث (والحدث الإضافي إن وُجد) في المعاملة نفسها."""
+def _assignee_transition(request, pk, target_status, *, apply=None, extra_event=None, allowed_from=None):
+    """انتقال يجريه صاحب المهمة الفرعية على صف مقفل؛ الحدث (والحدث الإضافي إن وُجد) في المعاملة نفسها.
+
+    `allowed_from` يقيّد الحالات المصدر (ن-27): إعادة فتح المنجزة قرار إداري بسبب لا يجريه صاحبها.
+    """
     try:
         with transaction.atomic():
             task = _lock_task(pk)
             if _reject_non_assignee(request, task):
+                return False
+            if _reject_terminal(request, task.engagement):
+                # م-21: لا تتغيّر المهام الفرعية وساعاتها بعد إغلاق مهمة التدقيق.
+                return False
+            if allowed_from is not None and task.status not in allowed_from:
+                messages.error(request, _("انتقال حالة غير مصرَّح به في دورة حياة المهمة الفرعية."))
                 return False
             old_status = task.status
             task.status = target_status
@@ -266,7 +275,7 @@ def task_start(request, pk):
     engagement = task.engagement
     if _reject_non_assignee(request, task):
         return _detail_url(engagement)
-    if _assignee_transition(request, task.pk, Status.IN_PROGRESS):
+    if _assignee_transition(request, task.pk, Status.IN_PROGRESS, allowed_from={Status.ASSIGNED}):
         messages.success(request, _("بدأ تنفيذ المهمة الفرعية."))
     return _detail_url(engagement)
 
@@ -278,7 +287,7 @@ def task_resume(request, pk):
     engagement = task.engagement
     if _reject_non_assignee(request, task):
         return _detail_url(engagement)
-    if _assignee_transition(request, task.pk, Status.IN_PROGRESS):
+    if _assignee_transition(request, task.pk, Status.IN_PROGRESS, allowed_from={Status.BLOCKED}):
         messages.success(request, _("استؤنف تنفيذ المهمة الفرعية."))
     return _detail_url(engagement)
 
@@ -447,14 +456,18 @@ def task_bulk_start(request):
     updated = 0
     try:
         for task in tasks:
-            if task.assignee_id != request.user.id:
-                continue
-            if task.status not in {Status.ASSIGNED, Status.BLOCKED}:
-                continue
-            old_status = task.status
-            task.status = Status.IN_PROGRESS
             try:
                 with transaction.atomic():
+                    # ن-29، م-21: يُعاد الفحص على الصف المقفل، ولا تُمس مهام مهمة تدقيق مغلقة.
+                    task = _lock_task(task.pk)
+                    if task.assignee_id != request.user.id:
+                        continue
+                    if task.status not in {Status.ASSIGNED, Status.BLOCKED}:
+                        continue
+                    if task.engagement.status in {EngagementStatus.COMPLETED, EngagementStatus.CANCELLED}:
+                        continue
+                    old_status = task.status
+                    task.status = Status.IN_PROGRESS
                     _save_transition(request, task, old_status=old_status)
             except ValidationError:
                 continue
@@ -497,17 +510,19 @@ def task_bulk_assign(request):
     updated = 0
     try:
         for task in tasks:
-            if not _can_manage(task.engagement, request.user):
-                continue
-            if task.engagement.status in {EngagementStatus.COMPLETED, EngagementStatus.CANCELLED}:
-                continue
-            if not task.engagement.members.filter(user=assignee).exists():
-                continue
-            task.assignee = assignee
-            task.assigned_by = request.user
-            task.updated_by = request.user
             try:
                 with transaction.atomic():
+                    # ن-29: الإسناد على الصف المقفل فلا يُكتب فوق انتقال حالة متزامن.
+                    task = _lock_task(task.pk)
+                    if not _can_manage(task.engagement, request.user):
+                        continue
+                    if task.engagement.status in {EngagementStatus.COMPLETED, EngagementStatus.CANCELLED}:
+                        continue
+                    if not task.engagement.members.filter(user=assignee).exists():
+                        continue
+                    task.assignee = assignee
+                    task.assigned_by = request.user
+                    task.updated_by = request.user
                     task.full_clean()
                     task.save()
                     record(

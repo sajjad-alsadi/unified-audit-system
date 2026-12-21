@@ -120,8 +120,14 @@ class Task(models.Model):
             old = Task.objects.get(pk=self.pk)
             if old.status != self.status and self.status not in STATUS_TRANSITIONS.get(old.status, set()):
                 raise ValidationError(_("انتقال حالة غير مصرَّح به في دورة حياة المهمة الفرعية."))
-            if old.status == Status.DONE and self.status == Status.IN_PROGRESS and not self.reopen_reason.strip():
-                raise ValidationError({"reopen_reason": _("سبب إعادة الفتح إلزامي.")})
+            if old.status == Status.DONE and self.status == Status.IN_PROGRESS:
+                if not self.reopen_reason.strip():
+                    raise ValidationError({"reopen_reason": _("سبب إعادة الفتح إلزامي.")})
+                # ن-27: تاريخ الإنجاز السابق لا يبقى على مهمة أُعيد فتحها.
+                self.completed_at = None
+            if old.status != Status.DONE and self.status == Status.DONE:
+                # ن-27: سبب إعادة الفتح السابقة (محفوظ في سجل التدقيق) لا يُجيز إعادة فتح لاحقة بلا سبب جديد.
+                self.reopen_reason = ""
         self.clean()
         if self.status == Status.IN_PROGRESS and self.started_at is None:
             self.started_at = timezone.now()
