@@ -7316,3 +7316,27 @@ msgstr "The response deadline has passed; its attachments can no longer be chang
 
 msgid "ملف الدليل (بحد أقصى 10MB)"
 msgstr "Evidence file (maximum 10MB)"
+
+msgid "يبدأ تنفيذ المهمة من حالة «مخططة» وحدها؛ إعادة الفتح من المراجعة بسبب مسجَّل."
+msgstr "Execution starts only from the planned status; returning from review is a reopen with a recorded reason."
+
+msgid "لا تكتمل المهمة قبل اعتماد تقريرها وإصداره."
+msgstr "The engagement cannot be completed before its report is approved and issued."
+
+msgid "وقّع إقرار الاستقلالية قبل العمل في هذه المهمة."
+msgstr "Sign the independence declaration before working on this engagement."
+
+msgid "سنة المهمة غير المجدولة السنة الجارية أو السابقة أو التالية لها."
+msgstr "The year of an unscheduled engagement must be the current, previous or next year."
+
+msgid "لا يُعطَّل كيان مرتبط بمهمة تدقيق مفتوحة؛ يُعطَّل بعد إغلاقها."
+msgstr "An entity linked to an open engagement cannot be deactivated until the engagement is closed."
+
+msgid "تُرفع الأدلة وتُسحب على مسودة ورقة العمل وحدها؛ بعد التقديم تُعاد للتعديل أولاً."
+msgstr "Evidence can be uploaded or withdrawn only on a draft workpaper; after submission it must be returned for revision first."
+
+msgid "تاريخ التقييم لا يتجاوز اليوم."
+msgstr "The assessment date cannot be later than today."
+
+msgid "تم إنشاء كيان آخر في اللحظة ذاتها؛ أعد المحاولة."
+msgstr "Another entity was created at the same moment; please try again."

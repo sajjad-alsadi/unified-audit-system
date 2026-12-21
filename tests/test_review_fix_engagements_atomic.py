@@ -296,12 +296,14 @@ class UniverseAtomicityTests(EngagementFixtureMixin, BaseUserTestCase):
         self.assertEqual(self.entity.name_ar, "قسم المالية")
 
     def test_entity_toggle_rolls_back_when_audit_fails(self):
+        # ن-34: كيان المهمة المفتوحة لا يُعطَّل أصلاً، فيُختبر التراجع على كيان بلا مهام مفتوحة.
+        entity = AuditableEntity.objects.create(name_ar="كيان بلا مهام", entity_type="department")
         login(self.client, "planner")
         with patch("apps.universe.views.record", side_effect=failing_record("entity_deactivated")):
             with self.assertRaises(RuntimeError):
-                self.client.post(reverse("universe:entity_toggle_active", args=[self.entity.pk]))
-        self.entity.refresh_from_db()
-        self.assertTrue(self.entity.is_active)
+                self.client.post(reverse("universe:entity_toggle_active", args=[entity.pk]))
+        entity.refresh_from_db()
+        self.assertTrue(entity.is_active)
 
     def test_assessment_approve_rolls_back_when_audit_fails(self):
         assessment = RiskAssessment.objects.create(

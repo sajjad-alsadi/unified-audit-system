@@ -1,4 +1,5 @@
 from django import forms
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from apps.accounts.models import User
@@ -9,6 +10,7 @@ from apps.engagements.models import (
     WorkProgramProcedure,
 )
 from apps.planning.models import PlanItem
+from apps.universe.models import AuditableEntity
 
 
 def effective_plan_items():
@@ -73,6 +75,19 @@ class EngagementUnscheduledForm(forms.ModelForm):
         widgets = {
             "planned_hours": forms.NumberInput(attrs={"min": 1}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # ن-34: لا تُربط مهمة جديدة بكيان معطَّل أو محذوف من عالم التدقيق.
+        self.fields["linked_entity"].queryset = AuditableEntity.objects.filter(is_active=True, is_deleted=False)
+
+    def clean_engagement_year(self):
+        # ن-34: المهمة غير المجدولة تكليف للسنة الجارية أو المجاورة لها، لا سنة اعتباطية.
+        year = self.cleaned_data.get("engagement_year")
+        current = timezone.localdate().year
+        if year is not None and not (current - 1 <= year <= current + 1):
+            raise forms.ValidationError(_("سنة المهمة غير المجدولة السنة الجارية أو السابقة أو التالية لها."))
+        return year
 
     def clean(self):
         cleaned = super().clean()
