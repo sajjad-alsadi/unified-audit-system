@@ -1071,7 +1071,8 @@ def _execute_access_request(row, executor):
         # السحب يُنفَّذ ولو كان الحساب معطَّلاً، فلا تبقى صلاحية شخصية معلّقة تعود بإعادة التفعيل
         target = User.objects.select_for_update().filter(username=row.target_username, is_deleted=False).first()
         grant = (
-            UserPermission.objects.select_for_update()
+            # القفل على صف المنح وحده: PostgreSQL لا تقبل FOR UPDATE على الطرف الاختياري من الربط الخارجي
+            UserPermission.objects.select_for_update(of=("self",))
             .select_related("permission", "granted_by", "access_request")
             .filter(user=target, permission_id=row.target_permission_id)
             .first()
