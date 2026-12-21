@@ -247,3 +247,74 @@ class PanInFreeTextTests(FindingFixtureMixin, BaseUserTestCase):
         self.assertFalse(close.is_valid())
         self.assertIn("evidence_reference", close.errors)
 
+
+class EditAfterSubmissionTests(FindingFixtureMixin, BaseUserTestCase):
+    """ن-22: تعديل الملاحظة أو توصياتها بعد التقديم يسحب التقديم فيلزم تقديم جديد قبل الاعتماد."""
+
+    def _submitted(self):
+        finding = self._create_finding()
+        Recommendation.objects.create(finding=finding, title_ar="توصية", text_ar="نص التوصية.")
+        self.client.post(reverse("findings:finding_submit", args=[finding.pk]))
+        finding.refresh_from_db()
+        self.assertIsNotNone(finding.submitted_at)
+        return finding
+
+    def test_edit_withdraws_submission_and_blocks_approval(self):
+        finding = self._submitted()
+        data = self._create_data(statement="نص معدَّل بعد التقديم.")
+        self.client.post(reverse("findings:finding_edit", args=[finding.pk]), data)
+        finding.refresh_from_db()
+        self.assertIsNone(finding.submitted_at)
+        _login(self.client, "planner")
+        self.client.post(reverse("findings:finding_approve", args=[finding.pk]))
+        finding.refresh_from_db()
+        self.assertEqual(finding.status, Status.DRAFT)
+
+    def test_recommendation_change_withdraws_submission(self):
+        finding = self._submitted()
+        self.client.post(
+            reverse("findings:recommendation_create", args=[finding.pk]),
+            {"title_ar": "توصية ثانية", "text_ar": "نص التوصية الثانية."},
+        )
+        finding.refresh_from_db()
+        self.assertIsNone(finding.submitted_at)
+
+
+class FollowupExportInjectionTests(FollowupSetup):
+    """ن-25: تصدير المتابعة يعطّل الصيغ في الخلايا النصية."""
+
+    def test_formula_in_entity_label_exported_as_text(self):
+        import io
+
+        import openpyxl
+
+        from apps.universe.models import AuditableEntity
+
+        self._to_in_treatment()
+        # اسم الجهة المعروض يبدأ برمزها، فرمز يبدأ بـ«=» يصير صيغة في Excel قبل الإصلاح.
+        AuditableEntity.objects.filter(pk=self.finding.engagement.linked_entity_id).update(code="=1+1")
+        _login(self.client, "chief")
+        response = self.client.get(reverse("findings:followup_export"), {"tab": "under_followup"})
+        workbook = openpyxl.load_workbook(io.BytesIO(b"".join(response.streaming_content)))
+        cells = [cell for row in workbook.active.iter_rows(min_row=2) for cell in row]
+        self.assertTrue(cells)
+        self.assertFalse([cell for cell in cells if cell.data_type == "f"])
+
+
+class RepeatCandidatesScopeTests(FindingFixtureMixin, BaseUserTestCase):
+    """ن-23: مرشحو «الملاحظة السابقة» ضمن ما يراه المستخدم فقط."""
+
+    def test_candidates_limited_to_visible_findings(self):
+        from django.test import RequestFactory
+
+        from apps.findings.views import _repeat_candidates, visible_findings
+
+        previous = self._create_finding()
+        Finding.objects.filter(pk=previous.pk).update(status=Status.CLOSED)
+        current = self._create_finding(username="auditor2", title_ar="ملاحظة حالية")
+        request = RequestFactory().get("/")
+        request.user = self.other_supervisor
+        self.assertFalse(visible_findings(self.other_supervisor).filter(pk=previous.pk).exists())
+        self.assertFalse(_repeat_candidates(request, current).filter(pk=previous.pk).exists())
+        request.user = self.head
+        self.assertTrue(_repeat_candidates(request, current).filter(pk=previous.pk).exists())

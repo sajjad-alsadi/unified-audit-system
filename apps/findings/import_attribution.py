@@ -11,6 +11,9 @@ IMPORT_EVENT_CODES = (
 )
 CORRECTION_EVENT_CODE = "finding_import_approver_corrected"
 CORRECTION_ACTOR_USERNAME = "data-migration"
+# ن-26: أحداث الاستيراد تاريخياً بنوع «findings.Finding»؛ سجل الملاحظة يقرأ النوع «Finding» الذي تكتبه واجهاتها.
+IMPORT_OBJECT_TYPES = ("findings.Finding", "Finding")
+FINDING_OBJECT_TYPE = "Finding"
 
 
 def _is_import_stamped_approval(finding, event):
@@ -24,19 +27,25 @@ def _is_import_stamped_approval(finding, event):
     return finding.approved_at <= event.created_at
 
 
-def correct_legacy_imported_approvals():
+def correct_legacy_imported_approvals(finding_model=None, event_model=None):
+    """يصحّح نسبة الاعتماد للملاحظات المستوردة.
+
+    ن-26: الترحيل يمرّر النموذجين التاريخيين (apps.get_model) فلا يعتمد على شكل النموذج الحي عند الترقية.
+    """
+    finding_model = finding_model or Finding
+    event_model = event_model or AuditEvent
     corrected = 0
     with transaction.atomic():
         events = (
-            AuditEvent.objects.filter(
+            event_model.objects.filter(
                 event_code__in=IMPORT_EVENT_CODES,
-                object_type="findings.Finding",
+                object_type__in=IMPORT_OBJECT_TYPES,
             )
             .exclude(Q(detail__batch_id__isnull=True) | Q(detail__batch_id=""))
             .order_by("created_at", "id")
         )
         for event in events:
-            finding = Finding.objects.filter(pk=event.object_id, is_deleted=False).first()
+            finding = finding_model.objects.filter(pk=event.object_id, is_deleted=False).first()
             if finding is None:
                 continue
             if finding.historically_imported or finding.status != Status.APPROVED:
@@ -49,7 +58,7 @@ def correct_legacy_imported_approvals():
                 "approved_by": str(finding.approved_by_id),
                 "approved_at": finding.approved_at.isoformat() if finding.approved_at else None,
             }
-            Finding.objects.filter(pk=finding.pk).update(
+            finding_model.objects.filter(pk=finding.pk).update(
                 historically_imported=True,
                 approved_by=None,
                 approved_at=None,
@@ -58,7 +67,7 @@ def correct_legacy_imported_approvals():
             record(
                 CORRECTION_EVENT_CODE,
                 username=CORRECTION_ACTOR_USERNAME,
-                object_type="findings.Finding",
+                object_type=FINDING_OBJECT_TYPE,
                 object_id=str(finding.pk),
                 batch_id=str((event.detail or {}).get("batch_id")),
                 import_event=str(event.id),

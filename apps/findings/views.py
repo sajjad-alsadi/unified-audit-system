@@ -1,13 +1,10 @@
 from datetime import date
 from functools import partial
-from io import BytesIO
 
-import openpyxl
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
-from django.http import FileResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -18,6 +15,7 @@ from apps.accounts.middleware import client_ip
 from apps.accounts.models import User
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
+from apps.core.export import xlsx_response
 from apps.core.pagination import paginate
 from apps.engagements.access import can_write_engagement
 from apps.engagements.models import Engagement
@@ -139,6 +137,18 @@ def _reject_not_preparer(request, finding):
     return False
 
 
+def _withdraw_submission(finding):
+    """ن-22: تعديل مسودة مقدَّمة للاعتماد يسحب التقديم، فلا يعتمد المعتمِد نصاً غير الذي قُدِّم إليه.
+
+    يُستدعى على الصف المقفل؛ يعيد True إن سُحب تقديم قائم (ويحفظ الحقلين إن لم يُطلب غير ذلك).
+    """
+    if finding.submitted_at is None:
+        return False
+    finding.submitted_at = None
+    finding.submitted_by = None
+    return True
+
+
 def _reject_draft(request, finding, message):
     if finding.is_deleted or finding.status != Status.DRAFT:
         messages.error(request, message)
@@ -236,6 +246,8 @@ def finding_create(request, engagement_pk):
         finding.prepared_by = request.user
         try:
             with transaction.atomic():
+                # ن-29: قفل صف المهمة يسلسل توليد رقم الملاحظة فلا يتكرر الرقم عند الإنشاء المتزامن.
+                finding.engagement = Engagement.objects.select_for_update().get(pk=engagement.pk)
                 finding.save()
                 _record(request, "finding_created", finding, title=finding.title_ar)
         except ValidationError as error:
@@ -326,8 +338,9 @@ def _recommendation_rounds(finding):
 
 
 def _repeat_candidates(request, finding):
+    # ن-23: قائمة «الملاحظة السابقة» لا تكشف عناوين ملاحظات لا يملك المستخدم فتحها.
     return (
-        Finding.objects.filter(
+        visible_findings(request.user).filter(
             engagement__linked_entity_id=finding.engagement.linked_entity_id,
             is_deleted=False,
             is_repeat=False,
@@ -362,8 +375,9 @@ def finding_edit(request, pk):
                 # تُنقل حقول النموذج وحدها إلى الصف المقفل فلا تُكتب حالة أو تقديم قديم فوق تغيير متزامن.
                 for name in form._meta.fields:
                     setattr(locked, name, getattr(form.instance, name))
+                submission_withdrawn = _withdraw_submission(locked)
                 locked.save()
-                _record(request, "finding_updated", locked)
+                _record(request, "finding_updated", locked, submission_withdrawn=submission_withdrawn)
         except ValidationError as error:
             _add_model_error(form, error)
         else:
@@ -504,6 +518,8 @@ def recommendation_create(request, pk):
                 return _detail_url(finding)
             recommendation.finding = finding
             recommendation.save()
+            if _withdraw_submission(finding):
+                finding.save(update_fields=["submitted_at", "submitted_by", "updated_at"])
             _record_recommendation(request, "recommendation_created", finding, recommendation)
     except ValidationError as error:
         messages.error(request, _error_messages(error))
@@ -532,6 +548,8 @@ def recommendation_edit(request, pk, recommendation_pk):
                     return _detail_url(locked)
                 recommendation.finding = locked
                 recommendation.save()
+                if _withdraw_submission(locked):
+                    locked.save(update_fields=["submitted_at", "submitted_by", "updated_at"])
                 _record_recommendation(request, "recommendation_updated", locked, recommendation)
         except ValidationError as error:
             _add_model_error(form, error)
@@ -556,6 +574,8 @@ def recommendation_archive(request, pk, recommendation_pk):
             recommendation = Recommendation.objects.select_for_update().get(pk=recommendation.pk)
             recommendation.finding = finding
             recommendation.archive(request.user)
+            if _withdraw_submission(finding):
+                finding.save(update_fields=["submitted_at", "submitted_by", "updated_at"])
             _record_recommendation(request, "recommendation_archived", finding, recommendation)
     except ValidationError as error:
         messages.error(request, _error_messages(error))
@@ -962,24 +982,20 @@ def followup_export(request):
         sort_key = "due_date"
     reverse_dir = request.GET.get("dir") == "desc"
     rows = sorted(tabs[tab], key=FOLLOWUP_SORTS[sort_key], reverse=reverse_dir)
-    workbook = openpyxl.Workbook()
-    sheet = workbook.active
-    sheet.title = str(_("متابعة الملاحظات"))
-    sheet.sheet_view.rightToLeft = True
-    sheet.append(
-        [
-            str(_("رقم الملاحظة")),
-            str(_("المهمة")),
-            str(_("الجهة")),
-            str(_("درجة الخطورة")),
-            str(_("التكرار")),
-            str(_("تاريخ استحقاق الإغلاق")),
-            str(_("متأخرة")),
-            str(_("الحالة")),
-        ]
-    )
-    for finding in rows:
-        sheet.append(
+    # ن-25: التصدير عبر apps.core.export الذي يعطّل الصيغ في الخلايا (حقن الصيغ في Excel).
+    return xlsx_response(
+        sheet_title=_("متابعة الملاحظات"),
+        headers=[
+            _("رقم الملاحظة"),
+            _("المهمة"),
+            _("الجهة"),
+            _("درجة الخطورة"),
+            _("التكرار"),
+            _("تاريخ استحقاق الإغلاق"),
+            _("متأخرة"),
+            _("الحالة"),
+        ],
+        rows=[
             [
                 finding.finding_number,
                 str(finding.engagement),
@@ -990,12 +1006,10 @@ def followup_export(request):
                 str(_("نعم")) if finding.is_overdue else str(_("لا")),
                 finding.get_status_display(),
             ]
-        )
-    buffer = BytesIO()
-    workbook.save(buffer)
-    buffer.seek(0)
-    filename = f"followup-{tab}-{timezone.localdate().isoformat()}.xlsx"
-    return FileResponse(buffer, as_attachment=True, filename=filename)
+            for finding in rows
+        ],
+        filename_prefix=f"followup-{tab}",
+    )
 
 
 def _reject_no_followup_write(request, finding):
