@@ -7316,3 +7316,9 @@ msgstr "Correction reason (required)"
 
 msgid "سبب التصحيح"
 msgstr "Correction reason"
+
+msgid "ملف نسخة التقرير المخزَّن تالف أو لا يطابق بصمته المسجَّلة؛ لا يمكن عرضه أو توزيعه."
+msgstr "The stored report version file is damaged or does not match its recorded fingerprint; it cannot be viewed or distributed."
+
+msgid "المستلم: رئيس التدقيق الداخلي — نطاق التداول: محدود التداول. كل توليد ينتج نسخة جديدة مرقّمة ببصمة SHA-256، وكلمة المرور متاحة لحامل صلاحية التوزيع ويُسجَّل كل عرض لها وكل تنزيل في سجل التدقيق."
+msgstr "Recipient: Head of Internal Audit — circulation: restricted. Each generation produces a new numbered version with a SHA-256 fingerprint; the password is available to holders of the distribution permission, and every view of it and every download is recorded in the audit log."

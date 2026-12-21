@@ -239,7 +239,7 @@ def generate_management_pack_version(report, created_by):
 
 
 def generate_and_distribute(report, user, distributed_on, channel):
-    """توليد نسخة جديدة وتسجيل توزيعها للمستلم المعتمد (D-14) — تُعاد كلمة المرور مرة واحدة."""
+    """توليد نسخة جديدة وتسجيل توزيعها للمستلم المعتمد (D-14) — تُعاد كلمة المرور هنا، وكل عرض لاحق لها يُسجَّل (م-38)."""
     from apps.auditlog.service import record
     from apps.reports.distribution import create_distribution
     from apps.reports.models import RecipientEntity

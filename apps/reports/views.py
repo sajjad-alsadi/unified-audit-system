@@ -1,3 +1,4 @@
+import hashlib
 from io import BytesIO
 
 import openpyxl
@@ -728,13 +729,73 @@ def report_correct(request, pk):
     return redirect("reports:report_detail", pk=report.pk)
 
 
+class VersionIntegrityError(Exception):
+    """ملف نسخة التقرير المخزَّن لا يطابق بصمته المسجَّلة عند الإصدار (م-37، م-38)."""
+
+
+def _read_verified_version(version):
+    """يقرأ ملف النسخة ويتحقق من SHA-256 المسجَّلة قبل أي عرض أو توزيع؛ OSError إن كان الملف مفقوداً."""
+    version.file.open("rb")
+    try:
+        content = version.file.read()
+    finally:
+        version.file.close()
+    if not version.sha256 or hashlib.sha256(content).hexdigest() != version.sha256:
+        raise VersionIntegrityError()
+    return content
+
+
+def _record_version_integrity_failure(request, report, version, exc, action):
+    reason = "sha256_mismatch" if isinstance(exc, VersionIntegrityError) else "file_missing"
+    with transaction.atomic():
+        record(
+            "report_version_integrity_failed",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.PeriodicReport",
+            object_id=report.pk,
+            version_no=version.version_no,
+            reason=reason,
+            action=action,
+        )
+
+
 @login_required
 @require_permission("reports.view_all")
 def report_pdf(request, pk):
+    """معاينة PDF (م-37): الصادر يُقدَّم من نسخته المخزّنة الموثَّقة ببصمتها، وغيره معاينة بعلامة مائية دائماً.
+
+    المعاينة قبل الإصدار تُعرض من اللقطة المعتمدة إن وُجدت، وكل عرض يُسجَّل في سجل التدقيق.
+    """
     report = get_object_or_404(PeriodicReport, pk=pk)
-    content = pdf_service.render_report_pdf_bytes(report)
+    if report.is_issued:
+        version = report.versions.order_by("-version_no").first()
+        if version is None:
+            raise Http404()
+        try:
+            content = _read_verified_version(version)
+        except (OSError, VersionIntegrityError) as exc:
+            _record_version_integrity_failure(request, report, version, exc, action="preview")
+            messages.error(request, _("ملف نسخة التقرير المخزَّن تالف أو لا يطابق بصمته المسجَّلة؛ لا يمكن عرضه أو توزيعه."))
+            return redirect("reports:report_detail", pk=report.pk)
+        source, version_no = "stored_version", version.version_no
+        filename = f"report_{report.period_year}_{report.report_number}_v{version_no}.pdf"
+    else:
+        content = pdf_service.render_report_pdf_bytes(report, watermarked=True, snapshot=report.approved_content)
+        source, version_no = "preview", None
+        filename = f"report_{report.period_year}_{report.report_number}_preview.pdf"
+    with transaction.atomic():
+        record(
+            "report_pdf_viewed",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.PeriodicReport",
+            object_id=report.pk,
+            source=source,
+            version_no=version_no,
+        )
     response = HttpResponse(content, content_type="application/pdf")
-    response["Content-Disposition"] = f'inline; filename="report_{report.period_year}_{report.report_number}.pdf"'
+    response["Content-Disposition"] = f'inline; filename="{filename}"'
     return response
 
 
@@ -755,6 +816,13 @@ def report_distribute(request, pk):
         return redirect("reports:report_detail", pk=report.pk)
     if recipient_entity not in RecipientEntity.values or not channel:
         messages.error(request, _("الجهة المستلمة وقناة التوزيع مطلوبتان."))
+        return redirect("reports:report_detail", pk=report.pk)
+    try:
+        # لا يُوزَّع ملف تغيّر بعد إصداره (م-38).
+        _read_verified_version(version)
+    except (OSError, VersionIntegrityError) as exc:
+        _record_version_integrity_failure(request, report, version, exc, action="distribute")
+        messages.error(request, _("ملف نسخة التقرير المخزَّن تالف أو لا يطابق بصمته المسجَّلة؛ لا يمكن عرضه أو توزيعه."))
         return redirect("reports:report_detail", pk=report.pk)
     with transaction.atomic():
         distribution, _password = distribution_service.create_distribution(
@@ -781,6 +849,17 @@ def report_distribute(request, pk):
 @require_permission("report.distribute")
 def distribution_password(request, pk):
     distribution = get_object_or_404(ReportDistribution.objects.select_related("version__report"), pk=pk)
+    # كلمة المرور تُعرض لحامل report.distribute كلما طلبها، فيُسجَّل كل عرض (م-38) دون الكلمة نفسها.
+    with transaction.atomic():
+        record(
+            "distribution_password_viewed",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.ReportDistribution",
+            object_id=distribution.pk,
+            report_id=str(distribution.version.report_id),
+            version_no=distribution.version.version_no,
+        )
     return render(
         request,
         "reports/distribution_password.html",
@@ -794,11 +873,17 @@ def distribution_download(request, pk):
     distribution = get_object_or_404(ReportDistribution.objects.select_related("version__report"), pk=pk)
     report = distribution.version.report
     try:
-        source = distribution.version.file.read()
+        # التحقق من البصمة قبل الحماية والتسليم (م-38).
+        source = _read_verified_version(distribution.version)
         protected = distribution_service.protect_pdf(source, distribution_service.distribution_password(distribution))
-    except (OSError, ValueError, distribution_service.InvalidSourcePdfError) as exc:
+    except (OSError, ValueError, VersionIntegrityError, distribution_service.InvalidSourcePdfError) as exc:
         # ملف النسخة مفقود أو تالف: رفض مغلق برسالة مفهومة وحدث تدقيق (لا 500، ولا ملف يخرج، ولا كلمة مرور في الأثر).
-        reason = "invalid_pdf" if isinstance(exc, distribution_service.InvalidSourcePdfError) else "file_missing"
+        if isinstance(exc, distribution_service.InvalidSourcePdfError):
+            reason = "invalid_pdf"
+        elif isinstance(exc, VersionIntegrityError):
+            reason = "sha256_mismatch"
+        else:
+            reason = "file_missing"
         with transaction.atomic():
             record(
                 "distribution_download_failed",
@@ -812,6 +897,17 @@ def distribution_download(request, pk):
             )
         messages.error(request, _("تعذّر تنزيل نسخة التوزيع: ملف النسخة المخزَّن تالف أو مفقود. أصدر نسخة جديدة من التقرير ثم وزّعها."))
         return redirect("reports:report_detail", pk=report.pk)
+    with transaction.atomic():
+        record(
+            "distribution_downloaded",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.ReportDistribution",
+            object_id=distribution.pk,
+            report_id=str(report.pk),
+            version_no=distribution.version.version_no,
+            sha256=distribution.version.sha256,
+        )
     response = HttpResponse(protected, content_type="application/pdf")
     response["Content-Disposition"] = f'attachment; filename="distribution_{distribution.pk}.pdf"'
     return response
