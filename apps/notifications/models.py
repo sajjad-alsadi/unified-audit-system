@@ -29,6 +29,9 @@ class Event(models.TextChoices):
     REPORT_DISTRIBUTED = "report_distributed", _("توزيع تقرير")
     PLAN_APPROVED = "plan_approved", _("اعتماد الخطة السنوية")
     PLAN_CHANGED = "plan_changed", _("تعديل الملحق التشغيلي للخطة")
+    MFA_RESET = "mfa_reset", _("أُعيد ضبط المصادقة الثنائية لحسابك")
+    ACCOUNT_UNLOCKED = "account_unlocked", _("فُتح قفل حسابك")
+    ACCESS_REQUEST = "access_request", _("طلب وصول أو قرار بشأنه")
 
 
 EMAIL_EVENTS = frozenset(

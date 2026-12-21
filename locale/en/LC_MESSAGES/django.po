@@ -7227,3 +7227,12 @@ msgstr "Annual plan approved"
 
 msgid "تعديل الملحق التشغيلي للخطة"
 msgstr "Plan operational appendix changed"
+
+msgid "أُعيد ضبط المصادقة الثنائية لحسابك"
+msgstr "Two-factor authentication was reset on your account"
+
+msgid "فُتح قفل حسابك"
+msgstr "Your account was unlocked"
+
+msgid "طلب وصول أو قرار بشأنه"
+msgstr "Access request or its decision"
