@@ -1,7 +1,7 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
-from apps.accounts.models import User
+from apps.accounts.models import User, users_with_permission_q
 from apps.core.widgets import UasDateInput
 from apps.findings.models import Finding
 from apps.periodic_review.models import Advance, AdvanceNote, PeriodicReview, Result, GENERAL, ENTRIES, LEGACY
@@ -53,9 +53,9 @@ class PeriodicReviewForm(forms.ModelForm):
         self._original_finding_id = self.instance.finding_id if existing else None
         self.fields["entity"].queryset = AuditableEntity.objects.filter(is_deleted=False)
         self.fields["auditor"].queryset = User.objects.filter(
+            users_with_permission_q("periodic_review.write"),
             is_active=True,
             is_deleted=False,
-            role__role_permissions__permission__code="periodic_review.write",
         ).distinct()
         self.fields["finding"].queryset = Finding.objects.filter(is_deleted=False)
         self.fields["finding"].required = False

@@ -161,7 +161,14 @@ class User(AbstractBaseUser, PermissionsMixin):
         """
         cached = getattr(self, "_permission_cache", None)
         if cached is None or cached[0] != self.role_id:
-            codes = frozenset(RolePermission.objects.filter(role_id=self.role_id).values_list("permission__code", flat=True))
+            # الصلاحيات الممنوحة للمستخدم بعينه عبر طلب وصول منفَّذ تُضاف إلى صلاحيات دوره ولا تمس غيره؛
+            # استعلام واحد بشرطين فرعيين حتى يبقى الفحص المتكرر استعلاماً واحداً لكل طلب (ن-47)
+            codes = frozenset(
+                Permission.objects.filter(
+                    models.Q(id__in=RolePermission.objects.filter(role_id=self.role_id).values("permission_id"))
+                    | models.Q(id__in=UserPermission.objects.filter(user_id=self.pk).values("permission_id"))
+                ).values_list("code", flat=True)
+            )
             cached = (self.role_id, codes)
             self._permission_cache = cached
         return cached[1]
@@ -329,3 +336,28 @@ class AccessRequest(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+
+
+class UserPermission(models.Model):
+    """صلاحية ممنوحة لمستخدم بعينه عبر طلب وصول معتمد ومنفَّذ، لا لدوره كله (مبدأ أقل الصلاحيات، PRD A15)."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="direct_permissions")
+    permission = models.ForeignKey(Permission, on_delete=models.PROTECT, related_name="+")
+    access_request = models.ForeignKey(
+        AccessRequest, null=True, blank=True, on_delete=models.PROTECT, related_name="direct_permission_grants"
+    )
+    granted_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    granted_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "permission"], name="uniq_user_permission"),
+        ]
+
+    def __str__(self):
+        return f"{self.user_id}:{self.permission_id}"
+
+
+def users_with_permission_q(code):
+    """شرط المستخدمين الذين يملكون صلاحية عبر دورهم أو بمنح مباشر لهم."""
+    return models.Q(role__role_permissions__permission__code=code) | models.Q(direct_permissions__permission__code=code)

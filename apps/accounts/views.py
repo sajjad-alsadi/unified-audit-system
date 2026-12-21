@@ -37,6 +37,7 @@ from apps.accounts.models import (
     RecoveryCode,
     Role,
     RolePermission,
+    UserPermission,
     User,
     UserSession,
     hash_reset_token,
@@ -1078,11 +1079,18 @@ def _execute_access_request(row, executor):
         except ValidationError as exc:
             raise ValueError(" ".join(exc.messages)) from exc
         target.save(update_fields=["role", "division", "entity", "updated_at"])
+        # المنح المباشر قُدِّر للدور السابق؛ يسقط عند تغيير الدور ويُطلب من جديد إن لزم (أقل الصلاحيات)
+        direct = UserPermission.objects.filter(user=target)
+        revoked = sorted(direct.values_list("permission__code", flat=True))
+        direct.delete()
         UserSession.invalidate_user_sessions(target, UserSession.REASON_ADMIN)
-        return {
+        change = {
             "old_role": old_role.code if old_role else "",
             "new_role": row.target_role.code,
         }
+        if revoked:
+            change["revoked_direct_permissions"] = revoked
+        return change
     if row.request_type == AccessRequest.TYPE_GRANT_PERMISSION:
         if row.target_permission_id is None:
             raise ValueError(_("الطلب لا يحدد الصلاحية المطلوبة."))
@@ -1090,13 +1098,20 @@ def _execute_access_request(row, executor):
             raise ValueError(_("المستخدم المستهدف بلا دور؛ لا يمكن منح صلاحية مباشرة."))
         if _breaks_admin_content_separation(target.role.code, row.target_permission.code):
             raise ValueError(_("هذه الصلاحية تخالف فصل إدارة النظام عن محتوى التدقيق؛ لا تُمنح لهذا الدور."))
-        granted, created = RolePermission.objects.get_or_create(role=target.role, permission=row.target_permission)
-        if not created:
-            raise ValueError(_("الصلاحية ممنوحة أصلاً لدور المستخدم المستهدف."))
+        if target.has_permission(row.target_permission.code):
+            raise ValueError(_("الصلاحية متاحة أصلاً للمستخدم المستهدف."))
+        # المنح للمستخدم المستهدف وحده لا لدوره كله، فلا يكتسبها بقية أعضاء الدور (قرار المالك، مبدأ أقل الصلاحيات)
+        UserPermission.objects.create(
+            user=target,
+            permission=row.target_permission,
+            access_request=row,
+            granted_by=executor,
+        )
         return {
             "role": target.role.code,
             "permission": row.target_permission.code,
-            "scope": "role",
+            "scope": "user",
+            "target_user_id": str(target.id),
         }
     raise ValueError(_("نوع طلب غير معروف."))
 

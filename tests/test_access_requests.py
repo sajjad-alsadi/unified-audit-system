@@ -6,6 +6,7 @@ from apps.accounts.models import Permission
 from apps.accounts.models import Role
 from apps.accounts.models import RolePermission
 from apps.accounts.models import User
+from apps.accounts.models import UserPermission
 from apps.accounts.models import UserSession
 from apps.auditlog.models import AuditEvent
 
@@ -145,7 +146,7 @@ class GrantPermissionExecutionTests(BaseUserTestCase):
         super().setUp()
         SeedRoles().handle()
 
-    def test_approved_grant_permission_adds_role_permission(self):
+    def test_approved_grant_permission_is_given_to_the_target_user_only(self):
         row = _approved_flow(
             self.client,
             "req_admin",
@@ -159,27 +160,84 @@ class GrantPermissionExecutionTests(BaseUserTestCase):
             },
         )
         target = User.objects.get(username="target_user")
-        other_target = make_user("target_user_second", "viewer")
+        same_role_peer = make_user("target_user_second", "viewer")
         self.assertFalse(target.has_permission("finding.approve"))
         response = self.client.post(reverse("accounts:admin_access_request_execute", args=[row.id]))
         self.assertEqual(response.status_code, 302)
         row.refresh_from_db()
         self.assertEqual(row.status, AccessRequest.STATUS_EXECUTED)
-        target.refresh_from_db()
-        self.assertTrue(
-            RolePermission.objects.filter(
-                role=target.role, permission__code="finding.approve"
-            ).exists()
+        # المنح للمستخدم وحده: دوره لا يتغير، وزميله في الدور نفسه لا يكتسب الصلاحية
+        self.assertFalse(
+            RolePermission.objects.filter(role__code="viewer", permission__code="finding.approve").exists()
         )
+        grant = UserPermission.objects.get(user=target, permission__code="finding.approve")
+        self.assertEqual(grant.access_request_id, row.id)
+        self.assertEqual(grant.granted_by.username, "exec_admin")
+        self.assertTrue(User.objects.get(pk=target.pk).has_permission("finding.approve"))
+        self.assertFalse(User.objects.get(pk=same_role_peer.pk).has_permission("finding.approve"))
         event = AuditEvent.objects.filter(
             event_code="access_request_executed", object_id=str(row.id)
         ).first()
         self.assertIsNotNone(event)
         self.assertEqual(event.detail.get("permission"), "finding.approve")
         self.assertEqual(event.detail.get("role"), "viewer")
-        self.assertEqual(event.detail.get("scope"), "role")
-        self.assertTrue(User.objects.get(pk=target.pk).has_permission("finding.approve"))
-        self.assertTrue(other_target.has_permission("finding.approve"))
+        self.assertEqual(event.detail.get("scope"), "user")
+        self.assertEqual(event.detail.get("target_user_id"), str(target.id))
+        self.assertEqual(event.actor.username, "exec_admin")
+
+    def test_direct_grant_reaches_navigation_notifications_and_auditor_choices(self):
+        from apps.core.navigation import _allowed_codes
+        from apps.notifications.service import _users_with_permission
+
+        target = make_user("direct_holder", "viewer")
+        peer = make_user("direct_peer", "viewer")
+        UserPermission.objects.create(user=target, permission=Permission.objects.get(code="periodic_review.write"))
+        self.assertIn("periodic_review.write", _allowed_codes(User.objects.get(pk=target.pk)))
+        self.assertNotIn("periodic_review.write", _allowed_codes(User.objects.get(pk=peer.pk)))
+        holders = {u.username for u in _users_with_permission("periodic_review.write")}
+        self.assertIn("direct_holder", holders)
+        self.assertNotIn("direct_peer", holders)
+
+    def test_change_role_drops_direct_grants_and_records_them(self):
+        row = _approved_flow(
+            self.client,
+            "req_admin",
+            "appr_admin",
+            "exec_admin",
+            {
+                "request_type": "change_role",
+                "target_username": "target_user",
+                "target_role": Role.objects.get(code="auditor").pk,
+                "reference": "REF-ROLE-DIRECT",
+            },
+        )
+        target = User.objects.get(username="target_user")
+        UserPermission.objects.create(user=target, permission=Permission.objects.get(code="finding.approve"))
+        response = self.client.post(reverse("accounts:admin_access_request_execute", args=[row.id]))
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(UserPermission.objects.filter(user=target).exists())
+        event = AuditEvent.objects.get(event_code="access_request_executed", object_id=str(row.id))
+        self.assertEqual(event.detail.get("revoked_direct_permissions"), ["finding.approve"])
+
+    def test_grant_rejected_when_user_already_has_the_permission(self):
+        row = _approved_flow(
+            self.client,
+            "req_admin",
+            "appr_admin",
+            "exec_admin",
+            {
+                "request_type": "grant_permission",
+                "target_username": "target_user",
+                "target_permission": Permission.objects.get(code="finding.approve").pk,
+                "reference": "REF-GRANT-DUP",
+            },
+        )
+        target = User.objects.get(username="target_user")
+        UserPermission.objects.create(user=target, permission=Permission.objects.get(code="finding.approve"))
+        self.client.post(reverse("accounts:admin_access_request_execute", args=[row.id]))
+        row.refresh_from_db()
+        self.assertEqual(row.status, AccessRequest.STATUS_APPROVED)
+        self.assertEqual(UserPermission.objects.filter(user=target).count(), 1)
 
     def test_grant_scope_is_explained_in_request_page(self):
         _approved_flow(
@@ -195,7 +253,7 @@ class GrantPermissionExecutionTests(BaseUserTestCase):
             },
         )
         response = self.client.get(reverse("accounts:admin_access_requests"))
-        self.assertContains(response, "كل مستخدمي الدور")
+        self.assertContains(response, "للمستخدم المستهدف وحده")
 
     def test_grant_permission_requires_permission_in_form(self):
         make_user("req_admin", "sysadmin")

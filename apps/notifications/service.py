@@ -261,10 +261,9 @@ def _users_with_roles(*role_codes):
 
 
 def _users_with_permission(code):
-    from apps.accounts.models import RolePermission, User
+    from apps.accounts.models import User, users_with_permission_q
 
-    role_ids = RolePermission.objects.filter(permission__code=code).values("role_id")
-    return list(User.objects.filter(role_id__in=role_ids, is_active=True, is_deleted=False).distinct())
+    return list(User.objects.filter(users_with_permission_q(code), is_active=True, is_deleted=False).distinct())
 
 
 def _report_note(event_code, report, recipients, *, actor, audit_event):

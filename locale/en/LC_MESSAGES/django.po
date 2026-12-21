@@ -5094,8 +5094,8 @@ msgstr "Requested role"
 msgid "الصلاحية المطلوبة"
 msgstr "Requested permission"
 
-msgid "الصلاحية ممنوحة أصلاً لدور المستخدم المستهدف."
-msgstr "The permission is already granted to the target user's role."
+msgid "الصلاحية متاحة أصلاً للمستخدم المستهدف."
+msgstr "The target user already has this permission."
 
 msgid "الطلب لا يحدد الدور المطلوب."
 msgstr "The request does not specify the requested role."
@@ -7706,8 +7706,8 @@ msgstr "Enter the entry number."
 msgid "فتح ملف السلفة المسجلة"
 msgstr "Open the newly registered advance"
 
-msgid "عند اختيار منح صلاحية، تُمنح الصلاحية للدور الذي يشغله المستخدم المستهدف، فيستفيد منها كل مستخدمي الدور وليس المستخدم وحده."
-msgstr "When granting a permission, it is granted to the role held by the target user, so all users of that role benefit—not only the target user."
+msgid "عند اختيار منح صلاحية، تُمنح الصلاحية للمستخدم المستهدف وحده، ولا تمتد إلى بقية مستخدمي دوره، وتسقط إذا تغيّر دوره."
+msgstr "When granting a permission, it is granted to the target user only. It does not extend to other users of the same role, and it lapses if the user's role changes."
 
 msgid "تغيّرت كلمة المرور في طلب آخر؛ أعد المحاولة."
 msgstr "The password was changed in another request; please try again."
