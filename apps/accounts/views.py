@@ -939,7 +939,16 @@ def _execute_access_request(row, executor):
             raise ValueError(_("لا يمكن إسناد دور عميل التدقيق لحساب غير مرتبط بكيان."))
         old_role = target.role
         target.role = row.target_role
-        target.save(update_fields=["role", "updated_at"])
+        # تطبيع الحقول التابعة للدور ثم تحقق النموذج كاملاً (ن-05): لا شعبة لعميل التدقيق ولا كيان لغيره
+        if row.target_role.code == "auditee":
+            target.division = ""
+        else:
+            target.entity = None
+        try:
+            target.full_clean()
+        except ValidationError as exc:
+            raise ValueError(" ".join(exc.messages)) from exc
+        target.save(update_fields=["role", "division", "entity", "updated_at"])
         return {
             "old_role": old_role.code if old_role else "",
             "new_role": row.target_role.code,

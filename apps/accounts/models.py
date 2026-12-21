@@ -167,6 +167,9 @@ class User(AbstractBaseUser, PermissionsMixin):
             raise ValidationError({"division": _("لا تُحدَّد الشعبة لعميل التدقيق.")})
         if self.entity_id and (not self.role or self.role.code != "auditee"):
             raise ValidationError({"entity": _("لا يُربط الكيان إلا بحساب عميل التدقيق.")})
+        if self.role and self.role.code == "auditee" and not self.entity_id:
+            # عميل التدقيق يرى بيانات كيانه فقط؛ بلا كيان لا نطاق له (ن-05)
+            raise ValidationError({"entity": _("يجب ربط حساب عميل التدقيق بكيان.")})
 
 
 class PasswordHistory(models.Model):

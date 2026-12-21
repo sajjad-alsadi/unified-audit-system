@@ -186,6 +186,8 @@ class AccessRequestForm(forms.ModelForm):
             raise forms.ValidationError(_("لا تُحدَّد الشعبة لعميل التدقيق."))
         if entity and role.code != "auditee":
             raise forms.ValidationError(_("لا يُربط الكيان إلا بحساب عميل التدقيق."))
+        if role.code == "auditee" and entity is None:
+            raise forms.ValidationError(_("يجب ربط حساب عميل التدقيق بكيان."))
 
 
 class ApproveAccessRequestForm(forms.Form):

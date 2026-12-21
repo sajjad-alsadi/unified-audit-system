@@ -7325,3 +7325,6 @@ msgstr "First administrator created"
 
 msgid "زرع مصفوفة الصلاحيات"
 msgstr "Permission matrix seeded"
+
+msgid "يجب ربط حساب عميل التدقيق بكيان."
+msgstr "An auditee account must be linked to an entity."
