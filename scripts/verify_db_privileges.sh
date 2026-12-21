@@ -23,8 +23,9 @@ case "$APP_USER" in
     ;;
 esac
 
-SUPER="$(compose exec -T db psql -v ON_ERROR_STOP=1 -U "$ADMIN_USER" -d "$DB_NAME" -v app_user="$APP_USER" -tA -c \
-  "SELECT coalesce((SELECT rolsuper FROM pg_roles WHERE rolname = :'app_user'), NULL);")"
+# متغيرات psql (:'app_user') لا تُستبدل داخل -c، فتُمرَّر الاستعلامات التي تستخدمها عبر الإدخال القياسي.
+SUPER="$(printf '%s\n' "SELECT coalesce((SELECT rolsuper FROM pg_roles WHERE rolname = :'app_user'), NULL);" | \
+  compose exec -T db psql -v ON_ERROR_STOP=1 -U "$ADMIN_USER" -d "$DB_NAME" -v app_user="$APP_USER" -tA)"
 if [ -z "$SUPER" ]; then
   fail "دور التطبيق $APP_USER غير موجود في قاعدة البيانات"
 fi
@@ -35,13 +36,13 @@ OWNER="$(compose exec -T db psql -v ON_ERROR_STOP=1 -U "$ADMIN_USER" -d "$DB_NAM
 [ -n "$OWNER" ] || fail "جدول سجل التدقيق غير موجود"
 [ "$OWNER" != "$APP_USER" ] || fail "دور التطبيق $APP_USER مالك جدول سجل التدقيق"
 
-PRIVS="$(compose exec -T db psql -v ON_ERROR_STOP=1 -U "$ADMIN_USER" -d "$DB_NAME" -v app_user="$APP_USER" -tA -c \
-  "SELECT has_table_privilege(:'app_user', 'auditlog_auditevent', 'INSERT') || ',' || \
+PRIVS="$(printf '%s\n' "SELECT has_table_privilege(:'app_user', 'auditlog_auditevent', 'INSERT') || ',' || \
           has_table_privilege(:'app_user', 'auditlog_auditevent', 'UPDATE') || ',' || \
           has_table_privilege(:'app_user', 'auditlog_auditevent', 'DELETE') || ',' || \
           has_table_privilege(:'app_user', 'auditlog_auditevent', 'TRUNCATE') || ',' || \
-          has_table_privilege(:'app_user', 'auditlog_auditevent', 'TRIGGER');")"
-[ "$PRIVS" = "t,f,f,f,f" ] || fail "صلاحيات دور التطبيق على سجل التدقيق ليست (INSERT فقط): $PRIVS"
+          has_table_privilege(:'app_user', 'auditlog_auditevent', 'TRIGGER');" | \
+  compose exec -T db psql -v ON_ERROR_STOP=1 -U "$ADMIN_USER" -d "$DB_NAME" -v app_user="$APP_USER" -tA)"
+[ "$PRIVS" = "true,false,false,false,false" ] || fail "صلاحيات دور التطبيق على سجل التدقيق ليست (INSERT فقط): $PRIVS"
 
 TRIGGER="$(compose exec -T db psql -v ON_ERROR_STOP=1 -U "$ADMIN_USER" -d "$DB_NAME" -tA -c \
   "SELECT count(*) FROM pg_trigger WHERE tgrelid = 'auditlog_auditevent'::regclass AND tgname = 'audit_event_append_only';")"

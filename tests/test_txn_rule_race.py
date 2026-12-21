@@ -1,8 +1,10 @@
 import threading
+from decimal import Decimal
 from unittest import skipUnless
 
 from django.core.exceptions import ValidationError
 from django.db import connection
+from django.db.models import Max
 from django.test import TransactionTestCase
 
 from apps.accounts.models import User
@@ -24,9 +26,10 @@ class TxnRuleApprovalRaceTests(TransactionTestCase):
             make_user("rule_race_approver_1", "supervisor"),
             make_user("rule_race_approver_2", "supervisor"),
         ]
-        rule = TxnRule.objects.get(code="amount_threshold", version_no=1)
-        rule.created_by = creator
-        rule.save(update_fields=["created_by"])
+        # تُنشأ القاعدة هنا ولا يُعتمد على زرع الترحيل: TransactionTestCase تفرّغ الجداول بعد كل اختبار،
+        # فتختفي القواعد المزروعة إن سبق هذا الاختبارَ اختبارٌ آخر من النوع نفسه في التشغيل.
+        latest = TxnRule.objects.filter(code="amount_threshold").aggregate(n=Max("version_no"))["n"] or 0
+        rule = TxnRule.objects.create(code="amount_threshold", version_no=latest + 1, amount_threshold=Decimal("1000.00"), created_by=creator)
         rule_id = rule.pk
         approver_ids = [approver.pk for approver in approvers]
         results = {}

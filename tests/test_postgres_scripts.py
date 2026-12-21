@@ -121,3 +121,51 @@ class SqlInterpolationGuardsTests(SimpleTestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("RESTORE_OWNER", result.stderr)
         self.assertNotIn("مجلد النسخ", result.stderr)
+
+
+FAKE_PSQL_DOCKER = r"""#!/bin/sh
+# يحاكي psql كما يعمل فعلاً: متغيرات :'name' لا تُستبدل داخل -c (خطأ صياغة)، والقيم المنطقية
+# المدمجة بـ || تُطبع true/false لا t/f.
+while [ "$1" != "psql" ]; do shift; done
+shift
+sql=""; user=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -c) sql="$2"; case "$sql" in *":'"*) echo "ERROR:  syntax error at or near \":\"" >&2; exit 1;; esac; shift 2;;
+    -U) user="$2"; shift 2;;
+    *) shift;;
+  esac
+done
+[ -n "$sql" ] || sql="$(cat)"
+case "$sql" in
+  *rolsuper*) echo "f";;
+  *relowner*) echo "audit_admin";;
+  *has_table_privilege*) echo "true,false,false,false,false";;
+  *pg_trigger*) echo "1";;
+  *) [ "$user" = "audit_app" ] && exit 1; echo ok;;
+esac
+"""
+
+
+class VerifyDbPrivilegesBehaviourTests(SimpleTestCase):
+    def test_verifier_passes_against_psql_semantics_for_a_restricted_role(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fake_docker = Path(directory) / "docker"
+            fake_docker.write_text(FAKE_PSQL_DOCKER, encoding="utf-8")
+            fake_docker.chmod(0o755)
+            env = os.environ.copy()
+            env.update(
+                {
+                    "PATH": f"{directory}{os.pathsep}{env['PATH']}",
+                    "POSTGRES_USER": "audit_admin",
+                    "POSTGRES_APP_USER": "audit_app",
+                    "POSTGRES_DB": "audit_system",
+                }
+            )
+            result = subprocess.run(
+                ["sh", str(REPO_ROOT / "scripts/verify_db_privileges.sh")],
+                capture_output=True,
+                text=True,
+                env=env,
+            )
+        self.assertEqual(result.returncode, 0, result.stderr)
