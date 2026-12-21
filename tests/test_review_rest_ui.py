@@ -281,3 +281,22 @@ class VendorInventoryTest(SimpleTestCase):
         version = re.search(r'version:"([0-9.]+)"', js).group(1)
         self.assertIn(f"| htmx | {version} |", text)
         self.assertIn("خطة الترقية", text)
+
+
+class DesignDocsReferencesTest(SimpleTestCase):
+    """ج-05: مراجع الملفات في DESIGN.md وdocs/design-system.md موجودة فعلاً، ولا تذكر صنفاً ميتاً لتبديل السمة."""
+
+    def test_referenced_component_files_exist(self):
+        import re
+
+        for doc in ("DESIGN.md", "docs/design-system.md"):
+            text = (ROOT / doc).read_text(encoding="utf-8")
+            refs = set(re.findall(r"`((?:static|templates)/[^`\s*{<]+)`", text))
+            refs |= {"templates/" + r for r in re.findall(r"`(components/[^`\s*{<]+\.html)`", text)}
+            for ref in sorted(refs):
+                self.assertTrue((ROOT / ref).exists(), f"{doc} يذكر ملفاً غير موجود: {ref}")
+
+    def test_theme_toggle_documented_where_it_lives(self):
+        text = (ROOT / "DESIGN.md").read_text(encoding="utf-8")
+        self.assertNotIn("`.uas-nav__theme`", text)
+        self.assertIn("`#theme-toggle` · `.uas-topbar__btn`", text)

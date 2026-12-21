@@ -72,20 +72,20 @@
 | تنبيه لحظي | `components/toast.html` · `.uas-toast` | ثابت أسفل منتصف الشاشة، `aria-live="polite"`، يُنسخ نصه إلى المنطقة الحية `#uas-live` وله زر إغلاق، وغير الخطأ يختفي بعد 8 ثوانٍ ويتوقف العدّ أثناء مرور المؤشر أو التركيز عليه عبر `app.js` (`data-toast`)، `variant` كألوان alert |
 | مُدخل الرمز المربّعات | `.uas-otp` + `.uas-otp__box` | 6 مربعات `data-otp-box` داخل حاوية `dir="ltr"` تحمل `data-otp` و`hidden` (يفعّلها `app.js`)، حقل `name="code"` خفي تُزامَن إليه القيمة المُدمجة، تقدّم تلقائي ولصق وأسهم وBackspace، وبديل `<noscript>` بحقل واحد |
 | ترقيم الصفحات | `components/pager.html` · `.uas-pager` | `page_obj` + `qs` اختياري لسلسلة الاستعلام، روابط سابق/تالي وحالة «الصفحة x / y» |
-| تبديل المظهر | زر `#theme-toggle` · `.uas-nav__theme` | في الشريط الجانبي بعد مبدّل اللغة؛ أيقونتا `i-moon`/`i-sun` من sprite؛ ثلاثي الحالة فاتح/داكن/تلقائي (`data-label-light/dark/auto`) مع انتقال ألوان `.uas-theme-anim` 200ms |
+| تبديل المظهر | زر `#theme-toggle` · `.uas-topbar__btn` + `.uas-theme__icon` | في الشريط العلوي بعد مبدّل اللغة ولوحة الأوامر؛ أيقونات `i-moon`/`i-sun`/`i-monitor` من sprite تبقى ظاهرة على الهاتف؛ ثلاثي الحالة فاتح/داكن/تلقائي (`data-label-light/dark/auto`) مع انتقال ألوان `.uas-theme-anim` 200ms |
 | مؤشر تقدم HTMX | `.uas-progress` في `base.html` | شريط علوي رفيع يظهر بعد 150ms باتجاه RTL (`htmx:beforeRequest/afterRequest`) |
 | هيكل عظمي | `components/skeleton.html` · `.uas-skeleton` | variants `table/cards/chart` بأبعاد مطابقة، يظهر بعد 300ms، لمعان RTL، `aria-busy` على الحاوية، فشل ← رسالة + إعادة محاولة |
 | ستيبر المراحل | `.uas-stepper` | مراحل ورقة العمل (draft/submitted/reviewed) |
 | عدّاد المهلة | `.uas-deadline` | عدّاد مرئي لمهلة رد العميل؛ الحساب الخادمي هو المرجع |
-| الضغط المطوّل | `data-hold-confirm` · `.uas-hold` | 1200ms بتعبئة تقدّمية، إلغاء برفع المؤشر/Esc، بديل Enter/Space، `aria-live` |
-| نافذة التأكيد | `components/confirm_dialog.html` · `.uas-confirm` | توسيط كامل `position:fixed;inset:0;margin:auto`، `max-width:30rem`، حاجب 50% + `blur(6px)` |
+| الضغط المطوّل | `data-hold-confirm` · `.uas-hold` | 1200ms بتعبئة تقدّمية، إلغاء برفع المؤشر/Esc، بديل Enter/Space، `aria-live`؛ النقرة بلا مؤشر (قارئ الشاشة/التحكم الصوتي) تفتح `#uas-confirm` برسالة `data-hold-confirm` |
+| نافذة التأكيد | `components/confirm.html` · `.uas-confirm` | توسيط كامل `position:fixed;inset:0;margin:auto`، `max-width:30rem`، حاجب 50% + `blur(6px)` |
 | الجسيمات | وحدة `celebrate()` في `app.js` | 12 جسيماً بألوان الهوية، ≤900ms، لحظات إنجاز فقط، تعطيل ب`uas-particles=off` أو reduced-motion |
 | الشريط العائم الجماعي | `.uas-toolbar[data-bulk-toolbar]` | أسفل منتصف الشاشة على `--z-toolbar`، عدّاد `aria-live`، رقاقات `.uas-chip` متراكبة، Esc، هامش سفلي `uas-has-toolbar`؛ الصلاحيات والتحقق الخادمي في `tasks:task_bulk_start/assign` |
 | الارتداد المرن | `.uas-elastic` + `overscroll-behavior:contain` | اللوحات الطويلة والنوافذ على اللمس فقط |
 | سحب الصفوف | `tr[data-swipe]` | وضع البطاقات اللمسي (≤640px)، عتبة 64px، RTL معكوس، يفتح رابط الصف |
 | تنقّل الجوال | `@media(max-width:640px)` | الشريط يصبح شريط سفلي ثابتًا مع `safe-area-inset-bottom` وتحشية للمحتوى والتذييل |
 
-**التركيز**: `:focus-visible { outline: 2px solid primary; outline-offset: 2px }` عام.
+**التركيز**: `:focus-visible { outline: 2px solid primary !important; outline-offset: 2px }` عام يغلب `outline-style:none` في Basecoat (تباين 4.83:1، WCAG 1.4.11)؛ حلقة `--ring` الشفافة زخرفة إضافية لا المؤشر الوحيد.
 **الاستدارة**: `--radius .5rem`، والبطاقات القديمة `radius + .25rem`.
 
 ## 6. الأيقونات والشعار
@@ -100,7 +100,7 @@
 
 ## 8. فجوات ملحوظة (للتقرير لا للإصلاح التلقائي)
 
-1. **`--muted-foreground` و`--border` و`--input` غير معرّفة في `tokens.css`**: تُستعمل في `app.css` (النص الثانوي، حدود الشريط والبطاقات) وتأتي من قيم Basecoat الافتراضية المحايدة (`oklch` رمادي). هذا يخالف قاعدة «الألوان من tokens.css فقط» ويترك رمادياً غير مشتق من الهوية. الحل المقترح: تعريفهما في `tokens.css` بدرجات مشتقة من `--color-text` مع فحص التباين. (سُدّت 2026-12-06: عُرِّفت الثلاثة في `tokens.css` بقيم مشتقة من الهوية — `--muted-foreground #52606d`، `--border #cbd2d9`، `--input #cbd2d9`)
+1. ~~**`--muted-foreground` و`--border` و`--input` غير معرّفة في `tokens.css`**~~ (سُدّت: معرّفة في `tokens.css` منذ 2026-12-06، و`--input` صار `#7b8794` بتباين 3:1): تُستعمل في `app.css` (النص الثانوي، حدود الشريط والبطاقات) وتأتي من قيم Basecoat الافتراضية المحايدة (`oklch` رمادي). هذا يخالف قاعدة «الألوان من tokens.css فقط» ويترك رمادياً غير مشتق من الهوية. الحل المقترح: تعريفهما في `tokens.css` بدرجات مشتقة من `--color-text` مع فحص التباين. (سُدّت 2026-12-06: عُرِّفت الثلاثة في `tokens.css` بقيم مشتقة من الهوية — `--muted-foreground #52606d`، `--border #cbd2d9`، `--input #cbd2d9`)
 2. **تباين النص الثانوي غير موثّق**: لا قيمة معتمدة لـ `--muted-foreground` ولا حساب AA له. (سُدّت 2026-12-06: تباين 6.46:1 على الأبيض و 5.83:1 على tint — AA)
 3. **`--color-warning #8a5a00`** نص بني كهرماني على `#fff6e0`؛ يلزم قياس تباينه (PRD 10.3 يطلب فحص ألوان الحالات). (سُدّت 2026-12-06: قياس التباين = 5.51:1 — AA، دون تغيير القيمة)
 4. **درجة «متوسط» `#FFFF00` وشارة «عالي» `#FFC000`**: ألوان مفروضة من نموذج التقرير وتبدو صارخة بجانب هوية هادئة؛ القرار معتمد، لكن ينبغي حصرها في الشارة دون استعمال آخر (لا نقاط ولا أيقونات ولا خلفيات).
