@@ -14,32 +14,62 @@ from pathlib import Path
 
 
 def parse_po(path):
-    """يقرأ .po ويعيد قائمة (msgid, msgstr) مع تجاهل التعليقات."""
+    """يقرأ .po ويعيد قائمة (مفتاح، ترجمة) بمفاتيح ملف .mo مع تجاهل التعليقات.
+
+    msgctxt يُضمَّن في المفتاح بصيغة gettext «السياق\x04النص»، والجمع «المفرد\x00الجمع» وترجماته msgstr[n]
+    مفصولة بـ \x00 (ج-08). مدخل جمع ناقص الصيغ أو فارغ يُترك فيعود Django إلى النص الأصلي.
+    """
     entries = []
-    msgid = None
-    msgstr = None
+    current = {}
     state = None
+
+    def flush():
+        if "id" not in current:
+            return
+        key = current["id"]
+        if "plural" in current:
+            forms = current.get("forms", {})
+            value = "\x00".join(forms[i] for i in sorted(forms)) if forms and all(forms.values()) else ""
+            key += "\x00" + current["plural"]
+        else:
+            value = current.get("str")
+            if value is None:
+                return
+        if "ctxt" in current:
+            key = current["ctxt"] + "\x04" + key
+        entries.append((key, value))
+
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line or line.startswith("#"):
             continue
-        if line.startswith("msgid "):
-            if msgid is not None and msgstr is not None:
-                entries.append((msgid, msgstr))
-            msgid = _unquote(line[len("msgid "):])
-            msgstr = None
+        if line.startswith("msgctxt "):
+            flush()
+            current = {"ctxt": _unquote(line[len("msgctxt "):])}
+            state = "ctxt"
+        elif line.startswith("msgid_plural "):
+            current["plural"] = _unquote(line[len("msgid_plural "):])
+            state = "plural"
+        elif line.startswith("msgid "):
+            if state != "ctxt":
+                flush()
+                current = {}
+            current["id"] = _unquote(line[len("msgid "):])
             state = "id"
+        elif line.startswith("msgstr["):
+            index, _, rest = line[len("msgstr["):].partition("]")
+            state = ("form", int(index))
+            current.setdefault("forms", {})[state[1]] = _unquote(rest)
         elif line.startswith("msgstr "):
-            msgstr = _unquote(line[len("msgstr "):])
+            current["str"] = _unquote(line[len("msgstr "):])
             state = "str"
         elif line.startswith('"') and state:
             value = _unquote(line)
-            if state == "id" and msgid is not None:
-                msgid += value
-            elif state == "str" and msgstr is not None:
-                msgstr += value
-    if msgid is not None and msgstr is not None:
-        entries.append((msgid, msgstr))
+            if isinstance(state, tuple):
+                current["forms"][state[1]] += value
+            else:
+                current[state] = current.get(state, "") + value
+    flush()
     return entries
 
 

@@ -7657,3 +7657,6 @@ msgstr "Test procedure description"
 
 msgid "إعادة نسخة مصفوفة المخاطر والضوابط إلى المسودة"
 msgstr "Return a risk and control matrix version to draft"
+
+msgid "{a} و{b}"
+msgstr "{a} and {b}"
