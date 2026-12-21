@@ -117,8 +117,8 @@ function loadApp(doc, extraWindow) {
     Intl: Intl,
   };
   Object.assign(window, extraWindow || {});
-  var fn = new Function("window", "document", "localStorage", "XMLHttpRequest", "DOMParser", src);
-  fn(window, doc, makeStorage(), window.XMLHttpRequest, window.DOMParser);
+  var fn = new Function("window", "document", "localStorage", "XMLHttpRequest", "DOMParser", "FormData", src);
+  fn(window, doc, makeStorage(), window.XMLHttpRequest, window.DOMParser, function FakeFormData(form) { this.form = form; });
   return window;
 }
 
@@ -157,6 +157,96 @@ scenario("w06", function (check) {
   doc3.qsa[".uas-deadline[data-deadline]"] = [el3];
   loadApp(doc3);
   check("w06 arabic 101 uses the plural 'other' form", el3.textContent === "متبقٍ 101 يوم");
+});
+
+/* و-01: رفع الأدلة عبر XHR يقرأ رسائل الاستجابة: الرفض يظهر في الصفحة، والنجاح ينتقل ثم يُعرض تنبيهه */
+function FakeXHR() { FakeXHR.last = this; this.listeners = {}; this.headers = {}; this.respHeaders = {}; var self = this;
+  this.upload = { addEventListener: function () {} }; this.status = 0; this.responseURL = ""; this.responseText = "";
+  this.addEventListener = function (t, fn) { (self.listeners[t] = self.listeners[t] || []).push(fn); }; }
+FakeXHR.prototype.open = function (m, u) { this.method = m; this.url = u; };
+FakeXHR.prototype.setRequestHeader = function (k, v) { this.headers[k] = v; };
+FakeXHR.prototype.getResponseHeader = function (k) { return this.respHeaders[k.toLowerCase()] || null; };
+FakeXHR.prototype.send = function () { this.sent = true; };
+FakeXHR.prototype.abort = function () {};
+FakeXHR.prototype.respond = function (status, url, type, body) {
+  this.status = status; this.responseURL = url; this.respHeaders["content-type"] = type; this.responseText = body;
+  (this.listeners.load || []).forEach(function (fn) { fn({}); });
+};
+function FakeDOMParser() {}
+FakeDOMParser.prototype.parseFromString = function (html) {
+  var nodes = [], re = /<div class="([^"]*)"[^>]*data-toast[^>]*>([^<]*)<\/div>/g, m;
+  while ((m = re.exec(html))) nodes.push(new FakeNode({ attrs: { "class": m[1] } })), nodes[nodes.length - 1].textContent = m[2];
+  return { querySelectorAll: function (sel) { return sel === "[data-toast]" ? nodes : []; } };
+};
+function uploadSetup(storage, href) {
+  var doc = makeDocument("ar");
+  doc.createElement = function (tag) {
+    var n = new FakeNode({ tag: tag });
+    n.qs = { "span": new FakeNode(), ".uas-upload-progress__text": new FakeNode(), "[data-upload-cancel]": new FakeNode() };
+    return n;
+  };
+  var form = new FakeNode({ tag: "form", attrs: { action: "/wp/1/evidence/", "data-error-label": "GENERIC" } });
+  var input = new FakeNode({ tag: "input" });
+  input.files = [{ size: 10 }];
+  form.qs = { 'input[type="file"]': input, "[name=csrfmiddlewaretoken]": new FakeNode({ value: "tok" }) };
+  doc.qsa["form[data-upload-progress]"] = [form];
+  var win = loadApp(doc, { XMLHttpRequest: FakeXHR, DOMParser: FakeDOMParser, sessionStorage: storage, URL: URL,
+    location: { href: href || "http://testserver/wp/1/", assign: function (u) { win.assigned = u; } } });
+  form.dispatch("submit");
+  var err = form.children.filter(function (c) { return c.getAttribute("role") === "alert"; })[0];
+  return { win: win, form: form, err: err, xhr: FakeXHR.last, input: input };
+}
+var HTML = "text/html; charset=utf-8";
+scenario("w01", function (check) {
+  var storage = makeStorage();
+  var a = uploadSetup(storage);
+  check("w01 XHR marks itself as asynchronous", a.xhr.headers["X-Requested-With"] === "XMLHttpRequest");
+  a.xhr.respond(200, "http://testserver/wp/1/", HTML,
+    '<main id="main"><div class="uas-toast alert alert-error" role="alert" data-toast>رُفض رفع الدليل لمخالفة قواعد الرفع.</div></main>');
+  check("w01 rejection message shown in the page", a.err && !a.err.hidden && a.err.textContent === "رُفض رفع الدليل لمخالفة قواعد الرفع.");
+  check("w01 rejection does not navigate away", a.win.assigned === undefined);
+  check("w01 rejection clears the chosen file", a.input.value === "");
+
+  var b = uploadSetup(storage);
+  b.xhr.respond(200, "http://testserver/wp/1/", HTML,
+    '<div class="uas-toast alert alert-success" role="status" aria-live="polite" data-toast>تم رفع الدليل.</div>');
+  check("w01 success navigates to the redirect target", b.win.assigned === "http://testserver/wp/1/");
+  check("w01 success message kept for the next page", (storage.getItem("uas-flash") || "").indexOf("تم رفع الدليل.") !== -1);
+
+  var doc = makeDocument("ar");
+  var main = new FakeNode({ tag: "main", attrs: { id: "main" } });
+  doc.byId.main = main;
+  loadApp(doc, { sessionStorage: storage, location: { href: "http://testserver/wp/1/#ev", assign: function () {} } });
+  var toast = main.children[0];
+  check("w01 kept success message rendered as a toast after navigation",
+    !!toast && toast.textContent === "تم رفع الدليل." && /alert-success/.test(toast.className) && toast.hasAttribute("data-toast"));
+  check("w01 kept message is consumed once", storage.getItem("uas-flash") === null);
+
+  var c = uploadSetup(storage);
+  c.xhr.respond(200, "http://testserver/wp/1/", HTML, '<div class="uas-toast alert alert-success" data-toast><b>x</b></div>');
+  var doc2 = makeDocument("ar");
+  var main2 = new FakeNode({ tag: "main", attrs: { id: "main" } });
+  doc2.byId.main = main2;
+  loadApp(doc2, { sessionStorage: storage, location: { href: "http://testserver/other/", assign: function () {} } });
+  check("w01 kept message is not shown on another page", main2.children.length === 0);
+
+  var d = uploadSetup(makeStorage());
+  d.xhr.respond(400, "http://testserver/wp/1/evidence/", "application/json",
+    JSON.stringify({ messages: [{ level: "error", text: "رقم بطاقة دفع في الملف" }] }));
+  check("w01 JSON rejection messages shown", !d.err.hidden && d.err.textContent === "رقم بطاقة دفع في الملف");
+
+  var js = makeStorage(), f = uploadSetup(js);
+  f.xhr.respond(200, "http://testserver/wp/1/evidence/", "application/json",
+    JSON.stringify({ messages: [{ level: "success", text: "تم" }], redirect: "/wp/1/" }));
+  check("w01 JSON success follows the same-origin redirect", f.win.assigned === "http://testserver/wp/1/" &&
+    JSON.parse(js.getItem("uas-flash")).u === "http://testserver/wp/1/");
+  var g = uploadSetup(makeStorage());
+  g.xhr.respond(200, "http://testserver/wp/1/evidence/", "application/json", JSON.stringify({ redirect: "//evil.example/" }));
+  check("w01 JSON redirect to another origin is ignored", g.win.assigned === "http://testserver/wp/1/evidence/");
+
+  var e = uploadSetup(makeStorage());
+  e.xhr.respond(500, "http://testserver/wp/1/evidence/", HTML, "<h1>Server Error</h1>");
+  check("w01 response without messages keeps the generic error", !e.err.hidden && e.err.textContent === "GENERIC");
 });
 
 /* @@SCENARIOS@@ */

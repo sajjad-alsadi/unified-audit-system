@@ -285,6 +285,63 @@
     document.body.addEventListener("htmx:sendError", progressFinish);
   }
 
+  /* رسائل استجابة الرفع غير المتزامن (و-01): الخادم يعيد التوجيه مع رسائل Django فيتبعه XHR ويستهلكها في صفحة لا تُعرض.
+     تُقرأ هنا من التنبيهات [data-toast] في HTML الاستجابة، أو من {messages:[{level,text}], redirect} إن ردّ الخادم بـ JSON. */
+  var flashKey = "uas-flash";
+  function noteLevel(level) {
+    level = String(level || "").toLowerCase();
+    if (level === "error" || level === "danger") return "error";
+    return level === "success" || level === "warning" ? level : "info";
+  }
+  function responseNotes(req) {
+    var out = [];
+    out.redirect = "";
+    var type = (req.getResponseHeader && req.getResponseHeader("Content-Type")) || "", body = req.responseText || "";
+    if (/application\/json/i.test(type)) {
+      try {
+        var data = JSON.parse(body) || {};
+        (data.messages || []).forEach(function (m) { if (m && m.text) out.push({ v: noteLevel(m.level), t: String(m.text) }); });
+        if (typeof data.redirect === "string" && /^\/(?!\/)/.test(data.redirect)) {
+          out.redirect = window.URL ? new window.URL(data.redirect, window.location.href).href : data.redirect;
+        }
+      } catch (e) {}
+      return out;
+    }
+    if (!/text\/html/i.test(type) || !window.DOMParser) return out;
+    try {
+      var parsed = new window.DOMParser().parseFromString(body, "text/html");
+      Array.prototype.forEach.call(parsed.querySelectorAll("[data-toast]"), function (el) {
+        var m = /\balert-(error|danger|success|warning|info)\b/.exec(el.getAttribute("class") || "");
+        var text = (el.textContent || "").trim();
+        if (text) out.push({ v: noteLevel(m && m[1]), t: text });
+      });
+    } catch (e) {}
+    return out;
+  }
+  /* رسائل النجاح تُحفظ لمرة واحدة في sessionStorage وتُعرض بعد الانتقال في الصفحة نفسها فقط، خلال دقيقة (نص فقط عبر textContent) */
+  (function restoreFlash() {
+    var raw = null, data = null;
+    try {
+      raw = window.sessionStorage && window.sessionStorage.getItem(flashKey);
+      if (raw) window.sessionStorage.removeItem(flashKey);
+      data = raw ? JSON.parse(raw) : null;
+    } catch (e) { return; }
+    var here = String((window.location && window.location.href) || "").split("#")[0];
+    if (!data || data.u !== here || !(Date.now() - data.at < 60000) || !data.n || !data.n.slice) return;
+    var main = document.getElementById("main");
+    if (!main) return;
+    data.n.slice(0, 5).reverse().forEach(function (n) {
+      if (!n || typeof n.t !== "string") return;
+      var v = noteLevel(n.v), t = document.createElement("div");
+      t.className = "uas-toast alert alert-" + v;
+      t.setAttribute("data-toast", "");
+      t.setAttribute("role", v === "error" ? "alert" : "status");
+      if (v !== "error") t.setAttribute("aria-live", "polite");
+      t.textContent = n.t;
+      main.insertBefore(t, main.firstChild || null);
+    });
+  })();
+
   /* رفع الأدلة عبر XHR بنسبة وحجم وزر إلغاء (تحسين تدريجي: النموذج يعمل بلا JS) */
   UAS.init("upload-progress", "form[data-upload-progress]", function (form) {
     var fileInput = form.querySelector('input[type="file"]');
@@ -344,6 +401,7 @@
       xhr = new XMLHttpRequest();
       xhr.open("POST", form.action);
       if (token) xhr.setRequestHeader("X-CSRFToken", token.value);
+      xhr.setRequestHeader("X-Requested-With", "XMLHttpRequest");
       xhr.upload.addEventListener("progress", function (ev) {
         if (!ev.lengthComputable) return;
         var pct = Math.round((ev.loaded / ev.total) * 100);
@@ -351,11 +409,22 @@
         text.textContent = pct + "% — " + fmtSize(ev.loaded) + " / " + fmtSize(ev.total);
       });
       xhr.addEventListener("load", function () {
-        var code = xhr.status, url = xhr.responseURL;
+        var req = xhr, code = req.status, notes = responseNotes(req), url = notes.redirect || req.responseURL;
+        var errors = notes.filter(function (n) { return n.v === "error"; });
         xhr = null;
         cancelBtn.hidden = true;
+        if (errors.length) {
+          box.hidden = true;
+          fileInput.value = "";
+          err.textContent = errors.map(function (n) { return n.t; }).join(" ");
+          err.hidden = false;
+          return;
+        }
         if (code >= 200 && code < 400 && url) {
           box.hidden = true;
+          if (notes.length) {
+            try { window.sessionStorage.setItem(flashKey, JSON.stringify({ u: String(url).split("#")[0], n: notes.slice(0, 5), at: Date.now() })); } catch (e) {}
+          }
           window.location.assign(url);
           return;
         }

@@ -103,3 +103,10 @@ class DeadlineCountdownLocaleTest(SimpleTestCase):
         with translation.override("en"):
             self.assertEqual(translation.gettext("{a} و{b}"), "{a} and {b}")
         self.assertNotIn('" و" + unit(', (ROOT / "static" / "js" / "app.js").read_text(encoding="utf-8"))
+
+
+class EvidenceUploadMessagesTest(SimpleTestCase):
+    """و-01: رفع الأدلة غير المتزامن يعرض رسائل الخادم (رفض يظهر في الصفحة، ونجاح يُعرض بعد الانتقال) بدل فقدانها."""
+
+    def test_js_upload_scenarios(self):
+        run_js_scenario(self, "w01")
