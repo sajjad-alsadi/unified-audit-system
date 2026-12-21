@@ -22,8 +22,8 @@
     {% if 'issued' in transitions %}
     <form method="post" action="{% url 'reports:report_issue' report.pk %}" data-loading data-hold-confirm="{% translate 'إصدار التقرير يرسله للمدير المفوض ويُسجَّل في سجل التدقيق ولا يمكن التراجع عنه.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary" data-loading-label="{% translate 'جارٍ توليد ملف PDF…' %}"><span data-btn-text>{% translate "إصدار التقرير" %}</span></button></form>
     {% endif %}
-    {% if 'corrected' in transitions %}
-    <form method="post" action="{% url 'reports:report_correct' report.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="outline">{% translate "تصحيح بنسخة جديدة" %}</button></form>
+    {% if report.is_issued %}
+    <form method="post" action="{% url 'reports:report_correct' report.pk %}">{% csrf_token %}<label class="sr-only" for="report-correct-reason">{% translate "سبب التصحيح (إلزامي)" %}</label><input type="text" id="report-correct-reason" name="reason" required maxlength="500" placeholder="{% translate 'سبب التصحيح (إلزامي)' %}"><button type="submit" class="btn" data-variant="outline">{% translate "تصحيح بنسخة جديدة" %}</button></form>
     {% endif %}
     <a class="btn" hx-boost="false" data-variant="outline" href="{% url 'reports:report_pdf' report.pk %}">{% translate "معاينة PDF" %}</a>
     <a class="btn" data-variant="outline" href="{% url 'reports:list' %}">{% translate "عودة إلى القائمة" %}</a>
@@ -109,7 +109,7 @@
       <td class="col-num" data-label="{% translate 'الإصدار' %}">{{ version.version_no }}</td>
       <td class="col-text" data-label="{% translate 'SHA-256' %}">{% if version.sha256 %}<code title="{{ version.sha256 }}">{{ version.sha256|slice:":12"|bdi }}…</code>{% else %}—{% endif %}</td>
       <td class="col-text" data-label="{% translate 'علامة مائية' %}">{% if version.is_watermarked %}{% translate "نعم" %}{% else %}{% translate "لا" %}{% endif %}</td>
-      <td class="col-text" data-label="{% translate 'أُنشئ بواسطة' %}">{{ version.created_by }}</td>
+      <td class="col-text" data-label="{% translate 'أُنشئ بواسطة' %}">{{ version.created_by }}{% if version.correction_reason %}<br><small>{% translate "سبب التصحيح" %}: {{ version.correction_reason }}</small>{% endif %}</td>
     </tr>
     {% endfor %}
   </tbody>

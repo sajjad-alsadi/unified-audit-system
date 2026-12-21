@@ -604,6 +604,9 @@ def report_approve(request, pk):
                 raise PermissionDenied()
             report.state = ReportState.APPROVED
             report.approved_by = request.user
+            # تجميد المحتوى المعتمد (م-36): ما يُصدر لاحقاً هو هذه اللقطة وبصمتها لا البيانات الحية.
+            report.approved_content = pdf_service.build_report_snapshot(report)
+            report.approved_content_sha256 = pdf_service.snapshot_sha256(report.approved_content)
             # فصل المهام (ع-02): save() يرفض المعتمد إن كان مُعِدّ التقرير أو مراجعه.
             report.save()
             record(
@@ -612,6 +615,7 @@ def report_approve(request, pk):
                 ip=client_ip(request),
                 object_type="reports.PeriodicReport",
                 object_id=report.pk,
+                content_sha256=report.approved_content_sha256,
             )
     except ValidationError as exc:
         messages.error(request, exc.messages[0])
@@ -620,26 +624,40 @@ def report_approve(request, pk):
     return redirect("reports:report_detail", pk=report.pk)
 
 
-def _transition_with_version(request, pk, from_state, to_state, event_code):
+class FrozenContentMismatch(Exception):
+    """اللقطة المعتمدة المخزَّنة لا تطابق بصمتها المسجَّلة عند الاعتماد (م-36)."""
+
+
+def _issue_with_version(request, pk):
     version = None
     try:
         with transaction.atomic():
             report = _locked_report(pk)
-            if report.state != from_state:
+            if report.state != ReportState.APPROVED:
                 raise PermissionDenied()
-            report.state = to_state
-            if to_state == ReportState.ISSUED:
-                report.issued_at = timezone.now()
+            if report.approved_content is not None:
+                if pdf_service.snapshot_sha256(report.approved_content) != report.approved_content_sha256:
+                    raise FrozenContentMismatch()
+                snapshot, frozen_at = report.approved_content, "approval"
+            else:
+                # تقرير اعتُمد قبل تجميد المحتوى: يُصدر من لقطة لحظة الإصدار ويُوسَم ذلك في الأثر.
+                snapshot, frozen_at = pdf_service.build_report_snapshot(report), "issue"
+            report.state = ReportState.ISSUED
+            report.issued_at = timezone.now()
             report.save()
-            version = pdf_service.generate_report_version(report, request.user, watermarked=False)
+            version = pdf_service.generate_report_version(
+                report, request.user, watermarked=False, snapshot=snapshot
+            )
             record(
-                event_code,
+                "report_issued",
                 actor=request.user,
                 ip=client_ip(request),
                 object_type="reports.PeriodicReport",
                 object_id=report.pk,
                 version_no=version.version_no,
                 sha256=version.sha256,
+                content_sha256=version.content_sha256,
+                content_frozen_at=frozen_at,
             )
     except Exception:
         if version is not None:
@@ -652,7 +670,21 @@ def _transition_with_version(request, pk, from_state, to_state, event_code):
 @require_POST
 @require_permission("report.issue")
 def report_issue(request, pk):
-    report = _transition_with_version(request, pk, ReportState.APPROVED, ReportState.ISSUED, "report_issued")
+    try:
+        report = _issue_with_version(request, pk)
+    except FrozenContentMismatch:
+        # رفض مغلق: لا نسخة ولا تغيير حالة، ويبقى أثر للمحاولة في السجل.
+        with transaction.atomic():
+            record(
+                "report_issue_blocked",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="reports.PeriodicReport",
+                object_id=pk,
+                reason="approved_content_mismatch",
+            )
+        messages.error(request, _("محتوى التقرير المعتمد لا يطابق بصمته المسجَّلة عند الاعتماد؛ أُوقف الإصدار."))
+        return redirect("reports:report_detail", pk=pk)
     messages.success(request, _("صدر التقرير."))
     return redirect("reports:report_detail", pk=report.pk)
 
@@ -661,9 +693,37 @@ def report_issue(request, pk):
 @require_POST
 @require_permission("report.issue")
 def report_correct(request, pk):
-    report = _transition_with_version(
-        request, pk, ReportState.ISSUED, ReportState.CORRECTED, "report_corrected"
-    )
+    """تصحيح بنسخة جديدة مرقّمة بسبب إلزامي؛ يتكرر ما دام التقرير صادراً، ويبقى الأصل (م-36)."""
+    reason = (request.POST.get("reason") or "").strip()
+    if not reason:
+        messages.error(request, _("سبب التصحيح مطلوب."))
+        return redirect("reports:report_detail", pk=pk)
+    version = None
+    try:
+        with transaction.atomic():
+            report = _locked_report(pk)
+            if report.state not in (ReportState.ISSUED, ReportState.CORRECTED):
+                raise PermissionDenied()
+            report.state = ReportState.CORRECTED
+            report.save()
+            version = pdf_service.generate_report_version(
+                report, request.user, watermarked=False, correction_reason=reason
+            )
+            record(
+                "report_corrected",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="reports.PeriodicReport",
+                object_id=report.pk,
+                version_no=version.version_no,
+                sha256=version.sha256,
+                content_sha256=version.content_sha256,
+                reason=reason,
+            )
+    except Exception:
+        if version is not None:
+            _discard_uncommitted_file(version.file)
+        raise
     messages.success(request, _("صُحِّح التقرير بنسخة جديدة مرقّمة مع بقاء الأصل."))
     return redirect("reports:report_detail", pk=report.pk)
 

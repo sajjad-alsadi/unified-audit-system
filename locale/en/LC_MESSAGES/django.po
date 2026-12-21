@@ -7301,3 +7301,18 @@ msgstr "The division review of the report was recorded."
 
 msgid "تأكيد مراجعة الشعبة"
 msgstr "Confirm division review"
+
+msgid "محتوى التقرير المعتمد مُجمَّد ولا يقبل التعديل بعد الاعتماد."
+msgstr "The approved report content is frozen and cannot be changed after approval."
+
+msgid "محتوى التقرير المعتمد لا يطابق بصمته المسجَّلة عند الاعتماد؛ أُوقف الإصدار."
+msgstr "The approved report content does not match the fingerprint recorded at approval; issuing was stopped."
+
+msgid "سبب التصحيح مطلوب."
+msgstr "A correction reason is required."
+
+msgid "سبب التصحيح (إلزامي)"
+msgstr "Correction reason (required)"
+
+msgid "سبب التصحيح"
+msgstr "Correction reason"

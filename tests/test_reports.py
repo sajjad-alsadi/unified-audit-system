@@ -229,7 +229,8 @@ class ReportLifecycleTests(ReportsBase):
             self.assertEqual(report.state, ReportState.ISSUED)
             self.assertEqual(report.versions.count(), 1)
             sha_first = report.versions.get().sha256
-            self.client.post(reverse("reports:report_correct", args=[report.pk]))
+            # م-36: التصحيح يتطلب سبباً مسجَّلاً.
+            self.client.post(reverse("reports:report_correct", args=[report.pk]), {"reason": "تصويب"})
             report.refresh_from_db()
             self.assertEqual(report.state, ReportState.CORRECTED)
             self.assertEqual(report.versions.count(), 2)

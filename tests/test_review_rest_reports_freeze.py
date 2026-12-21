@@ -1,0 +1,122 @@
+"""م-36: المحتوى المعتمد يُجمَّد بلقطة عند الاعتماد ويُصدر منها، والتصحيح بسبب إلزامي وقابل للتكرار."""
+from unittest.mock import patch
+
+from django.core.exceptions import ValidationError
+from django.urls import reverse
+
+from apps.auditlog.models import AuditEvent
+from apps.findings.models import Finding, Status
+from apps.reports import pdf as pdf_service
+from apps.reports.models import PeriodicReport, ReportState, ReportType
+from tests.test_review_fix_reports import ReportFixBase, _login_client
+
+MINIMAL_PDF = b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"
+
+
+class FrozenContentTests(ReportFixBase):
+    def setUp(self):
+        super().setUp()
+        self.finding = self._make_finding(finding_number=1, status=Status.APPROVED, title_ar="عنوان وقت الاعتماد")
+        self.report = PeriodicReport.objects.create(
+            report_type=ReportType.ENGAGEMENT_RESULTS,
+            engagement=self.engagement,
+            period_year=2026,
+            report_number=1,
+            created_by=self.auditor,
+        )
+        PeriodicReport.objects.filter(pk=self.report.pk).update(
+            state=ReportState.UNDER_REVIEW, reviewed_by=self.supervisor
+        )
+        self.rendered = []
+
+        def fake_html_to_pdf(html):
+            self.rendered.append(html)
+            return MINIMAL_PDF
+
+        patcher = patch("apps.reports.pdf.html_to_pdf", side_effect=fake_html_to_pdf)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _approve(self):
+        _login_client(self.client, "rep_head")
+        self.client.post(reverse("reports:report_approve", args=[self.report.pk]))
+        self.report.refresh_from_db()
+
+    def test_approval_stores_snapshot_and_fingerprint(self):
+        self._approve()
+        self.assertEqual(self.report.state, ReportState.APPROVED)
+        self.assertEqual(self.report.approved_content["findings"][0]["title"], "عنوان وقت الاعتماد")
+        self.assertEqual(self.report.approved_content_sha256, pdf_service.snapshot_sha256(self.report.approved_content))
+        event = AuditEvent.objects.get(event_code="report_approved", object_id=str(self.report.pk))
+        self.assertEqual(event.detail["content_sha256"], self.report.approved_content_sha256)
+
+    def test_issue_renders_approved_snapshot_not_live_data(self):
+        self._approve()
+        Finding.objects.filter(pk=self.finding.pk).update(title_ar="عنوان عُدِّل بعد الاعتماد")
+        self.client.post(reverse("reports:report_issue", args=[self.report.pk]))
+        self.report.refresh_from_db()
+        self.assertEqual(self.report.state, ReportState.ISSUED)
+        self.assertIn("عنوان وقت الاعتماد", self.rendered[-1])
+        self.assertNotIn("عنوان عُدِّل بعد الاعتماد", self.rendered[-1])
+        version = self.report.versions.get()
+        self.assertEqual(version.content_sha256, self.report.approved_content_sha256)
+        event = AuditEvent.objects.get(event_code="report_issued", object_id=str(self.report.pk))
+        self.assertEqual(event.detail["content_sha256"], self.report.approved_content_sha256)
+        self.assertEqual(event.detail["content_frozen_at"], "approval")
+
+    def test_approved_snapshot_is_write_once(self):
+        self._approve()
+        self.report.approved_content = {"findings": []}
+        with self.assertRaises(ValidationError):
+            self.report.save()
+
+    def test_tampered_snapshot_blocks_issue(self):
+        self._approve()
+        content = dict(self.report.approved_content)
+        content["findings"] = []
+        PeriodicReport.objects.filter(pk=self.report.pk).update(approved_content=content)
+        self.client.post(reverse("reports:report_issue", args=[self.report.pk]))
+        self.report.refresh_from_db()
+        self.assertEqual(self.report.state, ReportState.APPROVED)
+        self.assertEqual(self.report.versions.count(), 0)
+
+    def test_correction_requires_reason_and_can_repeat(self):
+        self._approve()
+        self.client.post(reverse("reports:report_issue", args=[self.report.pk]))
+        response = self.client.post(reverse("reports:report_correct", args=[self.report.pk]), {"reason": "  "})
+        self.assertEqual(response.status_code, 302)
+        self.report.refresh_from_db()
+        self.assertEqual(self.report.state, ReportState.ISSUED)
+        self.assertEqual(self.report.versions.count(), 1)
+
+        Finding.objects.filter(pk=self.finding.pk).update(title_ar="عنوان مصحَّح")
+        self.client.post(reverse("reports:report_correct", args=[self.report.pk]), {"reason": "تصويب خطأ في العنوان"})
+        self.report.refresh_from_db()
+        self.assertEqual(self.report.state, ReportState.CORRECTED)
+        v2 = self.report.versions.get(version_no=2)
+        self.assertEqual(v2.correction_reason, "تصويب خطأ في العنوان")
+        self.assertIn("عنوان مصحَّح", self.rendered[-1])
+        event = AuditEvent.objects.get(event_code="report_corrected", object_id=str(self.report.pk))
+        self.assertEqual(event.detail["reason"], "تصويب خطأ في العنوان")
+
+        self.client.post(reverse("reports:report_correct", args=[self.report.pk]), {"reason": "تصويب ثانٍ"})
+        self.report.refresh_from_db()
+        self.assertEqual(self.report.versions.count(), 3)
+
+    def test_correction_reason_is_immutable_on_version(self):
+        self._approve()
+        self.client.post(reverse("reports:report_issue", args=[self.report.pk]))
+        self.client.post(reverse("reports:report_correct", args=[self.report.pk]), {"reason": "سبب"})
+        version = self.report.versions.get(version_no=2)
+        version.correction_reason = "سبب آخر"
+        with self.assertRaises(ValidationError):
+            version.save()
+
+    def test_legacy_approved_report_without_snapshot_is_issued_and_flagged(self):
+        PeriodicReport.objects.filter(pk=self.report.pk).update(state=ReportState.APPROVED, approved_by=self.head)
+        _login_client(self.client, "rep_head")
+        self.client.post(reverse("reports:report_issue", args=[self.report.pk]))
+        self.report.refresh_from_db()
+        self.assertEqual(self.report.state, ReportState.ISSUED)
+        event = AuditEvent.objects.get(event_code="report_issued", object_id=str(self.report.pk))
+        self.assertEqual(event.detail["content_frozen_at"], "issue")
