@@ -13,14 +13,19 @@ def env_bool(name: str, default: str = "0") -> bool:
 
 
 def load_field_encryption_key() -> bytes:
+    """مفتاح مضبوط يجب أن يصح دائماً (م-07): القيمة المعطوبة لا تُستبدل بالأصفار حتى في التطوير.
+
+    مفتاح الأصفار مسموح فقط في وضع التطوير وحين لا يُضبط المفتاح أصلاً.
+    """
     raw = os.environ.get("FIELD_ENCRYPTION_KEY", "")
     if raw:
         try:
-            key = base64.b64decode(raw)
-            if len(key) == 32:
-                return key
-        except (binascii.Error, ValueError):
-            pass
+            key = base64.b64decode(raw, validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise RuntimeError("FIELD_ENCRYPTION_KEY must be base64 of 32 bytes") from exc
+        if len(key) != 32:
+            raise RuntimeError("FIELD_ENCRYPTION_KEY must be base64 of 32 bytes")
+        return key
     if not env_bool("DEBUG"):
         raise RuntimeError("FIELD_ENCRYPTION_KEY must be base64 of 32 bytes in production")
     return b"\x00" * 32
@@ -143,13 +148,18 @@ if os.environ.get("POSTGRES_HOST"):
             "CONN_MAX_AGE": 60,
         }
     }
-else:
+elif DEBUG or env_bool("ALLOW_SQLITE"):
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
             "NAME": BASE_DIR / "db.sqlite3",
         }
     }
+else:
+    # خارج التطوير بلا POSTGRES_HOST ولا موافقة صريحة ALLOW_SQLITE=1: لا قاعدة بيانات أصلاً (م-07).
+    # المحرك الوهمي يرفض أي استعلام فيفشل التطبيق مغلقاً بدل الرجوع الصامت إلى SQLite بلا حماية سجل التدقيق،
+    # وتبقى الأوامر التي لا تمس القاعدة (مثل collectstatic عند بناء الصورة) تعمل.
+    DATABASES = {"default": {"ENGINE": "django.db.backends.dummy"}}
 
 AUTH_USER_MODEL = "accounts.User"
 
