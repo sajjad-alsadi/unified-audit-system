@@ -1406,8 +1406,7 @@
   },
   "periodic_review:list#0": {
    "checks": {
-    "multiple_primary_buttons": 1,
-    "touch_target_small": 2
+    "multiple_primary_buttons": 1
    },
    "role": "head1"
   },
