@@ -34,3 +34,17 @@ class PendingSecretRotationTests(BaseUserTestCase):
         self.assertEqual(self._secret(), shown)
         self.client.post(reverse("accounts:mfa_setup"), {"code": pyotp.TOTP(shown).now()})
         self.assertTrue(User.objects.get(pk=self.user.pk).mfa_enabled)
+
+    def test_late_setup_visit_does_not_overwrite_confirmed_secret(self):
+        """زيارة إعداد قرأت الحالة قبل اعتماد التأكيد لا تدوّر السر بعده، لأن التدوير يعيد الفحص تحت القفل."""
+        from unittest import mock
+
+        self.client.get(reverse("accounts:mfa_setup"))
+        stale = User.objects.get(pk=self.user.pk)
+        confirmed = self._secret()
+        self.client.post(reverse("accounts:mfa_setup"), {"code": pyotp.TOTP(confirmed).now()})
+        self.assertTrue(User.objects.get(pk=self.user.pk).mfa_enabled)
+        self.assertFalse(stale.mfa_enabled)
+        with mock.patch("apps.accounts.views._pending_user", return_value=stale):
+            self.client.get(reverse("accounts:mfa_setup"))
+        self.assertEqual(self._secret(), confirmed)
