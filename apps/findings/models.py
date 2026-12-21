@@ -431,6 +431,9 @@ class Finding(models.Model):
         self.standard_closure_days = STANDARD_CLOSURE_DAYS[self.severity]
         if self.severity in MATERIAL_SEVERITIES:
             self.is_material = True
+        elif self.is_material and not self.materiality_overridden_by_id:
+            # م-12: الجوهرية التلقائية تتبع الخطورة؛ خفضها دون «عالي» يمسحها ما لم يكن وسماً يدوياً مسبَّباً.
+            self.is_material = False
         self._refresh_closure_due_date()
 
     def _refresh_closure_due_date(self):
@@ -730,12 +733,12 @@ class FollowupRound(models.Model):
             raise ValidationError(
                 _("جولات المتابعة غير قابلة للتعديل؛ ألغِ الجولة وسجل جولة جديدة.")
             )
-        self.round_number = (
-            FollowupRound.objects.filter(
-                recommendation=self.recommendation, is_deleted=False
-            ).count()
-            + 1
-        )
+        # م-13: أعلى رقم نشط + 1 لا عدد النشطة + 1، فإلغاء جولة وسطى لا يصطدم بقيد التفرد؛
+        # يُستدعى تحت قفل صف الملاحظة في الواجهة فيتسلسل مع الجولات المتزامنة.
+        highest = FollowupRound.objects.filter(
+            recommendation=self.recommendation, is_deleted=False
+        ).aggregate(highest=models.Max("round_number"))["highest"]
+        self.round_number = (highest or 0) + 1
         self.clean()
         super().save(*args, **kwargs)
 

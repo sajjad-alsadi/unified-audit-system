@@ -1,6 +1,5 @@
 from datetime import date
 from functools import partial
-from io import BytesIO
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -30,6 +29,7 @@ from apps.findings.forms import (
     FindingSendForm,
     FollowupRoundForm,
     RecommendationForm,
+    RegulatoryHoldLiftForm,
     ToleranceBreachForm,
 )
 from apps.findings.models import (
@@ -96,6 +96,20 @@ def _error_messages(error):
     return "; ".join(str(message) for message in error.messages)
 
 
+def _add_model_error(form, error):
+    """يلحق أخطاء التحقق على مستوى النموذج بالحقل إن كان في النموذج، وإلا كخطأ عام (م-12).
+
+    form.add_error(None, error) يرفع ValueError حين يسمّي الخطأ حقلاً ليس في النموذج، فيصير الرفض خطأ 500.
+    """
+    if hasattr(error, "error_dict"):
+        for field, field_errors in error.error_dict.items():
+            target = field if field in form.fields else None
+            for field_error in field_errors:
+                form.add_error(target, field_error.messages)
+    else:
+        form.add_error(None, error)
+
+
 def _reject_no_write(request, engagement):
     if not _can_write(request.user, engagement):
         messages.error(request, _("كتابة الملاحظات والتوصيات لفريق المهمة المُسند ضمن نطاقه حصراً."))
@@ -122,6 +136,18 @@ def _reject_not_preparer(request, finding):
         messages.error(request, _("إدارة الملاحظة يفعلها كاتبها وحده."))
         return True
     return False
+
+
+def _withdraw_submission(finding):
+    """ن-22: تعديل مسودة مقدَّمة للاعتماد يسحب التقديم، فلا يعتمد المعتمِد نصاً غير الذي قُدِّم إليه.
+
+    يُستدعى على الصف المقفل؛ يعيد True إن سُحب تقديم قائم (ويحفظ الحقلين إن لم يُطلب غير ذلك).
+    """
+    if finding.submitted_at is None:
+        return False
+    finding.submitted_at = None
+    finding.submitted_by = None
+    return True
 
 
 def _reject_draft(request, finding, message):
@@ -225,10 +251,12 @@ def finding_create(request, engagement_pk):
         finding.prepared_by = request.user
         try:
             with transaction.atomic():
+                # ن-29: قفل صف المهمة يسلسل توليد رقم الملاحظة فلا يتكرر الرقم عند الإنشاء المتزامن.
+                finding.engagement = Engagement.objects.select_for_update().get(pk=engagement.pk)
                 finding.save()
                 _record(request, "finding_created", finding, title=finding.title_ar)
         except ValidationError as error:
-            form.add_error(None, error)
+            _add_model_error(form, error)
         else:
             messages.success(request, _("أُنشئت الملاحظة كمسودة."))
             return _detail_url(finding)
@@ -252,6 +280,7 @@ def finding_detail(request, pk):
         "recommendation_form": RecommendationForm(),
         "materiality_form": FindingMaterialityForm(),
         "tolerance_form": ToleranceBreachForm(),
+        "hold_lift_form": RegulatoryHoldLiftForm(),
         "review_form": _review_form(finding),
         "can_write_finding": _can_write(request.user, finding.engagement),
         "can_approve_finding": request.user.has_permission("finding.approve"),
@@ -314,8 +343,9 @@ def _recommendation_rounds(finding):
 
 
 def _repeat_candidates(request, finding):
+    # ن-23: قائمة «الملاحظة السابقة» لا تكشف عناوين ملاحظات لا يملك المستخدم فتحها.
     return (
-        Finding.objects.filter(
+        visible_findings(request.user).filter(
             engagement__linked_entity_id=finding.engagement.linked_entity_id,
             is_deleted=False,
             is_repeat=False,
@@ -350,10 +380,11 @@ def finding_edit(request, pk):
                 # تُنقل حقول النموذج وحدها إلى الصف المقفل فلا تُكتب حالة أو تقديم قديم فوق تغيير متزامن.
                 for name in form._meta.fields:
                     setattr(locked, name, getattr(form.instance, name))
+                submission_withdrawn = _withdraw_submission(locked)
                 locked.save()
-                _record(request, "finding_updated", locked)
+                _record(request, "finding_updated", locked, submission_withdrawn=submission_withdrawn)
         except ValidationError as error:
-            form.add_error(None, error)
+            _add_model_error(form, error)
         else:
             messages.success(request, _("حُدِّثت الملاحظة."))
             return _detail_url(locked)
@@ -492,6 +523,8 @@ def recommendation_create(request, pk):
                 return _detail_url(finding)
             recommendation.finding = finding
             recommendation.save()
+            if _withdraw_submission(finding):
+                finding.save(update_fields=["submitted_at", "submitted_by", "updated_at"])
             _record_recommendation(request, "recommendation_created", finding, recommendation)
     except ValidationError as error:
         messages.error(request, _error_messages(error))
@@ -520,9 +553,11 @@ def recommendation_edit(request, pk, recommendation_pk):
                     return _detail_url(locked)
                 recommendation.finding = locked
                 recommendation.save()
+                if _withdraw_submission(locked):
+                    locked.save(update_fields=["submitted_at", "submitted_by", "updated_at"])
                 _record_recommendation(request, "recommendation_updated", locked, recommendation)
         except ValidationError as error:
-            form.add_error(None, error)
+            _add_model_error(form, error)
         else:
             messages.success(request, _("حُدِّثت التوصية."))
             return _detail_url(finding)
@@ -544,6 +579,8 @@ def recommendation_archive(request, pk, recommendation_pk):
             recommendation = Recommendation.objects.select_for_update().get(pk=recommendation.pk)
             recommendation.finding = finding
             recommendation.archive(request.user)
+            if _withdraw_submission(finding):
+                finding.save(update_fields=["submitted_at", "submitted_by", "updated_at"])
             _record_recommendation(request, "recommendation_archived", finding, recommendation)
     except ValidationError as error:
         messages.error(request, _error_messages(error))
@@ -552,10 +589,37 @@ def recommendation_archive(request, pk, recommendation_pk):
     return _detail_url(finding)
 
 
+# م-16: قرارات الجوهرية وتجاوز حد التحمّل تُتخذ قبل الإرسال الرسمي؛ بعده تصبح جزءاً مما استلمته الجهة.
+HEAD_DECISION_STATUSES = frozenset({Status.DRAFT, Status.APPROVED})
+
+
+def _reject_decision_state(request, finding):
+    if finding.is_deleted or finding.status not in HEAD_DECISION_STATUSES:
+        messages.error(request, _("قرارات الجوهرية وتجاوز حد التحمّل تُتخذ قبل الإرسال الرسمي لعميل التدقيق فقط."))
+        return True
+    return False
+
+
+def _return_for_reapproval(finding, reason):
+    """م-16: تغيير قرار على ملاحظة معتمدة يُسقط اعتمادها فتُعاد مسودة تُقدَّم وتُعتمد من جديد.
+
+    يعيد True إن أُعيدت؛ يُستدعى على الصف المقفل قبل الحفظ.
+    """
+    if finding.status != Status.APPROVED:
+        return False
+    finding.status = Status.DRAFT
+    finding.submitted_at = None
+    finding.submitted_by = None
+    finding.return_reason = reason[:300]
+    return True
+
+
 @require_POST
 @require_permission("tolerance.approve")
 def finding_materiality(request, pk):
     finding = _get_visible_finding(request, pk)
+    if _reject_decision_state(request, finding) or _reject_writer(request, finding):
+        return _detail_url(finding)
     if finding.severity in MATERIAL_SEVERITIES:
         messages.error(request, _("الجوهرية تلقائية لدرجتي «حرج» و«عالٍ»."))
         return _detail_url(finding)
@@ -571,20 +635,28 @@ def finding_materiality(request, pk):
     try:
         with transaction.atomic():
             finding = _locked_finding(finding)
+            if _reject_decision_state(request, finding) or _reject_writer(request, finding):
+                return _detail_url(finding)
             if finding.severity in MATERIAL_SEVERITIES:
                 messages.error(request, _("الجوهرية تلقائية لدرجتي «حرج» و«عالٍ»."))
                 return _detail_url(finding)
+            old_status = finding.status
             finding.is_material = material
             finding.materiality_override_reason = reason if material else ""
             finding.materiality_overridden_by = request.user if material else None
             finding.materiality_overridden_at = timezone.now() if material else None
+            returned = _return_for_reapproval(finding, reason)
             finding.save()
             _record(
                 request,
                 "finding_materiality_overridden",
                 finding,
                 material=finding.is_material,
-                reason=finding.materiality_override_reason,
+                # ن-24: سبب الإزالة يُحفظ في الحدث أيضاً لا سبب الوسم وحده.
+                reason=reason,
+                from_status=old_status,
+                to_status=finding.status,
+                returned_for_reapproval=returned,
             )
     except ValidationError as error:
         messages.error(request, _error_messages(error))
@@ -597,6 +669,8 @@ def finding_materiality(request, pk):
 @require_permission("tolerance.approve")
 def finding_tolerance(request, pk):
     finding = _get_visible_finding(request, pk)
+    if _reject_decision_state(request, finding):
+        return _detail_url(finding)
     form = ToleranceBreachForm(request.POST)
     if not form.is_valid():
         messages.error(request, _("سبب قرار تجاوز حد التحمّل إلزامي مسجَّل."))
@@ -605,14 +679,18 @@ def finding_tolerance(request, pk):
     try:
         with transaction.atomic():
             finding = _locked_finding(finding)
+            if _reject_decision_state(request, finding):
+                return _detail_url(finding)
             if breach == finding.tolerance_breach:
                 messages.error(request, _("لا تغيير في علامة تجاوز حد التحمّل."))
                 return _detail_url(finding)
             old_value = finding.tolerance_breach
+            old_status = finding.status
             finding.tolerance_breach = breach
             if breach:
                 finding.regulatory_hold_lifted_at = None
                 finding.regulatory_hold_lifted_by = None
+            returned = _return_for_reapproval(finding, form.cleaned_data["reason"])
             finding.save()
             _record(
                 request,
@@ -621,6 +699,9 @@ def finding_tolerance(request, pk):
                 from_value=old_value,
                 to_value=finding.tolerance_breach,
                 reason=form.cleaned_data["reason"],
+                from_status=old_status,
+                to_status=finding.status,
+                returned_for_reapproval=returned,
             )
             if breach:
                 _notify_critical_alert(finding)
@@ -635,6 +716,10 @@ def finding_tolerance(request, pk):
 @require_permission("tolerance.approve")
 def finding_hold_lift(request, pk):
     finding = _get_visible_finding(request, pk)
+    form = RegulatoryHoldLiftForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, _("سبب رفع الحجز الرقابي إلزامي مسجَّل."))
+        return _detail_url(finding)
     try:
         with transaction.atomic():
             finding = _locked_finding(finding)
@@ -645,7 +730,7 @@ def finding_hold_lift(request, pk):
             finding.regulatory_hold_lifted_by = request.user
             finding.regulatory_hold_lifted_at = timezone.now()
             finding.save()
-            _record(request, "finding_regulatory_hold_lifted", finding)
+            _record(request, "finding_regulatory_hold_lifted", finding, reason=form.cleaned_data["reason"])
     except ValidationError as error:
         messages.error(request, _error_messages(error))
         return _detail_url(finding)
@@ -669,6 +754,16 @@ def finding_send_to_auditee(request, pk):
         if not form.is_valid():
             messages.error(request, "; ".join(form.non_field_errors() or [str(form.errors)]))
             return _detail_url(finding)
+        auditee_recipients = User.objects.filter(
+            entity=finding.engagement.linked_entity,
+            role__code="auditee",
+            is_active=True,
+            is_deleted=False,
+        )
+        if not auditee_recipients.exists():
+            # ن-19: لا يبدأ احتساب مهلة رد لا يستطيع أحد في الجهة استلامها.
+            messages.error(request, _("لا يوجد حساب عميل تدقيق نشط للجهة؛ لا تُرسل الملاحظة قبل تفعيله."))
+            return _detail_url(finding)
         days = form.cleaned_data.get("deadline_days") or 3
         reason = (form.cleaned_data.get("deadline_reason") or "").strip()
         old_status = finding.status
@@ -685,27 +780,12 @@ def finding_send_to_auditee(request, pk):
                 entity=finding.engagement.linked_entity.name_ar,
                 deadline=finding.response_deadline.isoformat(),
                 reason=finding.response_deadline_reason,
-                recipients=list(
-                    User.objects.filter(
-                        entity=finding.engagement.linked_entity,
-                        role__code="auditee",
-                        is_active=True,
-                    ).values_list("username", flat=True)
-                ),
+                recipients=list(auditee_recipients.values_list("username", flat=True)),
             )
         except ValidationError as error:
             messages.error(request, "; ".join(str(message) for message in error.messages))
             return _detail_url(finding)
-        _notify_on_commit(
-            Event.RESPONSE_STARTED,
-            User.objects.filter(
-                entity=finding.engagement.linked_entity,
-                role__code="auditee",
-                is_active=True,
-                is_deleted=False,
-            ),
-            finding,
-        )
+        _notify_on_commit(Event.RESPONSE_STARTED, auditee_recipients, finding)
         messages.success(request, _("أُرسلت الملاحظة رسمياً لعميل التدقيق بمهلة رد مسجَّلة."))
         return _detail_url(finding)
 
@@ -728,7 +808,10 @@ def finding_extend_deadline(request, pk):
         return _detail_url(finding)
     form = DeadlineExtendForm(request.POST)
     if not form.is_valid():
-        messages.error(request, _("سبب تمديد مهلة الرد إلزامي مسجَّل."))
+        if "reason" in form.errors:
+            messages.error(request, _("سبب تمديد مهلة الرد إلزامي مسجَّل."))
+        else:
+            messages.error(request, "; ".join("; ".join(errors) for errors in form.errors.values()))
         return _detail_url(finding)
     try:
         with transaction.atomic():
@@ -736,9 +819,12 @@ def finding_extend_deadline(request, pk):
             if _reject_extend_state(request, finding):
                 return _detail_url(finding)
             old_deadline = finding.response_deadline
-            finding.response_deadline = working_deadline(
-                timezone.now(), form.cleaned_data["deadline_days"]
-            )
+            new_deadline = working_deadline(timezone.now(), form.cleaned_data["deadline_days"])
+            if old_deadline is not None and new_deadline <= old_deadline:
+                # م-15: «التمديد» لا يقصّر المهلة القائمة.
+                messages.error(request, _("مهلة الرد الجديدة يجب أن تتجاوز المهلة الحالية."))
+                return _detail_url(finding)
+            finding.response_deadline = new_deadline
             finding.response_deadline_reason = form.cleaned_data["reason"]
             finding.save()
             _record(

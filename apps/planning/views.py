@@ -17,6 +17,7 @@ from apps.notifications import service as notification_service
 from apps.core.export import xlsx_response
 from apps.core.pagination import paginate
 from apps.core.sorting import apply_sort
+from apps.engagements.access import role_code
 from apps.planning.forms import (
     AnnualPlanForm,
     DecisionRecordForm,
@@ -212,7 +213,7 @@ def plan_export(request):
 def plan_detail(request, pk):
     plan = get_object_or_404(AnnualPlan, pk=pk, is_deleted=False)
     context = _item_view_context(plan)
-    context["is_head"] = request.user.role.code == "head"
+    context["is_head"] = role_code(request.user) == "head"
     context["can_approve_internally"] = context["is_head"] and request.user.id not in _plan_contributor_ids(plan)
     context["can_manage"] = request.user.has_permission("plan.manage")
     context["decision_form"] = DecisionRecordForm()
@@ -280,7 +281,7 @@ def plan_edit(request, pk):
 @require_permission("plan.manage")
 def plan_internal_approve(request, pk):
     plan = get_object_or_404(AnnualPlan, pk=pk, is_deleted=False)
-    if request.user.role.code != "head":
+    if role_code(request.user) != "head":
         messages.error(request, _("الاعتماد الداخلي للخطة من صلاحية مدير القسم ومعاونه وحدهما (فصل المهام)."))
         return redirect("planning:plan_detail", plan.pk)
     try:
@@ -322,7 +323,7 @@ def plan_internal_approve(request, pk):
 @require_permission("plan.manage")
 def plan_record_decision(request, pk):
     plan = get_object_or_404(AnnualPlan, pk=pk, is_deleted=False)
-    if request.user.role.code != "head":
+    if role_code(request.user) != "head":
         messages.error(request, _("تسجيل قرار الإدارة العليا من صلاحية مدير القسم ومعاونه وحدهما (فصل المهام)."))
         return redirect("planning:plan_detail", plan.pk)
     if plan.status != "internally_approved":

@@ -27,6 +27,9 @@ def seed_categories(apps, schema_editor):
 
 def remove_categories(apps, schema_editor):
     RootCauseCategory = apps.get_model("findings", "RootCauseCategory")
+    Finding = apps.get_model("findings", "Finding")
+    # ن-26: الربط PROTECT يمنع حذف التصنيفات؛ يُفك أولاً (الحقل صار يقبل الفراغ بعكس AlterField قبل هذه الخطوة).
+    Finding.objects.filter(root_cause_category__isnull=False).update(root_cause_category=None)
     RootCauseCategory.objects.filter(
         code__in=[row[0] for row in ROOT_CAUSE_CATEGORIES]
     ).delete()

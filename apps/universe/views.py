@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
@@ -23,6 +23,7 @@ from apps.universe.models import (
 )
 from apps.universe.priority import resolve_priority
 
+CODE_RETRIES = 3
 TRACKED_FIELDS = ("name_ar", "name_en", "entity_type", "parent_id", "description", "last_audit_date")
 
 
@@ -186,17 +187,27 @@ def entity_create(request):
         entity = form.save(commit=False)
         entity.created_by = request.user
         entity.updated_by = request.user
-        with transaction.atomic():
-            entity.save()
-            record(
-                "entity_created",
-                actor=request.user,
-                ip=client_ip(request),
-                object_type="AuditableEntity",
-                object_id=entity.id,
-                code=entity.code,
-                entity_type=entity.entity_type,
-            )
+        for attempt in range(CODE_RETRIES):
+            try:
+                with transaction.atomic():
+                    entity.save()
+                    record(
+                        "entity_created",
+                        actor=request.user,
+                        ip=client_ip(request),
+                        object_type="AuditableEntity",
+                        object_id=entity.id,
+                        code=entity.code,
+                        entity_type=entity.entity_type,
+                    )
+                break
+            except IntegrityError:
+                # ن-29: إنشاء متزامن أخذ الرمز نفسه؛ يُعاد توليد الرمز بدل خطأ 500.
+                entity.code = ""
+                entity._state.adding = True
+                if attempt == CODE_RETRIES - 1:
+                    form.add_error(None, _("تم إنشاء كيان آخر في اللحظة ذاتها؛ أعد المحاولة."))
+                    return render(request, "universe/entity_form.html", {"form": form})
         messages.success(request, _("أُنشئ الكيان برمز %(code)s.") % {"code": entity.code})
         return redirect("universe:entity_detail", entity.pk)
     return render(request, "universe/entity_form.html", {"form": form})
@@ -229,12 +240,25 @@ def entity_edit(request, pk):
     return render(request, "universe/entity_form.html", {"form": form, "entity": entity})
 
 
+def _has_open_engagements(entity):
+    from apps.engagements.access import NON_TERMINAL_STATUSES
+    from apps.engagements.models import Engagement
+
+    return Engagement.objects.filter(
+        linked_entity=entity, is_deleted=False, status__in=NON_TERMINAL_STATUSES
+    ).exists()
+
+
 @require_POST
 @require_permission("universe.manage")
 def entity_toggle_active(request, pk):
     get_object_or_404(AuditableEntity, pk=pk, is_deleted=False)
     with transaction.atomic():
         entity = _lock_entity(pk)
+        if entity.is_active and _has_open_engagements(entity):
+            # ن-34: تعطيل كيان تحت تدقيق جارٍ يخفيه من الاختيارات والمهمة ما زالت مفتوحة.
+            messages.error(request, _("لا يُعطَّل كيان مرتبط بمهمة تدقيق مفتوحة؛ يُعطَّل بعد إغلاقها."))
+            return redirect("universe:entity_detail", entity.pk)
         entity.is_active = not entity.is_active
         entity.updated_by = request.user
         entity.save(update_fields=["is_active", "updated_by", "updated_at"])

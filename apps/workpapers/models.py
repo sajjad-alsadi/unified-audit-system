@@ -121,6 +121,16 @@ class Workpaper(models.Model):
             old = Workpaper.objects.get(pk=self.pk)
             if old.status != self.status and self.status not in STATUS_TRANSITIONS.get(old.status, set()):
                 raise ValidationError(_("انتقال حالة غير مصرَّح به في دورة حياة ورقة العمل."))
+            if old.status != self.status:
+                # ن-39: تواريخ التقديم والمراجعة تخص الدورة الجارية لا الأولى بعد الإرجاع.
+                if self.status == Status.SUBMITTED_FOR_REVIEW:
+                    self.submitted_at = None
+                if self.status in {Status.SUBMITTED_FOR_REVIEW, Status.RETURNED_FOR_REVISION}:
+                    self.reviewed_at = None
+                    if self.status == Status.RETURNED_FOR_REVISION:
+                        self.reviewed_by = None
+                if self.status == Status.REVIEWED:
+                    self.reviewed_at = None
         self.clean()
         if self.status == Status.SUBMITTED_FOR_REVIEW and self.submitted_at is None:
             self.submitted_at = timezone.now()
