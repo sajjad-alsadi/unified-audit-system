@@ -1,8 +1,10 @@
 import os
 
 from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
 
 from apps.accounts.models import Role, User
+from apps.auditlog.service import record
 
 
 class Command(BaseCommand):
@@ -23,7 +25,10 @@ class Command(BaseCommand):
         sysadmin = Role.objects.filter(code="sysadmin").first()
         if sysadmin is None:
             raise CommandError("نفّذ seed_roles أولاً.")
-        user = User(username=username, email=email.lower(), full_name=full_name, role=sysadmin, must_change_password=True)
-        user.set_password(password)
-        user.save()
+        with transaction.atomic():
+            user = User(username=username, email=email.lower(), full_name=full_name, role=sysadmin, must_change_password=True)
+            user.set_password(password)
+            user.save()
+            # الحساب الوحيد المنشأ خارج مسار طلب الوصول يُسجَّل (ن-03، PRD A15)
+            record("first_admin_created", username="system", object_type="User", object_id=user.id, target=username, role="sysadmin")
         self.stdout.write(self.style.SUCCESS(f"أُنشئ المدير الأول {username} بدور sysadmin وإلزام تغيير كلمة المرور عند أول دخول."))

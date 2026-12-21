@@ -122,7 +122,9 @@ class PasswordResetTests(BaseUserTestCase):
         self.assertEqual(len(mail.outbox), 3)
 
         blocked = self._request_reset("reset_user")
-        self.assertContains(blocked, "تم تجاوز عدد الطلبات", status_code=200)
+        # ن-01: بلوغ الحد لا يُعلن (كان يكشف وجود الحساب)؛ الرد العام نفسه ولا رمز ولا بريد جديد
+        self.assertNotContains(blocked, "تم تجاوز عدد الطلبات", status_code=200)
+        self.assertContains(blocked, "إن كان الحساب موجوداً")
         self.assertEqual(PasswordResetToken.objects.count(), 3)
         self.assertEqual(len(mail.outbox), 3)
 

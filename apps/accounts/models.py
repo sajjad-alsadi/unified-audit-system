@@ -124,9 +124,17 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     @property
     def mfa_secret_plaintext(self) -> str:
-        from apps.accounts.crypto import decrypt_secret
+        from apps.accounts.crypto import decrypt_secret, mfa_context
 
-        return decrypt_secret(bytes(self.mfa_secret_encrypted)) if self.mfa_secret_encrypted else ""
+        if not self.mfa_secret_encrypted:
+            return ""
+        # مربوط بالمستخدم ولا تُقبل الصيغة القديمة غير المربوطة (ن-06): ترحيل 0009 أعاد تغليف الأسرار القائمة
+        return decrypt_secret(bytes(self.mfa_secret_encrypted), mfa_context(self.pk), allow_legacy=False)
+
+    def set_mfa_secret(self, plaintext: str) -> None:
+        from apps.accounts.crypto import encrypt_secret, mfa_context
+
+        self.mfa_secret_encrypted = encrypt_secret(plaintext, mfa_context(self.pk))
 
     def is_locked(self) -> bool:
         return self.locked_until is not None and self.locked_until > timezone.now()
@@ -142,16 +150,25 @@ class User(AbstractBaseUser, PermissionsMixin):
     def has_permission(self, code: str) -> bool:
         if self.is_superuser:
             return True
-        if self.role is None:
+        if self.role_id is None:
             return False
-        return RolePermission.objects.filter(role=self.role, permission__code=code).exists()
+        return code in self._permission_codes()
+
+    def _permission_codes(self) -> frozenset:
+        """صلاحيات الدور تُقرأ مرة واحدة لكل نسخة (أي لكل طلب) بدل استعلام لكل فحص (ن-47).
+
+        المفتاح معرّف الدور، فتغيير الدور على النسخة نفسها يعيد القراءة.
+        """
+        cached = getattr(self, "_permission_cache", None)
+        if cached is None or cached[0] != self.role_id:
+            codes = frozenset(RolePermission.objects.filter(role_id=self.role_id).values_list("permission__code", flat=True))
+            cached = (self.role_id, codes)
+            self._permission_cache = cached
+        return cached[1]
 
     def set_password(self, raw_password):
         super().set_password(raw_password)
         self.password_changed_at = timezone.now()
-
-    def record_password_in_history(self):
-        PasswordHistory.objects.create(user=self, password_hash=self.password)
 
     def clean(self):
         super().clean()
@@ -159,6 +176,9 @@ class User(AbstractBaseUser, PermissionsMixin):
             raise ValidationError({"division": _("لا تُحدَّد الشعبة لعميل التدقيق.")})
         if self.entity_id and (not self.role or self.role.code != "auditee"):
             raise ValidationError({"entity": _("لا يُربط الكيان إلا بحساب عميل التدقيق.")})
+        if self.role and self.role.code == "auditee" and not self.entity_id:
+            # عميل التدقيق يرى بيانات كيانه فقط؛ بلا كيان لا نطاق له (ن-05)
+            raise ValidationError({"entity": _("يجب ربط حساب عميل التدقيق بكيان.")})
 
 
 class PasswordHistory(models.Model):
@@ -220,12 +240,14 @@ class UserSession(models.Model):
     REASON_ADMIN = "admin"
     REASON_PASSWORD_CHANGE = "password_change"
     REASON_IDLE_TIMEOUT = "idle_timeout"
+    REASON_MAX_AGE = "max_age"
     REASON_CHOICES = [
         (REASON_LOGOUT, _("خروج")),
         (REASON_NEW_LOGIN, _("دخول جديد")),
         (REASON_ADMIN, _("إداري")),
         (REASON_PASSWORD_CHANGE, _("تغيير كلمة المرور")),
         (REASON_IDLE_TIMEOUT, _("خمول")),
+        (REASON_MAX_AGE, _("انتهاء المدة القصوى للجلسة")),
     ]
 
     session_key = models.CharField(max_length=64, unique=True)
@@ -247,10 +269,12 @@ class AccessRequest(models.Model):
     TYPE_CREATE_ACCOUNT = "create_account"
     TYPE_CHANGE_ROLE = "change_role"
     TYPE_GRANT_PERMISSION = "grant_permission"
+    TYPE_REACTIVATE_ACCOUNT = "reactivate_account"
     TYPE_CHOICES = [
         (TYPE_CREATE_ACCOUNT, _("إنشاء حساب")),
         (TYPE_CHANGE_ROLE, _("تغيير دور")),
         (TYPE_GRANT_PERMISSION, _("منح صلاحية")),
+        (TYPE_REACTIVATE_ACCOUNT, _("إعادة تفعيل حساب")),
     ]
     STATUS_PENDING = "pending"
     STATUS_APPROVED = "approved"

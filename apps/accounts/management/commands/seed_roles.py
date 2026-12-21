@@ -1,6 +1,8 @@
 from django.core.management.base import BaseCommand
+from django.db import transaction
 
 from apps.accounts.models import Permission, Role, RolePermission
+from apps.auditlog.service import record
 
 ADMIN_PERMISSIONS = ("users.manage", "mfa.reset", "settings.edit", "system.health_view")
 
@@ -89,20 +91,39 @@ class Command(BaseCommand):
     help = "زرع الأدوار الست والصلاحيات ومصفوفة الصلاحيات المعتمدة حرفياً"
 
     def handle(self, *args, **options):
-        for code, name_ar, name_en in ROLES:
-            Role.objects.update_or_create(code=code, defaults={"name_ar": name_ar, "name_en": name_en})
-        for code, name_ar, name_en in PERMISSIONS:
-            Permission.objects.update_or_create(code=code, defaults={"name_ar": name_ar, "name_en": name_en})
-        Permission.objects.exclude(code__in=[item[0] for item in PERMISSIONS]).delete()
-        count = 0
-        revoked = 0
-        for role_code, perm_codes in MATRIX.items():
-            role = Role.objects.get(code=role_code)
-            for perm_code in perm_codes:
-                permission = Permission.objects.get(code=perm_code)
-                _, created = RolePermission.objects.get_or_create(role=role, permission=permission)
-                count += 1 if created else 0
-            revoked += RolePermission.objects.filter(role=role).exclude(
-                permission__code__in=perm_codes
-            ).delete()[0]
-        self.stdout.write(self.style.SUCCESS(f"تم زرع {len(ROLES)} أدولاً و{len(PERMISSIONS)} صلاحية ({count} منحة جديدة، {revoked} منحة مسحوبة)."))
+        # كل منح وسحب يُسجَّل في حدث واحد داخل المعاملة نفسها (ن-03): إعادة الزرع قد تسحب منحاً نُفّذت بطلب معتمد،
+        # فلا يحدث ذلك بصمت، وفشل التسجيل يعيد المصفوفة كما كانت.
+        granted = []
+        revoked = []
+        with transaction.atomic():
+            for code, name_ar, name_en in ROLES:
+                Role.objects.update_or_create(code=code, defaults={"name_ar": name_ar, "name_en": name_en})
+            for code, name_ar, name_en in PERMISSIONS:
+                Permission.objects.update_or_create(code=code, defaults={"name_ar": name_ar, "name_en": name_en})
+            obsolete = Permission.objects.exclude(code__in=[item[0] for item in PERMISSIONS])
+            revoked += [
+                f"{role_code}:{perm_code}"
+                for role_code, perm_code in RolePermission.objects.filter(permission__in=obsolete).values_list("role__code", "permission__code")
+            ]
+            removed_permissions = sorted(obsolete.values_list("code", flat=True))
+            obsolete.delete()
+            for role_code, perm_codes in MATRIX.items():
+                role = Role.objects.get(code=role_code)
+                for perm_code in perm_codes:
+                    permission = Permission.objects.get(code=perm_code)
+                    _, created = RolePermission.objects.get_or_create(role=role, permission=permission)
+                    if created:
+                        granted.append(f"{role_code}:{perm_code}")
+                extra = RolePermission.objects.filter(role=role).exclude(permission__code__in=perm_codes)
+                revoked += [f"{role_code}:{code}" for code in extra.values_list("permission__code", flat=True)]
+                extra.delete()
+            if granted or revoked or removed_permissions:
+                record(
+                    "role_permissions_seeded",
+                    username="system",
+                    object_type="Role",
+                    granted=sorted(granted),
+                    revoked=sorted(revoked),
+                    removed_permissions=removed_permissions,
+                )
+        self.stdout.write(self.style.SUCCESS(f"تم زرع {len(ROLES)} أدولاً و{len(PERMISSIONS)} صلاحية ({len(granted)} منحة جديدة، {len(revoked)} منحة مسحوبة)."))

@@ -30,10 +30,9 @@ def make_user(username, role_code="auditor", password=TEST_PASSWORD, **extra):
 
 
 def enable_mfa(user):
-    from apps.accounts.crypto import encrypt_secret
     from apps.accounts import totp as totp_service
 
-    user.mfa_secret_encrypted = encrypt_secret(totp_service.generate_secret())
+    user.set_mfa_secret(totp_service.generate_secret())
     user.mfa_enabled_at = timezone.now()
     user.save(update_fields=["mfa_secret_encrypted", "mfa_enabled_at"])
     codes = ["ABCD-1234", "EFGH-2345", "IJKL-3456", "MNOP-4567", "QRST-5678", "UVWX-6789", "YZAB-7890", "CDEF-8901"]

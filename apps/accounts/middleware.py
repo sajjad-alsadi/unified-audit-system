@@ -1,4 +1,5 @@
 import ipaddress
+from datetime import timedelta
 
 from urllib.parse import urlsplit
 
@@ -140,6 +141,18 @@ class SessionPolicyMiddleware:
             if session_row is None:
                 logout(request)
                 return session_ended_response(request, _("انتهت جلستك؛ سجّل الدخول من جديد."))
+            if timezone.now() - session_row.created_at > timedelta(hours=settings.ABSOLUTE_SESSION_HOURS):
+                # مدة مطلقة للجلسة (ن-10): النشاط المستمر لا يمدّها بلا حد
+                with transaction.atomic():
+                    UserSession.invalidate_user_sessions(user, UserSession.REASON_MAX_AGE)
+                    record(
+                        "session_invalidated",
+                        actor=user,
+                        ip=client_ip(request),
+                        reason=UserSession.REASON_MAX_AGE,
+                    )
+                request.session.flush()
+                return session_ended_response(request, _("انتهت جلستك؛ سجّل الدخول من جديد."))
             idle_limit = settings.IDLE_SESSION_MINUTES * 60
             if (timezone.now() - session_row.last_seen_at).total_seconds() > idle_limit:
                 with transaction.atomic():
@@ -152,8 +165,10 @@ class SessionPolicyMiddleware:
                     )
                 request.session.flush()
                 return session_ended_response(request, _("انتهت جلستك بسبب الخمول، سجّل الدخول من جديد."))
-            session_row.last_seen_at = timezone.now()
-            session_row.save(update_fields=["last_seen_at"])
+            # كتابة last_seen_at مرة كل دقيقة على الأكثر لا في كل طلب (ن-47)؛ دقة مهلة الخمول (15 دقيقة) تبقى ضمن دقيقة
+            if (timezone.now() - session_row.last_seen_at).total_seconds() >= settings.SESSION_LAST_SEEN_WRITE_SECONDS:
+                session_row.last_seen_at = timezone.now()
+                session_row.save(update_fields=["last_seen_at"])
 
             path = _path_without_language_prefix(request.path)
             if not user.mfa_enabled:
@@ -198,3 +213,42 @@ class NoStoreMiddleware:
         if "no-store" not in response.headers.get("Cache-Control", ""):  # قرار العرض الصريح (_sensitive_page) يبقى كما هو
             add_never_cache_headers(response)
         return response
+
+
+class ContentSecurityPolicyMiddleware:
+    """سياسة CSP لكل استجابة ديناميكية (م-08).
+
+    لا 'unsafe-inline' ولا 'unsafe-eval': السكربت المضمّن الوحيد (تهيئة السمة في base.html وbase_auth.html)
+    ونمط مؤشر htmx المضمّن مسموحان بالـ hash في الإعدادات، فأي سكربت مُحقَن يُرفض. الاستجابة التي تضع
+    سياستها الخاصة (مثل معاينة المستندات) تبقى كما هي.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+        self.policy = build_csp_header()
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        if "Content-Security-Policy" not in response.headers:
+            response.headers["Content-Security-Policy"] = self.policy
+        return response
+
+
+def build_csp_header() -> str:
+    scripts = " ".join(f"'{h}'" for h in settings.CSP_SCRIPT_HASHES)
+    styles = " ".join(f"'{h}'" for h in settings.CSP_STYLE_HASHES)
+    return "; ".join(
+        [
+            "default-src 'self'",
+            f"script-src 'self' {scripts}".strip(),
+            f"style-src 'self' {styles}".strip(),
+            "img-src 'self' data:",
+            "font-src 'self'",
+            "connect-src 'self'",
+            "frame-src 'self'",
+            "object-src 'none'",
+            "base-uri 'self'",
+            "form-action 'self'",
+            "frame-ancestors 'none'",
+        ]
+    )

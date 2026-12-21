@@ -7363,3 +7363,75 @@ msgstr "Management response review decision"
 
 msgid "خطوة في طلب إتلاف"
 msgstr "Destruction request step"
+
+msgid "تصدير سجل تدقيق النظام"
+msgstr "Export the system audit log"
+
+msgid "تم تجاوز عدد محاولات رمز المصادقة؛ أعد تسجيل الدخول بعد %(minutes)s دقيقة."
+msgstr "Too many authentication code attempts; sign in again after %(minutes)s minutes."
+
+msgid "كلمة المرور الحالية أو رمز المصادقة غير صحيح."
+msgstr "The current password or authentication code is incorrect."
+
+msgid "لتوليد رموز استرداد جديدة أدخل كلمة المرور الحالية ورمز المصادقة؛ تُبطل الرموز السابقة."
+msgstr "To generate new recovery codes, enter your current password and authentication code; previous codes will be invalidated."
+
+msgid "انتهاء المدة القصوى للجلسة"
+msgstr "Maximum session lifetime reached"
+
+msgid "إعادة تفعيل حساب"
+msgstr "Reactivate account"
+
+msgid "لا يوجد حساب معطَّل بهذا الاسم."
+msgstr "There is no deactivated account with this username."
+
+msgid "لا يجوز إعادة ضبط المصادقة الثنائية لحسابك بنفسك؛ يتولاها مدير آخر."
+msgstr "You cannot reset two-factor authentication for your own account; another administrator must do it."
+
+msgid "لا يوجد طلب إعادة تفعيل معتمد من جهة أخرى لهذا المستخدم؛ سجّل طلب وصول أولاً."
+msgstr "There is no reactivation request for this user approved by another party; file an access request first."
+
+msgid "إنشاء المدير الأول"
+msgstr "First administrator created"
+
+msgid "زرع مصفوفة الصلاحيات"
+msgstr "Permission matrix seeded"
+
+msgid "يجب ربط حساب عميل التدقيق بكيان."
+msgstr "An auditee account must be linked to an entity."
+
+msgid "لا يجوز لصاحب الحساب المستهدف أن يعتمد الطلب أو ينفّذه (فصل المهام)."
+msgstr "The owner of the target account may not approve or execute the request (segregation of duties)."
+
+msgid "هذه الصلاحية تخالف فصل إدارة النظام عن محتوى التدقيق؛ لا تُمنح لهذا الدور."
+msgstr "This permission breaks the separation between system administration and audit content; it cannot be granted to this role."
+
+msgid "إلزام مستخدم بتغيير كلمة المرور عند الاشتباه"
+msgstr "User required to change password on suspicion"
+
+msgid "تغيير كلمة المرور — نظام التدقيق الموحّد"
+msgstr "Password changed — Unified Audit System"
+
+msgid "تغيّرت كلمة مرور حسابك في نظام التدقيق الموحّد. إن لم تُجرِ هذا التغيير فأبلغ مدير التطبيق فوراً."
+msgstr "The password of your Unified Audit System account was changed. If you did not make this change, inform the system administrator immediately."
+
+msgid "يجب ذكر سبب الإلزام بتغيير كلمة المرور (500 حرف كحد أقصى)."
+msgstr "A reason for requiring the password change is mandatory (500 characters at most)."
+
+msgid "أُلزم المستخدم بتغيير كلمة المرور عند دخوله التالي وأُبطلت جلساته."
+msgstr "The user must change their password at next sign-in, and their sessions were invalidated."
+
+msgid "إلزام بتغيير كلمة المرور"
+msgstr "Require password change"
+
+msgid "هل تريد إلزام هذا المستخدم بتغيير كلمة المرور؟ ستُبطل جلساته النشطة."
+msgstr "Require this user to change their password? Their active sessions will be invalidated."
+
+msgid "سبب الإلزام"
+msgstr "Reason"
+
+msgid "سبب الإلزام (إلزامي)"
+msgstr "Reason (required)"
+
+msgid "تأكيد الإلزام"
+msgstr "Confirm"
