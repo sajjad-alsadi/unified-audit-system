@@ -43,6 +43,16 @@
         <td class="col-text" data-label="{% translate 'الضابط' %}">{{ control.title_ar }}<br><small>{{ control.description|default:"—" }}</small></td>
         <td class="col-text" data-label="{% translate 'إجراءات الاختبار' %}">
           <ul>{% for procedure in control.procedures.all %}<li>{{ procedure.sequence }}. {{ procedure.description }}</li>{% empty %}<li>—</li>{% endfor %}</ul>
+          {% if version.state == 'draft' %}{% if can_author %}
+          <form method="post" action="{% url 'rcm:version_edit' version.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="kind" value="procedure">
+            <input type="hidden" name="control_id" value="{{ control.pk }}">
+            <div class="field"><label class="label" for="id_proc_seq_{{ control.pk }}">{% translate "الترتيب" %}</label><input type="number" name="sequence" id="id_proc_seq_{{ control.pk }}" min="1" required></div>
+            <div class="field"><label class="label" for="id_proc_desc_{{ control.pk }}">{% translate "وصف إجراء الاختبار" %}</label><textarea name="description" id="id_proc_desc_{{ control.pk }}" rows="2" required></textarea></div>
+            <button type="submit" class="btn" data-variant="primary" data-size="sm">{% translate "إضافة إجراء اختبار" %}</button>
+          </form>
+          {% endif %}{% endif %}
         </td>
       </tr>
       {% empty %}

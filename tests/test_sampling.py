@@ -257,8 +257,6 @@ class SamplingViewTests(SamplingBaseCase):
         EngagementMember.objects.create(engagement=self.engagement, user=self.supervisor)
         EngagementMember.objects.create(engagement=self.engagement, user=self.auditor)
         for username in ("smp_head", "smp_sup", "smp_aud"):
-            SamplingRun.objects.all().delete()
-            SamplingItem.objects.all().delete()
             _login_client(self.client, username)
             response = self.client.get(
                 reverse("sampling:run_create", args=[self.engagement.pk])

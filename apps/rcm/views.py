@@ -24,6 +24,14 @@ from apps.rcm.models import (
 from apps.planning.models import AuditType
 
 
+def _uuid_or_none(value):
+    """ن-45: معرّف من النموذج يُحوَّل إلى UUID أو None بدل أن يصل نصاً غير صالح إلى الاستعلام فيعطي 500."""
+    try:
+        return uuid.UUID(str(value or ""))
+    except ValueError:
+        return None
+
+
 def _writable_engagements(user):
     """المهام غير المحذوفة وغير المنتهية التي يملك المستخدم الكتابة فيها (ع-07)."""
     candidates = Engagement.objects.filter(is_deleted=False, status__in=NON_TERMINAL_STATUSES).order_by(
@@ -111,7 +119,7 @@ def version_edit(request, pk):
         elif kind == "control":
             from apps.rcm.models import RcmRisk
 
-            risk = get_object_or_404(RcmRisk, pk=request.POST.get("risk_id"), version=version)
+            risk = get_object_or_404(RcmRisk, pk=_uuid_or_none(request.POST.get("risk_id")), version=version)
             services.add_control(
                 request.user,
                 risk,
@@ -122,7 +130,7 @@ def version_edit(request, pk):
         elif kind == "procedure":
             from apps.rcm.models import RcmControl
 
-            control = get_object_or_404(RcmControl, pk=request.POST.get("control_id"))
+            control = get_object_or_404(RcmControl, pk=_uuid_or_none(request.POST.get("control_id")))
             if control.risk.version_id != version.pk:
                 raise PermissionDenied()
             services.add_procedure(
@@ -267,11 +275,11 @@ def link_work_procedure(request, pk):
 
     engagement = engagement_for_write(request.user, pk)
     work_procedure = _WPP.objects.filter(
-        pk=request.POST.get("work_procedure") or None,
+        pk=_uuid_or_none(request.POST.get("work_procedure")),
         work_program__engagement=engagement,
     ).first()
     rcm_procedure = EngagementProcedure.objects.filter(
-        pk=request.POST.get("rcm_procedure") or None,
+        pk=_uuid_or_none(request.POST.get("rcm_procedure")),
         engagement=engagement,
     ).first()
     if work_procedure is None or rcm_procedure is None:
@@ -295,12 +303,12 @@ def link_finding(request, pk):
 
     engagement = engagement_for_write(request.user, pk)
     finding = Finding.objects.filter(
-        pk=request.POST.get("finding") or None,
+        pk=_uuid_or_none(request.POST.get("finding")),
         engagement=engagement,
         is_deleted=False,
     ).first()
     control = EngagementControl.objects.filter(
-        pk=request.POST.get("control") or None,
+        pk=_uuid_or_none(request.POST.get("control")),
         engagement=engagement,
     ).first()
     if finding is None or control is None:

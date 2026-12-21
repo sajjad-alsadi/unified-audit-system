@@ -7388,3 +7388,9 @@ msgstr "Reason for returning to draft"
 
 msgid "سبب الإعادة إلى المسودة مطلوب."
 msgstr "A reason for returning to draft is required."
+
+msgid "إضافة إجراء اختبار"
+msgstr "Add test procedure"
+
+msgid "وصف إجراء الاختبار"
+msgstr "Test procedure description"

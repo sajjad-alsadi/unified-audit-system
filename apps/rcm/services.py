@@ -1,7 +1,7 @@
 """خدمات مكتبة قوالب RCM (M8-01/02) — فصل المهام وفق D-17 و§9.3."""
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import transaction
+from django.db import models, transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -247,7 +247,15 @@ def new_draft_from(version, user):
         version = _locked_version(version)
         if not version.is_frozen:
             raise ValueError(_("يُشتق الإصدار الجديد من نسخة معتمدة فقط."))
-        next_no = version.version_no + 1
+        # ن-45: الرقم التالي = أكبر رقم في القالب + 1 تحت قفل صف القالب (لا version_no + 1 الذي يتصادم
+        # حين تُشتق مسودتان من النسخة نفسها أو تُشتق مسودة من نسخة غير الأحدث)
+        RcmTemplate.objects.select_for_update().get(pk=version.template_id)
+        next_no = (
+            RcmTemplateVersion.objects.filter(template_id=version.template_id).aggregate(
+                top=models.Max("version_no")
+            )["top"]
+            + 1
+        )
         draft = RcmTemplateVersion.objects.create(
             template=version.template,
             version_no=next_no,
