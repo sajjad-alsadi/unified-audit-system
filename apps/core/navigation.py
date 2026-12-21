@@ -43,7 +43,7 @@ NAV_ITEMS = (
     NavItem("responses", _("ملاحظات جهتي"), "responses:my_findings", "inbox", GROUP_FOLLOWUP, role="auditee", apps=("responses",), mobile=2),
     NavItem("periodic_review", _("الأعمال الرقابية الدورية"), "periodic_review:list", "calendar-sync", GROUP_ADMIN, "dashboard.view", apps=("periodic_review",),
             url_names=("list", "create", "edit", "export"), mobile=11),
-    NavItem("advances", _("السلف والمعاملات المالية"), "periodic_review:advances", "list-checks", GROUP_ADMIN,
+    NavItem("advances", _("السلف والمعاملات المالية"), "periodic_review:advances", "banknote", GROUP_ADMIN,
             "advance.view", apps=("periodic_review",), mobile=12,
             url_names=("advances", "advance", "advance_create", "advance_action", "advance_export",
                        "entries", "entries_export", "transactions", "transactions_export", "legacy", "legacy_export")),

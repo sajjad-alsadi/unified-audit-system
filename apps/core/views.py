@@ -72,25 +72,28 @@ def global_search(request):
                     | Q(title_en__icontains=query)
                     | Q(engagement_number__icontains=query)
                 )
-                .select_related("linked_entity")[:8]
+                .select_related("linked_entity")
+                .order_by("-engagement_year", "-sequence")[:8]
             )
             if engagements:
                 groups.append({"kind": "engagement", "title": str(_("مهام التدقيق")), "rows": engagements})
         if request.user.has_permission("universe.view"):
             entities = (
                 AuditableEntity.objects.filter(is_deleted=False)
-                .filter(Q(name_ar__icontains=query) | Q(name_en__icontains=query) | Q(code__icontains=query))[:8]
+                .filter(Q(name_ar__icontains=query) | Q(name_en__icontains=query) | Q(code__icontains=query))
+                .order_by("code")[:8]
             )
             if entities:
                 groups.append({"kind": "entity", "title": str(_("الكيانات التدقيقة")), "rows": entities})
         findings = (
             visible_findings(request.user)
             .filter(Q(title_ar__icontains=query) | Q(finding_number__icontains=query))
-            .select_related("engagement")[:8]
+            .select_related("engagement")
+            .order_by("-created_at")[:8]
         )
         if findings:
             groups.append({"kind": "finding", "title": str(_("الملاحظات")), "rows": findings})
-        workpapers = visible_workpapers(request.user).filter(title_ar__icontains=query)[:8]
+        workpapers = visible_workpapers(request.user).filter(title_ar__icontains=query).order_by("-updated_at")[:8]
         if workpapers:
             groups.append({"kind": "workpaper", "title": str(_("أوراق العمل")), "rows": workpapers})
         tasks = (
@@ -101,17 +104,19 @@ def global_search(request):
             )
             .filter(Q(title_ar__icontains=query) | Q(title_en__icontains=query))
             .select_related("engagement")
-            .distinct()[:8]
+            .distinct()
+            .order_by("due_date", "title_ar")[:8]
         )
         if tasks:
             groups.append({"kind": "task", "title": str(_("المهام")), "rows": tasks})
         if request.user.has_permission("plan.view"):
+            # الخطط الملغاة منطقياً لا تظهر في البحث (ن-46)
+            plans = AnnualPlan.objects.filter(is_deleted=False)
             if query.isdigit():
-                plans = AnnualPlan.objects.filter(
-                    Q(title_ar__icontains=query) | Q(year=int(query))
-                )
+                plans = plans.filter(Q(title_ar__icontains=query) | Q(year=int(query)))
             else:
-                plans = AnnualPlan.objects.filter(title_ar__icontains=query)
+                plans = plans.filter(title_ar__icontains=query)
+            plans = plans.order_by("-year")
             if plans:
                 groups.append({"kind": "plan", "title": str(_("الخطط السنوية")), "rows": plans[:8]})
         if request.user.has_permission("reports.view_all"):
@@ -121,5 +126,6 @@ def global_search(request):
                     Q(period_year=int(query)) | Q(report_number=int(query))
                 )
             if reports:
-                groups.append({"kind": "report", "title": str(_("التقارير")), "rows": reports.select_related("engagement")[:8]})
+                reports = reports.select_related("engagement").order_by("-period_year", "-report_number")
+                groups.append({"kind": "report", "title": str(_("التقارير")), "rows": reports[:8]})
     return render(request, "core/search_results.html", {"query": query, "groups": groups})

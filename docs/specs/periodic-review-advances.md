@@ -16,7 +16,7 @@
 
 الترتيب المقترح يبدأ بالسجلين، ثم المستندات والمراسلات، ثم التقرير.
 
-## السلف والمعاملات المالية في الإصدار 0.15.0
+## السلف والمعاملات المالية في الإصدار 0.17.0
 
 اعتمد المالك [تقسيم السجلين](../../tasks/plan-advances-ui-iqd.md). تظهر الوجهة مباشرة تحت الأعمال الرقابية الدورية. يتطلب العرض والتصدير `advance.view` والكتابة معها `periodic_review.write`. يقتصر محتوى المؤشرات وتصديرها على الأنواع المسموحة للمستخدم، ويُحتسب كل قيد دوري مرة واحدة.
 
@@ -29,6 +29,8 @@
 
 - [السجل العام بالأنواع الثلاثة](../previews/periodic-register.png) · [إضافة قيد](../previews/periodic-new.png) · [مثال عمل رقابي آخر](../previews/periodic-other.png)
 - [السلف بالعربية](../previews/advances-ar.png) · [السلف بالإنكليزية](../previews/advances-en.png)
+- [نافذة السلفة](../previews/advance-popup.png) · [الهاتف بالعربية](../previews/mobile-ar.png) · [الهاتف بالإنكليزية](../previews/mobile-en.png)
+- [قيد محاسبي](../previews/finance-entry.png) · [المعاملات السبع](../previews/finance-transactions.png) · [نموذج المعاملة](../previews/transaction-form.png)
 
 ## ما يسجّله المدقق
 

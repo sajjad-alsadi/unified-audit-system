@@ -31,7 +31,11 @@ from apps.responses.models import (
     ReviewDecision,
     decision_allowed_for_stance,
 )
+from apps.settings_i18n.services import working_deadline
 from apps.workpapers.models import NON_TERMINAL_ENGAGEMENT_STATUSES
+
+# المدة الافتراضية لمهلة الرد بأيام العمل (PRD 4.2.1؛ الافتراضية نفسها في الإرسال الرسمي).
+DEFAULT_RESPONSE_DAYS = 3
 
 
 def _record(request, event_code, finding, **detail):
@@ -117,18 +121,19 @@ def my_findings(request):
 def auditee_finding_detail(request, finding_pk):
     finding = _get_auditee_visible_finding(request, finding_pk)
     engagement = finding.engagement
-    if _reject_terminal_engagement(request, engagement):
-        return redirect("responses:my_findings")
+    # ن-21: ما تعرضه قائمة «ملاحظاتي» يُفتح للاطلاع؛ إغلاق المهمة يوقف أفعال الرد فقط (PRD 4.2، س4.16).
+    writable = engagement.status in NON_TERMINAL_ENGAGEMENT_STATUSES
     responses_list = finding.management_responses.filter(is_deleted=False).order_by("version")
     pending_response = finding.management_responses.filter(
         is_deleted=False, review_decision__isnull=True
     ).order_by("-version").first()
     can_respond = (
-        finding.status == Status.AWAITING_RESPONSE and pending_response is None
+        writable and finding.status == Status.AWAITING_RESPONSE and pending_response is None
     )
-    can_open_window = finding.status == Status.SENT_TO_AUDITEE
+    can_open_window = writable and finding.status == Status.SENT_TO_AUDITEE
     can_cancel = (
-        pending_response is not None
+        writable
+        and pending_response is not None
         and pending_response.submitted_by_id == request.user.id
         and finding.status in {Status.AWAITING_RESPONSE, Status.RESPONDED}
         and (
@@ -332,6 +337,7 @@ def response_review(request, pk):
                 return redirect("findings:finding_detail", finding.pk)
             old_status = finding.status
             celebrate = False
+            deadline_detail = {}
             response.record_review(request.user, decision, comment)
             if decision == ReviewDecision.ACCEPTED:
                 finding.status = Status.IN_TREATMENT
@@ -339,6 +345,13 @@ def response_review(request, pk):
                 message = _("قُبل رد الإدارة وانتقلت الملاحظة إلى «قيد المعالجة».")
             elif decision == ReviewDecision.CLARIFICATION_REQUESTED:
                 finding.status = Status.AWAITING_RESPONSE
+                # م-15: طلب الاستيضاح يفتح نسخة رد جديدة بمهلة جديدة (المدة الافتراضية) لا بالمهلة المنقضية.
+                previous_deadline = finding.response_deadline
+                finding.response_deadline = working_deadline(timezone.now(), DEFAULT_RESPONSE_DAYS)
+                deadline_detail = {
+                    "old_deadline": previous_deadline.isoformat() if previous_deadline else None,
+                    "new_deadline": finding.response_deadline.isoformat(),
+                }
                 event_code = "response_clarification_requested"
                 message = _("طُلب استيضاح الرد وعادت الملاحظة إلى «بانتظار الرد» مع فتح نسخة جديدة.")
             else:
@@ -355,6 +368,7 @@ def response_review(request, pk):
                 response_id=str(response.id),
                 version=response.version,
                 comment=comment,
+                **deadline_detail,
             )
             notification_service.notify_response_decision(finding, actor=request.user, audit_event=event)
     except ValidationError as error:
@@ -407,9 +421,22 @@ def response_detail(request, pk):
             "engagement": finding.engagement,
             "attachments": response.attachments.filter(is_deleted=False).select_related("uploaded_by"),
             "attachment_form": ResponseAttachmentForm(),
-            "can_manage": can_manage and response.review_decision is None,
+            "can_manage": (
+                can_manage
+                and response.review_decision is None
+                and response.submitted_by_id == request.user.id
+                and not (finding.response_deadline and finding.response_deadline <= timezone.now())
+            ),
         },
     )
+
+
+def _reject_deadline_passed(request, finding):
+    """ن-20: لا تتغيّر مرفقات الرد بعد انقضاء مهلته، اتساقاً مع منع إلغاء الرد بعدها."""
+    if finding.response_deadline is not None and finding.response_deadline <= timezone.now():
+        messages.error(request, _("انقضت مهلة الرد ولا تُعدَّل مرفقاته بعدها."))
+        return True
+    return False
 
 
 def _discard_stored_file(attachment):
@@ -423,7 +450,12 @@ def _discard_stored_file(attachment):
 def attachment_upload(request, response_pk):
     response = _get_reviewable_response(request, response_pk)
     finding = response.finding
+    if response.submitted_by_id != request.user.id:
+        # ن-20: مرفقات النسخة جزء من الرد؛ يديرها مقدّمه وحده لا زملاؤه في الجهة.
+        raise PermissionDenied
     if _reject_terminal_engagement(request, finding.engagement):
+        return redirect("responses:response_detail", response.pk)
+    if _reject_deadline_passed(request, finding):
         return redirect("responses:response_detail", response.pk)
     if response.review_decision is not None:
         messages.error(request, _("لا يُرفَق دليل على نسخة رد سُجّل قرار مراجعتها؛ ارفع الأدلة على النسخة الجديدة."))
@@ -433,7 +465,10 @@ def attachment_upload(request, response_pk):
         return redirect("responses:response_detail", response.pk)
     form = ResponseAttachmentForm(request.POST, request.FILES)
     if not form.is_valid():
-        messages.error(request, _("يرجى اختيار ملف دليل صالح للرفع."))
+        if "pan_attestation" in form.errors:
+            messages.error(request, _("يجب الإقرار بخلو الملف من أرقام البطاقات الكاملة قبل الرفع."))
+        else:
+            messages.error(request, _("يرجى اختيار ملف دليل صالح للرفع."))
         return redirect("responses:response_detail", response.pk)
     uploaded_file = form.cleaned_data["file"]
     try:
@@ -455,6 +490,8 @@ def attachment_upload(request, response_pk):
                 return redirect("responses:response_detail", response.pk)
             if finding.status not in {Status.AWAITING_RESPONSE, Status.RESPONDED}:
                 messages.error(request, _("تُرفق الأدلة على الرد قبل تسجيل قرار المراجعة وحده."))
+                return redirect("responses:response_detail", response.pk)
+            if _reject_deadline_passed(request, finding):
                 return redirect("responses:response_detail", response.pk)
             attachment.response = response
             attachment.save()
@@ -494,10 +531,12 @@ def attachment_delete(request, pk):
         is_deleted=False,
     )
     response = attachment.response
-    if not _can_manage_response(request.user, response):
+    if not _can_manage_response(request.user, response) or response.submitted_by_id != request.user.id:
         raise PermissionDenied
     finding = response.finding
     if _reject_terminal_engagement(request, finding.engagement):
+        return redirect("responses:response_detail", response.pk)
+    if _reject_deadline_passed(request, finding):
         return redirect("responses:response_detail", response.pk)
     if response.review_decision is not None:
         messages.error(request, _("لا يُلغى مرفق بعد تسجيل قرار مراجعة الرد."))
@@ -507,6 +546,9 @@ def attachment_delete(request, pk):
             response = ManagementResponse.objects.select_for_update().get(pk=response.pk)
             if response.review_decision is not None:
                 messages.error(request, _("لا يُلغى مرفق بعد تسجيل قرار مراجعة الرد."))
+                return redirect("responses:response_detail", response.pk)
+            finding = _locked_finding(finding)
+            if _reject_deadline_passed(request, finding):
                 return redirect("responses:response_detail", response.pk)
             attachment = ResponseAttachment.objects.select_for_update().get(pk=attachment.pk)
             attachment.archive(request.user)

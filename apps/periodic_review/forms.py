@@ -39,14 +39,45 @@ class PeriodicReviewForm(forms.ModelForm):
             "review_date": UasDateInput(),
         }
 
-    def __init__(self, *args, **kwargs):
+    # صلاحية الاعتماد الإشرافي (head/supervisor في مصفوفة 9.2) تخوّل إسناد القيد لمدقق آخر
+    # وتعديل نتيجة «مخالفة» أو فك ربط ملاحظتها (م-34)
+    SUPERVISORY_PERMISSION = "finding.approve"
+
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.user = user
         if "transaction_type" in self.fields:
-            self.fields["transaction_type"].choices = [("", "---------"), *((t.value, t.label) for t in GENERAL)]
+            self.fields["transaction_type"].choices = [("", "---------")] + [(t.value, t.label) for t in GENERAL]
+        existing = not self.instance._state.adding  # المعرّف UUID يُولَّد قبل الحفظ فلا يدل pk على وجود القيد
+        self._original_result = self.instance.result if existing else None
+        self._original_finding_id = self.instance.finding_id if existing else None
         self.fields["entity"].queryset = AuditableEntity.objects.filter(is_deleted=False)
-        self.fields["auditor"].queryset = User.objects.filter(is_active=True)
+        self.fields["auditor"].queryset = User.objects.filter(
+            is_active=True,
+            is_deleted=False,
+            role__role_permissions__permission__code="periodic_review.write",
+        ).distinct()
         self.fields["finding"].queryset = Finding.objects.filter(is_deleted=False)
         self.fields["finding"].required = False
+        if user is not None and not self.is_supervisory():
+            # المدقق يسجّل قيوده باسمه فقط ولا يعيد نسبة قيد قائم لغيره
+            self.fields["auditor"].disabled = True
+            if not existing:
+                self.initial["auditor"] = user.pk
+
+    def is_supervisory(self):
+        return self.user is not None and self.user.has_permission(self.SUPERVISORY_PERMISSION)
+
+    def clean(self):
+        cleaned = super().clean()
+        if self._original_result == Result.VIOLATION and not self.is_supervisory():
+            finding = cleaned.get("finding")
+            finding_id = finding.pk if finding else None
+            if cleaned.get("result") != Result.VIOLATION or finding_id != self._original_finding_id:
+                raise forms.ValidationError(
+                    _("تغيير نتيجة «مخالفة» أو ربط ملاحظتها يتطلب صلاحية الاعتماد الإشرافي.")
+                )
+        return cleaned
 
 
 class FinanceForm(PeriodicReviewForm):

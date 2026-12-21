@@ -107,12 +107,12 @@ def financial(request, section):
 
 
 def finance_editor(request, section, kind, review=None):
-    previous = review.finding_id if review else None
+    before = _audited_values(review) if review else None
     form = FinanceForm(request.POST if request.method == "POST" else None, kind=kind,
-                       instance=review, initial={} if review else {"auditor": request.user.pk})
+                       instance=review, user=request.user, initial={} if review else {"auditor": request.user.pk})
     if form.is_valid():
         try:
-            save_review(request, form, previous)
+            save_review(request, form, before)
         except IntegrityError:
             item = form.instance
             if not item.entry_year or not PeriodicReview.objects.filter(
@@ -127,17 +127,22 @@ def finance_editor(request, section, kind, review=None):
 
 
 @transaction.atomic
-def save_review(request, form, previous=None):
+def save_review(request, form, before=None):
     item = form.save(commit=False)
     creating = item._state.adding
     if creating:
         item.created_by = request.user
     item.save()
     details = dict(actor=request.user, ip=client_ip(request), object_type="PeriodicReview", object_id=item.id)
+    if not creating:
+        after = _audited_values(item)
+        details["changes"] = {key: [before[key], value] for key, value in after.items() if before[key] != value}
     record("periodic_review_created" if creating else "periodic_review_updated", **details,
            transaction_type=item.transaction_type, result=item.result,
            finding_id=str(item.finding_id) if item.finding_id else "")
-    if not creating and item.finding_id != previous:
+    details.pop("changes", None)
+    previous = before["finding"] if before else ""
+    if not creating and str(item.finding_id or "") != previous:
         record("periodic_review_finding_linked" if item.finding_id else "periodic_review_finding_unlinked",
                **details, finding_id=str(item.finding_id or previous))
 
@@ -146,13 +151,13 @@ def save_review(request, form, previous=None):
 @require_permission("periodic_review.write")
 def review_create(request):
     if request.method == "POST":
-        form = PeriodicReviewForm(request.POST)
+        form = PeriodicReviewForm(request.POST, user=request.user)
         if form.is_valid():
             save_review(request, form)
             messages.success(request, _("تم إنشاء قيد العمل الرقابي الدوري."))
             return redirect("periodic_review:list")
     else:
-        form = PeriodicReviewForm()
+        form = PeriodicReviewForm(user=request.user)
     return render(request, "periodic_review/review_form.html", {"form": form, "review": None})
 
 
@@ -160,35 +165,29 @@ def review_create(request):
 @require_permission("periodic_review.write")
 def review_edit(request, pk):
     review = get_object_or_404(PeriodicReview, pk=pk)
+    _require_can_edit(request.user, review)
     if review.transaction_type not in GENERAL:
         if not request.user.has_permission("advance.view"):
             raise PermissionDenied
         section = next(key for key, types in SECTIONS.items() if review.transaction_type in types)
         return finance_editor(request, section, TransactionType(review.transaction_type), review)
-    previous_finding_id = review.finding_id
+    before = _audited_values(review)
     if request.method == "POST":
-        form = PeriodicReviewForm(request.POST, instance=review)
+        form = PeriodicReviewForm(request.POST, instance=review, user=request.user)
         if form.is_valid():
-            save_review(request, form, previous_finding_id)
+            save_review(request, form, before)
             messages.success(request, _("تم حفظ تعديلات القيد."))
             return redirect("periodic_review:list")
     else:
-        form = PeriodicReviewForm(instance=review)
+        form = PeriodicReviewForm(instance=review, user=request.user)
     return render(request, "periodic_review/review_form.html", {"form": form, "review": review})
 
 
 @login_required
 @require_permission("dashboard.view")
-def review_export(request):
-    return export_rows(request, "list")
-
-
-@require_permission("advance.view")
-def financial_export(request, section):
-    return export_rows(request, section)
-
-
-def export_rows(request, section):
+def review_export(request, section="list"):
+    if section != "list" and not request.user.has_permission("advance.view"):
+        raise PermissionDenied
     reviews = apply_sort(request, _filtered_reviews(request, SECTIONS[section]), REVIEW_SORTS,
                          ("-transaction_date", "-created_at"))[:MAX_EXPORT_ROWS]
     financial = section != "list"
@@ -234,3 +233,24 @@ def export_rows(request, section):
         record("periodic_review_exported", actor=request.user, ip=client_ip(request),
                object_type="PeriodicReview", section=section, rows=len(reviews))
     return FileResponse(buffer, as_attachment=True, filename=filename)
+
+
+_AUDITED_FIELDS = [*PeriodicReviewForm.Meta.fields, "entry_year", "amount_iqd"]
+
+
+def _audited_values(review):
+    """قيم حقول القيد كنصوص لتسجيل «قبل/بعد» في حدث التعديل (م-34)."""
+    values = {}
+    for field in _AUDITED_FIELDS:
+        value = getattr(review, f"{field}_id" if field in ("entity", "auditor", "finding") else field)
+        values[field] = "" if value is None else str(value)
+    return values
+
+
+def _require_can_edit(user, review):
+    """لا يعدّل القيد إلا منشئه أو مدققه أو صاحب صلاحية الاعتماد الإشرافي (م-34، PRD 9.3)."""
+    if user.pk in (review.created_by_id, review.auditor_id):
+        return
+    if user.has_permission(PeriodicReviewForm.SUPERVISORY_PERMISSION):
+        return
+    raise PermissionDenied

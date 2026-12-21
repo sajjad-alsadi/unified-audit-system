@@ -29,6 +29,13 @@ class RetentionCategory(models.Model):
         verbose_name = _("فئة احتفاظ")
         verbose_name_plural = _("فئات الاحتفاظ")
         ordering = ["id"]
+        constraints = [
+            # الحد الأدنى للاحتفاظ 10 سنوات (PRD س8.1/D11)؛ الفارغ = احتفاظ دائم (م-28)
+            models.CheckConstraint(
+                condition=models.Q(retention_years__isnull=True) | models.Q(retention_years__gte=10),
+                name="retention_years_min_10_or_permanent",
+            ),
+        ]
 
     def __str__(self):
         return self.name_ar

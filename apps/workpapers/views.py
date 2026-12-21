@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from apps.engagements.access import is_working_member
 from apps.engagements.tabs import tab_url
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
@@ -15,7 +16,7 @@ from apps.auditlog.service import record
 from apps.core.preview import preview_kind, preview_response
 from apps.engagements.models import WorkProgramProcedure
 from apps.notifications import service as notification_service
-from apps.workpapers.evidence import MAX_FILE_SIZE_BYTES, validate_upload
+from apps.workpapers.evidence import MAX_FILE_SIZE_BYTES, content_type_for, validate_upload
 from apps.workpapers.forms import (
     EvidenceUploadForm,
     WorkpaperForm,
@@ -39,7 +40,8 @@ def engagement_workpapers(user, engagement):
         visible_workpapers(user)
         .filter(procedure__work_program__engagement=engagement)
         .select_related("procedure", "prepared_by")
-        .annotate(evidence_count=Count("evidence_files", filter=Q(evidence_files__is_deleted=False)))
+        # ن-32: ضمّ الأعضاء في نطاق مسؤول الشعبة يكرّر الصفوف؛ العدّ المميَّز يمنع تضخيم أعداد الأدلة.
+        .annotate(evidence_count=Count("evidence_files", filter=Q(evidence_files__is_deleted=False), distinct=True))
     )
 
 
@@ -87,6 +89,10 @@ def _reject_not_member(request, engagement):
     if not engagement.members.filter(user=request.user).exists():
         messages.error(request, _("إنشاء أوراق العمل وأدلتها لفريق المهمة المُسند حصراً."))
         return True
+    if not is_working_member(request.user, engagement):
+        # م-20: العضو المُسند بعد بدء التنفيذ يوقّع إقرار استقلاليته قبل العمل.
+        messages.error(request, _("وقّع إقرار الاستقلالية قبل العمل في هذه المهمة."))
+        return True
     return False
 
 
@@ -97,9 +103,9 @@ def _reject_terminal(request, engagement):
     return False
 
 
-def _reject_reviewed(request, workpaper):
-    if workpaper.status == Status.REVIEWED:
-        messages.error(request, _("\u0644\u0627 \u064a\u064f\u0631\u0641\u0639 \u0623\u0648 \u064a\u064f\u0633\u062d\u0628 \u062f\u0644\u064a\u0644 \u0628\u0639\u062f \u0645\u0631\u0627\u062c\u0639\u0629 \u0648\u0631\u0642\u0629 \u0627\u0644\u0639\u0645\u0644."))
+def _reject_not_draft_evidence(request, workpaper):
+    if workpaper.status != Status.DRAFT:
+        messages.error(request, _("تُرفع الأدلة وتُسحب على مسودة ورقة العمل وحدها؛ بعد التقديم تُعاد للتعديل أولاً."))
         return True
     return False
 
@@ -135,12 +141,16 @@ def _locked_transition(request, workpaper, *, allowed_from, rejected_message, ev
     """
     with transaction.atomic():
         locked = _locked_workpaper(workpaper)
+        if _engagement(locked).status not in NON_TERMINAL_ENGAGEMENT_STATUSES:
+            # م-26: لا تقديم ولا مراجعة ولا إرجاع ولا استئناف في مهمة مغلقة.
+            raise _Rejected(_("مهمة التدقيق مغلقة ولا تقبل أوراق عمل."))
         if locked.status not in allowed_from:
             raise _Rejected(rejected_message)
         if check is not None:
             check(locked)
         old_status = locked.status
         apply(locked)
+        detail = {key: value(locked) if callable(value) else value for key, value in detail.items()}
         _save_transition(request, locked, event_code=event_code, from_status=old_status, **detail)
     return locked
 
@@ -231,7 +241,7 @@ def evidence_upload(request, pk):
     engagement = _engagement(workpaper)
     if _reject_terminal(request, engagement) or _reject_preparer(request, workpaper):
         return _detail_url(workpaper)
-    if _reject_reviewed(request, workpaper):
+    if _reject_not_draft_evidence(request, workpaper):
         return _detail_url(workpaper)
     form = EvidenceUploadForm(request.POST, request.FILES)
     if not form.is_valid():
@@ -265,8 +275,11 @@ def evidence_upload(request, pk):
     try:
         with transaction.atomic():
             locked = _locked_workpaper(workpaper)
-            if locked.status == Status.REVIEWED or locked.is_deleted:
-                raise _Rejected(_("\u0644\u0627 \u064a\u064f\u0631\u0641\u0639 \u0623\u0648 \u064a\u064f\u0633\u062d\u0628 \u062f\u0644\u064a\u0644 \u0628\u0639\u062f \u0645\u0631\u0627\u062c\u0639\u0629 \u0648\u0631\u0642\u0629 \u0627\u0644\u0639\u0645\u0644."))
+            if locked.status != Status.DRAFT or locked.is_deleted:
+                # م-25: محتوى الورقة المقدَّمة للمراجعة لا يتغيّر تحت يد المراجع.
+                raise _Rejected(_("تُرفع الأدلة وتُسحب على مسودة ورقة العمل وحدها؛ بعد التقديم تُعاد للتعديل أولاً."))
+            if _engagement(locked).status not in NON_TERMINAL_ENGAGEMENT_STATUSES:
+                raise _Rejected(_("مهمة التدقيق مغلقة ولا تقبل أوراق عمل."))
             evidence.save()
             record(
                 "evidence_uploaded",
@@ -331,7 +344,7 @@ def evidence_download(request, pk, evidence_pk):
         evidence.file.open("rb"),
         as_attachment=True,
         filename=evidence.original_filename,
-        content_type=evidence.content_type or "application/octet-stream",
+        content_type=content_type_for(evidence.original_filename),
     )
 
 
@@ -363,11 +376,17 @@ def evidence_withdraw(request, pk, evidence_pk):
         workpaper.evidence_files.filter(is_deleted=False),
         pk=evidence_pk,
     )
-    if _reject_reviewed(request, workpaper):
+    if _reject_terminal(request, _engagement(workpaper)) or _reject_preparer(request, workpaper):
+        return _detail_url(workpaper)
+    if _reject_not_draft_evidence(request, workpaper):
         return _detail_url(workpaper)
     try:
         with transaction.atomic():
-            _locked_workpaper(workpaper)
+            locked = _locked_workpaper(workpaper)
+            if locked.status != Status.DRAFT or locked.is_deleted or locked.prepared_by_id != request.user.id:
+                raise _Rejected(_("تُرفع الأدلة وتُسحب على مسودة ورقة العمل وحدها؛ بعد التقديم تُعاد للتعديل أولاً."))
+            if _engagement(locked).status not in NON_TERMINAL_ENGAGEMENT_STATUSES:
+                raise _Rejected(_("مهمة التدقيق مغلقة ولا تقبل أوراق عمل."))
             evidence = EvidenceFile.objects.select_for_update().get(pk=evidence.pk)
             evidence.withdraw(request.user)
             record(
@@ -379,6 +398,9 @@ def evidence_withdraw(request, pk, evidence_pk):
                 engagement_number=_engagement(workpaper).engagement_number,
                 original_filename=evidence.original_filename,
             )
+    except _Rejected as rejection:
+        messages.error(request, str(rejection))
+        return _detail_url(workpaper)
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return _detail_url(workpaper)
@@ -485,6 +507,11 @@ def workpaper_review(request, pk):
             event_code="workpaper_reviewed",
             apply=_apply_review,
             check=_check_reviewer,
+            # م-25: يثبت الحدث قائمة الأدلة التي اعتمدها المراجع (المعرّف والبصمة).
+            evidence=lambda locked: [
+                {"id": str(evidence.id), "sha256": evidence.sha256}
+                for evidence in locked.evidence_files.filter(is_deleted=False).order_by("uploaded_at")
+            ],
         )
     except _Rejected as rejection:
         messages.error(request, str(rejection))
@@ -569,6 +596,10 @@ def workpaper_archive(request, pk):
     try:
         with transaction.atomic():
             locked = _locked_workpaper(workpaper)
+            if _engagement(locked).status not in NON_TERMINAL_ENGAGEMENT_STATUSES:
+                # م-26: لا أرشفة في مهمة مغلقة.
+                messages.error(request, _("مهمة التدقيق مغلقة ولا تقبل أوراق عمل."))
+                return _detail_url(workpaper)
             locked.archive(request.user)
             record(
                 "workpaper_archived",

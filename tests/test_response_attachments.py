@@ -36,7 +36,7 @@ class ResponseAttachmentSetup(ResponseCycleSetup):
         _login(self.client, username)
         return self.client.post(
             reverse("responses:attachment_upload", args=[response_obj.pk]),
-            {"file": uploaded_file},
+            {"file": uploaded_file, "pan_attestation": "on"},
         )
 
     def _delete(self, attachment, username="auditee1"):
@@ -263,7 +263,7 @@ class ResponseAttachmentReviewedCopyTests(ResponseAttachmentSetup):
         self.client.logout()
         response = self.client.post(
             reverse("responses:attachment_upload", args=[response_obj.pk]),
-            {"file": _png_file()},
+            {"file": _png_file(), "pan_attestation": "on"},
         )
         self.assertEqual(response.status_code, 302)
         self.assertIn("/login/", response["Location"])

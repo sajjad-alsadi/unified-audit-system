@@ -553,7 +553,7 @@ class RecommendationAndDecisionViewTests(FindingViewTests):
         finding = self._create_finding(source=Source.REGULATORY_REPORT)
         self.assertTrue(finding.regulatory_hold)
         _login(self.client, "chief")
-        self.client.post(reverse("findings:finding_hold_lift", args=[finding.pk]))
+        self.client.post(reverse("findings:finding_hold_lift", args=[finding.pk]), {"reason": "انتهت المتطلبات الرقابية."})
         finding.refresh_from_db()
         self.assertFalse(finding.regulatory_hold)
         self.assertEqual(finding.regulatory_hold_lifted_by, self.head)
