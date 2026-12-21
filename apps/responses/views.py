@@ -18,6 +18,7 @@ from apps.auditlog.service import record
 from apps.core.preview import preview_kind, preview_response
 from apps.findings.models import AUDITEE_FINDING_STATUSES, Finding, Status
 from apps.findings.views import visible_findings
+from apps.notifications import service as notification_service
 from apps.responses.evidence import validate_response_attachment
 from apps.responses.forms import (
     ManagementResponseForm,
@@ -29,7 +30,7 @@ from apps.workpapers.models import NON_TERMINAL_ENGAGEMENT_STATUSES
 
 
 def _record(request, event_code, finding, **detail):
-    record(
+    return record(
         event_code,
         actor=request.user,
         ip=client_ip(request),
@@ -338,7 +339,7 @@ def response_review(request, pk):
                 message = _("أُبقيت الملاحظة مع تسجيل اعتراض الكيان وأُغلقت.")
                 celebrate = True
             finding.save()
-            _record(
+            event = _record(
                 request,
                 event_code,
                 finding,
@@ -347,6 +348,7 @@ def response_review(request, pk):
                 version=response.version,
                 comment=comment,
             )
+            notification_service.notify_response_decision(finding, actor=request.user, audit_event=event)
     except ValidationError as error:
         messages.error(request, "; ".join(str(message) for message in error.messages))
         return redirect("findings:finding_detail", finding.pk)
