@@ -62,8 +62,10 @@ def run_create(request, engagement_pk):
                 margin_of_error=request.POST.get("margin_of_error") or None,
                 size_method=request.POST.get("size_method") or "",
             )
-        except (ValueError, ValidationError) as exc:
-            return rejected(request, "، ".join(exc.messages) if isinstance(exc, ValidationError) else str(exc), redirect("sampling:run_create", engagement_pk=engagement.pk))
+        except ValidationError as exc:
+            return rejected(request, "، ".join(exc.messages), redirect("sampling:run_create", engagement_pk=engagement.pk))
+        except ValueError:  # ترميز غير UTF-8 مثلاً: نص الاستثناء الخام لا يُعرض للمستخدم
+            return rejected(request, _("تعذّرت قراءة ملف csv — قد يكون تالفاً أو بصيغة غير مدعومة."), redirect("sampling:run_create", engagement_pk=engagement.pk))
         messages.success(request, _("نُفِّذت العينة وحُفظ السجل إلحاقياً غير قابل للتعديل."))
         return saved(request, redirect("sampling:run_detail", pk=run.pk))
     return render_editor(
