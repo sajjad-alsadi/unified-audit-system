@@ -600,6 +600,7 @@ form p{margin:.5rem 0}form label{font-weight:500}
 .inline{display:inline}
 .linklike{border:0;background:none;padding:0;color:var(--color-primary-strong);font:inherit;font-weight:500;cursor:pointer;text-decoration:underline}
 .alert{border-radius:var(--radius-md);--tone:var(--color-primary-strong);--tone-icon:var(--icon-info);position:relative;color:var(--color-text);padding-block:var(--space-3);padding-inline:2.75rem var(--space-4);border-color:color-mix(in srgb,var(--tone) 28%,var(--card));font-size:.925rem;line-height:1.6}
+.uas-toast.alert{position:fixed}
 .alert::before{content:"";position:absolute;inset-inline-start:var(--space-4);inset-block-start:.9rem;width:1.2rem;height:1.2rem;background:var(--tone);mask:var(--tone-icon) center/contain no-repeat}
 .alert-error,.alert-danger{--tone:var(--color-danger);--tone-icon:var(--icon-alert);background:var(--color-danger-bg)}
 .alert-success{--tone:var(--color-success);--tone-icon:var(--icon-ok);background:var(--color-success-bg)}
