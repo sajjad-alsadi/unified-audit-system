@@ -4,7 +4,6 @@
 {% block page_actions %}
 <a class="btn" data-variant="outline" href="{% url 'txn_analysis:batch_list' %}">{% translate "دفعات المعاملات" %}</a>
 {% endblock %}
-{% block page_meta %}<p><a class="linklike" href="{% url 'engagements:engagement_detail' batch.engagement.pk %}">{% translate "عودة إلى المهمة" %}</a></p>{% endblock %}
 {% block detail_main %}
 <div class="card">
 <dl class="uas-dl">

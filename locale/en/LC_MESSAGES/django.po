@@ -7753,3 +7753,18 @@ msgstr "Save and add another"
 
 msgid "تعذّر إتمام الطلب. تحقق من الاتصال وحالة السجل قبل إعادة المحاولة."
 msgstr "Unable to complete the request. Check your connection and the record before retrying."
+
+msgid "رجوع إلى %(page)s"
+msgstr "Back to %(page)s"
+
+msgid "مهمة %(number)s"
+msgstr "Engagement %(number)s"
+
+msgid "ملاحظة %(number)s"
+msgstr "Finding %(number)s"
+
+msgid "سلفة %(number)s"
+msgstr "Advance %(number)s"
+
+msgid "دفعة معاملات"
+msgstr "Transaction batch"

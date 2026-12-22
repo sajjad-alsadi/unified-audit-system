@@ -4,8 +4,7 @@
 {% block page_actions %}
 <a class="btn" data-variant="outline" href="{% url 'sampling:run_list' %}">{% translate "سجل العينات" %}</a>
 {% endblock %}
-{% block page_meta %}<p><a class="linklike" href="{% url 'engagements:engagement_detail' run.engagement.pk %}">{% translate "عودة إلى المهمة" %}</a></p>
-<p>{% translate "عدد تشغيلات العينة في هذه المهمة:" %} {{ engagement_run_count|bdi }} — <a class="linklike" href="{% url 'sampling:run_list' %}?engagement={{ run.engagement.pk }}">{% translate "عرض كل تشغيلات المهمة" %}</a></p>{% endblock %}
+{% block page_meta %}<p>{% translate "عدد تشغيلات العينة في هذه المهمة:" %} {{ engagement_run_count|bdi }} — <a class="linklike" href="{% url 'sampling:run_list' %}?engagement={{ run.engagement.pk }}">{% translate "عرض كل تشغيلات المهمة" %}</a></p>{% endblock %}
 {% block detail_main %}
 <div class="card">
 <dl class="uas-dl">

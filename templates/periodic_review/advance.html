@@ -2,7 +2,6 @@
 {% load i18n ui %}
 {% block title %}{% translate "ملف السلفة" %} {{ advance.number }}{% endblock %}
 {% block page_title %}{{ advance.entity|display_name }} · {{ advance.number|bdi }} / {{ advance.year }}{% endblock %}
-{% block page_crumb %}<a href="{% url 'periodic_review:advances' %}">{% translate "السلف والمعاملات المالية" %}</a>{% endblock %}
 {% block page_actions %}
 {% if can_write and not advance.auditor_id %}<a data-editor="medium" aria-haspopup="dialog" hx-boost="false" class="btn" data-variant="primary" href="{% url 'periodic_review:advance_action' advance.pk 'review' %}">{% translate "إثبات التدقيق" %}</a>{% endif %}
 {% endblock %}

@@ -4,7 +4,6 @@
 {% block page_title %}{% translate "برنامج العمل" %} — {{ engagement.engagement_number }}{% endblock %}
 {% block page_crumb %}{% translate "التدقيق" %}{% endblock %}
 {% block page_meta %}
-<p><a class="linklike" href="{% url 'engagements:engagement_detail' engagement.pk %}">{% translate "عودة إلى المهمة" %}</a></p>
 <p>{% translate "الحالة" %}:
 {% if program %}
 {% status_badge program.status program.get_status_display %}

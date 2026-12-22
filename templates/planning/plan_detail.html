@@ -12,7 +12,6 @@
 {% endif %}
 {% endblock %}
 {% block page_meta %}
-<p><a class="linklike" href="{% url 'planning:plan_list' %}">{% translate "العودة إلى قائمة الخطط السنوية" %}</a></p>
 <p>{{ plan|display_name }} — {% status_badge plan.status plan.get_status_display %}</p>
 {% endblock %}
 {% block detail_main %}

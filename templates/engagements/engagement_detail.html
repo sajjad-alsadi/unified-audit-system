@@ -21,7 +21,6 @@
 {% endif %}
 {% endblock %}
 {% block page_meta %}
-<p><a class="linklike" href="{% url 'engagements:engagement_list' %}">{% translate "العودة إلى قائمة مهام التدقيق" %}</a></p>
 {% if engagement.is_unscheduled %}<p><span class="badge">{% translate "غير مجدولة" %}</span>{% if engagement.commission_ref %} — {% translate "مرجع التكليف" %}: {{ engagement.commission_ref }}{% endif %}</p>{% endif %}
 <p>{% translate "الحالة" %}: {% status_badge engagement.status engagement.get_status_display %}</p>
 <div class="uas-actions">

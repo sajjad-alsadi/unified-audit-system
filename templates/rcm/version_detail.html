@@ -8,7 +8,6 @@
   {% if version.state == 'under_review' %}{% has_permission request.user 'rcm.review' as can_review %}{% if can_review %}<form method="post" action="{% url 'rcm:version_review' version.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إقرار النسخة للاعتماد" %}</button></form>{% endif %}{% endif %}
   {% if version.state == 'reviewed' %}{% has_permission request.user 'rcm.approve' as can_approve %}{% if can_approve %}<form method="post" action="{% url 'rcm:version_approve' version.pk %}" data-hold-confirm="{% translate 'الاعتماد يجمّد النسخة ولا يمكن التراجع عنه؛ أي تعديل لاحق يعني إصداراً جديداً.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "اعتماد النسخة" %}</button></form>{% endif %}{% endif %}
   {% if version.state == 'approved' %}{% has_permission request.user 'rcm.author' as can_author2 %}{% if can_author2 %}<form method="post" action="{% url 'rcm:version_new_draft' version.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="outline">{% translate "مسودة إصدار جديد" %}</button></form>{% endif %}{% endif %}
-  <a class="btn" data-variant="outline" href="{% url 'rcm:template_list' %}">{% translate "عودة إلى المكتبة" %}</a>
 {% endblock %}
 {% block page_meta %}
 <p>

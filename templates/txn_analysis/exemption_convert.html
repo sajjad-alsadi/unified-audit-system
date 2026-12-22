@@ -1,9 +1,6 @@
 {% extends "layouts/detail.html" %}{% load i18n ui %}
 {% block title %}{% translate "تحويل استثناء إلى ملاحظة" %}{% endblock %}
 {% block page_title %}{% translate "تحويل استثناء إلى ملاحظة" %}{% endblock %}
-{% block page_actions %}
-{% if not editor_base %}<a class="btn" data-variant="outline" href="{% url 'txn_analysis:batch_detail' exemption.batch_id %}">{% translate "عودة إلى الدفعة" %}</a>{% endif %}
-{% endblock %}
 {% block page_meta %}<p>{{ engagement.engagement_number|bdi }} — {{ engagement.title_ar }}</p>{% endblock %}
 {% block detail_main %}
 <div class="card">

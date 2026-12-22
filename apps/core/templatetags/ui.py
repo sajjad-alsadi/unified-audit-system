@@ -145,6 +145,14 @@ def page_window(paginator, current, span=2):
     return result
 
 
+@register.simple_tag(takes_context=True)
+def page_trail(context):
+    """{% page_trail as trail %} — آباء الصفحة (apps/core/trail.py): الأخير وجهة رابط الرجوع، وكلهم حلقات المسار العلوي."""
+    from apps.core.trail import page_trail as build
+
+    return build(context)
+
+
 @register.filter
 def display_name(obj):
     """{{ obj|display_name }} — الاسم ثنائي اللغة وفق اللغة النشطة.

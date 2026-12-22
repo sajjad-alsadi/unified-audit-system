@@ -28,7 +28,6 @@
     {% if pdf_supported or report.is_issued %}
     <a class="btn" hx-boost="false" data-variant="outline" href="{% url 'reports:report_pdf' report.pk %}">{% translate "معاينة PDF" %}</a>
     {% endif %}
-    <a class="btn" data-variant="outline" href="{% url 'reports:list' %}">{% translate "عودة إلى القائمة" %}</a>
 {% endblock %}
 {% block page_meta %}
 <p>

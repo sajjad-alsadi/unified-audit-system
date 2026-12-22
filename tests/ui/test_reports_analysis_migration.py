@@ -26,10 +26,10 @@ PAGES = {
         "reports:import_upload", 'enctype="multipart/form-data"', 'accept=".xlsx,.csv"', 'name="source_file"',
         "{% csrf_token %}", "reports:import_batch",
     ]),
-    "reports/role_exchange.html": ("list", "results", ["?year=", "reports:list", "row.lead_supervisor.full_name"]),
+    "reports/role_exchange.html": ("list", "results", ["?year=", "row.lead_supervisor.full_name"]),
     "reports/import_batch.html": ("detail", "detail_main", [
         "reports:import_commit", "reports:import_reject", "data-confirm", "{% csrf_token %}",
-        "components/pager.html", "reports:import_dashboard", 'batch.state == "previewed"',
+        "components/pager.html", 'batch.state == "previewed"',
     ]),
 }
 

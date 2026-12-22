@@ -5,7 +5,6 @@
 {% block page_crumb %}{% translate "مهام التدقيق" %}{% endblock %}
 {% block page_subtitle %}{% translate "نسخة عميقة من قالب RCM بمرجع المصدر — تحديث القالب لا يمس هذه المهمة." %}{% endblock %}
 {% block page_actions %}
-<a class="btn" data-variant="outline" href="{% url 'engagements:engagement_detail' engagement.pk %}">{% translate "عودة إلى المهمة" %}</a>
 <a class="btn" data-variant="outline" href="{% url 'rcm:failure_report' %}">{% translate "تقرير إخفاق الضوابط" %}</a>
 {% endblock %}
 {% block detail_main %}

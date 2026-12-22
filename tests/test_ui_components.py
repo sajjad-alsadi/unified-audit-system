@@ -270,14 +270,10 @@ class ListsAndSortingTest(TestCase):
             self.assertNotIn("{{ task.get_status_display }}", src, path)
             self.assertNotIn("{{ batch.get_state_display }}", src, path)
 
-    def test_engagement_detail_status_and_back_link(self):
+    def test_engagement_detail_status_badge(self):
         src = (ROOT / "templates/engagements/engagement_detail.html").read_text(encoding="utf-8")
         self.assertIn("{% status_badge engagement.status engagement.get_status_display %}", src)
-        self.assertIn("engagements:engagement_list", src)
-
-    def test_plan_detail_back_link(self):
-        src = (ROOT / "templates/planning/plan_detail.html").read_text(encoding="utf-8")
-        self.assertIn("planning:plan_list", src)
+        self.assertNotIn("engagements:engagement_list", src)  # الرجوع من المصدر الموحّد (tests/ui/test_page_trail.py)
 
     def test_sort_header_tag_renders_aria_and_preserves_querystring(self):
         from django.template import Context, Template
