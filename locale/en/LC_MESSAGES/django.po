@@ -8319,3 +8319,123 @@ msgstr "PDFs, images or documents, up to 50 MB in total; add any more from the e
 
 msgid "مجموع الملفات يتجاوز 50 ميجابايت. اختر أقل منها، ثم أضف البقية من صفحة القيد."
 msgstr "The files exceed 50 MB in total. Choose fewer, then add the rest from the entry page."
+
+msgid "إنشاء مسودة كتاب صادر"
+msgstr "Outgoing letter draft created"
+
+msgid "تعديل محتوى كتاب صادر"
+msgstr "Outgoing letter content changed"
+
+msgid "حذف مسودة كتاب صادر"
+msgstr "Outgoing letter draft deleted"
+
+msgid "تقديم كتاب صادر للاعتماد"
+msgstr "Outgoing letter submitted for approval"
+
+msgid "مراجعة كتاب صادر"
+msgstr "Outgoing letter reviewed"
+
+msgid "إعادة كتاب صادر إلى مسودة"
+msgstr "Outgoing letter returned to draft"
+
+msgid "اعتماد كتاب صادر وترقيمه"
+msgstr "Outgoing letter approved and numbered"
+
+msgid "إصدار كتاب برفع نسخته الموقّعة"
+msgstr "Letter issued by uploading its signed copy"
+
+msgid "إلغاء كتاب صادر معتمد"
+msgstr "Approved outgoing letter cancelled"
+
+msgid "ارفع ملف الكتاب النهائي بصيغة PDF."
+msgstr "Upload the final letter as a PDF."
+
+msgid "لا تُحذف إلا المسودة."
+msgstr "Only a draft can be deleted."
+
+msgid "لا تُقدَّم للاعتماد إلا المسودة."
+msgstr "Only a draft can be submitted for approval."
+
+msgid "شارك مدير القسم في إعداد هذا الكتاب؛ اختر من يراجعه."
+msgstr "The department manager took part in preparing this letter; choose who will review it."
+
+msgid "لا يحتاج هذا الكتاب إلى مراجع."
+msgstr "This letter does not need a reviewer."
+
+msgid "رُوجع هذا الكتاب من قبل."
+msgstr "This letter has already been reviewed."
+
+msgid "سبب الإعادة إلزامي."
+msgstr "A reason for returning the letter is required."
+
+msgid "تعذر الاعتماد: ملف من ملفات الكتاب مفقود أو لا يطابق بصمته المسجّلة. سُجّلت الواقعة؛ أبلغ مدير النظام."
+msgstr "Approval failed: one of the letter's files is missing or does not match its recorded fingerprint. The incident was logged; notify the system administrator."
+
+msgid "لا يُلغى إلا كتاب معتمد لم تُرفع نسخته الموقّعة."
+msgstr "Only an approved letter whose signed copy has not been uploaded can be cancelled."
+
+msgid "لا تُرفع نسخة موقّعة إلا لكتاب معتمد أو صادر."
+msgstr "A signed copy can only be uploaded for an approved or issued letter."
+
+msgid "أقرّ بأن النسخة الموقّعة مطابقة للأصل المعتمد وتحمل رقمه الصحيح."
+msgstr "Confirm that the signed copy matches the approved original and carries its correct number."
+
+msgid "لا تملك صلاحية اعتماد الكتب."
+msgstr "You do not have permission to approve letters."
+
+msgid "لا يُعتمد هذا القيد من سجل البريد."
+msgstr "This entry is not approved from the mail register."
+
+msgid "صفة حسابك غير محددة (مدير القسم أو معاونه)؛ اطلب من مدير التطبيق ضبطها قبل الاعتماد."
+msgstr "Your account's title (department manager or deputy) is not set; ask the application administrator to set it before approving."
+
+msgid "شاركت في إعداد هذا الكتاب، فلا تعتمده؛ يعتمده مدير القسم."
+msgstr "You took part in preparing this letter, so you cannot approve it; the department manager approves it."
+
+msgid "شاركت في إعداد هذا الكتاب، فلا تعتمده قبل أن يراجعه غيرك."
+msgstr "You took part in preparing this letter, so someone else must review it before you approve it."
+
+msgid "تغيّر محتوى الكتاب بعد مراجعته؛ أعده إلى مسودة ليُراجع من جديد."
+msgstr "The letter changed after its review; return it to draft so it can be reviewed again."
+
+msgid "تغيّرت مهمة الكتاب أثناء الإجراء؛ أعد المحاولة."
+msgstr "The letter's engagement changed during this action; try again."
+
+msgid "اكتب الجهة التي يُوجَّه إليها الكتاب."
+msgstr "Enter who the letter is addressed to."
+
+msgid "اختر المُصدِر."
+msgstr "Choose the issuer."
+
+msgid "لا ملف أصل لهذا الكتاب؛ ارفعه أولاً."
+msgstr "This letter has no original file; upload it first."
+
+msgid "لا يوجد حساب فعّال يوقّع باسم هذا المُصدِر؛ راجع مدير التطبيق أو غيّر المُصدِر."
+msgstr "No active account can sign for this issuer; contact the application administrator or change the issuer."
+
+msgid "لم يُختر موقّع؛ عدّل الكتاب واختره."
+msgstr "No signatory is chosen; edit the letter and choose one."
+
+msgid "هذه آخر نسخة موقّعة لكتاب صادر؛ ارفع بديلها قبل سحبها."
+msgstr "This is the last signed copy of an issued letter; upload its replacement before withdrawing it."
+
+msgid "لا يُسحب أصل كتاب قيد الاعتماد؛ استبدله من تعديل الكتاب."
+msgstr "The original of a letter pending approval cannot be withdrawn; replace it by editing the letter."
+
+msgid "هذا الكتاب ليس تقريراً، فلا نسخة تقرير له."
+msgstr "This letter is not a report, so it has no report version."
+
+msgid "حدد نسخة التقرير الرسمية التي وُقّعت."
+msgstr "Specify the official report version that was signed."
+
+msgid "هذا الكتاب ليس قيد الاعتماد."
+msgstr "This letter is not pending approval."
+
+msgid "اعتُمد هذا الكتاب وأخذ رقمه، فلا يتغير محتواه ولا ملفاته."
+msgstr "This letter has been approved and numbered, so its content and files cannot change."
+
+msgid "الموقّع المختار لا يوقّع الآن باسم هذا المُصدِر؛ اختر غيره."
+msgstr "The chosen signatory cannot currently sign for this issuer; choose another."
+
+msgid "يراجع الكتاب معاون المدير أو مسؤول شعبة، بحساب فعّال ولم يشارك في إعداده."
+msgstr "The reviewer must be the deputy manager or a division head with an active account who took no part in preparing the letter."

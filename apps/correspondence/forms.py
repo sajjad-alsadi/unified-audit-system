@@ -6,6 +6,7 @@ from apps.core.parsing import normalize_digits
 from apps.core.widgets import UasDateInput
 from apps.correspondence import incoming
 from apps.correspondence.access import linkable_engagements
+from apps.correspondence.common import MAX_REASON_LENGTH
 from apps.correspondence.files import active_files, uploads_open
 from apps.correspondence.models import Circulation, Classification, Direction, Entry, PartyType, ReceivedVia
 from apps.correspondence.numbering import opening_state, today
@@ -72,7 +73,7 @@ class IncomingForm(forms.Form):
     no_file_reason = forms.CharField(
         label=_("سبب غياب الملف ومكان الأصل"),
         required=False,
-        max_length=incoming.MAX_REASON_LENGTH,
+        max_length=MAX_REASON_LENGTH,
         widget=forms.Textarea(attrs={"rows": 2}),
         help_text=_("يُكتب حين لا يُرفق ملف، ومنه ملف رفضه النظام."),
     )

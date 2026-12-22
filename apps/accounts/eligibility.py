@@ -14,6 +14,8 @@ NARROWER_ROLES = {
 SCOPE_BY_ROLE = {"head": "all", "supervisor": "division", "auditor": "member"}
 # من يُعدّ عضواً في شعبته؛ المدير ومعاونه لا، ولو بقيت على الحساب شعبة سابقة
 DIVISION_STAFF_ROLES = frozenset(role for role, scope in SCOPE_BY_ROLE.items() if scope != "all")
+# مسؤولو الشعب: من نطاقهم شعبتهم، وهم من يوقّع كتبها ويراجع كتاب المدير
+DIVISION_HEAD_ROLES = frozenset(role for role, scope in SCOPE_BY_ROLE.items() if scope == "division")
 
 
 def eligible_roles(code: str) -> frozenset[str] | None:

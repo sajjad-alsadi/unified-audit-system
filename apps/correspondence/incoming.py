@@ -13,10 +13,16 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
-from apps.auditlog.service import record
-from apps.core.parsing import normalize_digits
 from apps.correspondence import files
-from apps.correspondence.access import can_edit_record, linkable_engagements, visible_entries
+from apps.correspondence.access import can_edit_record, visible_entries, visible_files
+from apps.correspondence.common import (
+    clean_reason,
+    clean_text,
+    field_changes,
+    locked_engagement,
+    record,
+    validate_entry,
+)
 from apps.correspondence.models import (
     Circulation,
     Classification,
@@ -31,11 +37,8 @@ from apps.correspondence.models import (
 )
 from apps.correspondence.numbering import grant_number, today
 from apps.universe.models import AuditableEntity
-from apps.workpapers.evidence import contains_pan
 
 KEEPING_REASON = "للحفظ والعلم"  # سبب الإغلاق الجاهز (§8.2)؛ يُحفظ بالعربية كبقية بيانات القيد
-
-MAX_REASON_LENGTH = 1000
 
 TEXT_FIELDS = ("party_unit", "their_number", "subject", "notes", "no_file_reason")
 EDITABLE_FIELDS = ("party_type", "party_entity", "party_name", *TEXT_FIELDS, "their_date", "received_on", "received_via")
@@ -48,7 +51,7 @@ def register_incoming(data: dict, uploads: list, *, actor, ip, pan_attestation) 
         raise PermissionDenied
     on = today()
     with files.discard_on_failure(), transaction.atomic():
-        engagement = _locked_engagement(actor, data.get("engagement"), field="engagement")
+        engagement = locked_engagement(actor, data.get("engagement"), field="engagement")
         entry = Entry(
             direction=Direction.INCOMING,
             kind=Kind.INCOMING,
@@ -70,7 +73,7 @@ def register_incoming(data: dict, uploads: list, *, actor, ip, pan_attestation) 
             except ValidationError as error:
                 raise ValidationError({"files": [f"{uploaded.name}: {message}" for message in error.messages]}) from error
         with transaction.atomic():
-            _record(
+            record(
                 "incoming_registered",
                 entry,
                 actor,
@@ -95,11 +98,7 @@ def update_incoming(entry_id, data: dict, *, actor, ip) -> Entry:
         _apply(entry, data, today())
         if not entry.no_file_reason and not files.active_files(entry).exists():
             raise ValidationError({"no_file_reason": _("لا ملف في هذا القيد؛ اذكر سبب غيابه ومكان الأصل.")})
-        changes = {
-            field: [_plain(value), _plain(getattr(entry, field))]
-            for field, value in old.items()
-            if value != getattr(entry, field)
-        }
+        changes = field_changes(entry, old)
         if changes:
             entry.save()
             _record_changes(entry, changes, actor, ip)
@@ -107,7 +106,7 @@ def update_incoming(entry_id, data: dict, *, actor, ip) -> Entry:
 
 
 def close_incoming(entry_id, reason: str, *, actor, ip) -> Entry:
-    reason = _clean_reason(reason, _("سبب الإغلاق إلزامي."))
+    reason = clean_reason(reason, _("سبب الإغلاق إلزامي."))
     with transaction.atomic():
         entry = _locked_entry(actor, entry_id)
         if not actor.has_permission("correspondence.refer"):
@@ -118,13 +117,13 @@ def close_incoming(entry_id, reason: str, *, actor, ip) -> Entry:
         entry.closed_by, entry.closed_at, entry.close_reason = actor, timezone.now(), reason
         entry.reopened_at = None
         entry.save()
-        _record("incoming_closed", entry, actor, ip, free_text={"reason": reason})
+        record("incoming_closed", entry, actor, ip, free_text={"reason": reason})
     return entry
 
 
 def reopen(entry_id, reason: str, *, actor, ip) -> Entry:
     """يعيد فتح المغلق برقمه نفسه؛ ويبقى تعديله للمدير ومعاونه (`can_edit_record`)."""
-    reason = _clean_reason(reason, _("سبب إعادة الفتح إلزامي."))
+    reason = clean_reason(reason, _("سبب إعادة الفتح إلزامي."))
     with transaction.atomic():
         entry = _locked_entry(actor, entry_id)
         if not actor.has_permission("correspondence.approve"):
@@ -134,7 +133,7 @@ def reopen(entry_id, reason: str, *, actor, ip) -> Entry:
         entry.status = Status.REGISTERED
         entry.reopened_at = timezone.now()
         entry.save()
-        _record("entry_reopened", entry, actor, ip, free_text={"reason": reason})
+        record("entry_reopened", entry, actor, ip, free_text={"reason": reason})
     return entry
 
 
@@ -152,7 +151,7 @@ def reclassify(entry_id, classification, circulation_scope, *, actor, ip) -> Ent
         if old != (classification, circulation_scope):
             entry.classification, entry.circulation_scope = classification, circulation_scope
             entry.save()
-            _record(
+            record(
                 "entry_reclassified",
                 entry,
                 actor,
@@ -169,7 +168,7 @@ def link_engagement(entry_id, engagement_id, *, actor, ip) -> Entry:
     """يربط القيد بمهمة في نطاق المستخدم، أو يفك الربط بـNone. تغيير ربط قائم أو قيد سبق إغلاقه للمدير ومعاونه."""
     get_object_or_404(visible_entries(actor), pk=entry_id)  # 404 قبل أي رسالة عن المهمة؛ يُعاد بعد القفل
     with transaction.atomic():
-        engagement = _locked_engagement(actor, engagement_id)
+        engagement = locked_engagement(actor, engagement_id)
         entry = _locked_entry(actor, entry_id)
         first_link = entry.engagement_id is None and not entry.was_closed
         if not actor.has_permission("correspondence.refer" if first_link else "correspondence.approve"):
@@ -178,7 +177,7 @@ def link_engagement(entry_id, engagement_id, *, actor, ip) -> Entry:
         if engagement != entry.engagement:
             entry.engagement = engagement
             entry.save()
-            _record(
+            record(
                 "entry_linked",
                 entry,
                 actor,
@@ -198,7 +197,7 @@ def add_file(entry_id, upload, *, actor, ip, pan_attestation) -> EntryFile:
 
 def withdraw_file(file_id, reason, *, actor, ip, no_file_reason="") -> FileWithdrawal:
     """يسحب ملفاً مرفوعاً بالخطأ؛ وسحب آخر ملف يوجب سبب غيابه."""
-    reason = _clean_reason(reason, _("سبب سحب الملف إلزامي."))
+    reason = clean_reason(reason, _("سبب سحب الملف إلزامي."))
     with transaction.atomic():
         entry = _locked_entry(actor, get_object_or_404(visible_files(actor), pk=file_id).entry_id)
         # يُقرأ بعد القفل: قد يكون سُحب، أو تغيّر تصنيف قيده، أثناء الانتظار
@@ -208,7 +207,7 @@ def withdraw_file(file_id, reason, *, actor, ip, no_file_reason="") -> FileWithd
             raise PermissionDenied
         changes = {}
         if not files.active_files(entry).exclude(pk=entry_file.pk).exists():
-            missing = _clean_reason(no_file_reason, _("هذا آخر ملف في القيد؛ اذكر سبب غياب الملف ومكان الأصل."))
+            missing = clean_reason(no_file_reason, _("هذا آخر ملف في القيد؛ اذكر سبب غياب الملف ومكان الأصل."))
             if missing != entry.no_file_reason:
                 changes["no_file_reason"] = [entry.no_file_reason, missing]
                 entry.no_file_reason = missing
@@ -217,12 +216,6 @@ def withdraw_file(file_id, reason, *, actor, ip, no_file_reason="") -> FileWithd
         if changes:
             _record_changes(entry, changes, actor, ip)
     return withdrawal
-
-
-def visible_files(user):
-    """ملفات القيود المرئية؛ والمسحوب منها للمدير ومعاونه فقط (§9)."""
-    rows = EntryFile.objects.filter(entry__in=visible_entries(user)).select_related("entry", "uploaded_by", "withdrawal__by")
-    return rows if user.has_permission("correspondence.approve") else rows.filter(withdrawal__isnull=True)
 
 
 def can_withdraw(user, entry_file) -> bool:
@@ -256,7 +249,7 @@ def raisable(values, current):
 def letter_key(data) -> str:
     """بصمة ما يُقارن في المكرر (الجهة ورقم كتابهم وتاريخه)، ليخص تأكيد «ليس مكرراً» الكتاب الذي حُذّر منه وحده."""
     entity, name = _party(data)
-    number = _clean_text(data.get("their_number"), digits=True)
+    number = clean_text(data.get("their_number"), digits=True)
     compared = [data.get("party_type"), entity and entity.pk, name.casefold(), number.casefold(), data.get("their_date")]
     return hashlib.sha256(json.dumps(compared, default=str).encode()).hexdigest()
 
@@ -266,7 +259,7 @@ def possible_duplicates(user, data):
 
     الكتاب بلا رقم لا يُقارن: تطابق الجهة وحدها ليس تكراراً.
     """
-    number = _clean_text(data.get("their_number"), digits=True)
+    number = clean_text(data.get("their_number"), digits=True)
     if not number or data.get("party_type") not in PartyType.values:
         return Entry.objects.none()
     entity, name = _party(data)
@@ -284,22 +277,6 @@ def _locked_entry(user, entry_id):
     return get_object_or_404(
         visible_entries(user).filter(direction=Direction.INCOMING).select_for_update(of=("self",)), pk=entry_id
     )
-
-
-def _locked_engagement(user, engagement, field=None):
-    """المهمة مقفلة إن كانت في نطاق المستخدم؛ والرفض نفسه لما هو خارجه ولما لا وجود له."""
-    if engagement is None:
-        return None
-    message = _("المهمة غير موجودة أو خارج نطاقك.")
-    try:
-        locked = (
-            linkable_engagements(user).select_for_update(of=("self",)).filter(pk=getattr(engagement, "pk", engagement)).first()
-        )
-    except ValidationError:  # معرّف ليس UUID
-        locked = None
-    if locked is None:
-        raise ValidationError({field: message} if field else message)
-    return locked
 
 
 def _require_edit(user, entry):
@@ -331,7 +308,7 @@ def _apply(entry, data, on):
     errors = {}
     current_entity = entry.party_entity_id
     for field in TEXT_FIELDS:
-        setattr(entry, field, _clean_text(data.get(field, getattr(entry, field)), digits=field == "their_number"))
+        setattr(entry, field, clean_text(data.get(field, getattr(entry, field)), digits=field == "their_number"))
     entry.their_date, entry.received_on = data.get("their_date"), data.get("received_on")
     entry.received_via, entry.party_type = data.get("received_via") or "", data.get("party_type") or ""
     entry.party_entity, entry.party_name = _party(data)
@@ -351,15 +328,7 @@ def _apply(entry, data, on):
         errors["received_on"] = _("تاريخ الاستلام إلزامي.")
     elif entry.received_on > on:
         errors["received_on"] = _("تاريخ الاستلام لا يكون في المستقبل.")
-    for field in (*TEXT_FIELDS, "party_name"):
-        if contains_pan(getattr(entry, field)):
-            errors[field] = _("النص يحتوي رقم بطاقة كاملاً؛ احذفه أو قنّعه.")
-    try:
-        entry.clean_fields(exclude=["created_by", "party_entity", "engagement", *errors])
-    except ValidationError as error:
-        errors.update(error.message_dict)
-    if errors:
-        raise ValidationError(errors)
+    validate_entry(entry, (*TEXT_FIELDS, "party_name"), errors, exclude=["party_entity"])
 
 
 def _party(data):
@@ -371,45 +340,9 @@ def _party(data):
     if party_type in FIXED_PARTIES:
         with translation.override("ar"):  # الاسم الرسمي عربي مهما كانت لغة الواجهة
             return None, str(PartyType(party_type).label)
-    return None, _clean_text(data.get("party_name"))
-
-
-def _clean_text(value, digits=False):
-    value = (value or "").strip()
-    return normalize_digits(value) if digits else value
-
-
-def _clean_reason(value, required):
-    value = _clean_text(value)
-    if not value:
-        raise ValidationError(required)
-    if len(value) > MAX_REASON_LENGTH:
-        raise ValidationError(_("السبب أطول من 1000 حرف."))
-    if contains_pan(value):
-        raise ValidationError(_("النص يحتوي رقم بطاقة كاملاً؛ احذفه أو قنّعه."))
-    return value
-
-
-def _plain(value):
-    return value if value is None or isinstance(value, str) else str(getattr(value, "pk", value))
+    return None, clean_text(data.get("party_name"))
 
 
 def _record_changes(entry, changes, actor, ip):
     with transaction.atomic():
-        _record("incoming_updated", entry, actor, ip, free_text={"changes": changes}, changed_fields=sorted(changes))
-
-
-def _record(event_code, entry, actor, ip, free_text=None, **detail):
-    """`free_text` ما قد يحمل الموضوع أو الجهة، فلا يُكتب لقيد «سري للغاية»."""
-    if entry.classification != Classification.TOP_SECRET:
-        detail.update(free_text or {})
-    with transaction.atomic():
-        record(
-            event_code,
-            actor=actor,
-            ip=ip,
-            object_type="Entry",
-            object_id=entry.pk,
-            entry_reference=entry.reference,
-            **detail,
-        )
+        record("incoming_updated", entry, actor, ip, free_text={"changes": changes}, changed_fields=sorted(changes))

@@ -12,6 +12,7 @@ from apps.correspondence.models import (
     Classification,
     Direction,
     Entry,
+    EntryFile,
     EntryParticipant,
     Status,
 )
@@ -42,6 +43,12 @@ def visible_entries(user):
     if scope == "division" and user.division:
         shared |= _prepared_by(User.objects.filter(division=user.division, role__code__in=DIVISION_STAFF_ROLES))
     return entries.filter(_personal(user, scope) | Q(classification__in=SCOPED_CLASSIFICATIONS) & shared)
+
+
+def visible_files(user):
+    """ملفات القيود المرئية؛ والمسحوب منها للمدير ومعاونه فقط (§9)."""
+    rows = EntryFile.objects.filter(entry__in=visible_entries(user)).select_related("entry", "uploaded_by", "withdrawal__by")
+    return rows if user.has_permission("correspondence.approve") else rows.filter(withdrawal__isnull=True)
 
 
 def linkable_engagements(user):
