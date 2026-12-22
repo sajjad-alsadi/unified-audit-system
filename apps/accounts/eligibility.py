@@ -1,0 +1,34 @@
+"""أهلية الأدوار لصلاحيات سجل البريد ونطاق قراءته (docs/specs/correspondence.md §5.2 و§10، PRD 9.2).
+
+قرار الأهلية مركزي هنا وحده: الشاشات والخدمات تفحص الصلاحيات المسمّاة و`register_scope`، ولا تقارن رموز الأدوار.
+صلاحية مُنحت لغير المؤهل (بمنح شخصي أو على دوره) لا تعمل.
+"""
+
+REGISTER_PREFIX = "correspondence."
+REGISTER_ROLES = frozenset({"head", "supervisor", "auditor"})
+NARROWER_ROLES = {
+    "correspondence.review": frozenset({"head", "supervisor"}),
+    "correspondence.approve": frozenset({"head"}),
+    "correspondence.templates_manage": frozenset({"head"}),
+}
+SCOPE_BY_ROLE = {"head": "all", "supervisor": "division", "auditor": "member"}
+
+
+def eligible_roles(code: str) -> frozenset[str] | None:
+    """الأدوار التي تعمل لها الصلاحية؛ None تعني بلا قيد."""
+    if not code.startswith(REGISTER_PREFIX):
+        return None
+    return NARROWER_ROLES.get(code, REGISTER_ROLES)
+
+
+def role_is_eligible(role_code: str | None, code: str) -> bool:
+    """هل تعمل الصلاحية لهذا الدور أصلاً، مُنحت له أم لم تُمنح؟ None: مستخدم بلا دور."""
+    roles = eligible_roles(code)
+    return roles is None or role_code in roles
+
+
+def register_scope(user) -> str | None:
+    """نطاق قراءة السجل بحسب الدور؛ لا يتسع بصلاحية ممنوحة، وNone لمن لا يملك العرض."""
+    if not user.has_permission("correspondence.view"):
+        return None
+    return SCOPE_BY_ROLE[user.role.code]

@@ -814,6 +814,7 @@ body:has(.uas-editor[open]){overflow:hidden}
 @media(max-width:640px){.uas-head__actions:has(.uas-menu){position:relative}.uas-menu{position:static}.uas-menu>div,.uas-menu>div:has(>a){inset-inline:0;top:100%;width:auto;max-width:none}.uas-menu a{min-height:var(--touch-min);align-content:center}}
 /* إجراءات الصف: مجموعة بسطر واحد؛ النموذج المطويّ ينفتح تحتها بعرض محدود */
 .uas-rowactions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--space-2);width:max-content;min-width:100%}
+.uas-rowactions+.uas-rowactions{margin-block-start:var(--space-2)}
 .uas-rowactions form{display:flex;align-items:center;gap:var(--space-2)}
 :is(.uas-rowactions>details,.uas-menu)>summary{display:flex;width:fit-content}
 .uas-rowactions>details[open]{flex-basis:100%}

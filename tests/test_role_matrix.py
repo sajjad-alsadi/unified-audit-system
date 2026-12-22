@@ -29,6 +29,8 @@ PRD_9_2_MATRIX = {
         "retention.approve_destruction",
         "rcm.author", "rcm.review", "rcm.approve",
         "sampling.execute",
+        "correspondence.view", "correspondence.register", "correspondence.refer", "correspondence.prepare",
+        "correspondence.review", "correspondence.approve",
     },
     "supervisor": {
         "advance.view", "advance.approve_note", "advance.send_note", "advance.approve_closure",
@@ -38,12 +40,15 @@ PRD_9_2_MATRIX = {
         "reports.view_all", "report.review", "followup.update", "dashboard.view",
         "task.assign", "task.execute", "periodic_review.write", "retention.review",
         "rcm.author", "rcm.review", "sampling.execute",
+        "correspondence.view", "correspondence.register", "correspondence.refer", "correspondence.prepare",
+        "correspondence.review",
     },
     "auditor": {
         "advance.view",
         "universe.view", "engagement.view_all", "engagement.export_bundle", "workpaper.execute",
         "finding.write", "reports.view_all", "report.create", "followup.update",
         "dashboard.view", "task.execute", "periodic_review.write", "retention.review", "sampling.execute",
+        "correspondence.view", "correspondence.register", "correspondence.prepare",
     },
     "viewer": {
         "universe.view", "plan.view", "engagement.view_all", "reports.view_all", "dashboard.view",

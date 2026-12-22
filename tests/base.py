@@ -19,6 +19,8 @@ def make_role(code):
 
 
 def make_user(username, role_code="auditor", password=TEST_PASSWORD, **extra):
+    if role_code == "head":
+        extra.setdefault("head_title", "director")
     return User.objects.create_user(
         username=username,
         email=f"{username}@alsaqi.iq",

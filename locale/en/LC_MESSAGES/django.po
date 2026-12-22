@@ -7800,3 +7800,36 @@ msgstr "Confirm action"
 
 msgid "تراجع"
 msgstr "Go back"
+
+msgid "غير محدد"
+msgstr "Not set"
+
+msgid "مدير القسم"
+msgstr "Department manager"
+
+msgid "معاون المدير"
+msgstr "Deputy department manager"
+
+msgid "الصفة"
+msgstr "Title"
+
+msgid "ضبط الصفة"
+msgstr "Set title"
+
+msgid "لا تُضبط الصفة إلا لحساب بدور مدير القسم ومعاونه."
+msgstr "The title can only be set for an account with the department manager and deputy role."
+
+msgid "دور المستخدم المستهدف غير مؤهل لهذه الصلاحية؛ لا تُمنح له."
+msgstr "The target user's role is not eligible for this permission; it cannot be granted."
+
+msgid "اختر الصفة من القائمة."
+msgstr "Select a title from the list."
+
+msgid "الصفة المختارة هي الصفة الحالية؛ لم يتغير شيء."
+msgstr "The selected title is already the current one; nothing changed."
+
+msgid "ضُبطت صفة المستخدم."
+msgstr "The user's title was set."
+
+msgid "تغيير صفة مدير القسم أو معاونه"
+msgstr "Department manager or deputy title changed"
