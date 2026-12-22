@@ -1,6 +1,6 @@
 """اختبارات التفاعلات الدقيقة — دفعة 1: السمة ثلاثية الحالة والانتقال والحالة الفارغة.
 
-المرجع: tasks/plan-microinteractions.md وdesign-system/unified-audit-system/MASTER.md.
+المرجع: tasks/plan-microinteractions.md وdesign-system/README.md.
 """
 import re
 from datetime import timedelta

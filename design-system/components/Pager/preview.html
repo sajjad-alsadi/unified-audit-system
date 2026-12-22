@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="../preview.css"><title>Pager</title><style>.uas-main.pv{max-width:none;padding:1.25rem;animation:none}.stack{display:grid;gap:.75rem}.gap{width:1rem}</style></head><body>
+<div class="uas-main pv" dir="rtl" lang="ar"><nav class="uas-pager" aria-label="التنقل بين الصفحات">
+  <a class="btn" data-variant="primary" data-size="sm" rel="prev" href="#">السابق</a>
+      <a class="btn" data-variant="primary" data-size="sm" href="#">1</a>
+      <a class="btn" data-variant="primary" data-size="sm" href="#">2</a>
+      <a class="btn" data-variant="primary" data-size="sm" href="#">3</a>
+      <a class="btn" data-variant="primary" data-size="sm" href="#" aria-current="page">4</a>
+      <a class="btn" data-variant="primary" data-size="sm" href="#">5</a>
+      <a class="btn" data-variant="primary" data-size="sm" href="#">6</a>
+      <span class="uas-pager__gap" aria-hidden="true">…</span>
+      <a class="btn" data-variant="primary" data-size="sm" href="#">9</a>
+  <span class="uas-pager__status">الصفحة 4 / 9</span>
+  <a class="btn" data-variant="primary" data-size="sm" rel="next" href="#">التالي</a>
+</nav></div>
+<script>document.addEventListener("click",function(e){if(e.target.closest("a"))e.preventDefault()});document.addEventListener("submit",function(e){e.preventDefault()})</script></body></html>

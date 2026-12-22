@@ -43,6 +43,7 @@
 | [`CLAUDE.md`](CLAUDE.md) | نقطة دخول Claude Code (تحيل إلى AGENTS.md) | Claude |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | سير العمل: الفروع، الـcommits، الـPRs، قائمة مراجعة الدمج | المساهمون |
 | [`CHANGELOG.md`](CHANGELOG.md) | سجل التغييرات الجوهرية في المستودع | الجميع |
+| [`design-system/README.md`](design-system/README.md) | **الوثيقة الحاكمة لتصميم الواجهة**: المكونات بمعايناتها ولقطات الشاشات | كل من يعدّل الواجهة |
 | [`docs/spacing-system.md`](docs/spacing-system.md) | **مواصفة ملزمة** للمسافات والتباعد: سلّم `--space-*`، قواعد العناصر المخفية، وموضع زر التصدير | كل من يعدّل الواجهة |
 | [`.vibe/skills/`](.vibe/skills/) | كتالوج مهارات سير العمل الكامل (26 مهارة مطابقة لـ addyosmani/agent-skills) مع تفعيل تلقائي حسب مرحلة العمل — جدول الإلزام في AGENTS.md §3 | وكلاء AI |
 
