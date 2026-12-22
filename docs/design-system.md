@@ -13,7 +13,7 @@
 | الإطار | Django templates + HTMX + [Basecoat UI](https://basecoatui.com) 1.3.0 (CSS محلي، MIT، نمط shadcn بلا React) | PRD 5.3 |
 | الألوان والخط | `static/css/tokens.css` هو المصدر الوحيد. لا hex خارجه | PRD 10.2 |
 | الخط | Tajawal 400/500/700 مستضاف محلياً (WOFF2) ثم Tahoma | PRD 10 |
-| الوضع | فاتح + داكن عبر `data-theme="dark"` على `<html>` (قيم `--dark-*` في `tokens.css` ثم إعادة ربط `var()`). اختيار المستخدم في `localStorage` بمفتاح `uas-theme`. ألوان الوضع الفاتح ودرجات الخطورة ثابتة على قيم PRD | PRD س10.3 (تعديل 0.7) |
+| الوضع | فاتح + داكن عبر `data-theme="dark"` على `<html>` (قيم `--dark-*` في `tokens.css` ثم إعادة ربط `var()`). اختيار المستخدم في `localStorage` بمفتاح `uas-theme`. ألوان الوضع الفاتح ودرجات الخطورة فيه ثابتة على قيم PRD | PRD س10.3 (تعديلا 0.7 و0.9) |
 | الاتجاه | RTL افتراضي، LTR للإنكليزية، بخصائص منطقية (`inline-start`/`margin-inline`) | F1 |
 | لا إنترنت | لا CDN ولا خطوط ولا سكربتات خارجية | F4 |
 | الأرقام والتواريخ | أرقام لاتينية، التاريخ `yyyy/mm/dd` | F5 |

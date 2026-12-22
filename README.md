@@ -8,7 +8,7 @@
 
 | البند | الحالة |
 |---|---|
-| وثيقة المتطلبات (PRD) | ✅ المرجع الحاكم: [`PRD-unified-audit-system-v0.7.md`](docs/PRD-unified-audit-system-v0.7.md)، وسجل تعديلاته الداخلي يوثّق حتى v0.8 |
+| وثيقة المتطلبات (PRD) | ✅ المرجع الحاكم: [`PRD-unified-audit-system-v0.7.md`](docs/PRD-unified-audit-system-v0.7.md)، وسجل تعديلاته الداخلي يوثّق حتى v0.9 |
 | مرحلة البناء | ✅ **M0 مكتملة ومدمجة** — الدخول وMFA، الأدوار، سجل التدقيق، الترجمة المركزية |
 | الكود | ✅ Django + **19 تطبيقًا فعليًا** تحت `apps/`، والقائمة الكاملة في [`docs/specs/README.md`](docs/specs/README.md) + حزمة اختبارات تُشغَّل بـ`manage.py test tests` وراجع نتيجتها الفعلية |
 

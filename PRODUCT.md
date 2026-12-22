@@ -119,7 +119,7 @@ web + migrate + db + proxy
 
 - `design-system/`: الوثيقة الحاكمة للتصميم، ومعها معاينات المكونات ولقطات الشاشات من التطبيق الحي (`screens/`).
 - الشعار النهائي PNG: `static/img/logo-full.png` و`static/img/logo-icon.png` (قرار PRD §10.4 بعد تعذر SVG؛ لا يُعاد تلوينه ولا يُشوَّه).
-- `docs/specs/`: 19 مواصفة وحدة رئيسية إضافة إلى `README.md` و`periodic-review-advances.md`، و`docs/PRD-unified-audit-system-v0.7.md` الوثيقة الحاكمة (سجلها الداخلي حتى v0.8).
+- `docs/specs/`: 19 مواصفة وحدة رئيسية إضافة إلى `README.md` و`periodic-review-advances.md`، و`docs/PRD-unified-audit-system-v0.7.md` الوثيقة الحاكمة (سجلها الداخلي حتى v0.9).
 - `tests/design_baseline.json`: ratchet القيود الميكانيكية، و`CHANGELOG.md`: سجل تغييرات المستودع.
 - **غياب يجب عدم اختلاقه:** لا شهادات عملاء ولا بيانات حقيقية ولا أرقام أداء؛ المستودع مصنّف «محدود التداول» ولا يجوز إدخال أسماء أو بيانات أو أسرار حقيقية.
 
