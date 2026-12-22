@@ -2,7 +2,6 @@
 {# نتيجة قائمة الكيانات: تُستخدم كاملةً وداخل مقايضة HTMX #}
 {% include "components/spinner.html" with htmx=1 %}
 {% include "components/skeleton.html" with htmx=1 variant="table" rows="666666" %}
-<div class="uas-actions"><a class="btn uas-end" hx-boost="false" data-variant="outline" href="{% url 'universe:entity_export' %}{% if querystring %}?{{ querystring }}{% endif %}">{% translate "تصدير XLSX" %}</a></div>
 {% if rows %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-tree">

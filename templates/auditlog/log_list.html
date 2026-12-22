@@ -4,7 +4,7 @@
 {% block title %}{% translate "سجل تدقيق النظام" %}{% endblock %}
 {% block page_title %}{% translate "سجل تدقيق النظام" %}{% endblock %}
 {% block page_crumb %}{% translate "الإدارة والرقابة" %}{% endblock %}
-{% block page_actions %}<div class="uas-actions"><a class="btn uas-end" hx-boost="false" data-variant="outline" href="{% url 'auditlog:export' %}{% if querystring %}?{{ querystring }}{% endif %}">{% translate "تصدير Excel" %}</a></div>{% endblock %}
+{% block page_actions %}<div class="uas-actions"><a class="btn uas-end" data-export hx-boost="false" data-variant="outline" href="{% url 'auditlog:export' %}{% if querystring %}?{{ querystring }}{% endif %}">{% translate "تصدير Excel" %}</a></div>{% endblock %}
 {% block toolbar %}
 {% url 'auditlog:list' as audit_list_url %}
 {% filters action_url=audit_list_url hx_get=audit_list_url hx_target="#log-results" %}
@@ -35,8 +35,7 @@
   </label>
   <label>{% translate "من" %} {% date_input "from" value=request.GET.from %}</label>
   <label>{% translate "إلى" %} {% date_input "to" value=request.GET.to %}</label>
-  <button type="submit" class="btn" data-variant="outline">{% translate "تطبيق" %}</button>
-  <a class="btn" data-variant="outline" href="{% url 'auditlog:list' %}">{% translate "تصفير" %}</a>
+  <div class="uas-actions"><button type="submit" class="btn" data-variant="outline">{% translate "تطبيق" %}</button><a class="btn" data-variant="outline" href="{% url 'auditlog:list' %}">{% translate "تصفير" %}</a></div>
 {% endfilters %}
 {% endblock %}
 {% block results %}

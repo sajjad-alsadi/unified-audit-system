@@ -8,7 +8,7 @@
 {% has_permission request.user 'report.distribute' as can_distribute %}
 <div class="uas-actions">
   {% if can_distribute %}<a class="btn uas-end" data-variant="outline" href="{% url 'reports:management_pack' %}">{% translate "حزمة التقرير الإداري" %}</a>{% endif %}
-  <a class="btn uas-end" hx-boost="false" data-variant="outline" href="{% url 'reports:kpi_export' %}?year={{ selected_year }}{% if selected_quarter %}&amp;quarter={{ selected_quarter }}{% endif %}">{% translate "تصدير XLSX" %}</a>
+  <a class="btn uas-end" data-export hx-boost="false" data-variant="outline" href="{% url 'reports:kpi_export' %}?year={{ selected_year }}{% if selected_quarter %}&amp;quarter={{ selected_quarter }}{% endif %}">{% translate "تصدير XLSX" %}</a>
 </div>
 {% endblock %}
 {% block dashboard_filters %}

@@ -84,3 +84,52 @@ class MyTasksColumnTests(BrowserTestCase):
         self.assertTrue(widths)
         self.assertGreaterEqual(min(widths), 144)
         self.assertLessEqual(page.eval_on_selector(".uas-tablewrap", "w => w.scrollWidth - w.clientWidth"), 1)
+
+
+class ListActionsTests(BrowserTestCase):
+    """موضع التصدير وأزرار التصفية واحد في كل قائمة، والتصدير يطابق ما يراه المستخدم (docs/spacing-system.md §8)."""
+
+    LISTS = {
+        "universe:entity_list": "head1", "auditlog:list": "head1", "periodic_review:list": "head1",
+        "periodic_review:advances": "head1", "tasks:my_tasks": "aud1",
+        "planning:plan_list": "head1", "findings:followup_list": "head1", "reports:kpi_dashboard": "head1",
+    }
+
+    def open(self, demo, user, path, width=1280):
+        page = self.new_context(width=width, cookies=[session_cookie(demo.users[user], self.live_server_url)]).new_page()
+        page.goto(self.live_server_url + path, wait_until="networkidle")
+        return page
+
+    def test_export_sits_in_the_header_and_filter_buttons_side_by_side(self):
+        demo = build_demo_dataset()
+        for name, user in self.LISTS.items():
+            for width in (1280, 390):
+                with self.subTest(page=name, width=width):
+                    page = self.open(demo, user, reverse(name), width)
+                    self.assertEqual(page.locator("a[data-export]").count(), 1)
+                    self.assertEqual(page.locator(".uas-head__actions a[data-export]").count(), 1, "التصدير خارج رأس الصفحة")
+                    if not page.locator("form.uas-filters").count():
+                        continue
+                    apply, reset = page.eval_on_selector_all(
+                        "form.uas-filters .btn:not(.uas-date__btn)",
+                        "els => els.map(e => { const r = e.getBoundingClientRect(); return {top: r.top, left: r.left, right: r.right}; })",
+                    )
+                    self.assertAlmostEqual(apply["top"], reset["top"], delta=1)
+                    self.assertLessEqual(apply["left"] - reset["right"], 16, "زرا التصفية متباعدان")
+
+    def test_export_link_follows_the_live_filters(self):
+        demo = build_demo_dataset()
+        for name, user, field, value in (
+            ("universe:entity_list", "head1", "type", "department"),
+            ("tasks:my_tasks", "aud1", "status", "done"),
+            ("auditlog:list", "head1", "result", "failure"),
+            ("periodic_review:list", "head1", "result", None),
+        ):
+            with self.subTest(page=name):
+                page = self.open(demo, user, reverse(name))
+                select = page.locator(f"form.uas-filters select[name={field}]")
+                value = value if value and select.locator(f"option[value='{value}']").count() else select.locator("option").nth(1).get_attribute("value")
+                select.select_option(value)
+                page.wait_for_url(f"**{field}={value}**")
+                page.wait_for_timeout(300)
+                self.assertIn(f"{field}={value}", page.get_attribute("a[data-export]", "href"))
