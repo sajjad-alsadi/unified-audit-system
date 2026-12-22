@@ -9,6 +9,7 @@ from pathlib import Path
 
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
+from django.template import Context, Template
 from django.test import override_settings
 
 from apps.workpapers.models import EvidenceFile, Workpaper
@@ -23,6 +24,41 @@ FAST_HASHER = override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.M
 PNG_1X1 = bytes.fromhex(
     "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360f8cfc0f01f0005000201a52a1eef0000000049454e44ae426082"
 )
+
+# الاسم ← أحرفه كما تُرى من اليسار إلى اليمين. الأقواس صحيحة حين يقع ما بينها بصرياً بينها منطقياً.
+FILE_NAMES = {
+    "scan-1.pdf": "scan-1.pdf",
+    "كشف 2026.xlsx": "2026.xlsx " + "كشف"[::-1],
+    "تقرير (1).pdf": "(1).pdf " + "تقرير"[::-1],
+    "كشف (2026).xlsx": "(2026).xlsx " + "كشف"[::-1],
+    "كشف [2026].xlsx": "[2026].xlsx " + "كشف"[::-1],
+    "تقرير ((1)).pdf": "pdf.))1(( " + "تقرير"[::-1],
+    "تقرير 1).pdf": "pdf.)1 " + "تقرير"[::-1],
+    "(كشف 2026).xlsx": "xlsx.)2026 " + "كشف"[::-1] + "(",
+    "report (كشف).xlsx": "report (" + "كشف"[::-1] + ").xlsx",
+    "كشف الربع": "كشف الربع"[::-1],
+    "كشف.v2.1.xlsx": "v2.1.xlsx." + "كشف"[::-1],
+}
+VISUAL_ORDER = """root => {
+  const chars = [], walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) for (let i = 0; i < walker.currentNode.length; i++) {
+    const range = document.createRange(); range.setStart(walker.currentNode, i); range.setEnd(walker.currentNode, i + 1);
+    const box = range.getBoundingClientRect(); chars.push([box.left + box.width / 2, walker.currentNode.data[i]]);
+  }
+  return chars.sort((a, b) => a[0] - b[0]).map(c => c[1]).join('');
+}"""
+
+
+class FileNameRenderingTests(BrowserTestCase):
+    def test_names_read_correctly_in_both_page_directions(self):
+        page = self.new_page()
+        item = Template("{% load ui %}<p style='white-space:nowrap'>{{ name|file_name }}</p>")
+        for direction in ("rtl", "ltr"):
+            for name, visual in FILE_NAMES.items():
+                with self.subTest(direction=direction, name=name):
+                    page.set_content(f"<body dir='{direction}'>" + item.render(Context({"name": name})))
+                    self.assertEqual(page.locator("p").evaluate(VISUAL_ORDER), visual)
+                    self.assertEqual(page.locator("p").text_content(), name)
 
 
 @FAST_HASHER
@@ -73,6 +109,22 @@ class DocumentPreviewJourneyTests(BrowserTestCase):
                 self.assertTrue(page.evaluate("document.activeElement.matches('[data-preview-close]')"), "التركيز على زر الإغلاق")
                 href = page.get_attribute("#uas-preview [data-preview-download-link]", "href")
                 self.assertIn(f"/evidence/{self.image.pk}/download/", href)
+
+    def test_dialog_title_reads_like_the_name_in_the_page(self):
+        names = ("كشف 2026.png", "تقرير (1).png", "<b>x</b>.png")
+        evidences = [self._evidence(name, PNG_1X1, "image/png") for name in names]
+        for locale in ("ar", "en"):
+            page = self.open(locale)
+            for name, evidence in zip(names, evidences):
+                with self.subTest(locale=locale, name=name):
+                    self.button(page, evidence).click()
+                    title = page.locator("#uas-preview[open] #uas-preview-title")
+                    self.assertEqual(title.text_content(), name)
+                    self.assertEqual(title.get_attribute("title"), name)
+                    head, _, tail = name.partition(" ")
+                    self.assertEqual(title.evaluate(VISUAL_ORDER), f"{tail} {head[::-1]}" if tail else name)
+                    page.keyboard.press("Escape")
+                    page.wait_for_function("!document.querySelector('#uas-preview[open]')", timeout=3000)
 
     def test_text_loads_in_an_iframe_from_the_preview_url(self):
         page = self.open()

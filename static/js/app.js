@@ -1205,7 +1205,12 @@
     var sync = function () {
       var matches = source.value === rule[1];
       box.hidden = !matches && !box.querySelector(".errorlist");
-      if (hint) hint.hidden = matches; /* التلميح يذكر الشرط، ولا حاجة إليه حين يتحقق */
+      if (!hint) return;
+      hint.hidden = matches; /* التلميح يذكر الشرط، ولا حاجة إليه حين يتحقق؛ فلا يُرى ولا يُقرأ */
+      var ids = (control.getAttribute("aria-describedby") || "").split(" ").filter(function (id) { return id && id !== hint.id; });
+      if (!matches) ids.unshift(hint.id);
+      if (ids.length) control.setAttribute("aria-describedby", ids.join(" "));
+      else control.removeAttribute("aria-describedby");
     };
     source.addEventListener("change", sync);
     sync();
@@ -1313,7 +1318,7 @@
       opener = btn;
       var name = btn.getAttribute("data-preview-name") || "", kind = btn.getAttribute("data-preview-kind"), url = btn.getAttribute("data-preview-url");
       var title = dlg.querySelector("#uas-preview-title");
-      title.textContent = name;
+      title.replaceChildren(btn.querySelector("template").content.cloneNode(true)); /* الاسم معزول الاتجاه من الخادم (file_name) */
       title.setAttribute("title", name);
       dlg.querySelector("[data-preview-download-link]").setAttribute("href", btn.getAttribute("data-preview-download") || "#");
       var body = dlg.querySelector("[data-preview-body]");

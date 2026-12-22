@@ -67,6 +67,7 @@ class PartyFieldTests(BrowserTestCase):
                 kind.select_option("internal")
                 self.assertShown(form, True, False)
                 self.assertFalse(form.locator("#incoming_party_entity_helptext").is_visible())  # الشرط متحقق فلا يُذكر
+                self.assertIsNone(form.locator("[name=party_entity]").get_attribute("aria-describedby"))
                 kind.select_option("central_bank")
                 self.assertShown(form, False, False)
                 kind.select_option("external")
@@ -85,6 +86,10 @@ class PartyFieldTests(BrowserTestCase):
                 form.locator("[name=party_type]").select_option("internal")
                 self.assertShown(form, True, True)
                 self.assertTrue(form.locator("#incoming_party_name_helptext").is_visible())  # ظهر لخطئه لا لنوعه
+                described = form.locator("[name=party_name]").get_attribute("aria-describedby")
+                self.assertEqual(described, "incoming_party_name_helptext incoming_party_name_error")
+                form.locator("[name=party_type]").select_option("external")
+                self.assertEqual(form.locator("[name=party_name]").get_attribute("aria-describedby"), "incoming_party_name_error")
 
     def test_both_fields_stay_without_scripts(self):
         context = self._browser.new_context(java_script_enabled=False)
@@ -120,6 +125,6 @@ class WithdrawFromRowTests(BrowserTestCase):
         self.assertEqual(page.evaluate("document.activeElement.name"), "reason")
         self.assertEqual(button.get_attribute("aria-expanded"), "true")
         panel.locator("summary").click()
-        self.assertFalse(panel.is_visible())
+        panel.wait_for(state="hidden")  # حدث toggle غير متزامن
         self.assertTrue(button.evaluate("b => b === document.activeElement"))
         self.assertEqual(button.get_attribute("aria-expanded"), "false")

@@ -135,7 +135,10 @@ def bdi(value):
     return format_html("<bdi>{}</bdi>", value)
 
 
-_LATIN_FILE_TAIL = re.compile(r"[0-9A-Za-z][\x20-\x7e]*\.[0-9A-Za-z]+$")
+# الذيل اللاتيني لاسم الملف: يبدأ بحرف أو رقم أو قوس، ولا يدخله قوس إلا بزوجه، فلا ينفصل قوسان بين اتجاهين
+_ASCII = r"[ -'*-Z\\^-z|~]"
+_PAIR = rf"\({_ASCII}*\)|\[{_ASCII}*\]|\{{{_ASCII}*\}}"
+_LATIN_FILE_TAIL = re.compile(rf"(?:[0-9A-Za-z]|{_PAIR})(?:{_ASCII}|{_PAIR})*\.[0-9A-Za-z]+$")
 
 
 @register.filter
