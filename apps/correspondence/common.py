@@ -1,11 +1,12 @@
-"""ما تشترك فيه خدمتا الوارد والصادر: قفل المهمة، وفحص النص والسبب، وحدث القيد (docs/specs/correspondence.md §9 و§10)."""
+"""ما تشترك فيه خدمات القيود: قفل المهمة والقيد، وفحص النص والسبب، وحدث القيد (docs/specs/correspondence.md §9 و§10)."""
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext as _
 
 from apps.auditlog import service as auditlog
 from apps.core.parsing import normalize_digits
-from apps.correspondence.access import linkable_engagements
+from apps.correspondence.access import linkable_engagements, visible_entries
 from apps.correspondence.models import Classification
 from apps.workpapers.evidence import contains_pan
 
@@ -26,6 +27,16 @@ def locked_engagement(user, engagement, field=None):
     if locked is None:
         raise ValidationError({field: message} if field else message)
     return locked
+
+
+def locked_entry(user, entry_id, **filters):
+    """القيد المرئي مقفلاً وبحالته الآن، أو 404."""
+    return get_object_or_404(visible_entries(user).filter(**filters).select_for_update(of=("self",)), pk=entry_id)
+
+
+def is_preparer(user, entry) -> bool:
+    """من سجّل القيد أو أنشأه، أو شارك في إعداد محتواه؛ والوارد لا مشاركين له."""
+    return entry.created_by_id == user.pk or entry.participants.filter(user=user).exists()
 
 
 def validate_entry(entry, text_fields, errors, exclude=()):

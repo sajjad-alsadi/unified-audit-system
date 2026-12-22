@@ -2,6 +2,8 @@
 
 كل إجراء يبدأ من `visible_entries` فالقيد خارج النطاق 404، ويقفل صفوفه كلها قبل أول `record`
 بترتيب: المهمة، ثم القيد، ثم العدّاد. وتُفحص الصلاحية ثم الحالة على الصف المقفل.
+وما يصدر عن صفحة عرضت المحتوى (تعديل، تقديم، مراجعة، اعتماد) يحمل `seen_fingerprint`، بصمة ما رآه المستخدم،
+ويُرفض إن غابت أو لم تطابق المحتوى الآن، فلا يُختم ولا يُستبدل ما لم يره.
 قيد التقرير لا تخدمه هنا إلا `attach_signed`؛ ولبقية الدوال هو غير موجود.
 """
 import hashlib
@@ -18,7 +20,16 @@ from apps.accounts.eligibility import DIVISION_HEAD_ROLES, eligible_roles
 from apps.accounts.models import HeadTitle, User, users_with_permission_q
 from apps.correspondence import files
 from apps.correspondence.access import visible_entries, visible_files
-from apps.correspondence.common import clean_reason, clean_text, field_changes, locked_engagement, record, validate_entry
+from apps.correspondence.common import (
+    clean_reason,
+    clean_text,
+    field_changes,
+    is_preparer,
+    locked_engagement,
+    locked_entry,
+    record,
+    validate_entry,
+)
 from apps.correspondence.models import (
     ISSUER_DIVISION,
     Direction,
@@ -78,11 +89,12 @@ def create_ready(data: dict, upload, *, actor, ip, pan_attestation) -> Entry:
     return entry
 
 
-def update_draft(entry_id, data: dict, *, actor, ip, upload=None, pan_attestation=False) -> Entry:
+def update_draft(entry_id, data: dict, *, seen_fingerprint, actor, ip, upload=None, pan_attestation=False) -> Entry:
     """يعدّل محتوى الكتاب أو يستبدل ملفه، فيعود قيد الاعتماد إلى مسودة. ما غاب من `data` يبقى، والتصنيف والمهمة لا يُعدَّلان هنا."""
     with files.discard_on_failure(), transaction.atomic():
         entry = _locked_letter(actor, entry_id)
         _require_editable(actor, entry)
+        _require_seen(entry, seen_fingerprint)
         old = {field: getattr(entry, field) for field in CONTENT_FIELDS}
         _apply(entry, data)
         changes = field_changes(entry, old)
@@ -119,13 +131,14 @@ def delete_draft(entry_id, *, actor, ip) -> None:
         record("outgoing_draft_deleted", entry, actor, ip)
 
 
-def submit(entry_id, *, actor, ip, reviewer=None) -> Entry:
+def submit(entry_id, *, seen_fingerprint, actor, ip, reviewer=None) -> Entry:
     """يقدّم المسودة للاعتماد؛ والمراجع إلزامي إن شارك المدير في إعدادها، ومرفوض إن لم يشارك."""
     with transaction.atomic():
         entry = _locked_letter(actor, entry_id)
         _require(actor, "correspondence.prepare")
         if entry.status != Status.DRAFT:
             raise ValidationError(_("لا تُقدَّم للاعتماد إلا المسودة."))
+        _require_seen(entry, seen_fingerprint)
         _refuse(_content_problem(entry))
         if signatories(Issuer.DIRECTOR).filter(pk__in=_participant_ids(entry)).exists():
             if reviewer is None:
@@ -143,7 +156,7 @@ def submit(entry_id, *, actor, ip, reviewer=None) -> Entry:
     return entry
 
 
-def review(entry_id, *, actor, ip) -> Entry:
+def review(entry_id, *, seen_fingerprint, actor, ip) -> Entry:
     """يثبت مراجعة المحتوى الحالي ببصمته؛ وأي تغيير بعدها يمسحها."""
     with transaction.atomic():
         entry = _locked_letter(actor, entry_id)
@@ -153,6 +166,7 @@ def review(entry_id, *, actor, ip) -> Entry:
             raise ValidationError(_reviewer_message())
         if entry.reviewed_by_id:
             raise ValidationError(_("رُوجع هذا الكتاب من قبل."))
+        _require_seen(entry, seen_fingerprint)
         entry.reviewed_by, entry.reviewed_at = actor, timezone.now()
         entry.review_fingerprint = content_fingerprint(entry)
         entry.save()
@@ -177,12 +191,13 @@ def return_to_draft(entry_id, reason, *, actor, ip) -> Entry:
     return entry
 
 
-def approve(entry_id, *, actor, ip) -> Entry:
+def approve(entry_id, *, seen_fingerprint, actor, ip) -> Entry:
     """يعتمد الكتاب بملفه كما هو ويمنحه رقمه وتاريخه، ويجمّد اسم الموقّع ومنصبه؛ أو لا يغيّر شيئاً."""
     with transaction.atomic():
         entry = _locked_letter(actor, entry_id, lock_engagement=True)
         _require(actor, "correspondence.approve")
         _refuse(approval_problem(entry, actor))
+        _require_seen(entry, seen_fingerprint)
         damaged = _damaged_file(entry)
         if damaged is None:
             _grant(entry, actor)
@@ -211,6 +226,7 @@ def cancel(entry_id, reason, *, actor, ip) -> Entry:
     with transaction.atomic():
         entry = _locked_letter(actor, entry_id)
         _require(actor, "correspondence.approve")
+        _refuse(_head_problem(_current_account(actor)))
         if entry.status != Status.APPROVED:
             raise ValidationError(_("لا يُلغى إلا كتاب معتمد لم تُرفع نسخته الموقّعة."))
         entry.status = Status.CANCELLED
@@ -308,34 +324,46 @@ def eligible_reviewers(entry):
 
 def approval_problem(entry, user) -> str | None:
     """سبب امتناع اعتماد هذا المستخدم للكتاب الآن (§5.2)، أو None إن جاز. يُقرأ الحساب من القاعدة لا من الجلسة."""
-    user = User.objects.select_related("role").filter(pk=user.pk, is_active=True, is_deleted=False).first()
-    if user is None or not user.has_permission("correspondence.approve"):
-        return _("لا تملك صلاحية اعتماد الكتب.")
+    user = _current_account(user)
+    if problem := _head_problem(user):
+        return problem
     if entry.kind not in LETTER_KINDS:
         return _("لا يُعتمد هذا القيد من سجل البريد.")
     if entry.status != Status.PENDING:
         return _not_pending_message()
-    if user.head_title not in ISSUER_TITLE.values():
-        return _("صفة حسابك غير محددة (مدير القسم أو معاونه)؛ اطلب من مدير التطبيق ضبطها قبل الاعتماد.")
     if user.pk in _participant_ids(entry):
         if user.head_title != HeadTitle.DIRECTOR:
             return _("شاركت في إعداد هذا الكتاب، فلا تعتمده؛ يعتمده مدير القسم.")
         if entry.reviewed_by_id in (None, user.pk):
             return _("شاركت في إعداد هذا الكتاب، فلا تعتمده قبل أن يراجعه غيرك.")
-        if entry.review_fingerprint != content_fingerprint(entry):
-            return _("تغيّر محتوى الكتاب بعد مراجعته؛ أعده إلى مسودة ليُراجع من جديد.")
+    if entry.reviewed_by_id and entry.review_fingerprint != content_fingerprint(entry):
+        return _("تغيّر محتوى الكتاب بعد مراجعته؛ أعده إلى مسودة ليُراجع من جديد.")
     return _content_problem(entry)
+
+
+def _current_account(user):
+    """الحساب كما هو في القاعدة الآن، أو None إن عُطّل أو حُذف."""
+    return User.objects.select_related("role").filter(pk=user.pk, is_active=True, is_deleted=False).first()
+
+
+def _head_problem(user):
+    """ما يمنع الحساب من الاعتماد والإلغاء: هما للمدير ومعاونه بصفة محددة."""
+    if user is None or not user.has_permission("correspondence.approve"):
+        return _("لا تملك صلاحية اعتماد الكتب وإلغائها.")
+    if user.head_title not in ISSUER_TITLE.values():
+        return _("صفة حسابك غير محددة (مدير القسم أو معاونه)؛ اطلب من مدير التطبيق ضبطها أولاً.")
+    return None
 
 
 def _locked_letter(user, entry_id, *, kinds=LETTER_KINDS, lock_engagement=False):
     """الكتاب المرئي مقفلاً. من يطلب المهمة تُقفل له قبل القيد، حفظاً لترتيب القفل."""
-    letters = visible_entries(user).filter(direction=Direction.OUTGOING, kind__in=kinds)
+    filters = {"direction": Direction.OUTGOING, "kind__in": kinds}
     engagement_id = None
     if lock_engagement:
-        engagement_id = get_object_or_404(letters, pk=entry_id).engagement_id
+        engagement_id = get_object_or_404(visible_entries(user).filter(**filters), pk=entry_id).engagement_id
         # بلا شرط نطاق: صاحب الإجراء يرى الكتاب، ومهمته قد تكون محذوفة منطقياً
         Engagement.objects.select_for_update(of=("self",)).filter(pk=engagement_id).first()
-    entry = get_object_or_404(letters.select_for_update(of=("self",)), pk=entry_id)
+    entry = locked_entry(user, entry_id, **filters)
     if lock_engagement and entry.engagement_id != engagement_id:
         raise ValidationError(_("تغيّرت مهمة الكتاب أثناء الإجراء؛ أعد المحاولة."))
     return entry
@@ -415,8 +443,6 @@ def _withdrawal_problem(entry, entry_file):
         return None if others.exists() else _("هذه آخر نسخة موقّعة لكتاب صادر؛ ارفع بديلها قبل سحبها.")
     if entry.status not in EDITABLE_STATUSES:
         return _numbered_message()
-    if entry_file.role == FileRole.ORIGINAL and entry.status == Status.PENDING:
-        return _("لا يُسحب أصل كتاب قيد الاعتماد؛ استبدله من تعديل الكتاب.")
     return None
 
 
@@ -475,8 +501,7 @@ def _require(user, code):
 def _require_preparer(user, entry):
     """المُعدّ أو المدير ومعاونه (§10)، لا كل من يرى الكتاب."""
     _require(user, "correspondence.prepare")
-    prepared = entry.created_by_id == user.pk or user.pk in _participant_ids(entry)
-    if not prepared and not user.has_permission("correspondence.approve"):
+    if not is_preparer(user, entry) and not user.has_permission("correspondence.approve"):
         raise PermissionDenied
 
 
@@ -484,6 +509,11 @@ def _require_editable(user, entry):
     _require(user, "correspondence.prepare")
     if entry.status not in EDITABLE_STATUSES:
         raise ValidationError(_numbered_message())
+
+
+def _require_seen(entry, seen_fingerprint):
+    if seen_fingerprint != content_fingerprint(entry):
+        raise ValidationError(_("تغيّر الكتاب بعد فتح الصفحة؛ أعد فتحها واقرأه قبل المتابعة."))
 
 
 def _require_pending(entry):

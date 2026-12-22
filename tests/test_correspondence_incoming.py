@@ -12,7 +12,7 @@ from django.utils import translation
 
 from apps.accounts.models import Division
 from apps.auditlog.models import AuditEvent
-from apps.correspondence import incoming
+from apps.correspondence import entries, incoming
 from apps.correspondence.access import visible_entries
 from apps.correspondence.models import (
     Circulation,
@@ -71,7 +71,8 @@ class IncomingTestCase(MediaTestCase):
         )
 
     def call(self, name, target, *args, actor=None, **kwargs):
-        return getattr(incoming, name)(target.pk, *args, actor=actor or self.registrar, ip=IP, **kwargs)
+        module = entries if hasattr(entries, name) else incoming
+        return getattr(module, name)(target.pk, *args, actor=actor or self.registrar, ip=IP, **kwargs)
 
     def close(self, entry, reason="للحفظ والعلم", actor=None):
         return self.call("close_incoming", entry, reason, actor=actor or self.director)
@@ -283,8 +284,6 @@ class EditTests(IncomingTestCase):
             ("update_incoming", (self.data(),)),
             ("close_incoming", ("سبب",)),
             ("reopen", ("سبب",)),
-            ("reclassify", (Classification.TOP_SECRET, Circulation.LIMITED)),
-            ("link_engagement", (self.engagement.pk,)),
         ):
             with self.subTest(name), self.assertRaises(Http404):
                 self.call(name, letter, *args, actor=self.director)

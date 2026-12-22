@@ -20,12 +20,11 @@ from apps.correspondence.common import (
     clean_text,
     field_changes,
     locked_engagement,
+    locked_entry,
     record,
     validate_entry,
 )
 from apps.correspondence.models import (
-    Circulation,
-    Classification,
     Direction,
     Entry,
     EntryFile,
@@ -137,57 +136,6 @@ def reopen(entry_id, reason: str, *, actor, ip) -> Entry:
     return entry
 
 
-def reclassify(entry_id, classification, circulation_scope, *, actor, ip) -> Entry:
-    """الرفع للمُسجِّل أو المدير ومعاونه ولو كان القيد مغلقاً، والخفض للمدير ومعاونه."""
-    if classification not in Classification.values or circulation_scope not in Circulation.values:
-        raise ValidationError(_("التصنيف أو نطاق التداول غير صحيح."))
-    with transaction.atomic():
-        entry = _locked_entry(actor, entry_id)
-        old = entry.classification, entry.circulation_scope
-        if not actor.has_permission("correspondence.approve") and (
-            entry.created_by_id != actor.pk or _is_lower(entry, classification, circulation_scope)
-        ):
-            raise PermissionDenied
-        if old != (classification, circulation_scope):
-            entry.classification, entry.circulation_scope = classification, circulation_scope
-            entry.save()
-            record(
-                "entry_reclassified",
-                entry,
-                actor,
-                ip,
-                old_classification=old[0],
-                new_classification=classification,
-                old_circulation_scope=old[1],
-                new_circulation_scope=circulation_scope,
-            )
-    return entry
-
-
-def link_engagement(entry_id, engagement_id, *, actor, ip) -> Entry:
-    """يربط القيد بمهمة في نطاق المستخدم، أو يفك الربط بـNone. تغيير ربط قائم أو قيد سبق إغلاقه للمدير ومعاونه."""
-    get_object_or_404(visible_entries(actor), pk=entry_id)  # 404 قبل أي رسالة عن المهمة؛ يُعاد بعد القفل
-    with transaction.atomic():
-        engagement = locked_engagement(actor, engagement_id)
-        entry = _locked_entry(actor, entry_id)
-        first_link = entry.engagement_id is None and not entry.was_closed
-        if not actor.has_permission("correspondence.refer" if first_link else "correspondence.approve"):
-            raise PermissionDenied
-        old_id = entry.engagement_id
-        if engagement != entry.engagement:
-            entry.engagement = engagement
-            entry.save()
-            record(
-                "entry_linked",
-                entry,
-                actor,
-                ip,
-                old_engagement=str(old_id) if old_id else None,
-                new_engagement=str(engagement.pk) if engagement else None,
-            )
-    return entry
-
-
 def add_file(entry_id, upload, *, actor, ip, pan_attestation) -> EntryFile:
     with files.discard_on_failure(), transaction.atomic():
         entry = _locked_entry(actor, entry_id)
@@ -274,21 +222,12 @@ def possible_duplicates(user, data):
 
 
 def _locked_entry(user, entry_id):
-    return get_object_or_404(
-        visible_entries(user).filter(direction=Direction.INCOMING).select_for_update(of=("self",)), pk=entry_id
-    )
+    return locked_entry(user, entry_id, direction=Direction.INCOMING)
 
 
 def _require_edit(user, entry):
     if not can_edit_record(user, entry):
         raise PermissionDenied
-
-
-def _is_lower(entry, classification, circulation_scope):
-    levels, scopes = Classification.values, Circulation.values  # مرتبة من الأوسع إلى الأشد
-    return levels.index(classification) < levels.index(entry.classification) or scopes.index(
-        circulation_scope
-    ) < scopes.index(entry.circulation_scope)
 
 
 def _store(entry, uploaded, *, actor, ip, pan_attestation):

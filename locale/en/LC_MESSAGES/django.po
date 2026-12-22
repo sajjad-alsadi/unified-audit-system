@@ -8380,14 +8380,14 @@ msgstr "A signed copy can only be uploaded for an approved or issued letter."
 msgid "أقرّ بأن النسخة الموقّعة مطابقة للأصل المعتمد وتحمل رقمه الصحيح."
 msgstr "Confirm that the signed copy matches the approved original and carries its correct number."
 
-msgid "لا تملك صلاحية اعتماد الكتب."
-msgstr "You do not have permission to approve letters."
+msgid "لا تملك صلاحية اعتماد الكتب وإلغائها."
+msgstr "You do not have permission to approve or cancel letters."
 
 msgid "لا يُعتمد هذا القيد من سجل البريد."
 msgstr "This entry is not approved from the mail register."
 
-msgid "صفة حسابك غير محددة (مدير القسم أو معاونه)؛ اطلب من مدير التطبيق ضبطها قبل الاعتماد."
-msgstr "Your account's title (department manager or deputy) is not set; ask the application administrator to set it before approving."
+msgid "صفة حسابك غير محددة (مدير القسم أو معاونه)؛ اطلب من مدير التطبيق ضبطها أولاً."
+msgstr "Your account's title (department manager or deputy) is not set; ask the application administrator to set it first."
 
 msgid "شاركت في إعداد هذا الكتاب، فلا تعتمده؛ يعتمده مدير القسم."
 msgstr "You took part in preparing this letter, so you cannot approve it; the department manager approves it."
@@ -8419,8 +8419,8 @@ msgstr "No signatory is chosen; edit the letter and choose one."
 msgid "هذه آخر نسخة موقّعة لكتاب صادر؛ ارفع بديلها قبل سحبها."
 msgstr "This is the last signed copy of an issued letter; upload its replacement before withdrawing it."
 
-msgid "لا يُسحب أصل كتاب قيد الاعتماد؛ استبدله من تعديل الكتاب."
-msgstr "The original of a letter pending approval cannot be withdrawn; replace it by editing the letter."
+msgid "تغيّر الكتاب بعد فتح الصفحة؛ أعد فتحها واقرأه قبل المتابعة."
+msgstr "The letter changed after you opened the page; reopen it and read it before continuing."
 
 msgid "هذا الكتاب ليس تقريراً، فلا نسخة تقرير له."
 msgstr "This letter is not a report, so it has no report version."
@@ -8439,3 +8439,6 @@ msgstr "The chosen signatory cannot currently sign for this issuer; choose anoth
 
 msgid "يراجع الكتاب معاون المدير أو مسؤول شعبة، بحساب فعّال ولم يشارك في إعداده."
 msgstr "The reviewer must be the deputy manager or a division head with an active account who took no part in preparing the letter."
+
+msgid "مهمة قيد التقرير تتبع التقرير نفسه، فلا تتغير هنا."
+msgstr "A report entry follows its report's engagement, so it cannot be changed here."

@@ -25,7 +25,7 @@ from apps.core.pagination import paginate
 from apps.core.parsing import clean_date_range, normalize_digits
 from apps.core.preview import preview_kind, preview_response
 from apps.core.sorting import apply_sort
-from apps.correspondence import files, incoming
+from apps.correspondence import entries, files, incoming
 from apps.correspondence.access import linkable_engagements, visible_entries
 from apps.correspondence.forms import (
     CloseForm,
@@ -204,14 +204,14 @@ def entry_reopen(request, pk):
 @require_permission("correspondence.view")
 def entry_reclassify(request, pk):
     values = request.POST.get("classification"), request.POST.get("circulation_scope")
-    return _act(request, pk, lambda who: incoming.reclassify(pk, *values, **who), _("حُفظ تصنيف القيد."))
+    return _act(request, pk, lambda who: entries.reclassify(pk, *values, **who), _("حُفظ تصنيف القيد."))
 
 
 @require_POST
 @require_permission("correspondence.view")
 def entry_link(request, pk):
     engagement = request.POST.get("engagement") or None
-    return _act(request, pk, lambda who: incoming.link_engagement(pk, engagement, **who), _("حُفظت مهمة القيد."))
+    return _act(request, pk, lambda who: entries.link_engagement(pk, engagement, **who), _("حُفظت مهمة القيد."))
 
 
 @require_POST

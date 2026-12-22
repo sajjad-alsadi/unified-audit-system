@@ -20,7 +20,7 @@ from django.utils import translation
 
 from apps.accounts.models import Division, User
 from apps.auditlog.models import AuditEvent
-from apps.correspondence import files, outgoing
+from apps.correspondence import entries, files, outgoing
 from apps.correspondence.access import visible_entries
 from apps.correspondence.models import (
     Circulation,
@@ -41,6 +41,8 @@ from tests.base import assert_rows_locked_before_first_event, make_user, open_re
 from tests.test_correspondence_files import PNG, TEST_CARD, MediaTestCase, note, pdf_bytes, upload
 
 IP = "10.0.0.5"
+SEEN_CONTENT = ("update_draft", "submit", "review", "approve")
+STALE = "تغيّر الكتاب بعد فتح الصفحة"
 
 
 def other_pdf(name="letter.pdf"):
@@ -78,10 +80,19 @@ class OutgoingTestCase(MediaTestCase):
     def call(self, name, target, *args, actor=None, **kwargs):
         # مستخدم جديد من القاعدة كما في كل طلب، فلا تبقى صلاحية مخبأة
         actor = User.objects.get(pk=(actor or self.preparer).pk)
-        return getattr(outgoing, name)(target.pk, *args, actor=actor, ip=IP, **kwargs)
+        if name in SEEN_CONTENT and "seen_fingerprint" not in kwargs:
+            kwargs["seen_fingerprint"] = self.seen(target)  # صفحة فُتحت الآن
+        module = entries if hasattr(entries, name) else outgoing
+        return getattr(module, name)(target.pk, *args, actor=actor, ip=IP, **kwargs)
 
-    def update(self, entry, actor=None, uploaded=None, **fields):
-        return self.call("update_draft", entry, fields, actor=actor, upload=uploaded, pan_attestation=True)
+    def seen(self, entry):
+        return outgoing.content_fingerprint(self.fresh(entry))
+
+    def update(self, entry, actor=None, uploaded=None, seen=None, **fields):
+        seen = self.seen(entry) if seen is None else seen
+        return self.call(
+            "update_draft", entry, fields, actor=actor, upload=uploaded, pan_attestation=True, seen_fingerprint=seen
+        )
 
     def attach(self, entry, actor=None, uploaded=None):
         return self.call("add_attachment", entry, uploaded or note(), actor=actor, pan_attestation=True)
@@ -443,7 +454,7 @@ class ApprovalTests(OutgoingTestCase):
         for flags in ({"is_active": False}, {"head_title": ""}, {"role": self.preparer.role}):
             with self.subTest(**{key: str(value) for key, value in flags.items()}):
                 User.objects.filter(pk=self.deputy.pk).update(**flags)
-                self.assertRefused(outgoing.approve, entry.pk, actor=self.deputy, ip=IP)
+                self.assertRefused(outgoing.approve, entry.pk, actor=self.deputy, ip=IP, seen_fingerprint=self.seen(entry))
                 User.objects.filter(pk=self.deputy.pk).update(is_active=True, head_title="deputy", role=self.director.role)
 
     def test_altered_file_blocks_approval(self):
@@ -535,6 +546,12 @@ class ReviewTests(OutgoingTestCase):
         Entry.objects.filter(pk=entry.pk).update(subject="تغيّر خارج الخدمة")
         self.assertRefused(self.approve, entry)
 
+    def test_mismatched_review_blocks_an_approver_who_did_not_participate(self):
+        entry = self.reviewed(self.reviewer)
+        Entry.objects.filter(pk=entry.pk).update(subject="تغيّر خارج الخدمة")
+        refusal = self.assertRefused(self.approve, entry, self.deputy)
+        self.assertIn("بعد مراجعته", refusal.messages[0])
+
     def test_unchanged_save_keeps_the_review(self):
         entry = self.reviewed()
         self.update(entry, self.director, subject=entry.subject)
@@ -603,6 +620,153 @@ class ReviewTests(OutgoingTestCase):
         self.assertRefused(self.call, "return_to_draft", entry, "سبب", actor=self.division_head, error=PermissionDenied)
 
 
+class SeenContentTests(OutgoingTestCase):
+    """المراجعة والاعتماد والتقديم والتعديل لما رآه المستخدم في صفحته، لا لما صار إليه الكتاب بعدها."""
+
+    def rewrite(self, entry, reviewer):
+        """يعيده المدير ويغيّره ويقدّمه ثانية، وصفحة غيره ما زالت مفتوحة."""
+        self.call("return_to_draft", entry, "تعديل", actor=self.director)
+        self.update(entry, self.director, subject="النسخة الثانية")
+        self.call("submit", entry, actor=self.director, reviewer=reviewer)
+
+    def assertStale(self, name, entry, *args, **kwargs):
+        for seen in (kwargs.pop("seen"), "", None):
+            with self.subTest(seen=seen):
+                refusal = self.assertRefused(self.call, name, entry, *args, seen_fingerprint=seen, **kwargs)
+                self.assertIn(STALE, refusal.messages[0])
+
+    def test_review_from_an_old_page_does_not_stamp_the_new_version(self):
+        entry = self.pending(self.director, self.deputy)
+        old = self.seen(entry)
+        self.rewrite(entry, self.deputy)
+        self.assertStale("review", entry, actor=self.deputy, seen=old)
+        self.assertTrue(outgoing.approval_problem(self.fresh(entry), self.director))
+        self.call("review", entry, actor=self.deputy)
+        self.approve(entry)
+
+    def test_approval_from_an_old_page_does_not_number_the_new_version(self):
+        entry = self.pending(self.director, self.reviewer)
+        old = self.seen(entry)
+        self.rewrite(entry, self.reviewer)
+        self.assertStale("approve", entry, actor=self.deputy, seen=old)
+        self.assertEqual(self.approve(entry, self.deputy).subject, "النسخة الثانية")
+
+    def test_replaced_file_is_a_new_version_too(self):
+        entry = self.create()
+        old = self.seen(entry)
+        self.update(entry, uploaded=other_pdf())
+        self.call("submit", entry)
+        self.assertStale("approve", entry, actor=self.director, seen=old)
+
+    def test_submit_from_an_old_page_is_refused(self):
+        entry = self.create()
+        old = self.seen(entry)
+        self.update(entry, self.deputy, addressee="جهة أخرى")
+        self.assertStale("submit", entry, seen=old)
+
+    def test_stale_form_does_not_overwrite_a_colleague(self):
+        entry = self.create()
+        old = self.seen(entry)
+        self.update(entry, self.deputy, addressee="جهة أخرى")
+        self.assertStale("update_draft", entry, {"addressee": "فروع الشركة", "subject": "آخر"}, seen=old)
+        self.assertEqual(self.fresh(entry).addressee, "جهة أخرى")
+
+    def test_argument_is_required(self):
+        entry = self.pending()
+        for name, args in (("approve", ()), ("review", ()), ("submit", ()), ("update_draft", ({},))):
+            with self.subTest(name), self.assertRaises(TypeError):
+                getattr(outgoing, name)(entry.pk, *args, actor=self.director, ip=IP)
+
+
+class ClassificationTests(OutgoingTestCase):
+    def reclassify(self, entry, classification, actor=None, scope=Circulation.LIMITED):
+        return self.call("reclassify", entry, classification, scope, actor=actor)
+
+    def cancelled(self):
+        return self.call("cancel", self.approved(), "لم يخرج", actor=self.director)
+
+    def test_preparer_raises_in_every_status_without_touching_state(self):
+        for make in (self.create, self.pending, self.approved, self.issued, self.cancelled):
+            entry = self.fresh(make())
+            with self.subTest(status=entry.status):
+                self.reclassify(entry, Classification.TOP_SECRET)
+                raised = self.fresh(entry)
+                self.assertEqual((raised.classification, raised.status), (Classification.TOP_SECRET, entry.status))
+                self.assertRefused(self.reclassify, entry, Classification.SECRET, error=PermissionDenied)
+                self.reclassify(entry, Classification.SECRET, self.deputy)
+
+    def test_review_survives_classification_change(self):
+        entry = self.reviewed()
+        self.reclassify(entry, Classification.TOP_SECRET, self.director)
+        self.assertEqual(self.fresh(entry).reviewed_by, self.deputy)
+        self.approve(entry)
+
+    def test_participant_raises_but_a_mere_viewer_does_not(self):
+        entry = self.create(self.member_auditor, engagement=self.engagement)
+        self.assertRefused(self.reclassify, entry, Classification.TOP_SECRET, self.division_head, error=PermissionDenied)
+        self.update(entry, self.division_head, subject="آخر")
+        self.reclassify(entry, Classification.TOP_SECRET, self.division_head)
+
+    def test_raising_hides_it_from_the_team(self):
+        entry = self.create(self.preparer)
+        self.call("link_engagement", entry, self.engagement.pk, actor=self.director)
+        self.assertTrue(visible_entries(self.member_auditor).filter(pk=entry.pk).exists())
+        self.reclassify(entry, Classification.TOP_SECRET)
+        self.assertRefused(self.reclassify, entry, Classification.PUBLIC, self.member_auditor, error=Http404)
+
+    def test_report_entry_is_classified(self):
+        self.reclassify(self.report_entry(), Classification.TOP_SECRET, self.director)
+
+
+class LinkTests(OutgoingTestCase):
+    def link(self, entry, engagement, actor=None):
+        return self.call("link_engagement", entry, engagement and engagement.pk, actor=actor)
+
+    def setUp(self):
+        super().setUp()
+        self.second = self.make_engagement(Division.IT_PAYMENT_SYSTEMS)
+
+    def test_preparer_without_refer_links_before_approval_only(self):
+        for make in (self.create, self.pending):
+            entry = make(self.member_auditor)
+            with self.subTest(status=entry.status):
+                linked = self.link(entry, self.engagement, self.member_auditor)
+                self.assertEqual((linked.engagement, linked.status), (self.engagement, entry.status))
+                for target in (self.second, None):
+                    self.assertRefused(self.link, entry, target, self.division_head, error=PermissionDenied)
+                self.assertEqual(self.link(entry, self.second, self.deputy).engagement, self.second)
+                self.assertIsNone(self.link(entry, None, self.director).engagement)
+
+    def test_refer_holder_links_what_he_sees_and_a_mere_auditor_does_not(self):
+        entry = self.create(self.member_auditor)
+        self.link(entry, self.second, self.division_head)  # مسؤول الشعبة يرى ما أعدّه أعضاؤها ولم يشارك
+        colleague = self.create(self.reviewer)
+        Entry.objects.filter(pk=colleague.pk).update(signatory=None, review_requested_from=self.other_auditor)
+        self.add_member(self.engagement, self.other_auditor)
+        self.assertRefused(self.link, colleague, self.engagement, self.other_auditor, error=PermissionDenied)
+
+    def test_approved_letter_is_linked_by_head_only(self):
+        entry = self.approved(actor=self.member_auditor)
+        for user in (self.member_auditor, self.division_head):
+            self.assertRefused(self.link, entry, self.engagement, user, error=PermissionDenied)
+        self.assertEqual(self.link(entry, self.engagement, self.deputy).reference, entry.reference)
+
+    def test_both_ends_must_be_visible(self):
+        outside = self.make_engagement(Division.FINANCIAL_AUDIT)
+        self.assertRefused(self.link, self.create(self.member_auditor), outside, self.member_auditor)
+        self.assertRefused(self.link, self.create(self.director), self.engagement, self.member_auditor, error=Http404)
+
+    def test_review_survives_linking(self):
+        entry = self.reviewed()
+        self.link(entry, self.engagement, self.director)
+        self.assertEqual(self.fresh(entry).reviewed_by, self.deputy)
+
+    def test_report_engagement_is_not_changed_here(self):
+        entry = self.report_entry()
+        for target in (self.engagement, None):
+            self.assertRefused(self.link, entry, target, self.director)
+
+
 class NumberedLetterTests(OutgoingTestCase):
     def test_stale_edit_after_approval_is_refused(self):
         entry = self.approved()
@@ -646,7 +810,6 @@ class NumberedLetterTests(OutgoingTestCase):
         entry = self.create()
         attachment = self.attach(entry)
         self.call("submit", entry)
-        self.assertRefused(self.call, "withdraw_file", self.original(entry), "سبب", actor=self.director)
         self.approve(entry)
         for row in (self.original(entry), attachment):
             refusal = self.assertRefused(self.call, "withdraw_file", row, "سبب", actor=self.director)
@@ -658,6 +821,14 @@ class NumberedLetterTests(OutgoingTestCase):
         self.call("withdraw_file", first, "نسخة غير واضحة")
         self.assertRefused(self.call, "withdraw_file", second, "سبب")
         self.assertEqual(self.fresh(entry).status, Status.ISSUED)
+
+    def test_original_of_pending_returns_letter_to_draft_and_blocks_submit(self):
+        entry = self.reviewed()
+        self.call("withdraw_file", self.original(entry), "ملف خاطئ", actor=self.director)
+        self.assertUnreviewedDraft(entry)
+        self.assertEqual(self.events("outgoing_updated").get().detail["changed_fields"], ["original"])
+        refusal = self.assertRefused(self.call, "submit", entry, actor=self.director, reviewer=self.deputy)
+        self.assertIn("لا ملف أصل", refusal.messages[0])
 
     def test_withdraw_by_uploader_or_head_and_once(self):
         entry = self.create(self.member_auditor, engagement=self.engagement)
@@ -671,6 +842,8 @@ class NumberedLetterTests(OutgoingTestCase):
         entry = self.approved()
         self.assertRefused(self.call, "cancel", entry, "  ", actor=self.director)
         self.assertRefused(self.call, "cancel", entry, "سبب", error=PermissionDenied)
+        untitled = make_user("untitled", "head", head_title="")
+        self.assertIn("غير محددة", self.assertRefused(self.call, "cancel", entry, "سبب", actor=untitled).messages[0])
         cancelled = self.fresh(self.call("cancel", entry, "لم يخرج", actor=self.deputy))
         self.assertEqual((cancelled.status, cancelled.reference), (Status.CANCELLED, "4/1/40"))
         self.assertEqual((cancelled.cancelled_by, cancelled.cancelled_reason), (self.deputy, "لم يخرج"))
@@ -814,6 +987,8 @@ class LockOrderTests(OutgoingTestCase):
             "return": lambda: self.call("return_to_draft", entry, "سبب", **by),
             "resubmit": lambda: self.call("submit", entry, reviewer=self.reviewer, **by),
             "review": lambda: self.call("review", entry, actor=self.reviewer),
+            "reclassify": lambda: self.call("reclassify", entry, Classification.PUBLIC, Circulation.PUBLIC, **by),
+            "link": lambda: self.call("link_engagement", entry, self.make_engagement(Division.CONTROL).pk, **by),
             "approve": lambda: self.approve(entry),
             "sign": lambda: self.sign(entry, self.director),
         }
@@ -843,7 +1018,8 @@ class ConcurrencyTests(TransactionTestCase):
         self.entry = outgoing.create_ready(
             letter_data(), other_pdf(), actor=self.preparer, ip=IP, pan_attestation=True
         )
-        outgoing.submit(self.entry.pk, actor=self.preparer, ip=IP)
+        self.seen = {"seen_fingerprint": outgoing.content_fingerprint(self.entry)}
+        outgoing.submit(self.entry.pk, actor=self.preparer, ip=IP, **self.seen)
 
     def race(self, *actions):
         ready = Barrier(len(actions))
@@ -862,7 +1038,7 @@ class ConcurrencyTests(TransactionTestCase):
             return list(pool.map(run, actions))
 
     def approve_by(self, user):
-        return lambda: outgoing.approve(self.entry.pk, actor=user, ip=IP)
+        return lambda: outgoing.approve(self.entry.pk, actor=user, ip=IP, **self.seen)
 
     def test_two_approvals_of_one_letter_give_one_number(self):
         self.assertCountEqual(self.race(self.approve_by(self.director), self.approve_by(self.deputy)), ["ok", "refused"])
@@ -872,7 +1048,7 @@ class ConcurrencyTests(TransactionTestCase):
 
     def test_edit_racing_approval_never_changes_an_approved_letter(self):
         def edit():
-            outgoing.update_draft(self.entry.pk, {"subject": "موضوع آخر"}, actor=self.preparer, ip=IP)
+            outgoing.update_draft(self.entry.pk, {"subject": "موضوع آخر"}, actor=self.preparer, ip=IP, **self.seen)
 
         results = self.race(self.approve_by(self.director), edit)
         self.assertCountEqual(results, ["ok", "refused"])
