@@ -26,7 +26,11 @@ def _scope(user):
 
 
 def visible_entries(user):
-    """القيود التي يراها المستخدم، كل قيد مرة واحدة وبلا المحذوف منطقياً."""
+    """القيود التي يراها المستخدم، كل قيد مرة واحدة وبلا المحذوف منطقياً.
+
+    عضوية الشعبة (`DIVISION_STAFF_ROLES`) بحسب دور المُعدّ الآن: من رُقّي إلى دور المدير
+    تخرج كتبه السابقة أيضاً من نطاق مسؤول شعبته السابقة.
+    """
     scope = _scope(user)
     if scope is None:
         return Entry.objects.none()
@@ -37,7 +41,7 @@ def visible_entries(user):
     # الشعبة الفارغة لا تطابق أحداً، وإلا اجتمع بها كل حساب بلا شعبة
     if scope == "division" and user.division:
         shared |= _prepared_by(User.objects.filter(division=user.division, role__code__in=DIVISION_STAFF_ROLES))
-    return entries.filter(_personal(user) | Q(classification__in=SCOPED_CLASSIFICATIONS) & shared)
+    return entries.filter(_personal(user, scope) | Q(classification__in=SCOPED_CLASSIFICATIONS) & shared)
 
 
 def linkable_engagements(user):
@@ -47,10 +51,10 @@ def linkable_engagements(user):
 
 
 def can_edit_record(user, entry):
-    """تعديل بيانات الوارد: المُسجِّل حتى الإغلاق، ثم المدير ومعاونه (§8.1)."""
+    """تعديل بيانات الوارد: المُسجِّل حتى أول إغلاق، ثم المدير ومعاونه ولو أعيد فتحه (§8.1)."""
     if entry.direction != Direction.INCOMING or not visible_entries(user).filter(pk=entry.pk).exists():
         return False
-    if entry.status == Status.CLOSED:
+    if entry.status == Status.CLOSED or entry.reopened_at is not None:
         return user.has_permission("correspondence.approve")
     return entry.created_by_id == user.pk
 
@@ -65,13 +69,15 @@ def _engagements(user, scope):
     return engagements.filter(in_scope)
 
 
-def _personal(user):
+def _personal(user, scope):
     """صفات تكفي وحدها ولو كان القيد «سري للغاية»: التسجيل والإعداد والمراجعة وطلبها والتوقيع."""
+    # التوقيع لمن هو الآن مسؤول الشعبة المُصدِرة نفسها؛ من نُقل أو تغيّر دوره تسقط صفته ولو كان الكتاب مرقّماً
+    headed = [issuer for issuer, division in ISSUER_DIVISION.items() if scope == "division" and division == user.division]
     return (
         Q(created_by=user)
         | Q(reviewed_by=user)
         | Q(review_requested_from=user)
-        | Q(signatory=user, issuer__in=list(ISSUER_DIVISION))
+        | Q(signatory=user, issuer__in=headed)
         | Q(Exists(EntryParticipant.objects.filter(entry=OuterRef("pk"), user=user)))
     )
 

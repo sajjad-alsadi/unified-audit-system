@@ -1,5 +1,6 @@
 """نطاق رؤية سجل البريد وتقييد «سري للغاية» (docs/specs/correspondence.md §10)."""
 from django.contrib.auth.models import AnonymousUser
+from django.utils import timezone
 
 from apps.accounts.management.commands.seed_roles import Command as SeedRoles
 from apps.accounts.models import Division, Permission, User, UserPermission
@@ -171,13 +172,34 @@ class VisibleEntriesTests(AccessTestCase):
                     expected.add("division_head")
                 self.assertEqual(self.who_sees(entry), expected)
 
-    def test_signatory_sees_only_division_letters(self):
-        """موقّع بقي في الحقل بعد تغيير المُصدِر إلى المدير لا صفة له."""
+    def test_signatory_sees_only_letters_of_the_division_he_heads(self):
+        """موقّع بقي في الحقل بعد تغيير المُصدِر، إلى المدير أو إلى شعبة أخرى، لا صفة له."""
         for issuer in Issuer:
             with self.subTest(issuer=issuer):
                 entry = self.outgoing(issuer=issuer, signatory=self.signatory, classification=TOP_SECRET)
-                expected = {"director", "deputy"} | ({"signatory"} if issuer >= Issuer.FINANCIAL else set())
+                expected = {"director", "deputy"} | ({"signatory"} if issuer == Issuer.CONTROL else set())
                 self.assertEqual(self.who_sees(entry), expected)
+
+    def test_signatory_who_moved_or_was_demoted_loses_sight(self):
+        """الصفة بحسب الشعبة والدور الآن، ولو كان الكتاب مرقّماً."""
+        fields = {"issuer": Issuer.CONTROL, "signatory": self.signatory, "classification": TOP_SECRET}
+        draft = self.outgoing(**fields)
+        numbered = self.outgoing(
+            **fields, status=Status.APPROVED, year=today().year, number=next(self.numbers), dated_on=today()
+        )
+        control = {"division": Division.CONTROL}
+        cases = {
+            "current": ({**control, "role": make_role("supervisor")}, True),
+            "moved": ({"division": Division.FINANCIAL_AUDIT, "role": make_role("supervisor")}, False),
+            "no_division": ({"division": "", "role": make_role("supervisor")}, False),
+            "demoted": ({**control, "role": make_role("auditor")}, False),
+        }
+        for name, (account, sees) in cases.items():
+            User.objects.filter(pk=self.signatory.pk).update(**account)
+            for entry in (draft, numbered):
+                with self.subTest(case=name, status=entry.status):
+                    expected = {"director", "deputy"} | ({"signatory"} if sees else set())
+                    self.assertEqual(self.who_sees(entry), expected)
 
     def test_supervisor_sees_entries_prepared_by_division_members(self):
         entry = self.outgoing(created_by=self.member_auditor)
@@ -313,6 +335,11 @@ class CanEditRecordTests(AccessTestCase):
         self.assertEqual(self.who_edits(entry), {"preparer"})
         entry.status = Status.CLOSED
         entry.save()
+        self.assertEqual(self.who_edits(entry), {"director", "deputy"})
+
+    def test_reopened_record_stays_with_directors(self):
+        entry = self.incoming(created_by=self.preparer, reopened_at=timezone.now())
+        self.assertEqual(entry.status, Status.REGISTERED)
         self.assertEqual(self.who_edits(entry), {"director", "deputy"})
 
     def test_outgoing_is_not_an_incoming_record(self):
