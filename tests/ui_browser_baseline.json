@@ -59,6 +59,30 @@
    "checks": {},
    "role": "head1"
   },
+  "correspondence:entry_detail#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:entry_detail#1": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:entry_list#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:incoming_create#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:incoming_edit#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:opening#0": {
+   "checks": {},
+   "role": "head1"
+  },
   "engagements:engagement_create#0": {
    "checks": {},
    "role": "head1"
@@ -429,6 +453,30 @@
    "role": "head1"
   },
   "core:search#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:entry_detail#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:entry_detail#1": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:entry_list#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:incoming_create#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:incoming_edit#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:opening#0": {
    "checks": {},
    "role": "head1"
   },
@@ -805,6 +853,30 @@
    "checks": {},
    "role": "head1"
   },
+  "correspondence:entry_detail#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:entry_detail#1": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:entry_list#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:incoming_create#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:incoming_edit#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:opening#0": {
+   "checks": {},
+   "role": "head1"
+  },
   "engagements:engagement_create#0": {
    "checks": {},
    "role": "head1"
@@ -1175,6 +1247,30 @@
    "role": "head1"
   },
   "core:search#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:entry_detail#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:entry_detail#1": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:entry_list#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:incoming_create#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:incoming_edit#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:opening#0": {
    "checks": {},
    "role": "head1"
   },

@@ -186,7 +186,7 @@ class ExportGuardTests(BaseUserTestCase):
 
         missing = [
             name for name, kind in sorted(ROUTE_KINDS.items())
-            if kind == "download" and not any(t in self._source(self._view(name)) for t in ("record(", "xlsx_response("))
+            if kind == "download" and not any(t in self._source(self._view(name)) for t in ("record(", "record_access(", "xlsx_response("))
         ]
         self.assertEqual(missing, [], "مسار تنزيل بلا حدث تدقيق")
 

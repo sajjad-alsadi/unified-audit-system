@@ -92,6 +92,8 @@ def _providers():
         "engagements:engagement_detail": lambda d: [{"pk": e.pk} for e in _diverse(d.engagements, lambda e: e.status, 4)],
         "engagements:engagement_edit": lambda d: _p(pk=_in_progress(d).pk),
         "engagements:work_program": lambda d: _p(pk=_ordered(WorkProgram).first().engagement_id),
+        "correspondence:entry_detail": lambda d: [{"pk": e.pk} for e in d.mail],
+        "correspondence:incoming_edit": lambda d: _p(pk=d.mail[0].pk),
         "tasks:task_create": lambda d: _p(engagement_pk=_in_progress(d).pk),
         "tasks:task_edit": lambda d: _p(pk=_ordered(Task).first().pk),
         "workpapers:workpaper_create": lambda d: _p(procedure_pk=_ordered(WorkProgramProcedure).first().pk),

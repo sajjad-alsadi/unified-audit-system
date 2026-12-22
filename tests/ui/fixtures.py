@@ -68,6 +68,7 @@ class DemoDataset:
     engagements: list = field(default_factory=list)
     findings: list = field(default_factory=list)
     auditee_entity_findings: list = field(default_factory=list)
+    mail: list = field(default_factory=list)  # سجّلها head1؛ أولها مفتوح للتعديل
 
 
 def _user(d, username, role, full_name, **extra):
@@ -239,7 +240,32 @@ def build_demo_dataset(seed=7, scale=1):
             result=rng.choice(["accepted", "accepted", "returned_for_completion", "violation"]), notes="ملاحظات المراجعة الدورية.", created_by=rng.choice(auditors),
         )
     _extra_modules(d, rng, head, auditors[0], now)
+    _mail(d, head)
     return d
+
+
+def _mail(d, head):
+    """سجل البريد: وارد بملف مسجّل (صفه وحده، بلا ملف في التخزين)، ووارد مغلق بلا ملف."""
+    from apps.correspondence import incoming
+    from apps.correspondence.models import EntryFile
+    from apps.correspondence.numbering import set_opening_number, today
+
+    who = {"actor": head, "ip": "127.0.0.1"}
+    set_opening_number("incoming", 17, **who)
+    common = {
+        "party_entity": None, "received_on": today(), "received_via": "paper", "classification": "secret",
+        "circulation_scope": "limited_distribution", "no_file_reason": "الأصل الورقي محفوظ في إضبارة الوارد.",
+    }
+    letters = [
+        {"party_type": "central_bank", "their_number": "9/1/245", "their_date": today(), "subject": "طلب كشوفات الربع الثاني مع نسخ من محاضر المطابقة الشهرية"},
+        {"party_type": "external", "party_name": "شركة الأمثلة للتدقيق", "subject": "إشعار بموعد زيارة ميدانية"},
+    ]
+    d.mail = [incoming.register_incoming({**common, **letter}, [], pan_attestation=False, **who) for letter in letters]
+    EntryFile.objects.create(
+        entry=d.mail[0], role="original", original_filename="scan-sample.pdf", file="correspondence/demo/scan-sample.pdf",
+        sha256=hashlib.sha256(b"mail").hexdigest(), size_bytes=482_113, content_type="application/pdf", uploaded_by=head,
+    )
+    incoming.close_incoming(d.mail[1].pk, "للحفظ والعلم", **who)
 
 
 def _extra_modules(d, rng, head, auditor, now):

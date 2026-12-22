@@ -30,6 +30,7 @@ class NavItem:
     role: str = ""  # استثناء قائم: «ملاحظات جهتي» تُحدَّد بدور الجهة لا بصلاحية (لا صلاحية للجهة في seed_roles)
     apps: tuple = ()  # أسماء التطبيقات التي يُعدّ العنصر نشطاً فيها
     url_names: tuple = ()  # إن وُجدت تضيّق التطابق على هذه المسارات (للعناصر المشتركة بتطبيق واحد)
+    superuser: bool = True  # False: يظهر لـsuperuser بالصلاحية الفعلية وحدها (صلاحيات سجل البريد لأدوار بعينها)
     mobile: int = 99  # أولوية شريط الجوال: الأصغر أولاً؛ أول أربعة مسموحة تظهر في الشريط والباقي في «المزيد»
 
 
@@ -39,6 +40,7 @@ NAV_ITEMS = (
     NavItem("planning", _("الخطة السنوية"), "planning:plan_list", "calendar-days", GROUP_OPERATIONS, "plan.view", apps=("planning",), mobile=10),
     NavItem("engagements", _("مهام التدقيق"), "engagements:engagement_list", "clipboard-check", GROUP_OPERATIONS, "engagement.view_all", apps=("engagements", "workpapers", "rcm", "sampling", "txn_analysis"), mobile=3),
     NavItem("tasks", _("مهامي"), "tasks:my_tasks", "list-checks", GROUP_OPERATIONS, "task.execute", apps=("tasks",), mobile=2),
+    NavItem("correspondence", _("سجل البريد"), "correspondence:entry_list", "mail", GROUP_OPERATIONS, "correspondence.view", apps=("correspondence",), mobile=11, superuser=False),
     NavItem("findings", _("متابعة الملاحظات"), "findings:followup_list", "file-search", GROUP_FOLLOWUP, "reports.view_all", apps=("findings",), mobile=4),
     NavItem("responses", _("ملاحظات جهتي"), "responses:my_findings", "inbox", GROUP_FOLLOWUP, role="auditee", apps=("responses",), mobile=2),
     NavItem("periodic_review", _("الأعمال الرقابية الدورية"), "periodic_review:list", "calendar-sync", GROUP_ADMIN, "dashboard.view", apps=("periodic_review",),
@@ -72,6 +74,8 @@ def _allowed_codes(user):
 def _permitted(item, user, codes):
     if item.role and not (user.role_id and user.role.code == item.role):
         return False
+    if codes is None and not item.superuser:
+        return user.has_permission(item.permission)
     return not item.permission or codes is None or item.permission in codes
 
 

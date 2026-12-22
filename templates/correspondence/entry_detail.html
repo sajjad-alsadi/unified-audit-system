@@ -1,0 +1,101 @@
+{% extends "layouts/detail.html" %}
+{% load i18n ui %}
+{# العنوان والمسار بالعدد وحده: الموضوع والجهة لا يخرجان من متن القيد لأنه قد يكون «سري للغاية» #}
+{% block title %}{{ entry }}{% endblock %}
+{% block page_title %}{{ entry.get_kind_display }} {% if entry.reference %}{{ entry.reference|bdi }}{% else %}{% translate "بلا عدد" %}{% endif %}{% endblock %}
+{% block page_crumb %}{% translate "سجل البريد" %}{% endblock %}
+{% block page_actions %}
+{% if close_form %}<details class="uas-menu">
+  <summary class="btn" data-variant="primary">{% translate "إغلاق الوارد" %}</summary>
+  <div><form method="post" action="{% url 'correspondence:incoming_close' entry.pk %}">{% csrf_token %}{% for f in close_form %}{% field f %}{% endfor %}<button type="submit" class="btn" data-variant="primary">{% translate "تأكيد الإغلاق" %}</button></form></div>
+</details>{% endif %}
+{% if reopen_form %}<details class="uas-menu">
+  <summary class="btn" data-variant="primary">{% translate "إعادة الفتح" %}</summary>
+  <div><form method="post" action="{% url 'correspondence:entry_reopen' entry.pk %}">{% csrf_token %}{% for f in reopen_form %}{% field f %}{% endfor %}<button type="submit" class="btn" data-variant="primary">{% translate "تأكيد إعادة الفتح" %}</button></form></div>
+</details>{% endif %}
+{% if can.edit %}<a class="btn" data-variant="outline" data-editor="wide" aria-haspopup="dialog" hx-boost="false" href="{% url 'correspondence:incoming_edit' entry.pk %}">{% translate "تعديل" %}</a>{% endif %}
+{% if link_form %}<details class="uas-menu">
+  <summary class="btn" data-variant="outline">{% if entry.engagement_id %}{% translate "تغيير المهمة" %}{% else %}{% translate "ربط بمهمة" %}{% endif %}</summary>
+  <div><form method="post" action="{% url 'correspondence:entry_link' entry.pk %}">{% csrf_token %}{% for f in link_form %}{% field f %}{% endfor %}<button type="submit" class="btn" data-variant="outline">{% translate "حفظ المهمة" %}</button></form></div>
+</details>{% endif %}
+{% if reclassify_form %}<details class="uas-menu">
+  <summary class="btn" data-variant="outline">{% translate "تغيير التصنيف" %}</summary>
+  <div><form method="post" action="{% url 'correspondence:entry_reclassify' entry.pk %}">{% csrf_token %}{% for f in reclassify_form %}{% field f %}{% endfor %}<button type="submit" class="btn" data-variant="outline">{% translate "حفظ التصنيف" %}</button></form></div>
+</details>{% endif %}
+{% endblock %}
+{% block page_meta %}
+<p>{% translate "الحالة" %}: {% status_badge entry.status entry.get_status_display %}</p>
+{% if entry.dated_on %}<p>{% translate "تاريخ القيد" %}: {{ entry.dated_on|date:"Y/m/d"|bdi }}</p>{% endif %}
+<p>{% translate "التصنيف" %}: {{ entry.get_classification_display }} · {{ entry.get_circulation_scope_display }}</p>
+{% endblock %}
+{% block detail_main %}
+<div class="uas-facts">
+<div class="card"><header><h2>{% translate "الكتاب" %}</h2></header><section><dl class="uas-dl">
+  <dt>{% translate "الموضوع" %}</dt><dd>{{ entry.subject }}</dd>
+  <dt>{% translate "الجهة" %}</dt><dd>{{ entry.party_display|default:"—" }}{% if entry.party_unit %} — {{ entry.party_unit }}{% endif %}</dd>
+  {% if entry.direction == "incoming" %}
+  <dt>{% translate "نوع الجهة" %}</dt><dd>{{ entry.get_party_type_display }}</dd>
+  <dt>{% translate "رقم كتابهم" %}</dt><dd>{{ entry.their_number|default:"—"|bdi }}</dd>
+  <dt>{% translate "تاريخ كتابهم" %}</dt><dd>{{ entry.their_date|date:"Y/m/d"|default:"—"|bdi }}</dd>
+  {% else %}
+  <dt>{% translate "المُصدِر" %}</dt><dd>{{ entry.get_issuer_display|default:"—" }}</dd>
+  {% endif %}
+  <dt>{% translate "ملاحظات" %}</dt><dd>{{ entry.notes|linebreaksbr|default:"—" }}</dd>
+</dl></section></div>
+<div class="card"><header><h2>{% translate "التسجيل" %}</h2></header><section><dl class="uas-dl">
+  {% if entry.direction == "incoming" %}
+  <dt>{% translate "تاريخ الاستلام" %}</dt><dd>{{ entry.received_on|date:"Y/m/d"|bdi }}</dd>
+  <dt>{% translate "طريقة الوصول" %}</dt><dd>{{ entry.get_received_via_display }}</dd>
+  {% endif %}
+  <dt>{% translate "سجّله" %}</dt><dd>{{ entry.created_by.full_name|default:entry.created_by.username }}</dd>
+  <dt>{% translate "المهمة" %}</dt><dd>{% if not entry.engagement_id %}—{% elif engagement_in_scope %}<a href="{% url 'engagements:engagement_detail' entry.engagement_id %}">{{ entry.engagement.engagement_number|bdi }}</a> — {{ entry.engagement|display_name }}{% else %}{{ entry.engagement.engagement_number|bdi }}{% endif %}</dd>
+</dl></section></div>
+{% if entry.close_reason %}<div class="card"><header><h2>{% if entry.status == "closed" %}{% translate "الإغلاق" %}{% else %}{% translate "آخر إغلاق" %}{% endif %}</h2></header><section><dl class="uas-dl">
+  <dt>{% translate "سبب الإغلاق" %}</dt><dd>{{ entry.close_reason|linebreaksbr }}</dd>
+  <dt>{% translate "أغلقه" %}</dt><dd>{{ entry.closed_by.full_name|default:entry.closed_by.username }}</dd>
+  <dt>{% translate "تاريخ الإغلاق" %}</dt><dd>{{ entry.closed_at|date:"Y/m/d H:i"|bdi }}</dd>
+</dl></section></div>{% endif %}
+</div>
+<h2>{% translate "الملفات" %}</h2>
+{% if not has_active_file %}<p class="alert alert-info">{% translate "لا ملف في هذا القيد." %}{% if entry.no_file_reason %} {{ entry.no_file_reason }}{% endif %}</p>{% endif %}
+{% if files %}
+{% translate "الاسم الأصلي" as h_name %}{% translate "النوع" as h_role %}{% translate "الحجم" as h_size %}{% translate "الرافع" as h_uploader %}
+<div class="card"><section class="uas-tablewrap">
+<table class="table uas-cards"><caption class="sr-only">{% translate "ملفات القيد" %}</caption>
+<thead><tr><th class="col-text" scope="col">{{ h_name }}</th><th class="col-status" scope="col">{{ h_role }}</th><th class="col-num" scope="col">{{ h_size }}</th><th class="col-long" scope="col">{{ h_uploader }}</th><th class="col-actions" scope="col"><span class="sr-only">{% translate "إجراءات" %}</span></th></tr></thead>
+<tbody>
+{% for file in files %}
+<tr>
+<td class="col-text" data-label="{{ h_name }}">{{ file.original_filename|bdi }} <span class="badge" data-variant="outline">{% translate "لم يُفحص" %}</span>{% if file.is_withdrawn %} <span class="badge" data-variant="secondary">{% translate "مسحوب" %}</span><br>{{ file.withdrawal.reason }} · {{ file.withdrawal.by.full_name|default:file.withdrawal.by.username }} · {{ file.withdrawal.at|date:"Y/m/d"|bdi }}{% endif %}</td>
+<td class="col-status" data-label="{{ h_role }}">{{ file.get_role_display }}</td>
+<td class="col-num" data-label="{{ h_size }}">{{ file.size_bytes|filesizeformat|bdi }}</td>
+<td class="col-long" data-label="{{ h_uploader }}">{{ file.uploaded_by.full_name|default:file.uploaded_by.username }}<br>{{ file.uploaded_at|date:"Y/m/d"|bdi }}</td>
+<td class="col-actions"><div class="uas-rowactions">
+{% url 'correspondence:file_download' file.pk as download_url %}
+{% with kind=file.original_filename|preview_kind:file.size_bytes %}{% if kind %}{% url 'correspondence:file_preview' file.pk as preview_url %}{% include "components/preview_button.html" with url=preview_url download_url=download_url name=file.original_filename kind=kind %}{% endif %}{% endwith %}
+<a class="btn" data-variant="outline" data-size="sm" hx-boost="false" href="{{ download_url }}">{% translate "تنزيل" %}</a>
+</div></td>
+</tr>
+{% endfor %}
+</tbody></table></section></div>
+<div class="uas-actions">
+{% for file in files %}{% if file.withdraw_form %}<details class="uas-menu uas-menu--start">
+  <summary class="btn" data-variant="destructive">{% translate "سحب الملف" %} {{ file.original_filename|truncatechars:40|bdi }}</summary>
+  <div><form method="post" action="{% url 'correspondence:file_withdraw' file.pk %}" data-hold-confirm="{% translate 'هل تريد سحب هذا الملف؟ لا يمكن التراجع عنه.' %}">{% csrf_token %}{% for f in file.withdraw_form %}{% field f %}{% endfor %}<button type="submit" class="btn" data-variant="destructive">{% translate "سحب الملف" %}</button></form></div>
+</details>{% endif %}
+{% endfor %}</div>
+{% endif %}
+{% if upload_form %}
+<form method="post" action="{% url 'correspondence:file_upload' entry.pk %}" enctype="multipart/form-data" data-upload-progress data-max-bytes="{{ max_upload_bytes }}" data-cancel-label="{% translate 'إلغاء الرفع' %}" data-error-label="{% translate 'تعذّر رفع الملف. تحقق من الاتصال بالخادم وحجم الملف ثم أعد المحاولة.' %}" data-size-error="{% blocktranslate with mb=50 %}حجم الملف يتجاوز الحد الأقصى ({{ mb }} ميجابايت). اختر ملفاً أصغر أو قسّمه إلى أجزاء.{% endblocktranslate %}">
+{% csrf_token %}
+{% for f in upload_form %}{% field f %}{% endfor %}
+<button type="submit" class="btn" data-variant="outline">{% translate "رفع ملف" %}</button>
+</form>
+{% elif can.edit and not uploads_open %}<p class="alert alert-info">{% translate "رفع الملفات متوقف حالياً." %}</p>
+{% endif %}
+{% endblock %}
+{% block detail_side %}
+<div class="card"><header><h2>{% translate "السجل الزمني" %}</h2></header><section>
+{% for item in timeline %}<p>{{ item.label }}<br>{{ item.event.actor.full_name|default:item.event.username_snapshot }} · {{ item.event.created_at|date:"Y/m/d H:i"|bdi }}</p>{% endfor %}
+</section></div>
+{% endblock %}

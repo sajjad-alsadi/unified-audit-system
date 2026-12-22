@@ -519,7 +519,7 @@ msgid "الحالة الحالية للطلب لا تسمح بالاعتماد."
 msgstr "The current status of the request does not allow approval."
 
 msgid "الحجم"
-msgstr "Download"
+msgstr "Size"
 
 msgid "الخطة السنوية"
 msgstr "Annual Plan"
@@ -8031,3 +8031,288 @@ msgstr "The received date cannot be in the future."
 
 msgid "النص يحتوي رقم بطاقة كاملاً؛ احذفه أو قنّعه."
 msgstr "The text contains a full card number; remove or mask it."
+
+msgid "سجل البريد"
+msgstr "Mail register"
+
+msgid "أقرّ بأن الملفات خالية من أرقام البطاقات الكاملة"
+msgstr "I confirm the files contain no full card numbers"
+
+msgid "PDF أو صورة أو مستند، حتى 50 ميجابايت للملف. احفظ البريد الإلكتروني PDF قبل رفعه."
+msgstr "PDF, image or document, up to 50 MB per file. Save emails as PDF before uploading."
+
+msgid "نوع الجهة"
+msgstr "Entity type"
+
+msgid "الجهة الداخلية"
+msgstr "Internal entity"
+
+msgid "للنوع «داخلي» فقط."
+msgstr "Only for the \"Internal\" type."
+
+msgid "اسم الجهة الخارجية"
+msgstr "External entity name"
+
+msgid "للنوع «خارجي» فقط. اسم العتبة والبنك المركزي يُملأ تلقائياً."
+msgstr "Only for the \"External\" type. The Shrine's and the Central Bank's names are filled in automatically."
+
+msgid "الدائرة أو القسم لديهم (اختياري)"
+msgstr "Their department or section (optional)"
+
+msgid "رقم كتابهم (اختياري)"
+msgstr "Their letter number (optional)"
+
+msgid "تاريخ كتابهم (اختياري)"
+msgstr "Their letter date (optional)"
+
+msgid "تاريخ الاستلام"
+msgstr "Received on"
+
+msgid "طريقة الوصول"
+msgstr "Received via"
+
+msgid "الموضوع"
+msgstr "Subject"
+
+msgid "ملاحظات (اختياري)"
+msgstr "Notes (optional)"
+
+msgid "المهمة (اختياري)"
+msgstr "Engagement (optional)"
+
+msgid "ربط الوارد بمهمة يجعله مرئياً لفريقها، ما لم يكن «سري للغاية»."
+msgstr "Linking the letter to an engagement makes it visible to its team, unless it is \"Top secret\"."
+
+msgid "الملفات"
+msgstr "Files"
+
+msgid "إلزامي عند إرفاق ملف."
+msgstr "Required when a file is attached."
+
+msgid "سبب غياب الملف ومكان الأصل"
+msgstr "Why there is no file, and where the original is"
+
+msgid "يُكتب حين لا يُرفق ملف، ومنه ملف رفضه النظام."
+msgstr "Fill this in when no file is attached, including a file the system refused."
+
+msgid "ليس مكرراً؛ سجّله"
+msgstr "Not a duplicate; register it"
+
+msgid "آخر رقم مستعمل في سجل الوارد"
+msgstr "Last number used in the incoming register"
+
+msgid "آخر رقم مستعمل في سجل الصادر"
+msgstr "Last number used in the outgoing register"
+
+msgid "سبب الإغلاق"
+msgstr "Closing reason"
+
+msgid "تفاصيل السبب"
+msgstr "Reason details"
+
+msgid "إلزامية مع «سبب آخر»."
+msgstr "Required with \"Other reason\"."
+
+msgid "بلا مهمة"
+msgstr "No engagement"
+
+msgid "سبب السحب"
+msgstr "Withdrawal reason"
+
+msgid "هذا آخر ملف في القيد."
+msgstr "This is the last file in the entry."
+
+msgid "أدخل رقماً واحداً على الأقل؛ الصفر يعني أن السجل يبدأ من 1."
+msgstr "Enter at least one number; zero means the register starts from 1."
+
+msgid "للحفظ والعلم"
+msgstr "For filing and information"
+
+msgid "سبب آخر"
+msgstr "Other reason"
+
+msgid "السبب أطول من 1000 حرف."
+msgstr "The reason is longer than 1000 characters."
+
+msgid "صحّح الملف، أو سجّل الوارد بلا ملف: اكتب سبب غيابه ومكان الأصل."
+msgstr "Fix the file, or register the letter without it: state why it is missing and where the original is."
+
+msgid "تعذر فتح الملف: هو مفقود من التخزين أو لا يطابق بصمته المسجّلة. سُجّلت الواقعة؛ أبلغ مدير النظام."
+msgstr "The file could not be opened: it is missing from storage or does not match its recorded fingerprint. This has been logged; tell the system administrator."
+
+msgid "أُغلق الوارد."
+msgstr "Incoming mail closed."
+
+msgid "أُعيد فتح القيد."
+msgstr "Entry reopened."
+
+msgid "حُفظ تصنيف القيد."
+msgstr "Entry classification saved."
+
+msgid "حُفظت مهمة القيد."
+msgstr "Entry engagement saved."
+
+msgid "رُفع الملف إلى القيد."
+msgstr "File uploaded to the entry."
+
+msgid "سُحب الملف."
+msgstr "File withdrawn."
+
+msgid "رفع الملفات إلى سجل البريد متوقف لأن مدته المسموح بها غير سارية. يُسجَّل الوارد بلا ملف مع ذكر السبب إلى أن تُجدَّد."
+msgstr "File uploads to the mail register are stopped because their permitted period is not in effect. Incoming mail is registered without a file, with the reason stated, until the period is renewed."
+
+#, python-format
+msgid "ينتهي السماح برفع الملفات قبل فحصها من البرمجيات الخبيثة في %(date)s، ثم يتوقف الرفع ما لم يُجدَّد."
+msgstr "Uploading files before malware scanning is permitted until %(date)s; uploads then stop unless the period is renewed."
+
+msgid "لا يُسجَّل وارد قبل أن يضبط مدير القسم رقم افتتاح سجل الوارد."
+msgstr "Incoming mail cannot be registered until the department director sets the incoming register's opening number."
+
+msgid "حُفظت تعديلات الوارد."
+msgstr "Incoming mail changes saved."
+
+msgid "حُفظ رقم الافتتاح."
+msgstr "Opening number saved."
+
+#, python-format
+msgid "سُجّل الوارد بالرقم %(number)s. دوّن الرقم والتاريخ على الأصل."
+msgstr "Incoming mail registered as number %(number)s. Write the number and date on the original."
+
+msgid "قيود سجل البريد"
+msgstr "Mail register entries"
+
+msgid "بلا عدد"
+msgstr "No number"
+
+msgid "بانتظار النسخة الموقّعة"
+msgstr "Awaiting signed copy"
+
+msgid "لا قيود تطابق المرشحات."
+msgstr "No entries match the filters."
+
+msgid "لا قيود في السجل بعد."
+msgstr "No entries in the register yet."
+
+msgid "تسجيل وارد"
+msgstr "Register incoming mail"
+
+msgid "إغلاق الوارد"
+msgstr "Close incoming mail"
+
+msgid "تأكيد الإغلاق"
+msgstr "Confirm closing"
+
+msgid "تغيير المهمة"
+msgstr "Change engagement"
+
+msgid "ربط بمهمة"
+msgstr "Link to engagement"
+
+msgid "حفظ المهمة"
+msgstr "Save engagement"
+
+msgid "تغيير التصنيف"
+msgstr "Change classification"
+
+msgid "حفظ التصنيف"
+msgstr "Save classification"
+
+msgid "الكتاب"
+msgstr "Letter"
+
+msgid "رقم كتابهم"
+msgstr "Their letter number"
+
+msgid "تاريخ كتابهم"
+msgstr "Their letter date"
+
+msgid "المُصدِر"
+msgstr "Issuer"
+
+msgid "ملاحظات"
+msgstr "Notes"
+
+msgid "التسجيل"
+msgstr "Registration"
+
+msgid "سجّله"
+msgstr "Registered by"
+
+msgid "آخر إغلاق"
+msgstr "Last closing"
+
+msgid "أغلقه"
+msgstr "Closed by"
+
+msgid "تاريخ الإغلاق"
+msgstr "Closed on"
+
+msgid "لا ملف في هذا القيد."
+msgstr "This entry has no file."
+
+msgid "ملفات القيد"
+msgstr "Entry files"
+
+msgid "لم يُفحص"
+msgstr "Not scanned"
+
+msgid "مسحوب"
+msgstr "Withdrawn"
+
+msgid "سحب الملف"
+msgstr "Withdraw file"
+
+msgid "تعذّر رفع الملف. تحقق من الاتصال بالخادم وحجم الملف ثم أعد المحاولة."
+msgstr "The file could not be uploaded. Check the server connection and the file size, then try again."
+
+msgid "رفع ملف"
+msgstr "Upload file"
+
+msgid "رفع الملفات متوقف حالياً."
+msgstr "File uploads are currently stopped."
+
+msgid "السجل الزمني"
+msgstr "Timeline"
+
+msgid "رقم الافتتاح"
+msgstr "Opening number"
+
+msgid "لا يُسجَّل وارد قبل ضبط رقم افتتاح سجل الوارد: أدخل آخر رقم مستعمل في السجل الورقي."
+msgstr "Set the incoming register's opening number before registering mail: enter the last number used in the paper register."
+
+msgid "اتجاه البريد"
+msgstr "Mail direction"
+
+msgid "الرقم أو الموضوع أو الجهة"
+msgstr "Number, subject or entity"
+
+msgid "تعديل الوارد"
+msgstr "Edit incoming mail"
+
+msgid "سُجّل من قبل كتاب من الجهة نفسها بالرقم والتاريخ نفسيهما:"
+msgstr "A letter from the same entity with the same number and date is already registered:"
+
+msgid "إن كان كتاباً آخر فعلّم «ليس مكرراً؛ سجّله» آخر النموذج، وأعد اختيار الملفات إن أرفقتها."
+msgstr "If this is a different letter, tick \"Not a duplicate; register it\" at the end of the form, and choose any files again."
+
+msgid "رفع الملفات متوقف حالياً. سجّل الوارد بلا ملف واذكر مكان الأصل."
+msgstr "File uploads are currently stopped. Register the letter without a file and state where the original is."
+
+msgid "تسجيل ومنح الرقم"
+msgstr "Register and assign number"
+
+msgid "حفظ رقم الافتتاح"
+msgstr "Save opening number"
+
+msgid "إلى سجل البريد"
+msgstr "To the mail register"
+
+#, python-format
+msgid "أدخل آخر رقم مستعمل في السجل الورقي لسنة %(y)s، فيأخذ أول قيد الرقم الذي يليه. يمكن التصحيح حتى يُمنح أول رقم، ثم يُقفل نهائياً."
+msgstr "Enter the last number used in the paper register for %(y)s; the first entry takes the number after it. You can correct it until the first number is assigned; then it is locked for good."
+
+msgid "هل تريد سحب هذا الملف؟ لا يمكن التراجع عنه."
+msgstr "Withdraw this file? This cannot be undone."
+
+msgid "PDF أو صور أو مستندات، مجموعها حتى 50 ميجابايت؛ أضف ما زاد من صفحة القيد. احفظ البريد الإلكتروني PDF قبل رفعه."
+msgstr "PDFs, images or documents, up to 50 MB in total; add any more from the entry page. Save emails as PDF before uploading."

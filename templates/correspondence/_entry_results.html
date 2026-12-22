@@ -1,0 +1,36 @@
+{% load i18n ui %}
+{% include "components/spinner.html" with htmx=1 %}
+{% include "components/skeleton.html" with htmx=1 variant="table" rows="12345" %}
+{% if date_error %}<p class="alert alert-error" role="alert">{{ date_error }}</p>{% endif %}
+{% translate "رقم القيد" as h_number %}{% translate "النوع" as h_kind %}{% translate "التاريخ" as h_date %}{% translate "الجهة" as h_party %}{% translate "الموضوع" as h_subject %}{% translate "الحالة" as h_status %}
+{% if page_obj.object_list %}
+<div class="card"><section class="uas-tablewrap">
+<table class="table uas-cards"><caption class="sr-only">{% translate "قيود سجل البريد" %}</caption>
+<thead><tr>
+{% sort_header "number" h_number cls="col-id" %}
+<th class="col-status" scope="col">{{ h_kind }}</th>
+{% sort_header "date" h_date cls="col-date" %}
+<th class="col-long" scope="col">{{ h_party }}</th>
+{% sort_header "subject" h_subject cls="col-text" %}
+{% sort_header "status" h_status cls="col-status" %}
+</tr></thead>
+<tbody>
+{% for entry in page_obj.object_list %}
+<tr>
+<td class="col-id" data-label="{{ h_number }}"><a href="{% url 'correspondence:entry_detail' entry.pk %}">{% if entry.reference %}{{ entry.reference|bdi }}{% else %}{% translate "بلا عدد" %}{% endif %}</a></td>
+<td class="col-status" data-label="{{ h_kind }}">{{ entry.get_kind_display }}</td>
+<td class="col-date" data-label="{{ h_date }}">{{ entry.dated_on|date:"Y/m/d"|default:"—"|bdi }}</td>
+<td class="col-long" data-label="{{ h_party }}">{{ entry.party_display|default:"—" }}</td>
+<td class="col-text" data-label="{{ h_subject }}">{{ entry.subject }}</td>
+<td class="col-status" data-label="{{ h_status }}">{% if entry.direction == "outgoing" and entry.status == "approved" %}{% translate "بانتظار النسخة الموقّعة" as awaiting_label %}{% status_badge "pending" awaiting_label %}{% else %}{% status_badge entry.status entry.get_status_display %}{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody></table></section></div>
+{% include "components/pager.html" with page_obj=page_obj qs=querystring hx_target="#entry-results" %}
+{% elif filtered %}
+{% translate "لا قيود تطابق المرشحات." as empty_text %}{% url 'correspondence:entry_list' as clear_url %}{% include "components/empty_state.html" with text=empty_text variant="filtered" clear_url=clear_url %}
+{% elif can_register and not opening_missing %}
+{% translate "لا قيود في السجل بعد." as empty_text %}{% translate "تسجيل وارد" as action_label %}{% url 'correspondence:incoming_create' as action_url %}{% include "components/empty_state.html" with text=empty_text action_url=action_url action_label=action_label %}
+{% else %}
+{% translate "لا قيود في السجل بعد." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}
+{% endif %}

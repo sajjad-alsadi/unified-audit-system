@@ -63,6 +63,7 @@ STATUS_VARIANTS = {
     "effective": "primary",
     "archived": "secondary",
     "pending": "outline",
+    "registered": "outline",
     "approved": "primary",
     "rejected": "destructive",
     "executed": "secondary",

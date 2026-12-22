@@ -31,7 +31,9 @@ from apps.correspondence.numbering import grant_number, today
 from apps.universe.models import AuditableEntity
 from apps.workpapers.evidence import contains_pan
 
-FILE_FOR_KEEPING = "للحفظ والعلم"  # سبب الإغلاق الجاهز (§8.2)؛ يُحفظ بالعربية كبقية بيانات القيد
+KEEPING_REASON = "للحفظ والعلم"  # سبب الإغلاق الجاهز (§8.2)؛ يُحفظ بالعربية كبقية بيانات القيد
+
+MAX_REASON_LENGTH = 1000
 
 TEXT_FIELDS = ("party_unit", "their_number", "subject", "notes", "no_file_reason")
 EDITABLE_FIELDS = ("party_type", "party_entity", "party_name", *TEXT_FIELDS, "their_date", "received_on", "received_via")
@@ -227,6 +229,27 @@ def can_withdraw(user, entry_file) -> bool:
     return entry.direction == Direction.INCOMING and (own_upload or can_edit_record(user, entry))
 
 
+def allowed_actions(user, entry) -> dict:
+    """ما يُعرض من إجراءات في صفحة القيد؛ والخدمات أعلاه تعيد الفحص على الصف المقفل."""
+    approve = user.has_permission("correspondence.approve")
+    refer = user.has_permission("correspondence.refer")
+    is_incoming, is_open = entry.direction == Direction.INCOMING, entry.status == Status.REGISTERED
+    edit = can_edit_record(user, entry)
+    return {
+        "edit": edit,
+        "add_file": edit and files.uploads_open(),
+        "close": is_incoming and is_open and refer,
+        "reopen": is_incoming and entry.status == Status.CLOSED and approve,
+        "reclassify": is_incoming and (approve or entry.created_by_id == user.pk),
+        "link": is_incoming and (approve or refer and is_open and entry.engagement_id is None),
+    }
+
+
+def raisable(values, current):
+    """من المستوى الحالي فأشد: ما يجوز لمن لا يملك الخفض."""
+    return values[values.index(current) :]
+
+
 def possible_duplicates(user, data):
     """قيود سابقة بالجهة ورقم كتابهم وتاريخه نفسها، ضمن ما يراه المستخدم وحده كي لا يكشف التحذير غيرها.
 
@@ -297,7 +320,7 @@ def _apply(entry, data, on):
     errors = {}
     current_entity = entry.party_entity_id
     for field in TEXT_FIELDS:
-        setattr(entry, field, _clean_text(data.get(field), digits=field == "their_number"))
+        setattr(entry, field, _clean_text(data.get(field, getattr(entry, field)), digits=field == "their_number"))
     entry.their_date, entry.received_on = data.get("their_date"), data.get("received_on")
     entry.received_via, entry.party_type = data.get("received_via") or "", data.get("party_type") or ""
     entry.party_entity, entry.party_name = _party(data)
@@ -349,6 +372,8 @@ def _clean_reason(value, required):
     value = _clean_text(value)
     if not value:
         raise ValidationError(required)
+    if len(value) > MAX_REASON_LENGTH:
+        raise ValidationError(_("السبب أطول من 1000 حرف."))
     if contains_pan(value):
         raise ValidationError(_("النص يحتوي رقم بطاقة كاملاً؛ احذفه أو قنّعه."))
     return value

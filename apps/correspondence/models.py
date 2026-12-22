@@ -6,7 +6,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import get_language, gettext_lazy as _
 
 from apps.accounts.models import Division, HeadTitle
 
@@ -237,6 +237,17 @@ class Entry(models.Model):
         if self.direction == Direction.OUTGOING:
             return f"{DEPARTMENT_CODE}/{self.issuer}/{self.number}"
         return f"{self.number}/{self.year}"
+
+    @property
+    def party_display(self) -> str:
+        """الجهة كما قُيّدت؛ والواجهة الإنكليزية تعرض مقابلها إن وُجد."""
+        if self.direction == Direction.OUTGOING:
+            return self.addressee
+        if self.party_type in (PartyType.SHRINE, PartyType.CENTRAL_BANK):
+            return self.get_party_type_display()
+        if self.party_entity_id and get_language() == "en":
+            return self.party_entity.name_en or self.party_name
+        return self.party_name
 
     @property
     def safe_name(self) -> str:

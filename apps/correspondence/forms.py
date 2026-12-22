@@ -1,0 +1,215 @@
+"""نماذج شاشات سجل البريد. القواعد كلها في الخدمات؛ وهنا الأنواع والاختيارات وما يُعرض للمستخدم."""
+from django import forms
+from django.utils.translation import gettext_lazy as _
+
+from apps.core.parsing import normalize_digits
+from apps.core.widgets import UasDateInput
+from apps.correspondence import incoming
+from apps.correspondence.access import linkable_engagements
+from apps.correspondence.files import active_files, uploads_open
+from apps.correspondence.models import Circulation, Classification, Direction, Entry, PartyType, ReceivedVia
+from apps.correspondence.numbering import opening_state, today
+from apps.universe.models import AuditableEntity
+
+MAX_OPENING_NUMBER = 999_999
+MAX_TEXT_LENGTH = 4000
+PAN_LABEL = _("أقرّ بأن الملفات خالية من أرقام البطاقات الكاملة")
+FILE_HINT = _("PDF أو صورة أو مستند، حتى 50 ميجابايت للملف. احفظ البريد الإلكتروني PDF قبل رفعه.")
+# الخادم الأمامي يرفض طلباً فوق 60 ميجابايت (deploy/nginx.conf)
+FILES_HINT = _("PDF أو صور أو مستندات، مجموعها حتى 50 ميجابايت؛ أضف ما زاد من صفحة القيد. احفظ البريد الإلكتروني PDF قبل رفعه.")
+EMPTY_CHOICE = ("", "---------")
+
+
+class MultipleFileInput(forms.ClearableFileInput):
+    allow_multiple_selected = True
+
+
+class MultipleFileField(forms.FileField):
+    widget = MultipleFileInput
+
+    def clean(self, data, initial=None):
+        files = data if isinstance(data, (list, tuple)) else [data] if data else []
+        return [super(MultipleFileField, self).clean(item, initial) for item in files]
+
+
+def text_length(field):
+    return Entry._meta.get_field(field).max_length
+
+
+class IncomingForm(forms.Form):
+    """تسجيل الوارد، وتعديله حين يُمرَّر `entry`: بلا ملفات ولا تصنيف ولا مهمة، فلكل منها إجراؤه."""
+
+    party_type = forms.ChoiceField(label=_("نوع الجهة"), choices=[EMPTY_CHOICE, *PartyType.choices])
+    party_entity = forms.ModelChoiceField(
+        label=_("الجهة الداخلية"), queryset=AuditableEntity.objects.none(), required=False, help_text=_("للنوع «داخلي» فقط.")
+    )
+    party_name = forms.CharField(
+        label=_("اسم الجهة الخارجية"),
+        required=False,
+        max_length=text_length("party_name"),
+        help_text=_("للنوع «خارجي» فقط. اسم العتبة والبنك المركزي يُملأ تلقائياً."),
+    )
+    party_unit = forms.CharField(label=_("الدائرة أو القسم لديهم (اختياري)"), required=False, max_length=text_length("party_unit"))
+    their_number = forms.CharField(label=_("رقم كتابهم (اختياري)"), required=False, max_length=text_length("their_number"))
+    their_date = forms.DateField(label=_("تاريخ كتابهم (اختياري)"), required=False, widget=UasDateInput())
+    received_on = forms.DateField(label=_("تاريخ الاستلام"), widget=UasDateInput())
+    received_via = forms.ChoiceField(label=_("طريقة الوصول"), choices=[EMPTY_CHOICE, *ReceivedVia.choices])
+    subject = forms.CharField(label=_("الموضوع"), max_length=text_length("subject"))
+    notes = forms.CharField(
+        label=_("ملاحظات (اختياري)"), required=False, max_length=MAX_TEXT_LENGTH, widget=forms.Textarea(attrs={"rows": 3})
+    )
+    engagement = forms.ModelChoiceField(
+        label=_("المهمة (اختياري)"),
+        queryset=None,
+        required=False,
+        help_text=_("ربط الوارد بمهمة يجعله مرئياً لفريقها، ما لم يكن «سري للغاية»."),
+    )
+    classification = forms.ChoiceField(label=_("التصنيف"), choices=Classification.choices)
+    circulation_scope = forms.ChoiceField(label=_("نطاق التداول"), choices=Circulation.choices)
+    files = MultipleFileField(label=_("الملفات"), required=False, help_text=FILES_HINT)
+    pan_attestation = forms.BooleanField(label=PAN_LABEL, required=False, help_text=_("إلزامي عند إرفاق ملف."))
+    no_file_reason = forms.CharField(
+        label=_("سبب غياب الملف ومكان الأصل"),
+        required=False,
+        max_length=incoming.MAX_REASON_LENGTH,
+        widget=forms.Textarea(attrs={"rows": 2}),
+        help_text=_("يُكتب حين لا يُرفق ملف، ومنه ملف رفضه النظام."),
+    )
+    confirm_duplicate = forms.BooleanField(label=_("ليس مكرراً؛ سجّله"), required=False)
+
+    def __init__(self, *args, user, entry=None, **kwargs):
+        initial = {
+            "received_on": today(),
+            "received_via": ReceivedVia.PAPER,
+            "classification": Classification.SECRET,
+            "circulation_scope": Circulation.LIMITED,
+        }
+        if entry is not None:
+            initial = {field: getattr(entry, field) for field in incoming.EDITABLE_FIELDS}
+        super().__init__(*args, initial=initial, **kwargs)
+        entities = AuditableEntity.objects.filter(is_active=True, is_deleted=False)
+        if entry is not None and entry.party_entity_id:
+            entities = entities | AuditableEntity.objects.filter(pk=entry.party_entity_id)
+        self.fields["party_entity"].queryset = entities.order_by("name_ar")
+        removed = set()
+        if entry is None:
+            self.fields["engagement"].queryset = linkable_engagements(user).order_by("-engagement_year", "-sequence")
+            if not uploads_open():
+                removed = {"files", "pan_attestation"}
+        else:
+            removed = {"engagement", "classification", "circulation_scope", "files", "pan_attestation", "confirm_duplicate"}
+            if active_files(entry).exists():
+                removed.add("no_file_reason")
+        for name in removed:
+            del self.fields[name]
+
+
+class OpeningNumberField(forms.IntegerField):
+    widget = forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "off"})
+
+    def to_python(self, value):
+        return super().to_python(normalize_digits(value) if isinstance(value, str) else value)
+
+
+class OpeningForm(forms.Form):
+    """آخر رقم مستعمل في السجل الورقي لكل اتجاه؛ والاتجاه المقفل يُعرض ولا يُرسل."""
+
+    incoming = OpeningNumberField(
+        label=_("آخر رقم مستعمل في سجل الوارد"), required=False, min_value=0, max_value=MAX_OPENING_NUMBER
+    )
+    outgoing = OpeningNumberField(
+        label=_("آخر رقم مستعمل في سجل الصادر"), required=False, min_value=0, max_value=MAX_OPENING_NUMBER
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for direction in Direction.values:
+            field = self.fields[direction]
+            field.initial, problem = opening_state(direction)
+            if problem:
+                field.disabled, field.help_text = True, problem
+
+    @property
+    def is_open(self):
+        return any(not field.disabled for field in self.fields.values())
+
+    def clean(self):
+        data = super().clean()
+        if not self.errors and all(value is None for value in data.values()):
+            raise forms.ValidationError(_("أدخل رقماً واحداً على الأقل؛ الصفر يعني أن السجل يبدأ من 1."))
+        return data
+
+    def changes(self):
+        """الاتجاهات المفتوحة التي تغيّرت قيمتها فعلاً."""
+        return {
+            direction: value
+            for direction, value in self.cleaned_data.items()
+            if value is not None and not self.fields[direction].disabled and value != self.fields[direction].initial
+        }
+
+
+class CloseForm(forms.Form):
+    KEEP = "keep"
+
+    preset = forms.ChoiceField(
+        label=_("سبب الإغلاق"), required=False, initial=KEEP, choices=[(KEEP, _("للحفظ والعلم")), ("", _("سبب آخر"))]
+    )
+    reason = forms.CharField(
+        label=_("تفاصيل السبب"),
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 2}),
+        help_text=_("إلزامية مع «سبب آخر»."),
+    )
+
+    def full_reason(self):
+        text = self.data.get("reason", "").strip()
+        if self.data.get("preset") != self.KEEP:
+            return text
+        return f"{incoming.KEEPING_REASON}: {text}" if text else incoming.KEEPING_REASON
+
+
+class ReopenForm(forms.Form):
+    reason = forms.CharField(label=_("سبب إعادة الفتح"), widget=forms.Textarea(attrs={"rows": 2}))
+
+
+class ReclassifyForm(forms.Form):
+    classification = forms.ChoiceField(label=_("التصنيف"))
+    circulation_scope = forms.ChoiceField(label=_("نطاق التداول"))
+
+    def __init__(self, *args, entry, can_lower, **kwargs):
+        super().__init__(
+            *args, initial={"classification": entry.classification, "circulation_scope": entry.circulation_scope}, **kwargs
+        )
+        for name, enum in (("classification", Classification), ("circulation_scope", Circulation)):
+            allowed = enum.values if can_lower else incoming.raisable(enum.values, getattr(entry, name))
+            self.fields[name].choices = [choice for choice in enum.choices if choice[0] in allowed]
+
+
+class LinkForm(forms.Form):
+    engagement = forms.ModelChoiceField(label=_("المهمة"), queryset=None, required=False, empty_label=_("بلا مهمة"))
+
+    def __init__(self, *args, user, entry, **kwargs):
+        super().__init__(*args, initial={"engagement": entry.engagement_id}, **kwargs)
+        self.fields["engagement"].queryset = linkable_engagements(user).order_by("-engagement_year", "-sequence")
+        if entry.engagement_id is None:
+            self.fields["engagement"].required = True
+            self.fields["engagement"].empty_label = "---------"
+
+
+class UploadForm(forms.Form):
+    file = forms.FileField(label=_("الملف"), help_text=FILE_HINT)
+    pan_attestation = forms.BooleanField(label=PAN_LABEL)
+
+
+class WithdrawForm(forms.Form):
+    reason = forms.CharField(label=_("سبب السحب"), widget=forms.Textarea(attrs={"rows": 2}))
+    no_file_reason = forms.CharField(
+        label=_("سبب غياب الملف ومكان الأصل"),
+        widget=forms.Textarea(attrs={"rows": 2}),
+        help_text=_("هذا آخر ملف في القيد."),
+    )
+
+    def __init__(self, *args, is_last, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not is_last:
+            del self.fields["no_file_reason"]

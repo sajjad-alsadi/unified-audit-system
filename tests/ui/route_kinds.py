@@ -31,6 +31,14 @@ ROUTE_KINDS = {
     "core:dashboard": "page",
     "core:design_gallery": "debug",
     "core:search": "page",
+    # correspondence
+    "correspondence:entry_detail": "page",
+    "correspondence:entry_list": "page",
+    "correspondence:file_download": "download",
+    "correspondence:file_preview": "download",
+    "correspondence:incoming_create": "page",
+    "correspondence:incoming_edit": "page",
+    "correspondence:opening": "page",
     # engagements
     "engagements:engagement_bundle": "download",
     "engagements:engagement_create": "page",

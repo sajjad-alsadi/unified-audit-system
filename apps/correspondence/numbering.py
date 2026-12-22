@@ -25,6 +25,24 @@ def opening_required(direction: str) -> bool:
     return not RegisterCounter.objects.filter(direction=direction, opening_number__isnull=False).exists()
 
 
+def opening_state(direction: str):
+    """(رقم افتتاح السنة الجارية أو None، سبب امتناع تغييره أو None) لصفحة الافتتاح."""
+    year = today().year
+    counter = RegisterCounter.objects.filter(year=year, direction=direction).first()
+    counter = counter or RegisterCounter(year=year, direction=direction)
+    return counter.opening_number, _opening_problem(counter)
+
+
+def _opening_problem(counter):
+    of_direction = {"direction": counter.direction}
+    if RegisterCounter.objects.filter(**of_direction, opening_number__isnull=False).exclude(year=counter.year).exists():
+        return _("افتُتح هذا السجل في سنة سابقة؛ تبدأ السنوات التالية من 1 تلقائياً.")
+    granted = counter.last_number != (counter.opening_number or 0)
+    if granted or Entry.objects.filter(**of_direction, year=counter.year, number__isnull=False).exists():
+        return _("مُنح رقم في هذا السجل، فلا يتغير رقم افتتاحه.")
+    return None
+
+
 def _locked_counter(direction, year):
     # get_or_create ينشئ الصف داخل نقطة حفظ، فتزامن طلبين على سنة جديدة يعطي صفاً واحداً
     RegisterCounter.objects.get_or_create(year=year, direction=direction)
@@ -41,11 +59,9 @@ def set_opening_number(direction: str, value: int, *, actor, ip) -> RegisterCoun
     with transaction.atomic():
         year = today().year
         counter = _locked_counter(direction, year)
-        if RegisterCounter.objects.filter(direction=direction, opening_number__isnull=False).exclude(year=year).exists():
-            raise ValidationError(_("افتُتح هذا السجل في سنة سابقة؛ تبدأ السنوات التالية من 1 تلقائياً."))
-        granted = counter.last_number != (counter.opening_number or 0)
-        if granted or Entry.objects.filter(direction=direction, year=year, number__isnull=False).exists():
-            raise ValidationError(_("مُنح رقم في هذا السجل، فلا يتغير رقم افتتاحه."))
+        problem = _opening_problem(counter)
+        if problem:
+            raise ValidationError(problem)
         old_number = counter.opening_number
         counter.opening_number = counter.last_number = value
         counter.opened_by = actor

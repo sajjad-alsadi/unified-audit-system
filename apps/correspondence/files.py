@@ -145,8 +145,14 @@ def withdraw(entry_file, reason, *, actor, ip) -> FileWithdrawal:
         raise ValidationError(_("سُحب هذا الملف من قبل."))
     with transaction.atomic():
         withdrawal = FileWithdrawal.objects.create(file=entry_file, by=actor, reason=reason)
-        _record("correspondence_file_withdrawn", entry_file, actor, ip, reason=reason)
+        _record("correspondence_file_withdrawn", entry_file, actor, ip, free_text={"reason": reason})
     return withdrawal
+
+
+def record_access(event_code, entry_file, *, actor, ip, **detail):
+    """حدث معاينة أو تنزيل أو فشل تحقق. فشل التسجيل يمنع الملف عن المستخدم (AGENTS §5)."""
+    with transaction.atomic():
+        _record(event_code, entry_file, actor, ip, **detail)
 
 
 def _require_transaction(caller):
@@ -162,13 +168,11 @@ def _check_role_type(role, filename):
         raise ValidationError(_("النسخة الموقّعة ملف PDF أو صورة."))
 
 
-def _record(event_code, entry_file, actor, ip, **detail):
+def _record(event_code, entry_file, actor, ip, free_text=None, **detail):
     entry = entry_file.entry
-    detail.update(original_filename=entry_file.original_filename)
-    if entry.classification == Classification.TOP_SECRET:
+    if entry.classification != Classification.TOP_SECRET:
         # اسم الملف والسبب نص حر قد يحمل الموضوع أو الجهة
-        detail.pop("original_filename")
-        detail.pop("reason", None)
+        detail.update(free_text or {}, original_filename=entry_file.original_filename)
     record(
         event_code,
         actor=actor,
