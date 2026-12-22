@@ -1,6 +1,6 @@
 # خطة تنفيذ سجل البريد الصادر والوارد (`correspondence`)
 
-> **للمنفّذ الآلي:** المهارة الإلزامية: superpowers:subagent-driven-development أو superpowers:executing-plans، مهمة بعد مهمة. الخطوات بصيغة `- [ ]`، ومتابعتها في [`todo-correspondence.md`](todo-correspondence.md).
+> **للمنفّذ الآلي:** مهارات المستودع الإلزامية (AGENTS §3): `incremental-implementation` و`test-driven-development`، و`security-and-hardening` حيث ذُكرت. تُنفَّذ مهمة بعد مهمة بالطريقة التي يختارها المالك (superpowers:subagent-driven-development أو superpowers:executing-plans إن توفرتا، وهما اختياريتان). الخطوات بصيغة `- [ ]`، ومتابعتها في [`todo-correspondence.md`](todo-correspondence.md).
 > **الحالة:** تنتظر موافقة المالك. لا يبدأ الكود قبلها (AGENTS §3).
 
 **الهدف:** سجل واحد للصادر والوارد بترقيم رسمي، وكتب تُنشأ من المهام، وتقارير تأخذ رقمها من السجل، دون أن يؤثر تعديل قالب في بقية النظام.
@@ -30,14 +30,14 @@
 
 - PRD تسبق، ثم `AGENTS.md`، ثم المواصفة. عند التعارض: توقف واسأل المالك.
 - صيغة الصادر `4/<رمز المُصدِر 1–6>/<الرقم>`، والوارد `<الرقم>/<السنة>`، ويُعرضان معزولَي الاتجاه ومعهما التاريخ `yyyy/mm/dd` بتوقيت `Asia/Baghdad`.
-- **ترتيب القفل:** المهمة، ثم التقرير، ثم القيد، ثم العدّاد. تُعاد قراءة الحالة بعد القفل.
+- **ترتيب القفل:** المهمة، ثم التقرير، ثم القيد (عدة قيود بترتيب `pk`)، ثم العدّاد، **ثم أول `record`**. السبب: `record` يأخذ قفل سلسلة التدقيق حتى نهاية المعاملة (`apps/auditlog/service.py:97`)، فمن سجّل حدثاً ثم طلب العدّاد قد يتجمّد مع من فعل العكس. لا يُطلب قفل صف بعد أول `record` في المعاملة، ومنه ما تستدعيه الخدمات المتداخلة. تُعاد قراءة الحالة بعد القفل.
 - كل إجراء يكتب حدثه بـ`apps.auditlog.service.record` داخل المعاملة نفسها، ولكل رمز حدث تسمية في `apps/auditlog/labels.py` (يحرسه `tests/test_auditlog_labels_coverage.py`).
 - لا يحوي حدث التدقيق ولا التنبيه موضوع قيد «سري للغاية» ولا اسم جهته.
 - القيد خارج النطاق يعيد 404. الشاشات والخدمات تفحص الصلاحيات المسمّاة، لا رموز الأدوار.
 - الواجهة من `design-system/README.md` و`{% load ui %}`، بلا `style=` ولا hex ولا نص ثابت. كل مسار GET جديد يُصنَّف في `tests/ui/route_kinds.py`، ولكل صفحة أب في `apps/core/trail.py`.
 - الترجمة يدوياً في `locale/en/LC_MESSAGES/django.po` ثم `python scripts/po_tools.py compile locale/en/LC_MESSAGES/django.po`. ويُختبر مسارا `ar` و`en`.
 - لا اسم ولا توقيع ولا ختم من نماذج المالك في المستودع أو في أي أداة.
-- قبل كل commit يغيّر المنتج: الوحدة المتأثرة، و`check`، و`makemigrations --check --dry-run`. الحزمة كاملة قبل تسليم المرحلة.
+- أثناء العمل: الوحدة المتأثرة. **قبل كل commit:** الحزمة كاملة خضراء، و`check`، و`makemigrations --check --dry-run` (CONSTRAINTS). تُشغَّل الحزمة أجزاءً متوازية. وقبل تسليم المرحلة تُشغَّل على PostgreSQL أيضاً.
 - المحفِّزات والتزامن على PostgreSQL:
 
   ```bash
@@ -61,14 +61,14 @@
 | `apps/correspondence/models.py` | `Entry`، `EntryParticipant`، `EntryFile`، `FileWithdrawal`، `RegisterCounter` وقيودها |
 | `numbering.py` | الافتتاح ومنح الرقم، ولا شيء غيرهما |
 | `access.py` | نطاق القراءة الوحيد، والمهام المتاحة للربط |
-| `files.py` | حفظ الملف وتحقق بصمته وسحبه |
+| `files.py` | حفظ الملف وتحقق بصمته وسحبه، وتنظيف التخزين عند فشل المعاملة |
 | `outgoing.py` | دورة الصادر: مسودة، تقديم، مراجعة، إعادة، اعتماد، إلغاء، نسخة موقّعة |
 | `incoming.py` | تسجيل الوارد وتعديله وإغلاقه وإعادة فتحه |
 | `services.py` | واجهة بقية الوحدات فقط |
 | `forms.py`، `views.py`، `urls.py` | الشاشات |
 | `migrations/0001_initial.py`، `0002_immutability_triggers.py` | المخطط والمحفِّزات |
 | `templates/correspondence/` | `entry_list.html`، `_entry_results.html`، `entry_detail.html`، `incoming_form.html`، `ready_form.html`، `opening_form.html` |
-| `apps/accounts/eligibility.py` | أهلية الأدوار لصلاحيات السجل |
+| `apps/accounts/eligibility.py` | أهلية الأدوار لصلاحيات السجل، ونطاق قراءته، مركزياً في طبقة الصلاحيات |
 
 ---
 
@@ -76,7 +76,7 @@
 
 ### المهمة 1: تصحيح المصفوفة وإعادة حسبة القائم
 
-**الملفات:** تعديل `apps/findings/models.py:113`، `apps/auditlog/labels.py`، `config/settings.py`، `CHANGELOG.md`. إنشاء `apps/findings/severity_correction.py` و`apps/findings/migrations/0010_correct_unlikely_negligible.py` و`tests/test_severity_matrix.py`.
+**الملفات:** تعديل `apps/findings/models.py` (الخلية `Likelihood.UNLIKELY` × `Impact.NEGLIGIBLE` وحدها، لا `Impact.MINOR` فوقها)، `apps/auditlog/labels.py`، `config/settings.py`، `CHANGELOG.md`. إنشاء `apps/findings/severity_correction.py` و`apps/findings/migrations/0010_correct_unlikely_negligible.py` و`tests/test_severity_matrix.py`.
 
 **ينتج:** `recalculate_unlikely_negligible(finding_model) -> list[str]` يعيد أرقام الملاحظات المصحَّحة.
 
@@ -97,7 +97,7 @@
 - [ ] **2.** `python manage.py test tests.test_severity_matrix` ← يفشل: `low != very_low`.
 - [ ] **3.** صحّح الخلية. الدالة ترشّح `likelihood="unlikely", impact="negligible", severity="low", is_deleted=False` عدا `status="closed"`، وتحدّث الدرجة وحدها بـ`update`، وتكتب حدثاً باسم `system` فيه رقم الملاحظة والدرجتان. الترحيل يستدعيها بالنموذج التاريخي على نمط `0008`، ويعتمد على `("auditlog", "0007_enforce_app_role_restrictions")`، ويطبع الأرقام. التراجع بلا أثر.
 - [ ] **4.** الاختبار نفسه، ثم `tests.test_findings_models tests.test_followup tests.test_review_rest_workflow_findings` ← نجاح.
-- [ ] **5.** الإصدار 0.26.0 وقسم CHANGELOG، ثم الحزمة كاملة و`python scripts/release_policy.py bump-check --base origin/main`.
+- [ ] **5.** الإصدار 0.26.0 وقسم CHANGELOG، ثم `python scripts/release_policy.py bump-check --base origin/main`.
 - [ ] **6.** commit: «صحّح درجة خطر «غير محتمل × ضئيل» وأعد حسبة الملاحظات المفتوحة (PRD 4.2.2)».
 
 ---
@@ -113,7 +113,8 @@
 **ينتج:**
 
 - `HeadTitle(TextChoices)`: `UNSET = ""`، `DIRECTOR = "director"`، `DEPUTY = "deputy"`، والحقل `User.head_title`.
-- `eligible_roles(code: str) -> frozenset[str] | None`، و`None` تعني بلا قيد.
+- `eligible_roles(code: str) -> frozenset[str] | None`، و`None` تعني بلا قيد. `.approve` و`.templates_manage` لـ`head` (تُعرَّف الثانية هنا من الآن وتُزرع في المرحلة 3)؛ و`.review` لـ`head` و`supervisor` (§5.2: المراجع معاون أو مسؤول شعبة)؛ والبقية لـ`head` و`supervisor` و`auditor`.
+- `register_scope(user) -> "all" | "division" | "member" | None` بحسب الدور في طبقة الصلاحيات، و`None` لمن لا يملك `correspondence.view`. **النطاق مستقل عن الصلاحيات الممنوحة:** مدقق مُنح `.refer` يحيل ما يراه، ولا يتسع ما يراه.
 - المسار `accounts:admin_user_head_title` (POST، `users.manage`).
 - الصلاحيات الست: `correspondence.view`، `.register`، `.refer`، `.prepare`، `.review`، `.approve`. السابعة `.templates_manage` تُضاف مع شاشتها في المرحلة 3.
 - `make_user(..., role_code="head")` يعطي `head_title="director"` ما لم يُمرَّر غيره.
@@ -123,7 +124,8 @@
   ```python
   # test_matrix: head الست؛ supervisor بلا approve؛ auditor: view, register, prepare؛ البقية لا شيء
   # test_direct_grant_is_inert_for_ineligible: UserPermission لـviewer وsysadmin وauditee ← has_permission False
-  # test_approve_grant_is_inert_for_supervisor
+  # test_approve_grant_is_inert_for_supervisor / test_review_grant_is_inert_for_auditor
+  # test_refer_grant_does_not_widen_auditor_scope: register_scope يبقى "member"
   # test_superuser_without_eligible_role_is_denied
   # test_users_with_permission_q_skips_ineligible
   # test_grant_request_refused_for_ineligible_role: عند إنشاء الطلب وعند تنفيذه
@@ -164,13 +166,13 @@ class FileRole: ORIGINAL="original", ATTACHMENT="attachment", SIGNED="signed"
 | الصادر | `issuer`، `addressee`، `subject`، `signatory`، `signatory_name`، `signatory_title` |
 | الدورة | `created_by`، `submitted_by/at`، `review_requested_from`، `reviewed_by/at`، `review_fingerprint`، `return_reason`، `approved_by/at`، `cancelled_by/at/reason` |
 | الوارد | `party_type`، `party_entity`، `party_name`، `party_unit`، `their_number`، `their_date`، `received_on`، `received_via`، `notes`، `no_file_reason`، `closed_by/at`، `close_reason` |
-| الربط والتصنيف | `engagement`، `report` (واحد لواحد)، `classification`، `circulation_scope`، `reopened_at` |
+| الربط والتصنيف | `engagement`، `report`، `classification`، `circulation_scope`، `reopened_at` |
 | عام | `is_deleted`، `created_at`، `updated_at` |
 
 الخصائص: `Entry.reference -> str` (`4/1/40` أو `18/2026` أو `""`)، و`Entry.safe_name -> str` (`4-1-40-2026`).
-القيود: فريد (`year`, `direction`, `number`)، والرقم والسنة معاً أو لا شيء، والحالة ضمن حالات اتجاهها، و`approved/issued/cancelled` توجب رقماً.
-`EntryParticipant(entry, user)` فريد. `EntryFile(entry, role, file, original_filename, content_type, size_bytes, sha256, match_attested, report_version, uploaded_by, uploaded_at)`. `FileWithdrawal(file واحد لواحد, by, at, reason)`. `RegisterCounter(year, direction, last_number, opening_number, opened_by, opened_at)` فريد (`year`, `direction`).
-الحماية في النموذج: `delete()` يُرفض على القيد والملف والسحب ومجموعاتها، و`EntryFile` و`FileWithdrawal` إضافة فقط، ومحتوى القيد المعتمد ورقمه يرفض `save()` تغييرهما. تضيف المهمة 11 مثلها في القاعدة.
+القيود: فريد (`year`, `direction`, `number`)؛ وفريد مشروط على `report` حين `kind="report"` (فيبقى للتقرير أن يرتبط بكتاب انتهائه وبكتب عامة)؛ والرقم والسنة و`dated_on` معاً أو لا شيء؛ والحالة ضمن حالات اتجاهها؛ وكل حالة عدا `draft` و`pending` توجب رقماً، وهاتان توجبان خلوّه.
+`EntryParticipant(entry, user)` فريد. `EntryFile(entry, role, file, original_filename, content_type, size_bytes, sha256, match_attested, report_version, uploaded_by, uploaded_at)`، وأصل فعّال واحد للصادر الجاهز. `FileWithdrawal(file واحد لواحد, by, at, reason)`. `RegisterCounter(year, direction, last_number, opening_number, opened_by, opened_at)` فريد (`year`, `direction`).
+الحماية في النموذج: `delete()` يُرفض على القيد والملف والسحب ومجموعاتها، و`EntryFile` و`FileWithdrawal` إضافة فقط، وما أخذ رقماً يرفض `save()` تغيير رقمه وتاريخه ومحتوى صادره، والعودة به إلى `draft` أو `pending`. تضيف المهمة 11 مثلها في القاعدة.
 
 ```python
 # numbering.py
@@ -189,15 +191,19 @@ def open_register() -> None                                              # يف�
   # test_grant_without_opening_is_refused: ValidationError
   # test_opening_correctable_until_first_grant: 39←41 يعطي 42، وحدث "register_opening_set" فيه القيمتان، ثم يُرفض
   # test_directions_are_independent
+  # test_opening_by_director_only: المعاون وغير محدد الصفة ← رفض
+  # test_opening_refused_in_later_years
   # test_next_year_starts_at_1_without_opening: افتتاح 2026 ثم grant_number(…, date(2027,1,1)) == 1
   # test_year_starts_at_1_even_if_previous_year_had_no_grant
   # test_failed_transaction_does_not_consume_number
   # test_references: "4/1/40"، "18/2026"، "4-1-40-2026"
   # test_grant_outside_atomic_is_refused
-  # test_models_refuse_delete_and_change_after_approval
+  # test_models_refuse_delete_and_change_after_number
+  # test_report_links: قيد تقرير، وكتاب انتهاء، وكتاب عام للتقرير نفسه ← مقبول؛ وقيد تقرير ثانٍ ← IntegrityError
+  # test_registered_without_number_or_date_refused
   ```
 - [ ] **2.** ← تفشل: لا وحدة باسم `apps.correspondence`.
-- [ ] **3.** نفّذ. إنشاء صف العدّاد بـ`get_or_create` داخل نقطة حفظ ثم `select_for_update`. الافتتاح مطلوب في اتجاه ليس له أي صف `opening_number` في أي سنة؛ وما بعده يبدأ من 0. «لم يُمنح رقم» تعني `last_number == opening_number` ولا قيد مرقّماً في الاتجاه والسنة، ويُفحص بعد القفل.
+- [ ] **3.** نفّذ. إنشاء صف العدّاد بـ`get_or_create` داخل نقطة حفظ ثم `select_for_update`. الافتتاح مطلوب في اتجاه ليس له أي صف `opening_number is not None` في أي سنة، والصفر افتتاح صالح. عدّاد السنوات اللاحقة يُنشأ آلياً بـ`last_number=0` و`opening_number=None`، ولا يقبل افتتاحاً. الافتتاح لمن صفته «مدير القسم» وحده (§4). «لم يُمنح رقم» تعني `last_number == opening_number` ولا قيد مرقّماً في الاتجاه والسنة، ويُفحص بعد القفل.
 - [ ] **4.** ← نجاح، ثم `makemigrations --check --dry-run`.
 - [ ] **5.** commit: «أضف نماذج سجل البريد وترقيمه السنوي».
 
@@ -213,11 +219,12 @@ def linkable_engagements(user) -> QuerySet[Engagement]
 def can_edit_record(user, entry) -> bool              # المُعدّ أو المُسجِّل، ثم المدير أو معاونه بعد الإغلاق
 ```
 
-النطاق يُشتق من الصلاحيات: حامل `correspondence.approve` يرى الكل، وحامل `correspondence.refer` نطاق الشعبة، وحامل `correspondence.view` وحدها نطاق العضوية (§10).
+يعتمد على `register_scope(user)` من المهمة 2 وحده: `all` يرى الكل، و`division` نطاق الشعبة، و`member` نطاق العضوية (§10).
 
 - [ ] **1. اختبارات فاشلة، جدولية:** لكل من (مدير، معاون، مسؤول شعبة المهمة، مسؤول شعبة أخرى، مدقق عضو، مدقق غير عضو، مُعدّ، مراجع مطلوب، موقّع بالرمز 4، `viewer`) مقابل قيد «سري» وقيد «سري للغاية» مرتبطين بمهمة:
 
   ```python
+  # test_granted_refer_does_not_reveal_division_entries: مدقق مُنح .refer
   # test_secret_scope: يراه الكل عدا مسؤول الشعبة الأخرى والمدقق غير العضو وviewer
   # test_top_secret_scope: المدير والمعاون والمُعدّ والمراجع المطلوب والموقّع فقط
   # test_supervisor_sees_entries_prepared_by_division_members
@@ -242,8 +249,13 @@ def uploads_open() -> bool
 def store_file(entry, uploaded, *, role, actor, ip, pan_attestation, match_attested=False, report_version=None) -> EntryFile
 def active_files(entry, role=None) -> QuerySet[EntryFile]                # غير المسحوبة
 def read_verified(entry_file) -> bytes                                   # FileIntegrityError عند الفقد أو الاختلاف
-def withdraw_file(file_id, reason, *, actor, ip, no_file_reason="") -> FileWithdrawal
+def withdraw(entry_file, reason, *, actor, ip) -> FileWithdrawal          # أولية: تستدعيها outgoing وincoming وحدهما
+def discard_on_failure() -> ContextManager[list[str]]                    # يحيط بالمعاملة الخارجية
 ```
+
+- `store_file` تضيف اسم كل ملف كتبته إلى قائمة السياق، فإن تراجعت المعاملة الخارجية حُذفت ملفاتها كلها وحدها. استدعاؤها خارج السياق مرفوض.
+- المعاينة والتنزيل من البايتات التي طوبقت بصمتها: `preview_response(ContentFile(data), name, size)`. المكوّن القائم يقبله بلا تعديل، فلا يُقرأ الملف من القرص مرتين.
+- الفحص بـ`validate_upload(None, uploaded, pan_attestation)`، ومعاملها الأول غير مستعمل.
 
 إعداد `CORRESPONDENCE_UPLOADS_UNTIL` (تاريخ ISO من البيئة): بعده أو عند غيابه في الإنتاج يُرفض الرفع برسالة، وفي التطوير لا حد. هذا تنفيذ موعد مراجعة الاستثناء الانتقالي (§9).
 
@@ -253,14 +265,13 @@ def withdraw_file(file_id, reason, *, actor, ip, no_file_reason="") -> FileWithd
   # test_rules_are_the_evidence_rules: نوع ممنوع، 50MB+1، توقيع خاطئ، رقم بطاقة، بلا إقرار ← رفض بلا صف ولا ملف
   # test_original_must_be_pdf / test_signed_accepts_pdf_and_images_only
   # test_audit_failure_leaves_no_row_and_no_file            (المعيار 17)
+  # test_second_file_failure_removes_the_first / test_last_event_failure_removes_all / test_earlier_files_untouched
   # test_missing_or_altered_file_raises_file_integrity_error
   # test_withdraw_requires_reason_and_keeps_bytes: المسحوب للمدير ومعاونه وحدهما
-  # test_original_of_approved_and_last_signed_of_issued_cannot_be_withdrawn
-  # test_withdrawing_last_incoming_file_requires_no_file_reason
   # test_uploads_stop_after_the_exception_date
   # test_verify_media_integrity_covers_register_files
   ```
-- [ ] **2.** ← تفشل. **3.** نفّذ على `validate_upload` و`preview_response` القائمين، واحذف الملف اليتيم على نمط `workpapers/views.py:_discard_stored_file`. اسم التخزين `correspondence/<entry>/<uuid><ext>`.
+- [ ] **2.** ← تفشل. **3.** نفّذ على `validate_upload` و`preview_response` القائمين، وحذف الملف اليتيم على نمط `workpapers/views.py:_discard_stored_file`. اسم التخزين `correspondence/<entry>/<uuid><ext>`.
 - [ ] **4.** ← نجاح، مع `tests.test_verify_media_integrity`. **5.** commit: «أضف ملفات سجل البريد بقواعد الأدلة نفسها (B11)».
 
 ### المهمة 6: الوارد وشاشة السجل
@@ -277,6 +288,7 @@ def reopen(entry_id, reason: str, *, actor, ip) -> Entry
 def reclassify(entry_id, classification, circulation_scope, *, actor, ip) -> Entry
 def link_engagement(entry_id, engagement_id | None, *, actor, ip) -> Entry
 def add_file(entry_id, upload, *, actor, ip, pan_attestation) -> EntryFile  # ومنه نسخة مقنَّعة لاحقة
+def withdraw_file(file_id, reason, *, actor, ip, no_file_reason="") -> FileWithdrawal
 def possible_duplicates(user, data) -> QuerySet[Entry]                    # ضمن visible_entries(user)
 ```
 
@@ -286,6 +298,7 @@ def possible_duplicates(user, data) -> QuerySet[Entry]                    # ضم
 
   ```python
   # test_register_gives_number_and_event: opening 17 ← "18/2026"
+  # test_withdrawing_last_file_requires_no_file_reason
   # test_file_or_reason_is_required / test_future_received_date_refused
   # test_party_rules: داخلي يوجب كياناً، خارجي يوجب نصاً، والأخيرتان يُملأ اسمهما
   # test_edit_by_registrar_until_closed_then_by_head_only / test_number_never_changes
@@ -296,13 +309,14 @@ def possible_duplicates(user, data) -> QuerySet[Entry]                    # ضم
   # test_duplicate_warning_does_not_reveal_invisible_entry
   # test_search_accepts_full_reference_and_arabic_digits: "٤/١/٤٠" و"18/2026" و"18"
   # test_list_filters: النوع، الحالة، الفترة، نوع الجهة، المُصدِر، بانتظار النسخة الموقّعة
-  # test_opening_page_shown_to_head_until_first_number
+  # test_opening_page_shown_to_director_until_first_number
   # test_out_of_scope_download_and_preview_are_404 / test_view_and_download_are_audited   (المعيار 6)
+  # test_preview_and_download_serve_the_verified_bytes
   # test_missing_or_altered_file_shows_message: حدث "correspondence_file_integrity_failed" وعودة إلى القيد
   # test_ar_and_en_routes / test_out_of_scope_is_404_and_absent_from_list_and_count
   # test_subject_with_card_number_is_refused
   ```
-- [ ] **2.** ← تفشل. **3.** نفّذ. القائمة على `layouts/list.html` والتفاصيل على `layouts/detail.html` والنماذج بـ`render_editor`/`saved`. عنصر القائمة في «العمليات» بصلاحية `correspondence.view`. تظهر «لم يُفحص» مع كل ملف، وشريط تنبيه للمدير ومعاونه قبل انتهاء موعد الرفع بثلاثين يوماً.
+- [ ] **2.** ← تفشل. **3.** نفّذ. القائمة على `layouts/list.html` والتفاصيل على `layouts/detail.html` والنماذج بـ`render_editor`/`saved`. عنصر القائمة في «العمليات» بصلاحية `correspondence.view`. تظهر «لم يُفحص» مع كل ملف، وشريط تنبيه للمدير ومعاونه قبل انتهاء موعد الرفع بثلاثين يوماً. ترتيب `register_incoming`: قفل المهمة إن وُجدت، ثم `grant_number`، ثم إنشاء القيد، ثم الملفات وأحداثها.
 - [ ] **4.** ← نجاح، مع `tests.ui` كاملة و`tests.test_icons tests.test_design_system tests.test_design_source`.
 - [ ] **5.** commit: «أضف تسجيل الوارد وشاشة سجل البريد».
 
@@ -322,20 +336,29 @@ def review(entry_id, *, actor, ip) -> Entry
 def return_to_draft(entry_id, reason, *, actor, ip) -> Entry
 def approve(entry_id, *, actor, ip) -> Entry
 def cancel(entry_id, reason, *, actor, ip) -> Entry
-def attach_signed(entry_id, upload, *, actor, ip, pan_attestation, match_attested) -> EntryFile   # للتقرير: تُربط بآخر نسخة
+def attach_signed(entry_id, upload, *, actor, ip, pan_attestation, match_attested, report_version_id=None) -> EntryFile
+def awaiting_signed_copy(entry) -> bool
+def withdraw_file(file_id, reason, *, actor, ip) -> FileWithdrawal
 def content_fingerprint(entry) -> str
 def signatories(issuer: int) -> QuerySet[User]
-def eligible_reviewers(entry) -> QuerySet[User]                           # أصحاب review غير المشاركين
+def eligible_reviewers(entry) -> QuerySet[User]                           # معاون أو مسؤول شعبة، يملك review، ولم يشارك
 def approval_problem(entry, user) -> str | None                           # نص مترجم، أو None إن جاز
 ```
 
 قرارات §5.2 كما ستُنفَّذ: المشاركة تُسجَّل عند كل تغيير محتوى. إن كان **المعتمد** مشاركاً وصفته «مدير» لزمت مراجعة صالحة من غيره؛ وإن كان «معاوناً» رُفض؛ وإن لم يشارك جاز. ومن صفته غير محددة لا يعتمد. وعند التقديم يُلزم اختيار مراجع إن كان المدير مشاركاً.
+
+أهلية المراجع تُفحص عند اختياره وتُعاد عند تنفيذ المراجعة: المدير الآخر و`head` بلا صفة مرفوضان.
+
+كل تغيير في محتوى مسودة أو كتاب قيد الاعتماد، **ومنه سحب ملف**، يمر بمسار واحد `_content_changed(entry, actor)`: يسجل المشارك، ويمسح المراجعة، ويعيده إلى مسودة.
+
+**النسخة الموقّعة لتقرير** تحمل رقم نسخة التقرير التي طُبعت، من النموذج الذي فتحه المستخدم (`report_version_id` إلزامي لقيد التقرير). يُرفض المعرّف إن لم تكن النسخة لتقرير القيد نفسه أو كانت بعلامة مائية (`is_watermarked`). تُحفظ باسم نسختها ولو صدر تصحيح أثناء التوقيع، و`awaiting_signed_copy` لا تنتهي إلا بنسخة موقّعة فعّالة **للنسخة الأخيرة**.
 
 - [ ] **1. اختبارات فاشلة:**
 
   ```python
   # test_approval_table: كل صفوف §5.2 + صفة غير محددة + مسؤول شعبة برمز شعبته (المعياران 5 و11)
   # test_approve_grants_number_and_today: "4/1/40"، وتجميد اسم الموقّع ومنصبه
+  # test_reviewer_must_be_deputy_or_supervisor: مدير آخر، وhead بلا صفة، ومن تغيّرت صفته بعد الطلب ← رفض
   # test_change_after_review_invalidates: إلى، الموضوع، المُصدِر، الموقّع، مرفق، الملف (المعيار 13)
   # test_participants_survive_return_and_edit
   # test_stale_edit_after_approval_is_refused: الحالة تبقى approved والرقم كما هو
@@ -343,13 +366,16 @@ def approval_problem(entry, user) -> str | None                           # نص
   # test_submit_without_available_signatory_is_refused
   # test_division_letter_signatory_is_division_supervisor
   # test_altered_file_blocks_approval
+  # test_swapping_original_and_attachment_changes_fingerprint / test_withdrawing_attachment_invalidates_review
+  # test_original_of_approved_and_last_signed_of_issued_cannot_be_withdrawn
   # test_signed_copy_issues_and_requires_attestation / test_newer_signed_copy_keeps_previous
+  # test_cancelled_number_is_never_granted_again
   # test_cancel_keeps_number_requires_reason / test_issued_and_report_entries_cannot_be_cancelled
   # test_signed_upload_on_cancelled_is_refused
   # test_draft_delete_is_logical / test_approved_cannot_be_deleted
   # test_audit_failure_rolls_back_number_and_status                      (المعيار 17)
   ```
-- [ ] **2.** ← تفشل. **3.** نفّذ. البصمة SHA-256 على JSON مرتّب المفاتيح من: `addressee`، `subject`، `issuer`، `signatory_id`، وبصمات الأصل والمرفقات غير المسحوبة مرتّبة. `approve`: قفل المهمة إن وُجدت، ثم القيد، ثم الفحوص، ثم `on = today()`، ثم `grant_number(OUTGOING, on)`.
+- [ ] **2.** ← تفشل. **3.** نفّذ. البصمة SHA-256 على JSON مرتّب المفاتيح من: `addressee`، `subject`، `issuer`، `signatory_id`، و`original` (بصمة واحدة)، و`attachments` (قائمة بصمات مستقلة مرتّبة)، من غير المسحوب. `approve`: قفل المهمة إن وُجدت، ثم القيد، ثم الفحوص، ثم `on = today()`، ثم `grant_number(OUTGOING, on)`.
 - [ ] **4.** ← نجاح. **5.** commit: «أضف دورة اعتماد الصادر الجاهز وترقيمه (PRD 9.3)».
 
 ### المهمة 8: شاشات الصادر وتنبيهاته
@@ -368,18 +394,23 @@ def approval_problem(entry, user) -> str | None                           # نص
 
 **ينتج:** `EntryQuerySet.current(year)`، `.open_from_previous(year)`، `.archived(year)`، والخاصية `Entry.is_archived`، والدالة `rearchive(entry_id, *, actor, ip)`.
 
-المؤرشف: سنته أقل من الجارية، ومكتمل (وارد مغلق، أو صادر «صادر» أو «ملغى»)، و`reopened_at` فارغ. إعادة فتح صادر تضبط `reopened_at`، ويعود إلى الأرشيف برفع نسخة موقّعة أحدث أو بزر «إعادة إلى الأرشيف». الملغى لا يُعاد فتحه.
+- `current(year)`: قيود السنة الجارية، **وكل مسودة أو كتاب قيد الاعتماد** أياً كان تاريخ إنشائه، لأن سنته فارغة حتى الاعتماد.
+- المؤرشف: سنته أقل من الجارية، ومكتمل (وارد مغلق، أو صادر «ملغى»، أو «صادر» لا ينتظر نسخة موقّعة)، و`reopened_at` فارغ.
+- إعادة الفتح تضبط `reopened_at` ولا تغيّر رقماً ولا نصاً. الوارد يعود «مسجّلاً». والصادر، ومنه الملغى، تبقى حالته ويُفتح للربط والتصنيف، ولرفع نسخة موقّعة إن كان «صادراً». الملغى لا يقبل نسخة موقّعة ولو أُعيد فتحه، فلا يعود نافذاً.
+- يعود إلى الأرشيف بإغلاق الوارد، أو برفع نسخة موقّعة، أو بـ`rearchive`. و`rearchive` ترفض ما دامت `awaiting_signed_copy`.
 
 - [ ] **1. اختبارات فاشلة** بتثبيت `django.utils.timezone.now`:
 
   ```python
   # test_year_boundary_baghdad: 2026-12-31 20:59Z يكمل تسلسل 2026، و21:00Z يأخذ 1 لسنة 2027، للاتجاهين (المعيار 22)
-  # test_draft_from_december_approved_in_january_takes_new_year
+  # test_december_draft_is_listed_in_january_then_takes_new_year_number
   # test_received_in_december_registered_in_january_keeps_received_date
   # test_closed_goes_to_archive_open_stays_visible                       (المعيار 23)
   # test_archived_is_read_only: تعديل، رفع، سحب، ربط ← رفض
   # test_raising_classification_of_archived_is_allowed
   # test_reopen_requires_reason_and_head / test_reopened_returns_after_completion
+  # test_reopened_cancelled_stays_cancelled_with_its_number / test_reopened_cancelled_refuses_signed_copy
+  # test_corrected_report_cannot_be_rearchived_before_its_signed_copy   (يُضاف مع المهمة 10)
   # test_archive_scope_matches_visible_entries
   ```
 - [ ] **2.** ← تفشل. **3.** نفّذ، كله محسوب من `today().year` بلا مهمة مجدولة. **4.** ← نجاح.
@@ -387,7 +418,9 @@ def approval_problem(entry, user) -> str | None                           # نص
 
 ### المهمة 10: رقم التقرير من السجل
 
-**الملفات:** إنشاء `apps/correspondence/services.py`، `apps/reports/migrations/0008_official_reference.py`، `tests/test_correspondence_reports.py`. تعديل `apps/reports/models.py`، `views.py` (`_issue_with_version`، `report_correct`، اسم الملف 816)، `pdf.py` (`_context_from_snapshot`، 271)، `templates_pdf/reports/engagement_results_pdf.html:117`، `templates/reports/report_list.html:63`، `report_detail.html`، `apps/notifications/service.py:62,275`، `apps/core/views.py:126`، واختبارات التقارير التي تُصدر (تضيف `open_register()` في `setUp`).
+**الملفات:** إنشاء `apps/correspondence/services.py`، `apps/reports/migrations/0008_official_reference.py`، `tests/test_correspondence_reports.py`. تعديل `apps/reports/models.py`، `views.py` (`report_approve`، `_issue_with_version`، `report_correct`، اسم الملف 816)، `pdf.py` (`_context_from_snapshot`، 271)، `templates_pdf/reports/engagement_results_pdf.html:117`، `templates/reports/report_list.html:63`، `report_detail.html`، `apps/notifications/service.py:62,275`، `apps/core/views.py:126`، واختبارات التقارير التي تُصدر (تضيف `open_register()` في `setUp`).
+
+الرمز يُجمَّد في `report_approve` من صفة المعتمد لحظتها، ويُرفض الاعتماد إن كانت صفته غير محددة. ما اعتُمد قبل الترقية بلا رمز يُجمَّد رمزه عند أول إصدار من صفة معتمده الحالية، ويُرفض برسالة إن لم تُضبط (تعالجه خطوات يوم التشغيل في المهمة 12).
 
 **ينتج:**
 
@@ -397,6 +430,7 @@ def issue_report_entry(report, *, actor, ip) -> Entry                     # دا
 def report_corrected(report, version, *, actor, ip) -> None               # لا أثر لتقرير بلا قيد
 # PeriodicReport
 official_reference: CharField(32, blank)   official_dated_on: DateField(null)   # يُكتبان مرة واحدة
+approved_issuer: PositiveSmallIntegerField(null)                          # 1 أو 2، يُجمَّد عند الاعتماد
 display_number: str                        # الرسمي، ثم القديم لما صدر قبل الميزة، وإلا الداخلي
 has_internal_number: bool                  # للتسمية «رقم داخلي»
 ```
@@ -405,29 +439,39 @@ has_internal_number: bool                  # للتسمية «رقم داخلي�
 
   ```python
   # test_issue_takes_next_outgoing_number: قيد report حالته approved، إلى المدير المفوض، و"4/1/40" في الملف
-  # test_deputy_approval_gives_4_2 / test_unset_title_blocks_issue
+  # test_deputy_approval_gives_4_2 / test_unset_title_blocks_report_approval
+  # test_title_change_or_deactivation_between_approval_and_issue_keeps_issuer
+  # test_report_approved_before_upgrade_uses_current_title_or_is_refused
   # test_missing_opening_blocks_issue / test_pdf_failure_consumes_no_number
   # test_correction_keeps_reference_and_awaits_new_signed_copy: النسخة الموقّعة الأولى باقية وموسومة بنسختها
+  # test_signed_copy_of_v1_uploaded_after_v2_does_not_complete_v2
+  # test_version_of_another_report_or_watermarked_is_refused: ولا ينتهي الانتظار
+  # test_correction_of_archived_report_returns_it_to_open
   # test_reference_is_write_once
   # test_legacy_issued_report_keeps_number_without_entry_even_when_corrected
   # test_frozen_snapshot_hash_is_unchanged_by_the_number
-  # test_number_everywhere: القائمة، التفاصيل، البحث، التنبيه، واسم الملف 4-1-40-2026.pdf
+  # test_number_everywhere: القائمة، التفاصيل، البحث، التنبيه، والملفان 4-1-40-2026.pdf للأصل و4-1-40-2026-v2.pdf للتصحيح
   # test_unissued_report_labelled_internal / test_management_pack_takes_no_number
   ```
 - [ ] **2.** ← تفشل. **3.** نفّذ: قفل المهمة ثم التقرير، ثم `issue_report_entry` قبل توليد PDF، ويُمرَّر الرقم خارج اللقطة كما يُمرَّر `version_no`.
-- [ ] **4.** ← نجاح مع كل `tests.test_reports*` و`tests.test_review_*reports*` و`tests.test_notifications_reports_plan`.
+- [ ] **4.** ← نجاح، ثم `python manage.py test tests -p "test_*report*.py"`.
 - [ ] **5.** commit: «امنح التقرير رقمه من سجل الصادر عند الإصدار (س4.4، D5)».
 
 ### المهمة 11: الحماية في القاعدة والتزامن والاحتفاظ
 
 **الملفات:** إنشاء `apps/correspondence/migrations/0002_immutability_triggers.py`، `apps/reports/migrations/0009_official_reference_trigger.py`، `tests/test_correspondence_postgres.py`، `tests/test_correspondence_retention.py`.
 
-المحفِّزات على نمط `reports/0007`: القيد المرقّم لا يُحذف ولا يتغير رقمه وسنته واتجاهه؛ والصادر بعد الاعتماد لا يتغير محتواه وموقّعه وتاريخه؛ و`EntryFile` و`FileWithdrawal` بلا `UPDATE` ولا `DELETE` ولا `TRUNCATE`؛ و`official_reference` لا يتغير بعد كتابته.
+المحفِّزات على نمط `reports/0007`، وشرطها **وجود الرقم في الصف القديم لا حالته**: لا يُحذف، ولا يتغير رقمه وسنته واتجاهه وتاريخه، ولا يعود إلى `draft` أو `pending`، ولا يتغير محتوى الصادر وموقّعه. و`EntryFile` و`FileWithdrawal` بلا `UPDATE` ولا `DELETE`. و`official_reference` و`official_dated_on` و`approved_issuer` لا تتغير بعد كتابتها.
+
+`TRUNCATE` يُمنع بسحب الصلاحية من دور التطبيق (`POSTGRES_APP_USER`) على نمط `auditlog/0007`، لا بمحفِّز، لأن اختبارات `TransactionTestCase` تفرّغ الجداول به.
 
 - [ ] **1. اختبارات فاشلة على PostgreSQL** (`skipUnless(connection.vendor == "postgresql")`، على نمط `tests/test_advance_concurrency.py`):
 
   ```python
-  # test_raw_sql_cannot_change_or_delete: لكل ما سبق ← DatabaseError؛ وتغيير التصنيف والحالة مسموح
+  # test_raw_sql_cannot_change_or_delete: لكل ما سبق ← DatabaseError؛ وتغيير التصنيف والحالة الأمامية مسموح
+  # test_status_back_then_content_is_refused_at_the_first_step
+  # test_app_role_cannot_truncate: بدور مقيّد
+  # test_multi_file_registration_against_other_registration: بـrecord الحقيقية وبلا جمود
   # test_two_letters_get_consecutive_numbers / test_same_letter_twice_gets_one_number   (المعياران 2 و12)
   # test_letter_and_report_issue_together: رقمان متتاليان بلا جمود
   # test_first_two_entries_of_the_year / test_opening_correction_against_first_grant
@@ -440,7 +484,7 @@ has_internal_number: bool                  # للتسمية «رقم داخلي�
 ### المهمة 12: الوثائق والتسليم
 
 - [ ] **1.** PRD، وسجل تعديلاتها: 4.1 (الوحدة)، 3.2 (توضيح)، س4.4 وD5 وكل تكرار لهما، 9.2 (الصفوف الست)، 9.3 (الاستثناء)، س11.1 (المسار الرابع والاستثناء وموعده)، D11. وصف في `docs/specs/README.md`.
-- [ ] **2.** `docs/deployment.md` — **خطوات يوم التشغيل بترتيبها:** (أ) `seed_roles`؛ (ب) ضبط `CORRESPONDENCE_UPLOADS_UNTIL` على ستة أشهر من التشغيل؛ (ج) مدير التطبيق يضبط صفتَي المدير والمعاون؛ (د) المدير يُدخل آخر رقمي الصادر والوارد؛ (هـ) إغلاق السجل الورقي. ويُذكر أن إصدار التقارير والكتب متوقف حتى تتم (ج) و(د).
+- [ ] **2.** `docs/deployment.md` — **خطوات يوم التشغيل بترتيبها:** (أ) `seed_roles`؛ (ب) ضبط `CORRESPONDENCE_UPLOADS_UNTIL` على ستة أشهر من التشغيل؛ (ج) مدير التطبيق يضبط صفتَي المدير والمعاون؛ (د) **إيقاف منح الأرقام في السجل الورقي للاتجاهين**؛ (هـ) المدير يُدخل آخر رقمي الصادر والوارد بعد التحقق منهما على الورق؛ (و) مطابقة أول رقم يمنحه النظام مع المتوقع. ويُذكر أن اعتماد التقارير وإصدارها واعتماد الكتب متوقف حتى تتم (ج) و(هـ)، وأن التقارير «المعتمدة» غير الصادرة تُصدر قبل الترقية أو تُراجَع صفة معتمديها.
 - [ ] **3.** الترجمة وتجميعها، ولقطة شاشة السجل في `design-system/screens/` بأمرها القائم.
 - [ ] **4.** تشغيل فعلي على خادم محلي ومتصفح: تسجيل وارد بملف ومعاينته، وصادر جاهز حتى «صادر»، وإصدار تقرير، والأرشيف، بالفاتح والداكن والجوال و`/en/`.
 - [ ] **5.** 0.27.0 وCHANGELOG، والحزمة كاملة على SQLite وعلى PostgreSQL، و`check --deploy` بإعدادات إنتاج، و`pip-audit`، وقائمة AGENTS §4 بنداً بنداً.
@@ -455,19 +499,19 @@ has_internal_number: bool                  # للتسمية «رقم داخلي�
 | # | المهمة | الواجهة والقرار | الإثبات |
 |---|---|---|---|
 | 13 | الورقة الرسمية وPDF الكتاب | صورة الورقة الفارغة من نموذج المالك إلى `apps/correspondence/letterhead/`. `render_letter_pdf(entry, *, draft: bool) -> bytes` بـ`apps.reports.pdf.html_to_pdf` نفسه، والصورة `data:` | صفحة ثانية بالورقة نفسها، والتوقيع لا ينفصل، و**مقارنة بصرية يقبلها المالك** |
-| 14 | القوالب ونسخها | `LetterTemplate`، `TemplateVersion`؛ `fill(text, values) -> str` استبدال بقائمة مغلقة؛ `activate(version_id, …)` يرفض من عدّلها؛ زرع النصوص الأربعة من §7.2؛ صلاحية `.templates_manage` | المعايير 3 و5، وحقل مجهول أو ناقص يُسمّى في الرفض |
-| 15 | الكتاب المحرَّر | حقل `body` وحقل `template_version` يدخلان البصمة؛ `create_general(…)`؛ PDF مجمّد ببصمة عند الاعتماد | الاعتماد لا يغيّر كتاباً سابقاً، وفشل PDF لا يستهلك رقماً |
-| 16 | مسودة البدء وتبويب «المراسلات» | `services.create_start_draft(engagement_id, *, actor, ip) -> Entry \| None` يُستدعى بعد نجاح معاملة البدء، والفشل يُسجَّل ويُحذَّر منه؛ قيد فريد لكتاب بدء فعّال واحد؛ `services.engagement_letters(user, engagement)` | المعايير 1 و4 و18 |
-| 17 | إلغاء المهمة | `services.engagement_cancelled(engagement_id, …)`؛ غرض داخلي `purpose="cancellation"`؛ سبب الإلغاء لا يُنسخ | المعيار 10، وسباق الإلغاء مع إنشاء الكتاب واعتماده على PostgreSQL |
+| 14 | القوالب ونسخها | `LetterTemplate`، `TemplateVersion`؛ `fill(text, values) -> str` استبدال بقائمة مغلقة؛ `activate(version_id, …)` يرفض من عدّلها؛ زرع النصوص الأربعة من §7.2 بترحيل؛ صلاحية `.templates_manage` وصفها في PRD 9.2؛ معاينة النسخة شرط لتفعيلها ويبطلها أي تعديل؛ نسخة فعّالة واحدة لكل قالب؛ المؤرشفة تُستنسخ؛ المفعَّلة والمؤرشفة لا تُعدَّل ولا تُحذف، في النموذج وفي PostgreSQL | المعايير 3 و5، وحقل مجهول أو ناقص يُسمّى في الرفض، وتفعيل بلا معاينة ← رفض، ومنح `.templates_manage` لمسؤول شعبة أو مدقق لا يعمل |
+| 15 | الكتاب المحرَّر | حقل `body` وحقل `template_version` يدخلان البصمة؛ `create_general(…)`؛ PDF مجمّد ببصمة عند الاعتماد؛ فحص أرقام البطاقات (B11) على الموضوع والنص بعد التعبئة عند الحفظ وعند الاعتماد | الاعتماد لا يغيّر كتاباً سابقاً، وفشل PDF لا يستهلك رقماً |
+| 16 | مسودة البدء وتبويب «المراسلات» | `services.create_start_draft(engagement_id, *, actor, ip) -> Entry \| None` يُستدعى بعد نجاح معاملة البدء، والفشل يُسجَّل ويُحذَّر منه وله زر «إعادة المحاولة»؛ يُعاد فحص حالة المهمة تحت قفلها فلا يُنشأ كتاب بدء لمهمة ملغاة؛ قيد فريد لكتاب بدء فعّال واحد؛ `services.engagement_letters(user, engagement)` | المعايير 1 و4 و18 |
+| 17 | إلغاء المهمة | `services.engagement_cancelled(engagement_id, …)`؛ غرض داخلي `purpose="cancellation"`؛ سبب الإلغاء لا يُنسخ؛ فشل حذف المسودة لا يُبقيها قابلة للاعتماد، لأن الاعتماد يفحص حالة المهمة، ولها زر إعادة محاولة | المعيار 10، وسباق الإلغاء مع إنشاء الكتاب واعتماده على PostgreSQL |
 | 18 | قائمة النواقص والتسليم | `missing_letters(user) -> list[MissingLetter]` بنوعي بدء وإلغاء؛ `GapDismissal` بسبب؛ تاريخ تشغيل يحدد ما يدخلها؛ الحساب من الواقع لا من نطاق المستخدم | المعيار 20، والتسليم كالمهمة 12 |
 
 ### المرحلة 4 — متابعة الوارد (0.29.0)
 
 | # | المهمة | الواجهة والقرار | الإثبات |
 |---|---|---|---|
-| 19 | الإحالة والمهلة | `Referral` (تاريخ الإحالات محفوظ)؛ `refer(entry_id, assignee, …, instructions, due_on)`؛ الحالة `referred`؛ تبويب «المحال إليّ»؛ مسؤول الشعبة إلى أعضاء شعبته فقط | المعيار 15 |
+| 19 | الإحالة والمهلة | `Referral` (تاريخ الإحالات محفوظ)؛ `refer(entry_id, assignee, …, instructions, due_on)`؛ الحالة `referred`؛ تبويب «المحال إليّ»؛ مسؤول الشعبة إلى أعضاء شعبته فقط. تُعدَّل `can_edit_record` (ينتهي حق المُسجِّل بالإحالة) و`close_incoming` (يُغلق المُحال إليه ولو بلا `.refer`) و`visible_entries` و`reopen` (يعود «محالاً» إن كانت له إحالة قائمة) | المعيار 15، والمُسجِّل بعد الإحالة، وإغلاق مدقق مُحال إليه، وسقوط رؤية السابق مع بقاء أثره، وإعادة فتح ما أُحيل |
 | 20 | الرد | `Entry.reply_to` و`closes_transaction` (الافتراضي نعم)؛ يُغلق الوارد عند «صادر»؛ يرث «سري للغاية»؛ المشار إليه لا يُلغى قبل ما يشير إليه | المعيار 7 |
-| 21 | الربط بالتكليف | `services.commission_choices(user)` و`services.link_commission(engagement, entry_id, …)`؛ علاقة صريحة بين الوارد والكتب التي تحمل مرجعه؛ استبدال المرجع عند رفع التصنيف داخل المعاملة | المعايير 9 و14 و21 |
+| 21 | الربط بالتكليف | `services.commission_choices(user)` و`services.link_commission(engagement, entry_id, …)`؛ علاقة صريحة بين الوارد والكتب التي تحمل مرجعه؛ استبدال المرجع عند رفع التصنيف داخل المعاملة؛ حدث `engagement_created` يحفظ معرّف القيد لا نص المرجع، لأن الحدث لا يُنظَّف لاحقاً | المعايير 9 و14 و21 |
 | 22 | التنبيهات والتسليم | `scan_correspondence_due(today)` ضمن `run_scan`؛ مفتاح الحدوث = معرّف الإحالة + المهلة | المعياران 7 و23 |
 
 ### المرحلة 5 — التقرير (0.30.0)
@@ -475,10 +519,10 @@ has_internal_number: bool                  # للتسمية «رقم داخلي�
 | # | المهمة | الواجهة والقرار | الإثبات |
 |---|---|---|---|
 | 23 | الفترة والاجتماع | حقول `covers_from/to` و`discussion_held_on` و`discussion_attendees`؛ الإلزام بحسب §12.3 | رفض التقديم والإصدار دونها |
-| 24 | القالب المطابق | الشعار وخلفيته من نموذج المالك؛ `engagement_results_v2_pdf.html`؛ نسخة مستقلة للسنوي؛ `schema: 2` في اللقطة، و`schema: 1` بالقالب القديم | المعيار 8: **مقارنة بصرية يقبلها المالك** |
-| 25 | اعتماد التصحيح | `ReportCorrection` (قُدِّم، اعتُمد أو رُفض) بلقطتها ومعتمدها؛ مقدِّم التصحيح لا يعتمده؛ الأصل سارٍ حتى الاعتماد | المعيار 19 |
-| 26 | كتاب الانتهاء | `services.create_end_draft(report_id, …)` عند الإصدار الأول؛ فراغ ظاهر يمنع التقديم إن غاب كتاب البدء؛ بند «انتهاء» في النواقص بـ`is_issued` | المعياران 1 و18 |
-| 27 | الانتقال والتسليم | كل صف في §12.3 اختبار مستقل، ومنه تقرير صدر بين 2 و5 ثم صُحّح | المعيار 19 |
+| 24 | القالب المطابق | الشعار وخلفيته من نموذج المالك؛ `engagement_results_v2_pdf.html`؛ نسخة مستقلة للسنوي؛ `template_family` على التقرير يُثبَّت عند أول لقطة اعتماد أو إصدار، ويقرأ منه التصحيح؛ `schema` يصف شكل اللقطة ولا يختار القالب؛ ما اعتُمد أو صدر قبل المرحلة يُرحَّل إلى العائلة القديمة؛ PRD 4.8 | المعيار 8: **مقارنة بصرية يقبلها المالك** |
+| 25 | اعتماد التصحيح | `ReportCorrection` (قُدِّم، اعتُمد أو رُفض) بلقطتها ومعتمدها؛ مقدِّم التصحيح لا يعتمده؛ الأصل سارٍ حتى الاعتماد؛ PRD 9.3 وس4.4 | المعيار 19 |
+| 26 | كتاب الانتهاء | `services.create_end_draft(report_id, …)` عند إصدار أول تقرير أصلي للمهمة؛ كتاب انتهاء فعّال واحد لكل مهمة، وتنبيه عند إصدار تقرير أصلي ثانٍ؛ يُعاد فحص كتاب البدء عند التقديم والاعتماد؛ فراغ ظاهر يمنع التقديم إن غاب كتاب البدء؛ بند «انتهاء» في النواقص بـ`is_issued` | المعياران 1 و18 |
+| 27 | الانتقال والتسليم | كل صف في §12.3 اختبار مستقل، ومنه تقرير صدر بين 2 و5 ثم صُحّح مرتين | المعيار 19 |
 
 ### المرحلة 6 — الكشف (0.31.0)
 
@@ -499,7 +543,9 @@ has_internal_number: bool                  # للتسمية «رقم داخلي�
 
 ## قرارات اتخذتها الخطة وتقبل التصحيح
 
-1. **إصدار التقارير يتوقف يوم تشغيل المرحلة 2** حتى تُضبط صفتا المدير والمعاون ويُدخل آخر رقم صادر. البديل رقم قد يتكرر مع السجل الورقي.
+1. **اعتماد التقارير وإصدارها يتوقف يوم تشغيل المرحلة 2** حتى تُضبط صفتا المدير والمعاون ويُدخل آخر رقم صادر. البديل رقم قد يتكرر مع السجل الورقي.
 2. **موعد مراجعة رفع الملفات قبل فحص الفيروسات** يُنفَّذ آلياً: تاريخ في إعدادات الخادم، يظهر تنبيه قبله بثلاثين يوماً، ويتوقف الرفع بعده ما لم يُجدَّد.
 3. **مسؤول الشعبة يرى قيود السجل ضمن نطاقه، ومنها قيد التقرير،** ورؤية ملف التقرير تبقى بصلاحيات التقارير.
 4. **المراجعة لمن طُلبت منه بالاسم،** لا لكل من يملك صلاحيتها.
+5. **مراجعة كتاب المدير لا تُمنح لمدقق** ولو بطلب وصول، لأن §5.2 يحصرها في المعاون ومسؤول الشعبة. جملة §10 العامة عن الأهلية تُصحَّح بهذا مع المرحلة 2.
+6. **القيد الملغى المؤرشف يُعاد فتحه لبياناته الإدارية فقط** (الربط والتصنيف)، ويبقى ملغى.
