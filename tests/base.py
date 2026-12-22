@@ -48,6 +48,15 @@ def totp_now(user):
     return pyotp.TOTP(user.mfa_secret_plaintext).now()
 
 
+def open_register():
+    """يفتتح سجلي الصادر والوارد عند الصفر للسنة الجارية، فيكون أول رقم 1."""
+    from apps.correspondence.models import Direction, RegisterCounter
+    from apps.correspondence.numbering import today
+
+    for direction in Direction:
+        RegisterCounter.objects.create(year=today().year, direction=direction, opening_number=0)
+
+
 class BaseUserTestCase(TestCase):
     def tearDown(self):
         deactivate_all()

@@ -7833,3 +7833,105 @@ msgstr "The user's title was set."
 
 msgid "تغيير صفة مدير القسم أو معاونه"
 msgstr "Department manager or deputy title changed"
+
+msgid "البريد الصادر"
+msgstr "Outgoing mail"
+
+msgid "البريد الوارد"
+msgstr "Incoming mail"
+
+msgid "صادر جاهز"
+msgstr "Ready outgoing letter"
+
+msgid "تقرير"
+msgstr "Report"
+
+msgid "وارد"
+msgstr "Incoming letter"
+
+msgid "قيد الاعتماد"
+msgstr "Pending approval"
+
+msgid "ملغى"
+msgstr "Cancelled"
+
+msgid "مسجّل"
+msgstr "Registered"
+
+msgid "مغلق"
+msgstr "Closed"
+
+msgid "داخلي"
+msgstr "Internal"
+
+msgid "خارجي"
+msgstr "External"
+
+msgid "العتبة العباسية المقدسة"
+msgstr "Al-Abbas Holy Shrine"
+
+msgid "البنك المركزي العراقي"
+msgstr "Central Bank of Iraq"
+
+msgid "ورقي"
+msgstr "Paper"
+
+msgid "بريد إلكتروني"
+msgstr "Email"
+
+msgid "أخرى"
+msgstr "Other"
+
+msgid "عامة"
+msgstr "Public"
+
+msgid "مقيدة"
+msgstr "Restricted"
+
+msgid "سري للغاية"
+msgstr "Top secret"
+
+msgid "عام"
+msgstr "Public"
+
+msgid "الأصل"
+msgstr "Original"
+
+msgid "مرفق"
+msgstr "Attachment"
+
+msgid "النسخة الموقّعة"
+msgstr "Signed copy"
+
+msgid "لا حذف نهائي من سجل البريد."
+msgstr "Mail register records cannot be permanently deleted."
+
+msgid "ملفات سجل البريد وسحبها إضافة فقط ولا تقبل التعديل."
+msgstr "Mail register files and their withdrawals are append-only and cannot be changed."
+
+msgid "القيد المرقّم لا يتغير رقمه ولا تاريخه ولا محتوى كتابه."
+msgstr "A numbered entry's number, date and letter content cannot be changed."
+
+msgid "القيد المرقّم لا يعود إلى مسودة ولا إلى قيد الاعتماد."
+msgstr "A numbered entry cannot return to draft or pending approval."
+
+msgid "القيد المرقّم لا يُحذف."
+msgstr "A numbered entry cannot be deleted."
+
+msgid "رقم الافتتاح يضبطه مدير القسم وحده."
+msgstr "Only the department manager can set the opening number."
+
+msgid "رقم الافتتاح لا يكون سالباً."
+msgstr "The opening number cannot be negative."
+
+msgid "افتُتح هذا السجل في سنة سابقة؛ تبدأ السنوات التالية من 1 تلقائياً."
+msgstr "This register was opened in an earlier year; later years start from 1 automatically."
+
+msgid "مُنح رقم في هذا السجل، فلا يتغير رقم افتتاحه."
+msgstr "A number has already been granted in this register, so its opening number cannot be changed."
+
+msgid "لا يُمنح رقم قبل أن يضبط مدير القسم رقم افتتاح هذا السجل."
+msgstr "No number can be granted until the department manager sets this register's opening number."
+
+msgid "ضبط رقم افتتاح سجل البريد"
+msgstr "Mail register opening number set"
