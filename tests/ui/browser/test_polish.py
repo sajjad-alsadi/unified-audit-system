@@ -57,3 +57,13 @@ class PolishTests(BrowserTestCase):
         icons = [page.evaluate(f"getComputedStyle(document.getElementById('{tone}'), '::before').maskImage") for tone in tones]
         self.assertNotIn("none", icons)
         self.assertEqual(len(set(icons)), 4, "الدرجة تُميَّز بالأيقونة لا باللون وحده")
+
+    def test_toast_stays_on_screen_and_out_of_the_page_flow(self):
+        page = self.open("/login/")
+        before = page.evaluate("document.documentElement.scrollHeight")
+        self.add(page, '<div class="uas-toast alert alert-success" id="t">تم الحفظ</div><div class="alert alert-info" id="i">ثابتة</div>')
+        self.assertEqual(page.evaluate("getComputedStyle(document.querySelector('#t')).position"), "fixed")
+        page.evaluate("document.querySelector('#i').remove()")
+        self.assertEqual(page.evaluate("document.documentElement.scrollHeight"), before, "التنبيه يزيح المحتوى")
+        box = page.locator("#t").bounding_box()
+        self.assertGreater(box["y"], 700, "التنبيه ليس في أسفل الشاشة")
