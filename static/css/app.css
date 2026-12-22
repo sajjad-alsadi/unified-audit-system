@@ -232,6 +232,8 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .uas-tablewrap table :is(.col-num,.col-actions){text-align:end}
 .uas-tablewrap table{width:100%}
 .uas-tablewrap table .col-text{max-width:40ch;overflow-wrap:anywhere}
+/* أرضية العمود المرن: لا ينكمش العنوان إلى حرف في السطر حين تتسع بقية الأعمدة؛ الجدول يتمرّر بدلاً من ذلك */
+@media(min-width:641px){.uas-tablewrap table :is(.col-long,.col-text:not(.col-text ~ .col-text)){min-width:9rem}}
 .uas-tablewrap table td>a:not(.btn){text-decoration:none;font-weight:500}
 .uas-tablewrap table td>a:not(.btn):hover{text-decoration:underline;text-underline-offset:.25em}
 .uas-tablewrap table td :is(.badge,bdi)+.badge,.uas-tablewrap table td>bdi+.badge{margin-inline-start:var(--space-2)}
