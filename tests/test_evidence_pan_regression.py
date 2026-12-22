@@ -25,8 +25,9 @@ from apps.findings.models import (
     RootCauseCategory,
 )
 from apps.planning.models import AnnualPlan, MandatoryReference, PlanItem
+from apps.responses.evidence import validate_response_attachment
 from apps.universe.models import AuditableEntity
-from apps.workpapers.evidence import OOXML_MAX_PART_BYTES, validate_file_common
+from apps.workpapers.evidence import OOXML_MAX_PART_BYTES, validate_file_common, validate_upload
 from apps.workpapers.models import Workpaper
 from tests.base import TEST_PASSWORD, BaseUserTestCase, enable_mfa, make_user, totp_now
 
@@ -43,6 +44,7 @@ def _validate(uploaded):
         magic_error="magic",
         pan_text_error="pan_text",
         pan_name_error="pan_name",
+        text_scan_error="text_scan",
         pdf_scan_error="pdf_scan",
         ooxml_scan_error="ooxml_scan",
     )
@@ -101,6 +103,19 @@ class PanEncodingRegressionTests(BaseUserTestCase):
         uploaded = self._file("ملاحظة رقابية دون أرقام بطاقات\n".encode("cp1256"), "notes.txt")
         fields = _validate(uploaded)
         self.assertEqual(fields["original_filename"], "notes.txt")
+
+    def test_truncated_utf16_text_is_rejected_with_a_message(self):
+        """نص تعذّر فك ترميزه لا يُثبت خلوه من PAN: يُرفض برسالة لا بخطأ خادم، في مساري الرفع كليهما."""
+        paths = {
+            "workpaper": lambda file: validate_upload(None, file, True),
+            "response": validate_response_attachment,
+        }
+        for path, validate in paths.items():
+            for name in ("notes.txt", "statement.csv"):
+                with self.subTest(path=path, name=name):
+                    with self.assertRaises(ValidationError) as caught:
+                        validate(self._file(b"\xff\xfeA", name))
+                    self.assertIn("تعذر فحص محتوى الملف النصي", str(caught.exception))
 
     def test_pan_in_filename_rejected(self):
         uploaded = self._file(b"clean content", f"{PAN_PLAIN}.txt")
