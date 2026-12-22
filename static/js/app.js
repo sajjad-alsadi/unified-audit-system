@@ -201,17 +201,20 @@
       var label = THEME_LABELS[mode];
       if (label) themeBtn.setAttribute("aria-label", label);
     };
-    var themeAnimTimer = null;
+    var themeFade = null;
     applyTheme(themeMode);
     themeBtn.addEventListener("click", function () {
       themeMode = THEME_ORDER[(THEME_ORDER.indexOf(themeMode) + 1) % THEME_ORDER.length];
       try { localStorage.setItem("uas-theme", themeMode); } catch (e) {}
-      if (!reduceMotion) {
+      if (!reduceMotion && document.startViewTransition) {
         rootEl.classList.add("uas-theme-anim");
-        clearTimeout(themeAnimTimer);
-        themeAnimTimer = setTimeout(function () { rootEl.classList.remove("uas-theme-anim"); }, 260);
+        var fade = themeFade = document.startViewTransition(function () { applyTheme(themeMode); });
+        fade.finished.then(function () {
+          if (themeFade === fade) rootEl.classList.remove("uas-theme-anim");
+        });
+      } else {
+        applyTheme(themeMode);
       }
-      applyTheme(themeMode);
     });
     if (systemDark && systemDark.addEventListener) {
       systemDark.addEventListener("change", function () {

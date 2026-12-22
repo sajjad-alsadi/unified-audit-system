@@ -116,12 +116,12 @@
 [data-theme="dark"]{
   color-scheme:dark;
   --dark-bg:#0d161b;
-  --dark-card:#132026;
+  --dark-card:#17282f;
   --dark-text:#dce7eb;
-  --dark-muted:#93a8ae;
-  --dark-tint:#17333c;
-  --dark-border:#24414b;
-  --dark-input:#5b7f8a;             /* إطار الحقول الداكن: 4.22:1 على --dark-bg و3.84:1 على --dark-card (WCAG 1.4.11) */
+  --dark-muted:#a6b9bf;
+  --dark-tint:#1d3d47;
+  --dark-border:#3a5d69;
+  --dark-input:#5b7f8a;             /* إطار الحقول الداكن: 4.22:1 على --dark-bg و3.51:1 على --dark-card (WCAG 1.4.11) */
   --dark-primary:#3fb9cb;
   --dark-primary-strong:#7fd0dc;
   --dark-danger:#f2887f;
@@ -141,7 +141,7 @@
   --color-success-bg:var(--dark-success-bg);
   --color-warning:var(--dark-warning);
   --color-warning-bg:var(--dark-warning-bg);
-  /* الطبقات والأسطح — الداكن (إبقاء قيم الداكن الحالية بقرار مالك 2026-12-08 بدل PRD 10.3/0.7) */
+  /* الطبقات والأسطح — الداكن (رُفع انفصال البطاقة والحدود والنص الثانوي بطلب المالك 2026-12-22، بدل قيم 2026-12-08) */
   --color-bg:var(--dark-bg);
   --color-surface-2:#0f1a20;       /* مشتق داكن: سطح ثانوي أدكن من البطاقة */
   --border-soft:var(--dark-border);
@@ -158,7 +158,7 @@
   --popover:var(--dark-card);
   --popover-foreground:var(--dark-text);
   --primary:var(--dark-primary);
-  --primary-foreground:#0b3b44;
+  --primary-foreground:#06232a;     /* نص الأزرار الأساسية: 7:1 على --dark-primary */
   --secondary:var(--dark-tint);
   --secondary-foreground:var(--dark-text);
   --muted:var(--dark-tint);
