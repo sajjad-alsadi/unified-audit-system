@@ -207,6 +207,7 @@
       themeMode = THEME_ORDER[(THEME_ORDER.indexOf(themeMode) + 1) % THEME_ORDER.length];
       try { localStorage.setItem("uas-theme", themeMode); } catch (e) {}
       if (!reduceMotion && document.startViewTransition) {
+        rootEl.setAttribute("data-theme-state", themeMode); // الحالة فوراً؛ اللون وحده ينتظر الانتقال
         rootEl.classList.add("uas-theme-anim");
         var fade = themeFade = document.startViewTransition(function () { applyTheme(themeMode); });
         fade.finished.then(function () {
