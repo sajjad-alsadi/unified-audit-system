@@ -1,4 +1,5 @@
 import io
+import re
 
 from datetime import date
 from datetime import timedelta
@@ -519,6 +520,25 @@ class FollowupListViewTests(FollowupSetup):
         self.assertContains(response, overdue_finding.finding_number)
         self.assertNotContains(response, self.finding.finding_number)
         self.assertIsNotNone(overdue_recommendation)
+
+    def test_overdue_flag_is_a_badge_beside_the_due_date(self):
+        """العلامة بجانب تاريخها للمتأخرة وحدها، بلا عمود نعم/لا منفصل."""
+        self._to_in_treatment()
+        late = self.create_finding(title_ar="ملاحظة متأخرة")
+        self.create_recommendation(late, title_ar="توصية متأخرة")
+        self._to_in_treatment(late)
+        Finding.objects.filter(pk=late.pk).update(closure_due_date=date(2020, 1, 1))
+        _login(self.client, "chief")
+        for prefix, label in (("", "متأخرة"), ("/en", "Overdue")):
+            with self.subTest(label=label):
+                html = self.client.get(prefix + reverse("findings:followup_list")).content.decode()
+                cells = re.findall(r'<td class="col-date".*?</td>', html, re.S)
+                self.assertEqual(len(cells), 2)
+                flagged = [cell for cell in cells if 'data-variant="destructive"' in cell]
+                self.assertEqual(len(flagged), 1)
+                self.assertIn("2020/01/01", flagged[0])
+                self.assertIn(f">{label}</span>", flagged[0])
+                self.assertNotIn(f'data-label="{label}"', html)
 
     def test_closed_tab_lists_closed(self):
         self._to_in_treatment()

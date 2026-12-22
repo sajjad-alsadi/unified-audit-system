@@ -28,7 +28,7 @@
 {% endif %}
 {% endblock %}
 {% block results %}
-{% translate "رقم الملاحظة" as h_number %}{% translate "الجهة" as h_entity %}{% translate "تاريخ استحقاق الإغلاق" as h_due %}{% translate "الحالة" as h_status %}{% translate "المهمة" as h_engagement %}{% translate "درجة الخطورة" as h_severity %}{% translate "التكرار" as h_repeat %}{% translate "متأخرة" as h_overdue %}
+{% translate "رقم الملاحظة" as h_number %}{% translate "الجهة" as h_entity %}{% translate "تاريخ استحقاق الإغلاق" as h_due %}{% translate "الحالة" as h_status %}{% translate "المهمة" as h_engagement %}{% translate "درجة الخطورة" as h_severity %}{% translate "التكرار" as h_repeat %}
 {% if page_obj.object_list %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards">
@@ -41,7 +41,6 @@
       <th class="col-status" scope="col">{{ h_severity }}</th>
       <th class="col-status" scope="col">{{ h_repeat }}</th>
       {% sort_header "due_date" h_due cls="col-date" %}
-      <th class="col-status" scope="col">{{ h_overdue }}</th>
       {% sort_header "status" h_status cls="col-status" %}
     </tr>
   </thead>
@@ -55,8 +54,7 @@
       <td class="col-status" data-label="{{ h_repeat }}">
         {% if finding.is_repeat %}{% translate "نعم — عن" %} <a href="{% url 'findings:finding_detail' finding.previous_finding.pk %}">{{ finding.previous_finding.finding_number }}</a>{% else %}{% translate "لا" %}{% endif %}
       </td>
-      <td class="col-date" data-label="{{ h_due }}">{{ finding.closure_due_date|date:"Y/m/d"|default:"—"|bdi }}</td>
-      <td class="col-status" data-label="{{ h_overdue }}">{% if finding.is_overdue %}{% translate "نعم" %}{% else %}{% translate "لا" %}{% endif %}</td>
+      <td class="col-date" data-label="{{ h_due }}">{{ finding.closure_due_date|date:"Y/m/d"|default:"—"|bdi }}{% if finding.is_overdue %} <span class="badge" data-variant="destructive">{% translate "متأخرة" %}</span>{% endif %}</td>
       <td class="col-status" data-label="{{ h_status }}">{% status_badge finding.status finding.get_status_display %}</td>
     </tr>
     {% endfor %}
