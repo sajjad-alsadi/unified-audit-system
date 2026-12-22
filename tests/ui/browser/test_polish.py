@@ -133,3 +133,15 @@ class ListActionsTests(BrowserTestCase):
                 page.wait_for_url(f"**{field}={value}**")
                 page.wait_for_timeout(300)
                 self.assertIn(f"{field}={value}", page.get_attribute("a[data-export]", "href"))
+
+    def test_view_switch_keeps_the_live_filters(self):
+        demo = build_demo_dataset()
+        page = self.open(demo, "aud1", reverse("tasks:my_tasks"))
+        page.select_option("form.uas-filters select[name=status]", "done")
+        page.wait_for_url("**status=done**")
+        for view in ("board", "list"):
+            page.wait_for_timeout(300)
+            page.click(f"a[data-view={view}]")
+            page.wait_for_url(f"**view={view}**")
+            self.assertIn("status=done", page.url)
+            self.assertEqual(page.input_value("form.uas-filters select[name=status]"), "done")

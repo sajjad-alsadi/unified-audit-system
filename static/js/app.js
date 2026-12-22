@@ -521,13 +521,16 @@
     target.removeAttribute("aria-busy");
     /* رسالة الفشل لا تُزال إلا بعد نجاح طلب (كانت تُزال فور إدراجها لأن afterRequest يلي responseError فلا يراها المستخدم) */
     if (event.detail.successful && resultsError && resultsError.parentNode === target) resultsError.remove();
-    /* التصفية الحية تبدّل النتائج وحدها وزر التصدير في الرأس: رابطه يتبع الطلب نفسه، فيُصدَّر ما يراه المستخدم */
-    var exportLink = document.querySelector("a[data-export]");
-    if (event.detail.successful && exportLink && target.id && document.querySelector('form.uas-filters[hx-target="#' + target.id + '"]')) {
-      var query = new URL(event.detail.pathInfo.finalRequestPath, location.href).searchParams;
-      query.delete("page");
-      query.delete("view");
-      exportLink.search = query.toString();
+    /* التصفية الحية تبدّل النتائج وحدها، وزر التصدير ومبدّل العرض خارجها: رابطاهما يتبعان الطلب نفسه */
+    if (event.detail.successful && target.id && document.querySelector('form.uas-filters[hx-target="#' + target.id + '"]')) {
+      document.querySelectorAll("a[data-export],a[data-view]").forEach(function (link) {
+        var query = new URL(event.detail.pathInfo.finalRequestPath, location.href).searchParams;
+        query.delete("page");
+        query.delete("view");
+        if (link.dataset.view) query.set("view", link.dataset.view);
+        link.search = query.toString();
+        window.htmx.process(link); /* الرابط المعزَّز يحفظ وجهته عند تهيئته */
+      });
     }
   });
   document.body.addEventListener("htmx:afterSwap", function (event) {
