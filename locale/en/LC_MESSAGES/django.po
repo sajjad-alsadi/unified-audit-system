@@ -838,6 +838,9 @@ msgstr "Confirm approval"
 msgid "تأكيد الحجب"
 msgstr "Confirm block"
 
+msgid "تأكيد الإنجاز"
+msgstr "Confirm completion"
+
 msgid "تأكيد الحذف"
 msgstr "Confirm deletion"
 

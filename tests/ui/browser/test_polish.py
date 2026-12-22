@@ -1,5 +1,10 @@
 """صقل المكوّنات (tasks/plan-ui-polish-layer.md): محاذاة النص، وإطار الحقل وزره، وأيقونات الرسائل."""
+from django.urls import reverse
+
 from tests.ui.browser.harness import BrowserTestCase
+from tests.ui.browser.sessions import session_cookie
+from tests.ui.browser.test_journey import FAST_HASHER
+from tests.ui.fixtures import build_demo_dataset
 
 # منتصف حبر تسمية فعلية (من أعلى الألف إلى أسفل الراء) مقابل منتصف العنصر
 OFFSET = """(el) => {
@@ -67,3 +72,15 @@ class PolishTests(BrowserTestCase):
         self.assertEqual(page.evaluate("document.documentElement.scrollHeight"), before, "التنبيه يزيح المحتوى")
         box = page.locator("#t").bounding_box()
         self.assertGreater(box["y"], 700, "التنبيه ليس في أسفل الشاشة")
+
+
+@FAST_HASHER
+class MyTasksColumnTests(BrowserTestCase):
+    def test_task_title_stays_readable_beside_the_row_actions(self):
+        demo = build_demo_dataset()
+        page = self.new_context(width=1280, cookies=[session_cookie(demo.users["aud1"], self.live_server_url)]).new_page()
+        page.goto(self.live_server_url + reverse("tasks:my_tasks"), wait_until="networkidle")
+        widths = page.eval_on_selector_all("table.uas-cards tbody tr", "rows => rows.map(r => r.querySelector('.col-text').getBoundingClientRect().width)")
+        self.assertTrue(widths)
+        self.assertGreaterEqual(min(widths), 144)
+        self.assertLessEqual(page.eval_on_selector(".uas-tablewrap", "w => w.scrollWidth - w.clientWidth"), 1)

@@ -2,7 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-> سياق المنتج الدائم لمهارة Impeccable. مستخلص من `docs/PRD-unified-audit-system-v0.7.md` و`AGENTS.md` و`docs/design-system.md`.
+> سياق المنتج الدائم لمهارة Impeccable. مستخلص من `docs/PRD-unified-audit-system-v0.7.md` و`AGENTS.md` و`design-system/README.md`.
 > عند التعارض: **PRD تسبق**، ثم `AGENTS.md`، ثم هذا الملف. الأقسام الموسومة ✅ (الشخصية والنبرة، وما يجب تجنبه) كانت استنتاجاً اعتمده المالك.
 > تحديث (2026-12-07) بموافقة المالك: وسم المخطط `impeccable:product-schema 1`، وقسم المنصة، والتموضع، وسياق التشغيل، والأدلة المتوفرة، وتحديث الأسطح المبنية.
 
@@ -90,7 +90,7 @@ web + migrate + db + proxy
 
 **الحدود الآلية** (يفحصها `tests/test_design_system.py`، وهو ratchet يفشل عند الزيادة والنقصان):
 - ممنوع: `style=` في القوالب، ألوان hex خارج `tokens.css`، أصناف CSS غير معرّفة، روابط/خطوط/سكربتات خارجية، نص عربي ثابت خارج `{% translate %}`، قالب لا يرث من `base.html`/`base_auth.html`.
-- القيم الجديدة تُضاف إلى `tokens.css` و`docs/design-system.md` أولاً، ثم تُعرض في `/design/`.
+- القيم الجديدة تُضاف إلى `tokens.css` و`design-system/README.md` أولاً، ثم تُعرض في `/design/`.
 - لا ترفع `tests/design_baseline.json` لتبرير مخالفة جديدة.
 
 **اللغة والتنسيق:** العربية RTL افتراضية والإنكليزية LTR (`/en/`)؛ أرقام لاتينية؛ التاريخ `yyyy/mm/dd` ميلادي؛ المنطقة `Asia/Baghdad`؛ أسبوع العمل الأحد–الخميس.
@@ -117,15 +117,15 @@ web + migrate + db + proxy
 
 ## الأدلة المتوفرة
 
-- `mockups/`: نماذج موافَق عليها بصرياً للأسطح الرئيسية (تسجيل دخول، لوحة، خطط) مع `style.css` و`assets/`.
+- `design-system/`: الوثيقة الحاكمة للتصميم، ومعها معاينات المكونات ولقطات الشاشات من التطبيق الحي (`screens/`).
 - الشعار النهائي PNG: `static/img/logo-full.png` و`static/img/logo-icon.png` (قرار PRD §10.4 بعد تعذر SVG؛ لا يُعاد تلوينه ولا يُشوَّه).
-- `docs/specs/`: 19 مواصفة وحدة رئيسية إضافة إلى `README.md` و`periodic-review-advances.md`، و`docs/PRD-unified-audit-system-v0.7.md` الوثيقة الحاكمة (سجلها الداخلي حتى v0.8).
+- `docs/specs/`: 19 مواصفة وحدة رئيسية إضافة إلى `README.md` و`periodic-review-advances.md`، و`docs/PRD-unified-audit-system-v0.7.md` الوثيقة الحاكمة (سجلها الداخلي حتى v0.9).
 - `tests/design_baseline.json`: ratchet القيود الميكانيكية، و`CHANGELOG.md`: سجل تغييرات المستودع.
 - **غياب يجب عدم اختلاقه:** لا شهادات عملاء ولا بيانات حقيقية ولا أرقام أداء؛ المستودع مصنّف «محدود التداول» ولا يجوز إدخال أسماء أو بيانات أو أسرار حقيقية.
 
 ## مراجع
 
 - `docs/PRD-unified-audit-system-v0.7.md` (القسمان 5 و10)
-- `docs/design-system.md`
+- `design-system/README.md`
 - `static/css/tokens.css`
 - `AGENTS.md` §6

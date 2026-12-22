@@ -1,4 +1,4 @@
-"""حارس الهوية البصرية (PRD 5 و10، وdocs/design-system.md).
+"""حارس الهوية البصرية (PRD 5 و10، وdesign-system/README.md).
 
 يفشل الاختبار عند أي مخالفة جديدة قابلة للقياس. القوالب القديمة غير المُرحَّلة مسجّلة في
 tests/design_baseline.json كحد أقصى للمخالفات (Ratchet): لا يجوز أن يزيد العدد، وعند
@@ -209,7 +209,7 @@ class DesignRenderTests(TestCase):
 class MotionAndLayerTokensTests(SimpleTestCase):
     """الطبقة المشتركة للتفاعلات الدقيقة: متغيرات الحركة وسلّم الطبقات.
 
-    القيم من design-system/unified-audit-system/MASTER.md (قسم 5 و6)؛ لا ألوان هنا.
+    القيم من design-system/README.md؛ لا ألوان هنا.
     """
 
     EXPECTED_MOTION = {

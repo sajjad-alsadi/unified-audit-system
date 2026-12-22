@@ -27,10 +27,7 @@
 
 ## معاينة ببيانات تجريبية
 
-- [السجل العام بالأنواع الثلاثة](../previews/periodic-register.png) · [إضافة قيد](../previews/periodic-new.png) · [مثال عمل رقابي آخر](../previews/periodic-other.png)
-- [السلف بالعربية](../previews/advances-ar.png) · [السلف بالإنكليزية](../previews/advances-en.png)
-- [نافذة السلفة](../previews/advance-popup.png) · [الهاتف بالعربية](../previews/mobile-ar.png) · [الهاتف بالإنكليزية](../previews/mobile-en.png)
-- [قيد محاسبي](../previews/finance-entry.png) · [المعاملات السبع](../previews/finance-transactions.png) · [نموذج المعاملة](../previews/transaction-form.png)
+- [السجل العام للأعمال الرقابية](../../design-system/screens/list-periodic.png) · [السلف](../../design-system/screens/list-advances.png)
 
 ## ما يسجّله المدقق
 

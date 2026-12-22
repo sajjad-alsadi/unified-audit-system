@@ -284,12 +284,12 @@ class VendorInventoryTest(SimpleTestCase):
 
 
 class DesignDocsReferencesTest(SimpleTestCase):
-    """ج-05: مراجع الملفات في DESIGN.md وdocs/design-system.md موجودة فعلاً، ولا تذكر صنفاً ميتاً لتبديل السمة."""
+    """ج-05: مراجع الملفات في وثائق التصميم موجودة فعلاً، ولا تذكر صنفاً ميتاً لتبديل السمة."""
 
     def test_referenced_component_files_exist(self):
         import re
 
-        for doc in ("DESIGN.md", "docs/design-system.md"):
+        for doc in ("DESIGN.md", "design-system/README.md", "docs/design-system.md"):
             text = (ROOT / doc).read_text(encoding="utf-8")
             refs = set(re.findall(r"`((?:static|templates)/[^`\s*{<]+)`", text))
             refs |= {"templates/" + r for r in re.findall(r"`(components/[^`\s*{<]+\.html)`", text)}
@@ -297,7 +297,7 @@ class DesignDocsReferencesTest(SimpleTestCase):
                 self.assertTrue((ROOT / ref).exists(), f"{doc} يذكر ملفاً غير موجود: {ref}")
 
     def test_theme_toggle_documented_where_it_lives(self):
-        text = (ROOT / "DESIGN.md").read_text(encoding="utf-8")
+        text = (ROOT / "docs/design-system.md").read_text(encoding="utf-8")
         self.assertNotIn("`.uas-nav__theme`", text)
         self.assertIn("`#theme-toggle` · `.uas-topbar__btn`", text)
 
