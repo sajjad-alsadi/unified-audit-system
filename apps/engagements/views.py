@@ -20,6 +20,7 @@ from django.views.decorators.http import require_POST
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
+from apps.core.editor import render_editor, saved
 from apps.core.pagination import paginate
 from apps.core.sorting import apply_sort
 from apps.core.templatetags.ui import STATUS_VARIANTS
@@ -411,8 +412,8 @@ def engagement_create(request):
             form.add_error(None, error)
         else:
             messages.success(request, _("أُنشئت المهمة {number}.").format(number=engagement.engagement_number))
-            return redirect("engagements:engagement_detail", engagement.pk)
-    return render(
+            return saved(request, redirect("engagements:engagement_detail", engagement.pk))
+    return render_editor(
         request,
         "engagements/engagement_form.html",
         {"form": form, "is_unscheduled": is_unscheduled, "kind": kind},
@@ -458,8 +459,8 @@ def engagement_edit(request, pk):
             form.add_error(None, error)
         else:
             messages.success(request, _("حُدِّثت بيانات المهمة."))
-            return redirect("engagements:engagement_detail", locked.pk)
-    return render(request, "engagements/engagement_form.html", {"form": form, "engagement": engagement, "is_unscheduled": False, "kind": "edit"})
+            return saved(request, redirect("engagements:engagement_detail", locked.pk))
+    return render_editor(request, "engagements/engagement_form.html", {"form": form, "engagement": engagement, "is_unscheduled": False, "kind": "edit"})
 
 
 @require_POST

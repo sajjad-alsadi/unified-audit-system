@@ -2,7 +2,7 @@
 {% block title %}{% translate "دفعات المعاملات" %}{% endblock %}
 {% block page_title %}{% translate "دفعات المعاملات المستوردة" %}{% endblock %}
 {% block page_actions %}
-<a class="btn" data-variant="primary" href="{% url 'txn_analysis:import_create' %}">{% translate "استيراد دفعة معاملات" %}</a>
+<a data-editor="small" aria-haspopup="dialog" hx-boost="false" data-go class="btn" data-variant="primary" href="{% url 'txn_analysis:import_create' %}">{% translate "استيراد دفعة معاملات" %}</a>
 <a class="btn" data-variant="outline" href="{% url 'txn_analysis:rule_list' %}">{% translate "قواعد التحليل" %}</a>
 {% endblock %}
 {% block results %}

@@ -79,7 +79,7 @@
 | ستيبر المراحل | `.uas-stepper` | مراحل ورقة العمل (draft/submitted/reviewed) |
 | عدّاد المهلة | `.uas-deadline` | عدّاد مرئي لمهلة رد العميل؛ الحساب الخادمي هو المرجع |
 | الضغط المطوّل | `data-hold-confirm` · `.uas-hold` | 1200ms بتعبئة تقدّمية، إلغاء برفع المؤشر/Esc، بديل Enter/Space، `aria-live`؛ النقرة بلا مؤشر (قارئ الشاشة/التحكم الصوتي) تفتح `#uas-confirm` برسالة `data-hold-confirm` |
-| نافذة التأكيد | `components/confirm.html` · `.uas-confirm` | توسيط كامل `position:fixed;inset:0;margin:auto`، `max-width:30rem`، حاجب 50% + `blur(6px)` |
+| نافذة التأكيد | `components/confirm.html` · `.uas-confirm` | رأس وتذييل ثابتان ومتن يتمرّر، توسيط كامل `position:fixed;inset:0;margin:auto` (أسفل الشاشة على الجوال)، `max-width:30rem`، حاجب 50% + `blur(6px)` |
 | الجسيمات | وحدة `celebrate()` في `app.js` | 12 جسيماً بألوان الهوية، ≤900ms، لحظات إنجاز فقط، تعطيل ب`uas-particles=off` أو reduced-motion |
 | الشريط العائم الجماعي | `.uas-toolbar[data-bulk-toolbar]` | أسفل منتصف الشاشة على `--z-toolbar`، عدّاد `aria-live`، رقاقات `.uas-chip` متراكبة، Esc، هامش سفلي `uas-has-toolbar`؛ الصلاحيات والتحقق الخادمي في `tasks:task_bulk_start/assign` |
 | الارتداد المرن | `.uas-elastic` + `overscroll-behavior:contain` | اللوحات الطويلة والنوافذ على اللمس فقط |

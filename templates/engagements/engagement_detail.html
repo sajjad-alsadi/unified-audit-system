@@ -17,7 +17,7 @@
 <form method="post" action="{% url 'engagements:engagement_complete' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إكمال المهمة" %}</button></form>
 {% endif %}
 {% if can_manage and engagement.status == 'planned' %}
-<a class="btn" data-variant="outline" href="{% url 'engagements:engagement_edit' engagement.pk %}">{% translate "تعديل بيانات المهمة" %}</a>
+<a data-editor="medium" aria-haspopup="dialog" hx-boost="false" class="btn" data-variant="outline" href="{% url 'engagements:engagement_edit' engagement.pk %}">{% translate "تعديل بيانات المهمة" %}</a>
 {% endif %}
 <a class="btn" data-variant="outline" href="{% url 'rcm:engagement_rcm' engagement.pk %}">{% translate "مصفوفة الرقابة" %}</a>
 {% if can_manage and engagement.status == 'under_review' %}
@@ -29,10 +29,10 @@
 <details class="uas-menu">
 <summary class="btn" data-variant="outline">{% translate "المزيد" %}{% include "components/icon.html" with name="chevron-down" %}</summary>
 <div>
-{% has_permission request.user 'auditlog.view' as can_audit %}{% if can_audit %}<a href="{% url 'auditlog:object_history' 'Engagement' engagement.pk %}">{% translate "سجل التغييرات" %}</a>{% endif %}
+{% has_permission request.user 'auditlog.view' as can_audit %}{% if can_audit %}<a data-editor="wide" aria-haspopup="dialog" hx-boost="false" href="{% url 'auditlog:object_history' 'Engagement' engagement.pk %}">{% translate "سجل التغييرات" %}</a>{% endif %}
 <a hx-boost="false" href="{% url 'engagements:engagement_bundle' engagement.pk %}" data-loading="1">{% translate "تصدير حزمة الأدلة" %}</a>
-{% has_permission request.user 'sampling.execute' as can_sample %}{% if can_sample %}<a href="{% url 'sampling:run_create' engagement.pk %}">{% translate "تنفيذ عينة" %}</a>{% endif %}
-{% has_permission request.user 'finding.write' as can_txn %}{% if can_txn %}<a href="{% url 'txn_analysis:import_create' %}">{% translate "استيراد معاملات" %}</a>{% endif %}
+{% has_permission request.user 'sampling.execute' as can_sample %}{% if can_sample %}<a data-editor="medium" aria-haspopup="dialog" hx-boost="false" data-go href="{% url 'sampling:run_create' engagement.pk %}">{% translate "تنفيذ عينة" %}</a>{% endif %}
+{% has_permission request.user 'finding.write' as can_txn %}{% if can_txn %}<a data-editor="small" aria-haspopup="dialog" hx-boost="false" data-go href="{% url 'txn_analysis:import_create' %}">{% translate "استيراد معاملات" %}</a>{% endif %}
 </div>
 </details>
 {% if is_head and engagement.status == 'planned' or is_head and engagement.status == 'in_progress' %}

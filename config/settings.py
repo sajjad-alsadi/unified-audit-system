@@ -145,6 +145,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "apps.accounts.middleware.ContentSecurityPolicyMiddleware",
     "apps.accounts.middleware.SessionPolicyMiddleware",
+    "apps.core.editor.EditorRedirectMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -299,7 +300,7 @@ PASSWORD_RESET_MAX_PER_HOUR = 3
 LOGIN_IP_MAX_FAILURES = int(os.environ.get("LOGIN_IP_MAX_FAILURES", "20"))
 LOGIN_IP_WINDOW_MINUTES = int(os.environ.get("LOGIN_IP_WINDOW_MINUTES", "15"))
 POLICY_NOTICE_VERSION = "1.0"
-APP_VERSION = "0.23.0"
+APP_VERSION = "0.24.0"
 
 FIELD_ENCRYPTION_KEY_BYTES = load_field_encryption_key()
 # معرّف المفتاح الحالي يُكتب في كل كتلة مشفّرة (ن-06)؛ عند التدوير تُرفع القيمة ويُنقل المفتاح السابق

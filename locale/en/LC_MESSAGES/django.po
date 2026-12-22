@@ -4741,6 +4741,11 @@ msgstr "Change history"
 msgid "تصدير حزمة الأدلة"
 msgstr "Export evidence bundle"
 
+msgid "تعذر فحص محتوى الملف النصي لإثبات خلوه من أرقام البطاقات؛ يُرفض الملف."
+msgstr ""
+"The text file content could not be scanned to verify it is free of full card "
+"numbers; the file was rejected."
+
 msgid "تعذر فحص محتوى ملف PDF لإثبات خلوه من أرقام البطاقات؛ يُرفض الملف."
 msgstr ""
 "The PDF content could not be scanned to verify it is free of full card "
@@ -7777,3 +7782,15 @@ msgstr "Assessment"
 
 msgid "الاعتماد والمتابعة"
 msgstr "Approval & follow-up"
+
+msgid "رجوع"
+msgstr "Back"
+
+msgid "فتح في صفحة"
+msgstr "Open as page"
+
+msgid "تأكيد الإجراء"
+msgstr "Confirm action"
+
+msgid "تراجع"
+msgstr "Go back"

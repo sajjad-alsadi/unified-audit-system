@@ -47,6 +47,19 @@ class EncodingTests(TxnBaseCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(TxnBatch.objects.get().rows_ok, 1)
 
+    def test_truncated_utf16_upload_is_a_clear_error_not_500(self):
+        from apps.engagements.models import EngagementMember
+
+        EngagementMember.objects.create(engagement=self.engagement, user=self.auditor)
+        _login_client(self.client, "txn_aud")
+        response = self.client.post(
+            reverse("txn_analysis:import_create"),
+            {"engagement": str(self.engagement.pk), "txn_file": SimpleUploadedFile("t.csv", b"\xff\xfeA", "text/csv")},
+            headers={"X-UAS-Editor": "1"},
+        )
+        self.assertEqual(response.json()["error"], "تعذّرت قراءة ملف csv — قد يكون تالفاً أو بصيغة غير مدعومة.")
+        self.assertFalse(TxnBatch.objects.exists())
+
 
 class InvalidValueTests(TxnBaseCase):
     """م-49: nan/inf والأطوال الزائدة والأرقام خارج المدى أخطاء صف مرقّمة لا 500."""

@@ -1,8 +1,12 @@
-{% load i18n %}
+{% load i18n %}{# النافذة الموحّدة للإدخال والعرض: الرأس والتذييل ثابتان والمتن وحده يتمرّر. app.js ينقل عنوان الجزء إلى الرأس. #}
 <dialog id="uas-editor" class="uas-confirm uas-editor" aria-labelledby="editor-title" hx-boost="false"
-        data-another="{% translate 'حفظ وإضافة آخر' %}" data-saved="{% translate 'تم الحفظ' %}"
+        data-another="{% translate 'حفظ وإضافة آخر' %}" data-saved="{% translate 'تم الحفظ' %}" data-cancel="{% translate 'إلغاء' %}"
+        data-close="{% translate 'إغلاق' %}" data-back="{% translate 'رجوع' %}" data-page="{% translate 'فتح في صفحة' %}"
         data-open="{% translate 'فتح السجل' %}" data-failed="{% translate 'تعذّر إتمام الطلب. تحقق من الاتصال وحالة السجل قبل إعادة المحاولة.' %}">
-  <button type="button" data-editor-close class="btn" data-variant="ghost" aria-label="{% translate 'إغلاق' %}"><span aria-hidden="true">×</span></button>
-  <div data-editor-body></div>
+  <header class="uas-confirm__head">
+    <div><h2 id="editor-title"></h2><p class="uas-confirm__sub" hidden></p></div>
+    <button type="button" data-editor-close class="btn uas-confirm__x" data-variant="ghost" aria-label="{% translate 'إغلاق' %}">{% include "components/icon.html" with name="x" %}</button>
+  </header>
   <div class="alert alert-error" role="alert" data-editor-error hidden></div>
+  <div class="uas-confirm__body" data-editor-body></div>
 </dialog>

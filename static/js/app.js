@@ -226,13 +226,13 @@
 
   document.addEventListener("submit", function (e) {
     var form = e.target;
-    if (!form || !form.tagName || form.tagName !== "FORM" || (form.method || "").toLowerCase() !== "post") return;
+    if (!form || !form.tagName || form.tagName !== "FORM" || (form.getAttribute("method") || "").toLowerCase() !== "post") return;
     if (form.hasAttribute("data-confirm")) {
       if (form.dataset.confirmed === "1") {
         form.dataset.confirmed = "";
       } else {
         e.preventDefault();
-        openConfirm(form);
+        openConfirm(form, e.submitter);
         return;
       }
     }
@@ -645,6 +645,9 @@
       if (holding || (lastPointer && Date.now() - lastPointer < 3000)) return;
       askConfirm({
         message: form.getAttribute("data-hold-confirm") || "",
+        okLabel: btn.textContent.trim(),
+        tone: btn.getAttribute("data-variant") === "destructive" ? "destructive" : "primary",
+        cancelLabel: confirmBack(),
         onOk: function () {
           form.dataset.confirmed = "1";
           if (form.requestSubmit) form.requestSubmit(); else form.submit();
@@ -722,7 +725,15 @@
       dlg.addEventListener("close", function () { if (!dlg.open) resetConfirmLabels(dlg); });
     }
     pendingConfirm = opts.onOk;
-    dlg.querySelector("#uas-confirm-text").textContent = opts.message || "";
+    /* السؤال عنوان النافذة، وما بعده شرح تحته؛ رسالة بلا سؤال تأخذ العنوان العام */
+    var message = opts.message || "", note = dlg.querySelector("#uas-confirm-note"), mark = message.search(/[؟?]/) + 1;
+    if (note) {
+      note.textContent = (mark ? message.slice(mark) : message).trim();
+      note.parentNode.hidden = !note.textContent;
+      message = mark ? message.slice(0, mark) : dlg.getAttribute("data-title") || "";
+    }
+    dlg.querySelector("#uas-confirm-text").textContent = message;
+    ok.setAttribute("data-variant", opts.tone || "destructive");
     if (opts.okLabel) ok.textContent = opts.okLabel;
     if (opts.cancelLabel) cancel.textContent = opts.cancelLabel;
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
@@ -767,41 +778,86 @@
       }
       target.focus({preventScroll: true});
     }
+    var editorOrigin = null; // زر الفتح الأصلي؛ الرابط داخل نافذة العرض يستبدل محتواها ولا يغيّره
+    function editorButton(label, variant) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn";
+      button.setAttribute("data-variant", variant);
+      button.textContent = label;
+      return button;
+    }
+    // تذييل نافذة العرض: رجوع (لمحتوى فُتح من داخلها)، إغلاق، فتح في صفحة
+    function viewBar(dlg, fragment, link) {
+      var bar = fragment.querySelector(".uas-formbar");
+      if (!bar) {
+        bar = document.createElement("div");
+        bar.className = "uas-formbar";
+        fragment.append(bar);
+      }
+      if (link !== editorOrigin) {
+        var back = editorButton(dlg.dataset.back, "outline");
+        back.onclick = function () { loadEditor(editorOrigin); };
+        bar.append(back);
+      }
+      var close = editorButton(dlg.dataset.close, "outline");
+      bar.append(close);
+      if (!fragment.querySelector("[data-editor-private]")) {
+        var page = document.createElement("a");
+        page.className = "btn";
+        page.setAttribute("data-variant", "ghost");
+        page.href = link.href;
+        page.textContent = dlg.dataset.page;
+        bar.append(page);
+      }
+      return close;
+    }
     function showEditor(dlg, trigger, fragment, invalid) {
       var body = dlg.querySelector("[data-editor-body]");
       var form = fragment.querySelector("form");
       var title = fragment.querySelector("h1,h2");
-      if (!form || !title || form.method !== "post" || new URL(form.action).origin !== location.origin) {
+      if (!title || (form && (form.getAttribute("method") !== "post" || new URL(form.action).origin !== location.origin))) {
         throw new Error("editor");
       }
-      title.id = "editor-title";
+      if (!dlg.open) editorOrigin = trigger;
+      dlg.querySelector("#editor-title").textContent = title.textContent.trim();
+      (title.closest(".uas-head,header") || title).remove();
+      var sub = fragment.querySelector("[data-editor-sub]"), subtitle = dlg.querySelector(".uas-confirm__sub");
+      subtitle.replaceChildren.apply(subtitle, sub ? Array.from(sub.childNodes) : []);
+      subtitle.hidden = !sub;
+      if (sub) sub.remove();
       if (invalid) form.dataset.editorInvalid = "1";
-      var cancel = form.querySelector(".uas-formbar a,[data-editor-cancel]");
+      var cancel;
+      if (!form) cancel = viewBar(dlg, fragment, trigger);
+      else {
+        cancel = form.querySelector(".uas-formbar a,[data-editor-cancel]");
+        if (!cancel) {
+          cancel = editorButton(dlg.dataset.cancel, "outline");
+          form.querySelector(".uas-formbar").append(cancel);
+        }
+      }
       if (trigger.hasAttribute("data-repeat")) {
-        var another = document.createElement("button");
+        var another = editorButton(dlg.dataset.another, "outline");
         another.type = "submit";
-        another.className = "btn";
-        another.setAttribute("data-variant", "outline");
         another.dataset.addAnother = "";
-        another.textContent = dlg.dataset.another;
         cancel.before(another);
       }
       body.replaceChildren(fragment);
-      dlg.dataset.size = trigger.dataset.editor;
+      dlg.dataset.size = editorOrigin.dataset.editor;
       dlg.querySelector("[data-editor-error]").hidden = true;
       UAS.run(body);
       if (!dlg.open) dlg.showModal();
-      dlg.scrollTop = 0;
-      var first = form.querySelector('[aria-invalid="true"], .field:has(.errorlist) :is(input,select,textarea)') ||
-        form.querySelector("input:not([type=hidden]):not([disabled]),select,textarea");
-      if (first) first.focus();
+      body.scrollTop = 0;
+      var first = form ? form.querySelector('[aria-invalid="true"], .field:has(.errorlist) :is(input,select,textarea)') ||
+        form.querySelector("input:not([type=hidden]):not([disabled]),select,textarea") : cancel;
+      if (first) first.focus({preventScroll: !form});
       function dismiss(event) {
         event.preventDefault();
         if (dlg.hasAttribute("aria-busy")) return;
         function close() {
           dlg.close();
           body.replaceChildren();
-          editorFocus(trigger);
+          editorFocus(editorOrigin);
         }
         if (!UAS.hasUnsavedChanges(dlg)) return close();
         askConfirm({message: document.body.dataset.leaveMsg, okLabel: document.body.dataset.leaveGo,
@@ -811,6 +867,7 @@
       var closeButton = dlg.querySelector("[data-editor-close]");
       if (closeButton) closeButton.onclick = dismiss;
       cancel.onclick = dismiss;
+      if (!form) return;
       form.addEventListener("submit", async function (event) {
         event.preventDefault();
         event.stopPropagation();
@@ -820,27 +877,33 @@
         dlg.setAttribute("aria-busy", "true");
         var data = new FormData(form);
         form.inert = true;
-        var completed = false;
+        var completed = false, leaving = false;
+        function showError(text) {
+          var alert = dlg.querySelector("[data-editor-error]");
+          alert.textContent = text;
+          alert.hidden = false;
+        }
         try {
           var response = await editorRequest(form.action, {method: "POST", body: data, headers: editorHeaders});
-          if (editorRedirect(response, form)) return;
+          leaving = editorRedirect(response, form);
+          if (leaving) return;
           if (!response.ok) throw new Error("post");
           if ((response.headers.get("Content-Type") || "").includes("application/json")) {
             var result = await response.json();
+            if (result.error) { showError(result.error); return; }
             if (!result.saved) throw new Error("response");
             completed = true;
             form.dataset.dirtySubmitted = "1";
+            if (trigger.hasAttribute("data-go")) { leaving = true; location.assign(result.saved); return; }
             await refreshEditorPage(dlg, trigger, result.saved, repeat);
           } else {
             showEditor(dlg, trigger, parsePage(await response.text()).querySelector("[data-editor-content]"), true);
           }
         } catch (err) {
           if (completed) { location.reload(); return; }
-          var alert = dlg.querySelector("[data-editor-error]");
-          alert.textContent = dlg.dataset.failed;
-          alert.hidden = false;
-          alert.scrollIntoView({block: "nearest"});
+          showError(dlg.dataset.failed);
         } finally {
+          if (leaving) return; // تبقى النافذة مشغولة حتى تُستبدل الصفحة، فلا يُعاد الإرسال
           form.inert = false;
           dlg.removeAttribute("aria-busy");
         }
@@ -896,7 +959,7 @@
     }
     async function loadEditor(trigger, post) {
       var dlg = document.getElementById("uas-editor");
-      if (!dlg || dlg.open || dlg.dataset.loading) return;
+      if (!dlg || dlg.dataset.loading || (dlg.open && trigger !== editorOrigin && !dlg.contains(trigger))) return;
       dlg.dataset.loading = "1";
       trigger.setAttribute("aria-busy", "true");
       var url = post ? trigger.action : (trigger.dataset.inlineEditor ? location.href : trigger.href);
@@ -931,9 +994,17 @@
       loadEditor(link);
     });
   }
-  function openConfirm(form) {
+  function confirmBack() {
+    var dlg = document.getElementById("uas-confirm");
+    return dlg && dlg.getAttribute("data-back");
+  }
+  function openConfirm(form, submitter) {
+    var button = submitter || form.querySelector("button[type=submit],button:not([type])");
     askConfirm({
       message: form.getAttribute("data-confirm"),
+      okLabel: button && button.textContent.trim(),
+      cancelLabel: confirmBack(),
+      tone: button && button.getAttribute("data-variant") === "destructive" ? "destructive" : "primary",
       onOk: function () {
         form.dataset.confirmed = "1";
         if (form.requestSubmit) form.requestSubmit(); else form.submit();
@@ -1883,7 +1954,7 @@
   /* الارتداد المرن (05): مقيَّد باللوحات الطويلة والنوافذ المنبثقة على أجهزة اللمس حصراً،
      وبتحويل transform خفيف عند الحافة يعود بمنحنى نابض؛ يُعطَّل كلياً تحت reduced-motion */
   if (!reduceMotion && window.matchMedia && window.matchMedia("(pointer: coarse)").matches) {
-    UAS.init("elastic", ".uas-tablewrap--sticky,.uas-confirm", function (el) {
+    UAS.init("elastic", ".uas-tablewrap--sticky,.uas-confirm__body", function (el) {
       var raf = null, pulling = false, startY = 0, startTop = 0;
       el.classList.add("uas-elastic");
       var release = function () {

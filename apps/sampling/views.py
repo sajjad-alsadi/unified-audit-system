@@ -8,6 +8,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.accounts.permissions import require_permission
+from apps.core.editor import rejected, render_editor, saved
 from apps.core.pagination import paginate
 from apps.engagements.access import can_write_engagement, engagement_for_write
 from apps.engagements.models import Engagement
@@ -48,8 +49,7 @@ def run_create(request, engagement_pk):
     if request.method == "POST":
         file = request.FILES.get("community_file")
         if file is None:
-            messages.error(request, _("ملف المجتمع مطلوب."))
-            return redirect("sampling:run_create", engagement_pk=engagement.pk)
+            return rejected(request, _("ملف المجتمع مطلوب."), redirect("sampling:run_create", engagement_pk=engagement.pk))
         try:
             run = services.execute_run(
                 request.user,
@@ -62,12 +62,13 @@ def run_create(request, engagement_pk):
                 margin_of_error=request.POST.get("margin_of_error") or None,
                 size_method=request.POST.get("size_method") or "",
             )
-        except (ValueError, ValidationError) as exc:
-            messages.error(request, str(exc))
-            return redirect("sampling:run_create", engagement_pk=engagement.pk)
+        except ValidationError as exc:
+            return rejected(request, "، ".join(exc.messages), redirect("sampling:run_create", engagement_pk=engagement.pk))
+        except ValueError:  # ترميز تالف مثلاً: نص الاستثناء الخام لا يُعرض للمستخدم
+            return rejected(request, _("تعذّرت قراءة ملف csv — قد يكون تالفاً أو بصيغة غير مدعومة."), redirect("sampling:run_create", engagement_pk=engagement.pk))
         messages.success(request, _("نُفِّذت العينة وحُفظ السجل إلحاقياً غير قابل للتعديل."))
-        return redirect("sampling:run_detail", pk=run.pk)
-    return render(
+        return saved(request, redirect("sampling:run_detail", pk=run.pk))
+    return render_editor(
         request,
         "sampling/run_form.html",
         {

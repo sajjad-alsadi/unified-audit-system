@@ -55,7 +55,10 @@ def _read_txn_rows(uploaded_file):
     content = uploaded_file.read()
     uploaded_file.seek(0)
     if extension == ".csv":
-        text = decode_text_bytes(content)
+        try:
+            text = decode_text_bytes(content)
+        except UnicodeDecodeError as error:  # UTF-16 مبتور
+            raise ValidationError(_("تعذّرت قراءة ملف csv — قد يكون تالفاً أو بصيغة غير مدعومة.")) from error
         if contains_pan(text):
             raise ValidationError(
                 _("الملف يحوي رقم بطاقة كاملاً صالحاً (Luhn) — مرفوض قبل أي حفظ.")

@@ -265,6 +265,7 @@ def validate_file_common(
     magic_error,
     pan_text_error,
     pan_name_error,
+    text_scan_error,
     pdf_scan_error,
     ooxml_scan_error,
 ):
@@ -283,7 +284,11 @@ def validate_file_common(
     if extension in TEXT_EXTENSIONS:
         raw = uploaded_file.read()
         uploaded_file.seek(0)
-        if contains_pan(decode_text_bytes(raw)):
+        try:
+            text = decode_text_bytes(raw)
+        except UnicodeDecodeError as error:  # UTF-16 مبتور
+            raise ValidationError(text_scan_error) from error
+        if contains_pan(text):
             raise ValidationError(pan_text_error)
     if extension in OOXML_EXTENSIONS:
         try:
@@ -320,6 +325,7 @@ def validate_upload(workpaper, uploaded_file, pan_attestation):
         magic_error=_("محتوى الملف لا يطابق نوعه المعلن."),
         pan_text_error=_("لا يُرفع ملف يحتوي أرقام بطاقات كاملة؛ يُقنَّع الرقم قبل الرفع."),
         pan_name_error=_("اسم الملف يحتوي رقمًا كاملًا لبطاقة؛ يُعاد التسمية قبل الرفع."),
+        text_scan_error=_("تعذر فحص محتوى الملف النصي لإثبات خلوه من أرقام البطاقات؛ يُرفض الملف."),
         pdf_scan_error=_("تعذر فحص محتوى ملف PDF لإثبات خلوه من أرقام البطاقات؛ يُرفض الملف."),
         ooxml_scan_error=_("تعذر فحص محتوى ملف المستند أو الجدول لإثبات خلوه من أرقام البطاقات؛ يُرفض الملف."),
     )

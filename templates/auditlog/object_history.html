@@ -4,10 +4,10 @@
 {% block title %}{% translate "سجل تغييرات الكائن" %}{% endblock %}
 {% block page_title %}{% translate "سجل تغييرات الكائن" %}{% endblock %}
 {% block page_crumb %}{% translate "الإدارة والرقابة" %}{% endblock %}
-{% block page_meta %}<p><code>{{ object_type|bdi }}</code> — <code>{{ object_id|bdi }}</code></p>{% endblock %}
+{% block page_meta %}<p data-editor-sub><code>{{ object_type|bdi }}</code> — <code>{{ object_id|bdi }}</code></p>{% endblock %}
 {% block detail_main %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table">
+<table class="table uas-cards">
   <caption class="sr-only">{% translate "سجل تغييرات الكائن" %}</caption>
   <thead>
     <tr>
@@ -21,7 +21,7 @@
   <tbody>
     {% for event in events %}
     <tr>
-      <td class="col-date" data-label="{% translate 'الطابع الزمني' %}"><a href="{% url 'auditlog:detail' event.pk %}">{{ event.created_at|date:"Y/m/d H:i:s"|bdi }}</a></td>
+      <td class="col-date" data-label="{% translate 'الطابع الزمني' %}"><a data-editor="medium" aria-haspopup="dialog" hx-boost="false" href="{% url 'auditlog:detail' event.pk %}">{{ event.created_at|date:"Y/m/d H:i:s"|bdi }}</a></td>
       <td class="col-text" data-label="{% translate 'الحدث' %}">{{ event.label }} <code>{{ event.event_code }}</code></td>
       <td class="col-text" data-label="{% translate 'الفاعل' %}">{{ event.username_snapshot }}</td>
       <td class="col-status" data-label="{% translate 'النتيجة' %}">{{ event.get_result_display }}</td>

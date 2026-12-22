@@ -4,7 +4,7 @@ from functools import wraps
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
@@ -452,6 +452,7 @@ def force_change_password(request):
         except ValidationError as error:
             form.add_error(None, error)
         else:
+            _keep_current_session(request)
             return redirect("core:dashboard")
     return render(request, "accounts/force_change.html", {"form": form})
 
@@ -466,7 +467,8 @@ def password_change(request):
         except ValidationError as error:
             form.add_error(None, error)
         else:
-            return redirect("accounts:profile")
+            _keep_current_session(request)
+            return saved(request, redirect("accounts:profile"))
     if request.method == "POST" and form.has_error("old_password"):
         # كلمة المرور الحالية الخاطئة تُعدّ على عداد قفل الحساب نفسه (ن-07، PRD A7)؛
         # عند بلوغ الحد يُقفل الحساب وتُنهى الجلسة فلا يُخمَّن عبر جلسة مفتوحة.
@@ -481,7 +483,7 @@ def password_change(request):
             logout(request)
             messages.error(request, THROTTLE_LOGIN_ERROR)
             return redirect("accounts:login")
-    return render(request, "accounts/password_change.html", {"form": form})
+    return render_editor(request, "accounts/password_change.html", {"form": form})
 
 
 def _send_password_changed_email(user_id, email, ip):
@@ -532,6 +534,13 @@ def _apply_password_change(request, user, new_password, forced: bool):
         transaction.on_commit(lambda: _send_password_changed_email(user_id, email, ip))
         user.refresh_from_db()
     messages.success(request, _("تم تغيير كلمة المرور بنجاح."))
+
+
+def _keep_current_session(request):
+    """تبقى الجلسة التي غيّرت كلمة المرور وحدها، بمفتاح جديد؛ بلا تجديد البصمة يُسقطها Django في الطلب التالي."""
+    old_key = request.session.session_key
+    update_session_auth_hash(request, request.user)
+    UserSession.objects.filter(session_key=old_key).update(session_key=request.session.session_key)
 
 
 def _system_link(request, path: str) -> str:

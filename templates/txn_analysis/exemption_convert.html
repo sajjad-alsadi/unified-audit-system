@@ -1,7 +1,7 @@
 {% extends "layouts/detail.html" %}{% load i18n ui %}
 {% block title %}{% translate "تحويل استثناء إلى ملاحظة" %}{% endblock %}
 {% block page_title %}{% translate "تحويل استثناء إلى ملاحظة" %}{% endblock %}
-{% block page_meta %}<p>{{ engagement.engagement_number|bdi }} — {{ engagement.title_ar }}</p>{% endblock %}
+{% block page_meta %}<p data-editor-sub>{{ engagement.engagement_number|bdi }} — {{ engagement.title_ar }}</p>{% endblock %}
 {% block detail_main %}
 <div class="card">
 <dl class="uas-dl">
