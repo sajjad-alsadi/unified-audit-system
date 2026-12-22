@@ -381,11 +381,16 @@ class ExportLayoutBehaviorTests(TestCase):
             assert_export_layout(container, anchor, failures, "planning")
         self.assertFalse(failures, "\n".join(failures))
 
-    def test_universe_htmx_partial_keeps_export_and_indicators(self):
+    def test_universe_export_is_in_the_header_and_partial_keeps_indicators(self):
         html = self._get(reverse("universe:entity_list"), HTTP_HX_REQUEST="true")
         self.assertIn("uas-skeleton", html, "الهيكل العظمي مفقود في الاستجابة الجزئية")
         self.assertIn("htmx-indicator", html)
-        self.assertTrue(find_export_anchors(parse_layout(html)), "زر التصدير مفقود في الاستجابة الجزئية (يفقد ارتباطه بالفلاتر)")
+        # الزر في رأس الصفحة، وارتباطه بالتصفية الحية يحرسه ListActionsTests في المتصفح
+        self.assertFalse(find_export_anchors(parse_layout(html)), "زر تصدير ثانٍ فوق الجدول")
+        page = parse_layout(self._get(reverse("universe:entity_list")))
+        anchors = find_export_anchors(page)
+        self.assertEqual(len(anchors), 1)
+        self.assertIsNotNone(nearest_ancestor_with_class(anchors[0], "uas-head__actions"))
 
     def test_auditlog_export_href_preserves_querystring(self):
         html = self._get(reverse("auditlog:list") + "?username=spacing_probe")

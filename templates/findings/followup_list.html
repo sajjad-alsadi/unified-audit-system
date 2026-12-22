@@ -5,7 +5,7 @@
 {% block page_crumb %}{% translate "المتابعة" %}{% endblock %}
 {% block page_actions %}
 <div class="uas-actions">
-<a class="btn uas-end" hx-boost="false" data-variant="outline" href="{% url 'findings:followup_export' %}?tab={{ tab }}{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}{% if request.GET.sort %}&amp;sort={{ request.GET.sort|urlencode }}{% endif %}{% if request.GET.dir %}&amp;dir={{ request.GET.dir|urlencode }}{% endif %}">{% translate "تصدير XLSX" %}</a>
+<a class="btn uas-end" data-export hx-boost="false" data-variant="outline" href="{% url 'findings:followup_export' %}?tab={{ tab }}{% if selected_entity %}&amp;entity={{ selected_entity }}{% endif %}{% if request.GET.sort %}&amp;sort={{ request.GET.sort|urlencode }}{% endif %}{% if request.GET.dir %}&amp;dir={{ request.GET.dir|urlencode }}{% endif %}">{% translate "تصدير XLSX" %}</a>
 </div>
 {% endblock %}
 {% block toolbar %}

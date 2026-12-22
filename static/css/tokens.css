@@ -1,5 +1,5 @@
 /* الهوية البصرية — مصدر القيم الوحيد (PRD 10). لا لون hex خارج هذا الملف.
-   أي قيمة جديدة تُضاف هنا وفي docs/design-system.md أولاً. */
+   أي قيمة جديدة تُضاف هنا وفي design-system/README.md أولاً. */
 @font-face{font-family:"Tajawal";font-weight:400;font-display:swap;src:url("../fonts/tajawal-arabic-400.woff2") format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}
 @font-face{font-family:"Tajawal";font-weight:500;font-display:swap;src:url("../fonts/tajawal-arabic-500.woff2") format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}
 @font-face{font-family:"Tajawal";font-weight:700;font-display:swap;src:url("../fonts/tajawal-arabic-700.woff2") format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}
@@ -101,7 +101,7 @@
 
 /* الوضع الداكن (PRD 10.3 — قرار تعديل معتمد 0.7 بتاريخ 2026-12-06).
    القيم الفاتحة أعلاه تبقى بمثال PRD دون تغيير؛ الداكن بمتغيرات --dark-* ثم ربط var(). */
-/* الحركة الموحدة للتفاعلات الدقيقة — مدد ومنحنيات فقط، لا ألوان (design-system MASTER §5) */
+/* الحركة الموحدة للتفاعلات الدقيقة — مدد ومنحنيات فقط، لا ألوان (design-system/README.md «الحركة») */
 :root{
   --motion-fast:150ms;
   --motion-base:200ms;
@@ -111,7 +111,7 @@
   --ease-in:cubic-bezier(.4,0,1,1);
   --ease-spring:cubic-bezier(.34,1.56,.64,1);
 
-  /* سلّم الطبقات (design-system MASTER §6) */
+  /* سلّم الطبقات (design-system/README.md «التخطيط والمسافات») */
   --z-topbar:20;
   --z-toolbar:30;
   --z-toast:40;

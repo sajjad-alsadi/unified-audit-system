@@ -1,0 +1,4 @@
+/* المعاينات تقرأ أنماط التطبيق نفسها، بترتيب templates/components/_assets.html. لا تكتب نمطاً هنا. */
+@import url("../../static/vendor/basecoat/basecoat.css");
+@import url("../../static/css/tokens.css");
+@import url("../../static/css/app.css");

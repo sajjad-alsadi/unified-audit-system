@@ -18,7 +18,7 @@ VERSION_LINE = re.compile(r'^APP_VERSION\s*=\s*"([^"]*)"\s*$', re.M)
 HEADING = re.compile(r"^## \[(?P<v>[^\]]+)\](?:\s*[—-]\s*(?P<d>\S+))?\s*$", re.M)
 
 # مسارات لا تصل إلى المنتَج: تغييرها وحدها لا يوجب رفع الإصدار.
-NON_SHIPPING_PREFIXES = ("docs/", "tasks/", "tests/", "mockups/", "design-system/", ".github/", "auditee-response/", "findings/", "workpapers/")
+NON_SHIPPING_PREFIXES = ("docs/", "tasks/", "tests/", "design-system/", ".github/", "auditee-response/", "findings/", "workpapers/")
 NON_SHIPPING_FILES = {"README.md", "DESIGN.md", "PRODUCT.md", "CONSTRAINTS.md", "AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "CHANGELOG.md",
                       "requirements-dev.in", "requirements-dev.txt", "mypy.ini", ".gitignore", ".dockerignore"}
 

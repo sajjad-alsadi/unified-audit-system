@@ -5,8 +5,11 @@
 {% block page_title %}{% translate "عالم التدقيق" %}{% endblock %}
 {% block page_crumb %}{% translate "التدقيق" %}{% endblock %}
 {% block page_actions %}
+<div class="uas-actions">
 {% has_permission request.user 'universe.manage' as can_manage %}
 {% if can_manage %}<a data-editor="medium" aria-haspopup="dialog" hx-boost="false" data-repeat class="btn" data-variant="primary" href="{% url 'universe:entity_create' %}">{% translate "كيان جديد" %}</a>{% endif %}
+<a class="btn uas-end" data-export hx-boost="false" data-variant="outline" href="{% url 'universe:entity_export' %}{% if querystring %}?{{ querystring }}{% endif %}">{% translate "تصدير XLSX" %}</a>
+</div>
 {% endblock %}
 {% block toolbar %}
 {% url 'universe:entity_list' as entity_list_url %}
@@ -20,8 +23,7 @@
     </select>
   </label>
   <label>{% translate "بحث" %} <input type="text" name="q" value="{{ query }}"></label>
-  <button type="submit" class="btn" data-variant="outline">{% translate "تطبيق" %}</button>
-  <a class="btn" data-variant="outline" href="{% url 'universe:entity_list' %}">{% translate "تصفير" %}</a>
+  <div class="uas-actions"><button type="submit" class="btn" data-variant="outline">{% translate "تطبيق" %}</button><a class="btn" data-variant="outline" href="{% url 'universe:entity_list' %}">{% translate "تصفير" %}</a></div>
 {% endfilters %}
 {% endblock %}
 {% block results %}
