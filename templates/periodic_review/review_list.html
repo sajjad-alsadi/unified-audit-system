@@ -13,7 +13,7 @@
 <div>{% for value, label in transaction_type_choices %}<a data-editor="wide" aria-haspopup="dialog" hx-boost="false" data-repeat href="{{ register_url }}{% querystring add=value %}">{{ label }}</a>{% endfor %}</div>
 </details>
 {% elif can_write and not financial %}<a data-editor="wide" aria-haspopup="dialog" hx-boost="false" data-repeat class="btn" data-variant="primary" href="{% url 'periodic_review:create' %}">{% translate "إضافة قيد" %}</a>{% endif %}
-<a class="btn uas-end" hx-boost="false" data-variant="outline" href="{{ export_url }}{% if querystring %}?{{ querystring }}{% endif %}">{% translate "تصدير Excel" %}</a>
+<a class="btn uas-end" data-export hx-boost="false" data-variant="outline" href="{{ export_url }}{% if querystring %}?{{ querystring }}{% endif %}">{% translate "تصدير Excel" %}</a>
 </div>
 {% endblock %}
 {% block toolbar %}
@@ -60,8 +60,7 @@
   </label>
   <label>{% translate "من" %} {% date_input "from" value=request.GET.from %}</label>
   <label>{% translate "إلى" %} {% date_input "to" value=request.GET.to %}</label>
-  <button type="submit" class="btn" data-variant="outline">{% translate "تطبيق" %}</button>
-  <a class="btn" data-variant="outline" href="{{ register_url }}">{% translate "تصفير" %}</a>
+  <div class="uas-actions"><button type="submit" class="btn" data-variant="outline">{% translate "تطبيق" %}</button><a class="btn" data-variant="outline" href="{{ register_url }}">{% translate "تصفير" %}</a></div>
 {% endfilters %}
 {% endblock %}
 {% block results %}

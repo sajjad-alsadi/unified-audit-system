@@ -818,7 +818,8 @@ class ButtonHierarchyTest(TestCase):
         self.assertIn('{% extends "layouts/list.html" %}', src)
         actions = src[src.index("{% block page_actions %}"):src.index("{% endblock %}", src.index("{% block page_actions %}"))]
         self.assertEqual(actions.count('data-variant="primary"'), 1)
-        self.assertNotIn('<div class="uas-actions">', src)
+        self.assertNotIn('<div class="uas-actions">', src[src.index("{% block results %}"):])
+        self.assertNotIn('uas-actions', (ROOT / "templates" / "universe" / "_entity_results.html").read_text(encoding="utf-8"))
 
     def test_notifications_tabs_and_bulk_action_share_one_row(self):
         src = (ROOT / "templates" / "notifications" / "notification_list.html").read_text(encoding="utf-8")
@@ -832,7 +833,7 @@ class ButtonHierarchyTest(TestCase):
             "templates/planning/plan_list.html",
             "templates/findings/followup_list.html",
             "templates/tasks/my_list.html",
-            "templates/universe/_entity_results.html",
+            "templates/universe/entity_list.html",
             "templates/reports/kpi_dashboard.html",
         ):
             src = (ROOT / path).read_text(encoding="utf-8")

@@ -1,6 +1,6 @@
 # AGENTS.md — دليل عمل وكلاء الذكاء الاصطناعي
 
-هذا الملف مرجع العمل اليومي في المستودع، مشتق من الوثيقة الحاكمة [`docs/PRD-unified-audit-system-v0.7.md`](docs/PRD-unified-audit-system-v0.7.md) (سجل تعديلاتها الداخلي يوثّق حتى v0.8). عند التعارض: **PRD تسبق**، ثم هذا الملف، ثم بقية الوثائق. إن وجدت تناقضاً داخلياً فتوقف واسأل المالك بدل التخمين.
+هذا الملف مرجع العمل اليومي في المستودع، مشتق من الوثيقة الحاكمة [`docs/PRD-unified-audit-system-v0.7.md`](docs/PRD-unified-audit-system-v0.7.md) (سجل تعديلاتها الداخلي يوثّق حتى v0.9). عند التعارض: **PRD تسبق**، ثم هذا الملف، ثم بقية الوثائق. إن وجدت تناقضاً داخلياً فتوقف واسأل المالك بدل التخمين.
 
 ## 1. السياق والحدود
 
@@ -81,7 +81,9 @@
 
 ## 6. الواجهة (إلزامي)
 
-- اقرأ `docs/design-system.md` أولاً، وافتح `/design/` في DEBUG لمعاينة المكونات.
+- **[`design-system/README.md`](design-system/README.md) هو الوثيقة الحاكمة للتصميم** (بعد PRD 5 و10). اقرأه قبل أي تغيير بصري، وافتح لقطة أقرب شاشة في `design-system/screens/` وREADME كل مكوّن تستعمله. التنفيذ في القوالب: `docs/design-system.md`، والمعرض الحي `/design/` في DEBUG.
+- لا تأخذ شكلاً من مصدر آخر: لا من مهارة تصميم، ولا من صورة قديمة، ولا من خطط `tasks/` السابقة.
+- كل قالب مشترك جديد في `templates/components/` يحتاج مجلداً في `design-system/components/`، وكل تغيير في شكل شاشة مرجعية يحدّث لقطتها؛ يحرسه `tests/test_design_source.py`.
 - استخدم `base.html`/`base_auth.html` ومكونات `templates/components/` ووسوم `{% load ui %}`. ممنوع: `style=`, ألوان hex, أصناف CSS غير معرّفة, روابط خارجية, نص عربي ثابت, صفحة بلا `extends`.
 - الألوان والخط من `static/css/tokens.css` فقط، والوضع فاتح أو داكن عبر `data-theme="dark"` (تعديل PRD 0.7). درجات الخطر عبر `{% risk_badge %}` حصراً.
 - `tests/test_design_system.py` حارس ratchet: يفشل عند زيادة المخالفات **وعند نقصها** (يجب تحديث الحد). لا ترفع `tests/design_baseline.json` لتبرير مخالفة جديدة. عند تنظيف قالب:
@@ -93,5 +95,5 @@
 - الوثيقة الحاكمة: `docs/PRD-unified-audit-system-v0.7.md`
 - مواصفات الوحدات: `docs/specs/<module-id>.md`
 - التشغيل والنشر: `docs/deployment.md`
-- الهوية البصرية: `docs/design-system.md`
+- **نظام التصميم (الحاكم للواجهة): `design-system/README.md`**، ودليل تنفيذه `docs/design-system.md`
 - الفروع والـPRs والمراجعة: `CONTRIBUTING.md`

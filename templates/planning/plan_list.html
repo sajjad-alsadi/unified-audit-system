@@ -7,7 +7,7 @@
 <div class="uas-actions">
 {% has_permission request.user 'plan.manage' as can_manage %}
 {% if can_manage %}<a data-editor="small" aria-haspopup="dialog" hx-boost="false" data-repeat class="btn" data-variant="primary" href="{% url 'planning:plan_create' %}">{% translate "خطة سنوية جديدة" %}</a>{% endif %}
-{% if page_obj.object_list %}<a class="btn uas-end" hx-boost="false" data-variant="outline" href="{% url 'planning:plan_export' %}{% if request.GET.sort %}?sort={{ request.GET.sort|urlencode }}{% if request.GET.dir %}&amp;dir={{ request.GET.dir|urlencode }}{% endif %}{% endif %}">{% translate "تصدير XLSX" %}</a>{% endif %}
+{% if page_obj.object_list %}<a class="btn uas-end" data-export hx-boost="false" data-variant="outline" href="{% url 'planning:plan_export' %}{% if request.GET.sort %}?sort={{ request.GET.sort|urlencode }}{% if request.GET.dir %}&amp;dir={{ request.GET.dir|urlencode }}{% endif %}{% endif %}">{% translate "تصدير XLSX" %}</a>{% endif %}
 </div>
 {% endblock %}
 {% block results %}

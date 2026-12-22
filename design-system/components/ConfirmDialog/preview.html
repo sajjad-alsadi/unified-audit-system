@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="../preview.css"><title>ConfirmDialog</title><style>.uas-main.pv{max-width:none;padding:1.25rem;animation:none}.stack{display:grid;gap:.75rem}.gap{width:1rem}</style></head><body>
+<div class="uas-main pv" dir="rtl" lang="ar"><style>.uas-confirm{position:relative;margin:1rem auto;max-height:none}</style>
+<dialog id="uas-confirm" class="uas-confirm" aria-labelledby="uas-confirm-text" aria-describedby="uas-confirm-note" data-title="تأكيد الإجراء" data-back="تراجع">
+  <header class="uas-confirm__head"><h2 id="uas-confirm-text"></h2></header>
+  <div class="uas-confirm__body" hidden><p id="uas-confirm-note"></p></div>
+  <div class="uas-confirm__actions">
+    <button type="button" class="btn" data-variant="destructive" data-confirm-ok>تأكيد</button>
+    <button type="button" class="btn" data-variant="outline" data-confirm-cancel>إلغاء</button>
+  </div>
+</dialog>
+<script>var d=document.getElementById("uas-confirm");d.setAttribute("open","");document.getElementById("uas-confirm-text").textContent="هل تريد حذف هذه المسودة؟";var n=document.getElementById("uas-confirm-note");n.textContent="لا يمكن استعادتها بعد الحذف.";n.parentNode.hidden=false;d.querySelector("[data-confirm-ok]").textContent="حذف المسودة";d.querySelector("[data-confirm-cancel]").textContent="تراجع"</script></div>
+<script>document.addEventListener("click",function(e){if(e.target.closest("a"))e.preventDefault()});document.addEventListener("submit",function(e){e.preventDefault()})</script></body></html>

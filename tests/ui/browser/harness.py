@@ -62,9 +62,9 @@ class BrowserTestCase(StaticLiveServerTestCase):
         if cls._pw is not None:
             cls._pw.stop()
 
-    def new_context(self, *, width=1440, height=900, locale="ar", dark=False, cookies=None, pin_theme=True):
+    def new_context(self, *, width=1440, height=900, locale="ar", dark=False, cookies=None, pin_theme=True, scale=1):
         context = self._browser.new_context(
-            viewport={"width": width, "height": height}, locale="ar-IQ" if locale == "ar" else "en-US",
+            viewport={"width": width, "height": height}, device_scale_factor=scale, locale="ar-IQ" if locale == "ar" else "en-US",
             color_scheme="dark" if dark else "light",
             # الحزمة تحقن سكربت الفحص (axe) وتقيّم تعابير نصية؛ سياسة CSP للمنتَج (م-08) تمنعهما، فتُتجاوز
             # في متصفح الاختبار وحده. السياسة نفسها مختبَرة في tests/test_review_rest_identity_csp.py.

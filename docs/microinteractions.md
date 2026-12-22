@@ -1,6 +1,6 @@
 # التفاعلات الدقيقة (Microinteractions) — المرجع والتشغيل والتعطيل
 
-> تاريخ الاعتماد: 2026-12-12 · الفرع: `vibe/ui-microinteractions-5ca5da` · الخطة: `tasks/plan-microinteractions.md` · نظام التصميم السلوكي: `design-system/unified-audit-system/MASTER.md`.
+> تاريخ الاعتماد: 2026-12-12 · الفرع: `vibe/ui-microinteractions-5ca5da` · الخطة: `tasks/plan-microinteractions.md` · الوثيقة الحاكمة للتصميم: `design-system/README.md`.
 > قاعدة حاكمة: لا حركة تُضعف ضوابط الرقابة — التحقق والصلاحيات وCSRF وسجل التدقيق في الخادم دائماً، والواجهة إرشادية فقط.
 
 ## 0. الطبقة المشتركة

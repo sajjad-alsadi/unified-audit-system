@@ -29,7 +29,7 @@
 
 يوجبه تغيير **أي ملف يصل إلى المنتَج**: `apps/` و`config/` و`templates/` و`templates_pdf/` و`static/` و`locale/` و`scripts/` و`deploy/` و`Dockerfile` و`docker-compose.yml` و`requirements.txt` و`requirements.in` و`manage.py`.
 
-**لا يوجبه** (وحدها): `docs/` و`tasks/` و`tests/` و`mockups/` و`design-system/` و`.github/` والملفات الجذرية `*.md` (README وAGENTS وCONTRIBUTING وCHANGELOG…) و`requirements-dev*` و`mypy.ini`. إن اختلط معها ملف يصل إلى المنتَج وجب الرفع.
+**لا يوجبه** (وحدها): `docs/` و`tasks/` و`tests/` و`design-system/` و`.github/` والملفات الجذرية `*.md` (README وAGENTS وCONTRIBUTING وCHANGELOG…) و`requirements-dev*` و`mypy.ini`. إن اختلط معها ملف يصل إلى المنتَج وجب الرفع.
 
 ## 4. سير العمل لكل Pull Request
 

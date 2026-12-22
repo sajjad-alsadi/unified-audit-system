@@ -6,7 +6,7 @@
 {% block page_crumb %}{% translate "التدقيق" %}{% endblock %}
 {% block page_actions %}
 <div class="uas-actions">
-<a class="btn uas-end" hx-boost="false" data-variant="outline" href="{% url 'tasks:my_tasks_export' %}?{{ base_qs }}">{% translate "تصدير XLSX" %}</a>
+<a class="btn uas-end" data-export hx-boost="false" data-variant="outline" href="{% url 'tasks:my_tasks_export' %}?{{ base_qs }}">{% translate "تصدير XLSX" %}</a>
 </div>
 {% endblock %}
 {% block toolbar %}
@@ -31,8 +31,7 @@
     </select>
   </label>
   <label class="uas-check"><input type="checkbox" name="overdue" value="1" {% if overdue_filter == '1' %}checked{% endif %}> {% translate "المتأخرة فقط" %}</label>
-  <button type="submit" class="btn" data-variant="outline">{% translate "تطبيق" %}</button>
-  <a class="btn" data-variant="outline" href="{% url 'tasks:my_tasks' %}">{% translate "تصفير" %}</a>
+  <div class="uas-actions"><button type="submit" class="btn" data-variant="outline">{% translate "تطبيق" %}</button><a class="btn" data-variant="outline" href="{% url 'tasks:my_tasks' %}">{% translate "تصفير" %}</a></div>
   <p class="uas-hint">{% translate "تُطبَّق التصفية تلقائياً عند تغيير المرشحات." %}</p>
 {% endfilters %}
 {% endblock %}
