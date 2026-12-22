@@ -7956,3 +7956,78 @@ msgstr "File uploaded to the mail register"
 
 msgid "سحب ملف من سجل البريد"
 msgstr "File withdrawn from the mail register"
+
+msgid "معاينة ملف من سجل البريد"
+msgstr "Mail register file previewed"
+
+msgid "تنزيل ملف من سجل البريد"
+msgstr "Mail register file downloaded"
+
+msgid "تعذر التحقق من سلامة ملف في سجل البريد"
+msgstr "Mail register file failed its integrity check"
+
+msgid "تسجيل بريد وارد"
+msgstr "Incoming mail registered"
+
+msgid "تعديل بيانات بريد وارد"
+msgstr "Incoming mail details edited"
+
+msgid "إغلاق بريد وارد"
+msgstr "Incoming mail closed"
+
+msgid "إعادة فتح قيد في سجل البريد"
+msgstr "Mail register entry reopened"
+
+msgid "تغيير تصنيف قيد في سجل البريد"
+msgstr "Mail register entry reclassified"
+
+msgid "تغيير مهمة قيد في سجل البريد"
+msgstr "Mail register entry engagement changed"
+
+msgid "أرفق ملفاً، أو اذكر سبب غيابه ومكان الأصل."
+msgstr "Attach a file, or state why it is missing and where the original is."
+
+msgid "لا ملف في هذا القيد؛ اذكر سبب غيابه ومكان الأصل."
+msgstr "This entry has no file; state why it is missing and where the original is."
+
+msgid "سبب الإغلاق إلزامي."
+msgstr "A closing reason is required."
+
+msgid "هذا القيد مغلق."
+msgstr "This entry is closed."
+
+msgid "سبب إعادة الفتح إلزامي."
+msgstr "A reason for reopening is required."
+
+msgid "هذا القيد غير مغلق."
+msgstr "This entry is not closed."
+
+msgid "التصنيف أو نطاق التداول غير صحيح."
+msgstr "The classification or circulation scope is not valid."
+
+msgid "هذا آخر ملف في القيد؛ اذكر سبب غياب الملف ومكان الأصل."
+msgstr "This is the last file in the entry; state why the file is missing and where the original is."
+
+msgid "المهمة غير موجودة أو خارج نطاقك."
+msgstr "The engagement does not exist or is outside your scope."
+
+msgid "اختر الجهة الداخلية من القائمة."
+msgstr "Choose the internal party from the list."
+
+msgid "اكتب اسم الجهة الخارجية."
+msgstr "Enter the external party's name."
+
+msgid "اختر نوع الجهة."
+msgstr "Choose the party type."
+
+msgid "اختر طريقة الوصول."
+msgstr "Choose how it was received."
+
+msgid "تاريخ الاستلام إلزامي."
+msgstr "The received date is required."
+
+msgid "تاريخ الاستلام لا يكون في المستقبل."
+msgstr "The received date cannot be in the future."
+
+msgid "النص يحتوي رقم بطاقة كاملاً؛ احذفه أو قنّعه."
+msgstr "The text contains a full card number; remove or mask it."

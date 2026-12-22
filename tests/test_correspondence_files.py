@@ -49,7 +49,9 @@ def note(name="note.txt", content=b"plain note"):
     return upload(name, content, "text/plain")
 
 
-class FilesTestCase(AccessTestCase):
+class MediaTestCase(AccessTestCase):
+    """تخزين ملفات مؤقت لكل اختبار."""
+
     def setUp(self):
         super().setUp()
         self.media = tempfile.mkdtemp(prefix="correspondence-files-")
@@ -57,10 +59,15 @@ class FilesTestCase(AccessTestCase):
         override = override_settings(MEDIA_ROOT=self.media)
         override.enable()
         self.addCleanup(override.disable)
-        self.entry = self.incoming(classification=Classification.SECRET)
 
     def stored(self):
         return {str(path.relative_to(self.media)) for path in Path(self.media).rglob("*") if path.is_file()}
+
+
+class FilesTestCase(MediaTestCase):
+    def setUp(self):
+        super().setUp()
+        self.entry = self.incoming(classification=Classification.SECRET)
 
     def store_inside(self, uploaded=None, *, entry=None, role=FileRole.ATTACHMENT, pan_attestation=True, **extra):
         return files.store_file(
