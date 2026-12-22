@@ -119,6 +119,29 @@ class PopulationParsingTests(SamplingBaseCase):
         refs = parse_population(SimpleUploadedFile("c.csv", content, "text/csv"))
         self.assertEqual(refs, ["A-1", "A-2"])
 
+    def test_parses_arabic_excel_csv(self):
+        """cp1256 (الافتراضي في Excel العربي): العنوان والمعرّفات العربية تُقرأ كما في UTF-8."""
+        text = "الاسم,معرف العنصر\nأحمد,فاتورة-1\nسارة,فاتورة-2\n"
+        for encoding in ("utf-8-sig", "cp1256", "utf-16"):
+            with self.subTest(encoding=encoding):
+                refs = parse_population(SimpleUploadedFile("c.csv", text.encode(encoding), "text/csv"))
+                self.assertEqual(refs, ["فاتورة-1", "فاتورة-2"])
+
+    def test_keeps_reading_carriage_return_lines(self):
+        refs = parse_population(SimpleUploadedFile("c.csv", b"item_ref\rA-1\rA-2\r", "text/csv"))
+        self.assertEqual(refs, ["A-1", "A-2"])
+
+    def test_rejects_pan_in_cp1256_file(self):
+        content = "معرف العنصر\n4111111111111111\n".encode("cp1256")
+        with self.assertRaises(ValidationError) as caught:
+            parse_population(SimpleUploadedFile("c.csv", content, "text/csv"))
+        self.assertIn("PAN", str(caught.exception))
+
+    def test_unparsable_csv_is_a_validation_error(self):
+        content = b"item_ref\n" + b"A" * 200_000 + b"\n"
+        with self.assertRaises(ValidationError):
+            parse_population(SimpleUploadedFile("c.csv", content, "text/csv"))
+
     def test_rejects_empty_file(self):
         with self.assertRaises(ValidationError):
             parse_population(_csv_file([]))

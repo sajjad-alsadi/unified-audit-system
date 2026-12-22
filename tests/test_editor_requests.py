@@ -36,10 +36,10 @@ class EditorRequestTests(BaseUserTestCase):
         self.assertRedirects(self.client.post(url, {}), url)
 
     def test_unexpected_error_text_never_reaches_the_user(self):
-        """ملف csv بترميز Windows-1256: رسالة مفهومة لا نص UnicodeDecodeError."""
+        """ملف csv مبتور بترميز UTF-16: رسالة مفهومة لا نص UnicodeDecodeError."""
         self.login("head")
         engagement = build_demo_dataset().engagements[0]
-        file = SimpleUploadedFile("c.csv", "معرّف\nفاتورة-1\n".encode("cp1256", "ignore"), "text/csv")
+        file = SimpleUploadedFile("c.csv", b"\xff\xfeA", "text/csv")
         response = self.client.post(reverse("sampling:run_create", args=[engagement.pk]), {
             "method": "judgmental", "community_file": file, "population_source": "كشف", "sample_size": "1"}, **EDITOR)
         self.assertEqual(response.json()["error"], "تعذّرت قراءة ملف csv — قد يكون تالفاً أو بصيغة غير مدعومة.")

@@ -5,7 +5,7 @@ import hashlib
 import math
 import secrets
 from decimal import Decimal, InvalidOperation
-from io import BytesIO, TextIOWrapper
+from io import BytesIO, StringIO
 from statistics import NormalDist
 
 from django.core.exceptions import ValidationError
@@ -56,7 +56,11 @@ def parse_population(uploaded_file):
         text = decode_text_bytes(content)
         if contains_pan(text):
             raise ValidationError(_("ملف المجتمع يحوي رقم بطاقة كاملاً (PAN) — مرفوض قبل أي حفظ."))
-        rows = [row for row in csv.reader(TextIOWrapper(BytesIO(content), encoding="utf-8-sig")) if row]
+        # النص المفكوك نفسه الذي فُحص (utf-8-sig ثم cp1256 الافتراضي في Excel العربي)، كما في استيراد المعاملات (م-49)
+        try:
+            rows = [row for row in csv.reader(StringIO(text, newline=None)) if row]
+        except csv.Error as error:
+            raise ValidationError(_("تعذّرت قراءة ملف csv — قد يكون تالفاً أو بصيغة غير مدعومة.")) from error
     else:
         try:
             sheet_text = extract_ooxml_text(uploaded_file)
