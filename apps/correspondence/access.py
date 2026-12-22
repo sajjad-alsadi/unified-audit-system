@@ -1,0 +1,83 @@
+"""نطاق القراءة الوحيد لسجل البريد (docs/specs/correspondence.md §10).
+
+كل قائمة وصفحة ورابط وتنزيل وتنبيه وكشف يبدأ من `visible_entries`؛ والقيد خارجها يعيد 404.
+لا يُبنى شرط رؤية في مكان آخر.
+"""
+from django.db.models import Exists, OuterRef, Q
+
+from apps.accounts.eligibility import DIVISION_STAFF_ROLES, register_scope
+from apps.accounts.models import User
+from apps.correspondence.models import (
+    ISSUER_DIVISION,
+    Classification,
+    Direction,
+    Entry,
+    EntryParticipant,
+    Status,
+)
+from apps.engagements.models import Engagement, EngagementMember
+
+# قائمة سماح: تصنيف يُضاف لاحقاً يبقى مقيداً حتى يُدرج هنا
+SCOPED_CLASSIFICATIONS = [Classification.PUBLIC, Classification.RESTRICTED, Classification.SECRET]
+
+
+def _scope(user):
+    return register_scope(user) if getattr(user, "is_authenticated", False) else None
+
+
+def visible_entries(user):
+    """القيود التي يراها المستخدم، كل قيد مرة واحدة وبلا المحذوف منطقياً."""
+    scope = _scope(user)
+    if scope is None:
+        return Entry.objects.none()
+    entries = Entry.objects.filter(is_deleted=False)
+    if scope == "all":
+        return entries
+    shared = Q(engagement__in=_engagements(user, scope))
+    # الشعبة الفارغة لا تطابق أحداً، وإلا اجتمع بها كل حساب بلا شعبة
+    if scope == "division" and user.division:
+        shared |= _prepared_by(User.objects.filter(division=user.division, role__code__in=DIVISION_STAFF_ROLES))
+    return entries.filter(_personal(user) | Q(classification__in=SCOPED_CLASSIFICATIONS) & shared)
+
+
+def linkable_engagements(user):
+    """المهام التي يجوز ربط قيد بها: مهام نطاق المستخدم نفسه، ولو كانت منتهية."""
+    scope = _scope(user)
+    return Engagement.objects.none() if scope is None else _engagements(user, scope)
+
+
+def can_edit_record(user, entry):
+    """تعديل بيانات الوارد: المُسجِّل حتى الإغلاق، ثم المدير ومعاونه (§8.1)."""
+    if entry.direction != Direction.INCOMING or not visible_entries(user).filter(pk=entry.pk).exists():
+        return False
+    if entry.status == Status.CLOSED:
+        return user.has_permission("correspondence.approve")
+    return entry.created_by_id == user.pk
+
+
+def _engagements(user, scope):
+    engagements = Engagement.objects.filter(is_deleted=False)
+    if scope == "all":
+        return engagements
+    in_scope = Q(Exists(EngagementMember.objects.filter(engagement=OuterRef("pk"), user=user)))
+    if scope == "division" and user.division:
+        in_scope |= Q(division=user.division)
+    return engagements.filter(in_scope)
+
+
+def _personal(user):
+    """صفات تكفي وحدها ولو كان القيد «سري للغاية»: التسجيل والإعداد والمراجعة وطلبها والتوقيع."""
+    return (
+        Q(created_by=user)
+        | Q(reviewed_by=user)
+        | Q(review_requested_from=user)
+        | Q(signatory=user, issuer__in=list(ISSUER_DIVISION))
+        | Q(Exists(EntryParticipant.objects.filter(entry=OuterRef("pk"), user=user)))
+    )
+
+
+def _prepared_by(users):
+    """ما أعدّه هؤلاء من الصادر؛ وتسجيل الوارد ليس إعداداً (§10 تفرّق بينهما)."""
+    return Q(direction=Direction.OUTGOING) & (
+        Q(created_by__in=users) | Q(Exists(EntryParticipant.objects.filter(entry=OuterRef("pk"), user__in=users)))
+    )

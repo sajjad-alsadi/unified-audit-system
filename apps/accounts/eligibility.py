@@ -12,6 +12,8 @@ NARROWER_ROLES = {
     "correspondence.templates_manage": frozenset({"head"}),
 }
 SCOPE_BY_ROLE = {"head": "all", "supervisor": "division", "auditor": "member"}
+# من يُعدّ عضواً في شعبته؛ المدير ومعاونه لا، ولو بقيت على الحساب شعبة سابقة
+DIVISION_STAFF_ROLES = frozenset(role for role, scope in SCOPE_BY_ROLE.items() if scope != "all")
 
 
 def eligible_roles(code: str) -> frozenset[str] | None:
