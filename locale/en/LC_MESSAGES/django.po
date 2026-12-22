@@ -7771,3 +7771,9 @@ msgstr "Transaction batch"
 
 msgid "سري"
 msgstr "Secret"
+
+msgid "التقييم"
+msgstr "Assessment"
+
+msgid "الاعتماد والمتابعة"
+msgstr "Approval & follow-up"

@@ -50,3 +50,15 @@ class ActionPlacementTests(SimpleTestCase):
             if name == "core/design_gallery.html":
                 continue  # المعرض يذكر as_p في شرحه
             self.assertNotRegex(text, r"\{\{[^}]*\.as_(p|div|table)\b", name)
+
+    def test_rcm_add_forms_are_folded_behind_their_buttons(self):
+        text = FILES["rcm/version_detail.html"]
+        for kind in ("procedure", "control", "risk"):
+            before = text[: text.index(f'name="kind" value="{kind}"')]
+            self.assertGreater(before.count("<details"), before.count("</details>"), kind)
+
+    def test_plan_items_become_labelled_cards_on_mobile(self):
+        text = FILES["planning/plan_detail.html"]
+        table = text[text.index("بنود الخطة\" %}</caption>") - 80 :].split("</table>")[0]
+        self.assertIn("uas-cards", table)
+        self.assertEqual(table.count("data-label="), 7)

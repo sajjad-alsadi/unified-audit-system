@@ -44,17 +44,17 @@
 <h3>{{ group.label }} ({{ group.hours }})</h3>
 {% if group.items %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table"><caption class="sr-only">{% translate "بنود الخطة" %}</caption>
+<table class="table uas-cards"><caption class="sr-only">{% translate "بنود الخطة" %}</caption>
 <thead><tr><th class="col-id" scope="col">#</th><th class="col-text" scope="col">{% translate "النشاط" %}</th><th class="col-long" scope="col">{% translate "الجهة" %}</th><th class="col-text" scope="col">{% translate "النوع" %}</th><th class="col-text" scope="col">{% translate "الأسلوب" %}</th><th class="col-long" scope="col">{% translate "المرجعية" %}</th><th class="col-num" scope="col">{% translate "الساعات" %}</th><th class="col-actions" scope="col"><span class="sr-only">{% translate "إجراءات" %}</span></th></tr></thead>
 {% for item in group.items %}
 <tr>
-  <td>{{ item.sequence }}</td>
-  <td>{{ item.activity_name }}</td>
-  <td>{{ item.linked_entity|display_name }}</td>
-  <td>{{ item.get_audit_type_display }}</td>
-  <td>{{ item.get_audit_method_display }}</td>
-  <td>{{ item.mandatory_reference|display_name }}</td>
-  <td>{{ item.planned_hours|default:"—" }}</td>
+  <td class="col-id" data-label="{% translate "الرقم" %}">{{ item.sequence }}</td>
+  <td class="col-text" data-label="{% translate "النشاط" %}">{{ item.activity_name }}</td>
+  <td class="col-long" data-label="{% translate "الجهة" %}">{{ item.linked_entity|display_name }}</td>
+  <td class="col-text" data-label="{% translate "النوع" %}">{{ item.get_audit_type_display }}</td>
+  <td class="col-text" data-label="{% translate "الأسلوب" %}">{{ item.get_audit_method_display }}</td>
+  <td class="col-long" data-label="{% translate "المرجعية" %}">{{ item.mandatory_reference|display_name }}</td>
+  <td class="col-num" data-label="{% translate "الساعات" %}">{{ item.planned_hours|default:"—" }}</td>
   <td class="col-actions">
     <div class="uas-rowactions">
     {% if can_manage and plan.status != 'archived' %}
