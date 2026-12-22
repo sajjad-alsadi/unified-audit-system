@@ -7935,3 +7935,24 @@ msgstr "No number can be granted until the department manager sets this register
 
 msgid "ضبط رقم افتتاح سجل البريد"
 msgstr "Mail register opening number set"
+
+msgid "رفع الملفات إلى سجل البريد متوقف لأن مدته المسموح بها غير سارية؛ راجع مدير القسم."
+msgstr "Uploading files to the mail register is suspended because the permitted period is not in effect; contact the department manager."
+
+msgid "سبب سحب الملف إلزامي."
+msgstr "A reason for withdrawing the file is required."
+
+msgid "سُحب هذا الملف من قبل."
+msgstr "This file has already been withdrawn."
+
+msgid "أصل الكتاب ملف PDF حصراً."
+msgstr "The original letter must be a PDF file."
+
+msgid "النسخة الموقّعة ملف PDF أو صورة."
+msgstr "The signed copy must be a PDF or an image."
+
+msgid "رفع ملف إلى سجل البريد"
+msgstr "File uploaded to the mail register"
+
+msgid "سحب ملف من سجل البريد"
+msgstr "File withdrawn from the mail register"

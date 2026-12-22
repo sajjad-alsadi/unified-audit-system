@@ -101,6 +101,8 @@ EVENT_LABELS = {
     "user_deactivated": _("تعطيل مستخدم"),
     "user_activated": _("تفعيل مستخدم"),
     "register_opening_set": _("ضبط رقم افتتاح سجل البريد"),
+    "correspondence_file_uploaded": _("رفع ملف إلى سجل البريد"),
+    "correspondence_file_withdrawn": _("سحب ملف من سجل البريد"),
     "user_head_title_changed": _("تغيير صفة مدير القسم أو معاونه"),
     "user_restored": _("استعادة مستخدم متأثر بخلل التعطيل"),
     "work_program_approved": _("اعتماد برنامج عمل"),
