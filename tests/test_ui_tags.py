@@ -30,6 +30,18 @@ class RiskBadgeTests(TestCase):
     def test_unknown_level_is_empty(self):
         self.assertEqual(ui.risk_badge("unknown"), "")
 
+    def test_file_name_keeps_the_extension_after_its_digits(self):
+        for name, expected in (
+            ("scan-1.pdf", '<bdi><bdi dir="ltr">scan-1.pdf</bdi></bdi>'),
+            ("كشف 2026.xlsx", '<bdi>كشف <bdi dir="ltr">2026.xlsx</bdi></bdi>'),
+            ("كشف-2026 Q1.xlsx", '<bdi>كشف-<bdi dir="ltr">2026 Q1.xlsx</bdi></bdi>'),
+            ("كشف.xlsx", "<bdi>كشف.xlsx</bdi>"),
+            ("بلا امتداد", "<bdi>بلا امتداد</bdi>"),
+            ("a<b>&.pdf", '<bdi><bdi dir="ltr">a&lt;b&gt;&amp;.pdf</bdi></bdi>'),
+        ):
+            with self.subTest(name):
+                self.assertHTMLEqual(Template("{% load ui %}{{ name|file_name }}").render(Context({"name": name})), expected)
+
     def test_bdi_wraps_value(self):
         self.assertEqual(ui.bdi("2026/12/09"), "<bdi>2026/12/09</bdi>")
 

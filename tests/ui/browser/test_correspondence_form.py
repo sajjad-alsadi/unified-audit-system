@@ -66,6 +66,7 @@ class PartyFieldTests(BrowserTestCase):
                 form.locator("[name=party_name]").fill("جهة تجريبية")
                 kind.select_option("internal")
                 self.assertShown(form, True, False)
+                self.assertFalse(form.locator("#incoming_party_entity_helptext").is_visible())  # الشرط متحقق فلا يُذكر
                 kind.select_option("central_bank")
                 self.assertShown(form, False, False)
                 kind.select_option("external")
@@ -83,6 +84,7 @@ class PartyFieldTests(BrowserTestCase):
                 self.assertShown(form, False, True)
                 form.locator("[name=party_type]").select_option("internal")
                 self.assertShown(form, True, True)
+                self.assertTrue(form.locator("#incoming_party_name_helptext").is_visible())  # ظهر لخطئه لا لنوعه
 
     def test_both_fields_stay_without_scripts(self):
         context = self._browser.new_context(java_script_enabled=False)
@@ -91,6 +93,8 @@ class PartyFieldTests(BrowserTestCase):
         page = context.new_page()
         page.goto(self.live_server_url + reverse("correspondence:incoming_create"))
         self.assertShown(page.locator("main form.uas-form"), True, True)
+        for name in ("party_entity", "party_name"):
+            self.assertTrue(page.locator(f"#incoming_{name}_helptext").is_visible())
 
     def test_edit_shows_the_field_of_the_saved_type(self):
         self.page.goto(self.live_server_url + reverse("correspondence:entry_detail", args=[self.data.mail[0].pk]), wait_until="networkidle")

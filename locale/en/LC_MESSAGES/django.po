@@ -8292,8 +8292,8 @@ msgstr "Edit incoming mail"
 msgid "سُجّل من قبل كتاب من الجهة نفسها بالرقم والتاريخ نفسيهما:"
 msgstr "A letter from the same entity with the same number and date is already registered:"
 
-msgid "إن كان كتاباً آخر فعلّم «ليس مكرراً؛ سجّله» آخر النموذج، وأعد اختيار الملفات إن أرفقتها."
-msgstr "If this is a different letter, tick \"Not a duplicate; register it\" at the end of the form, and choose any files again."
+msgid "إن كان كتاباً آخر فعلّم «ليس مكرراً؛ سجّله» أدناه، وأعد اختيار الملفات إن أرفقتها."
+msgstr "If this is a different letter, tick \"Not a duplicate; register it\" below, and choose any files again."
 
 msgid "رفع الملفات متوقف حالياً. سجّل الوارد بلا ملف واذكر مكان الأصل."
 msgstr "File uploads are currently stopped. Register the letter without a file and state where the original is."
@@ -8461,3 +8461,12 @@ msgstr "Department"
 msgctxt "ملف في سجل البريد"
 msgid "سحب"
 msgstr "Withdraw"
+
+msgid "تأكيد عدم التكرار"
+msgstr "Confirm it is not a duplicate"
+
+msgid "تأكيد السحب"
+msgstr "Confirm withdrawal"
+
+msgid "تأكيد الرفع"
+msgstr "Confirm upload"

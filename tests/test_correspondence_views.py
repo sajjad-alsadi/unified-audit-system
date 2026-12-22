@@ -408,6 +408,20 @@ class IncomingFormLayoutTests(ViewTestCase):
         without_file = self.register([], no_file_reason="الأصل في الخزانة")
         self.assertIn("الملفات", self.assertGrouped(self.get(self.registrar, "incoming_edit", without_file.pk)))
 
+    def test_duplicate_confirmation_is_a_titled_group_beside_the_warning(self):
+        self.register(their_number="77", their_date=today())
+        data = self.form_data(their_number="77", their_date=today().strftime("%Y/%m/%d"))
+        html = self.post(self.registrar, "incoming_create", data=data).content.decode()
+        group = html.split("<fieldset")[1].split("</fieldset>")[0]  # أول مجموعة، تحت التحذير مباشرة
+        self.assertIn("<legend>", group)
+        self.assertIn('name="confirm_duplicate"', group)
+        self.assertEqual(html.count('name="confirm_duplicate"'), 1)
+        self.assertEqual(html.count('name="confirmed_letter"'), 1)
+
+    def test_subject_is_one_line_whatever_was_typed(self):
+        self.post(self.registrar, "incoming_create", data=self.form_data(subject="طلب بيانات\r\n\r\nالربع الثاني\nللسنة"))
+        self.assertEqual(Entry.objects.get().subject, "طلب بيانات الربع الثاني للسنة")
+
     def test_text_of_the_other_party_type_is_ignored_without_error(self):
         """الحقل المخفي يُرسل بنصه، فلا يُنتج خطأً لا يراه المستخدم ولا يصل إلى القيد."""
         response = self.post(
@@ -456,6 +470,25 @@ class DetailLayoutTests(ViewTestCase):
                 panel = html.split(f'id="withdraw-{row.pk}"')[1].split("</details>")[0]
                 self.assertIn(reverse("correspondence:file_withdraw", args=[row.pk]), panel)
                 self.assertIn('name="reason"', panel)
+
+    def test_file_forms_name_the_opener_and_the_submit_differently(self):
+        entry = self.register()
+        _, html = self.page(self.registrar, entry)
+        for panel_id in ("upload-file", f"withdraw-{entry.files.get().pk}"):
+            with self.subTest(panel_id):
+                panel = html.split(f'id="{panel_id}"')[1].split("</details>")[0]
+                opener = re.sub(r"<[^>]+>", "", panel.split("<summary")[1].split(">", 1)[1].split("</summary>")[0]).strip()
+                submit = re.search(r'<button type="submit"[^>]*>([^<]+)</button>', panel).group(1).strip()
+                self.assertFalse(opener.startswith(submit), (opener, submit))
+        self.assertLess(html.index('id="withdraw-'), html.index('id="upload-file"'))
+
+    def test_actions_bar_exists_only_with_an_action(self):
+        entry = self.register(actor=self.director, engagement=self.engagement)
+        for user, shown in ((self.director, True), (self.member_auditor, False)):
+            with self.subTest(user.username):
+                response, html = self.page(user, entry)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual("uas-disclose" in html, shown)
 
     def test_party_type_is_not_repeated_when_it_names_the_party(self):
         for party_type, shown in (("central_bank", False), ("abbas_shrine", False), ("external", True)):

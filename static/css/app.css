@@ -850,6 +850,7 @@ body:has(.uas-editor[open]){overflow:hidden}
 .uas-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4);align-items:start}
 .uas-fields>.field{min-width:0;margin:0}
 .uas-fields>.field:has(textarea,[data-wide],[type=file],[type=checkbox]){grid-column:1/-1}
+.uas-formsec .field:has(textarea,[data-wide],[type=file])>:is(input,select,textarea){max-width:none}
 .uas-fields>.field:has(>[type=checkbox]){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:var(--space-2);align-items:center}
 .uas-fields>.field>[type=checkbox]{grid-area:1/1}
 .uas-fields>.field:has(>[type=checkbox])>:not(input){grid-column:2;margin-block-end:0}
@@ -861,7 +862,7 @@ body:has(.uas-editor[open]){overflow:hidden}
 /* بنود «المزيد» التي تفتح نموذجها في مكانها */
 .uas-menu details>summary{display:flex;justify-content:space-between;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-3);border-radius:var(--radius-sm);font-size:.9rem;cursor:pointer}
 .uas-menu details>summary:is(:hover,:focus-visible){background:var(--color-tint)}
-.uas-menu details>summary svg{width:1rem;height:1rem;transition:transform .15s ease-out}
+.uas-menu details>summary svg{width:1rem;height:1rem;transition:transform var(--motion-fast) var(--ease-out)}
 .uas-menu details[open]>summary svg{transform:rotate(180deg)}
 .uas-menu details>form{padding:var(--space-3)}
 @media(max-width:640px){.uas-menu details>summary{min-height:var(--touch-min)}}
@@ -874,18 +875,22 @@ body:has(.uas-editor[open]){overflow:hidden}
 .uas-log p{margin:0;color:var(--muted-foreground);font-size:.85rem}
 /* ملفات سجل: الجدول ملاصق لحافتي البطاقة، وتحت اسم الملف سطر وصفه */
 .uas-files>.uas-tablewrap{padding:0}
-.uas-files>.uas-disclose:not(:has(>*)){display:none}
+.uas-tablewrap .uas-files__table :is(th,td):first-child{padding-inline-start:var(--space-5)}
+.uas-tablewrap .uas-files__table :is(th,td):last-child{padding-inline-end:var(--space-5)}
+.uas-files>.uas-disclose>details[open]~details{margin-block-start:var(--space-4)}
 .uas-file{min-width:0;overflow-wrap:anywhere}
 .uas-tablewrap table td .uas-file .badge{margin-inline-start:0}
-@media(max-width:640px){.uas-files .uas-tablewrap .uas-cards tr{margin:0;border-inline:0;border-block-start:0;border-radius:0;box-shadow:none}}
+/* على الجوال: صفوف بلا إطار داخل البطاقة، والقيم كلها تبدأ من موضع واحد بعد عمود التسمية */
+@media(max-width:640px){.uas-tablewrap .uas-files__table tr{margin:0;padding-inline:var(--space-5);border-inline:0;border-block-start:0;border-radius:0;box-shadow:none}.uas-tablewrap .uas-files__table td:nth-child(n){padding-inline:0}.uas-tablewrap .uas-files__table td[data-label]{justify-content:flex-start;align-items:baseline}.uas-files__table td[data-label]::before{inline-size:4.5rem}}
 .uas-file>p{margin:var(--space-1) 0 0;color:var(--muted-foreground);font-size:.85rem}
 .uas-facts>:last-child:nth-child(even){grid-column:1/-1}
+.uas-facts--entry{gap:var(--space-5)}
 /* خانة المرشح وزرّاه مجموعة واحدة على سطر الحقول */
 .uas-filters__end{column-gap:var(--space-4)}
 .uas-filters__end>label{font-size:.875rem;font-weight:500}
 @media(min-width:641px){.uas-filters__end{grid-column:span 2}}
-/* سجل البريد: الموضوع يأخذ الباقي، والجهة بعرض ثابت لا يتبدل مع محتوى الصفوف */
-@media(min-width:641px){.uas-tablewrap .uas-register .col-text{width:45%;max-width:none}}
+/* سجل البريد: الجهة ربع الجدول تقريباً ولا تضيق عن 12rem فيبقى الاسم القصير على سطر، والموضوع يأخذ الباقي */
+@media(min-width:641px){.uas-tablewrap .uas-register .col-long{width:26%;min-width:12rem;max-width:none}.uas-tablewrap .uas-register .col-text{max-width:none}}
 @media(max-width:640px){.finance-fields{grid-template-columns:minmax(0,1fr)}.finance-dialog{padding:var(--space-4)}}
 /* حقل وزره (التقويم، إظهار كلمة المرور) متجاوران داخل حدّ واحد بلا تراكب. الأطراف فيزيائية لأن حقل التاريخ dir=ltr داخل صفحة RTL فتنعكس المنطقية */
 :is(.uas-pw,.uas-date){gap:0;border-radius:var(--radius-md)}

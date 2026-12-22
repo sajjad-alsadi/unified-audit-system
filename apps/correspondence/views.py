@@ -112,6 +112,7 @@ def entry_detail(request, pk):
             "entry": entry,
             "can": can,
             "files": rows,
+            "withdrawable": [row for row in rows if hasattr(row, "withdraw_form")],
             "has_active_file": bool(active),
             "uploads_open": files.uploads_open(),
             "max_upload_bytes": MAX_FILE_SIZE_BYTES,

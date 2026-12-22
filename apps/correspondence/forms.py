@@ -1,4 +1,6 @@
 """نماذج شاشات سجل البريد. القواعد كلها في الخدمات؛ وهنا الأنواع والاختيارات وما يُعرض للمستخدم."""
+import re
+
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
@@ -87,7 +89,7 @@ class IncomingForm(SectionedForm):
     received_on = forms.DateField(label=_("تاريخ الاستلام"), widget=UasDateInput())
     received_via = forms.ChoiceField(label=_("طريقة الوصول"), choices=[EMPTY_CHOICE, *ReceivedVia.choices])
     subject = forms.CharField(
-        label=_("الموضوع"), max_length=text_length("subject"), widget=forms.TextInput(attrs={"data-wide": True})
+        label=_("الموضوع"), max_length=text_length("subject"), widget=forms.Textarea(attrs={"rows": 2})
     )
     notes = forms.CharField(
         label=_("ملاحظات (اختياري)"), required=False, max_length=MAX_TEXT_LENGTH, widget=forms.Textarea(attrs={"rows": 3})
@@ -143,6 +145,14 @@ class IncomingForm(SectionedForm):
     @property
     def max_total_bytes(self):
         return MAX_TOTAL_BYTES
+
+    @property
+    def duplicate_confirmation(self):
+        return [self["confirm_duplicate"], self["confirmed_letter"]]
+
+    def clean_subject(self):
+        """الموضوع سطر واحد في السجل والتنبيهات، وإن كُتب في مربع من سطرين."""
+        return re.sub(r"\s*[\r\n]+\s*", " ", self.cleaned_data["subject"])
 
     def clean_files(self):
         uploads = self.cleaned_data["files"]

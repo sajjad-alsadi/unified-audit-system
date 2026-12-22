@@ -30,7 +30,7 @@
 <p>{% translate "التصنيف" %}: {{ entry.get_classification_display }} · {{ entry.get_circulation_scope_display }}</p>
 {% endblock %}
 {% block detail_main %}
-<div class="uas-facts">
+<div class="uas-facts uas-facts--entry">
 <div class="card"><header><h2>{% translate "الكتاب" %}</h2></header><section><dl class="uas-dl">
   <dt>{% translate "الموضوع" %}</dt><dd>{{ entry.subject }}</dd>
   <dt>{% translate "ملاحظات" %}</dt><dd>{{ entry.notes|linebreaksbr|default:"—" }}</dd>
@@ -65,12 +65,12 @@
 {% if files %}
 {% translate "الملف" as h_name %}{% translate "الرافع" as h_uploader %}
 <section class="uas-tablewrap">
-<table class="table uas-cards"><caption class="sr-only">{% translate "ملفات القيد" %}</caption>
+<table class="table uas-cards uas-files__table"><caption class="sr-only">{% translate "ملفات القيد" %}</caption>
 <thead><tr><th class="col-text" scope="col">{{ h_name }}</th><th class="col-long" scope="col">{{ h_uploader }}</th><th class="col-actions" scope="col"><span class="sr-only">{% translate "إجراءات" %}</span></th></tr></thead>
 <tbody>
 {% for file in files %}
 <tr>
-<td class="col-text" data-label="{{ h_name }}"><div class="uas-file">{{ file.original_filename|bdi }}
+<td class="col-text" data-label="{{ h_name }}"><div class="uas-file">{{ file.original_filename|file_name }}
 <p>{{ file.get_role_display }} · {{ file.size_bytes|filesizeformat|bdi }} <span class="badge" data-variant="outline">{% translate "لم يُفحص" %}</span>{% if file.is_withdrawn %} <span class="badge" data-variant="secondary">{% translate "مسحوب" %}</span>{% endif %}</p>
 {% if file.is_withdrawn %}<p>{{ file.withdrawal.reason }} · {{ file.withdrawal.by.full_name|default:file.withdrawal.by.username }} · {{ file.withdrawal.at|date:"Y/m/d"|bdi }}</p>{% endif %}</div></td>
 <td class="col-long" data-label="{{ h_uploader }}"><div>{{ file.uploaded_by.full_name|default:file.uploaded_by.username }}<br>{{ file.uploaded_at|date:"Y/m/d"|bdi }}</div></td>
@@ -84,23 +84,21 @@
 {% endfor %}
 </tbody></table></section>
 {% endif %}
-{% if upload_form or can.edit and not uploads_open or files %}<div class="uas-disclose">
-{% if upload_form %}<details name="entry-files" id="upload-file"><summary class="btn" data-variant="outline">{% translate "رفع ملف" %}</summary>
+{% if upload_form or withdrawable or can.edit and not uploads_open %}<div class="uas-disclose">
+{% for file in withdrawable %}<details name="entry-files" id="withdraw-{{ file.pk }}"><summary class="btn" data-variant="destructive">{% translate "سحب الملف" %} {{ file.original_filename|truncatechars:40|file_name }}</summary>
+<form method="post" action="{% url 'correspondence:file_withdraw' file.pk %}" data-hold-confirm="{% translate 'هل تريد سحب هذا الملف؟ لا يمكن التراجع عنه.' %}">{% csrf_token %}
+<div class="uas-fields">{% for f in file.withdraw_form %}{% field f %}{% endfor %}</div>
+<button type="submit" class="btn" data-variant="destructive">{% translate "تأكيد السحب" %}</button></form></details>
+{% endfor %}{% if upload_form %}<details name="entry-files" id="upload-file"><summary class="btn" data-variant="outline">{% translate "رفع ملف" %}</summary>
 <form method="post" action="{% url 'correspondence:file_upload' entry.pk %}" enctype="multipart/form-data" data-upload-progress data-max-bytes="{{ max_upload_bytes }}" data-cancel-label="{% translate 'إلغاء الرفع' %}" data-error-label="{% translate 'تعذّر رفع الملف. تحقق من الاتصال بالخادم وحجم الملف ثم أعد المحاولة.' %}" data-size-error="{% blocktranslate with mb=50 %}حجم الملف يتجاوز الحد الأقصى ({{ mb }} ميجابايت). اختر ملفاً أصغر أو قسّمه إلى أجزاء.{% endblocktranslate %}">
 {% csrf_token %}
 <div class="uas-fields">{% for f in upload_form %}{% field f %}{% endfor %}</div>
-<button type="submit" class="btn" data-variant="outline">{% translate "رفع ملف" %}</button>
+<button type="submit" class="btn" data-variant="outline">{% translate "تأكيد الرفع" %}</button>
 </form></details>
 {% elif can.edit and not uploads_open %}<p class="alert alert-info">{% translate "رفع الملفات متوقف حالياً." %}</p>
 {% endif %}
-{% for file in files %}{% if file.withdraw_form %}<details name="entry-files" id="withdraw-{{ file.pk }}"><summary class="btn" data-variant="destructive">{% translate "سحب الملف" %} {{ file.original_filename|truncatechars:40|bdi }}</summary>
-<form method="post" action="{% url 'correspondence:file_withdraw' file.pk %}" data-hold-confirm="{% translate 'هل تريد سحب هذا الملف؟ لا يمكن التراجع عنه.' %}">{% csrf_token %}
-<div class="uas-fields">{% for f in file.withdraw_form %}{% field f %}{% endfor %}</div>
-<button type="submit" class="btn" data-variant="destructive">{% translate "سحب الملف" %}</button></form></details>{% endif %}
-{% endfor %}</div>{% endif %}
+</div>{% endif %}
 </div>
-{% endblock %}
-{% block detail_side %}
 <div class="card"><header><h2>{% translate "السجل الزمني" %}</h2></header><section>
 <ol class="uas-log">{% for item in timeline %}<li><b>{{ item.label }}</b><p>{{ item.event.actor.full_name|default:item.event.username_snapshot }} · {{ item.event.created_at|date:"Y/m/d H:i"|bdi }}</p></li>{% endfor %}</ol>
 </section></div>

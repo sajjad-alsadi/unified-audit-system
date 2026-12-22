@@ -7,13 +7,13 @@
 {% if duplicates %}
 <div class="alert alert-warning" role="alert"><p>{% translate "سُجّل من قبل كتاب من الجهة نفسها بالرقم والتاريخ نفسيهما:" %}</p>
 <ul>{% for item in duplicates %}<li><a href="{% url 'correspondence:entry_detail' item.pk %}" target="_blank" rel="noopener" hx-boost="false">{{ item.reference|bdi }}</a> — {{ item.dated_on|date:"Y/m/d"|bdi }}</li>{% endfor %}</ul>
-<p>{% translate "إن كان كتاباً آخر فعلّم «ليس مكرراً؛ سجّله» آخر النموذج، وأعد اختيار الملفات إن أرفقتها." %}</p></div>
+<p>{% translate "إن كان كتاباً آخر فعلّم «ليس مكرراً؛ سجّله» أدناه، وأعد اختيار الملفات إن أرفقتها." %}</p></div>
 {% elif not entry and not form.files %}
 <p class="alert alert-info">{% translate "رفع الملفات متوقف حالياً. سجّل الوارد بلا ملف واذكر مكان الأصل." %}</p>
 {% endif %}
 {% endblock %}
 {% block form_attrs %}data-dirty-guard enctype="multipart/form-data"{% if form.files %} data-max-bytes="{{ form.max_total_bytes }}" data-size-error="{{ form.total_size_error }}"{% endif %}{% endblock %}
-{% block form_body %}{{ form.non_field_errors }}{% for section in form.sections %}{% include "components/form_section.html" with title=section.title fields=section.fields only %}{% endfor %}{% if duplicates or form.confirm_duplicate.value %}<div class="uas-fields">{% field form.confirm_duplicate %}{{ form.confirmed_letter }}</div>{% endif %}{% endblock %}
+{% block form_body %}{{ form.non_field_errors }}{% if duplicates or form.confirm_duplicate.value %}{% translate "تأكيد عدم التكرار" as duplicate_title %}{% include "components/form_section.html" with title=duplicate_title fields=form.duplicate_confirmation only %}{% endif %}{% for section in form.sections %}{% include "components/form_section.html" with title=section.title fields=section.fields only %}{% endfor %}{% endblock %}
 {% block form_actions %}
 {% if entry %}{% translate "حفظ التعديلات" as submit_label %}{% url 'correspondence:entry_detail' entry.pk as cancel_url %}{% else %}{% translate "تسجيل ومنح الرقم" as submit_label %}{% url 'correspondence:entry_list' as cancel_url %}{% endif %}{% translate "إلغاء" as cancel_label %}
 {% include "components/form_actions.html" with submit_label=submit_label cancel_url=cancel_url cancel_label=cancel_label %}

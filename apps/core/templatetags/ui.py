@@ -2,6 +2,7 @@
 import datetime
 import hashlib
 import os
+import re
 
 from django import template
 from django.conf import settings
@@ -132,6 +133,19 @@ def bdi(value):
     if isinstance(value, datetime.date):  # يشمل datetime؛ بلا هذا يُطبع التاريخ الخام بأجزاء الثانية وبتوقيت UTC
         value = localize(template_localtime(value))
     return format_html("<bdi>{}</bdi>", value)
+
+
+_LATIN_FILE_TAIL = re.compile(r"[0-9A-Za-z][\x20-\x7e]*\.[0-9A-Za-z]+$")
+
+
+@register.filter
+def file_name(value):
+    """اسم ملف معزول، ولاحقته مع ما يلاصقها من أرقام وأحرف لاتينية معزولة LTR؛ وإلا ظهر «كشف 2026.xlsx» بلاحقة قبل رقمه."""
+    name = str(value)
+    tail = _LATIN_FILE_TAIL.search(name)
+    if tail is None:
+        return bdi(name)
+    return format_html('<bdi>{}<bdi dir="ltr">{}</bdi></bdi>', name[: tail.start()], tail.group())
 
 
 @register.filter

@@ -1201,7 +1201,12 @@
     var rule = control.dataset.shownFor.split("="), box = control.closest(".field");
     var source = control.form && control.form.elements.namedItem(rule[0]);
     if (!source || !box) return;
-    var sync = function () { box.hidden = source.value !== rule[1] && !box.querySelector(".errorlist"); };
+    var hint = box.querySelector(".uas-hint");
+    var sync = function () {
+      var matches = source.value === rule[1];
+      box.hidden = !matches && !box.querySelector(".errorlist");
+      if (hint) hint.hidden = matches; /* التلميح يذكر الشرط، ولا حاجة إليه حين يتحقق */
+    };
     source.addEventListener("change", sync);
     sync();
   });
