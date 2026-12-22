@@ -244,6 +244,7 @@ Tajawal وحده، بأوزان 400 و500 و700، من ملفات محلية. ب
 |---|---|---|
 | [Button](components/Button/README.md) | زر الإجراء بأربع درجات فقط: `primary` و`outline` و`ghost` و`destructive`. | [فتح](components/Button/preview.html) |
 | [Field](components/Field/README.md) | حقل نموذج: تسمية فوق المدخل، وتلميح ثم خطأ تحته. | [فتح](components/Field/preview.html) |
+| [FormSection](components/FormSection/README.md) | مجموعة حقول بعنوان داخل نموذج طويل، بطاقة `fieldset` بعمودين. | [فتح](components/FormSection/preview.html) |
 | [DateInput](components/DateInput/README.md) | حقل تاريخ يعرض ويقبل `yyyy/mm/dd` بأرقام لاتينية. | [فتح](components/DateInput/preview.html) |
 | [PasswordField](components/PasswordField/README.md) | حقل كلمة مرور بزر إظهار، ومقياس قوة وشروط عند الإنشاء. | [فتح](components/PasswordField/preview.html) |
 | [OtpInput](components/OtpInput/README.md) | ستة مربعات لرمز المصادقة الثنائية، من اليسار إلى اليمين دائماً. | [فتح](components/OtpInput/preview.html) |

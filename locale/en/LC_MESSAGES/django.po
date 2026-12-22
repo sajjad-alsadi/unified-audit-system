@@ -8442,3 +8442,22 @@ msgstr "The reviewer must be the deputy manager or a division head with an activ
 
 msgid "مهمة قيد التقرير تتبع التقرير نفسه، فلا تتغير هنا."
 msgstr "A report entry follows its report's engagement, so it cannot be changed here."
+
+msgid "الجهة المرسلة"
+msgstr "Sender"
+
+msgid "الجهة المرسل إليها"
+msgstr "Recipient"
+
+msgid "الاستلام والربط"
+msgstr "Receipt and links"
+
+msgid "السجل الورقي"
+msgstr "Paper register"
+
+msgid "الدائرة أو القسم"
+msgstr "Department"
+
+msgctxt "ملف في سجل البريد"
+msgid "سحب"
+msgstr "Withdraw"

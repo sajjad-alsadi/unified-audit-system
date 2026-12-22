@@ -38,17 +38,47 @@ def text_length(field):
     return Entry._meta.get_field(field).max_length
 
 
-class IncomingForm(forms.Form):
+def shown_for(field, value):
+    """يُظهر app.js الحقل حين يحمل `field` هذه القيمة وحدها، ويُبقي نصه وخطأه؛ والخادم هو الحَكَم."""
+    return {"data-shown-for": f"{field}={value}"}
+
+
+class SectionedForm(forms.Form):
+    """نموذج بمجموعات معنونة: `SECTIONS` = (العنوان، أسماء الحقول) بترتيب العرض."""
+
+    SECTIONS = ()
+
+    @property
+    def sections(self):
+        """المجموعات بحقولها الموجودة في هذا النموذج؛ ما خلا من الحقول لا يُعرض."""
+        for title, names in self.SECTIONS:
+            if fields := [self[name] for name in names if name in self.fields]:
+                yield {"title": title, "fields": fields}
+
+
+class IncomingForm(SectionedForm):
     """تسجيل الوارد، وتعديله حين يُمرَّر `entry`: بلا ملفات ولا تصنيف ولا مهمة، فلكل منها إجراؤه."""
+
+    SECTIONS = (
+        (_("الجهة المرسلة"), ("party_type", "party_entity", "party_name", "party_unit")),
+        (_("الكتاب"), ("subject", "their_number", "their_date", "notes")),
+        (_("الاستلام والربط"), ("received_on", "received_via", "engagement", "classification", "circulation_scope")),
+        (_("الملفات"), ("files", "pan_attestation", "no_file_reason")),
+    )
 
     party_type = forms.ChoiceField(label=_("نوع الجهة"), choices=[EMPTY_CHOICE, *PartyType.choices])
     party_entity = forms.ModelChoiceField(
-        label=_("الجهة الداخلية"), queryset=AuditableEntity.objects.none(), required=False, help_text=_("للنوع «داخلي» فقط.")
+        label=_("الجهة الداخلية"),
+        queryset=AuditableEntity.objects.none(),
+        required=False,
+        widget=forms.Select(attrs=shown_for("party_type", PartyType.INTERNAL)),
+        help_text=_("للنوع «داخلي» فقط."),
     )
     party_name = forms.CharField(
         label=_("اسم الجهة الخارجية"),
         required=False,
         max_length=text_length("party_name"),
+        widget=forms.TextInput(attrs=shown_for("party_type", PartyType.EXTERNAL)),
         help_text=_("للنوع «خارجي» فقط. اسم العتبة والبنك المركزي يُملأ تلقائياً."),
     )
     party_unit = forms.CharField(label=_("الدائرة أو القسم لديهم (اختياري)"), required=False, max_length=text_length("party_unit"))
@@ -56,7 +86,9 @@ class IncomingForm(forms.Form):
     their_date = forms.DateField(label=_("تاريخ كتابهم (اختياري)"), required=False, widget=UasDateInput())
     received_on = forms.DateField(label=_("تاريخ الاستلام"), widget=UasDateInput())
     received_via = forms.ChoiceField(label=_("طريقة الوصول"), choices=[EMPTY_CHOICE, *ReceivedVia.choices])
-    subject = forms.CharField(label=_("الموضوع"), max_length=text_length("subject"))
+    subject = forms.CharField(
+        label=_("الموضوع"), max_length=text_length("subject"), widget=forms.TextInput(attrs={"data-wide": True})
+    )
     notes = forms.CharField(
         label=_("ملاحظات (اختياري)"), required=False, max_length=MAX_TEXT_LENGTH, widget=forms.Textarea(attrs={"rows": 3})
     )
@@ -64,6 +96,7 @@ class IncomingForm(forms.Form):
         label=_("المهمة (اختياري)"),
         queryset=None,
         required=False,
+        widget=forms.Select(attrs={"data-wide": True}),
         help_text=_("ربط الوارد بمهمة يجعله مرئياً لفريقها، ما لم يكن «سري للغاية»."),
     )
     classification = forms.ChoiceField(label=_("التصنيف"), choices=Classification.choices)
@@ -135,8 +168,10 @@ class OpeningNumberField(forms.IntegerField):
         return super().to_python(normalize_digits(value) if isinstance(value, str) else value)
 
 
-class OpeningForm(forms.Form):
+class OpeningForm(SectionedForm):
     """آخر رقم مستعمل في السجل الورقي لكل اتجاه؛ والاتجاه المقفل يُعرض ولا يُرسل."""
+
+    SECTIONS = ((_("السجل الورقي"), ("incoming", "outgoing")),)
 
     incoming = OpeningNumberField(
         label=_("آخر رقم مستعمل في سجل الوارد"), required=False, min_value=0, max_value=MAX_OPENING_NUMBER

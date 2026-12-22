@@ -1,4 +1,4 @@
-"""نموذج الوارد في المتصفح: مجموع الملفات يُفحص قبل الإرسال، في الصفحة وفي النافذة."""
+"""شاشات سجل البريد في المتصفح: حجم الملفات، والحقل التابع لنوع الجهة، ونموذج سحب الملف من صفه."""
 from django.urls import reverse
 
 from tests.ui.browser.harness import BrowserTestCase
@@ -31,3 +31,91 @@ class IncomingUploadSizeTests(BrowserTestCase):
                 self.assertEqual(alert.count(), 0)
                 self.assertEqual(form.locator("[name=files]").evaluate("input => input.files.length"), 1)
                 self.assertEqual(form.locator("[name=subject]").input_value(), "كتاب تجريبي")
+
+
+@FAST_HASHER
+class PartyFieldTests(BrowserTestCase):
+    """لا يظهر إلا حقل نوع الجهة المختار، ولا يضيع نص كُتب، ولا يُخفى حقل عليه خطأ."""
+
+    def open(self, in_dialog):
+        page, create = self.page, reverse("correspondence:incoming_create")
+        page.goto(self.live_server_url + (reverse("correspondence:entry_list") if in_dialog else create), wait_until="networkidle")
+        if in_dialog:
+            page.locator(f"a[data-editor][href='{create}']").first.click()
+            page.wait_for_selector("#uas-editor[open] [name=party_type]")
+        return page.locator("form:has([name=party_type]):has([name=party_name])")
+
+    def assertShown(self, form, entity, name):
+        self.assertEqual(form.locator("[name=party_entity]").is_visible(), entity)
+        self.assertEqual(form.locator("[name=party_name]").is_visible(), name)
+
+    def setUp(self):
+        super().setUp()
+        self.data = build_demo_dataset()
+        self.cookies = [session_cookie(self.data.users["head1"], self.live_server_url)]
+        self.page = self.new_page(cookies=self.cookies)
+
+    def test_field_follows_the_party_type_and_keeps_its_text(self):
+        for in_dialog in (False, True):
+            with self.subTest(in_dialog=in_dialog):
+                form = self.open(in_dialog)
+                kind = form.locator("[name=party_type]")
+                self.assertShown(form, False, False)
+                kind.select_option("external")
+                self.assertShown(form, False, True)
+                form.locator("[name=party_name]").fill("جهة تجريبية")
+                kind.select_option("internal")
+                self.assertShown(form, True, False)
+                kind.select_option("central_bank")
+                self.assertShown(form, False, False)
+                kind.select_option("external")
+                self.assertEqual(form.locator("[name=party_name]").input_value(), "جهة تجريبية")
+
+    def test_field_with_an_error_stays_visible(self):
+        for in_dialog in (False, True):
+            with self.subTest(in_dialog=in_dialog):
+                form = self.open(in_dialog)
+                form.locator("[name=party_type]").select_option("external")
+                form.locator("[name=subject]").fill("كتاب تجريبي")
+                form.locator("[name=no_file_reason]").fill("الأصل ورقي")
+                form.locator(".uas-formbar button[type=submit]").first.click()
+                form.locator("#incoming_party_name_error").wait_for()
+                self.assertShown(form, False, True)
+                form.locator("[name=party_type]").select_option("internal")
+                self.assertShown(form, True, True)
+
+    def test_both_fields_stay_without_scripts(self):
+        context = self._browser.new_context(java_script_enabled=False)
+        self.addCleanup(context.close)
+        context.add_cookies(self.cookies)
+        page = context.new_page()
+        page.goto(self.live_server_url + reverse("correspondence:incoming_create"))
+        self.assertShown(page.locator("main form.uas-form"), True, True)
+
+    def test_edit_shows_the_field_of_the_saved_type(self):
+        self.page.goto(self.live_server_url + reverse("correspondence:entry_detail", args=[self.data.mail[0].pk]), wait_until="networkidle")
+        self.page.locator("a[data-editor=wide]").first.click()  # تنقّل معزَّز ثم نافذة
+        form = self.page.locator("#uas-editor[open] form")
+        form.wait_for()
+        self.assertShown(form, False, False)
+
+
+@FAST_HASHER
+class WithdrawFromRowTests(BrowserTestCase):
+    def test_row_button_opens_and_closes_its_form(self):
+        data = build_demo_dataset()
+        page = self.new_page(cookies=[session_cookie(data.users["head1"], self.live_server_url)])
+        page.goto(self.live_server_url + reverse("correspondence:entry_detail", args=[data.mail[0].pk]), wait_until="networkidle")
+        panel = page.locator("details[id^=withdraw-]")
+        button = page.locator("table [data-discloses]")
+        self.assertFalse(panel.is_visible())
+        self.assertEqual(button.get_attribute("aria-expanded"), "false")
+        button.focus()
+        page.keyboard.press("Enter")
+        self.assertTrue(panel.locator("[name=reason]").is_visible())
+        self.assertEqual(page.evaluate("document.activeElement.name"), "reason")
+        self.assertEqual(button.get_attribute("aria-expanded"), "true")
+        panel.locator("summary").click()
+        self.assertFalse(panel.is_visible())
+        self.assertTrue(button.evaluate("b => b === document.activeElement"))
+        self.assertEqual(button.get_attribute("aria-expanded"), "false")

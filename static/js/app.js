@@ -1196,6 +1196,36 @@
     sync();
   });
 
+  /* حقل يتبع قيمة حقل آخر: data-shown-for="party_type=internal". يبقى نصه مرسلاً، ولا يُخفى وعليه خطأ */
+  UAS.init("shown-for", "[data-shown-for]", function (control) {
+    var rule = control.dataset.shownFor.split("="), box = control.closest(".field");
+    var source = control.form && control.form.elements.namedItem(rule[0]);
+    if (!source || !box) return;
+    var sync = function () { box.hidden = source.value !== rule[1] && !box.querySelector(".errorlist"); };
+    source.addEventListener("change", sync);
+    sync();
+  });
+
+  /* رابط يفتح <details> بعيداً عنه (نموذج صف خارج الجدول) ويخفيه حين يُغلق؛ وبلا JS يبقى زر <details> ظاهراً */
+  UAS.init("discloses", "a[data-discloses]", function (link) {
+    var panel = document.getElementById(link.hash.slice(1));
+    if (!panel) return;
+    var sync = function () {
+      var focused = panel.contains(document.activeElement);
+      link.setAttribute("aria-expanded", String(panel.open));
+      panel.hidden = !panel.open;
+      if (panel.hidden && focused) link.focus();
+    };
+    panel.addEventListener("toggle", sync);
+    link.addEventListener("click", function (event) {
+      event.preventDefault();
+      panel.open = !panel.open;
+      sync();
+      if (panel.open) panel.querySelector("input:not([type=hidden]),select,textarea").focus();
+    });
+    sync();
+  });
+
   /* مؤشر قوة كلمة المرور (04): يقرأ سياسة POL-IS02 من الخادم عبر data-* على <body> — الواجهة إرشادية والتحقق الخادمي هو المرجع */
   (function () {
     var LEVELS = (document.body.getAttribute("data-pw-labels") || "ضعيفة جداً,ضعيفة,متوسطة,قوية,قوية جداً").split(",");

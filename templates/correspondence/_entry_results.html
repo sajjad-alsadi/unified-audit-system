@@ -5,7 +5,7 @@
 {% translate "رقم القيد" as h_number %}{% translate "النوع" as h_kind %}{% translate "التاريخ" as h_date %}{% translate "الجهة" as h_party %}{% translate "الموضوع" as h_subject %}{% translate "الحالة" as h_status %}
 {% if page_obj.object_list %}
 <div class="card"><section class="uas-tablewrap">
-<table class="table uas-cards"><caption class="sr-only">{% translate "قيود سجل البريد" %}</caption>
+<table class="table uas-cards uas-register"><caption class="sr-only">{% translate "قيود سجل البريد" %}</caption>
 <thead><tr>
 {% sort_header "number" h_number cls="col-id" %}
 <th class="col-status" scope="col">{{ h_kind }}</th>

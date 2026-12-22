@@ -8,6 +8,8 @@
 - الزر المفتوح بخلفية `color-tint` وحدّ `color-primary`، فيُعرف أي نموذج ظاهر.
 - يعمل بلا JavaScript لأنه `<details>` أصلي.
 
+إجراء صف يحتاج إدخالاً وجدوله لا يتسع لنموذج: ضع `<details id="…">` في `uas-disclose` تحت الجدول، وفي الصف رابطاً `<a class="btn" data-size="sm" data-discloses href="#…">`. الرابط يفتح النموذج وينقل التركيز إليه، ويختفي النموذج عند إغلاقه. بلا JavaScript يبقى زر `details` ظاهراً تحت الجدول. مثاله سحب ملف في `templates/correspondence/entry_detail.html`.
+
 لنموذج من حقل إلى أربعة. الأطول في EditorDialog.
 
 المصدر: `templates/rcm/version_detail.html`.

@@ -4,7 +4,7 @@
 {% block page_title %}{% translate "رقم الافتتاح" %}{% endblock %}
 {% block page_crumb %}{% translate "سجل البريد" %}{% endblock %}
 {% block form_notice %}<p class="alert alert-info">{% blocktranslate with y=year|stringformat:"d" %}أدخل آخر رقم مستعمل في السجل الورقي لسنة {{ y }}، فيأخذ أول قيد الرقم الذي يليه. يمكن التصحيح حتى يُمنح أول رقم، ثم يُقفل نهائياً.{% endblocktranslate %}</p>{% endblock %}
-{% block form_body %}{{ form.non_field_errors }}{% for f in form %}{% field f %}{% endfor %}{% endblock %}
+{% block form_body %}{{ form.non_field_errors }}{% for section in form.sections %}{% include "components/form_section.html" with title=section.title fields=section.fields only %}{% endfor %}{% endblock %}
 {% block form_actions %}
 {% url 'correspondence:entry_list' as cancel_url %}
 {% if form.is_open %}{% translate "حفظ رقم الافتتاح" as submit_label %}{% translate "إلغاء" as cancel_label %}{% include "components/form_actions.html" with submit_label=submit_label cancel_url=cancel_url cancel_label=cancel_label %}{% else %}<a class="btn" data-variant="outline" href="{{ cancel_url }}">{% translate "إلى سجل البريد" %}</a>{% endif %}

@@ -13,7 +13,7 @@
 {% endif %}
 {% endblock %}
 {% block form_attrs %}data-dirty-guard enctype="multipart/form-data"{% if form.files %} data-max-bytes="{{ form.max_total_bytes }}" data-size-error="{{ form.total_size_error }}"{% endif %}{% endblock %}
-{% block form_body %}{{ form.non_field_errors }}{% for f in form %}{% if f.name != "confirm_duplicate" and not f.is_hidden %}{% field f %}{% endif %}{% endfor %}{% if duplicates or form.confirm_duplicate.value %}{% field form.confirm_duplicate %}{{ form.confirmed_letter }}{% endif %}{% endblock %}
+{% block form_body %}{{ form.non_field_errors }}{% for section in form.sections %}{% include "components/form_section.html" with title=section.title fields=section.fields only %}{% endfor %}{% if duplicates or form.confirm_duplicate.value %}<div class="uas-fields">{% field form.confirm_duplicate %}{{ form.confirmed_letter }}</div>{% endif %}{% endblock %}
 {% block form_actions %}
 {% if entry %}{% translate "حفظ التعديلات" as submit_label %}{% url 'correspondence:entry_detail' entry.pk as cancel_url %}{% else %}{% translate "تسجيل ومنح الرقم" as submit_label %}{% url 'correspondence:entry_list' as cancel_url %}{% endif %}{% translate "إلغاء" as cancel_label %}
 {% include "components/form_actions.html" with submit_label=submit_label cancel_url=cancel_url cancel_label=cancel_label %}

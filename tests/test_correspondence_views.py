@@ -1,4 +1,5 @@
 """شاشات سجل البريد: القائمة والتفاصيل والوارد والافتتاح والملفات (docs/specs/correspondence.md §9 و§10 و§11)."""
+import re
 from datetime import date, timedelta
 from pathlib import Path
 from unittest import mock
@@ -380,6 +381,87 @@ class IncomingFormTests(ViewTestCase):
         self.assertIn("no_file_reason", self.get(self.registrar, "incoming_edit", entry.pk).context["form"].fields)
         response = self.post(self.registrar, "incoming_edit", entry.pk, data=self.form_data(no_file_reason=""))
         self.assertIn("no_file_reason", response.context["form"].errors)
+
+
+class IncomingFormLayoutTests(ViewTestCase):
+    def assertGrouped(self, response):
+        """كل حقل ظاهر داخل مجموعة واحدة بعنوان، ولا مجموعة فارغة."""
+        html = response.content.decode()
+        groups = re.findall(r"<fieldset[^>]*>\s*<legend[^>]*>\s*([^<]+?)\s*</legend>(.*?)</fieldset>", html, re.S)
+        self.assertTrue(groups)
+        for title, body in groups:
+            self.assertIn('class="field"', body, title)
+        grouped = [name for _, body in groups for name in re.findall(r'<(?:input|select|textarea)\b[^>]*?\bname="(\w+)"', body)]
+        form = response.context["form"]
+        self.assertCountEqual(grouped, [f.name for f in form if not f.is_hidden and f.name != "confirm_duplicate"])
+        return [title for title, _ in groups]
+
+    def test_fields_are_grouped_under_titles(self):
+        titles = self.assertGrouped(self.get(self.registrar, "incoming_create"))
+        self.assertEqual(titles, ["الجهة المرسلة", "الكتاب", "الاستلام والربط", "الملفات"])
+
+    def test_groups_follow_the_fields_the_form_has(self):
+        with self.settings(CORRESPONDENCE_UPLOADS_UNTIL=None):
+            self.assertIn("الملفات", self.assertGrouped(self.get(self.registrar, "incoming_create")))
+        with_file = self.register()
+        self.assertNotIn("الملفات", self.assertGrouped(self.get(self.registrar, "incoming_edit", with_file.pk)))
+        without_file = self.register([], no_file_reason="الأصل في الخزانة")
+        self.assertIn("الملفات", self.assertGrouped(self.get(self.registrar, "incoming_edit", without_file.pk)))
+
+    def test_text_of_the_other_party_type_is_ignored_without_error(self):
+        """الحقل المخفي يُرسل بنصه، فلا يُنتج خطأً لا يراه المستخدم ولا يصل إلى القيد."""
+        response = self.post(
+            self.registrar, "incoming_create", data=self.form_data(party_type="central_bank", party_name="نص باقٍ من اختيار سابق")
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Entry.objects.get().party_name, "البنك المركزي العراقي")
+
+
+class DetailLayoutTests(ViewTestCase):
+    def page(self, user, entry):
+        response = self.get(user, "entry_detail", entry.pk)
+        return response, response.content.decode()
+
+    def test_every_allowed_action_is_reachable_and_no_other(self):
+        names = {"close": "incoming_close", "reopen": "entry_reopen", "reclassify": "entry_reclassify", "link": "entry_link", "add_file": "file_upload"}
+        for user in (self.director, self.division_head, self.member_auditor):
+            for closed in (False, True):
+                entry = self.register(actor=self.member_auditor, engagement=self.engagement)
+                if closed:
+                    self.close(entry)
+                response, html = self.page(user, entry)
+                for action, name in names.items():
+                    with self.subTest(user=user.username, closed=closed, action=action):
+                        self.assertEqual(f'action="{reverse(f"correspondence:{name}", args=[entry.pk])}"' in html, response.context["can"][action])
+
+    def test_header_keeps_one_primary_and_secondary_actions_under_more(self):
+        entry = self.register(actor=self.director, engagement=self.engagement)
+        _, html = self.page(self.director, entry)
+        head = html.split('class="uas-head__actions"')[1].split('class="uas-meta"')[0]
+        self.assertEqual(len(re.findall(r'<(?:summary|a)\b[^>]*data-variant="primary"', head)), 1)
+        self.assertLess(head.index("إغلاق الوارد"), head.index(">تعديل<"))
+        more = head.split("المزيد")[1]
+        for name in ("entry_link", "entry_reclassify"):
+            self.assertIn(reverse(f"correspondence:{name}", args=[entry.pk]), more)
+        self.assertNotIn("المزيد", self.page(self.member_auditor, self.close(entry))[1].split('class="uas-head__actions"')[1].split('class="uas-meta"')[0])
+
+    def test_withdraw_is_a_row_action_that_opens_a_form_outside_the_table(self):
+        entry = self.register([upload("a.pdf", pdf_bytes()), upload("b.png", PNG, "image/png")])
+        _, html = self.page(self.registrar, entry)
+        table = html.split("<table")[1].split("</table>")[0]
+        self.assertNotIn("<form", table)
+        for row in entry.files.all():
+            with self.subTest(row.original_filename):
+                self.assertIn(f'href="#withdraw-{row.pk}"', table)
+                panel = html.split(f'id="withdraw-{row.pk}"')[1].split("</details>")[0]
+                self.assertIn(reverse("correspondence:file_withdraw", args=[row.pk]), panel)
+                self.assertIn('name="reason"', panel)
+
+    def test_party_type_is_not_repeated_when_it_names_the_party(self):
+        for party_type, shown in (("central_bank", False), ("abbas_shrine", False), ("external", True)):
+            with self.subTest(party_type):
+                entry = self.register(party_type=party_type, party_name="جهة خارجية" if shown else "")
+                self.assertEqual("نوع الجهة</dt>" in self.page(self.registrar, entry)[1], shown)
 
 
 class DetailActionTests(ViewTestCase):

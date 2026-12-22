@@ -24,8 +24,8 @@
 <label>{% translate "المُصدِر" %} <select name="issuer"><option value="">{% translate "الكل" %}</option>{% for value, label in issuers %}<option value="{{ value }}"{% if request.GET.issuer == value|stringformat:"d" %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
 <label>{% translate "من" %} {% date_input "from" value=request.GET.from %}</label>
 <label>{% translate "إلى" %} {% date_input "to" value=request.GET.to %}</label>
-<label class="uas-check"><input type="checkbox" name="awaiting_signed" value="1"{% if request.GET.awaiting_signed == "1" %} checked{% endif %}> {% translate "بانتظار النسخة الموقّعة" %}</label>
-<div class="uas-actions"><button type="submit" class="btn" data-variant="outline">{% translate "تطبيق" %}</button><a class="btn" data-variant="outline" href="{{ list_url }}">{% translate "تصفير" %}</a></div>
+<div class="uas-actions uas-filters__end"><label class="uas-check"><input type="checkbox" name="awaiting_signed" value="1"{% if request.GET.awaiting_signed == "1" %} checked{% endif %}> {% translate "بانتظار النسخة الموقّعة" %}</label>
+<div class="uas-actions"><button type="submit" class="btn" data-variant="outline">{% translate "تطبيق" %}</button><a class="btn" data-variant="outline" href="{{ list_url }}">{% translate "تصفير" %}</a></div></div>
 {% endfilters %}
 {% endblock %}
 {% block results %}<div id="entry-results">{% include "correspondence/_entry_results.html" %}</div>{% endblock %}
