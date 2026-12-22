@@ -4,7 +4,6 @@
 {% block page_actions %}
 <a class="btn" data-variant="outline" href="{% url 'txn_analysis:batch_list' %}">{% translate "دفعات المعاملات" %}</a>
 {% endblock %}
-{% block page_meta %}<p><a class="linklike" href="{% url 'engagements:engagement_detail' batch.engagement.pk %}">{% translate "عودة إلى المهمة" %}</a></p>{% endblock %}
 {% block detail_main %}
 <div class="card">
 <dl class="uas-dl">
@@ -91,11 +90,13 @@
 <td class="col-text" data-label="{% translate "وقت المعاملة" %}">{{ exemption.record.occurred_at|bdi }}</td>
 <td class="col-text" data-label="{% translate "المبلغ" %}">{{ exemption.record.amount|bdi }}</td>
 <td class="col-actions">
+  <div class="uas-rowactions">
   {% if exemption.converted_finding_id %}
-  <a class="linklike" href="{% url 'findings:finding_detail' exemption.converted_finding.pk %}">{% translate "ملاحظة مسودة" %}</a>
+  <a class="btn" data-variant="outline" data-size="sm" href="{% url 'findings:finding_detail' exemption.converted_finding.pk %}">{% translate "ملاحظة مسودة" %}</a>
   {% else %}
   <form method="post" action="{% url 'txn_analysis:exemption_convert' exemption.pk %}" data-editor="wide" data-hold-confirm="{% translate 'التحويل ينشئ ملاحظة مسودة لمراجعة بشرية ويُسجَّل في سجل التدقيق.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "تحويل إلى ملاحظة" %}</button></form>
   {% endif %}
+  </div>
 </td>
 </tr>
 {% endfor %}

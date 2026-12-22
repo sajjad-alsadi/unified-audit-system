@@ -36,9 +36,7 @@
    "role": "head1"
   },
   "app_settings:page#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "sys1"
   },
   "auditlog:detail#0": {
@@ -46,9 +44,7 @@
    "role": "head1"
   },
   "auditlog:list#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "auditlog:object_history#0": {
@@ -68,9 +64,7 @@
    "role": "head1"
   },
   "engagements:engagement_detail#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "engagements:engagement_detail#1": {
@@ -94,27 +88,19 @@
    "role": "head1"
   },
   "findings:finding_detail#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "findings:finding_detail#1": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "findings:finding_detail#2": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "findings:finding_detail#3": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "findings:finding_edit#0": {
@@ -178,21 +164,15 @@
    "role": "client1"
   },
   "periodic_review:legacy#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "periodic_review:list#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "periodic_review:transactions#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "planning:item_create#0": {
@@ -228,15 +208,11 @@
    "role": "head1"
   },
   "rcm:template_list#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "rcm:version_detail#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "reports:annual_opinion_write#0": {
@@ -264,15 +240,11 @@
    "role": "head1"
   },
   "reports:report_detail#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "reports:report_detail#1": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "reports:role_exchange#0": {
@@ -364,15 +336,11 @@
    "role": "head1"
   },
   "universe:entity_detail#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "universe:entity_detail#1": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "universe:entity_edit#0": {
@@ -396,9 +364,7 @@
    "role": "head1"
   },
   "workpapers:workpaper_detail#2": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "workpapers:workpaper_edit#0": {
@@ -443,9 +409,7 @@
    "role": "head1"
   },
   "app_settings:page#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "sys1"
   },
   "auditlog:detail#0": {
@@ -453,9 +417,7 @@
    "role": "head1"
   },
   "auditlog:list#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "auditlog:object_history#0": {
@@ -475,9 +437,7 @@
    "role": "head1"
   },
   "engagements:engagement_detail#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "engagements:engagement_detail#1": {
@@ -501,27 +461,19 @@
    "role": "head1"
   },
   "findings:finding_detail#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "findings:finding_detail#1": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "findings:finding_detail#2": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "findings:finding_detail#3": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "findings:finding_edit#0": {
@@ -585,21 +537,15 @@
    "role": "client1"
   },
   "periodic_review:legacy#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "periodic_review:list#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "periodic_review:transactions#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "planning:item_create#0": {
@@ -635,15 +581,11 @@
    "role": "head1"
   },
   "rcm:template_list#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "rcm:version_detail#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "reports:annual_opinion_write#0": {
@@ -671,15 +613,11 @@
    "role": "head1"
   },
   "reports:report_detail#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "reports:report_detail#1": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "reports:role_exchange#0": {
@@ -771,15 +709,11 @@
    "role": "head1"
   },
   "universe:entity_detail#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "universe:entity_detail#1": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "universe:entity_edit#0": {
@@ -803,9 +737,7 @@
    "role": "head1"
   },
   "workpapers:workpaper_detail#2": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "workpapers:workpaper_edit#0": {
@@ -850,9 +782,7 @@
    "role": "head1"
   },
   "app_settings:page#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "sys1"
   },
   "auditlog:detail#0": {
@@ -860,9 +790,7 @@
    "role": "head1"
   },
   "auditlog:list#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "auditlog:object_history#0": {
@@ -882,9 +810,7 @@
    "role": "head1"
   },
   "engagements:engagement_detail#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "engagements:engagement_detail#1": {
@@ -908,27 +834,19 @@
    "role": "head1"
   },
   "findings:finding_detail#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "findings:finding_detail#1": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "findings:finding_detail#2": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "findings:finding_detail#3": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "findings:finding_edit#0": {
@@ -992,21 +910,15 @@
    "role": "client1"
   },
   "periodic_review:legacy#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "periodic_review:list#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "periodic_review:transactions#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "planning:item_create#0": {
@@ -1042,15 +954,11 @@
    "role": "head1"
   },
   "rcm:template_list#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "rcm:version_detail#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "reports:annual_opinion_write#0": {
@@ -1078,15 +986,11 @@
    "role": "head1"
   },
   "reports:report_detail#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "reports:report_detail#1": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "reports:role_exchange#0": {
@@ -1178,15 +1082,11 @@
    "role": "head1"
   },
   "universe:entity_detail#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "universe:entity_detail#1": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "universe:entity_edit#0": {
@@ -1210,9 +1110,7 @@
    "role": "head1"
   },
   "workpapers:workpaper_detail#2": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "workpapers:workpaper_edit#0": {
@@ -1257,9 +1155,7 @@
    "role": "head1"
   },
   "app_settings:page#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "sys1"
   },
   "auditlog:detail#0": {
@@ -1267,9 +1163,7 @@
    "role": "head1"
   },
   "auditlog:list#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "auditlog:object_history#0": {
@@ -1289,9 +1183,7 @@
    "role": "head1"
   },
   "engagements:engagement_detail#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "engagements:engagement_detail#1": {
@@ -1315,27 +1207,19 @@
    "role": "head1"
   },
   "findings:finding_detail#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "findings:finding_detail#1": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "findings:finding_detail#2": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "findings:finding_detail#3": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "findings:finding_edit#0": {
@@ -1399,21 +1283,15 @@
    "role": "client1"
   },
   "periodic_review:legacy#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "periodic_review:list#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "periodic_review:transactions#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "planning:item_create#0": {
@@ -1449,15 +1327,11 @@
    "role": "head1"
   },
   "rcm:template_list#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "rcm:version_detail#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "reports:annual_opinion_write#0": {
@@ -1487,15 +1361,11 @@
    "role": "head1"
   },
   "reports:report_detail#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "reports:report_detail#1": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "reports:role_exchange#0": {
@@ -1591,15 +1461,11 @@
    "role": "head1"
   },
   "universe:entity_detail#0": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "universe:entity_detail#1": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "universe:entity_edit#0": {
@@ -1623,9 +1489,7 @@
    "role": "head1"
   },
   "workpapers:workpaper_detail#2": {
-   "checks": {
-    "multiple_primary_buttons": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "workpapers:workpaper_edit#0": {

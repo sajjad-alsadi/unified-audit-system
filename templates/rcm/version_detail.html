@@ -6,9 +6,8 @@
 {% block page_actions %}
   {% if version.state == 'draft' %}{% has_permission request.user 'rcm.author' as can_author %}{% if can_author %}<form method="post" action="{% url 'rcm:version_submit' version.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إرسال للمراجعة" %}</button></form>{% endif %}{% endif %}
   {% if version.state == 'under_review' %}{% has_permission request.user 'rcm.review' as can_review %}{% if can_review %}<form method="post" action="{% url 'rcm:version_review' version.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إقرار النسخة للاعتماد" %}</button></form>{% endif %}{% endif %}
-  {% if version.state == 'reviewed' %}{% has_permission request.user 'rcm.approve' as can_approve %}{% if can_approve %}<form method="post" action="{% url 'rcm:version_approve' version.pk %}" data-hold-confirm="{% translate 'الاعتماد يجمّد النسخة ولا يمكن التراجع عنه؛ أي تعديل لاحق يعني إصداراً جديداً.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "اعتماد النسخة" %}</button></form>{% endif %}{% endif %}
+  {% if version.state == 'reviewed' %}{% has_permission request.user 'rcm.approve' as can_approve %}{% if can_approve %}<form method="post" action="{% url 'rcm:version_approve' version.pk %}" data-hold-confirm="{% translate 'الاعتماد يجمّد النسخة ولا يمكن التراجع عنه؛ أي تعديل لاحق يعني إصداراً جديداً.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "اعتماد النسخة" %}</button></form>{% endif %}{% endif %}
   {% if version.state == 'approved' %}{% has_permission request.user 'rcm.author' as can_author2 %}{% if can_author2 %}<form method="post" action="{% url 'rcm:version_new_draft' version.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="outline">{% translate "مسودة إصدار جديد" %}</button></form>{% endif %}{% endif %}
-  <a class="btn" data-variant="outline" href="{% url 'rcm:template_list' %}">{% translate "عودة إلى المكتبة" %}</a>
 {% endblock %}
 {% block page_meta %}
 <p>
@@ -51,17 +50,23 @@
     </tbody>
   </table>
   </section>
-  {% if version.state == 'draft' %}{% if can_author %}{% if risk.controls.all %}
+  {% if version.state == 'draft' %}{% if can_author %}
+  <div class="uas-disclose">
+  {% if risk.controls.all %}
+  <details name="rcm-add-{{ risk.pk }}">
+  <summary class="btn" data-variant="outline">{% translate "إضافة إجراء اختبار" %}</summary>
   <form method="post" action="{% url 'rcm:version_edit' version.pk %}">
     {% csrf_token %}
     <input type="hidden" name="kind" value="procedure">
     <div class="field"><label class="label" for="id_proc_ctrl_{{ risk.pk }}">{% translate "الضابط" %}</label><select name="control_id" id="id_proc_ctrl_{{ risk.pk }}" required>{% for control in risk.controls.all %}<option value="{{ control.pk }}">{{ control.sequence }}. {{ control.title_ar }}</option>{% endfor %}</select></div>
     <div class="field"><label class="label" for="id_proc_seq_{{ risk.pk }}">{% translate "الترتيب" %}</label><input type="number" name="sequence" id="id_proc_seq_{{ risk.pk }}" min="1" required></div>
     <div class="field"><label class="label" for="id_proc_desc_{{ risk.pk }}">{% translate "وصف إجراء الاختبار" %}</label><textarea name="description" id="id_proc_desc_{{ risk.pk }}" rows="2" required></textarea></div>
-    <button type="submit" class="btn" data-variant="primary">{% translate "إضافة إجراء اختبار" %}</button>
+    <button type="submit" class="btn" data-variant="outline">{% translate "إضافة" %}</button>
   </form>
-  {% endif %}{% endif %}{% endif %}
-  {% if version.state == 'draft' %}{% if can_author %}
+  </details>
+  {% endif %}
+  <details name="rcm-add-{{ risk.pk }}">
+  <summary class="btn" data-variant="outline">{% translate "إضافة ضابط" %}</summary>
   <form method="post" action="{% url 'rcm:version_edit' version.pk %}">
     {% csrf_token %}
     <input type="hidden" name="kind" value="control">
@@ -69,8 +74,10 @@
     <div class="field"><label class="label" for="id_ctrl_seq_{{ risk.pk }}">{% translate "الترتيب" %}</label><input type="number" name="sequence" id="id_ctrl_seq_{{ risk.pk }}" min="1" required></div>
     <div class="field"><label class="label" for="id_ctrl_title_{{ risk.pk }}">{% translate "عنوان الضابط" %}</label><input type="text" name="title_ar" id="id_ctrl_title_{{ risk.pk }}" maxlength="300" required></div>
     <div class="field"><label class="label" for="id_ctrl_desc_{{ risk.pk }}">{% translate "الوصف" %}</label><textarea name="description" id="id_ctrl_desc_{{ risk.pk }}" rows="2"></textarea></div>
-    <button type="submit" class="btn" data-variant="primary">{% translate "إضافة ضابط" %}</button>
+    <button type="submit" class="btn" data-variant="outline">{% translate "إضافة" %}</button>
   </form>
+  </details>
+  </div>
   {% endif %}{% endif %}
 </div>
 {% empty %}
@@ -78,16 +85,18 @@
 {% endfor %}
 
 {% if version.state == 'draft' %}{% if can_author %}
-<h2>{% translate "إضافة خطر" %}</h2>
-<div class="card">
+<div class="uas-disclose">
+<details{% if not risks %} open{% endif %}>
+<summary class="btn" data-variant="outline">{% translate "إضافة خطر" %}</summary>
 <form method="post" action="{% url 'rcm:version_edit' version.pk %}">
   {% csrf_token %}
   <input type="hidden" name="kind" value="risk">
   <div class="field"><label class="label" for="id_risk_seq">{% translate "الترتيب" %}</label><input type="number" name="sequence" id="id_risk_seq" min="1" required></div>
   <div class="field"><label class="label" for="id_risk_title">{% translate "عنوان الخطر" %}</label><input type="text" name="title_ar" id="id_risk_title" maxlength="300" required></div>
   <div class="field"><label class="label" for="id_risk_desc">{% translate "الوصف" %}</label><textarea name="description" id="id_risk_desc" rows="2"></textarea></div>
-  <button type="submit" class="btn" data-variant="primary">{% translate "إضافة خطر" %}</button>
+  <button type="submit" class="btn" data-variant="outline">{% translate "إضافة" %}</button>
 </form>
+</details>
 </div>
 {% endif %}{% endif %}
 

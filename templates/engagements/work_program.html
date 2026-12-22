@@ -3,8 +3,15 @@
 {% block title %}{{ engagement.engagement_number|bdi }} — {% translate "برنامج العمل" %}{% endblock %}
 {% block page_title %}{% translate "برنامج العمل" %} — {{ engagement.engagement_number }}{% endblock %}
 {% block page_crumb %}{% translate "التدقيق" %}{% endblock %}
+{% block page_actions %}
+{% if not program and can_manage %}
+<form method="post" action="{% url 'engagements:work_program_create' engagement.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إنشاء برنامج عمل (مسودة)" %}</button></form>
+{% endif %}
+{% if can_approve %}
+<form method="post" action="{% url 'engagements:work_program_approve' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "اعتماد برنامج العمل" %}</button></form>
+{% endif %}
+{% endblock %}
 {% block page_meta %}
-<p><a class="linklike" href="{% url 'engagements:engagement_detail' engagement.pk %}">{% translate "عودة إلى المهمة" %}</a></p>
 <p>{% translate "الحالة" %}:
 {% if program %}
 {% status_badge program.status program.get_status_display %}
@@ -15,13 +22,7 @@
 </p>
 {% endblock %}
 {% block detail_main %}
-{% if not program and can_manage %}
-<form method="post" action="{% url 'engagements:work_program_create' engagement.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إنشاء برنامج عمل (مسودة)" %}</button></form>
-{% endif %}
-
-{% if can_approve %}
-<form method="post" action="{% url 'engagements:work_program_approve' engagement.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "اعتماد برنامج العمل" %}</button></form>
-{% elif is_head and is_draft and is_creator %}
+{% if not can_approve and is_head and is_draft and is_creator %}
 <p class="alert alert-warning">{% translate "من أعدّ برنامج العمل أو كتب أحد إجراءاته أو عدّله لا يعتمده (فصل المهام)." %}</p>
 {% endif %}
 
@@ -34,10 +35,11 @@
 <tr>
   <td data-label="{% translate 'الرقم' %}">{{ procedure.sequence }}</td>
   <td data-label="{% translate 'الوصف' %}">{{ procedure.description }}</td>
-  <td>
+  <td class="col-actions">
+    <div class="uas-rowactions">
     {% if can_manage and is_draft %}
-    <details class="inline">
-      <summary class="linklike">{% translate "تعديل" %}</summary>
+    <details>
+      <summary class="btn" data-variant="outline" data-size="sm">{% translate "تعديل" %}</summary>
       <form method="post" action="{% url 'engagements:procedure_edit' engagement.pk procedure.pk %}">
         {% csrf_token %}
         <input type="number" name="sequence" value="{{ procedure.sequence }}" min="1" required aria-label="{% translate 'الترتيب' %}">
@@ -45,10 +47,10 @@
         <button type="submit" class="btn" data-variant="primary" data-size="sm">{% translate "حفظ" %}</button>
       </form>
     </details>
-    <form method="post" action="{% url 'engagements:procedure_remove' engagement.pk procedure.pk %}" class="inline" data-confirm="{% translate 'هل تريد حذف هذا الإجراء من برنامج العمل؟' %}">{% csrf_token %}<button type="submit" class="btn" data-size="sm" data-variant="destructive">{% translate "حذف" %}</button></form>
+    <form method="post" action="{% url 'engagements:procedure_remove' engagement.pk procedure.pk %}" data-confirm="{% translate 'هل تريد حذف هذا الإجراء من برنامج العمل؟' %}">{% csrf_token %}<button type="submit" class="btn" data-size="sm" data-variant="destructive">{% translate "حذف" %}</button></form>
     {% elif can_manage and not is_draft %}
-    <details class="inline">
-      <summary class="linklike">{% translate "تعديل موثَّق" %}</summary>
+    <details>
+      <summary class="btn" data-variant="outline" data-size="sm">{% translate "تعديل موثَّق" %}</summary>
       <form method="post" action="{% url 'engagements:procedure_edit' engagement.pk procedure.pk %}">
         {% csrf_token %}
         <input type="number" name="sequence" value="{{ procedure.sequence }}" min="1" required aria-label="{% translate 'الترتيب' %}">
@@ -58,6 +60,7 @@
       </form>
     </details>
     {% endif %}
+    </div>
   </td>
 </tr>
 {% endfor %}
@@ -72,7 +75,7 @@
 <form method="post" action="{% url 'engagements:procedure_add' engagement.pk %}">
   {% csrf_token %}
   {% field procedure_form.sequence %}{% field procedure_form.description %}
-  <button type="submit" class="btn" data-variant="primary">{% translate "إضافة" %}</button>
+  <button type="submit" class="btn" data-variant="outline">{% translate "إضافة" %}</button>
 </form>
 {% endif %}
 {% endblock %}

@@ -1,7 +1,8 @@
 {# هيكل التفاصيل: رأس ← شريط الحالة ← تبويب اختياري ← متن + عمود جانبي اختياري. الفتحات: رأس + page_meta detail_tabs detail_main detail_side #}
 {% extends editor_base|default:"base.html" %}
+{% load ui %}
 {% block content %}
-<div class="uas-head"><div><p class="uas-head__crumb">{% block page_crumb %}{% endblock %}</p><h1>{% block page_title %}{% endblock %}</h1><p class="uas-head__sub">{% block page_subtitle %}{% endblock %}</p></div>
+<div class="uas-head"><div>{% page_trail as trail %}{% if trail and not editor_base %}{% include "components/back_link.html" with parent=trail|last only %}{% else %}<p class="uas-head__crumb">{% block page_crumb %}{% endblock %}</p>{% endif %}<h1>{% block page_title %}{% endblock %}</h1><p class="uas-head__sub">{% block page_subtitle %}{% endblock %}</p></div>
 <div class="uas-head__actions">{% block page_actions %}{% endblock %}</div></div>
 <div class="uas-meta">{% block page_meta %}{% endblock %}</div>
 {% block detail_tabs %}{% endblock %}

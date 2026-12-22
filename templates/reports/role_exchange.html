@@ -3,14 +3,11 @@
 {% block title %}{% translate "تقرير تبادل الأدوار" %}{% endblock %}
 {% block page_title %}{% translate "تقرير تبادل الأدوار" %}{% endblock %}
 {% block page_crumb %}{% translate "المتابعة" %}{% endblock %}
-{% block page_actions %}
-<a class="btn" data-variant="outline" href="{% url 'reports:list' %}">{% translate "عودة إلى القائمة" %}</a>
-{% endblock %}
 {% block toolbar %}
 <p>{% translate "من دقّق أي جهة في السنوات السابقة — مصفوفة تاريخ التدقيق عن سنة:" %} {{ selected_year }}</p>
 <p>
   {% now 'Y' as current_year %}
-  <a class="btn" data-variant="primary" href="?year={{ current_year }}">{% translate "السنة الحالية" %}</a>
+  <a class="btn" data-variant="outline" href="?year={{ current_year }}">{% translate "السنة الحالية" %}</a>
 </p>
 {% endblock %}
 {% block results %}

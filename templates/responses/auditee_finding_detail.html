@@ -46,12 +46,14 @@
       <td class="col-text">{% if response.review_decision %}{{ response.get_review_decision_display }}{% else %}&mdash;{% endif %}</td>
       <td class="col-text">{{ response.auditor_comment }}</td>
       <td class="col-actions">
+        <div class="uas-rowactions">
         {% if response == pending_response and can_cancel %}
         <form method="post" action="{% url 'responses:response_cancel' response.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذا الرد؟' %}">
           {% csrf_token %}
           <button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "إلغاء الرد" %}</button>
         </form>
         {% endif %}
+        </div>
       </td>
     </tr>
     {% endfor %}

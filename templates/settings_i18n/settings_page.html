@@ -53,11 +53,13 @@
         <td class="col-date">{{ holiday.date|date:"Y/m/d"|bdi }}</td>
         <td class="col-text">{{ holiday|display_name }}</td>
         <td class="col-actions">
+          <div class="uas-rowactions">
           <form method="post" action="{% url 'app_settings:holiday_delete' holiday.pk %}" data-confirm="{% translate 'هل تريد حذف هذه الإجازة؟' %}">
             {% csrf_token %}
             <input type="hidden" name="year" value="{{ year }}">
             <button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "حذف" %}</button>
           </form>
+          </div>
         </td>
       </tr>
       {% endfor %}
@@ -69,6 +71,6 @@
   {% endif %}
 </section>
 </div>
-<a href="#add-holiday" data-inline-editor="add-holiday" data-editor="small" data-repeat hidden hx-boost="false" aria-haspopup="dialog" class="btn" data-variant="primary">{% translate "إضافة عطلة رسمية" %}</a>
+<a href="#add-holiday" data-inline-editor="add-holiday" data-editor="small" data-repeat hidden hx-boost="false" aria-haspopup="dialog" class="btn" data-variant="outline">{% translate "إضافة عطلة رسمية" %}</a>
 {% include "settings_i18n/_holiday_editor.html" %}
 {% endblock %}

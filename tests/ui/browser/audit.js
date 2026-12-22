@@ -139,7 +139,7 @@
 
   // 9) الجداول: مقصوصة (تمرير أفقي) وأعمدة ممتدة
   for (const t of main.querySelectorAll('table')) {
-    if (!visible(t) || inClosedDetails(t)) continue;
+    if (!visible(t) || inClosedDetails(t) || t.closest('.sr-only')) continue; // جدول قارئ الشاشة مخفي بصرياً فلا عرض له يُقاس
     const wrap = t.closest('.uas-tablewrap') || t.parentElement;
     // الجدول المتمرِّر مقبول بشرطين (قرار المالك): ظلال حواف تدل على محتوى مخفي (table_cut)، وعمود الإجراءات يبقى ظاهراً لاصقاً (table_actions_hidden)
     if (wrap.scrollWidth > wrap.clientWidth + 6) {

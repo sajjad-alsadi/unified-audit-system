@@ -270,14 +270,10 @@ class ListsAndSortingTest(TestCase):
             self.assertNotIn("{{ task.get_status_display }}", src, path)
             self.assertNotIn("{{ batch.get_state_display }}", src, path)
 
-    def test_engagement_detail_status_and_back_link(self):
+    def test_engagement_detail_status_badge(self):
         src = (ROOT / "templates/engagements/engagement_detail.html").read_text(encoding="utf-8")
         self.assertIn("{% status_badge engagement.status engagement.get_status_display %}", src)
-        self.assertIn("engagements:engagement_list", src)
-
-    def test_plan_detail_back_link(self):
-        src = (ROOT / "templates/planning/plan_detail.html").read_text(encoding="utf-8")
-        self.assertIn("planning:plan_list", src)
+        self.assertNotIn("engagements:engagement_list", src)  # الرجوع من المصدر الموحّد (tests/ui/test_page_trail.py)
 
     def test_sort_header_tag_renders_aria_and_preserves_querystring(self):
         from django.template import Context, Template
@@ -386,7 +382,7 @@ class ConfirmAndFieldsTest(TestCase):
                     end = src.find("</form>", m.end())
                     body = src[m.end():end]
                     if "cancel_form.as_p" not in body and "notifications:read_all" not in tag:
-                        if "reports:report_approve" in tag or "reports:report_issue" in tag:
+                        if any(name in tag for name in ("reports:report_approve", "reports:report_issue", "rcm:version_approve")):
                             continue
                         self.assertIn('data-variant="destructive"', body, f)
         self.assertGreaterEqual(count, 17)
@@ -751,12 +747,12 @@ class FieldLayerCompletionTest(TestCase):
         for path, names in self.COMMAND_FORMS.items():
             src = (ROOT / path).read_text(encoding="utf-8")
             for name in names:
-                self.assertIn(f'<div class="uas-command-form">{{{{ {name}.as_p }}}}</div>', src, path)
+                self.assertIn(f'<div class="uas-command-form">{{{{ {name}.non_field_errors }}}}{{% for f in {name} %}}{{% field f %}}{{% endfor %}}</div>', src, path)
 
     def test_command_form_css_rules_exist(self):
         css = APP_CSS.read_text(encoding="utf-8")
         self.assertIn(".uas-command-form{", css)
-        self.assertIn(".uas-command-form p{", css)
+        self.assertIn(".uas-command-form .field{", css)
 
     def test_gallery_shows_command_form_card(self):
         src = (ROOT / "templates/core/design_gallery.html").read_text(encoding="utf-8")

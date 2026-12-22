@@ -1,4 +1,5 @@
 """وسوم الواجهة المشتركة (الهوية البصرية). ألوان الشارات من tokens.css فقط."""
+import datetime
 import hashlib
 import os
 
@@ -6,8 +7,10 @@ from django import template
 from django.conf import settings
 from django.contrib.staticfiles import finders
 from django.templatetags.static import static
+from django.utils.formats import localize
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
+from django.utils.timezone import template_localtime
 from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 
@@ -125,6 +128,8 @@ def password_policy():
 @register.filter
 def bdi(value):
     """عزل اتجاه التواريخ والأرقام (UI-006): {{ x|date:"Y/m/d"|bdi }}."""
+    if isinstance(value, datetime.date):  # يشمل datetime؛ بلا هذا يُطبع التاريخ الخام بأجزاء الثانية وبتوقيت UTC
+        value = localize(template_localtime(value))
     return format_html("<bdi>{}</bdi>", value)
 
 
@@ -143,6 +148,23 @@ def page_window(paginator, current, span=2):
         result.append(number)
         previous = number
     return result
+
+
+@register.simple_tag(takes_context=True)
+def page_trail(context):
+    """{% page_trail as trail %} — آباء الصفحة (apps/core/trail.py): الأخير وجهة رابط الرجوع، وكلهم حلقات المسار العلوي."""
+    from apps.core.trail import page_trail as build
+
+    return build(context)
+
+
+CLASSIFICATION_LABELS = {"secret": _("سري"), "limited_distribution": _("محدود التداول")}
+
+
+@register.filter
+def classification_label(value):
+    """{{ obj.classification|classification_label }} — تسمية التصنيف أو نطاق التداول بدل رمزه المخزَّن."""
+    return CLASSIFICATION_LABELS.get(value, value)
 
 
 @register.filter

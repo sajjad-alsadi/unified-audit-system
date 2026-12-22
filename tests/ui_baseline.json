@@ -28,8 +28,6 @@
  "nav_hardcoded_link": {},
  "page_without_archetype": {},
  "raw_choice_output": {
-  "templates/engagements/engagement_detail.html": 1,
-  "templates/engagements/engagement_list.html": 1,
   "templates/workpapers/workpaper_detail.html": 2
  },
  "raw_h1": {

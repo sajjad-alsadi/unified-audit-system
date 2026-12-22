@@ -3,7 +3,6 @@
 {% block title %}{% translate "الرأي المهني المستقل" %}{% endblock %}
 {% block page_title %}{{ report }}{% endblock %}
 {% block page_crumb %}{% translate "التقارير" %}{% endblock %}
-{% block page_actions %}<a class="btn" data-variant="outline" href="{% url 'reports:report_detail' report.pk %}">{% translate "عودة إلى تفاصيل التقرير" %}</a>{% endblock %}
 {% block form_notice %}
 <h2>{% translate "الرأي المهني المستقل — التقرير السنوي" %}</h2>
 <p>{% translate "نص يدوي مستقل لا يُولَّد آليًا؛ يُكتبه حامل صلاحية إعداد التقارير ويُعتمده رئيس القسم مع فصل المهام (معتمد ≠ مُعِدّ)." %}</p>

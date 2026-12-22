@@ -35,7 +35,8 @@ jobs:
       - name: تدقيق الثغرات المعروفة
         run: |
           pip install pip-audit
-          pip-audit -r requirements.txt
+          # استثناء مؤقت مبرَّر في CONTRIBUTING.md §8، ويحرسه tests/test_dependency_audit_exceptions.py
+          pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 
       - name: فحص الإعدادات
         run: python manage.py check

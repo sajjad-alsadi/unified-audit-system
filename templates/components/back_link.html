@@ -1,0 +1,2 @@
+{# رابط الرجوع: موضعه الوحيد فوق عنوان الصفحة الداخلية في الهياكل الخمسة. المعامل parent حلقة من page_trail (label وurl) #}
+{% load i18n %}<a class="uas-back" href="{{ parent.url }}">{% include "components/icon.html" with name="chevron-left" flip="1" %}<span>{% blocktranslate trimmed with page=parent.label %}رجوع إلى {{ page }}{% endblocktranslate %}</span></a>

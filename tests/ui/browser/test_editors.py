@@ -108,7 +108,7 @@ class EditorJourneyTests(BrowserTestCase):
         path = reverse("periodic_review:transactions") + "?q=demo"
         page.goto(self.live_server_url + path, wait_until="networkidle")
         page.click("#register-add")
-        page.locator(".finance-menu a").first.click()
+        page.locator(".uas-menu a").first.click()
         editor = page.locator("#uas-editor[open]")
         editor.wait_for()
         self.assertIn("q=demo", editor.locator("form").get_attribute("action"))

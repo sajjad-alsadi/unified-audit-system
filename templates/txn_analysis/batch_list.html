@@ -2,7 +2,7 @@
 {% block title %}{% translate "دفعات المعاملات" %}{% endblock %}
 {% block page_title %}{% translate "دفعات المعاملات المستوردة" %}{% endblock %}
 {% block page_actions %}
-<a class="btn" data-variant="outline" href="{% url 'txn_analysis:import_create' %}">{% translate "استيراد دفعة معاملات" %}</a>
+<a class="btn" data-variant="primary" href="{% url 'txn_analysis:import_create' %}">{% translate "استيراد دفعة معاملات" %}</a>
 <a class="btn" data-variant="outline" href="{% url 'txn_analysis:rule_list' %}">{% translate "قواعد التحليل" %}</a>
 {% endblock %}
 {% block results %}
@@ -32,7 +32,7 @@
 <td class="col-num" data-label="{% translate "فاشلة" %}">{{ batch.rows_failed|bdi }}</td>
 <td class="col-text" data-label="{% translate "المستورد" %}">{{ batch.created_by.username|bdi }}</td>
 <td class="col-date" data-label="{% translate "وقت المعاينة" %}">{{ batch.created_at|bdi }}</td>
-<td class="col-actions"><a class="linklike" href="{% url 'txn_analysis:batch_detail' batch.pk %}">{% translate "التفاصيل" %}</a></td>
+<td class="col-actions"><div class="uas-rowactions"><a class="btn" data-variant="outline" data-size="sm" href="{% url 'txn_analysis:batch_detail' batch.pk %}">{% translate "التفاصيل" %}</a></div></td>
 </tr>
 {% endfor %}
 </tbody>

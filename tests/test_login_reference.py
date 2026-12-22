@@ -1,7 +1,7 @@
 """حارس مطابقة صفحة تسجيل الدخول مع التصميم المرجعي المعتمد (tasks/plan-login-reference.md).
 
 يفشل عند غياب أي عنصر من عناصر المرجع: ترويسة البطاقة الجديدة، أيقونات الحقول،
-ملاحظة المصادقة الثنائية، لوحة الهوية بالحلقات والمزايا، وتذييل الإصدار بنافذته التفسيرية.
+ملاحظة المصادقة الثنائية، لوحة الهوية بالشعار المجسّم والمزايا، وتذييل الإصدار بنافذته التفسيرية.
 """
 from pathlib import Path
 
@@ -40,9 +40,9 @@ class LoginReferenceArTests(TestCase):
 
 
 class LoginReferencePanelTests(TestCase):
-    def test_panel_has_rings_and_three_feats(self):
+    def test_panel_has_mark_and_three_feats(self):
         body = self.client.get("/login/").content.decode()
-        self.assertIn("uas-auth__rings", body)
+        self.assertRegex(body, r'<svg class="uas-auth__mark"[^>]*aria-hidden="true"><use href="/static/img/logo-3d[^"]*\.svg[^"]*#mark"/></svg>')
         self.assertIn("uas-auth__feats", body)
         self.assertIn("تخطيط مبني على المخاطر", body)
         self.assertIn("ملاحظات وتوصيات موثّقة بالأدلة", body)
@@ -97,7 +97,7 @@ class LoginReferenceSpriteTests(TestCase):
 
 
 class LoginReferenceCssGuardsTests(SimpleTestCase):
-    """حارسا إصلاحا مراجعة Codex: خروج الحلقات من تدفق الشبكة، وتباين لون التمييز في الداكن."""
+    """حارسا إصلاحا مراجعة Codex: خروج الشعار المجسّم من تدفق الشبكة، وتباين لون التمييز في الداكن."""
 
     @classmethod
     def setUpClass(cls):
@@ -106,10 +106,10 @@ class LoginReferenceCssGuardsTests(SimpleTestCase):
         cls.app_css = (root / "static" / "css" / "app.css").read_text(encoding="utf-8")
         cls.tokens = (root / "static" / "css" / "tokens.css").read_text(encoding="utf-8")
 
-    def test_rings_excluded_from_panel_grid_flow(self):
-        self.assertIn(".uas-auth__panel>*:not(.uas-auth__rings){position:relative}", self.app_css)
-        rings_rule = self.app_css.split(".uas-auth__rings{")[1].split("}")[0]
-        self.assertIn("position:absolute", rings_rule)
+    def test_mark_excluded_from_panel_grid_flow(self):
+        self.assertIn(".uas-auth__panel>*:not(.uas-auth__mark){position:relative}", self.app_css)
+        mark_rule = self.app_css.split(".uas-auth__mark{")[1].split("}")[0]
+        self.assertIn("position:absolute", mark_rule)
 
     def test_panel_accent_has_dark_mode_token(self):
         light = self.tokens.split('[data-theme="dark"]')[0]
@@ -170,10 +170,10 @@ class LoginReferenceCssReferenceMatchTests(SimpleTestCase):
         self.assertIn("top:", rule)
 
     def test_lang_pill_rule_outweighs_panel_flow_rule(self):
-        """قاعدة تدفق اللوحة :not(.uas-auth__rings) يجب ألا تلغي تموضع الحبّاب المطلق."""
+        """قاعدة تدفق اللوحة :not(.uas-auth__mark) يجب ألا تلغي تموضع الحبّاب المطلق."""
         self.assertLess(
             self.app_css.index(".uas-auth__panel>div.uas-auth__lang{position:absolute"),
-            self.app_css.index(".uas-auth__panel>*:not(.uas-auth__rings){position:relative}"),
+            self.app_css.index(".uas-auth__panel>*:not(.uas-auth__mark){position:relative}"),
         )
 
     def test_panel_hairline_token_defined(self):

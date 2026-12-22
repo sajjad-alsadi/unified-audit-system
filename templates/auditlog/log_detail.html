@@ -4,7 +4,6 @@
 {% block title %}{% translate "تفاصيل حدث التدقيق" %}{% endblock %}
 {% block page_title %}{% translate "تفاصيل حدث التدقيق" %}{% endblock %}
 {% block page_crumb %}{% translate "الإدارة والرقابة" %}{% endblock %}
-{% block page_actions %}<a class="btn" data-variant="outline" href="{% url 'auditlog:list' %}">{% translate "عودة إلى القائمة" %}</a>{% endblock %}
 {% block detail_main %}
 <div class="card">
   <p><strong>{% translate "الحدث" %}:</strong> {{ event.label }} <code>{{ event.event_code }}</code></p>

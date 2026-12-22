@@ -31,14 +31,15 @@
 
 **ربط Basecoat**: `--primary`، `--primary-foreground #ffffff`، `--accent` ← tint، `--accent-foreground` ← primary-strong، `--ring` ← الـ primary بشفافية (.30 فاتح / .35 داكن)، `--destructive` ← danger، `--background/--card/--foreground`.
 
-**الوضع الداكن** (تعديل PRD 0.7): كتلة `[data-theme="dark"]` في `tokens.css` تُعرّف قيمًا جديدة بأسماء `--dark-*` (مثل `--dark-bg #0d161b`، `--dark-card #132026`، `--dark-text #dce7eb`) ثم تُعيد ربط `--color-*` ومتغيرات Basecoat (`--background`، `--card`، `--primary`…) إليها عبر `var()` — دون تعديل أي قيمة فاتحة. قيم الوضع الفاتح ودرجات الخطورة ثابتة على قيم PRD. التفعيل: زر `#theme-toggle` في `base.html` عبر `app.js`، مع حفظ الاختيار في `localStorage` (`uas-theme`) وسكربت ما قبل الرسم في `<head>` (ومع `base_auth.html`) يمنع الوميض ويرجع إلى `prefers-color-scheme`.
+**الوضع الداكن** (تعديل PRD 0.7): كتلة `[data-theme="dark"]` في `tokens.css` تُعرّف قيمًا جديدة بأسماء `--dark-*` (مثل `--dark-bg #0d161b`، `--dark-card #17282f`، `--dark-text #dce7eb`) ثم تُعيد ربط `--color-*` ومتغيرات Basecoat (`--background`، `--card`، `--primary`…) إليها عبر `var()` — دون تعديل أي قيمة فاتحة. قيم الوضع الفاتح ودرجات الخطورة ثابتة على قيم PRD. التفعيل: زر `#theme-toggle` في `base.html` عبر `app.js`، مع حفظ الاختيار في `localStorage` (`uas-theme`) وسكربت ما قبل الرسم في `<head>` (ومع `base_auth.html`) يمنع الوميض ويرجع إلى `prefers-color-scheme`.
 
 ## 3. الخط والنص
 
 - العائلة: `Tajawal` (400/500/700، WOFF2 محلي، مقسّم بـ `unicode-range` إلى عربي ولاتيني) ثم Tahoma ثم Arial.
 - الأساس: `16px` / `line-height 1.6`. العناوين `700` و`line-height 1.3`.
 - عنوان الصفحة `.uas-head h1`: `1.6rem`، لون `primary-strong`. قيمة المؤشر: `2rem/700`. النص الثانوي: `.9rem` بلون `--muted-foreground`. الشارات: `.8rem/700`.
-- الروابط: `primary-strong`؛ `.linklike` للأزرار بشكل رابط.
+- الروابط: `primary-strong`؛ `.linklike` للأزرار بشكل رابط (خارج صفوف الجداول).
+- **ترتيب الأزرار:** رئيسي واحد في الشاشة وأولاً، ثم `outline`، ثم «المزيد» (`.uas-menu`)، والهدّام آخراً. أزرار الصفوف في `.uas-rowactions`.
 
 ## 4. الهيكل والتخطيط
 
@@ -49,7 +50,7 @@
 - **الشريط الجانبي** `.uas-nav`: `sticky` بطول الشاشة، شعار كامل (`9.5rem`) يتحول إلى الأيقونة (`2.25rem`) عند الطي، روابط بأيقونات Lucide من sprite (`_icons.html`، مسارات رسمية v0.548.0) تُستهلك عبر `components/icon.html`، `aria-current="page"` للصفحة النشطة. الروابط تُعرض بحسب الصلاحية (`has_permission`)، والعرض ليس ضابطاً أمنياً.
 - **المحتوى** `.uas-main`: `padding 1.5rem`، `max-width 78rem`، شبكة بفجوة `1.25rem`.
 - **نقطة التحول الوحيدة** `max-width: 900px`: الشريط يصبح صفاً أفقياً قابلاً للتمرير، وتختفي لوحة الدخول الجانبية.
-- **صفحات ما قبل الدخول**: `.uas-auth` عمودان (نموذج + لوحة متدرجة بعنوان وكلمة مميزة بلون `accent` وحلقات زخرفية وقائمة مزايا `.uas-auth__feats` بأيقونات؛ بلا شعار داخل اللوحة)؛ `--single` للصفحات الفردية (صندوق `26rem`)؛ التذييل `.uas-auth__foot` داخل عمود النموذج تحت البطاقة (سطر الحقوق بالشركة الكاملة + رابط `alsaqi.iq`، وصفّ `.uas-auth__meta` يضم شارة «محدود التداول» وزر «إصدار النظام v» مع نافذة تفسير semver `.uas-auth__vpop`)، وحقول الدخول بأيقونات `.uas-icwrap` وملاحظة TOTP `.uas-auth__secnote`، والصفحة عمود flex بجسم `body:has(>main.uas-auth)`.
+- **صفحات ما قبل الدخول**: `.uas-auth` عمودان (نموذج + لوحة متدرجة بعنوان وكلمة مميزة بلون `accent` والشعار المجسّم `.uas-auth__mark` ظلاً خلف النص وقائمة مزايا `.uas-auth__feats` بأيقونات؛ بلا شعار نصي داخل اللوحة)؛ `--single` للصفحات الفردية (صندوق `26rem`)؛ التذييل `.uas-auth__foot` داخل عمود النموذج تحت البطاقة (سطر الحقوق بالشركة الكاملة + رابط `alsaqi.iq`، وصفّ `.uas-auth__meta` يضم شارة «محدود التداول» وزر «إصدار النظام v» مع نافذة تفسير semver `.uas-auth__vpop`)، وحقول الدخول بأيقونات `.uas-icwrap` وملاحظة TOTP `.uas-auth__secnote`، والصفحة عمود flex بجسم `body:has(>main.uas-auth)`.
 - **الحركة**: ظهور المحتوى فقط (`opacity .5→1` خلال `.2s`) وبشرط `prefers-reduced-motion: no-preference`.
 
 ## 5. المكونات
@@ -72,7 +73,7 @@
 | تنبيه لحظي | `components/toast.html` · `.uas-toast` | ثابت أسفل منتصف الشاشة، `aria-live="polite"`، يُنسخ نصه إلى المنطقة الحية `#uas-live` وله زر إغلاق، وغير الخطأ يختفي بعد 8 ثوانٍ ويتوقف العدّ أثناء مرور المؤشر أو التركيز عليه عبر `app.js` (`data-toast`)، `variant` كألوان alert |
 | مُدخل الرمز المربّعات | `.uas-otp` + `.uas-otp__box` | 6 مربعات `data-otp-box` داخل حاوية `dir="ltr"` تحمل `data-otp` و`hidden` (يفعّلها `app.js`)، حقل `name="code"` خفي تُزامَن إليه القيمة المُدمجة، تقدّم تلقائي ولصق وأسهم وBackspace، وبديل `<noscript>` بحقل واحد |
 | ترقيم الصفحات | `components/pager.html` · `.uas-pager` | `page_obj` + `qs` اختياري لسلسلة الاستعلام، روابط سابق/تالي وحالة «الصفحة x / y» |
-| تبديل المظهر | زر `#theme-toggle` · `.uas-topbar__btn` + `.uas-theme__icon` | في الشريط العلوي بعد مبدّل اللغة ولوحة الأوامر؛ أيقونات `i-moon`/`i-sun`/`i-monitor` من sprite تبقى ظاهرة على الهاتف؛ ثلاثي الحالة فاتح/داكن/تلقائي (`data-label-light/dark/auto`) مع انتقال ألوان `.uas-theme-anim` 200ms |
+| تبديل المظهر | زر `#theme-toggle` · `.uas-topbar__btn` + `.uas-theme__icon` | في الشريط العلوي بعد مبدّل اللغة ولوحة الأوامر؛ أيقونات `i-moon`/`i-sun`/`i-monitor` من sprite تبقى ظاهرة على الهاتف؛ ثلاثي الحالة فاتح/داكن/تلقائي (`data-label-light/dark/auto`) بتلاشٍ واحد للصفحة 200ms (View Transition، وفوري حيث لا يُدعم) |
 | مؤشر تقدم HTMX | `.uas-progress` في `base.html` | شريط علوي رفيع يظهر بعد 150ms باتجاه RTL (`htmx:beforeRequest/afterRequest`) |
 | هيكل عظمي | `components/skeleton.html` · `.uas-skeleton` | variants `table/cards/chart` بأبعاد مطابقة، يظهر بعد 300ms، لمعان RTL، `aria-busy` على الحاوية، فشل ← رسالة + إعادة محاولة |
 | ستيبر المراحل | `.uas-stepper` | مراحل ورقة العمل (draft/submitted/reviewed) |

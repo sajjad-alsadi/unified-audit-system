@@ -22,8 +22,9 @@
 {% with app=request.resolver_match.app_name url_name=request.resolver_match.url_name %}
 <div class="uas-shell" id="shell">
   <header class="uas-topbar">
-    <nav class="uas-topbar__crumbs" id="uas-crumbs" aria-label="{% translate 'مسار التنقل' %}">
-      {% if app and app != 'core' %}<a href="{% url 'core:dashboard' %}">{% translate "لوحة المؤشرات" %}</a><span class="uas-topbar__sep" aria-hidden="true">/</span><span aria-current="page">{% if app == "periodic_review" and nav_state.current_label %}{{ nav_state.current_label }}{% else %}{% nav_label app url_name %}{% endif %}</span>{% else %}<span aria-current="page">{% translate "لوحة المؤشرات" %}</span>{% endif %}
+    {# hx-select مكرَّر على المسار والجرس عمداً: hx-select-oob ينزعهما من الصفحة قبل أن يقرأ htmx القيمة الموروثة من body، فتُدرج الصفحة كاملة داخل #main #}
+    <nav class="uas-topbar__crumbs" id="uas-crumbs" hx-select="#main" aria-label="{% translate 'مسار التنقل' %}">
+      {% page_trail as trail %}{% if app and app != 'core' %}<a href="{% url 'core:dashboard' %}">{% translate "لوحة المؤشرات" %}</a>{% for crumb in trail %}<span class="uas-topbar__sep" aria-hidden="true">/</span><a href="{{ crumb.url }}">{{ crumb.label }}</a>{% empty %}<span class="uas-topbar__sep" aria-hidden="true">/</span><span aria-current="page">{% if app == "periodic_review" and nav_state.current_label %}{{ nav_state.current_label }}{% else %}{% nav_label app url_name %}{% endif %}</span>{% endfor %}{% else %}<span aria-current="page">{% translate "لوحة المؤشرات" %}</span>{% endif %}
     </nav>
     {% has_permission request.user 'dashboard.view' as can_search %}{% if can_search %}
     <form class="uas-search" role="search" method="get" action="{% url 'core:search' %}">
@@ -35,7 +36,7 @@
       {% get_current_language as LANG %}{% if LANG == 'ar' %}<a class="uas-topbar__btn" id="uas-lang" href="{% switch_language 'en' %}" lang="en" aria-label="English">{% include "components/icon.html" with name="globe" %}<span>English</span></a>{% else %}<a class="uas-topbar__btn" id="uas-lang" href="{% switch_language 'ar' %}" lang="ar" aria-label="العربية">{% include "components/icon.html" with name="globe" %}<span>العربية</span></a>{% endif %}
       <button type="button" class="uas-topbar__btn" id="palette-open" aria-haspopup="dialog" aria-controls="uas-palette" aria-keyshortcuts="Control+K Meta+K" aria-label="{% translate 'لوحة الأوامر' %}">{% include "components/icon.html" with name="command" %}</button>
       <button type="button" class="uas-topbar__btn" id="theme-toggle" data-label-light="{% translate 'المظهر الفاتح: انقر للتبديل إلى الداكن' %}" data-label-dark="{% translate 'المظهر الداكن: انقر للتبديل إلى التلقائي' %}" data-label-auto="{% translate 'المظهر التلقائي (حسب النظام): انقر للتبديل إلى الفاتح' %}" aria-label="{% translate 'تبديل المظهر' %}"><span class="uas-theme__icon uas-theme__icon--moon" aria-hidden="true">{% include "components/icon.html" with name="moon" %}</span><span class="uas-theme__icon uas-theme__icon--sun" aria-hidden="true">{% include "components/icon.html" with name="sun" %}</span><span class="uas-theme__icon uas-theme__icon--monitor" aria-hidden="true">{% include "components/icon.html" with name="monitor" %}</span></button>
-      <a class="uas-topbar__btn" href="{% url 'notifications:list' %}" id="uas-notif" aria-label="{% translate 'التنبيهات' %}{% if unread_notifications_count %} {{ unread_notifications_count }}{% endif %}">{% include "components/icon.html" with name="bell" %}{% if unread_notifications_count %}<span class="uas-topbar__count">{{ unread_notifications_count }}</span>{% endif %}</a>
+      <a class="uas-topbar__btn" href="{% url 'notifications:list' %}" id="uas-notif" hx-select="#main" aria-label="{% translate 'التنبيهات' %}{% if unread_notifications_count %} {{ unread_notifications_count }}{% endif %}">{% include "components/icon.html" with name="bell" %}{% if unread_notifications_count %}<span class="uas-topbar__count">{{ unread_notifications_count }}</span>{% endif %}</a>
     </div>
   </header>
   <nav class="uas-nav" aria-label="{% translate 'القائمة الرئيسية' %}">

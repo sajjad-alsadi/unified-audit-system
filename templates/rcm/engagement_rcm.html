@@ -5,7 +5,6 @@
 {% block page_crumb %}{% translate "مهام التدقيق" %}{% endblock %}
 {% block page_subtitle %}{% translate "نسخة عميقة من قالب RCM بمرجع المصدر — تحديث القالب لا يمس هذه المهمة." %}{% endblock %}
 {% block page_actions %}
-<a class="btn" data-variant="outline" href="{% url 'engagements:engagement_detail' engagement.pk %}">{% translate "عودة إلى المهمة" %}</a>
 <a class="btn" data-variant="outline" href="{% url 'rcm:failure_report' %}">{% translate "تقرير إخفاق الضوابط" %}</a>
 {% endblock %}
 {% block detail_main %}
@@ -31,7 +30,7 @@
             {% csrf_token %}
             <input type="hidden" name="control" value="{{ control.pk }}">
             <select name="finding" aria-label="{% translate 'الملاحظة' %}" required>{% for f in findings %}<option value="{{ f.pk }}">{{ f.finding_number }} — {{ f.title_ar }}</option>{% endfor %}</select>
-            <button type="submit" class="btn" data-variant="primary" data-size="sm">{% translate "ربط" %}</button>
+            <button type="submit" class="btn" data-variant="outline" data-size="sm">{% translate "ربط" %}</button>
           </form>
           {% endif %}
         </td>

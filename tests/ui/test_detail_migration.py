@@ -59,15 +59,13 @@ class DetailMigrationTests(SimpleTestCase):
                     self.assertEqual(text.count("{% csrf_token %}"), len(re.findall(r'<form[^>]*method="post"', text)), "نموذج POST بلا csrf")
 
     def test_entity_actions_follow_the_button_placement_rule(self):
-        """قاعدة Q8 (docs/design-system.md): الهدّام آخر المجموعة فلا يجاور الرئيسي، و«الرجوع» لا يكون primary.
+        """قاعدة Q8 (docs/design-system.md): الهدّام آخر المجموعة فلا يجاور الرئيسي، و«الرجوع» ليس إجراءً فيها.
 
         كشفت المصفوفة G4 (`destructive_next_to_primary`) أن نقل أزرار «كيان التدقيق» إلى رأس الصفحة وضع «حذف» بجوار أزرار رئيسية.
         """
         text = self.text("universe/entity_detail.html")
         actions = re.search(r"\{% block page_actions %\}(.*?)\{% endblock %\}", text, re.S).group(1)
         delete_at = actions.index("universe:entity_delete")
-        for other in ("universe:entity_edit", "universe:assessment_create", "universe:entity_toggle_active", "universe:entity_list"):
+        for other in ("universe:entity_edit", "universe:assessment_create", "universe:entity_toggle_active"):
             self.assertLess(actions.index(other), delete_at, f"{other} يجب أن يسبق زر الحذف (الهدّام آخراً)")
-        back = re.search(r"<a[^>]*href=\"\{% url 'universe:entity_list' %\}\"[^>]*>", actions).group(0)
-        self.assertIn('data-variant="outline"', back)
-        self.assertNotIn('data-variant="primary"', back)
+        self.assertNotIn("universe:entity_list", actions, "الرجوع فوق العنوان لا بين الإجراءات")

@@ -37,7 +37,7 @@ NAV_ITEMS = (
     NavItem("dashboard", _("لوحة المؤشرات"), "core:dashboard", "layout-dashboard", GROUP_OPERATIONS, apps=("core",), mobile=1),
     NavItem("universe", _("عالم التدقيق"), "universe:entity_list", "building-2", GROUP_OPERATIONS, "universe.view", apps=("universe",), mobile=9),
     NavItem("planning", _("الخطة السنوية"), "planning:plan_list", "calendar-days", GROUP_OPERATIONS, "plan.view", apps=("planning",), mobile=10),
-    NavItem("engagements", _("مهام التدقيق"), "engagements:engagement_list", "clipboard-check", GROUP_OPERATIONS, "engagement.view_all", apps=("engagements",), mobile=3),
+    NavItem("engagements", _("مهام التدقيق"), "engagements:engagement_list", "clipboard-check", GROUP_OPERATIONS, "engagement.view_all", apps=("engagements", "workpapers", "rcm", "sampling", "txn_analysis"), mobile=3),
     NavItem("tasks", _("مهامي"), "tasks:my_tasks", "list-checks", GROUP_OPERATIONS, "task.execute", apps=("tasks",), mobile=2),
     NavItem("findings", _("متابعة الملاحظات"), "findings:followup_list", "file-search", GROUP_FOLLOWUP, "reports.view_all", apps=("findings",), mobile=4),
     NavItem("responses", _("ملاحظات جهتي"), "responses:my_findings", "inbox", GROUP_FOLLOWUP, role="auditee", apps=("responses",), mobile=2),
@@ -57,7 +57,7 @@ NAV_ITEMS = (
 )
 
 # صفحات لها فتات مسار بلا عنصر في القائمة (الجرس العلوي هو بابها)
-CRUMB_ONLY = {"notifications": _("التنبيهات")}
+CRUMB_ONLY = {"notifications": _("التنبيهات"), "reports": _("التقارير الدورية")}
 
 
 def _allowed_codes(user):
@@ -109,9 +109,9 @@ def is_current(item, app_name, url_name):
     return not item.url_names or url_name in item.url_names
 
 
-def label_for_app(app_name):
-    """تسمية فتات المسار لتطبيق: أول عنصر في السجل ينتمي إليه."""
-    for item in NAV_ITEMS:
-        if app_name in item.apps:
-            return item.label
+def label_for_app(app_name, url_name=""):
+    """تسمية فتات المسار: عنصر القائمة الذي تتبعه الصفحة، وإلا أول عنصر ينتمي إلى التطبيق."""
+    items = [i for i in NAV_ITEMS if app_name in i.apps]
+    if items:
+        return next((i for i in items if is_current(i, app_name, url_name)), items[0]).label
     return CRUMB_ONLY.get(app_name, "")

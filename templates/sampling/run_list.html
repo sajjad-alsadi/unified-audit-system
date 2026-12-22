@@ -4,9 +4,6 @@
 {% block page_actions %}
 <a class="btn" data-variant="outline" href="{% url 'reports:kpi_dashboard' %}">{% translate "لوحة المؤشرات" %}</a>
 {% endblock %}
-{% block toolbar %}
-<p><a class="linklike" href="{% url 'engagements:engagement_list' %}">{% translate "العودة إلى قائمة مهام التدقيق" %}</a></p>
-{% endblock %}
 {% block results %}
 {% if runs %}
 <div class="card"><section class="uas-tablewrap">
@@ -32,7 +29,7 @@
 <td class="col-text" data-label="{% translate "الخوارزمية" %}">{{ run.algorithm_version|bdi }}</td>
 <td class="col-text" data-label="{% translate "المنفّذ" %}">{{ run.executed_by.username|bdi }}</td>
 <td class="col-text" data-label="{% translate "وقت التنفيذ" %}">{{ run.executed_at|bdi }}</td>
-<td class="col-actions"><a class="linklike" href="{% url 'sampling:run_detail' run.pk %}">{% translate "التفاصيل" %}</a></td>
+<td class="col-actions"><div class="uas-rowactions"><a class="btn" data-variant="outline" data-size="sm" href="{% url 'sampling:run_detail' run.pk %}">{% translate "التفاصيل" %}</a></div></td>
 </tr>
 {% endfor %}
 </tbody>

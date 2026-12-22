@@ -42,6 +42,16 @@ class BoostedNavigationTests(BrowserTestCase):
         self.assertNotEqual(page.title(), before_title)
         self.assertEqual(page.evaluate("document.title"), page.title())
 
+    def test_links_that_are_replaced_by_their_own_navigation_do_not_nest_the_app(self):
+        # الجرس ومسار التنقل يُستبدلان مع كل انتقال (hx-select-oob)؛ كان النقر عليهما يُدرج الصفحة كاملة داخل #main
+        page = self.open("/engagements/")
+        for selector, path in (("#uas-notif", "/notifications/"), ("#uas-notif", "/notifications/"), ("#uas-crumbs a", "/")):
+            page.click(selector)
+            page.wait_for_url(f"**{path}")
+            page.wait_for_function("document.activeElement && document.activeElement.tagName === 'H1'", timeout=5000)
+            self.assertEqual(page.evaluate("['#shell', '#main', '#uas-notif', 'h1'].map(s => document.querySelectorAll(s).length)"), [1, 1, 1, 1], selector)
+        self.assertEqual(page.evaluate("window.__alive"), "yes")
+
     def test_shell_state_follows_the_new_page(self):
         page = self.open("/tasks/")
         self.go(page, "/universe/")

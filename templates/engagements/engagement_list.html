@@ -22,7 +22,7 @@
   <td data-label="{% translate 'الرقم' %}"><a href="{% url 'engagements:engagement_detail' engagement.pk %}">{{ engagement.engagement_number|bdi }}</a></td>
   <td data-label="{% translate 'العنوان' %}">{{ engagement|display_name }}</td>
   <td data-label="{% translate 'السنة' %}">{{ engagement.engagement_year }}</td>
-  <td data-label="{% translate 'الربع' %}">{{ engagement.quarter }}</td>
+  <td data-label="{% translate 'الربع' %}">{{ engagement.get_quarter_display }}</td>
   <td data-label="{% translate 'الشعبة' %}">{{ engagement.get_division_display }}</td>
   <td data-label="{% translate 'الحالة' %}">{% status_badge engagement.status engagement.get_status_display %}</td>
   <td data-label="{% translate 'النوع' %}">{% if engagement.is_unscheduled %}<span class="badge">{% translate "غير مجدولة" %}</span>{% else %}{{ engagement.plan_item.annual_plan.year }}{% endif %}</td>

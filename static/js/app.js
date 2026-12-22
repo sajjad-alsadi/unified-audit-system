@@ -201,17 +201,21 @@
       var label = THEME_LABELS[mode];
       if (label) themeBtn.setAttribute("aria-label", label);
     };
-    var themeAnimTimer = null;
+    var themeFade = null;
     applyTheme(themeMode);
     themeBtn.addEventListener("click", function () {
       themeMode = THEME_ORDER[(THEME_ORDER.indexOf(themeMode) + 1) % THEME_ORDER.length];
       try { localStorage.setItem("uas-theme", themeMode); } catch (e) {}
-      if (!reduceMotion) {
+      if (!reduceMotion && document.startViewTransition) {
+        rootEl.setAttribute("data-theme-state", themeMode); // الحالة فوراً؛ اللون وحده ينتظر الانتقال
         rootEl.classList.add("uas-theme-anim");
-        clearTimeout(themeAnimTimer);
-        themeAnimTimer = setTimeout(function () { rootEl.classList.remove("uas-theme-anim"); }, 260);
+        var fade = themeFade = document.startViewTransition(function () { applyTheme(themeMode); });
+        fade.finished.then(function () {
+          if (themeFade === fade) rootEl.classList.remove("uas-theme-anim");
+        });
+      } else {
+        applyTheme(themeMode);
       }
-      applyTheme(themeMode);
     });
     if (systemDark && systemDark.addEventListener) {
       systemDark.addEventListener("change", function () {
@@ -756,7 +760,7 @@
     }
     function editorFocus(trigger) {
       if (trigger.tagName === "FORM") trigger = trigger.querySelector("button[type=submit]");
-      var target = trigger.closest(".finance-menu") || trigger;
+      var target = trigger.closest(".uas-menu") || trigger;
       if (target !== trigger) {
         target.open = false;
         target = target.querySelector("summary");
@@ -1651,15 +1655,28 @@
 
   /* حارس البيانات غير المحفوظة: النماذج الموسومة data-dirty-guard تحذّر قبل مغادرة
      الصفحة وتُبرز حقولها المعدّلة حتى يُحفظ (لا يعمل داخل طلبات HTMX الجزئية) */
-  UAS.init("finance-menu", ".finance-menu", function (menu) {
+  UAS.init("uas-menu", ".uas-menu", function (menu) {
     menu.addEventListener("keydown", function (event) {
       if (event.key === "Escape") {
         menu.open = false;
         menu.querySelector("summary").focus();
       }
     });
+    menu.addEventListener("toggle", function () {
+      // تنفتح اللوحة نحو بداية السطر؛ إن خرجت عن مساحة العمل تُحاذى ببداية الزر
+      menu.classList.remove("uas-menu--start");
+      if (!menu.open) return;
+      var panel = menu.querySelector("div").getBoundingClientRect(), area = (menu.closest("main") || document.body).getBoundingClientRect();
+      menu.classList.toggle("uas-menu--start", panel.left < area.left || panel.right > area.right);
+    });
     menu.addEventListener("focusout", function (event) {
-      if (!menu.contains(event.relatedTarget)) menu.open = false;
+      // النقر داخل اللوحة على ما لا يقبل التركيز يعطي relatedTarget فارغاً؛ الإغلاق حينها للنقر خارجها أدناه
+      if (event.relatedTarget && !menu.contains(event.relatedTarget)) menu.open = false;
+    });
+  });
+  document.addEventListener("click", function (event) {
+    document.querySelectorAll(".uas-menu[open]").forEach(function (menu) {
+      if (!menu.contains(event.target)) menu.open = false;
     });
   });
   UAS.init("finance-dialog", "[data-finance-dialog]", function (dialog) {

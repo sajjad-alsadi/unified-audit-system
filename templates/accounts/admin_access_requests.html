@@ -40,13 +40,14 @@
   <td class="col-text" data-label="{% translate 'المنفِّذ' %}">{{ row.executed_by.username|default:"—" }}</td>
   <td class="col-date" data-label="{% translate 'تاريخ الإنشاء' %}">{{ row.created_at|date:"Y/m/d"|bdi }}</td>
   <td class="actions col-actions">
+    <div class="uas-rowactions">
     {% if row.status == "pending" %}
       {% if row.requested_by_id == request.user.id %}
         <span class="hint">{% translate "بانتظار اعتماد جهة أخرى." %}</span>
       {% else %}
         <form method="post" action="{% url 'accounts:admin_access_request_decide' row.id %}">
           {% csrf_token %}
-          <button class="btn" data-variant="primary" data-size="sm" name="decision" value="approve">{% translate "اعتماد" %}</button>
+          <button class="btn" data-variant="outline" data-size="sm" name="decision" value="approve">{% translate "اعتماد" %}</button>
           <button class="btn" data-variant="destructive" data-size="sm" name="decision" value="reject">{% translate "رفض" %}</button>
         </form>
       {% endif %}
@@ -54,7 +55,7 @@
       {% if row.approved_by_id != request.user.id %}
       <form method="post" action="{% url 'accounts:admin_access_request_execute' row.id %}">
         {% csrf_token %}
-        <button class="btn" data-variant="primary" data-size="sm">{% translate "تنفيذ" %}</button>
+        <button class="btn" data-variant="outline" data-size="sm">{% translate "تنفيذ" %}</button>
       </form>
       {% else %}
         <span class="hint">{% translate "بانتظار التنفيذ من جهة أخرى." %}</span>
@@ -62,6 +63,7 @@
     {% else %}
       <span aria-hidden="true">—</span>
     {% endif %}
+    </div>
   </td>
 </tr>
 {% empty %}
