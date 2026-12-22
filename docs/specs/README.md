@@ -23,7 +23,7 @@
 | 17 | مكتبة قوالب RCM (M8-01/02 — PRD §9.3) | `rcm` | [`rcm.md`](rcm.md) | ✅ منفذة v1.0 |
 | 18 | أداة العينات (M8-03 — PRD §9.2) | `sampling` | [`sampling.md`](sampling.md) | ✅ منفذة v1.0 |
 | 19 | تحليل المعاملات الدورية (M8-04) | `txn-analysis` | [`txn-analysis.md`](txn-analysis.md) | ✅ منفذة v1.0 |
-| 20 | سجل البريد الصادر والوارد والكتب الرسمية | `correspondence` | [`correspondence.md`](correspondence.md) | 📝 مسودة v0.4 — تنتظر اعتماد المالك |
+| 20 | سجل البريد الصادر والوارد والكتب الرسمية | `correspondence` | [`correspondence.md`](correspondence.md) | 📝 مسودة v0.5 — تنتظر اعتماد المالك |
 
 ترتيب البناء الأساسي: `identity-access` ← `system-audit-log` + `settings-i18n` ← `audit-universe` ← `annual-plan` ← `engagements` ← `tasks` + `workpapers-evidence` ← `findings-recommendations` ← `auditee-response` + `followup` ← `notifications` ← `reporting`.
 
