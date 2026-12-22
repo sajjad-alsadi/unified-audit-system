@@ -69,7 +69,10 @@ def load_correspondence_uploads_until():
     if not raw:
         return date.max if env_bool("DEBUG") else None
     try:
-        return date.fromisoformat(raw)
+        until = date.fromisoformat(raw)
+        if until.isoformat() != raw:  # fromisoformat يقبل أيضاً 20270622 و2027-W25-2
+            raise ValueError(raw)
+        return until
     except ValueError as exc:
         raise RuntimeError("CORRESPONDENCE_UPLOADS_UNTIL must be an ISO date (YYYY-MM-DD)") from exc
 

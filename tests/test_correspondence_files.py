@@ -4,22 +4,23 @@ import shutil
 import tempfile
 from datetime import date, datetime, timezone as dt_timezone
 from pathlib import Path
-from unittest import mock
+from unittest import mock, skipUnless
 
 from django.core.exceptions import ValidationError
 from django.core.files.storage import FileSystemStorage, default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.db import connection, transaction
+from django.db import OperationalError, connection, transaction
 from django.db.transaction import TransactionManagementError
-from django.test import SimpleTestCase, override_settings
+from django.test import SimpleTestCase, TransactionTestCase, override_settings
 from pypdf import PdfWriter
 
 from apps.auditlog.models import AuditEvent
 from apps.correspondence import files
-from apps.correspondence.models import Classification, EntryFile, FileRole, FileWithdrawal
+from apps.correspondence.models import Classification, Direction, Entry, EntryFile, FileRole, FileWithdrawal, Kind, Status
 from apps.workpapers.evidence import MAX_FILE_SIZE_BYTES
+from tests.base import make_user
 from tests.test_correspondence_access import AccessTestCase
 from tests.test_review_rest_identity_settings import run_python
 
@@ -232,6 +233,22 @@ class DiscardOnFailureTests(FilesTestCase):
         self.assertEqual(self.stored(), {kept.file.name})
         self.assertEqual(EntryFile.objects.get().pk, kept.pk)
 
+    def test_error_caught_inside_a_surviving_transaction_keeps_the_saved_file(self):
+        with transaction.atomic():
+            with self.assertRaises(Boom), files.discard_on_failure():
+                row = self.store_inside()
+                raise Boom
+        self.assertEqual(files.read_verified(EntryFile.objects.get(pk=row.pk)), b"plain note")
+
+    def test_names_kept_by_a_failed_inner_context_reach_the_outer(self):
+        with self.assertRaises(Boom), files.discard_on_failure(), transaction.atomic():
+            with self.assertRaises(ValueError), files.discard_on_failure():
+                self.store_inside()
+                raise ValueError
+            self.assertEqual(len(self.stored()), 1)
+            raise Boom
+        self.assertEqual(self.stored(), set())
+
     def test_failed_deletion_is_logged_and_does_not_mask_the_error(self):
         delete = FileSystemStorage.delete
         attempts = []
@@ -262,6 +279,88 @@ class DiscardOnFailureTests(FilesTestCase):
             self.store_inside()
 
 
+class CommittedFilesTests(TransactionTestCase):
+    """خطافات on_commit تعمل بعد COMMIT وقبل الخروج من المعاملة، فخطؤها يمر بالسياق والصف محفوظ."""
+
+    def setUp(self):
+        self.media = tempfile.mkdtemp(prefix="correspondence-commit-")
+        self.addCleanup(shutil.rmtree, self.media, ignore_errors=True)
+        override = override_settings(MEDIA_ROOT=self.media)
+        override.enable()
+        self.addCleanup(override.disable)
+        self.user = make_user("director", "head")
+        self.entry = Entry.objects.create(
+            direction=Direction.OUTGOING, kind=Kind.READY, status=Status.DRAFT, subject="موضوع", created_by=self.user
+        )
+
+    def store_inside(self):
+        return files.store_file(
+            self.entry, note(), role=FileRole.ATTACHMENT, actor=self.user, ip=None, pan_attestation=True
+        )
+
+    def stored(self):
+        return [path for path in Path(self.media).rglob("*") if path.is_file()]
+
+    def raise_error(self, error):
+        raise error
+
+    def test_raising_commit_hook_keeps_committed_files(self):
+        for error in (Boom(), SystemExit(1)):
+            for hook_first in (True, False):
+                with self.subTest(error=error, hook_first=hook_first):
+                    with self.assertRaises(type(error)), files.discard_on_failure(), transaction.atomic():
+                        if hook_first:
+                            transaction.on_commit(lambda: self.raise_error(error))
+                        row = self.store_inside()
+                        with files.discard_on_failure(), transaction.atomic():
+                            nested = self.store_inside()
+                        if not hook_first:
+                            transaction.on_commit(lambda: self.raise_error(error))
+                    for saved in (row, nested):
+                        self.assertEqual(files.read_verified(EntryFile.objects.get(pk=saved.pk)), b"plain note")
+
+    def test_real_rollback_removes_the_files(self):
+        with self.assertRaises(Boom), files.discard_on_failure(), transaction.atomic():
+            self.store_inside()
+            raise Boom
+        self.assertEqual(self.stored(), [])
+
+    def test_outer_rollback_removes_files_written_only_by_the_nested_context(self):
+        with self.assertRaises(Boom), files.discard_on_failure(), transaction.atomic():
+            with files.discard_on_failure(), transaction.atomic():
+                self.store_inside()
+            raise Boom
+        self.assertEqual(self.stored(), [])
+
+    def test_unreadable_outcome_keeps_the_file(self):
+        with (
+            mock.patch.object(EntryFile.objects, "filter", side_effect=OperationalError),
+            self.assertLogs("apps.correspondence.files", "ERROR"),
+            self.assertRaises(Boom),
+            files.discard_on_failure(),
+            transaction.atomic(),
+        ):
+            self.store_inside()
+            raise Boom
+        self.assertEqual(len(self.stored()), 1)
+
+    @skipUnless(connection.vendor == "postgresql", "إغلاق اتصال SQLite في الذاكرة لا أثر له")
+    def test_connection_lost_at_commit_keeps_the_file(self):
+        def lost():
+            connection.close()
+            raise OperationalError("server closed the connection")
+
+        with (
+            mock.patch.object(connection, "_commit", lost),
+            self.assertLogs("apps.correspondence.files", "ERROR"),
+            self.assertRaises(OperationalError),
+            files.discard_on_failure(),
+            transaction.atomic(),
+        ):
+            self.store_inside()
+        self.assertEqual(len(self.stored()), 1)
+
+
 class ReadAndWithdrawTests(FilesTestCase):
     def test_missing_or_altered_file_raises_file_integrity_error(self):
         row = self.store()
@@ -277,8 +376,18 @@ class ReadAndWithdrawTests(FilesTestCase):
 
     def test_name_outside_the_media_folder_is_an_integrity_error(self):
         for name in ("../outside.txt", ""):
-            with self.subTest(name), self.assertRaises(files.FileIntegrityError):
+            with self.subTest(name), self.assertRaises(files.FileIntegrityError) as refused:
                 files.read_verified(EntryFile(entry=self.entry, file=name, sha256="0" * 64))
+            self.assertEqual(refused.exception.reason, "file_unreadable")
+
+    def test_unreadable_file_is_not_reported_as_missing(self):
+        row = self.store()
+        with (
+            mock.patch.object(FileSystemStorage, "open", side_effect=PermissionError),
+            self.assertRaises(files.FileIntegrityError) as refused,
+        ):
+            files.read_verified(row)
+        self.assertEqual(refused.exception.reason, "file_unreadable")
 
     def test_withdraw_requires_reason_and_keeps_bytes(self):
         row, other = self.store(), self.store()
@@ -371,7 +480,7 @@ class UploadsUntilSettingTests(SimpleTestCase):
 
     def test_invalid_value_refuses_to_start(self):
         for debug in ("0", "1"):
-            for value in ("2027/06/22", "22-06-2027", "2027-13-01", "never"):
+            for value in ("2027/06/22", "22-06-2027", "2027-13-01", "20270622", "2027-W25-2", "never"):
                 with self.subTest(debug=debug, value=value):
                     result = self.read(DEBUG=debug, CORRESPONDENCE_UPLOADS_UNTIL=value)
                     self.assertNotEqual(result.returncode, 0)

@@ -12,7 +12,7 @@ from contextvars import ContextVar
 from django.conf import settings
 from django.core.exceptions import SuspiciousFileOperation, ValidationError
 from django.core.files.storage import default_storage
-from django.db import transaction
+from django.db import OperationalError, transaction
 from django.db.transaction import TransactionManagementError
 from django.utils.translation import gettext as _
 
@@ -28,6 +28,12 @@ SCAN_EXTENSIONS = PDF_EXTENSIONS | {".png", ".jpg", ".jpeg"}
 
 # أسماء ما كُتب داخل أقرب `discard_on_failure`؛ None خارجه
 _written = ContextVar("correspondence_written_files", default=None)
+
+
+class _WrittenNames(list):
+    """أسماء الملفات المكتوبة، ومعها اتصال القاعدة الذي كُتبت صفوفها به."""
+
+    connection = None
 
 
 class FileIntegrityError(Exception):
@@ -46,25 +52,28 @@ def uploads_open() -> bool:
 
 @contextmanager
 def discard_on_failure():
-    """يحذف ما كُتب داخله وحده إن فشل ما بداخله، ثم يعيد رفع الخطأ نفسه.
+    """يحذف ما كُتب داخله وتراجع صفه إن فشل ما بداخله، ثم يعيد رفع الخطأ نفسه.
 
-    يوضع خارج `transaction.atomic` التي تحفظ الملفات: لو كان داخلها والتُقط الخطأ لبقي صف حُذف ملفه.
-    وأسماء السياق المتداخل الناجح تنتقل إلى الخارجي، فإن تراجعت معاملته حُذفت معها.
+    الخطأ لا يعني التراجع: خطاف `on_commit` يعمل بعد COMMIT وقبل الخروج من المعاملة، فإن رفع خطأً مرّ من هنا
+    والصفوف محفوظة. لذلك يُسأل الجدول عن كل ملف، وما لم تُعرف نتيجته يبقى: الملف اليتيم يُنظَّف، والمفقود لا يُستعاد.
+    وأسماء السياق المتداخل الباقية تنتقل إلى الخارجي، فإن تراجعت معاملته حُذفت معها.
+
+    يوضع خارج `transaction.atomic` التي تحفظ الملفات. ولا يغطي قتل العملية (SIGKILL) أو انقطاع الخادم بين
+    الكتابة وCOMMIT: يبقى ملف يتيم بلا صف، كما في رفع الأدلة.
     """
     outer = _written.get()
-    names = []
+    names = _WrittenNames()
     token = _written.set(names)
     try:
         yield names
     except BaseException:  # ومنه SystemExit عند مهلة العامل
-        for name in names:
-            _discard(name)
+        _discard_rolled_back(names)
         raise
-    else:
-        if outer is not None:
-            outer.extend(names)
     finally:
         _written.reset(token)
+        if outer is not None:
+            outer.extend(names)
+            outer.connection = outer.connection or names.connection
 
 
 def store_file(
@@ -93,6 +102,7 @@ def store_file(
     )
     name = file_upload_to(row, metadata["original_filename"])
     # يُسجَّل الاسم قبل الكتابة، فيُزال أيضاً ملف انقطعت كتابته
+    written.connection = transaction.get_connection().connection
     written.append(name)
     written[-1] = row.file = default_storage.save(name, uploaded)
     with transaction.atomic():
@@ -112,15 +122,21 @@ def read_verified(entry_file) -> bytes:
     try:
         with default_storage.open(entry_file.file.name, "rb") as handle:
             content = handle.read()
-    except (OSError, SuspiciousFileOperation) as error:
+    except FileNotFoundError as error:
         raise FileIntegrityError("file_missing") from error
+    except (OSError, SuspiciousFileOperation) as error:
+        raise FileIntegrityError("file_unreadable") from error
     if hashlib.sha256(content).hexdigest() != entry_file.sha256:
         raise FileIntegrityError("sha256_mismatch")
     return content
 
 
 def withdraw(entry_file, reason, *, actor, ip) -> FileWithdrawal:
-    """يسحب ملفاً مرفوعاً بالخطأ منطقياً؛ يبقى صفه وبايتاته. تستدعيها outgoing وincoming وحدهما بعد قفل القيد."""
+    """يسحب ملفاً مرفوعاً بالخطأ منطقياً؛ يبقى صفه وبايتاته. تستدعيها outgoing وincoming وحدهما.
+
+    على المستدعي أن يمرر ملفاً أُعيدت قراءة قيده (`entry_file.entry`) بعد قفله: من تصنيفه يُقرَّر ما يُحجب من الحدث،
+    فقيد قديم في الذاكرة قد يكشف اسم ملف صار «سري للغاية».
+    """
     _require_transaction("withdraw")
     reason = (reason or "").strip()
     if not reason:
@@ -167,9 +183,22 @@ def _record(event_code, entry_file, actor, ip, **detail):
     )
 
 
-def _discard(name):
+def _discard_rolled_back(names):
+    """يحذف ما لا صف له ويُخرجه من القائمة، ولا يرفع خطأً يحجب الأصلي. الأسماء عشوائية بلا بيانات فتصلح للسجل."""
+    if not names:
+        return
     try:
-        default_storage.delete(name)
+        # انقطاع الاتصال أثناء COMMIT: يعيد Django الاتصال، وقد لا يرى الاتصال الجديد الصف بعد
+        if transaction.get_connection().connection is not names.connection:
+            raise OperationalError("connection lost: the commit outcome is unknown")
+        saved = set(EntryFile.objects.filter(file__in=names).values_list("file", flat=True))
     except Exception:
-        # لا يحجب الخطأ الأصلي؛ الاسم عشوائي بلا بيانات
-        logger.exception("correspondence: failed to delete uncommitted file %s", name)
+        logger.exception("correspondence: outcome unknown, files kept: %s", names)
+        return
+    for name in [name for name in names if name not in saved]:
+        try:
+            default_storage.delete(name)
+        except Exception:
+            logger.exception("correspondence: failed to delete uncommitted file %s", name)
+        else:
+            names.remove(name)
