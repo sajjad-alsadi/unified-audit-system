@@ -117,6 +117,7 @@ EVENT_LABELS = {
     "finding_returned": _("إرجاع ملاحظة للتعديل"),
     "finding_closed": _("إغلاق ملاحظة بعد التحقق من المعالجة"),
     "finding_sent_to_auditee": _("إرسال ملاحظة إلى عميل التدقيق"),
+    "finding_severity_corrected": _("تصحيح درجة خطر ملاحظة"),
     "management_pack_generated": _("توليد حزمة الإدارة"),
     "notification_preferences_updated": _("تحديث تفضيلات التنبيهات"),
     "ops_status_recorded": _("تسجيل الحالة التشغيلية"),
