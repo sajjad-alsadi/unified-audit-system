@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest import mock
 
 from django.db import connection
-from django.test import Client, override_settings
+from django.test import Client, override_settings, skipUnlessDBFeature
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
@@ -22,7 +22,7 @@ from apps.correspondence.models import (
     Status,
 )
 from apps.correspondence.numbering import today
-from tests.base import enable_mfa, make_user
+from tests.base import assert_rows_locked_before_first_event, enable_mfa, make_user
 from tests.test_correspondence_files import PNG, TEST_CARD, note, pdf_bytes, upload
 from tests.test_correspondence_incoming import IncomingTestCase
 from tests.ui.browser.sessions import session_cookie
@@ -104,8 +104,12 @@ class ListTests(ViewTestCase):
         for query, expected in cases.items():
             with self.subTest(query=query):
                 self.assertEqual(self.listed(self.director, q=query), {expected})
-        for query in ("4/2/40", "18/2020", "99999999999999999999", "4/9/40"):
-            with self.subTest(query=query):
+        long = "9" * 5000  # يتجاوز حد int() في بايثون، وما قبله حدود أعمدة القاعدة
+        for query in (
+            "4/2/40", "18/2020", "99999999999999999999", "4/9/40", "2147483648", "4/99999/1", "4/1/2147483648",
+            "2147483648/2026", "1/9999", long, f"4/1/{long}", f"4/{long}/1", f"{long}/2026", "\x00",
+        ):
+            with self.subTest(query=query[:30]):
                 self.assertEqual(self.listed(self.director, q=query), set())
 
     def test_list_filters(self):
@@ -149,7 +153,7 @@ class ListTests(ViewTestCase):
             client = self.as_user(self.division_head)
             url = reverse("correspondence:entry_list")
             client.get(url)
-            with CaptureQueriesContext(connection, ) as captured:
+            with CaptureQueriesContext(connection) as captured:
                 client.get(url)
             return len(captured)
 
@@ -239,6 +243,13 @@ class OpeningPageTests(ViewTestCase):
         self.post(self.director, "opening", data={"incoming": "17", "outgoing": "2"})
         self.assertEqual(events.count(), before + 1)
 
+    @skipUnlessDBFeature("has_select_for_update")
+    def test_saving_both_numbers_locks_both_before_the_first_event(self):
+        with CaptureQueriesContext(connection) as captured:
+            self.post(self.director, "opening", data={"incoming": "20", "outgoing": "7"})
+        self.assertEqual(RegisterCounter.objects.get(direction="outgoing").opening_number, 7)
+        assert_rows_locked_before_first_event(self, captured)
+
     def test_registering_waits_for_the_opening_number(self):
         RegisterCounter.objects.all().delete()
         page = self.get(self.registrar, "entry_list")
@@ -296,8 +307,54 @@ class IncomingFormTests(ViewTestCase):
         self.assertContains(response, first.reference)
         self.assertContains(response, 'name="confirm_duplicate"')
         self.assertEqual(Entry.objects.count(), 1)
-        self.post(self.registrar, "incoming_create", data={**data, "confirm_duplicate": "on"})
+        confirmed = {**data, "confirm_duplicate": "on", "confirmed_letter": response.context["form"]["confirmed_letter"].value()}
+        self.post(self.registrar, "incoming_create", data=confirmed)
         self.assertEqual(Entry.objects.count(), 2)
+
+    def test_duplicate_confirmation_covers_the_warned_letter_only(self):
+        yesterday = today() - timedelta(days=1)
+        self.register(their_number="77", their_date=today())
+        self.register(their_number="78", their_date=today())
+        self.register(their_number="77", their_date=yesterday)
+        self.register(their_number="77", their_date=today(), party_name="جهة أخرى")
+        data = self.form_data(their_number="77", their_date=today().strftime("%Y/%m/%d"))
+        warned = self.post(self.registrar, "incoming_create", data=data).context["form"]
+        confirmed = {**data, "confirm_duplicate": "on", "confirmed_letter": warned["confirmed_letter"].value()}
+        for change in (
+            {"their_number": "78"},
+            {"their_date": yesterday.strftime("%Y/%m/%d")},
+            {"party_name": "جهة أخرى"},
+            {"confirmed_letter": ""},
+        ):
+            with self.subTest(**change):
+                response = self.post(self.registrar, "incoming_create", data={**confirmed, **change})
+                self.assertTrue(response.context["duplicates"])
+                self.assertFalse(response.context["form"]["confirm_duplicate"].value())
+                self.assertEqual(Entry.objects.count(), 4)
+        self.post(self.registrar, "incoming_create", data={**confirmed, "subject": "موضوع مصحَّح"})
+        self.assertEqual(Entry.objects.count(), 5)
+
+    def test_total_size_of_files_is_capped_and_keeps_the_text(self):
+        data = self.form_data(no_file_reason="", files=[upload("a.pdf"), upload("b.pdf")], pan_attestation="on")
+        size = data["files"][0].size
+        with mock.patch("apps.correspondence.forms.MAX_TOTAL_BYTES", size * 2 - 1):
+            response = self.post(self.registrar, "incoming_create", data=data)
+            self.assertIn("مجموع الملفات", str(response.context["form"].errors["files"]))
+            self.assertContains(response, "طلب بيانات")
+            self.assertFalse(Entry.objects.exists())
+        self.assertContains(response, "data-max-bytes")
+        data["files"] = [upload("a.pdf"), upload("b.pdf")]
+        with mock.patch("apps.correspondence.forms.MAX_TOTAL_BYTES", size * 2):
+            self.assertEqual(self.post(self.registrar, "incoming_create", data=data).status_code, 302)
+
+    def test_english_errors_use_the_term_of_the_labels(self):
+        url = "/en" + reverse("correspondence:incoming_create")
+        for fields in ({"party_name": ""}, {"party_type": "internal"}):
+            with self.subTest(**fields):
+                response = self.as_user(self.registrar).post(url, self.form_data(**fields))
+                errors = str(response.context["form"].errors)
+                self.assertIn("entity", errors)
+                self.assertNotIn(" party", errors)
 
     def test_duplicate_warning_does_not_reveal_invisible_entry(self):
         self.register(actor=self.director, their_number="77", their_date=today())

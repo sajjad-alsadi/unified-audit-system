@@ -7,7 +7,6 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.base import ContentFile
-from django.db import transaction
 from django.db.models import Count, F, Q
 from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -39,15 +38,17 @@ from apps.correspondence.forms import (
     WithdrawForm,
 )
 from apps.correspondence.models import DEPARTMENT_CODE, Direction, Issuer, PartyType, Status
-from apps.correspondence.numbering import opening_required, opening_state, set_opening_number, today
+from apps.correspondence.numbering import opening_required, opening_state, set_opening_numbers, today
 from apps.workpapers.evidence import MAX_FILE_SIZE_BYTES
 
 UPLOADS_NOTICE_DAYS = 30
 SORTS = {"number": "number", "date": "dated_on", "subject": "subject", "status": "status"}
 DEFAULT_ORDER = (F("dated_on").desc(nulls_first=True), "-number", "-created_at")
 TEXT_SEARCH = ("subject", "addressee", "party_name", "party_unit", "party_entity__name_en", "their_number")
-OUTGOING_REFERENCE = re.compile(rf"{DEPARTMENT_CODE}/([0-9]+)/([0-9]+)")
-INCOMING_REFERENCE = re.compile(r"([0-9]+)/([0-9]{4})")
+# أطوال تتسع لأعمدة القاعدة ولحد int(): ما زاد عليها ليس رقم قيد
+NUMBER = re.compile(r"[0-9]{1,9}")
+OUTGOING_REFERENCE = re.compile(rf"{DEPARTMENT_CODE}/([0-9]{{1,4}})/([0-9]{{1,9}})")
+INCOMING_REFERENCE = re.compile(r"([0-9]{1,9})/([0-9]{4})")
 # قراءة الملفات في سجل التدقيق، لا في السجل الزمني للقيد
 READ_EVENTS = ("correspondence_file_previewed", "correspondence_file_downloaded")
 WITHOUT_FILE_HINT = gettext_lazy("صحّح الملف، أو سجّل الوارد بلا ملف: اكتب سبب غيابه ومكان الأصل.")
@@ -137,9 +138,11 @@ def incoming_create(request):
     duplicates = []
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
-        if not data["confirm_duplicate"]:
+        if not form.is_confirmed():
             duplicates = list(incoming.possible_duplicates(request.user, data)[:5])
-        if not duplicates:
+        if duplicates:
+            form.ask_to_confirm()
+        else:
             try:
                 entry = incoming.register_incoming(
                     data,
@@ -286,9 +289,7 @@ def opening(request):
     form = OpeningForm(request.POST if request.method == "POST" else None, auto_id="opening_%s")
     if request.method == "POST" and form.is_valid():
         try:
-            with transaction.atomic():
-                for direction, value in form.changes().items():
-                    set_opening_number(direction, value, actor=request.user, ip=client_ip(request))
+            set_opening_numbers(form.changes(), actor=request.user, ip=client_ip(request))
         except ValidationError as error:  # مُنح رقم بين عرض الصفحة وإرسالها
             form.add_error(None, error)
         else:
@@ -323,6 +324,8 @@ def _filtered(request, entries, direction, date_from, date_to):
 
 def _search(text):
     """العدد الكامل بصيغتيه، أو الرقم وحده، أو نص في الموضوع والجهة ورقم كتابهم؛ بأرقام لاتينية أو عربية."""
+    if "\x00" in text:  # لا يُحفظ في PostgreSQL ولا يُقبل في الاستعلام
+        return Q(pk__in=[])
     latin = normalize_digits(text)
     found = Q()
     for field in TEXT_SEARCH:
@@ -332,7 +335,7 @@ def _search(text):
         found |= Q(direction=Direction.OUTGOING, issuer=int(match[1]), number=int(match[2]))
     if match := INCOMING_REFERENCE.fullmatch(compact):
         found |= Q(direction=Direction.INCOMING, number=int(match[1]), year=int(match[2]))
-    if re.fullmatch(r"[0-9]+", compact):
+    if NUMBER.fullmatch(compact):
         found |= Q(number=int(compact))
     return found
 

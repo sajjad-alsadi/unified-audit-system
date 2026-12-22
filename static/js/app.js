@@ -457,6 +457,24 @@
     });
   });
 
+  /* مجموع ملفات نموذج يُرسل كاملاً (بلا شريط تقدم): ما فوق الحد يُفرغ برسالة قبل أن يرفضه الخادم الأمامي */
+  UAS.init("max-bytes", "form[data-max-bytes]:not([data-upload-progress])", function (form) {
+    var fileInput = form.querySelector('input[type="file"]');
+    if (!fileInput) return;
+    var err = document.createElement("p");
+    err.className = "alert alert-error";
+    err.setAttribute("role", "alert");
+    err.hidden = true;
+    fileInput.parentNode.appendChild(err);
+    fileInput.addEventListener("change", function () {
+      var total = Array.prototype.reduce.call(fileInput.files || [], function (sum, f) { return sum + f.size; }, 0);
+      err.hidden = total <= parseInt(form.getAttribute("data-max-bytes") || "0", 10);
+      if (err.hidden) return;
+      err.textContent = form.getAttribute("data-size-error") || "";
+      fileInput.value = "";
+    });
+  });
+
   /* عدّاد مهلة رد عميل التدقيق: عرض بصري فقط من قيمة الخادم؛ منطق الحساب والمسؤولية في الخادم */
   UAS.init("deadline", ".uas-deadline[data-deadline]", function (el) {
     var deadline = new Date(el.getAttribute("data-deadline"));

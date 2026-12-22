@@ -5,7 +5,9 @@ from unittest import mock
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import Http404
-from django.test import override_settings
+from django.db import connection
+from django.test import override_settings, skipUnlessDBFeature
+from django.test.utils import CaptureQueriesContext
 from django.utils import translation
 
 from apps.accounts.models import Division
@@ -27,7 +29,7 @@ from apps.correspondence.models import (
 )
 from apps.correspondence.numbering import set_opening_number, today
 from apps.engagements.models import Engagement
-from tests.base import make_user
+from tests.base import assert_rows_locked_before_first_event, make_user
 from tests.test_correspondence_files import PNG, TEST_CARD, MediaTestCase, note, upload
 
 IP = "10.0.0.5"
@@ -402,6 +404,14 @@ class ClassificationAndLinkTests(IncomingTestCase):
             self.call("link_engagement", entry, self.engagement.pk, actor=self.division_head)
         self.call("link_engagement", entry, self.engagement.pk, actor=self.director)
 
+    def test_reopened_entry_is_linked_by_head_only(self):
+        entry = self.register(actor=self.division_head)
+        self.close(entry)
+        self.call("reopen", entry, "سبب", actor=self.director)
+        with self.assertRaises(PermissionDenied):
+            self.call("link_engagement", entry, self.engagement.pk, actor=self.division_head)
+        self.call("link_engagement", entry, self.engagement.pk, actor=self.deputy)
+
     def test_deleted_or_malformed_engagement_is_refused(self):
         entry = self.register()
         Engagement.objects.filter(pk=self.engagement.pk).update(is_deleted=True)
@@ -458,7 +468,18 @@ class FileActionTests(IncomingTestCase):
             self.withdraw_row(second, actor=self.member_auditor)
         self.withdraw_row(second, actor=self.deputy)
         self.call("reopen", entry, "سبب", actor=self.director)
-        self.withdraw_row(third, actor=self.member_auditor, no_file_reason="الأصل ورقي")
+        with self.assertRaises(PermissionDenied):  # بعد أول إغلاق لا يغيّر القيد إلا المدير ومعاونه
+            self.withdraw_row(third, actor=self.member_auditor, no_file_reason="الأصل ورقي")
+        entry.refresh_from_db()
+        self.assertEqual(entry.no_file_reason, "")
+        self.withdraw_row(third, actor=self.director, no_file_reason="الأصل ورقي")
+
+    def test_director_and_deputy_withdraw_from_an_entry_never_closed(self):
+        for user in (self.director, self.deputy):
+            with self.subTest(user=user.username):
+                entry = self.register()
+                self.withdraw_row(entry.files.get(), actor=user, no_file_reason="الأصل ورقي")
+                self.assertFalse(incoming.files.active_files(entry).exists())
 
     def test_withdrawn_file_is_404_for_others_and_not_withdrawn_twice(self):
         entry = self.register([upload("a.pdf"), upload("b.pdf")])
@@ -520,6 +541,27 @@ class TopSecretAuditTests(IncomingTestCase):
         row = entry.files.get(original_filename="ملف حساس.pdf")
         self.call("withdraw_file", row, "سبب حساس")
         self.close(entry, "سبب حساس")
+
+
+@skipUnlessDBFeature("has_select_for_update")
+class LockOrderTests(IncomingTestCase):
+    def test_no_action_locks_a_row_after_its_first_event(self):
+        entry = self.register([upload("a.pdf"), upload("b.pdf")], actor=self.division_head)
+        row = entry.files.first()
+        actions = {
+            "register": lambda: self.register([upload("c.pdf"), upload("d.pdf")], actor=self.director, engagement=self.engagement),
+            "update": lambda: self.call("update_incoming", entry, self.data(subject="آخر"), actor=self.division_head),
+            "add_file": lambda: self.call("add_file", entry, upload(), pan_attestation=True, actor=self.division_head),
+            "withdraw": lambda: self.call("withdraw_file", row, "سبب", actor=self.division_head),
+            "link": lambda: self.call("link_engagement", entry, self.engagement.pk, actor=self.division_head),
+            "reclassify": lambda: self.call("reclassify", entry, Classification.PUBLIC, Circulation.PUBLIC, actor=self.director),
+            "close": lambda: self.close(entry),
+            "reopen": lambda: self.call("reopen", entry, "سبب", actor=self.director),
+        }
+        for name, action in actions.items():
+            with self.subTest(name), CaptureQueriesContext(connection) as captured:
+                action()
+            assert_rows_locked_before_first_event(self, captured)
 
 
 class SuperuserTests(IncomingTestCase):

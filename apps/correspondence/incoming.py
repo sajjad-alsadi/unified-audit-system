@@ -3,6 +3,8 @@
 كل إجراء يبدأ من `visible_entries` فالقيد خارج النطاق 404، ويقفل صفوفه كلها قبل أول `record`
 بترتيب: المهمة، ثم القيد، ثم العدّاد. وتُعاد قراءة القيد بعد قفله، فالصلاحية تُفحص على حالته الآن.
 """
+import hashlib
+import json
 import os
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -164,12 +166,12 @@ def reclassify(entry_id, classification, circulation_scope, *, actor, ip) -> Ent
 
 
 def link_engagement(entry_id, engagement_id, *, actor, ip) -> Entry:
-    """يربط القيد بمهمة في نطاق المستخدم، أو يفك الربط بـNone. تغيير ربط قائم للمدير ومعاونه."""
+    """يربط القيد بمهمة في نطاق المستخدم، أو يفك الربط بـNone. تغيير ربط قائم أو قيد سبق إغلاقه للمدير ومعاونه."""
     get_object_or_404(visible_entries(actor), pk=entry_id)  # 404 قبل أي رسالة عن المهمة؛ يُعاد بعد القفل
     with transaction.atomic():
         engagement = _locked_engagement(actor, engagement_id)
         entry = _locked_entry(actor, entry_id)
-        first_link = entry.engagement_id is None and entry.status != Status.CLOSED
+        first_link = entry.engagement_id is None and not entry.was_closed
         if not actor.has_permission("correspondence.refer" if first_link else "correspondence.approve"):
             raise PermissionDenied
         old_id = entry.engagement_id
@@ -224,9 +226,10 @@ def visible_files(user):
 
 
 def can_withdraw(user, entry_file) -> bool:
+    """الرافع قبل أول إغلاق، والمدير ومعاونه في كل حال (§9)."""
     entry = entry_file.entry
-    own_upload = entry_file.uploaded_by_id == user.pk and entry.status == Status.REGISTERED
-    return entry.direction == Direction.INCOMING and (own_upload or can_edit_record(user, entry))
+    own_upload = entry_file.uploaded_by_id == user.pk and not entry.was_closed
+    return entry.direction == Direction.INCOMING and (own_upload or user.has_permission("correspondence.approve"))
 
 
 def allowed_actions(user, entry) -> dict:
@@ -241,13 +244,21 @@ def allowed_actions(user, entry) -> dict:
         "close": is_incoming and is_open and refer,
         "reopen": is_incoming and entry.status == Status.CLOSED and approve,
         "reclassify": is_incoming and (approve or entry.created_by_id == user.pk),
-        "link": is_incoming and (approve or refer and is_open and entry.engagement_id is None),
+        "link": is_incoming and (approve or refer and not entry.was_closed and entry.engagement_id is None),
     }
 
 
 def raisable(values, current):
     """من المستوى الحالي فأشد: ما يجوز لمن لا يملك الخفض."""
     return values[values.index(current) :]
+
+
+def letter_key(data) -> str:
+    """بصمة ما يُقارن في المكرر (الجهة ورقم كتابهم وتاريخه)، ليخص تأكيد «ليس مكرراً» الكتاب الذي حُذّر منه وحده."""
+    entity, name = _party(data)
+    number = _clean_text(data.get("their_number"), digits=True)
+    compared = [data.get("party_type"), entity and entity.pk, name.casefold(), number.casefold(), data.get("their_date")]
+    return hashlib.sha256(json.dumps(compared, default=str).encode()).hexdigest()
 
 
 def possible_duplicates(user, data):

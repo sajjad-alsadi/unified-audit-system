@@ -1,6 +1,7 @@
 """رقم الافتتاح ومنح أرقام السجل السنوية (docs/specs/correspondence.md §4 و§4.1).
 
 ترتيب القفل: المهمة، ثم التقرير، ثم القيد، ثم العدّاد، ثم أول `record`.
+ومن يقفل العدّادين معاً يقفلهما بترتيب `Direction`: الصادر ثم الوارد.
 """
 from datetime import date
 
@@ -50,35 +51,40 @@ def _locked_counter(direction, year):
 
 
 def set_opening_number(direction: str, value: int, *, actor, ip) -> RegisterCounter:
-    """يضبط آخر رقم مستعمل في السجل الورقي أو يصححه، ما لم يُمنح رقم في الاتجاه."""
-    direction = Direction(direction)
+    return set_opening_numbers({direction: value}, actor=actor, ip=ip)[0]
+
+
+def set_opening_numbers(values: dict, *, actor, ip) -> list[RegisterCounter]:
+    """يضبط لكل اتجاه في `values` آخر رقم مستعمل في السجل الورقي أو يصححه، ما لم يُمنح منه رقم؛ كلها أو لا شيء."""
     if actor.head_title != HeadTitle.DIRECTOR:
         raise PermissionDenied(_("رقم الافتتاح يضبطه مدير القسم وحده."))
-    if value < 0:
+    values = {Direction(direction): value for direction, value in values.items()}
+    if any(value < 0 for value in values.values()):
         raise ValidationError(_("رقم الافتتاح لا يكون سالباً."))
     with transaction.atomic():
         year = today().year
-        counter = _locked_counter(direction, year)
-        problem = _opening_problem(counter)
-        if problem:
-            raise ValidationError(problem)
-        old_number = counter.opening_number
-        counter.opening_number = counter.last_number = value
-        counter.opened_by = actor
-        counter.opened_at = timezone.now()
-        counter.save()
-        record(
-            "register_opening_set",
-            actor=actor,
-            ip=ip,
-            object_type="RegisterCounter",
-            object_id=counter.pk,
-            direction=direction.value,
-            year=year,
-            old_number=old_number,
-            new_number=value,
-        )
-    return counter
+        counters = [_locked_counter(direction, year) for direction in Direction if direction in values]
+        problems = {counter.direction: problem for counter in counters if (problem := _opening_problem(counter))}
+        if problems:
+            raise ValidationError(problems)
+        old_numbers = [counter.opening_number for counter in counters]
+        for counter in counters:
+            counter.opening_number = counter.last_number = values[counter.direction]
+            counter.opened_by, counter.opened_at = actor, timezone.now()
+            counter.save()
+        for counter, old_number in zip(counters, old_numbers, strict=True):
+            record(
+                "register_opening_set",
+                actor=actor,
+                ip=ip,
+                object_type="RegisterCounter",
+                object_id=counter.pk,
+                direction=counter.direction,
+                year=year,
+                old_number=old_number,
+                new_number=counter.opening_number,
+            )
+    return counters
 
 
 def grant_number(direction: str, on: date) -> int:

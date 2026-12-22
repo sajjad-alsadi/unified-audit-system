@@ -72,3 +72,18 @@ class BaseUserTestCase(TestCase):
             qs = qs.filter(result=result)
         self.assertTrue(qs.exists(), f"expected audit event {event_code}")
         return qs.first()
+
+
+def assert_rows_locked_before_first_event(case, captured):
+    """لا قفل صف ولا تعديله بعد أول حدث (ترتيب القفل في apps/correspondence/numbering.py).
+
+    يُستثنى جدول السجل نفسه، وجلسة الويب التي تُحفظ بعد انتهاء المعاملة.
+    """
+    queries = [query["sql"] for query in captured.captured_queries]
+    first_event = next(i for i, sql in enumerate(queries) if sql.startswith('INSERT INTO "auditlog_auditevent"'))
+    late = [
+        sql
+        for sql in queries[first_event:]
+        if (" FOR UPDATE" in sql or sql.startswith("UPDATE")) and not any(table in sql for table in ("auditlog_", "django_session"))
+    ]
+    case.assertEqual(late, [])

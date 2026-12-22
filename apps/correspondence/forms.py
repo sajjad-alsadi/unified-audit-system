@@ -10,12 +10,13 @@ from apps.correspondence.files import active_files, uploads_open
 from apps.correspondence.models import Circulation, Classification, Direction, Entry, PartyType, ReceivedVia
 from apps.correspondence.numbering import opening_state, today
 from apps.universe.models import AuditableEntity
+from apps.workpapers.evidence import MAX_FILE_SIZE_BYTES
 
 MAX_OPENING_NUMBER = 999_999
 MAX_TEXT_LENGTH = 4000
+MAX_TOTAL_BYTES = MAX_FILE_SIZE_BYTES  # لكل ملفات الطلب؛ والخادم الأمامي يرفض فوق 60 ميجابايت (deploy/nginx.conf)
 PAN_LABEL = _("أقرّ بأن الملفات خالية من أرقام البطاقات الكاملة")
 FILE_HINT = _("PDF أو صورة أو مستند، حتى 50 ميجابايت للملف. احفظ البريد الإلكتروني PDF قبل رفعه.")
-# الخادم الأمامي يرفض طلباً فوق 60 ميجابايت (deploy/nginx.conf)
 FILES_HINT = _("PDF أو صور أو مستندات، مجموعها حتى 50 ميجابايت؛ أضف ما زاد من صفحة القيد. احفظ البريد الإلكتروني PDF قبل رفعه.")
 EMPTY_CHOICE = ("", "---------")
 
@@ -76,6 +77,8 @@ class IncomingForm(forms.Form):
         help_text=_("يُكتب حين لا يُرفق ملف، ومنه ملف رفضه النظام."),
     )
     confirm_duplicate = forms.BooleanField(label=_("ليس مكرراً؛ سجّله"), required=False)
+    confirmed_letter = forms.CharField(required=False, widget=forms.HiddenInput)
+    total_size_error = _("مجموع الملفات يتجاوز 50 ميجابايت. اختر أقل منها، ثم أضف البقية من صفحة القيد.")
 
     def __init__(self, *args, user, entry=None, **kwargs):
         initial = {
@@ -97,11 +100,31 @@ class IncomingForm(forms.Form):
             if not uploads_open():
                 removed = {"files", "pan_attestation"}
         else:
-            removed = {"engagement", "classification", "circulation_scope", "files", "pan_attestation", "confirm_duplicate"}
+            removed = {"engagement", "classification", "circulation_scope", "files", "pan_attestation", "confirm_duplicate", "confirmed_letter"}
             if active_files(entry).exists():
                 removed.add("no_file_reason")
         for name in removed:
             del self.fields[name]
+
+    @property
+    def max_total_bytes(self):
+        return MAX_TOTAL_BYTES
+
+    def clean_files(self):
+        uploads = self.cleaned_data["files"]
+        if sum(upload.size for upload in uploads) > MAX_TOTAL_BYTES:
+            raise forms.ValidationError(self.total_size_error)
+        return uploads
+
+    def is_confirmed(self):
+        """أكّد المستخدم أن هذا الكتاب نفسه ليس مكرراً؛ وتغيير جهته أو رقمه أو تاريخه يعيد التحذير."""
+        data = self.cleaned_data
+        return data["confirm_duplicate"] and data["confirmed_letter"] == incoming.letter_key(data)
+
+    def ask_to_confirm(self):
+        self.data = self.data.copy()
+        self.data.pop("confirm_duplicate", None)
+        self.data["confirmed_letter"] = incoming.letter_key(self.cleaned_data)
 
 
 class OpeningNumberField(forms.IntegerField):

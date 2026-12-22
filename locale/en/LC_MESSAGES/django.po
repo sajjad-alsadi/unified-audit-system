@@ -8012,13 +8012,13 @@ msgid "المهمة غير موجودة أو خارج نطاقك."
 msgstr "The engagement does not exist or is outside your scope."
 
 msgid "اختر الجهة الداخلية من القائمة."
-msgstr "Choose the internal party from the list."
+msgstr "Choose the internal entity from the list."
 
 msgid "اكتب اسم الجهة الخارجية."
-msgstr "Enter the external party's name."
+msgstr "Enter the external entity's name."
 
 msgid "اختر نوع الجهة."
-msgstr "Choose the party type."
+msgstr "Choose the entity type."
 
 msgid "اختر طريقة الوصول."
 msgstr "Choose how it was received."
@@ -8316,3 +8316,6 @@ msgstr "Withdraw this file? This cannot be undone."
 
 msgid "PDF أو صور أو مستندات، مجموعها حتى 50 ميجابايت؛ أضف ما زاد من صفحة القيد. احفظ البريد الإلكتروني PDF قبل رفعه."
 msgstr "PDFs, images or documents, up to 50 MB in total; add any more from the entry page. Save emails as PDF before uploading."
+
+msgid "مجموع الملفات يتجاوز 50 ميجابايت. اختر أقل منها، ثم أضف البقية من صفحة القيد."
+msgstr "The files exceed 50 MB in total. Choose fewer, then add the rest from the entry page."

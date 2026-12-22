@@ -3,9 +3,10 @@ from datetime import UTC, date, datetime
 from unittest import mock
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.db.transaction import TransactionManagementError
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, skipUnlessDBFeature
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from apps.accounts.models import Division, HeadTitle
@@ -25,10 +26,10 @@ from apps.correspondence.models import (
     RegisterCounter,
     Status,
 )
-from apps.correspondence.numbering import grant_number, opening_required, set_opening_number, today
+from apps.correspondence.numbering import grant_number, opening_required, set_opening_number, set_opening_numbers, today
 from apps.reports.models import PeriodicReport, ReportType
 
-from tests.base import BaseUserTestCase, make_user, open_register
+from tests.base import BaseUserTestCase, assert_rows_locked_before_first_event, make_user, open_register
 
 OUT, IN = Direction.OUTGOING, Direction.INCOMING
 DAY = date(2026, 12, 22)
@@ -161,6 +162,29 @@ class OpeningTests(RegisterTestCase):
         with mock.patch("apps.correspondence.numbering.record", side_effect=RuntimeError), self.assertRaises(RuntimeError):
             self.open(OUT, 41)
         self.assertEqual(RegisterCounter.objects.get().opening_number, 39)
+
+    def open_both(self, values):
+        return set_opening_numbers(values, actor=self.director, ip="127.0.0.1")
+
+    def test_both_directions_are_opened_together_or_not_at_all(self):
+        self.open_both({IN: 17, OUT: 39})
+        self.assertEqual((grant_number(IN, DAY), grant_number(OUT, DAY)), (18, 40))
+        RegisterCounter.objects.filter(direction=OUT).update(last_number=39)
+        events = AuditEvent.objects.count()
+        with self.assertRaises(ValidationError) as caught:  # الوارد مُنح منه رقم
+            self.open_both({OUT: 50, IN: 60})
+        self.assertEqual(list(caught.exception.message_dict), ["incoming"])
+        self.assertEqual(RegisterCounter.objects.get(direction=OUT).opening_number, 39)
+        self.assertEqual(AuditEvent.objects.count(), events)
+
+    @skipUnlessDBFeature("has_select_for_update")
+    def test_both_counters_are_locked_in_fixed_order_before_the_first_event(self):
+        for values in ({IN: 17, OUT: 39}, {OUT: 40, IN: 18}):
+            with self.subTest(order=list(values)), CaptureQueriesContext(connection) as captured:
+                self.open_both(values)
+            assert_rows_locked_before_first_event(self, captured)
+            locks = [query["sql"] for query in captured.captured_queries if " FOR UPDATE" in query["sql"] and "registercounter" in query["sql"]]
+            self.assertEqual([OUT.value in locks[0], IN.value in locks[1], len(locks)], [True, True, 2])
 
     def test_open_register_helper_opens_both_directions_at_zero(self):
         open_register()

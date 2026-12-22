@@ -54,7 +54,7 @@ def can_edit_record(user, entry):
     """تعديل بيانات الوارد: المُسجِّل حتى أول إغلاق، ثم المدير ومعاونه ولو أعيد فتحه (§8.1)."""
     if entry.direction != Direction.INCOMING or not visible_entries(user).filter(pk=entry.pk).exists():
         return False
-    if entry.status == Status.CLOSED or entry.reopened_at is not None:
+    if entry.was_closed:
         return user.has_permission("correspondence.approve")
     return entry.created_by_id == user.pk
 

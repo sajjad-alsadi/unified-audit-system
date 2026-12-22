@@ -239,6 +239,11 @@ class Entry(models.Model):
         return f"{self.number}/{self.year}"
 
     @property
+    def was_closed(self) -> bool:
+        """أُغلق مرة ولو أُعيد فتحه: بعدها لا يغيّر الوارد إلا المدير ومعاونه."""
+        return self.status == Status.CLOSED or self.reopened_at is not None
+
+    @property
     def party_display(self) -> str:
         """الجهة كما قُيّدت؛ والواجهة الإنكليزية تعرض مقابلها إن وُجد."""
         if self.direction == Direction.OUTGOING:
