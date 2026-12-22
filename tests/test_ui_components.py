@@ -382,7 +382,7 @@ class ConfirmAndFieldsTest(TestCase):
                     end = src.find("</form>", m.end())
                     body = src[m.end():end]
                     if "cancel_form.as_p" not in body and "notifications:read_all" not in tag:
-                        if "reports:report_approve" in tag or "reports:report_issue" in tag:
+                        if any(name in tag for name in ("reports:report_approve", "reports:report_issue", "rcm:version_approve")):
                             continue
                         self.assertIn('data-variant="destructive"', body, f)
         self.assertGreaterEqual(count, 17)
@@ -747,12 +747,12 @@ class FieldLayerCompletionTest(TestCase):
         for path, names in self.COMMAND_FORMS.items():
             src = (ROOT / path).read_text(encoding="utf-8")
             for name in names:
-                self.assertIn(f'<div class="uas-command-form">{{{{ {name}.as_p }}}}</div>', src, path)
+                self.assertIn(f'<div class="uas-command-form">{{{{ {name}.non_field_errors }}}}{{% for f in {name} %}}{{% field f %}}{{% endfor %}}</div>', src, path)
 
     def test_command_form_css_rules_exist(self):
         css = APP_CSS.read_text(encoding="utf-8")
         self.assertIn(".uas-command-form{", css)
-        self.assertIn(".uas-command-form p{", css)
+        self.assertIn(".uas-command-form .field{", css)
 
     def test_gallery_shows_command_form_card(self):
         src = (ROOT / "templates/core/design_gallery.html").read_text(encoding="utf-8")

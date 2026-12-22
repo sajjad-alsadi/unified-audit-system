@@ -52,9 +52,11 @@
       <td class="col-text" data-label="{% translate "بصمة SHA-256" %}"><code>{{ attachment.sha256|truncatechars:16 }}</code></td>
       <td class="col-text" data-label="{% translate "الرافع" %}">{{ attachment.uploaded_by.full_name }}</td>
       <td class="col-actions">
+        <div class="uas-rowactions">
         {% if can_manage %}
         <form method="post" action="{% url 'responses:attachment_delete' attachment.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذا المرفق؟' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "إلغاء" %}</button></form>
         {% endif %}
+        </div>
       </td>
     </tr>
     {% endfor %}

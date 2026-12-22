@@ -109,9 +109,9 @@ def is_current(item, app_name, url_name):
     return not item.url_names or url_name in item.url_names
 
 
-def label_for_app(app_name):
-    """تسمية فتات المسار لتطبيق: أول عنصر في السجل ينتمي إليه."""
-    for item in NAV_ITEMS:
-        if app_name in item.apps:
-            return item.label
+def label_for_app(app_name, url_name=""):
+    """تسمية فتات المسار: عنصر القائمة الذي تتبعه الصفحة، وإلا أول عنصر ينتمي إلى التطبيق."""
+    items = [i for i in NAV_ITEMS if app_name in i.apps]
+    if items:
+        return next((i for i in items if is_current(i, app_name, url_name)), items[0]).label
     return CRUMB_ONLY.get(app_name, "")

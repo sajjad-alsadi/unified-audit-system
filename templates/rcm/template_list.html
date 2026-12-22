@@ -26,8 +26,10 @@
     <tr>
       <td class="col-text" data-label="{% translate 'القالب' %}">{{ template.title_ar }}</td>
       <td class="col-text" data-label="{% translate 'نوع التدقيق' %}">{{ template.get_audit_type_display }}</td>
-      <td class="col-num" data-label="{% translate 'الإصدارات' %}">
-        {% for version in template.versions.all %}<a class="btn" data-variant="primary" data-size="sm" href="{% url 'rcm:version_detail' version.pk %}">v{{ version.version_no }} — {{ version.get_state_display }}</a> {% endfor %}
+      <td class="col-actions col-num" data-label="{% translate 'الإصدارات' %}">
+        <div class="uas-rowactions">
+        {% for version in template.versions.all %}<a class="btn" data-variant="outline" data-size="sm" href="{% url 'rcm:version_detail' version.pk %}">v{{ version.version_no }} — {{ version.get_state_display }}</a> {% endfor %}
+        </div>
       </td>
     </tr>
     {% endfor %}

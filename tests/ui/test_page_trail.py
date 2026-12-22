@@ -103,3 +103,32 @@ class PageTrailTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertNotIn("uas-back", response.content.decode())
         self.assertNotIn("/engagements/", response.content.decode())
+
+
+class StoredCodeLabelTests(TestCase):
+    def test_bdi_shows_dates_in_the_display_format_and_local_time(self):
+        import datetime
+
+        from django.utils import translation
+
+        from apps.core.templatetags.ui import bdi
+
+        moment = datetime.datetime(2026, 3, 7, 21, 5, 38, 131973, tzinfo=datetime.timezone.utc)
+        for lang in ("ar", "en"):
+            with translation.override(lang):
+                self.assertEqual(bdi(moment), "<bdi>2026/03/08 00:05</bdi>")  # بغداد = UTC+3
+                self.assertEqual(bdi(datetime.date(2026, 3, 7)), "<bdi>2026/03/07</bdi>")
+                self.assertEqual(bdi(1234), "<bdi>1234</bdi>")
+
+    def test_breadcrumb_names_the_current_item_of_an_app_with_several(self):
+        from apps.core.navigation import label_for_app
+
+        self.assertEqual(str(label_for_app("retention", "requests")), "طلبات الإتلاف")
+        self.assertEqual(str(label_for_app("retention", "records")), "سجل الإتلاف")
+
+    def test_classification_codes_are_shown_as_words(self):
+        from apps.core.templatetags.ui import classification_label
+
+        self.assertEqual(str(classification_label("secret")), "سري")
+        self.assertEqual(str(classification_label("limited_distribution")), "محدود التداول")
+        self.assertEqual(classification_label("قيمة أخرى"), "قيمة أخرى")

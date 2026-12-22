@@ -4,11 +4,11 @@
 {% block page_title %}{% translate "الخطة السنوية للتدقيق" %} {{ plan.year|stringformat:"s" }}{% endblock %}
 {% block page_crumb %}{% translate "التدقيق" %}{% endblock %}
 {% block page_actions %}
-{% if can_manage and plan.status == 'draft' %}
-<a data-editor="small" aria-haspopup="dialog" hx-boost="false" class="btn" data-variant="primary" href="{% url 'planning:plan_edit' plan.pk %}">{% translate "تعديل بيانات الخطة" %}</a>
-{% endif %}
 {% if can_approve_internally and plan.status == 'draft' %}
 <form method="post" action="{% url 'planning:plan_internal_approve' plan.pk %}" class="inline">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "اعتماد داخلي (مدير القسم)" %}</button></form>
+{% endif %}
+{% if can_manage and plan.status == 'draft' %}
+<a data-editor="small" aria-haspopup="dialog" hx-boost="false" class="btn" data-variant="outline" href="{% url 'planning:plan_edit' plan.pk %}">{% translate "تعديل بيانات الخطة" %}</a>
 {% endif %}
 {% endblock %}
 {% block page_meta %}
@@ -28,14 +28,14 @@
 <h2>{% translate "تسجيل قرار الإدارة العليا" %}</h2>
 <form method="post" action="{% url 'planning:plan_record_decision' plan.pk %}">
   {% csrf_token %}
-  <div class="uas-command-form">{{ decision_form.as_p }}</div>
+  <div class="uas-command-form">{{ decision_form.non_field_errors }}{% for f in decision_form %}{% field f %}{% endfor %}</div>
   <button type="submit" class="btn" data-variant="primary">{% translate "تسجيل القرار وتفعيل الخطة" %}</button>
 </form>
 {% endif %}
 
 <p>
 {% if can_manage and plan.status != 'archived' %}
-<a data-editor="wide" aria-haspopup="dialog" hx-boost="false" data-repeat class="btn" data-variant="primary" href="{% url 'planning:item_create' plan.pk %}">{% translate "بند نشاط جديد" %}</a>
+<a data-editor="wide" aria-haspopup="dialog" hx-boost="false" data-repeat class="btn" data-variant="{% if can_approve_internally and plan.status == 'draft' %}outline{% else %}primary{% endif %}" href="{% url 'planning:item_create' plan.pk %}">{% translate "بند نشاط جديد" %}</a>
 {% endif %}
 </p>
 
@@ -55,11 +55,12 @@
   <td>{{ item.get_audit_method_display }}</td>
   <td>{{ item.mandatory_reference|display_name }}</td>
   <td>{{ item.planned_hours|default:"—" }}</td>
-  <td>
+  <td class="col-actions">
+    <div class="uas-rowactions">
     {% if can_manage and plan.status != 'archived' %}
-    <a data-editor="wide" aria-haspopup="dialog" hx-boost="false" href="{% url 'planning:item_edit' plan.pk item.pk %}">{% translate "تعديل" %}</a>
-    <details class="inline">
-      <summary class="linklike">{% translate "حذف" %}</summary>
+    <a data-editor="wide" aria-haspopup="dialog" hx-boost="false" class="btn" data-variant="outline" data-size="sm" href="{% url 'planning:item_edit' plan.pk item.pk %}">{% translate "تعديل" %}</a>
+    <details>
+      <summary class="btn" data-variant="destructive" data-size="sm">{% translate "حذف" %}</summary>
       <form method="post" action="{% url 'planning:item_delete' plan.pk item.pk %}" data-confirm="{% translate 'هل تريد حذف هذا البند من الخطة؟' %}">
         {% csrf_token %}
         <textarea name="change-change_reason" rows="2" placeholder="{% translate "سبب التعديل (إلزامي)" %}"></textarea>
@@ -68,6 +69,7 @@
       </form>
     </details>
     {% endif %}
+    </div>
   </td>
 </tr>
 {% endfor %}

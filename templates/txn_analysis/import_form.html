@@ -2,9 +2,6 @@
 {% block title %}{% translate "استيراد دفعة معاملات" %}{% endblock %}
 {% block page_title %}{% translate "استيراد دفعة معاملات (معاينة ← التزام)" %}{% endblock %}
 {% block page_subtitle %}{% translate "الاستيراد بنمط معاينة ← التزام وidempotent: لا تُلتزم صفوف قبل مراجعتك، ولا يُقبل الملف نفسه مرتين لنفس المهمة. يُرفض أي رقم بطاقة كامل صالح قبل أي حفظ، وتُقنَّع المتتاليات الرقمية في الوصف (أول 6/آخر 4)." %}{% endblock %}
-{% block page_actions %}
-<a class="btn" data-variant="outline" href="{% url 'txn_analysis:batch_list' %}">{% translate "دفعات المعاملات" %}</a>
-{% endblock %}
 {% block form_attrs %}data-dirty-guard action="{% url 'txn_analysis:import_create' %}" enctype="multipart/form-data"{% endblock %}
 {% block form_body %}
 <div class="field"><label class="label" for="id_engagement">{% translate "مهمة التدقيق" %} <span class="uas-required" aria-hidden="true">*</span></label>

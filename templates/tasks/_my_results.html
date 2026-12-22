@@ -17,10 +17,10 @@
       <form method="post" action="{% url 'tasks:task_start' task.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "بدء التنفيذ" %}</button></form>
       {% endif %}
       {% if task.status == 'in_progress' %}
-      <form method="post" action="{% url 'tasks:task_done' task.pk %}" class="inline">{% csrf_token %}<div class="uas-command-form">{{ task_done_form.as_p }}</div><button type="submit" class="linklike">{% translate "إنجاز" %}</button></form>
+      <form method="post" action="{% url 'tasks:task_done' task.pk %}" class="inline">{% csrf_token %}<div class="uas-command-form">{{ task_done_form.non_field_errors }}{% for f in task_done_form %}{% field f %}{% endfor %}</div><button type="submit" class="linklike">{% translate "إنجاز" %}</button></form>
       <details>
         <summary class="linklike">{% translate "حجب" %}</summary>
-        <form method="post" action="{% url 'tasks:task_block' task.pk %}">{% csrf_token %}<div class="uas-command-form">{{ task_block_form.as_p }}</div><button type="submit" class="btn" data-variant="primary">{% translate "تأكيد الحجب" %}</button></form>
+        <form method="post" action="{% url 'tasks:task_block' task.pk %}">{% csrf_token %}<div class="uas-command-form">{{ task_block_form.non_field_errors }}{% for f in task_block_form %}{% field f %}{% endfor %}</div><button type="submit" class="btn" data-variant="primary">{% translate "تأكيد الحجب" %}</button></form>
       </details>
       {% endif %}
       {% if task.status == 'blocked' %}
@@ -49,19 +49,21 @@
   <td class="col-date" data-label="{% translate "الاستحقاق" %}">{{ task.due_date|date:"Y/m/d"|bdi }}</td>
   <td class="col-num" data-label="{% translate "الساعات (مخططة/فعلية)" %}">{{ task.planned_hours|default:"—" }} / {{ task.actual_hours|default:"—" }}</td>
   <td class="col-actions">
+    <div class="uas-rowactions">
     {% if task.status == 'assigned' %}
-    <form method="post" action="{% url 'tasks:task_start' task.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "بدء التنفيذ" %}</button></form>
+    <form method="post" action="{% url 'tasks:task_start' task.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="outline" data-size="sm">{% translate "بدء التنفيذ" %}</button></form>
     {% endif %}
     {% if task.status == 'in_progress' %}
-    <form method="post" action="{% url 'tasks:task_done' task.pk %}" class="inline">{% csrf_token %}<div class="uas-command-form">{{ task_done_form.as_p }}</div><button type="submit" class="linklike">{% translate "إنجاز" %}</button></form>
-    <details class="inline">
-      <summary class="linklike">{% translate "حجب" %}</summary>
-      <form method="post" action="{% url 'tasks:task_block' task.pk %}">{% csrf_token %}<div class="uas-command-form">{{ task_block_form.as_p }}</div><button type="submit" class="btn" data-variant="primary" data-size="sm">{% translate "تأكيد الحجب" %}</button></form>
+    <form method="post" action="{% url 'tasks:task_done' task.pk %}">{% csrf_token %}<div class="uas-command-form">{{ task_done_form.non_field_errors }}{% for f in task_done_form %}{% field f %}{% endfor %}</div><button type="submit" class="btn" data-variant="outline" data-size="sm">{% translate "إنجاز" %}</button></form>
+    <details>
+      <summary class="btn" data-variant="outline" data-size="sm">{% translate "حجب" %}</summary>
+      <form method="post" action="{% url 'tasks:task_block' task.pk %}">{% csrf_token %}<div class="uas-command-form">{{ task_block_form.non_field_errors }}{% for f in task_block_form %}{% field f %}{% endfor %}</div><button type="submit" class="btn" data-variant="primary" data-size="sm">{% translate "تأكيد الحجب" %}</button></form>
     </details>
     {% endif %}
     {% if task.status == 'blocked' %}
-    <form method="post" action="{% url 'tasks:task_resume' task.pk %}" class="inline">{% csrf_token %}<button type="submit" class="linklike">{% translate "استئناف" %}</button></form>
+    <form method="post" action="{% url 'tasks:task_resume' task.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="outline" data-size="sm">{% translate "استئناف" %}</button></form>
     {% endif %}
+    </div>
   </td>
 </tr>
 {% endfor %}
@@ -74,7 +76,7 @@
   <div class="uas-toolbar__chips" data-bulk-chips hidden></div>
   <p class="uas-toolbar__count" role="status" aria-live="polite" data-bulk-count data-count-zero="{{ count_zero }}" data-count-one="{{ count_one }}" data-count-two="{{ count_two }}" data-count-few="{{ count_few }}" data-count-many="{{ count_many }}"></p>
   <button type="submit" class="btn" data-variant="primary" data-bulk-submit>{{ bulk_start }}</button>
-  <button type="button" class="btn" data-variant="primary" data-bulk-clear>{{ bulk_clear }}</button>
+  <button type="button" class="btn" data-variant="outline" data-bulk-clear>{{ bulk_clear }}</button>
   <p class="uas-toolbar__limit" data-bulk-limit hidden>{{ bulk_limit }}</p>
 </form>
 {% else %}

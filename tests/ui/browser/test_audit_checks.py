@@ -169,6 +169,10 @@ class AuditCheckProofs(BrowserTestCase):
         self.assertFlags("table_stretched_columns", f"<table style='width:1000px;table-layout:fixed'>{rows}</table>")
         self.assertClean("table_stretched_columns", f"<table>{rows}</table>")
 
+    def test_screen_reader_only_table_is_not_measured(self):
+        rows = "<thead><tr><th>أ</th><th>ب</th></tr></thead><tbody><tr><td>x</td><td>y</td></tr></tbody>"
+        self.assertClean("table_stretched_columns", f"<table class='sr-only' style='width:1000px;table-layout:fixed'>{rows}</table>")
+
     def test_stretched_column_is_judged_against_its_header_text_too(self):
         # عمود رأسه طويل ومحتواه شرطة: عرضه يحدده الرأس فلا يُعدّ ممتداً (كان يُعدّ لأن المقارنة بالمحتوى وحده)
         head = "عنوان عمود طويل جداً يحدد العرض"

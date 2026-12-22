@@ -19,7 +19,7 @@ def nav_label(app_name, url_name=""):
         return gettext("الملف الشخصي") if url_name == "profile" else gettext("الإدارة")
     from apps.core.navigation import label_for_app
 
-    return label_for_app(app_name)
+    return label_for_app(app_name, url_name)
 
 
 @register.simple_tag(takes_context=True)

@@ -3,6 +3,18 @@
 {% block title %}{{ workpaper|display_name }}{% endblock %}
 {% block page_title %}{{ workpaper|display_name }}{% endblock %}
 {% block page_crumb %}{% translate "التدقيق" %}{% endblock %}
+{% block page_actions %}
+{% if user.id == workpaper.prepared_by_id %}
+  {% if workpaper.status == "draft" %}
+  <form method="post" action="{% url 'workpapers:workpaper_submit' workpaper.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "تقديم للمراجعة" %}</button></form>
+  <a class="btn" data-variant="outline" href="{% url 'workpapers:workpaper_edit' workpaper.pk %}">{% translate "تعديل" %}</a>
+  <form method="post" action="{% url 'workpapers:workpaper_archive' workpaper.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذه الورقة؟' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "إلغاء الورقة" %}</button></form>
+  {% endif %}
+  {% if workpaper.status == "returned_for_revision" %}
+  <form method="post" action="{% url 'workpapers:workpaper_resume' workpaper.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "استئناف التعديل" %}</button></form>
+  {% endif %}
+{% endif %}
+{% endblock %}
 {% block page_meta %}<p>{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }} — {% translate "الإجراء" %} {{ workpaper.procedure.sequence|bdi }}</p>{% endblock %}
 {% block detail_main %}
 {% with st=workpaper.status %}<ol class="uas-stepper" aria-label="{% translate 'مراحل ورقة العمل' %}">
@@ -14,8 +26,8 @@
 <table class="table">
   <tbody>
     <tr><th scope="row">{% translate "الحالة" %}</th><td>{% status_badge workpaper.status workpaper.get_status_display %}</td></tr>
-    <tr><th scope="row">{% translate "التصنيف" %}</th><td>{{ workpaper.classification }}</td></tr>
-    <tr><th scope="row">{% translate "نطاق التداول" %}</th><td>{{ workpaper.circulation_scope }}</td></tr>
+    <tr><th scope="row">{% translate "التصنيف" %}</th><td>{{ workpaper.classification|classification_label }}</td></tr>
+    <tr><th scope="row">{% translate "نطاق التداول" %}</th><td>{{ workpaper.circulation_scope|classification_label }}</td></tr>
     <tr><th scope="row">{% translate "المُعِد" %}</th><td>{{ workpaper.prepared_by.full_name }}</td></tr>
     {% if workpaper.submitted_at %}<tr><th scope="row">{% translate "تاريخ التقديم" %}</th><td>{{ workpaper.submitted_at|date:"Y/m/d H:i"|bdi }}</td></tr>{% endif %}
     {% if workpaper.reviewed_by %}<tr><th scope="row">{% translate "المراجِع" %}</th><td>{{ workpaper.reviewed_by.full_name }}</td></tr>{% endif %}
@@ -27,21 +39,10 @@
 </section></div>
 {% if workpaper.description %}<p>{{ workpaper.description }}</p>{% endif %}
 
-{% if user.id == workpaper.prepared_by_id %}
-  {% if workpaper.status == "draft" %}
-  <form method="post" action="{% url 'workpapers:workpaper_submit' workpaper.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "تقديم للمراجعة" %}</button></form>
-  <a class="btn" data-variant="primary" href="{% url 'workpapers:workpaper_edit' workpaper.pk %}">{% translate "تعديل" %}</a>
-  <form method="post" action="{% url 'workpapers:workpaper_archive' workpaper.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذه الورقة؟' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "إلغاء الورقة" %}</button></form>
-  {% endif %}
-  {% if workpaper.status == "returned_for_revision" %}
-  <form method="post" action="{% url 'workpapers:workpaper_resume' workpaper.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "استئناف التعديل" %}</button></form>
-  {% endif %}
-{% endif %}
-
 {% if workpaper.status == "submitted_for_review" and user.id != workpaper.prepared_by_id and can_review_workpaper %}
 <form method="post" action="{% url 'workpapers:workpaper_review' workpaper.pk %}">
   {% csrf_token %}
-  <div class="uas-command-form">{{ review_form.as_p }}</div>
+  <div class="uas-command-form">{{ review_form.non_field_errors }}{% for f in review_form %}{% field f %}{% endfor %}</div>
   <button type="submit" class="btn" data-variant="primary">{% translate "اعتماد ورقة العمل" %}</button>
 </form>
 {% endif %}
@@ -50,8 +51,8 @@
 {% if user.id != workpaper.prepared_by_id and can_review_workpaper %}
 <form method="post" action="{% url 'workpapers:workpaper_return' workpaper.pk %}">
   {% csrf_token %}
-  <div class="uas-command-form">{{ return_form.as_p }}</div>
-  <button type="submit" class="btn" data-variant="primary">{% translate "إعادة للتعديل" %}</button>
+  <div class="uas-command-form">{{ return_form.non_field_errors }}{% for f in return_form %}{% field f %}{% endfor %}</div>
+  <button type="submit" class="btn" data-variant="outline">{% translate "إعادة للتعديل" %}</button>
 </form>
 {% endif %}
 {% endif %}
@@ -62,7 +63,7 @@
 <form method="post" action="{% url 'workpapers:evidence_upload' workpaper.pk %}" enctype="multipart/form-data" data-upload-progress data-max-bytes="{{ max_upload_bytes }}" data-cancel-label="{% translate 'إلغاء الرفع' %}" data-error-label="{% translate 'تعذّر رفع الدليل. تحقق من الاتصال بالخادم وحجم الملف ثم أعد المحاولة.' %}" data-size-error="{% blocktranslate with mb=50 %}حجم الملف يتجاوز الحد الأقصى ({{ mb }} ميجابايت). اختر ملفاً أصغر أو قسّمه إلى أجزاء.{% endblocktranslate %}">
   {% csrf_token %}
   {{ evidence_form.non_field_errors }}{% for f in evidence_form %}{% field f %}{% endfor %}
-  <button type="submit" class="btn" data-variant="primary">{% translate "رفع الدليل" %}</button>
+  <button type="submit" class="btn" data-variant="outline">{% translate "رفع الدليل" %}</button>
 </form>
 {% endif %}
 {% if evidence_files %}
@@ -80,11 +81,13 @@
       <td class="col-text" data-label="{% translate "الرافع" %}">{{ evidence.uploaded_by.full_name }}</td>
       <td class="col-date" data-label="{% translate "التاريخ" %}">{{ evidence.uploaded_at|date:"Y/m/d"|bdi }}</td>
       <td class="col-actions">
+        <div class="uas-rowactions">
         {% with kind=evidence.original_filename|preview_kind:evidence.size_bytes %}{% if kind %}{% url 'workpapers:evidence_preview' workpaper.pk evidence.pk as preview_url %}{% url 'workpapers:evidence_download' workpaper.pk evidence.pk as download_url %}{% include "components/preview_button.html" with url=preview_url download_url=download_url name=evidence.original_filename kind=kind %}{% endif %}{% endwith %}
-        <a class="btn" hx-boost="false" data-variant="primary" data-size="sm" href="{% url 'workpapers:evidence_download' workpaper.pk evidence.pk %}">{% translate "تنزيل" %}</a>
+        <a class="btn" hx-boost="false" data-variant="outline" data-size="sm" href="{% url 'workpapers:evidence_download' workpaper.pk evidence.pk %}">{% translate "تنزيل" %}</a>
         {% if user.id == evidence.uploaded_by_id and workpaper.status != "reviewed" %}
         <form method="post" action="{% url 'workpapers:evidence_withdraw' workpaper.pk evidence.pk %}" data-hold-confirm="{% translate 'هل تريد سحب هذا الدليل؟ لا يمكن التراجع عنه بعد الحفظ.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "سحب" %}</button></form>
         {% endif %}
+        </div>
       </td>
     </tr>
     {% endfor %}

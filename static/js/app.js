@@ -759,7 +759,7 @@
     }
     function editorFocus(trigger) {
       if (trigger.tagName === "FORM") trigger = trigger.querySelector("button[type=submit]");
-      var target = trigger.closest(".finance-menu") || trigger;
+      var target = trigger.closest(".uas-menu") || trigger;
       if (target !== trigger) {
         target.open = false;
         target = target.querySelector("summary");
@@ -1654,15 +1654,28 @@
 
   /* حارس البيانات غير المحفوظة: النماذج الموسومة data-dirty-guard تحذّر قبل مغادرة
      الصفحة وتُبرز حقولها المعدّلة حتى يُحفظ (لا يعمل داخل طلبات HTMX الجزئية) */
-  UAS.init("finance-menu", ".finance-menu", function (menu) {
+  UAS.init("uas-menu", ".uas-menu", function (menu) {
     menu.addEventListener("keydown", function (event) {
       if (event.key === "Escape") {
         menu.open = false;
         menu.querySelector("summary").focus();
       }
     });
+    menu.addEventListener("toggle", function () {
+      // تنفتح اللوحة نحو بداية السطر؛ إن خرجت عن مساحة العمل تُحاذى ببداية الزر
+      menu.classList.remove("uas-menu--start");
+      if (!menu.open) return;
+      var panel = menu.querySelector("div").getBoundingClientRect(), area = (menu.closest("main") || document.body).getBoundingClientRect();
+      menu.classList.toggle("uas-menu--start", panel.left < area.left || panel.right > area.right);
+    });
     menu.addEventListener("focusout", function (event) {
-      if (!menu.contains(event.relatedTarget)) menu.open = false;
+      // النقر داخل اللوحة على ما لا يقبل التركيز يعطي relatedTarget فارغاً؛ الإغلاق حينها للنقر خارجها أدناه
+      if (event.relatedTarget && !menu.contains(event.relatedTarget)) menu.open = false;
+    });
+  });
+  document.addEventListener("click", function (event) {
+    document.querySelectorAll(".uas-menu[open]").forEach(function (menu) {
+      if (!menu.contains(event.target)) menu.open = false;
     });
   });
   UAS.init("finance-dialog", "[data-finance-dialog]", function (dialog) {

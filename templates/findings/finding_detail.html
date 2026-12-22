@@ -4,7 +4,17 @@
 {% block page_title %}{{ finding.finding_number }} — {{ finding|display_name }}{% endblock %}
 {% block page_crumb %}{% translate "المتابعة" %}{% endblock %}
 {% block page_actions %}
-{% has_permission request.user 'auditlog.view' as can_audit %}{% if can_audit %}<a class="btn" data-variant="outline" data-size="sm" href="{% url 'auditlog:object_history' 'Finding' finding.pk %}">{% translate "سجل التغييرات" %}</a>{% endif %}
+{% if can_write_finding and finding.status == "draft" and user.id == finding.prepared_by_id %}
+<form method="post" action="{% url 'findings:finding_submit' finding.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "تقديم للاعتماد" %}</button></form>
+<a class="btn" data-variant="outline" href="{% url 'findings:finding_edit' finding.pk %}">{% translate "تعديل" %}</a>
+{% endif %}
+{% if can_approve_finding and user.id != finding.prepared_by_id and finding.status == "draft" %}
+<form method="post" action="{% url 'findings:finding_approve' finding.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "اعتماد الملاحظة" %}</button></form>
+{% endif %}
+{% has_permission request.user 'auditlog.view' as can_audit %}{% if can_audit %}<a class="btn" data-variant="outline" href="{% url 'auditlog:object_history' 'Finding' finding.pk %}">{% translate "سجل التغييرات" %}</a>{% endif %}
+{% if can_write_finding and finding.status == "draft" and user.id == finding.prepared_by_id %}
+<form method="post" action="{% url 'findings:finding_archive' finding.pk %}" data-hold-confirm="{% translate 'هل تريد إلغاء هذه الملاحظة؟ لا يمكن التراجع عن الإلغاء.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "إلغاء الملاحظة" %}</button></form>
+{% endif %}
 {% endblock %}
 {% block page_meta %}<p>{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }}</p>{% endblock %}
 {% block detail_main %}
@@ -39,37 +49,26 @@
 </table>
 </section></div>
 
-{% if can_write_finding and finding.status == "draft" and user.id == finding.prepared_by_id %}
-<a class="btn" data-variant="primary" href="{% url 'findings:finding_edit' finding.pk %}">{% translate "تعديل" %}</a>
-<form method="post" action="{% url 'findings:finding_submit' finding.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "تقديم للاعتماد" %}</button></form>
-<form method="post" action="{% url 'findings:finding_archive' finding.pk %}" data-hold-confirm="{% translate 'هل تريد إلغاء هذه الملاحظة؟ لا يمكن التراجع عن الإلغاء.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "إلغاء الملاحظة" %}</button></form>
-{% endif %}
-
-{% if can_approve_finding and user.id != finding.prepared_by_id %}
-  {% if finding.status == "draft" %}
-  <form method="post" action="{% url 'findings:finding_approve' finding.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "اعتماد الملاحظة" %}</button></form>
-  {% endif %}
-  {% if finding.status == "approved" %}
+{% if can_approve_finding and user.id != finding.prepared_by_id and finding.status == "approved" %}
   <form method="post" action="{% url 'findings:finding_return' finding.pk %}">
     {% csrf_token %}
-    <div class="uas-command-form">{{ return_form.as_p }}</div>
-    <button type="submit" class="btn" data-variant="primary">{% translate "إعادة للتعديل" %}</button>
+    <div class="uas-command-form">{{ return_form.non_field_errors }}{% for f in return_form %}{% field f %}{% endfor %}</div>
+    <button type="submit" class="btn" data-variant="outline">{% translate "إعادة للتعديل" %}</button>
   </form>
-  {% endif %}
 {% endif %}
 
 {% if can_send_finding and finding.status == "approved" %}
 <form method="post" action="{% url 'findings:finding_send_to_auditee' finding.pk %}">
   {% csrf_token %}
-  <div class="uas-command-form">{{ send_form.as_p }}</div>
+  <div class="uas-command-form">{{ send_form.non_field_errors }}{% for f in send_form %}{% field f %}{% endfor %}</div>
   <button type="submit" class="btn" data-variant="primary">{% translate "إرسال رسمي لعميل التدقيق" %}</button>
 </form>
 {% endif %}
 {% if can_send_finding and finding.status == "sent_to_auditee" or can_send_finding and finding.status == "awaiting_response" %}
 <form method="post" action="{% url 'findings:finding_extend_deadline' finding.pk %}">
   {% csrf_token %}
-  <div class="uas-command-form">{{ extend_form.as_p }}</div>
-  <button type="submit" class="btn" data-variant="primary">{% translate "تمديد مهلة الرد" %}</button>
+  <div class="uas-command-form">{{ extend_form.non_field_errors }}{% for f in extend_form %}{% field f %}{% endfor %}</div>
+  <button type="submit" class="btn" data-variant="outline">{% translate "تمديد مهلة الرد" %}</button>
 </form>
 {% endif %}
 
@@ -112,7 +111,7 @@
 <form id="recommendation-draft" data-editor-preserve method="post" action="{% url 'findings:recommendation_create' finding.pk %}">
   {% csrf_token %}
   {% field recommendation_form.title_ar %}{% field recommendation_form.title_en %}{% field recommendation_form.text_ar %}{% field recommendation_form.text_en %}
-  <button type="submit" class="btn" data-variant="primary">{% translate "إضافة توصية" %}</button>
+  <button type="submit" class="btn" data-variant="outline">{% translate "إضافة توصية" %}</button>
 </form>
 {% endif %}
 {% if recommendations %}
@@ -128,10 +127,12 @@
       <td class="col-long">{{ recommendation.text_ar }}</td>
       <td class="col-status">{% status_badge recommendation.status recommendation.get_status_display %}</td>
       <td class="col-actions">
+        <div class="uas-rowactions">
         {% if can_write_finding and user.id == finding.prepared_by_id and finding.status == "draft" %}
-        <a data-editor="medium" aria-haspopup="dialog" hx-boost="false" class="btn" data-variant="primary" data-size="sm" href="{% url 'findings:recommendation_edit' finding.pk recommendation.pk %}">{% translate "تعديل" %}</a>
+        <a data-editor="medium" aria-haspopup="dialog" hx-boost="false" class="btn" data-variant="outline" data-size="sm" href="{% url 'findings:recommendation_edit' finding.pk recommendation.pk %}">{% translate "تعديل" %}</a>
         <form method="post" action="{% url 'findings:recommendation_archive' finding.pk recommendation.pk %}" data-confirm="{% translate 'هل تريد إلغاء هذه التوصية؟' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "إلغاء" %}</button></form>
         {% endif %}
+        </div>
       </td>
     </tr>
     {% endfor %}
@@ -147,13 +148,13 @@
   {% if finding.is_repeat %}
   <p>{% translate "ملاحظة متكررة عن:" %} <a href="{% url 'findings:finding_detail' finding.previous_finding.pk %}">{{ finding.previous_finding.finding_number }}</a> — {{ finding.previous_finding|display_name }}</p>
   {% if can_update_followup and finding.status != "closed" %}
-  <form method="post" action="{% url 'findings:finding_repeat_clear' finding.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "رفع علامة التكرار" %}</button></form>
+  <form method="post" action="{% url 'findings:finding_repeat_clear' finding.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="outline">{% translate "رفع علامة التكرار" %}</button></form>
   {% endif %}
   {% elif can_update_followup and finding.status != "closed" %}
   <form method="post" action="{% url 'findings:finding_repeat_set' finding.pk %}">
     {% csrf_token %}
-    <div class="uas-command-form">{{ repeat_form.as_p }}</div>
-    <button type="submit" class="btn" data-variant="primary">{% translate "تعليم كملاحظة متكررة" %}</button>
+    <div class="uas-command-form">{{ repeat_form.non_field_errors }}{% for f in repeat_form %}{% field f %}{% endfor %}</div>
+    <button type="submit" class="btn" data-variant="outline">{% translate "تعليم كملاحظة متكررة" %}</button>
   </form>
   {% endif %}
 </div>
@@ -174,9 +175,11 @@
         <td class="col-long">{{ round_item.progress_notes }}</td>
         <td class="col-date">{{ round_item.target_date|date:"Y/m/d"|default:"—"|bdi }}</td>
         <td class="col-actions">
+          <div class="uas-rowactions">
           {% if can_update_followup and can_add_rounds %}
           <form method="post" action="{% url 'findings:followup_round_cancel' round_item.pk %}" data-confirm="{% translate 'هل تريد إلغاء جولة المتابعة هذه؟' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "إلغاء الجولة" %}</button></form>
           {% endif %}
+          </div>
         </td>
       </tr>
       {% endfor %}
@@ -190,7 +193,7 @@
   <form method="post" action="{% url 'findings:followup_round_create' recommendation.pk %}">
     {% csrf_token %}
     {% field round_form.status %}{% field round_form.progress_notes %}{% field round_form.target_date %}
-    <button type="submit" class="btn" data-variant="primary">{% translate "تسجيل جولة متابعة" %}</button>
+    <button type="submit" class="btn" data-variant="outline">{% translate "تسجيل جولة متابعة" %}</button>
   </form>
   {% endif %}
 </div>
@@ -209,21 +212,21 @@
 {% if finding.severity != "critical" and finding.severity != "high" %}
 <form method="post" action="{% url 'findings:finding_materiality' finding.pk %}">
   {% csrf_token %}
-  <div class="uas-command-form">{{ materiality_form.as_p }}</div>
-  <button type="submit" class="btn" data-variant="primary">{% translate "سجل قرار الجوهرية" %}</button>
+  <div class="uas-command-form">{{ materiality_form.non_field_errors }}{% for f in materiality_form %}{% field f %}{% endfor %}</div>
+  <button type="submit" class="btn" data-variant="outline">{% translate "سجل قرار الجوهرية" %}</button>
 </form>
 {% endif %}
 <form method="post" action="{% url 'findings:finding_tolerance' finding.pk %}">
   {% csrf_token %}
-  <div class="uas-command-form">{{ tolerance_form.as_p }}</div>
-  <button type="submit" class="btn" data-variant="primary">{% translate "سجِّل قرار تجاوز حد التحمّل" %}</button>
+  <div class="uas-command-form">{{ tolerance_form.non_field_errors }}{% for f in tolerance_form %}{% field f %}{% endfor %}</div>
+  <button type="submit" class="btn" data-variant="outline">{% translate "سجِّل قرار تجاوز حد التحمّل" %}</button>
 </form>
 {% endif %}
 {% if finding.regulatory_hold %}
 <form method="post" action="{% url 'findings:finding_hold_lift' finding.pk %}">
   {% csrf_token %}
-  <div class="uas-command-form">{{ hold_lift_form.as_p }}</div>
-  <button type="submit" class="btn" data-variant="primary">{% translate "رفع الحجز الرقابي" %}</button>
+  <div class="uas-command-form">{{ hold_lift_form.non_field_errors }}{% for f in hold_lift_form %}{% field f %}{% endfor %}</div>
+  <button type="submit" class="btn" data-variant="outline">{% translate "رفع الحجز الرقابي" %}</button>
 </form>
 {% endif %}
 {% endif %}

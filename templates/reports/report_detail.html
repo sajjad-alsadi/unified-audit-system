@@ -142,8 +142,10 @@
       <td class="col-text" data-label="{% translate 'الوسيلة' %}">{{ distribution.channel }}</td>
       <td class="col-num" data-label="{% translate 'الإصدار' %}">{{ distribution.version.version_no|bdi }}</td>
       <td class="col-actions" data-label="{% translate 'إجراءات' %}">
-        <a class="btn" data-variant="primary" data-size="sm" href="{% url 'reports:distribution_password' distribution.pk %}">{% translate "كلمة المرور" %}</a>
-        <a class="btn" hx-boost="false" data-variant="primary" data-size="sm" href="{% url 'reports:distribution_download' distribution.pk %}">{% translate "PDF محمي" %}</a>
+        <div class="uas-rowactions">
+        <a class="btn" data-variant="outline" data-size="sm" href="{% url 'reports:distribution_password' distribution.pk %}">{% translate "كلمة المرور" %}</a>
+        <a class="btn" hx-boost="false" data-variant="outline" data-size="sm" href="{% url 'reports:distribution_download' distribution.pk %}">{% translate "PDF محمي" %}</a>
+        </div>
       </td>
     </tr>
     {% endfor %}
@@ -163,7 +165,7 @@
   </div>
   <div class="field"><label class="label" for="id_distributed_on">{% translate "التاريخ" %}</label>{% now "Y/m/d" as today %}{% date_input "distributed_on" value=today id="id_distributed_on" css_class="input" %}</div>
   <div class="field"><label class="label" for="id_channel">{% translate "وسيلة التوزيع" %}</label><input class="input" type="text" name="channel" id="id_channel" required></div>
-  <button type="submit" class="btn" data-variant="primary">{% translate "تسجيل التوزيع" %}</button>
+  <button type="submit" class="btn" data-variant="outline">{% translate "تسجيل التوزيع" %}</button>
   </section>
 </form>
 <h2>{% translate "النصوص الثابتة النافذة" %}</h2>

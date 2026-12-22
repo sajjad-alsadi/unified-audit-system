@@ -7768,3 +7768,6 @@ msgstr "Advance %(number)s"
 
 msgid "دفعة معاملات"
 msgstr "Transaction batch"
+
+msgid "سري"
+msgstr "Secret"

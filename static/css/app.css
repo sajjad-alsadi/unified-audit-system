@@ -67,6 +67,7 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .uas-topbar__crumbs a{color:var(--muted-foreground);text-decoration:none;overflow:hidden;text-overflow:ellipsis}
 .uas-topbar__crumbs a:hover{color:var(--color-primary-strong);text-decoration:underline}
 .uas-topbar__crumbs [aria-current=page]{color:var(--color-text);font-weight:700;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:640px){.uas-topbar__crumbs>:not(:last-child){display:none}} /* لا متسع للمسار كاملاً: أقرب أب كاملاً أوضح من أسماء مبتورة */
 .uas-topbar__sep{color:var(--border-soft);flex:none}
 .uas-topbar__actions{display:flex;align-items:center;gap:.25rem;flex:none}
 .uas-topbar__btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;position:relative;height:2.25rem;min-width:2.25rem;padding:0 .55rem;border-radius:var(--radius);border:0;background:none;color:var(--color-text);font:inherit;font-size:.85rem;font-weight:500;text-decoration:none;cursor:pointer}
@@ -119,6 +120,7 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 /* ===== البطاقات ===== */
 .card{background:var(--card);border:1px solid var(--border-soft);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm)}
 .card>header{padding:1rem 1.25rem 0}
+.card>:is(p,form:not(:has(>section))){padding-inline:1.25rem}
 .card>header h2{margin:0;font-size:1.05rem}
 .card>header p{margin:.15rem 0 0;color:var(--muted-foreground);font-size:.85rem}
 .card>section{padding:1rem 1.25rem 1.25rem}
@@ -193,10 +195,16 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .uas-num{font-variant-numeric:tabular-nums;text-align:end}
 .uas-tablewrap{position:relative;overflow-x:auto;border-radius:var(--radius-lg)}
 .card>.uas-tablewrap{border-radius:inherit}
+/* الجدول يملأ بطاقته حتى الحافة؛ البطاقة هي الإطار فلا حشو ثانٍ حوله */
+.card:has(>.uas-tablewrap:last-child){padding-block-end:0}
+.card:has(>.uas-tablewrap:only-child){padding-block:0}
+.card>section.uas-tablewrap:last-child{padding:0}
+@media(max-width:640px){.card:has(>.uas-tablewrap:only-child>.uas-cards){background:none;border:0;box-shadow:none;overflow:visible}.card>.uas-tablewrap:has(>.uas-cards){background:none}}
 .uas-tablewrap table{font-size:.9rem}
 .uas-tablewrap table th{text-align:start;font-size:.78rem;font-weight:700;color:var(--muted-foreground);background:var(--color-surface-2);border-bottom:1px solid var(--border-soft);padding:.65rem 1rem;white-space:nowrap}
 .uas-tablewrap table td{padding:.7rem 1rem;border-bottom:1px solid var(--border-soft);vertical-align:middle;overflow-wrap:break-word}
-.uas-tablewrap table tr:last-child td{border-bottom:0}
+.uas-tablewrap table :is(tr:last-child td,tbody tr:last-child th){border-bottom:0}
+@media(min-width:641px){.uas-tablewrap tbody th[scope=row]{width:16rem}}
 .uas-tablewrap tbody tr{transition:background .12s ease-out}
 /* نظام أعمدة الجداول (P1-ج): الأعمدة الصغيرة بحجم محتواها ولا تُلتف، والفائض لأعمدة النص؛ جدول بلا عمود نص لا يُمدَّد قسراً */
 .uas-tablewrap table :is(.col-id,.col-date,.col-num,.col-status,.col-actions){width:1%;white-space:nowrap}
@@ -608,16 +616,18 @@ blockquote{border-inline-start:4px solid var(--color-accent);margin-inline:0;pad
 .uas-filters .field{margin-bottom:0}
 .uas-filters label.uas-check{flex:0 0 auto;display:flex;align-items:center;gap:.4rem;max-width:none;min-height:var(--control-h);white-space:nowrap}
 .uas-filters label.uas-check input{width:auto;padding:0}
-.card section form>.btn{margin-top:.25rem}
+.card section form:not(.uas-rowactions *)>.btn{margin-top:.25rem}
+.card>:is(section,form)+form{margin-block-start:var(--space-2);padding-block-start:var(--space-4);border-block-start:1px solid var(--border-soft)}
+.card>section>h2{margin-block-end:var(--space-4)}
 .uas-links{margin-top:1rem}
 .uas-required{font-weight:700}
 .uas-error{max-width:30rem;margin-inline:auto;text-align:center;padding-block:3rem}
 .uas-error__code{font-size:3.5rem;font-weight:800;line-height:1.1;margin:0 0 .5rem;color:var(--color-primary-strong)}
 .uas-error h1{margin:0 0 .5rem}
 .uas-error p{color:var(--muted-foreground);margin:0 0 1.5rem}
-.uas-command-form{display:flex;flex-wrap:wrap;gap:.25rem 1rem;align-items:flex-start;margin:.5rem 0}
-.uas-command-form p{margin:0}
-.uas-command-form label{font-weight:500}
+.uas-command-form{display:grid;gap:var(--space-3);margin-block-end:var(--space-4)}
+.uas-command-form .field{margin:0}
+.uas-rowactions .uas-command-form{margin:0;gap:var(--space-2)}
 .uas-session-banner{position:fixed;bottom:1rem;inset-inline:1rem;margin:0 auto;width:max-content;max-width:calc(100% - 2rem);z-index:60;display:flex;gap:1rem;align-items:center;box-shadow:var(--shadow-md)}
 .uas-session-banner[hidden]{display:none}
 
@@ -713,11 +723,29 @@ body:has(.uas-editor[open]){overflow:hidden}
 .finance-dialog .uas-form{max-width:none;margin-top:var(--space-4)}
 .finance-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4)}
 .finance-fields>.field{min-width:0;margin-bottom:0}
-.finance-menu{position:relative}
-.finance-menu>div{position:absolute;inset-inline-start:0;top:100%;z-index:10;width:min(21rem,85vw);max-height:55dvh;overflow:auto;padding:var(--space-2);border:1px solid var(--border-soft);border-radius:var(--radius-lg);background:var(--card);box-shadow:var(--shadow-md)}
-.finance-menu a{display:block;padding:var(--space-2);border-radius:var(--radius-sm)}
-.finance-menu a:is(:hover,:focus-visible){background:var(--color-tint)}
-@media(min-width:641px){.finance-menu>div{inset-inline-start:auto;inset-inline-end:0}}
+/* قائمة منسدلة من زر (details): روابط «المزيد» أو نموذج إجراء يحتاج سبباً. تنفتح تحت الزر، وعلى الجوال بعرض شريط الأزرار. */
+.uas-menu{position:relative}
+.uas-menu>summary svg{width:1rem;height:1rem;transition:transform .15s ease-out}
+.uas-menu[open]>summary svg{transform:rotate(180deg)}
+.uas-menu>div{position:absolute;inset-inline-end:0;top:calc(100% + var(--space-1));z-index:10;width:min(21rem,85vw);max-height:55dvh;overflow:auto;padding:var(--space-2);border:1px solid var(--border-soft);border-radius:var(--radius-lg);background:var(--card);box-shadow:var(--shadow-md);white-space:normal;text-align:start}
+.uas-menu--start>div{inset-inline:0 auto}
+.uas-menu>div:has(>a){width:max-content;min-width:12rem;max-width:min(21rem,85vw)}
+.uas-menu>div:has(>form){padding:var(--space-4)}
+.uas-menu a{display:block;padding:var(--space-2) var(--space-3);border-radius:var(--radius-sm);color:var(--color-text);text-decoration:none;font-size:.9rem}
+.uas-menu a:is(:hover,:focus-visible){background:var(--color-tint)}
+@media(max-width:640px){.uas-head__actions:has(.uas-menu){position:relative}.uas-menu{position:static}.uas-menu>div,.uas-menu>div:has(>a){inset-inline:0;top:100%;width:auto;max-width:none}.uas-menu a{min-height:var(--touch-min);align-content:center}}
+/* إجراءات الصف: مجموعة بسطر واحد؛ النموذج المطويّ ينفتح تحتها بعرض محدود */
+.uas-rowactions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--space-2);width:max-content;min-width:100%}
+.uas-rowactions form{display:flex;align-items:center;gap:var(--space-2)}
+:is(.uas-rowactions>details,.uas-menu)>summary{display:flex;width:fit-content}
+.uas-rowactions>details[open]{flex-basis:100%}
+.uas-rowactions>details>form{flex-direction:column;align-items:stretch;width:20rem;margin-block-start:var(--space-2);white-space:normal;text-align:start}
+.uas-rowactions>details>form>.btn{align-self:flex-start}
+.uas-rowactions>details>form>:is(input:not([type=hidden]),textarea,select){width:100%;padding:.55rem .8rem;border:1px solid var(--input);border-radius:var(--radius-md);font:inherit;background:var(--color-surface);color:var(--color-text)}
+@media(max-width:640px){.uas-rowactions{width:auto;min-width:0;justify-content:flex-start}.uas-rowactions>details>form{width:auto}}
+/* الإجراء الخطير آخر المجموعة وبمسافة تفصله عن جاره */
+.uas-head__actions>:not(:has(>[data-variant=destructive]))+:has(>[data-variant=destructive]){margin-inline-start:var(--space-2)}
+@media(min-width:641px){.uas-rowactions>:not(:has(>[data-variant=destructive]))+:has(>[data-variant=destructive]){margin-inline-start:var(--space-2)}}
 
 .finance-fields :is(input,textarea,select){max-width:100%}
 @media(max-width:640px){.finance-fields{grid-template-columns:minmax(0,1fr)}.finance-dialog{padding:var(--space-4)}}

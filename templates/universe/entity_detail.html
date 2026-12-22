@@ -7,9 +7,9 @@
 {% block page_actions %}
 {% has_permission request.user 'universe.manage' as can_manage %}
 {% if can_manage %}
-<a data-editor="medium" aria-haspopup="dialog" hx-boost="false" class="btn" data-variant="primary" href="{% url 'universe:entity_edit' entity.pk %}">{% translate "تعديل" %}</a>
 <a data-editor="wide" aria-haspopup="dialog" hx-boost="false" class="btn" data-variant="primary" href="{% url 'universe:assessment_create' entity.pk %}">{% translate "تقييم مخاطر جديد" %}</a>
-<form method="post" action="{% url 'universe:entity_toggle_active' entity.pk %}" class="inline">{% csrf_token %}<button class="btn" data-variant="primary">{% if entity.is_active %}{% translate "تعطيل" %}{% else %}{% translate "إعادة تفعيل" %}{% endif %}</button></form>
+<a data-editor="medium" aria-haspopup="dialog" hx-boost="false" class="btn" data-variant="outline" href="{% url 'universe:entity_edit' entity.pk %}">{% translate "تعديل" %}</a>
+<form method="post" action="{% url 'universe:entity_toggle_active' entity.pk %}" class="inline">{% csrf_token %}<button class="btn" data-variant="outline">{% if entity.is_active %}{% translate "تعطيل" %}{% else %}{% translate "إعادة تفعيل" %}{% endif %}</button></form>
 {% endif %}
 {% if can_manage %}
 <form method="post" action="{% url 'universe:entity_delete' entity.pk %}" class="inline" data-confirm="{% translate 'هل تريد حذف هذا الكيان؟' %}">{% csrf_token %}<button class="btn" data-variant="destructive">{% translate "حذف" %}</button></form>
@@ -49,7 +49,7 @@
     {% elif assessment.approved_at %}{% translate "حالية (تجاوز معتمد)" %}
     {% else %}{% translate "اقتراح بانتظار الاعتماد" %}{% endif %}
     {% if can_manage and not assessment.matrix_defined and not assessment.approved_at %}
-    <form method="post" action="{% url 'universe:assessment_approve' entity.pk assessment.pk %}" class="inline">{% csrf_token %}<button class="btn" data-variant="primary" data-size="sm">{% translate "اعتماد" %}</button></form>
+    <form method="post" action="{% url 'universe:assessment_approve' entity.pk assessment.pk %}" class="inline">{% csrf_token %}<button class="btn" data-variant="outline" data-size="sm">{% translate "اعتماد" %}</button></form>
     {% endif %}
   </td>
   <td class="col-text" data-label="{% translate "السبب والمعايير" %}">
