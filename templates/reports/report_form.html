@@ -16,14 +16,14 @@
   <label class="label" for="id_report_type">{% translate "نوع التقرير" %} <span class="uas-required" aria-hidden="true">*</span></label>
   <select name="report_type" id="id_report_type">
     {% for value, label in report_type_choices %}
-    <option value="{{ value }}">{{ label }}</option>
+    <option value="{{ value }}"{% if request.POST.report_type == value %} selected{% endif %}>{{ label }}</option>
     {% endfor %}
   </select>
   {% if errors.report_type %}<ul class="errorlist" role="alert"><li>{{ errors.report_type }}</li></ul>{% endif %}
 </div>
 <div class="field">
   <label class="label" for="id_period_year">{% translate "السنة" %} <span class="uas-required" aria-hidden="true">*</span></label>
-  <input type="number" name="period_year" id="id_period_year" min="2000" max="2100" value="{% now 'Y' %}">
+  <input type="number" name="period_year" id="id_period_year" min="2000" max="2100" value="{% if request.POST %}{{ request.POST.period_year }}{% else %}{% now 'Y' %}{% endif %}">
   {% if errors.period_year %}<ul class="errorlist" role="alert"><li>{{ errors.period_year }}</li></ul>{% endif %}
 </div>
 <div class="field">
@@ -31,14 +31,14 @@
   <select name="period_quarter" id="id_period_quarter">
     <option value="">—</option>
     {% for value, label in quarter_choices %}
-    <option value="{{ value }}">{{ label }}</option>
+    <option value="{{ value }}"{% if request.POST.period_quarter == value|stringformat:"s" %} selected{% endif %}>{{ label }}</option>
     {% endfor %}
   </select>
   {% if errors.period_quarter %}<ul class="errorlist" role="alert"><li>{{ errors.period_quarter }}</li></ul>{% endif %}
 </div>
 <div class="field">
   <label class="label" for="id_period_month">{% translate "الشهر (اختياري)" %}</label>
-  <input type="number" name="period_month" id="id_period_month" min="1" max="12">
+  <input type="number" name="period_month" id="id_period_month" min="1" max="12" value="{{ request.POST.period_month }}">
   {% if errors.period_month %}<ul class="errorlist" role="alert"><li>{{ errors.period_month }}</li></ul>{% endif %}
 </div>
 <div class="field">
@@ -46,7 +46,7 @@
   <select name="engagement" id="id_engagement">
     <option value="">—</option>
     {% for engagement in engagements %}
-    <option value="{{ engagement.pk }}">{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }}</option>
+    <option value="{{ engagement.pk }}"{% if request.POST.engagement == engagement.pk|stringformat:"s" %} selected{% endif %}>{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }}</option>
     {% endfor %}
   </select>
   {% if errors.engagement %}<ul class="errorlist" role="alert"><li>{{ errors.engagement }}</li></ul>{% endif %}

@@ -59,6 +59,8 @@ class SetNewPasswordForm(forms.Form):
 
 
 class PasswordChangeForm(SetNewPasswordForm):
+    field_order = ["old_password"]
+
     old_password = forms.CharField(
         label=_("كلمة المرور الحالية"),
         widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),

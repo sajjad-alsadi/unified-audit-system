@@ -43,7 +43,7 @@
     </form>
     </details>{% endif %}
     {% if user.is_active and user.id != request.user.id %}<form method="post" action="{% url 'accounts:admin_user_deactivate' user.id %}" data-hold-confirm="{% translate 'هل تريد تعطيل هذا المستخدم؟ ستُبطل جلساته النشطة.' %}">{% csrf_token %}<button class="btn" data-variant="destructive" data-size="sm">{% translate "تعطيل" %}</button></form>{% endif %}
-    {% if not user.is_active %}<form method="post" action="{% url 'accounts:admin_user_activate' user.id %}" data-confirm="{% translate 'هل تريد تفعيل هذا المستخدم؟' %}">{% csrf_token %}<button class="btn" data-variant="destructive" data-size="sm">{% translate "تفعيل" %}</button></form>{% endif %}
+    {% if not user.is_active %}<form method="post" action="{% url 'accounts:admin_user_activate' user.id %}" data-confirm="{% translate 'هل تريد تفعيل هذا المستخدم؟' %}">{% csrf_token %}<button class="btn" data-variant="outline" data-size="sm">{% translate "تفعيل" %}</button></form>{% endif %}
     </div>
   </td>
 </tr>

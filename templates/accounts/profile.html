@@ -6,7 +6,7 @@
 {% block admin_nav %}
 <a class="btn" data-variant="ghost" href="#account">{% translate "بيانات الحساب" %}</a>
 <a class="btn" data-variant="ghost" href="#notifications">{% translate "تفضيلات التنبيهات" %}</a>
-<a class="btn" data-variant="ghost" href="{% url 'accounts:password_change' %}">{% translate "تغيير كلمة المرور" %}</a>
+<a data-editor="small" aria-haspopup="dialog" hx-boost="false" data-go class="btn" data-variant="ghost" href="{% url 'accounts:password_change' %}">{% translate "تغيير كلمة المرور" %}</a>
 <a class="btn" data-variant="ghost" href="{% url 'accounts:mfa_recovery_codes' %}">{% translate "رموز الاسترداد" %}</a>
 {% endblock %}
 {% block admin_body %}

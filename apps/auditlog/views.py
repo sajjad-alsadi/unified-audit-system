@@ -10,6 +10,7 @@ from apps.core.htmx import is_partial_request
 from apps.accounts.permissions import require_permission
 from apps.auditlog.labels import event_label
 from apps.auditlog.models import AuditEvent
+from apps.core.editor import render_editor
 from apps.core.export import xlsx_response
 from apps.core.parsing import clean_date_range
 
@@ -87,7 +88,7 @@ def log_list(request):
 def log_detail(request, pk):
     event = get_object_or_404(AuditEvent, pk=pk)
     event.label = event_label(event.event_code)
-    return render(request, "auditlog/log_detail.html", {"event": event})
+    return render_editor(request, "auditlog/log_detail.html", {"event": event})
 
 
 @login_required
@@ -99,7 +100,7 @@ def object_history(request, object_type, object_id):
     )
     for event in events:
         event.label = event_label(event.event_code)
-    return render(
+    return render_editor(
         request,
         "auditlog/object_history.html",
         {"object_type": object_type, "object_id": object_id, "events": events},

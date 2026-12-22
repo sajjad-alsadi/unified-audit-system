@@ -9,7 +9,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.accounts.permissions import require_permission
-from apps.core.editor import render_editor, saved
+from apps.core.editor import rejected, render_editor, saved
 from apps.core.pagination import paginate
 from apps.engagements.access import NON_TERMINAL_STATUSES, can_write_engagement, engagement_for_write
 from apps.engagements.models import Engagement
@@ -127,21 +127,18 @@ def import_create(request):
         engagement_id = request.POST.get("engagement")
         file = request.FILES.get("txn_file")
         if not engagement_id or file is None:
-            messages.error(request, _("المهمة وملف المعاملات مطلوبان."))
-            return redirect("txn_analysis:import_create")
+            return rejected(request, _("المهمة وملف المعاملات مطلوبان."), redirect("txn_analysis:import_create"))
         try:
             engagement = engagement_for_write(request.user, uuid.UUID(str(engagement_id)))
         except (ValueError, Http404):
-            messages.error(request, _("المهمة غير موجودة."))
-            return redirect("txn_analysis:import_create")
+            return rejected(request, _("المهمة غير موجودة."), redirect("txn_analysis:import_create"))
         try:
             batch = services.preview_batch(engagement, file, request.user)
         except ValidationError as exc:
-            messages.error(request, str(exc.message if hasattr(exc, "message") else exc))
-            return redirect("txn_analysis:import_create")
+            return rejected(request, str(exc.message if hasattr(exc, "message") else exc), redirect("txn_analysis:import_create"))
         messages.success(request, _("أُنجزت المعاينة — راجع الصفوف قبل الالتزام."))
-        return redirect("txn_analysis:batch_detail", pk=batch.pk)
-    return render(request, "txn_analysis/import_form.html", {"engagements": engagements})
+        return saved(request, redirect("txn_analysis:batch_detail", pk=batch.pk))
+    return render_editor(request, "txn_analysis/import_form.html", {"engagements": engagements})
 
 
 @login_required

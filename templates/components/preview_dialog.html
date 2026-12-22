@@ -4,7 +4,7 @@
     <h2 id="uas-preview-title"></h2>
     <div class="uas-preview__actions">
       <a class="btn" data-variant="outline" data-size="sm" hx-boost="false" data-preview-download-link href="#">{% translate "تنزيل" %}</a>
-      <button type="button" class="btn" data-variant="primary" data-size="sm" data-preview-close>{% translate "إغلاق" %}</button>
+      <button type="button" class="btn uas-confirm__x" data-variant="ghost" data-preview-close aria-label="{% translate 'إغلاق' %}">{% include "components/icon.html" with name="x" %}</button>
     </div>
   </header>
   <div class="uas-preview__body" data-preview-body></div>

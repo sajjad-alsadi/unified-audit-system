@@ -11,7 +11,7 @@
 {% if can_approve_finding and user.id != finding.prepared_by_id and finding.status == "draft" %}
 <form method="post" action="{% url 'findings:finding_approve' finding.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "اعتماد الملاحظة" %}</button></form>
 {% endif %}
-{% has_permission request.user 'auditlog.view' as can_audit %}{% if can_audit %}<a class="btn" data-variant="outline" href="{% url 'auditlog:object_history' 'Finding' finding.pk %}">{% translate "سجل التغييرات" %}</a>{% endif %}
+{% has_permission request.user 'auditlog.view' as can_audit %}{% if can_audit %}<a data-editor="wide" aria-haspopup="dialog" hx-boost="false" class="btn" data-variant="outline" href="{% url 'auditlog:object_history' 'Finding' finding.pk %}">{% translate "سجل التغييرات" %}</a>{% endif %}
 {% if can_write_finding and finding.status == "draft" and user.id == finding.prepared_by_id %}
 <form method="post" action="{% url 'findings:finding_archive' finding.pk %}" data-hold-confirm="{% translate 'هل تريد إلغاء هذه الملاحظة؟ لا يمكن التراجع عن الإلغاء.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "إلغاء الملاحظة" %}</button></form>
 {% endif %}

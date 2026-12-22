@@ -1,6 +1,7 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
+from apps.core.widgets import UasDateInput
 from apps.findings.models import Finding, FollowupRound, Recommendation, RootCauseCategory
 from apps.workpapers.evidence import contains_pan
 
@@ -185,6 +186,7 @@ class FollowupRoundForm(forms.ModelForm):
             "progress_notes": _("ملاحظات التقدم"),
             "target_date": _("التاريخ المستهدف للإغلاق (اختياري)"),
         }
+        widgets = {"target_date": UasDateInput()}
 
     def clean(self):
         cleaned = super().clean()

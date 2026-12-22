@@ -16,6 +16,7 @@ from django.views.decorators.http import require_POST
 from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.service import record
+from apps.core.editor import render_editor, saved
 from apps.core.pagination import paginate
 from apps.core.parsing import parse_ui_date
 from apps.core.sorting import apply_sort
@@ -474,8 +475,8 @@ def report_create(request):
                         break
                 else:
                     messages.success(request, _("أُنشئ التقرير بنجاح."))
-                    return redirect("reports:report_detail", pk=report.pk)
-    return render(request, "reports/report_form.html", _report_form_context(request, errors))
+                    return saved(request, redirect("reports:report_detail", pk=report.pk))
+    return render_editor(request, "reports/report_form.html", _report_form_context(request, errors))
 
 
 @login_required
@@ -900,7 +901,7 @@ def distribution_password(request, pk):
             report_id=str(distribution.version.report_id),
             version_no=distribution.version.version_no,
         )
-    return render(
+    return render_editor(
         request,
         "reports/distribution_password.html",
         {"distribution": distribution, "password": distribution_service.distribution_password(distribution)},

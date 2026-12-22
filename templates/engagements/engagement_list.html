@@ -6,8 +6,8 @@
 {% block page_actions %}
 {% has_permission request.user 'engagement.create' as can_manage %}
 {% if can_manage %}
-<a class="btn" data-variant="primary" href="{% url 'engagements:engagement_create' %}?kind=scheduled">{% translate "مهمة من الخطة" %}</a>
-<a class="btn" data-variant="outline" href="{% url 'engagements:engagement_create' %}?kind=unscheduled">{% translate "مهمة غير مجدولة (تكليف)" %}</a>
+<a data-editor="medium" aria-haspopup="dialog" hx-boost="false" data-go class="btn" data-variant="primary" href="{% url 'engagements:engagement_create' %}?kind=scheduled">{% translate "مهمة من الخطة" %}</a>
+<a data-editor="medium" aria-haspopup="dialog" hx-boost="false" data-go class="btn" data-variant="outline" href="{% url 'engagements:engagement_create' %}?kind=unscheduled">{% translate "مهمة غير مجدولة (تكليف)" %}</a>
 {% endif %}
 {% endblock %}
 {% block results %}

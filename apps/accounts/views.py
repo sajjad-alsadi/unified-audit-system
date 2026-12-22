@@ -468,7 +468,7 @@ def password_change(request):
             form.add_error(None, error)
         else:
             _keep_current_session(request)
-            return redirect("accounts:profile")
+            return saved(request, redirect("accounts:profile"))
     if request.method == "POST" and form.has_error("old_password"):
         # كلمة المرور الحالية الخاطئة تُعدّ على عداد قفل الحساب نفسه (ن-07، PRD A7)؛
         # عند بلوغ الحد يُقفل الحساب وتُنهى الجلسة فلا يُخمَّن عبر جلسة مفتوحة.
@@ -483,7 +483,7 @@ def password_change(request):
             logout(request)
             messages.error(request, THROTTLE_LOGIN_ERROR)
             return redirect("accounts:login")
-    return render(request, "accounts/password_change.html", {"form": form})
+    return render_editor(request, "accounts/password_change.html", {"form": form})
 
 
 def _send_password_changed_email(user_id, email, ip):

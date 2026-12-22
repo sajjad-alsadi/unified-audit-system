@@ -8,7 +8,7 @@
 <div class="finance-fields">
 {% for f in form %}{% field f %}{% endfor %}
 </div>
-<div class="uas-actions">
+<div class="{% if editor_base %}uas-formbar{% else %}uas-actions{% endif %}">
 <button type="submit" class="btn" data-variant="primary">{% translate "حفظ" %}</button>
 {% if editor_base %}<button class="btn" type="button" data-variant="outline" data-editor-cancel>{% translate "إلغاء" %}</button>{% else %}
 <a class="btn" data-variant="outline" data-finance-cancel hx-boost="true" href="{{ register_url }}{% if request.GET %}{% querystring add=None %}{% endif %}">{% translate "إلغاء" %}</a>{% endif %}

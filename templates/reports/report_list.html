@@ -4,7 +4,7 @@
 {% block page_title %}{% translate "التقارير الدورية" %}{% endblock %}
 {% block page_crumb %}{% translate "المتابعة" %}{% endblock %}
 {% block page_actions %}
-  <a class="btn" data-variant="primary" href="{% url 'reports:report_create' %}">{% translate "إنشاء تقرير" %}</a>
+  <a data-editor="medium" aria-haspopup="dialog" hx-boost="false" data-go class="btn" data-variant="primary" href="{% url 'reports:report_create' %}">{% translate "إنشاء تقرير" %}</a>
   <a class="btn" data-variant="outline" href="{% url 'reports:kpi_dashboard' %}">{% translate "لوحة المؤشرات" %}</a>
   <a class="btn" data-variant="outline" href="{% url 'reports:role_exchange' %}">{% translate "تقرير تبادل الأدوار" %}</a>
   <a class="btn" data-variant="outline" href="{% url 'reports:text_list' %}">{% translate "النصوص الثابتة" %}</a>

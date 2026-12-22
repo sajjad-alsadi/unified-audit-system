@@ -2,6 +2,7 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from apps.accounts.models import User
+from apps.core.widgets import UasDateInput
 from apps.tasks.models import Task
 
 
@@ -17,6 +18,7 @@ class TaskForm(forms.ModelForm):
             "due_date": _("تاريخ الاستحقاق (إلزامي)"),
             "planned_hours": _("الساعات المخططة (اختياري)"),
         }
+        widgets = {"due_date": UasDateInput()}
 
     def __init__(self, *args, engagement=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -38,6 +40,7 @@ class TaskEditForm(forms.ModelForm):
             "due_date": _("تاريخ الاستحقاق (إلزامي)"),
             "planned_hours": _("الساعات المخططة (اختياري)"),
         }
+        widgets = {"due_date": UasDateInput()}
 
 
 class TaskDoneForm(forms.Form):

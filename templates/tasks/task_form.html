@@ -3,7 +3,7 @@
 {% block title %}{% if task %}{% translate "تعديل مهمة فرعية" %}{% else %}{% translate "إسناد مهمة فرعية" %}{% endif %}{% endblock %}
 {% block page_title %}{% if task %}{% translate "تعديل مهمة فرعية" %}{% else %}{% translate "إسناد مهمة فرعية" %}{% endif %}{% endblock %}
 {% block page_crumb %}{% translate "التدقيق" %}{% endblock %}
-{% block form_notice %}<p>{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }}</p>{% endblock %}
+{% block form_notice %}<p data-editor-sub>{{ engagement.engagement_number|bdi }} — {{ engagement|display_name }}</p>{% endblock %}
 {% block form_body %}
 {{ form.non_field_errors }}
 {% for f in form %}{% field f %}{% endfor %}

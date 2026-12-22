@@ -32,7 +32,7 @@
       <td class="col-text" data-label="{{ h_object }}"><code>{{ event.object_type|default:"—"|bdi }}</code></td>
       <td class="col-id" data-label="{% translate 'المعرّف' %}">{{ event.object_id|default:"—" }}</td>
       <td class="col-status" data-label="{{ h_result }}">{{ event.get_result_display }}</td>
-      <td class="col-actions"><div class="uas-rowactions"><a class="btn" data-variant="outline" data-size="sm" href="{% url 'auditlog:detail' event.pk %}">{% translate "عرض" %}</a></div></td>
+      <td class="col-actions"><div class="uas-rowactions"><a data-editor="medium" aria-haspopup="dialog" hx-boost="false" class="btn" data-variant="outline" data-size="sm" href="{% url 'auditlog:detail' event.pk %}">{% translate "عرض" %}</a></div></td>
     </tr>
     {% endfor %}
   </tbody>

@@ -7777,3 +7777,15 @@ msgstr "Assessment"
 
 msgid "الاعتماد والمتابعة"
 msgstr "Approval & follow-up"
+
+msgid "رجوع"
+msgstr "Back"
+
+msgid "فتح في صفحة"
+msgstr "Open as page"
+
+msgid "تأكيد الإجراء"
+msgstr "Confirm action"
+
+msgid "تراجع"
+msgstr "Go back"
