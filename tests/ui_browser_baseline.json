@@ -1409,9 +1409,7 @@
    "role": "head1"
   },
   "sampling:run_create#0": {
-   "checks": {
-    "touch_target_small": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "sampling:run_detail#0": {
@@ -1443,9 +1441,7 @@
    "role": "head1"
   },
   "txn_analysis:import_create#0": {
-   "checks": {
-    "touch_target_small": 1
-   },
+   "checks": {},
    "role": "head1"
   },
   "txn_analysis:rule_list#0": {
