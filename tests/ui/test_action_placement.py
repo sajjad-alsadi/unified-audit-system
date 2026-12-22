@@ -10,7 +10,7 @@ from django.test import SimpleTestCase
 TEMPLATES = Path(__file__).resolve().parents[2] / "templates"
 FILES = {str(p.relative_to(TEMPLATES)): p.read_text(encoding="utf-8") for p in sorted(TEMPLATES.rglob("*.html"))}
 CELL = re.compile(r"<td\b[^>]*>(?:(?!</td>).)*</td>", re.S)
-TAG = r"<(?:a|button|summary)\b(?:[^>%]|%\}|\{%[^%]*%\})*>"
+TAG = r"<(?:a|button|summary)\b(?:[^>%{]|\{%[^%]*%\}|\{(?!%))*>"
 
 
 class ActionPlacementTests(SimpleTestCase):
