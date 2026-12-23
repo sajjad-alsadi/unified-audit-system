@@ -387,6 +387,20 @@ class ConfirmAndFieldsTest(TestCase):
                         self.assertIn('data-variant="destructive"', body, f)
         self.assertGreaterEqual(count, 17)
 
+    def test_hold_confirm_forms_have_the_button_the_script_looks_for(self):
+        """app.js يبحث عن button[type=submit]؛ زر بلا نوع يرسل بنقرة واحدة بلا تأكيد وبصمت."""
+        self.assertIn('var btn = form.querySelector("button[type=submit]");', (ROOT / "static/js/app.js").read_text(encoding="utf-8"))
+        count = 0
+        for f in sorted(ROOT.glob("templates/**/*.html")):
+            src = f.read_text(encoding="utf-8")
+            for m in re.finditer(r"<form[^>]*data-hold-confirm[^>]*>", src):
+                count += 1
+                buttons = re.findall(r"<button[^>]*>", src[m.end():src.find("</form>", m.end())])
+                with self.subTest(template=f.name, form=m.group(0)[:90]):
+                    self.assertEqual([b for b in buttons if not re.search(r'type="(submit|button)"', b)], [])
+                    self.assertEqual(sum('type="submit"' in b for b in buttons), 1)
+        self.assertGreater(count, 0)
+
     def test_field_tag_renders_label_input_and_errors(self):
         from django import forms
 

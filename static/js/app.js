@@ -609,6 +609,7 @@
     btn.insertBefore(fill, btn.firstChild);
     var hint = document.createElement("span");
     hint.className = "uas-hold__hint";
+    hint.setAttribute("popover", "manual");
     hint.setAttribute("aria-hidden", "true");
     hint.textContent = form.getAttribute("data-hold-confirm") || "";
     btn.insertAdjacentElement("afterend", hint);
@@ -616,6 +617,23 @@
     live.className = "sr-only";
     live.setAttribute("aria-live", "assertive");
     btn.insertAdjacentElement("afterend", live);
+    /* العاقبة في الطبقة العليا (popover) تحت الزر، أو فوقه إن ضاق أسفل الشاشة: لا تدخل في تدفق الصفحة فلا تزيح الزر من تحت المؤشر
+       فينقطع الضغط، ولا يقصها جدول أو قائمة. */
+    var showHint = function () {
+      hint.classList.add("is-holding");
+      if (!hint.togglePopover) return;
+      hint.togglePopover(true);
+      var gap = 8, at = btn.getBoundingClientRect(), box = hint.getBoundingClientRect();
+      var left = getComputedStyle(btn).direction === "rtl" ? at.right - box.width : at.left;
+      var top = at.bottom + gap;
+      if (top + box.height > window.innerHeight - gap) top = at.top - gap - box.height;
+      hint.style.left = Math.max(gap, Math.min(left, document.documentElement.clientWidth - box.width - gap)) + "px";
+      hint.style.top = Math.max(gap, top) + "px";
+    };
+    var hideHint = function () {
+      hint.classList.remove("is-holding");
+      if (hint.togglePopover && hint.isConnected) hint.togglePopover(false);
+    };
     var startTs = 0, rafId = null, holding = false, done = false;
     var reset = function () {
       holding = false;
@@ -623,10 +641,13 @@
       rafId = null;
       fill.style.transform = "scaleX(0)";
       btn.classList.remove("is-holding");
-      hint.classList.remove("is-holding");
+      hideHint();
     };
+    /* نموذج ناقص: يعرض المتصفح الخطأ على حقله ولا يُحسب التأكيد، وإلا أرسلته النقرة التالية بلا ضغط */
+    var incomplete = function () { return !form.noValidate && !!form.reportValidity && !form.reportValidity(); };
     var complete = function () {
       reset();
+      if (incomplete()) return;
       done = true;
       live.textContent = form.getAttribute("data-hold-done") || document.body.getAttribute("data-hold-done") || "";
       if (form.requestSubmit) form.requestSubmit();
@@ -645,7 +666,7 @@
       holding = true;
       startTs = Date.now();
       btn.classList.add("is-holding");
-      hint.classList.add("is-holding");
+      showHint();
       live.textContent = form.getAttribute("data-hold-hint") || document.body.getAttribute("data-hold-hint") || "";
       rafId = requestAnimationFrame(tick);
     };
@@ -664,7 +685,9 @@
     /* بديل لا يعتمد على الضغط المطوّل (و-03، WCAG 2.1.1): قارئ الشاشة والتحكم الصوتي يرسلان نقرة بلا pointerdown ولا keydown،
        فتفتح النقرة نافذة التأكيد الموحّدة #uas-confirm برسالة data-hold-confirm. نقرة المؤشر القصيرة تبقى تتطلب الضغط المطوّل. */
     var lastPointer = 0;
-    btn.addEventListener("pointerdown", function () { lastPointer = Date.now(); });
+    ["pointerdown", "pointerup"].forEach(function (type) {
+      btn.addEventListener(type, function () { lastPointer = Date.now(); });
+    });
     btn.addEventListener("click", function (e) {
       if (done || form.dataset.confirmed === "1") return;
       e.preventDefault();
@@ -675,6 +698,7 @@
         tone: btn.getAttribute("data-variant") === "destructive" ? "destructive" : "primary",
         cancelLabel: confirmBack(),
         onOk: function () {
+          if (incomplete()) return;
           form.dataset.confirmed = "1";
           if (form.requestSubmit) form.requestSubmit(); else form.submit();
         }

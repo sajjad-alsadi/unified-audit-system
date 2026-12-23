@@ -382,18 +382,13 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .uas-hold__fill{position:absolute;inset:0;transform:scaleX(0);transform-origin:right;pointer-events:none;background:var(--color-primary-strong);opacity:1;z-index:-1}
 .uas-hold:dir(ltr) .uas-hold__fill{transform-origin:left}
 .uas-hold.is-holding{user-select:none}
-.uas-hold__hint{display:none;margin-inline-start:.5rem;font-size:.875rem;color:var(--color-text)}
-.uas-hold__hint.is-holding{display:inline}
-/* داخل قائمة أو نموذج مطويّ: العاقبة سطر مستقل تحت الزر */
-:is(.uas-menu,.uas-disclose) .uas-hold__hint.is-holding{display:block;margin:var(--space-2) 0 0}
+/* العاقبة خارج التدفق: app.js يعرضها في الطبقة العليا ويضعها تحت الزر، فلا تزيحه من تحت المؤشر ولا يقصها جدول */
+.uas-hold__hint{display:none;position:fixed;inset:auto;z-index:var(--z-toast);width:max-content;max-width:min(21rem,calc(100vw - 2*var(--space-2)));margin:0;padding:var(--space-3) var(--space-4);border:1px solid var(--border-soft);border-radius:var(--radius-lg);background:var(--card);color:var(--color-text);box-shadow:var(--shadow-md);font-size:.875rem;font-weight:400;white-space:normal;text-align:start;pointer-events:none}
+.uas-hold__hint.is-holding{display:block}
 /* تعبئة الزر غير الرئيسي شفيفة والنص بلون المتن، فيبقى مقروءاً على جزأي الزر */
 .uas-hold:not([data-variant=primary]) .uas-hold__fill{background:color-mix(in srgb,var(--color-primary) 30%,transparent)}
 .uas-hold[data-variant=destructive] .uas-hold__fill{background:color-mix(in srgb,var(--color-danger) 35%,transparent)}
 .uas-hold.is-holding:not([data-variant=primary]){color:var(--color-text)}
-/* في رأس الصفحة تظهر العاقبة تحت الزر لا بجانبه: لو أزاحته لخرج من تحت المؤشر فانقطع الضغط */
-.uas-head__actions>form:has(>.uas-hold){position:relative}
-.uas-head__actions>form>.uas-hold__hint{position:absolute;inset-inline-end:0;top:calc(100% + var(--space-1));z-index:10;width:max-content;max-width:min(21rem,85vw);margin:0;padding:var(--space-3) var(--space-4);border:1px solid var(--border-soft);border-radius:var(--radius-lg);background:var(--card);box-shadow:var(--shadow-md)}
-@media(max-width:640px){.uas-head__actions:has(>form>.uas-hold){position:relative}.uas-head__actions>form:has(>.uas-hold){position:static}.uas-head__actions>form>.uas-hold__hint{inset-inline:0;top:100%;width:auto;max-width:none}}
 /* جسيمات الإنجاز (09): ألوان الهوية، transform/opacity فقط، تُنظَّف من الذاكرة بعد أقل من ثانية */
 .uas-particles{position:fixed;inset:0;pointer-events:none;z-index:var(--z-toast)}
 .uas-particles span{position:absolute;width:.4rem;height:.4rem;border-radius:999px;background:var(--color-primary);animation:uas-particle .8s var(--ease-out) forwards}
