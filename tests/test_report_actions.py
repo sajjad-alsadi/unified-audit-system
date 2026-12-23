@@ -172,6 +172,17 @@ class ReportActionsTests(ReportTestCase):
                         url = url_in(lang, f"reports:{name}")
                         self.assertEqual(f'href="{url}"' in html, client.get(url).status_code == 200)
 
+    def test_engagement_reference_is_isolated_on_screen(self):
+        report = self.make_report(ReportState.ISSUED)
+        client = self.as_user(self.director)
+        for lang in ("ar", "en"):
+            for name, args in (("list", ()), ("report_detail", (report.pk,))):
+                with self.subTest(lang=lang, page=name):
+                    html = client.get(url_in(lang, f"reports:{name}", *args)).content.decode()
+                    self.assertIn(f"<td{{}}><bdi>{report.engagement_ref}</bdi></td>".format(
+                        f' class="col-text" data-label="{"المهمة" if lang == "ar" else "Engagement"}"' if name == "list" else ""
+                    ), html)
+
     def test_next_year_plan_is_a_link_only_for_those_who_open_plans(self):
         plan = AnnualPlan.objects.create(year=2027, title_ar="خطة السنة التالية", created_by=self.director)
         AnnualPlan.objects.filter(pk=plan.pk).update(status=PlanStatus.EFFECTIVE)

@@ -65,7 +65,7 @@
       <td class="col-text" data-label="{% translate 'السنة' %}">{{ report.period_year }}</td>
       <td class="col-text" data-label="{% translate 'الفصل' %}">{{ report.get_period_quarter_display|default:"—" }}</td>
       <td class="col-date" data-label="{% translate 'الشهر' %}">{{ report.period_month|default:"—" }}</td>
-      <td class="col-text" data-label="{% translate 'المهمة' %}">{{ report.engagement_ref }}</td>
+      <td class="col-text" data-label="{% translate 'المهمة' %}">{{ report.engagement_ref|bdi }}</td>
       <td class="col-status" data-label="{% translate 'الحالة' %}">{% status_badge report.state report.get_state_display %}</td>
     </tr>
     {% endfor %}

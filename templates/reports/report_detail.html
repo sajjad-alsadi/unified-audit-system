@@ -21,11 +21,12 @@
     {% endif %}
     {% if can.correct %}
     <form method="post" action="{% url 'reports:report_correct' report.pk %}">{% csrf_token %}<div class="uas-command-form"><div class="field"><label class="label" for="report-correct-reason">{% translate "سبب التصحيح (إلزامي)" %}</label><input type="text" id="report-correct-reason" name="reason" required maxlength="500"></div></div><button type="submit" class="btn" data-variant="outline">{% translate "تصحيح بنسخة جديدة" %}</button>
-    {% endif %}
-    {% if can.preview %}
+    {# داخل صف النموذج ليستوي الزران على خط الحقل #}
+    {% if can.preview %}<a class="btn" hx-boost="false" data-variant="outline" href="{% url 'reports:report_pdf' report.pk %}">{% translate "معاينة PDF" %}</a>{% endif %}
+    </form>
+    {% elif can.preview %}
     <a class="btn" hx-boost="false" data-variant="outline" href="{% url 'reports:report_pdf' report.pk %}">{% translate "معاينة PDF" %}</a>
     {% endif %}
-    {% if can.correct %}</form>{% endif %}{# الرابط داخل صف النموذج ليستوي الزران على خط الحقل #}
 {% endblock %}
 {% block page_meta %}
 <p>
@@ -46,7 +47,7 @@
     <tr><th scope="row">{% translate "السنة" %}</th><td>{{ report.period_year }}</td></tr>
     <tr><th scope="row">{% translate "الفصل" %}</th><td>{{ report.get_period_quarter_display|default:"—" }}</td></tr>
     <tr><th scope="row">{% translate "الشهر" %}</th><td>{{ report.period_month|default:"—" }}</td></tr>
-    <tr><th scope="row">{% translate "المهمة" %}</th><td>{{ report.engagement_ref }}</td></tr>
+    <tr><th scope="row">{% translate "المهمة" %}</th><td>{{ report.engagement_ref|bdi }}</td></tr>
     <tr><th scope="row">{% translate "أُعدَّ بواسطة" %}</th><td>{{ report.created_by }}</td></tr>
     <tr><th scope="row">{% translate "راجعه" %}</th><td>{{ report.reviewed_by|default:"—" }}</td></tr>
     <tr><th scope="row">{% translate "اعتمده" %}</th><td>{{ report.approved_by|default:"—" }}</td></tr>
