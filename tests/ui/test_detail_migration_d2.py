@@ -16,8 +16,11 @@ DETAILS = {
         "reports:report_submit_review", "reports:report_return_draft", "reports:report_approve", "reports:report_issue",
         "reports:report_correct", "reports:report_pdf", "reports:annual_opinion_approve", "reports:annual_opinion_write",
         "reports:report_distribute", "reports:distribution_password", "reports:distribution_download",
-        "'report.approve'", "'report.create'", "data-hold-confirm", "data-loading", 'hx-boost="false"', "{% csrf_token %}",
-        "annual_opinion.prepared_by != request.user",
+        # البوابة من شرط الخادم نفسه (`_offered_actions`)، ويثبت تطابقهما tests/test_report_actions.py
+        "{% if can.submit %}", "{% if can.review %}", "{% if can.return_draft %}", "{% if can.approve %}", "{% if can.issue %}",
+        "{% if can.correct %}", "{% if can.preview %}", "{% if can.approve_opinion %}", "{% if can.write_opinion %}",
+        "{% if can.distribute %}", "{% if can.view_password %}", "{% if can.download_protected %}",
+        "data-hold-confirm", "data-loading", 'hx-boost="false"', "{% csrf_token %}",
     ],
     "workpapers/workpaper_detail.html": [
         "workpapers:workpaper_submit", "workpapers:workpaper_edit", "workpapers:workpaper_archive", "workpapers:workpaper_resume",

@@ -382,6 +382,39 @@ def _opinion_contributor_ids(opinion):
     return ids
 
 
+def _opinion_write_problem(report, opinion):
+    from apps.reports.models import ReportState, ReportType
+
+    if report.report_type != ReportType.ANNUAL_INTERNAL_AUDIT:
+        return "annual opinion applies to annual_internal_audit reports only"
+    if report.state not in {ReportState.DRAFT, ReportState.UNDER_REVIEW}:
+        return "opinion editable only before report approval"
+    if opinion is not None and opinion.approved_at is not None:
+        return "approved opinion is frozen"
+    return None
+
+
+def _opinion_approval_problem(report, opinion):
+    from apps.reports.models import ReportType
+
+    if report.report_type != ReportType.ANNUAL_INTERNAL_AUDIT:
+        return "annual opinion applies to annual_internal_audit reports only"
+    if opinion is None or not opinion.body.strip():
+        return "a drafted opinion is required before approval"
+    if opinion.approved_at is not None:
+        return "opinion already approved"
+    return None
+
+
+def opinion_actions(user, report, opinion) -> dict:
+    """ما يقبله حفظ الرأي واعتماده أدناه الآن؛ والصلاحية من عرض كل منهما."""
+    return {
+        "write_opinion": _opinion_write_problem(report, opinion) is None,
+        "approve_opinion": _opinion_approval_problem(report, opinion) is None
+        and user.pk not in _opinion_contributor_ids(opinion),
+    }
+
+
 def save_annual_opinion(report, user, body, actor_ip=None):
     """كتابة/تعديل مسودة الرأي المهني السنوي — حامل report.create فقط (D-08 خيار ب).
 
@@ -390,28 +423,24 @@ def save_annual_opinion(report, user, body, actor_ip=None):
     """
     from django.core.exceptions import PermissionDenied
 
-    from apps.reports.models import AnnualAuditOpinion, PeriodicReport, ReportState, ReportType
+    from apps.reports.models import AnnualAuditOpinion, PeriodicReport
 
     if not user.has_permission("report.create"):
         raise PermissionDenied()
     body = (body or "").strip()
     with transaction.atomic():
         report = PeriodicReport.objects.select_for_update().get(pk=report.pk)
-        if report.report_type != ReportType.ANNUAL_INTERNAL_AUDIT:
-            raise ValueError("annual opinion applies to annual_internal_audit reports only")
-        if report.state not in {ReportState.DRAFT, ReportState.UNDER_REVIEW}:
-            raise ValueError("opinion editable only before report approval")
+        opinion = AnnualAuditOpinion.objects.select_for_update().filter(report=report).first()
+        if problem := _opinion_write_problem(report, opinion):
+            raise ValueError(problem)
         if not body:
             raise ValueError("opinion body is required")
-        opinion = AnnualAuditOpinion.objects.select_for_update().filter(report=report).first()
         if opinion is None:
             previous_sha256, previous_length = None, 0
             opinion = AnnualAuditOpinion(
                 report=report, body=body, prepared_by=user, last_edited_by=user
             )
         else:
-            if opinion.approved_at is not None:
-                raise ValueError("approved opinion is frozen")
             previous_sha256, previous_length = _body_fingerprint(opinion.body)
             if opinion.body != body:
                 opinion.body = body
@@ -437,18 +466,14 @@ def approve_annual_opinion(report, user, actor_ip=None):
     """اعتماد الرأي المهني السنوي — حامل report.approve لم يُعِدّ النص ولم يحرّره (D-08 خيار ب، ع-03)."""
     from django.core.exceptions import PermissionDenied
 
-    from apps.reports.models import AnnualAuditOpinion, ReportType
+    from apps.reports.models import AnnualAuditOpinion
 
     if not user.has_permission("report.approve"):
         raise PermissionDenied()
-    if report.report_type != ReportType.ANNUAL_INTERNAL_AUDIT:
-        raise ValueError("annual opinion applies to annual_internal_audit reports only")
     with transaction.atomic():
         opinion = AnnualAuditOpinion.objects.select_for_update().filter(report=report).first()
-        if opinion is None or not opinion.body.strip():
-            raise ValueError("a drafted opinion is required before approval")
-        if opinion.approved_at is not None:
-            raise ValueError("opinion already approved")
+        if problem := _opinion_approval_problem(report, opinion):
+            raise ValueError(problem)
         if user.pk in _opinion_contributor_ids(opinion):
             raise PermissionDenied()
         opinion.approved_by = user

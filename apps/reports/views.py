@@ -16,7 +16,7 @@ from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
 
 from apps.accounts.middleware import client_ip
-from apps.accounts.permissions import require_permission
+from apps.accounts.permissions import permits, require_permission
 from apps.auditlog.service import record
 from apps.core.editor import render_editor, saved
 from apps.core.pagination import paginate
@@ -25,16 +25,16 @@ from apps.core.sorting import apply_sort
 from apps.correspondence.services import (
     awaits_opening_by,
     issue_report_entry,
-    report_approval_problem,
     report_corrected,
     report_entry_for,
-    report_issue_problem,
     report_issuer_for,
 )
 from apps.engagements.models import Engagement
 from apps.findings.models import Status
 from apps.notifications import service as notification_service
 from apps.planning.models import AnnualPlan, PlanStatus, Quarter
+from apps.planning.views import plan_detail
+from apps.reports import actions
 from apps.reports import distribution as distribution_service
 from apps.reports import importer as importer_service
 from apps.reports import pdf as pdf_service
@@ -45,7 +45,6 @@ from apps.reports.labels import (
     REGULATORY_LABELS,
 )
 from apps.reports.models import (
-    STATE_TRANSITIONS,
     AnnualAuditOpinion,
     PeriodicReport,
     RecipientEntity,
@@ -61,6 +60,7 @@ from apps.reports.services import (
     approve_annual_opinion,
     compute_kpis,
     compute_periodic_review_summary,
+    opinion_actions,
     save_annual_opinion,
 )
 
@@ -408,7 +408,18 @@ def report_list(request):
     return render(
         request,
         "reports/report_list.html",
-        {"page_obj": page, "catalog_rows": catalog_rows, "querystring": querystring},
+        {
+            "page_obj": page,
+            "catalog_rows": catalog_rows,
+            "querystring": querystring,
+            "can": {
+                "create": permits(request.user, report_create),
+                "view_kpis": permits(request.user, kpi_dashboard),
+                "view_role_exchange": permits(request.user, role_exchange),
+                "manage_texts": permits(request.user, text_list),
+                "import": permits(request.user, import_dashboard),
+            },
+        },
     )
 
 
@@ -517,25 +528,22 @@ def report_detail(request, pk):
         )
         for key in TextKey.values
     }
+    opinion = None
+    if report.report_type == ReportType.ANNUAL_INTERNAL_AUDIT:
+        opinion = AnnualAuditOpinion.objects.filter(report=report).select_related("prepared_by", "approved_by").first()
     return render(
         request,
         "reports/report_detail.html",
         {
             "report": report,
             "register_entry": report_entry_for(request.user, report),
-            **_blocked_actions(request.user, report),
+            **_offered_actions(request.user, report, opinion),
             "versions": versions,
             "distributions": distributions,
             "recipient_entity_choices": RecipientEntity.choices,
             "texts": texts,
-            "transitions": STATE_TRANSITIONS.get(report.state, set()),
-            "pdf_supported": pdf_service.has_pdf_template(report.report_type),
             "state_choices": ReportState.choices,
-            "annual_opinion": (
-                AnnualAuditOpinion.objects.filter(report=report).select_related("prepared_by", "approved_by").first()
-                if report.report_type == ReportType.ANNUAL_INTERNAL_AUDIT
-                else None
-            ),
+            "annual_opinion": opinion,
             "next_year_plan": (
                 AnnualPlan.objects.filter(
                     year=report.period_year + 1,
@@ -549,21 +557,36 @@ def report_detail(request, pk):
     )
 
 
-def _blocked_actions(user, report):
-    """ما يمنع الاعتماد أو الإصدار الآن، يُعرض لحامل الصلاحية قبل أن يضغط."""
-    approve_problem = issue_problem = None
-    if report.state == ReportState.UNDER_REVIEW and report.reviewed_by_id and user.has_permission("report.approve"):
-        approve_problem = report_approval_problem(user)
-    if (
-        report.state == ReportState.APPROVED
-        and pdf_service.has_pdf_template(report.report_type)
-        and user.has_permission("report.issue")
-    ):
-        issue_problem = report_issue_problem(report)
+def _offered_actions(user, report, opinion):
+    """`can`: ما يقبله الخادم من هذا المستخدم الآن. وما له وينقصه إعداد يُعرض سببه بدل زره."""
+    views = {
+        "submit": report_submit_review,
+        "review": report_review,
+        "return_draft": report_return_draft,
+        "approve": report_approve,
+        "issue": report_issue,
+        "correct": report_correct,
+    }
+    can, problems = {}, {}
+    for action, view in views.items():
+        mine = permits(user, view) and actions.is_open(action, report)
+        refusal = actions.refusal(action, user, report) if mine else None
+        can[action] = mine and refusal is None
+        if refusal and refusal.shown:
+            problems[action] = refusal.message
+    opinion_can = opinion_actions(user, report, opinion)
+    can["write_opinion"] = permits(user, annual_opinion_write) and opinion_can["write_opinion"]
+    can["approve_opinion"] = permits(user, annual_opinion_approve) and opinion_can["approve_opinion"]
+    can["preview"] = permits(user, report_pdf) and actions.may_preview(report)
+    can["distribute"] = permits(user, report_distribute) and actions.distributable_version(report) is not None
+    can["view_password"] = permits(user, distribution_password)
+    can["download_protected"] = permits(user, distribution_download)
+    can["open_plan"] = permits(user, plan_detail)
     return {
-        "approve_problem": approve_problem,
-        "issue_problem": issue_problem,
-        "can_open_register": bool(issue_problem) and awaits_opening_by(user),
+        "can": can,
+        "approve_problem": problems.get("approve"),
+        "issue_problem": problems.get("issue"),
+        "can_open_register": "issue" in problems and awaits_opening_by(user),
     }
 
 
@@ -591,8 +614,7 @@ def report_submit_review(request, pk):
     try:
         with transaction.atomic():
             report = _locked_report(pk)
-            if report.state != ReportState.DRAFT:
-                raise PermissionDenied()
+            actions.require("submit", request.user, report)
             report.state = ReportState.UNDER_REVIEW
             report.save()
             event = record(
@@ -618,8 +640,7 @@ def report_review(request, pk):
     try:
         with transaction.atomic():
             report = _locked_report(pk)
-            if report.state != ReportState.UNDER_REVIEW or report.reviewed_by_id is not None:
-                raise PermissionDenied()
+            actions.require("review", request.user, report)
             report.reviewed_by = request.user
             report.save()
             record(
@@ -642,8 +663,7 @@ def report_review(request, pk):
 def report_return_draft(request, pk):
     with transaction.atomic():
         report = _locked_report(pk)
-        if report.state != ReportState.UNDER_REVIEW:
-            raise PermissionDenied()
+        actions.require("return_draft", request.user, report)
         previous_reviewer_id = report.reviewed_by_id
         report.state = ReportState.DRAFT
         # دورة مراجعة جديدة بعد الإعادة (ن-11): المراجعة السابقة لا تغطي المحتوى المعدَّل.
@@ -669,8 +689,7 @@ def report_approve(request, pk):
     try:
         with transaction.atomic():
             report = _locked_report(pk)
-            if report.state != ReportState.UNDER_REVIEW:
-                raise PermissionDenied()
+            actions.require("approve", request.user, report)
             # رمز المُصدِر من صفة المعتمد الآن: لا يغيّره تغيّر صفته أو تعطيل حسابه قبل الإصدار (D5).
             report.approved_issuer = report_issuer_for(request.user)
             report.state = ReportState.APPROVED
@@ -706,10 +725,8 @@ def _issue_with_version(request, pk):
     ip = client_ip(request)
     with pdf_service.discard_on_failure(), transaction.atomic():
         report = _locked_for_issue(pk)
-        if report.state != ReportState.APPROVED:
+        if not actions.is_open("issue", report):
             raise PermissionDenied()
-        if not pdf_service.has_pdf_template(report.report_type):
-            raise pdf_service.NoPdfTemplateError(report.report_type)
         if report.approved_content is not None:
             if pdf_service.snapshot_sha256(report.approved_content) != report.approved_content_sha256:
                 raise FrozenContentMismatch()
@@ -717,6 +734,7 @@ def _issue_with_version(request, pk):
         else:
             # تقرير اعتُمد قبل تجميد المحتوى: يُصدر من لقطة لحظة الإصدار ويُوسَم ذلك في الأثر.
             snapshot, frozen_at = pdf_service.build_report_snapshot(report), "issue"
+        actions.require("issue", request.user, report)  # بعد البصمة: اختلالها يُسجَّل ولو وُجد مانع آخر
         with issue_report_entry(report, actor=request.user, ip=ip) as (entry, issued_at):
             report.state = ReportState.ISSUED
             report.issued_at = issued_at
@@ -748,9 +766,6 @@ def _issue_with_version(request, pk):
 def report_issue(request, pk):
     try:
         report = _issue_with_version(request, pk)
-    except pdf_service.NoPdfTemplateError:
-        messages.error(request, _("لا يتوفر قالب PDF رسمي معتمد لهذا النوع من التقارير بعد؛ لا يمكن إصداره أو معاينته."))
-        return redirect("reports:report_detail", pk=pk)
     except ValidationError as exc:
         messages.error(request, exc.messages[0])
         return redirect("reports:report_detail", pk=pk)
@@ -780,32 +795,32 @@ def report_correct(request, pk):
     if not reason:
         messages.error(request, _("سبب التصحيح مطلوب."))
         return redirect("reports:report_detail", pk=pk)
-    with pdf_service.discard_on_failure(), transaction.atomic():
-        report = _locked_report(pk)
-        if report.state not in (ReportState.ISSUED, ReportState.CORRECTED):
-            raise PermissionDenied()
-        if not pdf_service.has_pdf_template(report.report_type):
-            messages.error(request, _("لا يتوفر قالب PDF رسمي معتمد لهذا النوع من التقارير بعد؛ لا يمكن إصداره أو معاينته."))
-            return redirect("reports:report_detail", pk=pk)
-        report.state = ReportState.CORRECTED
-        report.save()
-        version = pdf_service.generate_report_version(
-            report, request.user, watermarked=False, correction_reason=reason
-        )
-        # يبقى الرقم، ويعود قيده المؤرشف إلى المفتوح حتى النسخة الموقّعة لهذه النسخة
-        report_corrected(report, version, actor=request.user, ip=client_ip(request))
-        event = record(
-            "report_corrected",
-            actor=request.user,
-            ip=client_ip(request),
-            object_type="reports.PeriodicReport",
-            object_id=report.pk,
-            version_no=version.version_no,
-            sha256=version.sha256,
-            content_sha256=version.content_sha256,
-            reason=reason,
-        )
-        notification_service.notify_report_issued(report, actor=request.user, audit_event=event)
+    try:
+        with pdf_service.discard_on_failure(), transaction.atomic():
+            report = _locked_report(pk)
+            actions.require("correct", request.user, report)
+            report.state = ReportState.CORRECTED
+            report.save()
+            version = pdf_service.generate_report_version(
+                report, request.user, watermarked=False, correction_reason=reason
+            )
+            # يبقى الرقم، ويعود قيده المؤرشف إلى المفتوح حتى النسخة الموقّعة لهذه النسخة
+            report_corrected(report, version, actor=request.user, ip=client_ip(request))
+            event = record(
+                "report_corrected",
+                actor=request.user,
+                ip=client_ip(request),
+                object_type="reports.PeriodicReport",
+                object_id=report.pk,
+                version_no=version.version_no,
+                sha256=version.sha256,
+                content_sha256=version.content_sha256,
+                reason=reason,
+            )
+            notification_service.notify_report_issued(report, actor=request.user, audit_event=event)
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
+        return redirect("reports:report_detail", pk=pk)
     messages.success(request, _("صُحِّح التقرير بنسخة جديدة مرقّمة مع بقاء الأصل."))
     return redirect("reports:report_detail", pk=report.pk)
 
@@ -862,8 +877,8 @@ def report_pdf(request, pk):
         source, version_no = "stored_version", version.version_no
         filename = report.version_filename(version_no)
     else:
-        if not pdf_service.has_pdf_template(report.report_type):
-            messages.error(request, _("لا يتوفر قالب PDF رسمي معتمد لهذا النوع من التقارير بعد؛ لا يمكن إصداره أو معاينته."))
+        if not actions.may_preview(report):
+            messages.error(request, actions.no_template_message())
             return redirect("reports:report_detail", pk=report.pk)
         content = pdf_service.render_report_pdf_bytes(report, watermarked=True, snapshot=report.approved_content)
         source, version_no = "preview", None
@@ -892,7 +907,7 @@ def report_pdf(request, pk):
 @require_permission("report.distribute")
 def report_distribute(request, pk):
     report = get_object_or_404(PeriodicReport, pk=pk)
-    version = report.versions.order_by("-version_no").first()
+    version = actions.distributable_version(report)
     if version is None:
         raise PermissionDenied()
     recipient_entity = request.POST.get("recipient_entity")

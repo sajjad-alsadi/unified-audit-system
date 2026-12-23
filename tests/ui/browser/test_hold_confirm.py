@@ -75,7 +75,7 @@ class HoldConfirmTests(BrowserTestCase):
         annual = PeriodicReport.objects.get(report_type="annual_internal_audit")
         AnnualAuditOpinion.objects.create(report=annual, body="نص تجريبي", prepared_by=users["sup1"])
         approving, issuing = (PeriodicReport.objects.get(report_type=kind) for kind in ("quarterly", "engagement_results"))
-        PeriodicReport.objects.filter(pk=approving.pk).update(state="under_review", reviewed_by=users["sup1"])
+        PeriodicReport.objects.filter(pk=approving.pk).update(state="under_review", created_by=author, reviewed_by=users["sup1"])
         PeriodicReport.objects.filter(pk=issuing.pk).update(state="approved", reviewed_by=users["sup1"], approved_by=head)
         set_opening_number("outgoing", 39, actor=head, ip="127.0.0.1")
         pending, approved = self.letter(author), self.letter(author)

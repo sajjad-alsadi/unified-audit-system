@@ -4,11 +4,11 @@
 {% block page_title %}{% translate "التقارير الدورية" %}{% endblock %}
 {% block page_crumb %}{% translate "المتابعة" %}{% endblock %}
 {% block page_actions %}
-  <a data-editor="medium" aria-haspopup="dialog" hx-boost="false" data-go class="btn" data-variant="primary" href="{% url 'reports:report_create' %}">{% translate "إنشاء تقرير" %}</a>
-  <a class="btn" data-variant="outline" href="{% url 'reports:kpi_dashboard' %}">{% translate "لوحة المؤشرات" %}</a>
-  <a class="btn" data-variant="outline" href="{% url 'reports:role_exchange' %}">{% translate "تقرير تبادل الأدوار" %}</a>
-  <a class="btn" data-variant="outline" href="{% url 'reports:text_list' %}">{% translate "النصوص الثابتة" %}</a>
-  <a class="btn" data-variant="outline" href="{% url 'reports:import_dashboard' %}">{% translate "ترحيل Excel" %}</a>
+  {% if can.create %}<a data-editor="medium" aria-haspopup="dialog" hx-boost="false" data-go class="btn" data-variant="primary" href="{% url 'reports:report_create' %}">{% translate "إنشاء تقرير" %}</a>{% endif %}
+  {% if can.view_kpis %}<a class="btn" data-variant="outline" href="{% url 'reports:kpi_dashboard' %}">{% translate "لوحة المؤشرات" %}</a>{% endif %}
+  {% if can.view_role_exchange %}<a class="btn" data-variant="outline" href="{% url 'reports:role_exchange' %}">{% translate "تقرير تبادل الأدوار" %}</a>{% endif %}
+  {% if can.manage_texts %}<a class="btn" data-variant="outline" href="{% url 'reports:text_list' %}">{% translate "النصوص الثابتة" %}</a>{% endif %}
+  {% if can.import %}<a class="btn" data-variant="outline" href="{% url 'reports:import_dashboard' %}">{% translate "ترحيل Excel" %}</a>{% endif %}
 {% endblock %}
 {% block results %}
 {% translate "الرقم" as h_number %}{% translate "النوع" as h_type %}{% translate "السنة" as h_year %}

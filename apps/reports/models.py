@@ -193,15 +193,33 @@ class PeriodicReport(models.Model):
         """
         check_review = target_state in (None, ReportState.UNDER_REVIEW)
         check_approval = target_state in (None, ReportState.APPROVED)
-        if check_review and self.reviewed_by_id is not None and self.reviewed_by_id == self.created_by_id:
-            raise ValidationError(_("مراجع التقرير يجب أن يختلف عن مُعِدّه (فصل المهام)."))
-        if check_approval and self.approved_by_id is not None and self.approved_by_id in {
-            self.created_by_id,
-            self.reviewed_by_id,
-        }:
-            raise ValidationError(
-                _("معتمد التقرير يجب أن يختلف عن مُعِدّه وعن مراجعه (فصل المهام).")
-            )
+        if check_review and (problem := self.reviewer_problem(self.reviewed_by_id)):
+            raise ValidationError(problem)
+        if check_approval and (problem := self.approver_problem(self.approved_by_id)):
+            raise ValidationError(problem)
+
+    def reviewer_problem(self, user_id):
+        """لماذا لا يراجعه صاحب هذا المعرّف، أو None."""
+        if user_id is not None and user_id == self.created_by_id:
+            return _("مراجع التقرير يجب أن يختلف عن مُعِدّه (فصل المهام).")
+        return None
+
+    def approver_problem(self, user_id):
+        """لماذا لا يعتمده صاحب هذا المعرّف، أو None."""
+        if user_id is not None and user_id in {self.created_by_id, self.reviewed_by_id}:
+            return _("معتمد التقرير يجب أن يختلف عن مُعِدّه وعن مراجعه (فصل المهام).")
+        return None
+
+    def review_missing(self):
+        """ما يمنع اعتماده من أي أحد قبل مراجعته، أو None."""
+        return _("لا يُعتمد التقرير قبل إتمام مراجعة الشعبة.") if self.reviewed_by_id is None else None
+
+    def opinion_missing(self):
+        """ما يمنع اعتماد التقرير السنوي قبل اعتماد رأيه المهني، أو None."""
+        if self.report_type != ReportType.ANNUAL_INTERNAL_AUDIT:
+            return None
+        approved = AnnualAuditOpinion.objects.filter(report=self, approved_at__isnull=False).exclude(body="")
+        return None if approved.exists() else _("لا يُعتمد التقرير السنوي دون رأي مهني مكتمل ومعتمد.")
 
     def _check_official_number(self, old):
         """مرة واحدة لكلٍّ: الرقم وتاريخه عند الإصدار، ووقت الاعتماد عنده، ورمز المُصدِر عنده أو عند إصدار ما اعتُمد قبله."""
@@ -256,19 +274,8 @@ class PeriodicReport(models.Model):
                     raise ValidationError(_("انتقال حالة التقرير غير مسموح وفق المسار المعتمد."))
                 if self.state in (ReportState.UNDER_REVIEW, ReportState.APPROVED):
                     self._check_segregation_of_duties(target_state=self.state)
-                if self.state == ReportState.APPROVED and self.reviewed_by_id is None:
-                    raise ValidationError(_("لا يُعتمد التقرير قبل إتمام مراجعة الشعبة."))
-                if (
-                    self.state == ReportState.APPROVED
-                    and self.report_type == ReportType.ANNUAL_INTERNAL_AUDIT
-                    and not AnnualAuditOpinion.objects.filter(
-                        report=self,
-                        approved_at__isnull=False,
-                    ).exclude(body="").exists()
-                ):
-                    raise ValidationError(
-                        _("لا يُعتمد التقرير السنوي دون رأي مهني مكتمل ومعتمد.")
-                    )
+                if self.state == ReportState.APPROVED and (problem := self.review_missing() or self.opinion_missing()):
+                    raise ValidationError(problem)
         super().save(*args, **kwargs)
 
     @property
