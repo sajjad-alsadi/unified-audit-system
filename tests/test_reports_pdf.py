@@ -153,7 +153,7 @@ class ReportPdfTests(TestCase):
         self.assertEqual(version.sha256, hashlib.sha256(version.file.read()).hexdigest())
         self.assertFalse(version.is_watermarked)
 
-        self.report.state = ReportState.UNDER_REVIEW
+        self.report.state, self.report.submitted_by = ReportState.UNDER_REVIEW, self.report.created_by
         self.report.reviewed_by = self.supervisor  # ن-11: الاعتماد يلي مراجعة الشعبة.
         self.report.save()
         self.report.state = ReportState.APPROVED

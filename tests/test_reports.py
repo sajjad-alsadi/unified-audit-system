@@ -253,7 +253,7 @@ class ReportLifecycleTests(ReportsBase):
             report_number=1,
             created_by=self.head,
         )
-        report.state = ReportState.UNDER_REVIEW
+        report.state, report.submitted_by = ReportState.UNDER_REVIEW, self.head
         report.save()
         _login_client(self.client, "rep_head")
         self.client.post(reverse("reports:report_return_draft", args=[report.pk]))

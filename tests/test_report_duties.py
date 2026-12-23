@@ -41,6 +41,8 @@ SUBMITTER = {
     "ar": "مراجع التقرير يجب أن يختلف عمّن أرسله للمراجعة (فصل المهام).",
     "en": "The report reviewer must be different from the person who submitted it for review (segregation of duties).",
 }
+SUBMITTER_FROZEN = "مُرسِل التقرير يُكتب مع إرساله للمراجعة وحده ولا يُعدَّل."
+SUBMITTER_REQUIRED = "لا يُرسل التقرير للمراجعة دون تسجيل من أرسله."
 
 
 class DutiesTestCase(ReportTestCase):
@@ -159,10 +161,16 @@ class OpinionMessageTests(DutiesTestCase):
                     self.assertNotContains(response, "raw internal text")
 
     def test_nul_character_is_refused_or_stored_without_an_error_page(self):
-        report = self.annual()
-        response = self.post("ar", "annual_opinion_write", report, self.director, body="نص\x00")
-        self.assertEqual(response.status_code, 200)
-        self.assertNotContains(response, "NUL")
+        for lang, message in UNEXPECTED.items():
+            with self.subTest(lang=lang):
+                report = self.annual()
+                before = self.opinion_row(report)
+                response = self.post(lang, "annual_opinion_write", report, self.director, body="نص\x00")
+                self.assertEqual(response.status_code, 200)
+                self.assertNotContains(response, "NUL")
+                if connection.vendor == "postgresql":  # القاعدة ترفض المحرف؛ وSQLite تحفظه
+                    self.assertContains(response, message)
+                    self.assertEqual(self.opinion_row(report), before)
 
 
 class SubmitterTests(DutiesTestCase):
@@ -227,3 +235,39 @@ class SubmitterTests(DutiesTestCase):
         draft.state, draft.submitted_by, draft.reviewed_by = ReportState.UNDER_REVIEW, self.director, self.director
         with self.assertRaisesMessage(ValidationError, SUBMITTER["ar"]):
             draft.save()
+
+    def assertSaveRefused(self, report, message):
+        with self.assertRaisesMessage(ValidationError, message):
+            report.save()
+
+    def test_model_writes_the_submitter_with_the_submission_only(self):
+        for state in (ReportState.DRAFT, ReportState.UNDER_REVIEW, *CLOSED):
+            for old, new in ((None, self.deputy), (self.director, self.deputy), (self.director, None)):
+                with self.subTest(state=state, old=old, new=new):
+                    report = self.make_report(state)
+                    PeriodicReport.objects.filter(pk=report.pk).update(submitted_by=old)
+                    report = self.now(report)
+                    report.submitted_by = new
+                    self.assertSaveRefused(report, SUBMITTER_FROZEN)
+                    self.assertEqual(self.now(report).submitted_by, old)
+                    self.now(report).save()  # حفظ بلا تغييره يبقى مقبولاً
+
+    def test_model_refuses_a_new_submitter_with_any_other_transition(self):
+        report = self.submitted(self.director)
+        report.state, report.submitted_by = ReportState.DRAFT, self.deputy
+        self.assertSaveRefused(report, SUBMITTER_FROZEN)
+        report = self.now(report)
+        report.reviewed_by = self.division_head
+        report.save()
+        report.state, report.approved_by, report.submitted_by = ReportState.APPROVED, self.director, self.deputy
+        self.assertSaveRefused(report, SUBMITTER_FROZEN)
+        self.assertEqual((self.now(report).state, self.now(report).submitted_by), (ReportState.UNDER_REVIEW, self.director))
+
+    def test_model_requires_the_submitter_on_submission(self):
+        draft = self.make_report(ReportState.DRAFT)
+        draft.state = ReportState.UNDER_REVIEW
+        self.assertSaveRefused(draft, SUBMITTER_REQUIRED)
+        self.assertEqual(self.now(draft).state, ReportState.DRAFT)
+        draft.submitted_by = self.director
+        draft.save()
+        self.assertEqual((self.now(draft).state, self.now(draft).submitted_by), (ReportState.UNDER_REVIEW, self.director))

@@ -8897,3 +8897,15 @@ msgstr "The professional opinion could not be saved or approved. Try again, and 
 
 msgid "مراجع التقرير يجب أن يختلف عمّن أرسله للمراجعة (فصل المهام)."
 msgstr "The report reviewer must be different from the person who submitted it for review (segregation of duties)."
+
+msgid "لا يُرسل التقرير للمراجعة دون تسجيل من أرسله."
+msgstr "The report cannot be submitted for review without recording who submitted it."
+
+msgid "مُرسِل التقرير يُكتب مع إرساله للمراجعة وحده ولا يُعدَّل."
+msgstr "The report's submitter is recorded only when it is submitted for review, and cannot be changed."
+
+msgid "الدور غير مؤهل لهذه الصلاحية"
+msgstr "The role is not eligible for this permission"
+
+msgid "غير فعّالة"
+msgstr "Inactive"

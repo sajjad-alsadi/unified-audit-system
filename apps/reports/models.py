@@ -252,6 +252,14 @@ class PeriodicReport(models.Model):
             if getattr(self, field) != old[field] and (old[field] or not may_write):
                 raise ValidationError(_("رقم التقرير الرسمي وتاريخه ورمز مُصدِره ووقت اعتماده تُكتب مرة واحدة ولا تُعدَّل."))
 
+    def _check_submitter(self, old):
+        """المُرسِل يُكتب مع إرسال المسودة للمراجعة وحده، ولا إرسال بلا مُرسِل."""
+        submitting = old["state"] == ReportState.DRAFT and self.state == ReportState.UNDER_REVIEW
+        if submitting and self.submitted_by_id is None:
+            raise ValidationError(_("لا يُرسل التقرير للمراجعة دون تسجيل من أرسله."))
+        if not submitting and self.submitted_by_id != old["submitted_by_id"]:
+            raise ValidationError(_("مُرسِل التقرير يُكتب مع إرساله للمراجعة وحده ولا يُعدَّل."))
+
     def save(self, *args, **kwargs):
         if self._state.adding and (self.official_reference or self.official_dated_on):
             raise ValidationError(_("لا يأخذ التقرير رقمه الرسمي إلا عند إصداره."))
@@ -261,6 +269,7 @@ class PeriodicReport(models.Model):
                 .objects.filter(pk=self.pk)
                 .values(
                     "state",
+                    "submitted_by_id",
                     "reviewed_by_id",
                     "approved_content",
                     "approved_content_sha256",
@@ -274,6 +283,7 @@ class PeriodicReport(models.Model):
             old_state = old["state"] if old else None
             if old is not None:
                 self._check_official_number(old)
+                self._check_submitter(old)
             if old is not None and old["approved_content"] is not None and (
                 old["approved_content"] != self.approved_content
                 or old["approved_content_sha256"] != self.approved_content_sha256

@@ -95,12 +95,12 @@ class ReportCycleSegregationTests(ReportFixBase):
 
     def test_model_save_rejects_self_review_and_self_approval(self):
         report = self._report(created_by=self.head)
-        report.state = ReportState.UNDER_REVIEW
+        report.state, report.submitted_by = ReportState.UNDER_REVIEW, self.auditor
         report.reviewed_by = self.head
         with self.assertRaises(ValidationError):
             report.save()
         report = self._report(created_by=self.auditor, number=2)
-        report.state = ReportState.UNDER_REVIEW
+        report.state, report.submitted_by = ReportState.UNDER_REVIEW, self.auditor
         report.reviewed_by = self.supervisor
         report.save()
         report.state = ReportState.APPROVED

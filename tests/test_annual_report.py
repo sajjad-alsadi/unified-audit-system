@@ -144,7 +144,7 @@ class AnnualOpinionWorkflowTests(AnnualReportBase):
         opinion.approved_by = self.head
         opinion.approved_at = timezone.now()
         opinion.save()
-        report.state = ReportState.UNDER_REVIEW
+        report.state, report.submitted_by = ReportState.UNDER_REVIEW, self.auditor
         report.reviewed_by = self.supervisor  # ن-11: الاعتماد يلي مراجعة الشعبة.
         report.save()
         _login_client(self.client, "rep_head")

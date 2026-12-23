@@ -3,6 +3,7 @@
 قرار الأهلية مركزي هنا وحده: الشاشات والخدمات تفحص الصلاحيات المسمّاة و`register_scope`، ولا تقارن رموز الأدوار.
 صلاحية مُنحت لغير المؤهل (بمنح شخصي أو على دوره) لا تعمل.
 """
+from django.utils.translation import gettext_lazy as _
 
 REGISTER_PREFIX = "correspondence."
 REGISTER_ROLES = frozenset({"head", "supervisor", "auditor"})
@@ -29,6 +30,11 @@ def role_is_eligible(role_code: str | None, code: str) -> bool:
     """هل تعمل الصلاحية لهذا الدور أصلاً، مُنحت له أم لم تُمنح؟ None: مستخدم بلا دور."""
     roles = eligible_roles(code)
     return roles is None or role_code in roles
+
+
+def inert_reason(role_code: str | None, code: str):
+    """لماذا لا تعمل صلاحية ممنوحة لهذا الدور، أو None إن كانت تعمل."""
+    return None if role_is_eligible(role_code, code) else _("الدور غير مؤهل لهذه الصلاحية")
 
 
 def register_scope(user) -> str | None:

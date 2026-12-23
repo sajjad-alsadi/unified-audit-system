@@ -19,6 +19,7 @@ from django.views.decorators.http import require_POST
 
 from apps.core.editor import is_editor, render_editor, saved
 from apps.accounts import totp as totp_service
+from apps.accounts.eligibility import inert_reason
 from apps.accounts.forms import (
     INELIGIBLE_ROLE_MSG,
     AccessRequestForm,
@@ -1019,7 +1020,11 @@ def admin_roles(request):
         {
             "permission": permission,
             "cells": [
-                {"role": role, "granted": (role.code, permission.code) in granted}
+                {
+                    "role": role,
+                    "granted": (is_granted := (role.code, permission.code) in granted),
+                    "inert": inert_reason(role.code, permission.code) if is_granted else None,
+                }
                 for role in roles
             ],
         }
@@ -1028,6 +1033,8 @@ def admin_roles(request):
     direct_grants = UserPermission.objects.select_related(
         "user", "user__role", "permission", "granted_by", "access_request"
     ).order_by("user__username", "permission__code")
+    for grant in direct_grants:
+        grant.inert = inert_reason(grant.user.role.code if grant.user.role_id else None, grant.permission.code)
     return render(request, "accounts/admin_roles.html", {"roles": roles, "rows": rows, "direct_grants": direct_grants})
 
 

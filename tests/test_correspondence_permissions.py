@@ -1,4 +1,6 @@
 """أهلية صلاحيات سجل البريد ونطاقه، وصفة المدير والمعاون (docs/specs/correspondence.md §5.2 و§10، PRD 9.2)."""
+import re
+
 from django.core.exceptions import ValidationError
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
@@ -9,7 +11,7 @@ from django.utils import timezone, translation
 from apps.accounts.eligibility import eligible_roles, register_scope
 from apps.accounts.forms import AccessRequestForm
 from apps.accounts.management.commands.seed_roles import Command as SeedRoles
-from apps.accounts.models import AccessRequest, HeadTitle, Permission, Role, User, UserPermission, users_with_permission_q
+from apps.accounts.models import AccessRequest, HeadTitle, Permission, Role, RolePermission, User, UserPermission, users_with_permission_q
 from apps.auditlog.models import AuditEvent
 from tests.base import BaseUserTestCase, make_user
 from tests.test_role_matrix import _login
@@ -139,7 +141,14 @@ class GrantRequestEligibilityTests(_AccessCase):
                            ("supervisor", "correspondence.approve"), ("auditor", "correspondence.review")):
             with self.subTest(role=role, code=code):
                 user = make_user(f"g_{role}", role)
-                self.assertFalse(self._form(user.username, code).is_valid())
+                form = self._form(user.username, code)
+                self.assertFalse(form.is_valid())
+                self.assertEqual(form.non_field_errors(), ["دور المستخدم المستهدف غير مؤهل لهذه الصلاحية؛ لا تُمنح له."])
+                with translation.override("en"):
+                    self.assertEqual(
+                        self._form(user.username, code).non_field_errors(),
+                        ["The target user's role is not eligible for this permission; it cannot be granted."],
+                    )
                 row = self._execute("grant_permission", user.username, target_permission=Permission.objects.get(code=code))
                 self.assertEqual(row.status, AccessRequest.STATUS_APPROVED)
                 self.assertFalse(UserPermission.objects.filter(user=user).exists())
@@ -150,6 +159,52 @@ class GrantRequestEligibilityTests(_AccessCase):
         row = self._execute("grant_permission", "aud", target_permission=Permission.objects.get(code="correspondence.refer"))
         self.assertEqual(row.status, AccessRequest.STATUS_EXECUTED)
         self.assertTrue(User.objects.get(pk=user.pk).has_permission("correspondence.refer"))
+
+
+class InertGrantDisplayTests(_AccessCase):
+    """صفحة الأدوار لا تعرض منحة لا تعمل كأنها فعّالة، وسببها من طبقة الأهلية نفسها."""
+
+    TEXTS = {"ar": ("غير فعّالة", "الدور غير مؤهل لهذه الصلاحية"), "en": ("Inactive", "The role is not eligible for this permission")}
+
+    def _row(self, language, *parts):
+        """صف الجدول الذي يحوي كل الأجزاء، بلا وسوم."""
+        with translation.override(language):
+            content = self.client.get(reverse("accounts:admin_roles")).content.decode()
+        rows = [row for row in re.findall(r"<tr>.*?</tr>", content, re.S) if all(part in row for part in parts)]
+        self.assertEqual(len(rows), 1, parts)
+        return rows[0]
+
+    def test_direct_grant(self):
+        viewer, auditor = make_user("inert_v", "viewer"), make_user("live_a", "auditor")
+        roleless = User.objects.create_user("inert_none", "inert_none@example.com", "none", "x")
+        for user in (viewer, auditor, roleless):
+            _grant(user, "correspondence.refer")
+        _grant(viewer, "report.approve")
+        _login(self.client, "executor")
+        for language, texts in self.TEXTS.items():
+            for user, code, inert in (
+                (viewer, "correspondence.refer", True),
+                (roleless, "correspondence.refer", True),
+                (auditor, "correspondence.refer", False),
+                (viewer, "report.approve", False),
+            ):
+                with self.subTest(language=language, user=user.username, code=code):
+                    self.assertEqual(User.objects.get(pk=user.pk).has_permission(code), not inert)
+                    row = self._row(language, f"({user.username})", f"<code>{code}</code>")
+                    for text in texts:
+                        (self.assertIn if inert else self.assertNotIn)(text, row)
+
+    def test_role_grant(self):
+        code = "correspondence.approve"
+        RolePermission.objects.create(role=Role.objects.get(code="viewer"), permission=Permission.objects.get(code=code))
+        _login(self.client, "executor")
+        for language, texts in self.TEXTS.items():
+            with self.subTest(language=language):
+                row = self._row(language, f"<code>{code}</code>")
+                self.assertEqual(row.count("✓"), 1, "المدير وحده")
+                for text in texts:
+                    self.assertEqual(row.count(text), 1)
+                self.assertNotIn(texts[0], self._row(language, "<code>correspondence.view</code>"))
 
 
 class HeadTitleTests(_AccessCase):
