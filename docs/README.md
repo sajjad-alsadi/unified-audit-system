@@ -6,7 +6,7 @@
 
 | الوثيقة | الوصف |
 |---|---|
-| [`PRD-unified-audit-system-v0.7.md`](PRD-unified-audit-system-v0.7.md) | **الوثيقة الحاكمة** — ملف PRD المعتمد، وسجل تعديلاته الداخلي حتى v0.9: النطاق، الوحدات، الأمن، الأدوار، الامتثال، وسجل قرارات المالك (16.2) |
+| [`PRD-unified-audit-system-v0.7.md`](PRD-unified-audit-system-v0.7.md) | **الوثيقة الحاكمة** — ملف PRD المعتمد، وسجل تعديلاته الداخلي حتى v0.10: النطاق، الوحدات، الأمن، الأدوار، الامتثال، وسجل قرارات المالك (16.2) |
 | [`../design-system/README.md`](../design-system/README.md) | **الوثيقة الحاكمة لتصميم الواجهة** (بعد PRD 5 و10): المبادئ، والمكونات بمعايناتها، ولقطات الشاشات |
 | [`design-system.md`](design-system.md) | دليل تنفيذ التصميم في القوالب والحواجز الآلية |
 | [`spacing-system.md`](spacing-system.md) · [`microinteractions.md`](microinteractions.md) | المسافات والتفاعلات الدقيقة |

@@ -230,10 +230,31 @@ python manage.py verify_media_integrity   # مطابقة SHA-256 لكل ملف �
 
 تُستعاد النسخة إلى **قاعدة فارغة لم يُشغَّل عليها `migrate`**، وبـ`ON_ERROR_STOP=1`. النسخة تُنشئ جداولها بنفسها، فالاستعادة فوق قاعدة مُرحَّلة تخلط الاثنتين؛ ودون `ON_ERROR_STOP` يتجاوز `psql` كل خطأ وينتهي برمز نجاح. الأدلة والملفات في أرشيف `media` المستقل، وتُستعاد وحدها إلى وحدة `media`.
 
+**حدد الحالة أولاً**، فالخطوة 3 تختلف:
+
+- **البقاء على 0.27.0 أو أحدث:** أياً كان إصدار النسخة، ومنه نسخة أُخذت قبل الترقية إلى 0.27.0.
+- **التراجع إلى إصدار أقدم من 0.27.0:** بنسخة أُخذت قبل الترقية إلى 0.27.0. ضع كود ذلك الإصدار وصورته مكان الحاليين قبل الخطوة 1، فكل الأوامر التالية منه، ومنها `scripts/verify_db_privileges.sh`.
+
 تقرأ الأوامر `POSTGRES_USER` و`POSTGRES_DB` و`POSTGRES_APP_USER` من بيئة الصدفة، فصدّرها أولاً بقيم `.env`.
 
-1. شغّل القاعدة وحدها على وحدة بيانات جديدة: `docker compose up -d db`. ينشئ سكربت التهيئة دور التطبيق، وتحتاجه النسخة. لا تشغّل `web` ولا `migrate` قبل الخطوة 4.
-2. استعد النسخة (`pipefail` يُفشل السطر إن فشل فك التشفير):
+1. **شغّل القاعدة وحدها على وحدة بيانات جديدة، وأبقِ القديمة.** أوقف الخدمات بـ`docker compose down` **بلا `-v`** (وسيط `-v` يحذف وحدات البيانات). ثم سمِّ وحدة جديدة في آخر `docker-compose.yml`:
+
+```yaml
+volumes:
+  pgdata:
+    name: uas_pgdata_restore_YYYYMMDD
+  media:
+```
+
+   ثم شغّلها، و`--wait` ينتظر جاهزيتها. ينشئ سكربت التهيئة دور التطبيق، وتحتاجه النسخة. لا تشغّل `web` ولا `migrate` قبل موضعهما أدناه.
+
+```bash
+docker compose up -d --wait db
+```
+
+   أبقِ السطر `name` ما دامت هذه القاعدة هي العاملة، فحذفه يعيد النظام إلى الوحدة القديمة. ولا تُحذف القديمة قبل قبول الاستعادة.
+
+2. استعد النسخة (`pipefail` يُفشل السطر إن فشل فك التشفير). نسخة `scripts/backup.sh` المشفّرة:
 
 ```bash
 set -o pipefail
@@ -242,15 +263,34 @@ gpg --batch --pinentry-mode loopback --passphrase-file /etc/unified-audit-system
   | docker compose exec -T db psql -v ON_ERROR_STOP=1 -q -U "$POSTGRES_USER" "$POSTGRES_DB"
 ```
 
-3. **أعد سحب صلاحيات دور التطبيق.** سكربت التهيئة يمنح الدور `UPDATE` و`DELETE` على كل جدول جديد، والنسخة لا تسحبهما، فيستعيدهما الدور حتى على سجل التدقيق. ولا يصلح ذلك تشغيل `migrate`، لأن الترحيلات مسجَّلة في النسخة أنها طُبّقت. بحساب الإدارة:
+   ونسخة ما قبل الترقية (§4) بلا تشفير، فبلا `gpg`:
 
 ```bash
+set -o pipefail
+gunzip -c backup_pre_YYYY-MM-DD.sql.gz \
+  | docker compose exec -T db psql -v ON_ERROR_STOP=1 -q -U "$POSTGRES_USER" "$POSTGRES_DB"
+```
+
+3. **أعد سحب صلاحيات دور التطبيق.** سكربت التهيئة يمنح الدور `UPDATE` و`DELETE` على كل جدول جديد، والنسخة لا تسحبهما، فيستعيدهما الدور حتى على سجل التدقيق. ولا يكفي لذلك تشغيل `migrate`، لأن ما سُجّل في النسخة أنه طُبّق لا يُعاد. نفّذ حالتك وحدها:
+
+   **البقاء على 0.27.0 أو أحدث.** رحّل أولاً، فنسخة أقدم من 0.27.0 بلا جداول سجل البريد، ودونها يفشل الأمر الثاني كله ويبقى سجل التدقيق قابلاً للتعديل:
+
+```bash
+docker compose run --rm migrate
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -v app_user="$POSTGRES_APP_USER" -U "$POSTGRES_USER" -d "$POSTGRES_DB" <<'SQL'
 BEGIN;
 REVOKE UPDATE, DELETE, TRUNCATE, TRIGGER ON auditlog_auditevent, correspondence_entryfile, correspondence_filewithdrawal, correspondence_entryparticipant FROM :"app_user";
 REVOKE DELETE, TRUNCATE, TRIGGER ON correspondence_entry, correspondence_registercounter FROM :"app_user";
 REVOKE TRUNCATE, TRIGGER ON reports_periodicreport FROM :"app_user";
 COMMIT;
+SQL
+```
+
+   **التراجع إلى إصدار أقدم من 0.27.0.** سجل التدقيق وحده، وبلا ترحيل:
+
+```bash
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -v app_user="$POSTGRES_APP_USER" -U "$POSTGRES_USER" -d "$POSTGRES_DB" <<'SQL'
+REVOKE UPDATE, DELETE, TRUNCATE, TRIGGER ON auditlog_auditevent FROM :"app_user";
 SQL
 ```
 
@@ -263,6 +303,8 @@ docker compose exec web python manage.py check --deploy
 docker compose exec web python manage.py check_audit_chain
 docker compose exec web python manage.py verify_media_integrity
 ```
+
+   إن بقيت على 0.27.0 بنسخة أقدم منه فأكمل بعدها «تشغيل سجل البريد ورقم التقارير 0.27.0» من خطوته 4 (زرع الصلاحيات).
 
 ---
 
@@ -388,7 +430,11 @@ docker compose exec web python manage.py makemigrations --check --dry-run
 POSTGRES_USER=audit_admin POSTGRES_APP_USER=audit_app scripts/verify_db_privileges.sh
 ```
 
-**خطة التراجع:** أعد الصورة السابقة (`docker compose down && docker compose up -d` بالوسم السابق) واستعد النسخة الاحتياطية إن لزم — الهجرات في PostgreSQL معاملاتية فتتراجع تلقائياً عند الفشل، لكن النسخة الاحتياطية تبقى خط الدفاع (PRD 8.1).
+**خطة التراجع:** الهجرات في PostgreSQL معاملاتية فتتراجع تلقائياً عند الفشل. بعد نجاحها أعد الصورة السابقة (`docker compose down && docker compose up -d` بالوسم السابق)، واستعد النسخة الاحتياطية إن لزم (PRD 8.1).
+
+**الرجوع إلى ما قبل 0.27.0 يتطلب دائماً استعادة نسخة ما قبل الترقية (الخطوة 1)، في أي وقت، ويفقد كل ما أُدخل بعدها.** إعادة الصورة وحدها على القاعدة المُرحَّلة لا تكفي: الكود القديم يفشل في إنشاء تقرير ومستخدم، لأن أعمدة أضافها 0.27.0 إلزامية ولا يعرفها. الخطوات في «الاستعادة اليدوية» (§3.8)، حالة التراجع. النسخة بصيغة `.sql.gz` بلا تشفير، فتُقرأ بـ`gunzip -c` بلا `gpg`.
+
+> **تنبيه:** الإصدار 0.25.1 كما نُشر لا يستطيع كتابة أي حدث تدقيق بدور التطبيق المقيّد، فيفشل فيه الدخول وكل إجراء مسجَّل. أُصلح ذلك في 0.27.0. قبل التراجع إليه اطلب من مالك المنتج نسخة تتضمن الإصلاح، ولا تمنح الدور `UPDATE` بديلاً عنه.
 
 **مهل التحديثات الأمنية:** الحرجة خلال 14 يوماً كحد أقصى (POL-RM02)، وغير الحرجة خلال 3 أشهر (POL-IS03) — تُراجع النشرات من جهاز متصل وتُنقل الحزم المعتمدة إلى المستودع المحلي.
 
@@ -443,18 +489,20 @@ POSTGRES_USER=audit_admin POSTGRES_APP_USER=audit_app scripts/verify_db_privileg
 ```bash
 docker compose exec -T web python manage.py shell -c "
 from apps.reports.models import PeriodicReport
-for r in PeriodicReport.objects.filter(state='approved').select_related('approved_by'):
-    print(r.pk, r.report_number, r.period_year, r.approved_by.username if r.approved_by else 'NO APPROVER')
+for r in PeriodicReport.objects.filter(state='approved').select_related('approved_by__role'):
+    a = r.approved_by
+    print(r.pk, r.report_number, r.period_year, *((a.username, a.role.code if a.role else 'NO ROLE') if a else ['NO APPROVER']))
 "
 ```
 
    - سطر ينتهي بـ`NO APPROVER`: أصدره قبل الترقية. بعدها يُرفض إصداره، ولا شاشة تضيف معتمداً لتقرير معتمد أو تعيده إلى مسودة. فإن اكتُشف بعد الترقية فلا يُعدَّل في القاعدة يدوياً، ويُرفع إلى مالك المنتج.
-   - سطر ينتهي باسم مستخدم: يصدر بعد الترقية إن ضُبطت صفة هذا الحساب في الخطوة 5.
+   - سطر ينتهي بدور غير `head`: معتمده لم يعد بدور مدير القسم ومعاونه. أصدره قبل الترقية أيضاً، فبعدها لا تُضبط له صفة ويُرفض إصداره. فإن اكتُشف بعد الترقية: يُعاد إليه الدور مؤقتاً بطلب صلاحية نوعه «تغيير دور»، وتُضبط صفته، ويصدر التقرير، ثم يُعاد دوره بطلب ثانٍ. حسابه يجب أن يكون فعّالاً، وكل طلب يحتاج ثلاثة حسابات مختلفة تدير المستخدمين: من يطلب ومن يعتمد ومن ينفّذ. تسقط صفته تلقائياً مع عودة دوره، وتسقط صلاحياته الشخصية مع كل تغيير فتُطلب من جديد.
+   - سطر ينتهي بـ`head`: يصدر بعد الترقية إن ضُبطت صفة هذا الحساب في الخطوة 5.
 2. **اضبط `.env`:** `POSTGRES_APP_USER` (تقف خدمة `migrate` دونه)، و`CORRESPONDENCE_UPLOADS_UNTIL` على ستة أشهر من يوم التشغيل بصيغة `YYYY-MM-DD`. هو موعد المراجعة الإلزامية للاستثناء من فحص البرمجيات الخبيثة (PRD س11.1)، ويمدده المالك كتابةً. إن بقي فارغاً توقف رفع ملفات السجل، ومنه ملف الصادر الجاهز والنسخة الموقّعة.
 
 **الترقية:**
 
-3. نسخة احتياطية ثم الترقية والتحقق كما في §4، ومنه `scripts/verify_db_privileges.sh`.
+3. نسخة احتياطية ثم الترقية والتحقق كما في §4، ومنه `scripts/verify_db_privileges.sh`. احفظ هذه النسخة، فهي طريق الرجوع الوحيد.
 4. زرع الصلاحيات: `docker compose exec web python manage.py seed_roles`. دونه لا يظهر السجل لأحد.
 5. **مدير التطبيق يضبط الصفتين:** «إدارة المستخدمين» ← «ضبط الصفة» لكل حساب بدور مدير القسم ومعاونه: «مدير القسم» أو «معاون المدير». الحسابات القائمة تبدأ «غير محدد»، ولا يعتمد صاحبها ولا يظهر موقّعاً.
 
@@ -464,7 +512,7 @@ for r in PeriodicReport.objects.filter(state='approved').select_related('approve
 7. **مدير القسم يُدخل رقمي الافتتاح:** «سجل البريد» ← «رقم الافتتاح»: آخر رقم مستعمل في الصادر وآخر رقم في الوارد لهذه السنة، بعد التحقق منهما على الورق. الصفر يعني سجلاً لم يُستعمل. يُصحَّح كل رقم ما دام اتجاهه لم يمنح رقماً، ثم يُقفل نهائياً. السنوات التالية تبدأ من 1 تلقائياً.
 8. **طابق أول رقم في كل اتجاه** مع المتوقع (آخر رقم ورقي + 1) قبل تدوينه على الأصل. إن خالفه فتوقف عن التسجيل وأبلغ مالك المنتج، لأن الرقم الممنوح لا يُعاد استعماله.
 
-**للرجوع:** بعد منح أول رقم لا ترجع إلى إصدار سابق دون نقل الأرقام الممنوحة إلى السجل الورقي.
+**للرجوع:** يتطلب دائماً استعادة نسخة ما قبل الترقية ولو لم يُمنح رقم، ويفقد كل ما أُدخل بعدها (§4، خطة التراجع). وإن مُنح رقم فانقل الأرقام الممنوحة وكتبها إلى السجل الورقي قبل الرجوع.
 
 ## تشغيل توسعة الأعمال الدورية والسلف 0.8.0
 

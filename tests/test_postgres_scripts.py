@@ -188,6 +188,17 @@ class VerifyDbPrivilegesBehaviourTests(SimpleTestCase):
         expected["auditlog_auditevent"] = {"UPDATE", "DELETE", "TRUNCATE", "TRIGGER"}
         self.assertEqual(revoked, expected)
 
+    def test_the_rollback_repair_names_only_a_table_that_older_releases_have(self):
+        """نسخة ما قبل 0.27.0 بلا جداول سجل البريد: تسمية أحدها تُفشل السحب كله ويبقى سجل التدقيق قابلاً للتعديل."""
+        guide = read_script("docs/deployment.md").split("#### الاستعادة اليدوية", 1)[1].split("### 3.9", 1)[0]
+        staying, rollback = guide.split("**التراجع إلى إصدار أقدم من 0.27.0.**", 1)
+        self.assertEqual(
+            re.findall(r"^REVOKE .+$", rollback, re.MULTILINE),
+            ['REVOKE UPDATE, DELETE, TRUNCATE, TRIGGER ON auditlog_auditevent FROM :"app_user";'],
+        )
+        # وفي حالة البقاء تُنشأ الجداول قبل تسميتها
+        self.assertLess(staying.index("docker compose run --rm migrate"), staying.index("REVOKE "))
+
     def test_verifier_checks_exactly_what_the_migrations_revoke(self):
         listed = read_script("scripts/verify_db_privileges.sh").split('REVOKED="', 1)[1].split('"', 1)[0].split()
         revoked = {}
