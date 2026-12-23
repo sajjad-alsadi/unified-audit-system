@@ -169,9 +169,7 @@ msgstr "User Management"
 
 msgid ""
 "إدارة المهام الفرعية لمسؤول الشعبة المشرف على المهمة ومدير القسم حصراً."
-msgstr ""
-"Managing sub-tasks is restricted to the engagement's lead supervisor and the"
-" department head."
+msgstr "Managing sub-tasks is restricted to the engagement's lead supervisor and the Head of Department."
 
 msgid "إدارة ورقة العمل يفعلها المُعِد وحده."
 msgstr "Workpaper management is done by the preparer alone."
@@ -265,7 +263,7 @@ msgid "إلغاء المهمة"
 msgstr "Cancel engagement"
 
 msgid "إلغاء المهمة من صلاحية مدير القسم وحده."
-msgstr "Cancelling an engagement is restricted to the department manager."
+msgstr "Cancelling an engagement is restricted to the Head of Department."
 
 msgid "إلغاء الورقة"
 msgstr "Cancel workpaper"
@@ -344,13 +342,13 @@ msgid "اعتماد برنامج العمل"
 msgstr "Approve work program"
 
 msgid "اعتماد برنامج العمل من صلاحية مدير القسم وحده."
-msgstr "Approving the work program is restricted to the department manager."
+msgstr "Approving the work program is restricted to the Head of Department."
 
 msgid "اعتماد داخلي"
 msgstr "Internal approval"
 
 msgid "اعتماد داخلي (مدير القسم)"
-msgstr "Internal approval (head of department)"
+msgstr "Internal approval (Head of Department)"
 
 msgid "اعتماد ورقة العمل"
 msgstr "Approve workpaper"
@@ -441,9 +439,7 @@ msgstr "Internal approval"
 
 msgid ""
 "الاعتماد الداخلي للخطة من صلاحية مدير القسم ومعاونه وحدهما (فصل المهام)."
-msgstr ""
-"Internal approval of the plan is restricted to the head of department and "
-"deputy only (segregation of duties)."
+msgstr "Internal approval of the plan is restricted to the Head of Department and deputy only (segregation of duties)."
 
 msgid "الانتقال إلى التقرير"
 msgstr "Move to reporting"
@@ -705,9 +701,7 @@ msgstr ""
 "recorded."
 
 msgid "المهمة غير المجدولة ينشئها مدير القسم وحده بمرجع تكليف."
-msgstr ""
-"An unscheduled engagement is created by the department manager only, with a "
-"directive reference."
+msgstr "An unscheduled engagement is created by the Head of Department only, with a directive reference."
 
 msgid "المهمة مغلقة ولا تقبل أي تعديل."
 msgstr "The engagement is closed and accepts no changes."
@@ -910,9 +904,7 @@ msgstr "Record top-management decision"
 
 msgid ""
 "تسجيل قرار الإدارة العليا من صلاحية مدير القسم ومعاونه وحدهما (فصل المهام)."
-msgstr ""
-"Recording the top-management decision is restricted to the head of "
-"department and deputy only (segregation of duties)."
+msgstr "Recording the top-management decision is restricted to the Head of Department and deputy only (segregation of duties)."
 
 msgid "تشغيلي"
 msgstr "Operational"
@@ -1942,7 +1934,7 @@ msgid "نوع الملف غير مسموح."
 msgstr "The file type is not allowed."
 
 msgid "هذا الانتقال من صلاحية مدير القسم وحده."
-msgstr "This transition is restricted to the department manager."
+msgstr "This transition is restricted to the Head of Department."
 
 msgid "هذا البريد مستخدم مسبقاً."
 msgstr "This email is already in use."
@@ -1966,9 +1958,7 @@ msgid "وكيل"
 msgstr "Agent"
 
 msgid "يتطلب سبباً إلزامياً واعتماد مسؤول الشعبة أو مدير القسم لصيرته حالية."
-msgstr ""
-"Requires a mandatory reason and approval by the division head or department "
-"head to become current."
+msgstr "Requires a mandatory reason and approval by the division head or Head of Department to become current."
 
 msgid ""
 "يجب أن تحتوي كلمة المرور على الحروف الكبيرة والصغيرة والأرقام والرموز "
@@ -3841,7 +3831,7 @@ msgid "لا ملاحظات."
 msgstr "No findings."
 
 msgid "مدير القسم ومعاونه"
-msgstr "Department manager and deputy"
+msgstr "Head of Department and deputy"
 
 msgid "نسخة"
 msgstr "Version"
@@ -4392,9 +4382,7 @@ msgstr "Access denied"
 
 msgid ""
 "ليست لديك صلاحية لعرض هذه الصفحة. راجع مدير القسم إن كان الوصول مطلوبًا."
-msgstr ""
-"You do not have permission to view this page. Contact the head of department"
-" if access is needed."
+msgstr "You do not have permission to view this page. Contact the Head of Department if access is needed."
 
 msgid "العودة إلى لوحة المؤشرات"
 msgstr "Back to the dashboard"
@@ -7805,10 +7793,10 @@ msgid "غير محدد"
 msgstr "Not set"
 
 msgid "مدير القسم"
-msgstr "Department manager"
+msgstr "Head of Department"
 
 msgid "معاون المدير"
-msgstr "Deputy department manager"
+msgstr "Deputy Head of Department"
 
 msgid "الصفة"
 msgstr "Title"
@@ -7817,7 +7805,7 @@ msgid "ضبط الصفة"
 msgstr "Set title"
 
 msgid "لا تُضبط الصفة إلا لحساب بدور مدير القسم ومعاونه."
-msgstr "The title can only be set for an account with the department manager and deputy role."
+msgstr "The title can only be set for an account with the Head of Department and deputy role."
 
 msgid "دور المستخدم المستهدف غير مؤهل لهذه الصلاحية؛ لا تُمنح له."
 msgstr "The target user's role is not eligible for this permission; it cannot be granted."
@@ -7832,7 +7820,7 @@ msgid "ضُبطت صفة المستخدم."
 msgstr "The user's title was set."
 
 msgid "تغيير صفة مدير القسم أو معاونه"
-msgstr "Department manager or deputy title changed"
+msgstr "Head of Department or deputy title changed"
 
 msgid "البريد الصادر"
 msgstr "Outgoing mail"
@@ -7925,7 +7913,7 @@ msgid "لا يُستبدل قيد من سجل البريد ولا ملفه با�
 msgstr "Mail register entries and their files cannot be replaced by an insert."
 
 msgid "رقم الافتتاح يضبطه مدير القسم وحده."
-msgstr "Only the department manager can set the opening number."
+msgstr "Only the Head of Department can set the opening number."
 
 msgid "رقم الافتتاح لا يكون سالباً."
 msgstr "The opening number cannot be negative."
@@ -7937,13 +7925,13 @@ msgid "مُنح رقم في هذا السجل، فلا يتغير رقم افت�
 msgstr "A number has already been granted in this register, so its opening number cannot be changed."
 
 msgid "لا يُمنح رقم قبل أن يضبط مدير القسم رقم افتتاح هذا السجل."
-msgstr "No number can be granted until the department manager sets this register's opening number."
+msgstr "No number can be granted until the Head of Department sets this register's opening number."
 
 msgid "ضبط رقم افتتاح سجل البريد"
 msgstr "Mail register opening number set"
 
 msgid "رفع الملفات إلى سجل البريد متوقف لأن مدته المسموح بها غير سارية؛ راجع مدير القسم."
-msgstr "Uploading files to the mail register is suspended because the permitted period is not in effect; contact the department manager."
+msgstr "Uploading files to the mail register is suspended because the permitted period is not in effect; contact the Head of Department."
 
 msgid "سبب سحب الملف إلزامي."
 msgstr "A reason for withdrawing the file is required."
@@ -8172,7 +8160,7 @@ msgid "ينتهي السماح برفع الملفات قبل فحصها من ا
 msgstr "Uploading files before malware scanning is permitted until %(date)s; uploads then stop unless the period is renewed."
 
 msgid "لا يُسجَّل وارد قبل أن يضبط مدير القسم رقم افتتاح سجل الوارد."
-msgstr "Incoming mail cannot be registered until the department director sets the incoming register's opening number."
+msgstr "Incoming mail cannot be registered until the Head of Department sets the incoming register's opening number."
 
 msgid "حُفظت تعديلات الوارد."
 msgstr "Incoming mail changes saved."
@@ -8363,7 +8351,7 @@ msgid "لا تُقدَّم للاعتماد إلا المسودة."
 msgstr "Only a draft can be submitted for approval."
 
 msgid "شارك مدير القسم في إعداد هذا الكتاب؛ اختر من يراجعه."
-msgstr "The department manager took part in preparing this letter; choose who will review it."
+msgstr "The Head of Department took part in preparing this letter; choose who will review it."
 
 msgid "لا يحتاج هذا الكتاب إلى مراجع."
 msgstr "This letter does not need a reviewer."
@@ -8393,10 +8381,10 @@ msgid "لا يُعتمد هذا القيد من سجل البريد."
 msgstr "This entry is not approved from the mail register."
 
 msgid "صفة حسابك غير محددة (مدير القسم أو معاونه)؛ اطلب من مدير التطبيق ضبطها أولاً."
-msgstr "Your account's title (department manager or deputy) is not set; ask the application administrator to set it first."
+msgstr "Your account's title (Head of Department or deputy) is not set; ask the application administrator to set it first."
 
 msgid "شاركت في إعداد هذا الكتاب، فلا تعتمده؛ يعتمده مدير القسم."
-msgstr "You took part in preparing this letter, so you cannot approve it; the department manager approves it."
+msgstr "You took part in preparing this letter, so you cannot approve it; the Head of Department approves it."
 
 msgid "شاركت في إعداد هذا الكتاب، فلا تعتمده قبل أن يراجعه غيرك."
 msgstr "You took part in preparing this letter, so someone else must review it before you approve it."
@@ -8444,7 +8432,7 @@ msgid "الموقّع المختار لا يوقّع الآن باسم هذا ا
 msgstr "The chosen signatory cannot currently sign for this issuer; choose another."
 
 msgid "يراجع الكتاب معاون المدير أو مسؤول شعبة، بحساب فعّال ولم يشارك في إعداده."
-msgstr "The reviewer must be the deputy manager or a division head with an active account who took no part in preparing the letter."
+msgstr "The reviewer must be the Deputy Head of Department or a division head with an active account who took no part in preparing the letter."
 
 msgid "مهمة قيد التقرير تتبع التقرير نفسه، فلا تتغير هنا."
 msgstr "A report entry follows its report's engagement, so it cannot be changed here."
@@ -8514,7 +8502,7 @@ msgid "المراجع"
 msgstr "Reviewer"
 
 msgid "شارك مدير القسم في إعداد هذا الكتاب، فيراجعه غيره قبل اعتماده."
-msgstr "The department manager took part in preparing this letter, so someone else reviews it before approval."
+msgstr "The Head of Department took part in preparing this letter, so someone else reviews it before approval."
 
 #, python-format
 msgid "النسخة %(number)s"
@@ -8536,7 +8524,7 @@ msgid "موقّع المُصدِر"
 msgstr "Issuer's signatory"
 
 msgid "شارك مدير القسم في إعداد هذا الكتاب، ولا يوجد من يراجعه: معاون المدير أو مسؤول شعبة، بحساب فعّال ولم يشارك في إعداده."
-msgstr "The department manager took part in preparing this letter, and no one is available to review it: a deputy manager or division head with an active account who took no part in preparing it."
+msgstr "The Head of Department took part in preparing this letter, and no one is available to review it: a Deputy Head of Department or division head with an active account who took no part in preparing it."
 
 msgid "حُذفت المسودة."
 msgstr "Draft deleted."
@@ -8700,7 +8688,7 @@ msgid "أرشيف سنة %(year)s"
 msgstr "%(year)s archive"
 
 msgid "هذا القيد مؤرشف، فهو للقراءة فقط. يعيد فتحه مدير القسم أو معاونه بسبب."
-msgstr "This entry is archived, so it is read-only. The department director or deputy can reopen it with a reason."
+msgstr "This entry is archived, so it is read-only. The Head of Department or deputy can reopen it with a reason."
 
 msgid "هذا القيد غير مغلق ولا مؤرشف، فلا حاجة إلى إعادة فتحه."
 msgstr "This entry is neither closed nor archived, so it does not need reopening."
@@ -8781,7 +8769,7 @@ msgid "لتغييره أعد فتحه بسبب يُحفظ في القيد، وت
 msgstr "To change it, reopen it with a reason, which is kept on the entry. Reopening is recorded in the audit log."
 
 msgid "يعيد فتحه مدير القسم أو معاونه."
-msgstr "Only the department director or deputy can reopen it."
+msgstr "Only the Head of Department or deputy can reopen it."
 
 msgid "ويمكنك رفع تصنيفه دون إعادة فتحه."
 msgstr "You can raise its classification without reopening it."
@@ -8844,14 +8832,14 @@ msgid "لا نسخة موقّعة في هذا القيد بعد. ملف التق
 msgstr "This entry has no signed copy yet. The official report file is kept on the report page."
 
 msgid "لا يصدر التقرير قبل أن يضبط مدير القسم رقم افتتاح سجل الصادر."
-msgstr "The report cannot be issued until the department director sets the opening number of the outgoing register."
+msgstr "The report cannot be issued until the Head of Department sets the opening number of the outgoing register."
 
 msgid "لا معتمد مسجّلاً لهذا التقرير، فلا يُعرف رمز مُصدِره."
 msgstr "This report has no recorded approver, so its issuer code is unknown."
 
 #, python-format
 msgid "صفة معتمد التقرير %(name)s غير محددة (مدير القسم أو معاونه)؛ اطلب من مدير التطبيق ضبطها قبل الإصدار."
-msgstr "The title of the report approver, %(name)s, is not set (department director or deputy). Ask the application administrator to set it before issuing."
+msgstr "The title of the report approver, %(name)s, is not set (Head of Department or deputy). Ask the application administrator to set it before issuing."
 
 msgid "لا يأخذ رقماً من السجل إلا تقرير معتمد لم يصدر."
 msgstr "Only an approved report that has not been issued takes a number from the register."

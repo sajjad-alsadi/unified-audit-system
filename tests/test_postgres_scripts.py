@@ -1,5 +1,6 @@
 import importlib
 import os
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -176,6 +177,16 @@ class VerifyDbPrivilegesBehaviourTests(SimpleTestCase):
     def test_verifier_passes_against_psql_semantics_for_a_restricted_role(self):
         result = self.verify()
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_the_manual_restore_repair_revokes_everything_the_verifier_checks(self):
+        guide = read_script("docs/deployment.md").split("#### الاستعادة اليدوية", 1)[1].split("### 3.9", 1)[0]
+        revoked = {}
+        for privileges, tables in re.findall(r'^REVOKE (.+) ON (.+) FROM :"app_user";$', guide, re.MULTILINE):
+            revoked |= {table: set(privileges.split(", ")) for table in tables.split(", ")}
+        listed = read_script("scripts/verify_db_privileges.sh").split('REVOKED="', 1)[1].split('"', 1)[0].split()
+        expected = {table: set(privileges.split(",")) for table, privileges in (item.split(":") for item in listed)}
+        expected["auditlog_auditevent"] = {"UPDATE", "DELETE", "TRUNCATE", "TRIGGER"}
+        self.assertEqual(revoked, expected)
 
     def test_verifier_checks_exactly_what_the_migrations_revoke(self):
         listed = read_script("scripts/verify_db_privileges.sh").split('REVOKED="', 1)[1].split('"', 1)[0].split()

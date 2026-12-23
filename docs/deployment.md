@@ -96,7 +96,7 @@ cp .env.example .env
 | `DEBUG` | `0` حصراً في الإنتاج |
 | `ALLOWED_HOSTS` | اسم النطاق الداخلي للنظام مفصولاً بفواصل |
 | `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | بيانات قاعدة الإنتاج (كلمة مرور قوية تخضع لسياسة POL-IS02 — PRD B9) |
-| `POSTGRES_APP_USER` / `POSTGRES_APP_PASSWORD` | **دور التطبيق محدود الصلاحيات** الذي يشغّله Django وقت التشغيل: بلا SUPERUSER وبلا إنشاء كائنات، ويُسحب منه UPDATE/DELETE على جدول سجل التدقيق تلقائياً (PRD D4). يُنشئه `deploy/postgres/init/01-create-app-role.sh` عند أول تهيئة ويجب أن يختلف عن `POSTGRES_USER` |
+| `POSTGRES_APP_USER` / `POSTGRES_APP_PASSWORD` | **دور التطبيق محدود الصلاحيات** الذي يشغّله Django وقت التشغيل: بلا SUPERUSER وبلا إنشاء كائنات، ويُسحب منه UPDATE/DELETE على جدول سجل التدقيق تلقائياً (PRD D4). يُنشئه `deploy/postgres/init/01-create-app-role.sh` عند أول تهيئة ويجب أن يختلف عن `POSTGRES_USER`. **`POSTGRES_APP_USER` إلزامي في `.env` ولو كان `audit_app`:** تقرؤه خدمة `migrate` لتسحب صلاحيات هذا الدور، وتقف الترحيلات في الإنتاج برسالة `POSTGRES_APP_USER must be a valid role name in production` إن غاب |
 | `POSTGRES_HOST` | `db` (داخل شبكة الحاويات) |
 | `FIELD_ENCRYPTION_KEY` | **إلزامي في الإنتاج** — base64 لـ32 بايتاً: `python -c "import base64,os; print(base64.b64encode(os.urandom(32)).decode())"`. يشفّر أسرار TOTP؛ يُحفظ منفصلاً عن النسخ الاحتياطية ويديره مدير التطبيق (PRD 9.5 وD8) |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_TLS` | **إلزامي في الإنتاج** — مزود SMTP فعلي وTLS مدعوم؛ لا يُسمح بـ`console.EmailBackend` في الإنتاج، ويفشل الفحص عند غيابه |
@@ -120,7 +120,7 @@ docker compose ps                 # web وdb وproxy كلها healthy
 ما يفعله التركيب:
 
 - `web`: Gunicorn على المنفذ الداخلي 8000 بمستخدم غير جذر (`uas`)، والملفات الثابتة مجمعّة أثناء البناء (`collectstatic`)، ومجلد `media/` (أدلة العمل والمرفقات) على وحدة تخزين دائمة `media` تحفظ الملفات المرفوعة عبر عمليات تحديث الإصدار وإعادة البناء (POL-IS05). يتصل بقاعدة البيانات بـ**دور التطبيق** `POSTGRES_APP_USER` لا بحساب الإدارة. مهلة العامل 120 ثانية (`--timeout`) ومهلة قراءة nginx 130 ثانية، وعدد العمال يُضبط بالمتغير `WEB_CONCURRENCY` (الافتراضي 3).
-- `migrate`: خدمة لمرة واحدة تُطبّق الترحيلات بـ**حساب الإدارة** `POSTGRES_USER` (المالك الوحيد لكائنات قاعدة البيانات)، ولا تبدأ `web` إلا بعد اكتمالها بنجاح.
+- `migrate`: خدمة لمرة واحدة تُطبّق الترحيلات بـ**حساب الإدارة** `POSTGRES_USER` (المالك الوحيد لكائنات قاعدة البيانات)، وتحتاج `POSTGRES_APP_USER` في `.env` (§3.2)، ولا تبدأ `web` إلا بعد اكتمالها بنجاح.
 - `db`: PostgreSQL 16 بحجم `pgdata` دائم، منفذه **غير معروض خارج شبكة الحاويات** (PRD 13.3). عند أول تهيئة يُنشئ `deploy/postgres/init/01-create-app-role.sh` دور التطبيق محدود الصلاحيات تلقائياً.
 - `proxy`: nginx يستمع على 443 (TLS 1.2/1.3) ويحوّل 80 إليه، ويرفع ترويسات `X-Real-IP` و`X-Forwarded-Proto`. يخفي إصداره (`server_tokens off`)، ويقيّد معدل طلبات مسار الدخول لكل IP (`limit_req`، ردّ 429)، ويترك ترويستي HSTS وX-Frame-Options لـDjango وحده.
 - الشبكة الداخلية `172.28.0.0/24` ثابتة، والمنفذان `80` و`443` منشوران للشبكة المحلية (80 للتحويل إلى HTTPS فقط). لا توجد حاوية `worker` في هذا التركيب؛ مهام التنبيهات الدورية تُدار بأمر Django عبر جدولة خارجية كما في §3.6.
@@ -226,12 +226,45 @@ python manage.py verify_media_integrity   # مطابقة SHA-256 لكل ملف �
 
 يقرأ السكربت ملفي المفاتيح نفسيهما (`BACKUP_DB_KEY_FILE` و`BACKUP_MEDIA_KEY_FILE`)، ويُفشل الاختبار إن فشل فك التشفير أو تحقق MDC. للنسخ القديمة بصيغة `.enc` فقط اضبط `BACKUP_PASSPHRASE` عند التشغيل اليدوي.
 
-للاستعادة اليدوية في بيئة معزولة:
-`gpg --batch --pinentry-mode loopback --passphrase-file /etc/unified-audit-system/backup-db.key --decrypt uas-YYYYMMDD-HHMMSS.sql.gz.gpg | gunzip -c | docker compose exec -T db psql -U $POSTGRES_USER $POSTGRES_DB`.
+#### الاستعادة اليدوية
+
+تُستعاد النسخة إلى **قاعدة فارغة لم يُشغَّل عليها `migrate`**، وبـ`ON_ERROR_STOP=1`. النسخة تُنشئ جداولها بنفسها، فالاستعادة فوق قاعدة مُرحَّلة تخلط الاثنتين؛ ودون `ON_ERROR_STOP` يتجاوز `psql` كل خطأ وينتهي برمز نجاح. الأدلة والملفات في أرشيف `media` المستقل، وتُستعاد وحدها إلى وحدة `media`.
+
+تقرأ الأوامر `POSTGRES_USER` و`POSTGRES_DB` و`POSTGRES_APP_USER` من بيئة الصدفة، فصدّرها أولاً بقيم `.env`.
+
+1. شغّل القاعدة وحدها على وحدة بيانات جديدة: `docker compose up -d db`. ينشئ سكربت التهيئة دور التطبيق، وتحتاجه النسخة. لا تشغّل `web` ولا `migrate` قبل الخطوة 4.
+2. استعد النسخة (`pipefail` يُفشل السطر إن فشل فك التشفير):
+
+```bash
+set -o pipefail
+gpg --batch --pinentry-mode loopback --passphrase-file /etc/unified-audit-system/backup-db.key \
+  --decrypt uas-YYYYMMDD-HHMMSS.sql.gz.gpg | gunzip -c \
+  | docker compose exec -T db psql -v ON_ERROR_STOP=1 -q -U "$POSTGRES_USER" "$POSTGRES_DB"
+```
+
+3. **أعد سحب صلاحيات دور التطبيق.** سكربت التهيئة يمنح الدور `UPDATE` و`DELETE` على كل جدول جديد، والنسخة لا تسحبهما، فيستعيدهما الدور حتى على سجل التدقيق. ولا يصلح ذلك تشغيل `migrate`، لأن الترحيلات مسجَّلة في النسخة أنها طُبّقت. بحساب الإدارة:
+
+```bash
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -v app_user="$POSTGRES_APP_USER" -U "$POSTGRES_USER" -d "$POSTGRES_DB" <<'SQL'
+BEGIN;
+REVOKE UPDATE, DELETE, TRUNCATE, TRIGGER ON auditlog_auditevent, correspondence_entryfile, correspondence_filewithdrawal, correspondence_entryparticipant FROM :"app_user";
+REVOKE DELETE, TRUNCATE, TRIGGER ON correspondence_entry, correspondence_registercounter FROM :"app_user";
+REVOKE TRUNCATE, TRIGGER ON reports_periodicreport FROM :"app_user";
+COMMIT;
+SQL
+```
+
+4. تحقق، ولا تفتح النظام قبل نجاح السكربت، ثم شغّل البقية:
+
+```bash
+scripts/verify_db_privileges.sh
+docker compose up -d
+docker compose exec web python manage.py check --deploy
+docker compose exec web python manage.py check_audit_chain
+docker compose exec web python manage.py verify_media_integrity
+```
 
 ---
-
-
 
 ### 3.9 حصانة سجل التدقيق (PRD D4)
 
@@ -398,6 +431,40 @@ POSTGRES_USER=audit_admin POSTGRES_APP_USER=audit_app scripts/verify_db_privileg
 | `DisallowedHost` | النطاق غير مدرج في `ALLOWED_HOSTS` | أضف النطاق الداخلي في `.env` |
 | فشل `docker compose up` لغياب شهادة | `certs/server.crt` أو `server.key` غير موجودين | ضع شهادة جهة الإصدار الداخلية في `certs/` |
 
+
+## تشغيل سجل البريد ورقم التقارير 0.27.0
+
+من يوم التشغيل يُغلق السجل الورقي للصادر والوارد، ويأخذ كل كتاب وتقرير رقمه من النظام. **الخطوات بترتيبها.** إلى أن تكتمل الخطوتان 5 و7 يتوقف اعتماد التقارير وإصدارها واعتماد الكتب، ويتوقف تسجيل الوارد إلى الخطوة 7.
+
+**قبل الترقية، على الإصدار الحالي:**
+
+1. **أصدر كل تقرير «معتمد» لم يصدر.** يصدر برقمه القديم. وما بقي منها معتمداً يأخذ عند إصداره رقماً من السجل برمز صفة معتمده. لحصرها، ومعها ما لا معتمد مسجّلاً له:
+
+```bash
+docker compose exec -T web python manage.py shell -c "
+from apps.reports.models import PeriodicReport
+for r in PeriodicReport.objects.filter(state='approved').select_related('approved_by'):
+    print(r.pk, r.report_number, r.period_year, r.approved_by.username if r.approved_by else 'NO APPROVER')
+"
+```
+
+   - سطر ينتهي بـ`NO APPROVER`: أصدره قبل الترقية. بعدها يُرفض إصداره، ولا شاشة تضيف معتمداً لتقرير معتمد أو تعيده إلى مسودة. فإن اكتُشف بعد الترقية فلا يُعدَّل في القاعدة يدوياً، ويُرفع إلى مالك المنتج.
+   - سطر ينتهي باسم مستخدم: يصدر بعد الترقية إن ضُبطت صفة هذا الحساب في الخطوة 5.
+2. **اضبط `.env`:** `POSTGRES_APP_USER` (تقف خدمة `migrate` دونه)، و`CORRESPONDENCE_UPLOADS_UNTIL` على ستة أشهر من يوم التشغيل بصيغة `YYYY-MM-DD`. هو موعد المراجعة الإلزامية للاستثناء من فحص البرمجيات الخبيثة (PRD س11.1)، ويمدده المالك كتابةً. إن بقي فارغاً توقف رفع ملفات السجل، ومنه ملف الصادر الجاهز والنسخة الموقّعة.
+
+**الترقية:**
+
+3. نسخة احتياطية ثم الترقية والتحقق كما في §4، ومنه `scripts/verify_db_privileges.sh`.
+4. زرع الصلاحيات: `docker compose exec web python manage.py seed_roles`. دونه لا يظهر السجل لأحد.
+5. **مدير التطبيق يضبط الصفتين:** «إدارة المستخدمين» ← «ضبط الصفة» لكل حساب بدور مدير القسم ومعاونه: «مدير القسم» أو «معاون المدير». الحسابات القائمة تبدأ «غير محدد»، ولا يعتمد صاحبها ولا يظهر موقّعاً.
+
+**التحويل من الورق:**
+
+6. **أوقف منح الأرقام في السجل الورقي للاتجاهين.** أي رقم يُمنح على الورق بعد الخطوة 7 يتكرر في النظام.
+7. **مدير القسم يُدخل رقمي الافتتاح:** «سجل البريد» ← «رقم الافتتاح»: آخر رقم مستعمل في الصادر وآخر رقم في الوارد لهذه السنة، بعد التحقق منهما على الورق. الصفر يعني سجلاً لم يُستعمل. يُصحَّح كل رقم ما دام اتجاهه لم يمنح رقماً، ثم يُقفل نهائياً. السنوات التالية تبدأ من 1 تلقائياً.
+8. **طابق أول رقم في كل اتجاه** مع المتوقع (آخر رقم ورقي + 1) قبل تدوينه على الأصل. إن خالفه فتوقف عن التسجيل وأبلغ مالك المنتج، لأن الرقم الممنوح لا يُعاد استعماله.
+
+**للرجوع:** بعد منح أول رقم لا ترجع إلى إصدار سابق دون نقل الأرقام الممنوحة إلى السجل الورقي.
 
 ## تشغيل توسعة الأعمال الدورية والسلف 0.8.0
 

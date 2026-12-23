@@ -615,7 +615,7 @@ class ArchivedEntryPageTests(ArchivePageTestCase):
         for user, ar, en in (
             (self.director, "بسبب يُحفظ في القيد", "reason, which is kept on the entry"),
             (self.member_auditor, "ويمكنك رفع تصنيفه", "You can raise its classification"),
-            (self.division_head, "يعيد فتحه مدير القسم أو معاونه", "Only the department director or deputy can reopen it"),
+            (self.division_head, "يعيد فتحه مدير القسم أو معاونه", "Only the Head of Department or deputy can reopen it"),
         ):
             with self.subTest(user=user.username):
                 self.assertContains(self.as_user(user).get(url), ARCHIVED)

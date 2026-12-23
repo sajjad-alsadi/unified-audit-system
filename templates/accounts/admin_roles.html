@@ -18,7 +18,7 @@
 <tr>
   <td class="col-text" data-label="{% translate "الصلاحية" %}">{% if LANGUAGE_CODE == "en" %}{{ row.permission.name_en|default:row.permission.name_ar }}{% else %}{{ row.permission.name_ar }}{% endif %} <code>{{ row.permission.code }}</code></td>
   {% for cell in row.cells %}
-  <td class="col-status" data-label="{% if LANGUAGE_CODE == "en" %}{{ cell.role.name_en|default:cell.role.name_ar }}{% else %}{{ cell.role.name_ar }}{% endif %}">{% if cell.inert %}{% status_badge "inactive" inactive %}<span class="hint">{{ cell.inert }}</span>{% elif cell.granted %}<span role="img" aria-label="{% translate 'ممنوحة' %}">✓</span>{% else %}<span role="img" aria-label="{% translate 'غير ممنوحة' %}">—</span>{% endif %}</td>
+  <td class="col-status" data-label="{% if LANGUAGE_CODE == "en" %}{{ cell.role.name_en|default:cell.role.name_ar }}{% else %}{{ cell.role.name_ar }}{% endif %}">{% if cell.inert %}<div>{% status_badge "inactive" inactive %}<div class="hint">{{ cell.inert }}</div></div>{% elif cell.granted %}<span role="img" aria-label="{% translate 'ممنوحة' %}">✓</span>{% else %}<span role="img" aria-label="{% translate 'غير ممنوحة' %}">—</span>{% endif %}</td>
   {% endfor %}
 </tr>
 {% endfor %}
@@ -33,7 +33,7 @@
 <thead>
 <tr>
   <th class="col-text" scope="col">{% translate "المستخدم" %}</th>
-  <th class="col-text" scope="col">{% translate "الصلاحية" %}</th>
+  <th class="col-text col-long" scope="col">{% translate "الصلاحية" %}</th>
   <th class="col-date" scope="col">{% translate "تاريخ المنح" %}</th>
   <th class="col-text" scope="col">{% translate "المنفّذ" %}</th>
   <th class="col-id" scope="col">{% translate "المرجع" %}</th>
@@ -43,7 +43,7 @@
 {% for grant in direct_grants %}
 <tr>
   <td class="col-text" data-label="{% translate "المستخدم" %}">{{ grant.user.full_name|default:grant.user.username }} <bdi>({{ grant.user.username }})</bdi></td>
-  <td class="col-text" data-label="{% translate "الصلاحية" %}"><code>{{ grant.permission.code }}</code>{% if grant.inert %} {% status_badge "inactive" inactive %}<span class="hint">{{ grant.inert }}</span>{% endif %}</td>
+  <td class="col-text col-long" data-label="{% translate "الصلاحية" %}"><div><code>{{ grant.permission.code }}</code>{% if grant.inert %} {% status_badge "inactive" inactive %}<div class="hint">{{ grant.inert }}</div>{% endif %}</div></td>
   <td class="col-date" data-label="{% translate "تاريخ المنح" %}">{{ grant.granted_at|date:"Y/m/d"|bdi }}</td>
   <td class="col-text" data-label="{% translate "المنفّذ" %}">{{ grant.granted_by.username|default:"—" }}</td>
   <td class="col-id" data-label="{% translate "المرجع" %}">{{ grant.access_request.reference|default:"—" }}</td>

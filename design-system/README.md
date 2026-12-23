@@ -148,11 +148,13 @@ Tajawal وحده، بأوزان 400 و500 و700، من ملفات محلية. ب
 | لوحة | `layouts/dashboard.html` | [فاتح](screens/dashboard-light.png) · [داكن](screens/dashboard-dark.png) · [جوال](screens/mobile-dashboard.png) |
 | قائمة | `layouts/list.html` | [فاتح](screens/list-light.png) · [داكن](screens/list-dark.png) · [إنكليزي](screens/list-english.png) · [جوال](screens/mobile-list.png) |
 | قائمة بإجراءات صفوف | `layouts/list.html` | [مهامي](screens/list-row-actions.png) · [الأعمال الرقابية](screens/list-periodic.png) · [السلف](screens/list-advances.png) |
+| قائمة بتبويبات سجلات | `layouts/list.html` | سجل البريد: [فاتح](screens/register-light.png) · [داكن](screens/register-dark.png) · [إنكليزي](screens/register-english.png) · [جوال](screens/mobile-register.png) |
 | لوحة أعمدة | `layouts/list.html` | [مهامي](screens/kanban.png) |
 | تفاصيل بتبويبات | `layouts/detail.html` | [مهمة تدقيق](screens/detail-engagement.png) |
-| تفاصيل ببطاقات | `layouts/detail.html` | [ملاحظة](screens/detail-finding.png) · [جوال داكن](screens/mobile-detail-dark.png) |
+| تفاصيل ببطاقات | `layouts/detail.html` | [ملاحظة](screens/detail-finding.png) · [جوال داكن](screens/mobile-detail-dark.png) · [كتاب وارد](screens/detail-incoming.png) |
+| تفاصيل بمسار حالات | `layouts/detail.html` | [كتاب صادر](screens/detail-outgoing.png) |
 | نموذج في نافذة | `layouts/form.html` | [تعديل مهمة](screens/dialog-form.png) |
-| نموذج في صفحة | `layouts/form.html` | [تعديل ملاحظة](screens/form-page.png) |
+| نموذج في صفحة | `layouts/form.html` | [تعديل ملاحظة](screens/form-page.png) · [تسجيل وارد](screens/form-incoming.png) |
 | مصادقة | `layouts/auth.html` | [فاتح](screens/login-light.png) · [داكن](screens/login-dark.png) |
 
 ![لوحة المؤشرات](screens/dashboard-light.png)

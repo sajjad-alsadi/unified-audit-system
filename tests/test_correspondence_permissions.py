@@ -193,6 +193,8 @@ class InertGrantDisplayTests(_AccessCase):
                     row = self._row(language, f"({user.username})", f"<code>{code}</code>")
                     for text in texts:
                         (self.assertIn if inert else self.assertNotIn)(text, row)
+                    # عمود النص بعد الأول لا يلتفّ إلا بـcol-long؛ بلا ذلك يتراكب السبب على التاريخ والمنفّذ
+                    self.assertRegex(row, rf'<td class="col-text col-long"[^>]*><div><code>{re.escape(code)}')
 
     def test_role_grant(self):
         code = "correspondence.approve"
@@ -299,7 +301,7 @@ class HeadTitleTests(_AccessCase):
     def test_form_is_offered_for_heads_only_in_both_languages(self):
         head, auditor = make_user("h", "head", head_title="deputy"), make_user("a", "auditor")
         _login(self.client, "executor")
-        for language, label in (("ar", "معاون المدير"), ("en", "Deputy department manager")):
+        for language, label in (("ar", "معاون المدير"), ("en", "Deputy Head of Department")):
             with self.subTest(language=language), translation.override(language):
                 response = self.client.get(reverse("accounts:admin_users"))
                 self.assertContains(response, reverse("accounts:admin_user_head_title", args=[head.pk]))
