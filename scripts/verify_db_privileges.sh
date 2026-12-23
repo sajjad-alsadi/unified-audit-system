@@ -15,13 +15,14 @@ ADMIN_USER="${POSTGRES_USER:-audit_admin}"
 APP_USER="${POSTGRES_APP_USER:-audit_app}"
 DB_NAME="${POSTGRES_DB:-audit_system}"
 
-# مطابقة لما تسحبه هجرتا correspondence/0003 وreports/0009؛ يحرس ذلك tests/test_postgres_scripts.py.
+# مطابقة لما تسحبه الهجرات correspondence/0003 وreports/0009 وreports/0013؛ يحرس ذلك tests/test_postgres_scripts.py.
 REVOKED="correspondence_entry:DELETE,TRUNCATE,TRIGGER
 correspondence_entryfile:UPDATE,DELETE,TRUNCATE,TRIGGER
 correspondence_filewithdrawal:UPDATE,DELETE,TRUNCATE,TRIGGER
 correspondence_entryparticipant:UPDATE,DELETE,TRUNCATE,TRIGGER
 correspondence_registercounter:DELETE,TRUNCATE,TRIGGER
-reports_periodicreport:TRUNCATE,TRIGGER"
+reports_periodicreport:TRUNCATE,TRIGGER
+reports_reportpreparer:DELETE,TRUNCATE,TRIGGER"
 
 compose() { docker compose -f "$COMPOSE_FILE" "$@"; }
 fail() { echo "فشل التحقق من صلاحيات قاعدة البيانات: $1" >&2; exit 1; }

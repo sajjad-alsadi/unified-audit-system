@@ -452,6 +452,16 @@ class VersionQuerySet(models.QuerySet):
         )
 
 
+class PreparerQuerySet(models.QuerySet):
+    def delete(self):
+        raise ValidationError(_("مُعدّو التقرير لا يُحذفون من سجله: عليه يقوم منعهم من مراجعته واعتماده."))
+
+    def update(self, **values):
+        if set(values) != {"position"}:
+            raise ValidationError(_("لا يتغير في سجل مُعدّي التقرير إلا ترتيب طباعتهم."))
+        return super().update(**values)
+
+
 class ReportPreparer(models.Model):
     """من أعدّ التقرير، يُكتب عند كل إرسال للمراجعة. لا يُحذف صف: من خرج من الفريق يبقى ممنوعاً من مراجعته واعتماده."""
 
@@ -461,6 +471,8 @@ class ReportPreparer(models.Model):
     # ترتيب اسمه في المطبوع عند آخر إرسال؛ فارغ لمن أعدّه في إرسال سابق وحده، فلا يُطبع
     position = models.PositiveSmallIntegerField(null=True, blank=True)
 
+    objects = PreparerQuerySet.as_manager()
+
     class Meta:
         ordering = ["report", "position"]
         constraints = [
@@ -469,6 +481,15 @@ class ReportPreparer(models.Model):
 
     def __str__(self):
         return f"{self.report_id} — {self.user_id}"
+
+    def save(self, *args, **kwargs):
+        same = type(self).objects.filter(pk=self.pk, report_id=self.report_id, user_id=self.user_id)
+        if not self._state.adding and not same.exists():
+            raise ValidationError(_("لا يتغير في سجل مُعدّي التقرير إلا ترتيب طباعتهم."))
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError(_("مُعدّو التقرير لا يُحذفون من سجله: عليه يقوم منعهم من مراجعته واعتماده."))
 
 
 class ReportVersion(models.Model):

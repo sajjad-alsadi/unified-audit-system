@@ -8966,3 +8966,9 @@ msgstr "Meeting recorded"
 
 msgid "تعديل فترة تقرير أو اجتماع مناقشته"
 msgstr "Report period or discussion meeting edited"
+
+msgid "مُعدّو التقرير لا يُحذفون من سجله: عليه يقوم منعهم من مراجعته واعتماده."
+msgstr "Report preparers are never removed from its record: it is what bars them from reviewing and approving the report."
+
+msgid "لا يتغير في سجل مُعدّي التقرير إلا ترتيب طباعتهم."
+msgstr "Only the print order can change in the record of a report's preparers."

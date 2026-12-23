@@ -1,4 +1,4 @@
-"""حماية سجل البريد ورقم التقرير في PostgreSQL نفسها، وتزامنه (docs/specs/correspondence.md §4 و§5.1 و§9 و§14، والمعايير 2 و12 و17).
+"""حماية سجل البريد ورقم التقرير ومُعدّيه في PostgreSQL نفسها، وتزامنه (docs/specs/correspondence.md §4 و§5.1 و§9 و§14، والمعايير 2 و12 و17).
 
 كل رفض هنا بـSQL مباشر يتجاوز النموذج، وكل مسموح به ينفّذه التطبيق فعلاً.
 """
@@ -14,6 +14,7 @@ from unittest import mock, skipUnless
 
 from django.core.management import call_command
 from django.db import DatabaseError, ProgrammingError, connection, models, transaction
+from django.db.migrations.executor import MigrationExecutor
 from django.test import RequestFactory, SimpleTestCase, TransactionTestCase, override_settings
 
 from apps.accounts.models import Division, User
@@ -36,7 +37,7 @@ from apps.correspondence.models import (
     Status,
 )
 from apps.correspondence.numbering import grant_number, set_opening_number
-from apps.reports.models import PeriodicReport, ReportState
+from apps.reports.models import PeriodicReport, ReportPreparer, ReportState
 from tests.base import make_user, open_register, race, wait_until_blocked
 from tests.test_correspondence_archive import DECEMBER, JANUARY, MIDNIGHT
 from tests.test_correspondence_files import note, upload
@@ -46,10 +47,11 @@ from tests.test_correspondence_reports import ReportTestCase
 
 OUT, IN = Direction.OUTGOING, Direction.INCOMING
 ENTRY, FILE, WITHDRAWAL = "correspondence_entry", "correspondence_entryfile", "correspondence_filewithdrawal"
-COUNTER, REPORT = "correspondence_registercounter", "reports_periodicreport"
+COUNTER, REPORT, PREPARER = "correspondence_registercounter", "reports_periodicreport", "reports_reportpreparer"
 
 entry_migration = importlib.import_module("apps.correspondence.migrations.0003_register_protection")
 report_migration = importlib.import_module("apps.reports.migrations.0009_official_reference_trigger")
+preparer_migration = importlib.import_module("apps.reports.migrations.0013_report_preparers_protection")
 on_postgres = skipUnless(connection.vendor == "postgresql", "المحفِّزات والأقفال في PostgreSQL وحدها")
 
 
@@ -73,6 +75,9 @@ class MigrationTests(SimpleTestCase):
                 report_migration.create_trigger,
                 report_migration.drop_trigger,
                 report_migration.restrict_app_role,
+                preparer_migration.create_trigger,
+                preparer_migration.drop_trigger,
+                preparer_migration.restrict_app_role,
             ):
                 step(None, editor)
 
@@ -339,6 +344,46 @@ class ReportTriggerTests(SqlTestCase):
 
 
 @on_postgres
+class PreparerTriggerTests(SqlTestCase):
+    """من مُنع بوصفه مُعِدّاً لا يزول منعه بـSQL مباشر (docs/specs/reporting.md §2.6)."""
+
+    def test_raw_sql_changes_only_the_position(self):
+        report, self.other_report, self.other_engagement = self.make_report(), self.make_report(), self.engagement
+        row = ReportPreparer.objects.create(report=report, user=self.member_auditor, position=1)
+        for column in ("id", "report_id", "user_id"):
+            with self.subTest(column=column):
+                self.assertBlocked("only the position", self.write, row, **{column: self.other(row, column)})
+        self.assertBlocked("only the position", self.write, row, position=2, user_id=self.auditee.pk)
+        self.assertBlocked("DELETE blocked", self.sql, f"DELETE FROM {PREPARER} WHERE id = %s", row.pk)
+        for position in (2, None):
+            self.write(row, position=position)
+        self.assertEqual((self.now(row).user, self.now(row).report, self.now(row).position), (self.member_auditor, report, None))
+
+
+@on_postgres
+class PreparerMigrationTests(TransactionTestCase):
+    def migrate(self, *names):
+        MigrationExecutor(connection).migrate([("reports", name) for name in names])
+
+    def delete(self):
+        with transaction.atomic(), connection.cursor() as cursor:
+            cursor.execute(f"DELETE FROM {PREPARER}")
+            return cursor.rowcount
+
+    def test_reversed_and_reapplied(self):
+        self.addCleanup(lambda: MigrationExecutor(connection).migrate(MigrationExecutor(connection).loader.graph.leaf_nodes()))
+        user = make_user("creator", "auditor")
+        report = PeriodicReport.objects.create(report_type="quarterly", period_year=2026, report_number=1, created_by=user)
+        for _round in range(2):
+            ReportPreparer.objects.create(report=report, user=user)
+            with self.assertRaisesRegex(DatabaseError, "DELETE blocked"):
+                self.delete()
+            self.migrate("0012_report_period_and_meeting")
+            self.assertEqual(self.delete(), 1)
+            self.migrate("0013_report_preparers_protection")
+
+
+@on_postgres
 class AppRoleTests(SqlTestCase):
     """دور كما ينشئه deploy/postgres/init/01-create-app-role.sh: تعمل به الدورة كلها، ويُمنع ما لا يفعله التطبيق."""
 
@@ -355,6 +400,7 @@ class AppRoleTests(SqlTestCase):
             auditlog.enforce_app_role_restrictions(None, SimpleNamespace(connection=connection))
             entry_migration.restrict_app_role(None, SimpleNamespace(connection=connection))
             report_migration.restrict_app_role(None, SimpleNamespace(connection=connection))
+            preparer_migration.restrict_app_role(None, SimpleNamespace(connection=connection))
 
     def become_app(self):
         with connection.cursor() as cursor:
@@ -364,7 +410,7 @@ class AppRoleTests(SqlTestCase):
 
     def test_app_role_cannot_truncate(self):
         self.become_app()
-        for table in (*entry_migration.REVOKED, REPORT):
+        for table in (*entry_migration.REVOKED, REPORT, PREPARER):
             with self.subTest(table=table):
                 self.assertBlocked("permission denied", self.sql, f"TRUNCATE {table} CASCADE")
 
@@ -381,6 +427,7 @@ class AppRoleTests(SqlTestCase):
         self.sign_version(report, 1)
         self.corrected(report)
         self.sign_version(report, 2)
+        self.submitted_twice()
         self.at(JANUARY)
         self.reopen(letter)
         self.rearchive(letter)
@@ -396,6 +443,8 @@ class AppRoleTests(SqlTestCase):
             f"DELETE FROM {COUNTER}",
             f"UPDATE {COUNTER} SET last_number = 0",
             f"UPDATE {REPORT} SET official_reference = '4/1/99' WHERE official_reference <> ''",
+            f"UPDATE {PREPARER} SET user_id = '{self.auditee.pk}'",
+            f"DROP TRIGGER reports_preparers_kept_trg ON {PREPARER}",
             f"ALTER TABLE {ENTRY} DISABLE TRIGGER ALL",
             f"DROP TRIGGER correspondence_entry_numbered_trg ON {ENTRY}",
             f"DROP FUNCTION correspondence_entry_numbered() CASCADE",
@@ -403,9 +452,23 @@ class AppRoleTests(SqlTestCase):
             with self.subTest(statement=statement), self.assertRaises(DatabaseError):
                 self.sql(statement)
 
+    def submitted_twice(self):
+        """إرسالان بينهما إرجاع: يعيد التطبيق ترتيب المُعدّين بلا حذف."""
+        report = self.make_report(ReportState.DRAFT)
+        for name, actor in (("submit_review", self.member_auditor), ("return_draft", self.division_head), ("submit_review", self.member_auditor)):
+            self.go(f"report_{name}", report, actor)
+        self.assertEqual(self.now(report).state, ReportState.UNDER_REVIEW)
+        self.assertEqual(list(report.preparers.values_list("user", "position")), [(self.member_auditor.pk, 1)])
+
+    def test_app_role_cannot_delete_a_preparer(self):
+        """بالصلاحية لا بالمحفِّز وحده: جملة لا تطابق صفاً لا يراها المحفِّز."""
+        self.become_app()
+        self.assertBlocked("permission denied", self.sql, f"DELETE FROM {PREPARER} WHERE false")
+        self.sql(f"UPDATE {PREPARER} SET position = position WHERE false")
+
     def test_production_refuses_to_migrate_without_the_role(self):
         for name in ("", "bad-name", "no_such_role_here", connection.settings_dict["USER"]):
-            for migration in (entry_migration, report_migration):
+            for migration in (entry_migration, report_migration, preparer_migration):
                 editor = SimpleNamespace(connection=connection)
                 with self.subTest(role=name, migration=migration.__name__):
                     with mock.patch.dict(os.environ, {"POSTGRES_APP_USER": name, "DEBUG": "1"}):

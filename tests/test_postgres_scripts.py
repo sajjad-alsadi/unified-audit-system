@@ -202,7 +202,11 @@ class VerifyDbPrivilegesBehaviourTests(SimpleTestCase):
     def test_verifier_checks_exactly_what_the_migrations_revoke(self):
         listed = read_script("scripts/verify_db_privileges.sh").split('REVOKED="', 1)[1].split('"', 1)[0].split()
         revoked = {}
-        for name in ("correspondence.migrations.0003_register_protection", "reports.migrations.0009_official_reference_trigger"):
+        for name in (
+            "correspondence.migrations.0003_register_protection",
+            "reports.migrations.0009_official_reference_trigger",
+            "reports.migrations.0013_report_preparers_protection",
+        ):
             revoked |= importlib.import_module(f"apps.{name}").REVOKED
         self.assertEqual(listed, [f"{table}:{','.join(privileges)}" for table, privileges in revoked.items()])
         for table in revoked:

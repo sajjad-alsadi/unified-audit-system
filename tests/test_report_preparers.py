@@ -284,6 +284,28 @@ class PreparerTests(PreparersTestCase):
         with self.assertRaises(IntegrityError), transaction.atomic():
             ReportPreparer.objects.create(report=report, user=self.other_auditor)
 
+    def test_model_deletes_no_row_and_changes_only_the_position(self):
+        self.join(self.other_auditor)
+        report, other = self.submit(self.draft()), self.draft()
+        before = self.rows(report)
+        row = report.preparers.get(user=self.other_auditor)
+        for name, act in (
+            ("النموذج", row.delete), ("الكل", ReportPreparer.objects.all().delete), ("من التقرير", report.preparers.all().delete),
+            ("المستخدم", lambda: report.preparers.update(user=self.viewer)), ("التقرير", lambda: report.preparers.update(report_id=other.pk)),
+            ("مع الترتيب", lambda: report.preparers.filter(pk=row.pk).update(position=9, user_id=self.viewer.pk)),
+        ):
+            with self.subTest(name), transaction.atomic(), self.assertRaises(ValidationError):
+                act()
+        for field, value in (("user", self.viewer), ("report", other)):
+            with self.subTest("save", field=field), self.assertRaises(ValidationError):
+                changed = self.now(row)
+                setattr(changed, field, value)
+                changed.save()
+        self.assertEqual((self.rows(report), self.rows(other)), (before, {}))
+        row.position = 7
+        row.save()
+        self.assertEqual(self.now(row).position, 7)
+
     def test_submit_event_lists_preparers(self):
         self.join(self.other_auditor)
         self.join(self.director)
