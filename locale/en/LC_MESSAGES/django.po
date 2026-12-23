@@ -8676,3 +8676,9 @@ msgstr "Current content"
 
 msgid "الكتاب مقدَّم للاعتماد. حفظ أي تعديل يعيد الكتاب إلى مسودة ويلغي المراجعة، فيُقدَّم من جديد."
 msgstr "This letter has been submitted for approval. Saving any change returns it to draft and clears the review, so it must be submitted again."
+
+msgid "أُضيف بعد فتح الصفحة"
+msgstr "Added after you opened the page"
+
+msgid "سُحب ملف كان في الكتاب حين فتحت الصفحة."
+msgstr "A file that was in the letter when you opened the page has been withdrawn."

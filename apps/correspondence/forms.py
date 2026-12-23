@@ -31,7 +31,6 @@ MAX_TOTAL_BYTES = MAX_FILE_SIZE_BYTES  # لكل ملفات الطلب؛ والخ
 PAN_LABEL = _("أقرّ بأن الملفات خالية من أرقام البطاقات الكاملة")
 FILE_HINT = _("PDF أو صورة أو مستند، حتى 50 ميجابايت للملف. احفظ البريد الإلكتروني PDF قبل رفعه.")
 FILES_HINT = _("PDF أو صور أو مستندات، مجموعها حتى 50 ميجابايت؛ أضف ما زاد من صفحة القيد. احفظ البريد الإلكتروني PDF قبل رفعه.")
-SIZE_ERROR = _("حجم الملف يتجاوز الحد الأقصى (%(mb)s ميجابايت). اختر ملفاً أصغر أو قسّمه إلى أجزاء.") % {"mb": 50}
 EMPTY_CHOICE = ("", "---------")
 
 
@@ -238,13 +237,20 @@ class ReadyForm(SectionedForm):
     )
     pan_attestation = forms.BooleanField(label=PAN_LABEL)
     seen_fingerprint = forms.CharField(required=False, widget=forms.HiddenInput)
-    total_size_error = SIZE_ERROR
+    # أرقام الملفات التي كانت في الكتاب حين فُتحت الصفحة، لتمييز ما أُضيف أو سُحب بعدها
+    seen_files = forms.CharField(required=False, widget=forms.HiddenInput)
 
-    def __init__(self, *args, user, entry=None, fingerprint="", **kwargs):
+    def __init__(self, *args, user, entry=None, fingerprint="", file_ids=(), **kwargs):
         initial = {}
         candidates = {issuer: list(outgoing.signatories(issuer)) for issuer in Issuer}
         if entry is not None:
-            initial = {"addressee": entry.addressee, "subject": entry.subject, "issuer": entry.issuer, "seen_fingerprint": fingerprint}
+            initial = {
+                "addressee": entry.addressee,
+                "subject": entry.subject,
+                "issuer": entry.issuer,
+                "seen_fingerprint": fingerprint,
+                "seen_files": ",".join(file_ids),
+            }
             # الموقّع الوحيد يُؤخذ من المُصدِر، فلا يبقى مختاراً حين يتغير المُصدِر
             if entry.signatory in candidates[entry.issuer] and len(candidates[entry.issuer]) > 1:
                 initial["signatory"] = entry.signatory_id
@@ -259,7 +265,7 @@ class ReadyForm(SectionedForm):
         removed = set() if uploads_open() else {"file", "pan_attestation"}
         if entry is None:
             self.fields["engagement"].queryset = linkable_engagements(user).order_by("-engagement_year", "-sequence")
-            removed.add("seen_fingerprint")
+            removed |= {"seen_fingerprint", "seen_files"}
         else:
             removed |= {"engagement", "classification", "circulation_scope"}
             self.fields["file"].required = self.fields["pan_attestation"].required = False
@@ -272,6 +278,11 @@ class ReadyForm(SectionedForm):
     @property
     def max_total_bytes(self):
         return MAX_TOTAL_BYTES
+
+    @property
+    def total_size_error(self):
+        """تُملأ عند العرض لا عند التحميل، وإلا ثبتت بالعربية في كل اللغات."""
+        return _("حجم الملف يتجاوز الحد الأقصى (%(mb)s ميجابايت). اختر ملفاً أصغر أو قسّمه إلى أجزاء.") % {"mb": 50}
 
     def clean_addressee(self):
         return one_line(self.cleaned_data["addressee"])
@@ -291,10 +302,11 @@ class ReadyForm(SectionedForm):
             self.add_error("pan_attestation", _("أقرّ بخلو الملف من أرقام البطاقات قبل رفعه."))
         return data
 
-    def show_as_current(self, fingerprint):
-        """بعد عرض المحتوى الحالي بجانب ما كُتب: الحفظ التالي مقصود، فيحمل بصمة ما عُرض."""
+    def show_as_current(self, fingerprint, file_ids):
+        """بعد عرض المحتوى الحالي بجانب ما كُتب: الحفظ التالي مقصود، فيحمل بصمة ما عُرض وملفاته."""
         self.data = self.data.copy()
         self.data["seen_fingerprint"] = fingerprint
+        self.data["seen_files"] = ",".join(file_ids)
 
 
 class OpeningNumberField(forms.IntegerField):

@@ -260,11 +260,17 @@ def ready_edit(request, pk):
     if request.method == "GET" and entry.status not in outgoing.EDITABLE_STATUSES:
         messages.error(request, outgoing.numbered_message())
         return redirect("correspondence:entry_detail", pk)
-    fingerprint = outgoing.content_fingerprint(entry)
+    file_ids = _file_ids(files.active_files(entry))
     form = ReadyForm(
-        request.POST or None, request.FILES or None, user=request.user, entry=entry, fingerprint=fingerprint, auto_id="ready_%s"
+        request.POST or None,
+        request.FILES or None,
+        user=request.user,
+        entry=entry,
+        fingerprint=outgoing.content_fingerprint(entry),
+        file_ids=file_ids,
+        auto_id="ready_%s",
     )
-    current = None
+    current = {}
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
         try:
@@ -280,8 +286,9 @@ def ready_edit(request, pk):
         except ValidationError as error:
             if _is_stale(error):
                 entry = _letter_or_404(request, pk)
-                form.show_as_current(outgoing.content_fingerprint(entry))
-                current = list(files.active_files(entry))
+                fingerprint = outgoing.content_fingerprint(entry)
+                current = _files_since(entry, data["seen_files"])
+                form.show_as_current(fingerprint, _file_ids(current["current_files"]))
             elif response := _refused_letter(request, form, error):
                 return response
         else:
@@ -290,7 +297,7 @@ def ready_edit(request, pk):
     return render_editor(
         request,
         "correspondence/ready_form.html",
-        {"form": form, "entry": entry, "is_stale": current is not None, "current_files": current},
+        {"form": form, "entry": entry, "is_stale": bool(current), **current},
     )
 
 
@@ -559,6 +566,20 @@ def _seen(request):
     return {"seen_fingerprint": request.POST.get("seen_fingerprint", "")}
 
 
+def _file_ids(rows):
+    return [str(row.pk) for row in rows]
+
+
+def _files_since(entry, seen):
+    """ملفات الكتاب الآن، وما أُضيف منها بعد فتح الصفحة (قد يحمل البديل اسم سابقه نفسه)، وهل سُحب شيء.
+    ولا يُسمّى المسحوب: لا يراه كل من يعدّل."""
+    seen = set(filter(None, seen.split(",")))
+    rows = list(files.active_files(entry))
+    for row in rows:
+        row.is_new = bool(seen) and str(row.pk) not in seen
+    return {"current_files": rows, "file_withdrawn": bool(seen - set(_file_ids(rows)))}
+
+
 def _is_stale(error):
     return getattr(error, "code", None) == outgoing.STALE
 
@@ -631,7 +652,8 @@ def _refused_letter(request, form, error):
 
 
 def _invalid_upload(request, entry_pk, form):
-    messages.error(request, " ".join(message for errors in form.errors.values() for message in errors))
+    """أخطاء النموذج في رسالة واحدة، وكل خطأ باسم حقله لأن الصفحة التي تعرضها لا تعيد النموذج."""
+    messages.error(request, " ".join(f"{form[name].label}: {message}" for name, errors in form.errors.items() for message in errors))
     return redirect("correspondence:entry_detail", entry_pk)
 
 

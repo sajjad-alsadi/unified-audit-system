@@ -74,6 +74,49 @@ class LetterCycleTests(BrowserTestCase):
         page.get_by_text("رُفعت النسخة الموقّعة.").first.wait_for()
         self.assertStatus(Status.ISSUED)
 
+    def test_dialog_shows_a_replacement_with_the_same_name(self):
+        for width in (1280, 390):
+            page = self.open(width=width)
+            page.locator(".uas-head__actions a[data-editor=wide]").click()
+            form = page.locator("#uas-editor[open] form")
+            form.locator("[name=subject]").fill("ما كتبته")
+            outgoing.update_draft(
+                self.entry.pk, letter_data(), actor=self.head, ip="127.0.0.1", upload=other_pdf(), pan_attestation=True,
+                seen_fingerprint=outgoing.content_fingerprint(Entry.objects.get(pk=self.entry.pk)),
+            )
+            form.locator(".uas-formbar button[type=submit]").click()
+            with self.subTest(width=width):
+                form.get_by_text("أُضيف بعد فتح الصفحة").wait_for()
+                edges = form.evaluate("""form => {
+                    const start = node => { const range = document.createRange(); range.selectNodeContents(node); return Math.round(range.getBoundingClientRect().right); };
+                    return [form.querySelector(".card h2"), form.querySelector("legend")].map(start);
+                }""")
+                self.assertEqual(edges[0], edges[1])  # العنوانان من حافة واحدة
+                # المعاينة فوق نافذة التعديل، وإغلاقها يعيد إليها بما كُتب
+                form.locator("[data-preview-url]").click()
+                page.locator("#uas-preview[open] iframe").wait_for()
+                page.locator("#uas-preview [data-preview-close]").click()
+                self.assertFalse(page.locator("#uas-preview").is_visible())
+                self.assertEqual(form.locator("[name=subject]").input_value(), "ما كتبته")
+
+    def test_cancel_consequence_stands_under_its_button(self):
+        seen = outgoing.content_fingerprint(Entry.objects.get(pk=self.entry.pk))
+        outgoing.approve(self.entry.pk, seen_fingerprint=seen, actor=self.head, ip="127.0.0.1")
+        for width in (1280, 390):
+            with self.subTest(width=width):
+                page = self.open(width=width)
+                page.locator(".uas-head__actions .uas-menu>summary[data-variant=destructive]").click()
+                button = page.locator(".uas-menu form[data-hold-confirm] button")
+                before = button.bounding_box()
+                button.hover()
+                page.mouse.down()
+                page.wait_for_timeout(500)
+                hint = page.locator(".uas-hold__hint.is-holding").bounding_box()
+                held = button.bounding_box()  # الزر لا يتحرك من تحت المؤشر، عدا بكسل الضغط
+                self.assertLessEqual(max(abs(held["x"] - before["x"]), abs(held["y"] - before["y"])), 1)
+                self.assertGreaterEqual(hint["y"], before["y"] + before["height"])
+                page.mouse.up()
+
     def test_dialog_edit_on_a_stale_letter_keeps_the_text(self):
         page = self.open()
         page.locator(".uas-head__actions a[data-editor=wide]").click()

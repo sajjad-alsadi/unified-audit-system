@@ -384,6 +384,12 @@ h1,h2,h3{line-height:1.3;font-weight:700}
 .uas-hold.is-holding{user-select:none}
 .uas-hold__hint{display:none;margin-inline-start:.5rem;font-size:.875rem;color:var(--color-text)}
 .uas-hold__hint.is-holding{display:inline}
+/* داخل قائمة أو نموذج مطويّ: العاقبة سطر مستقل تحت الزر */
+:is(.uas-menu,.uas-disclose) .uas-hold__hint.is-holding{display:block;margin:var(--space-2) 0 0}
+/* تعبئة الزر غير الرئيسي شفيفة والنص بلون المتن، فيبقى مقروءاً على جزأي الزر */
+.uas-hold:not([data-variant=primary]) .uas-hold__fill{background:color-mix(in srgb,var(--color-primary) 30%,transparent)}
+.uas-hold[data-variant=destructive] .uas-hold__fill{background:color-mix(in srgb,var(--color-danger) 35%,transparent)}
+.uas-hold.is-holding:not([data-variant=primary]){color:var(--color-text)}
 /* في رأس الصفحة تظهر العاقبة تحت الزر لا بجانبه: لو أزاحته لخرج من تحت المؤشر فانقطع الضغط */
 .uas-head__actions>form:has(>.uas-hold){position:relative}
 .uas-head__actions>form>.uas-hold__hint{position:absolute;inset-inline-end:0;top:calc(100% + var(--space-1));z-index:10;width:max-content;max-width:min(21rem,85vw);margin:0;padding:var(--space-3) var(--space-4);border:1px solid var(--border-soft);border-radius:var(--radius-lg);background:var(--card);box-shadow:var(--shadow-md)}
@@ -788,6 +794,8 @@ body.uas-has-toolbar{padding-bottom:4.5rem}
 .uas-editor .uas-detail{grid-template-columns:minmax(0,1fr);margin:0}
 .uas-editor .card{margin:0;padding:0;border:0;box-shadow:none;background:transparent;overflow:visible}
 .uas-editor .card>section{padding:0}
+.uas-editor .card>header{padding:0 0 var(--space-3)}
+.uas-editor .card+.uas-formsec{border-radius:0;border-block-start:1px solid var(--border-soft);padding-block-start:var(--space-4)}
 .uas-editor .uas-form{max-width:none;grid-template-columns:minmax(0,1fr);gap:var(--space-4)}
 .uas-editor[data-size="wide"] .uas-form{grid-template-columns:repeat(2,minmax(0,1fr))}
 .uas-editor .uas-form>:not(.field),.uas-editor .field:has(textarea,select[multiple]){grid-column:1/-1}
@@ -862,7 +870,6 @@ body:has(.uas-editor[open]){overflow:hidden}
 .uas-fields>.field:has(>[type=checkbox])>:not(input){grid-column:2;margin-block-end:0}
 .uas-disclose .uas-fields+.btn{margin-block-start:var(--space-4)}
 .uas-editor .uas-formsec>:is(legend,.uas-fields){padding-inline:0}
-.uas-editor .uas-formsec+.uas-formsec{border-radius:0;border-block-start:1px solid var(--border-soft);padding-block-start:var(--space-4)}
 .uas-editor:not([data-size="wide"]) .uas-fields{grid-template-columns:minmax(0,1fr)}
 @media(max-width:900px){.uas-fields{grid-template-columns:minmax(0,1fr)}}
 /* بنود «المزيد» التي تفتح نموذجها في مكانها */
@@ -885,6 +892,7 @@ body:has(.uas-editor[open]){overflow:hidden}
 .uas-tablewrap .uas-files__table :is(th,td):last-child{padding-inline-end:var(--space-5)}
 .uas-files>.uas-disclose>details[open]~details{margin-block-start:var(--space-4)}
 .uas-file{min-width:0;overflow-wrap:anywhere}
+.uas-file>.uas-actions{margin-block:var(--space-2)}
 .uas-tablewrap table td .uas-file .badge{margin-inline-start:0}
 /* على الجوال: صفوف بلا إطار داخل البطاقة، والقيم كلها تبدأ من موضع واحد بعد عمود التسمية */
 @media(max-width:640px){.uas-tablewrap .uas-files__table tr{margin:0;padding-inline:var(--space-5);border-inline:0;border-block-start:0;border-radius:0;box-shadow:none}.uas-tablewrap .uas-files__table td:nth-child(n){padding-inline:0}.uas-tablewrap .uas-files__table td[data-label]{justify-content:flex-start;align-items:baseline}.uas-files__table td[data-label]::before{inline-size:4.5rem}}

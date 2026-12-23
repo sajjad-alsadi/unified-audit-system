@@ -7,6 +7,7 @@ from django.db import connection, transaction
 from django.test import skipUnlessDBFeature
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.accounts.models import Division, User
 from apps.auditlog.models import AuditEvent
@@ -349,6 +350,41 @@ class StalePageTests(OutgoingPageTestCase):
         self.assertRedirects(response, reverse("correspondence:entry_detail", args=[entry.pk]))
         self.assertEqual(self.fresh(entry).subject, "ما كتبته أنا")
 
+    def test_replacement_with_the_same_name_is_told_apart(self):
+        for editor in ({}, {"HTTP_X_UAS_EDITOR": "1"}):
+            with self.subTest(editor=bool(editor)):
+                entry = self.create()
+                old = files.active_files(entry).get()
+                form = self.get(self.preparer, "ready_edit", entry.pk, **editor).context["form"]
+                opened = {name: form[name].value() for name in ("seen_fingerprint", "seen_files")}
+                self.post(
+                    self.director, "ready_edit", entry.pk,
+                    data=self.edit_data(entry, file=other_pdf(old.original_filename), pan_attestation="on"),
+                )
+                new = files.active_files(entry).get()
+                self.assertEqual((new.original_filename, new.pk == old.pk), (old.original_filename, False))
+                response = self.post(self.preparer, "ready_edit", entry.pk, data=self.edit_data(entry, **opened), **editor)
+                card = response.content.decode().split("المحتوى الحالي</h2>")[1].split("</dl>")[0]
+                self.assertIn("أُضيف بعد فتح الصفحة", card)
+                self.assertIn("سُحب ملف كان في الكتاب", card)
+                self.assertIn(self.director.full_name or self.director.username, card)
+                self.assertIn(f"{timezone.localtime(new.uploaded_at):%Y/%m/%d %H:%M}", card)
+                self.assertIn(reverse("correspondence:file_download", args=[new.pk]), card)
+                self.assertIn(reverse("correspondence:file_preview", args=[new.pk]), card)
+                self.assertNotIn(str(old.pk), card)
+                # ما عُرض صار معروفاً: رفض تالٍ لسبب آخر لا يصفه بالجديد
+                self.assertEqual(response.context["form"]["seen_files"].value(), str(new.pk))
+
+    def test_unchanged_file_is_not_called_new(self):
+        entry = self.create()
+        opened = self.get(self.preparer, "ready_edit", entry.pk).context["form"]
+        data = self.edit_data(entry, seen_fingerprint=opened["seen_fingerprint"].value(), seen_files=opened["seen_files"].value())
+        self.update(entry, subject="موضوع كتبه غيري")
+        response = self.post(self.preparer, "ready_edit", entry.pk, data=data)
+        self.assertContains(response, "المحتوى الحالي")
+        self.assertNotContains(response, "أُضيف بعد فتح الصفحة")
+        self.assertNotContains(response, "سُحب ملف كان في الكتاب")
+
     def test_invalid_form_keeps_the_fingerprint_it_was_opened_with(self):
         entry = self.create()
         old = self.seen(entry)
@@ -414,6 +450,15 @@ class ReadyFormTests(OutgoingPageTestCase):
             response = self.post(self.preparer, "ready_create", data=data)
         self.assertEqual(set(response.context["form"].errors), {"file"})
         self.assertFalse(Entry.objects.exists())
+
+    def test_size_message_follows_the_page_language(self):
+        url = reverse("correspondence:ready_create")
+        for prefix, text in (("", "حجم الملف يتجاوز الحد الأقصى (50 ميجابايت)"), ("/en", "The file exceeds the maximum size of 50 MB")):
+            with self.subTest(prefix=prefix):
+                self.assertContains(self.as_user(self.preparer).get(prefix + url), f'data-size-error="{text}')
+                with mock.patch("apps.correspondence.forms.MAX_TOTAL_BYTES", 10):
+                    response = self.as_user(self.preparer).post(prefix + url, self.form_data())
+                self.assertIn(text, response.context["form"].errors["file"][0])
 
     def test_subject_and_addressee_are_one_line(self):
         self.post(self.preparer, "ready_create", data=self.form_data(subject="طلب\r\n\r\nبيانات", addressee="فروع\nالشركة"))
@@ -557,6 +602,18 @@ class LetterCycleTests(OutgoingPageTestCase):
                 del data[missing]
                 self.post(self.preparer, "signed_upload", entry.pk, data=data)
                 self.assertEqual(self.fresh(entry).status, Status.APPROVED)
+
+    def test_refused_upload_names_each_field(self):
+        entry = self.approved()
+        for name, user, labels in (
+            ("signed_upload", self.preparer, ("النسخة الموقّعة", "أقرّ بأن النسخة مطابقة للأصل المعتمد", "أقرّ بأن الملفات خالية")),
+            ("file_upload", self.preparer, ("الملف:", "أقرّ بأن الملفات خالية")),
+        ):
+            with self.subTest(name):
+                shown = self.messages(self.post(user, name, entry.pk, data={}, follow=True))
+                self.assertEqual(shown.count(": هذا الحقل مطلوب."), len(labels))
+                for label in labels:
+                    self.assertIn(label, shown)
 
     def test_signed_copy_of_a_report_names_its_version(self):
         entry = self.report_entry()

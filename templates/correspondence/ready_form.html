@@ -13,12 +13,12 @@
 {% endif %}
 {% endblock %}
 {% block form_attrs %}data-dirty-guard enctype="multipart/form-data"{% if form.file %} data-max-bytes="{{ form.max_total_bytes }}" data-size-error="{{ form.total_size_error }}"{% endif %}{% endblock %}
-{% block form_body %}{{ form.non_field_errors }}{{ form.seen_fingerprint }}{% if is_stale %}<div class="card"><header><h2>{% translate "المحتوى الحالي" %}</h2></header><section><dl class="uas-dl">
+{% block form_body %}{{ form.non_field_errors }}{{ form.seen_fingerprint }}{{ form.seen_files }}{% if is_stale %}<div class="card"><header><h2>{% translate "المحتوى الحالي" %}</h2></header><section><dl class="uas-dl">
   <dt>{% translate "الجهة المرسل إليها" %}</dt><dd>{{ entry.addressee }}</dd>
   <dt>{% translate "الموضوع" %}</dt><dd>{{ entry.subject }}</dd>
   <dt>{% translate "المُصدِر" %}</dt><dd>{{ entry.get_issuer_display }}</dd>
   <dt>{% translate "الموقّع" %}</dt><dd>{% if entry.signatory %}{{ entry.signatory.full_name|default:entry.signatory.username }}{% else %}—{% endif %}</dd>
-  <dt>{% translate "الملفات" %}</dt><dd>{% for file in current_files %}{{ file.get_role_display }}: {{ file.original_filename|file_name }}{% if not forloop.last %}<br>{% endif %}{% empty %}—{% endfor %}</dd>
+  <dt>{% translate "الملفات" %}</dt><dd>{% for file in current_files %}{% include "correspondence/_current_file.html" with file=file only %}{% empty %}—{% endfor %}{% if file_withdrawn %}<div class="uas-file"><p>{% translate "سُحب ملف كان في الكتاب حين فتحت الصفحة." %}</p></div>{% endif %}</dd>
 </dl></section></div>{% endif %}{% for section in form.sections %}{% include "components/form_section.html" with title=section.title fields=section.fields only %}{% endfor %}{% endblock %}
 {% block form_actions %}
 {% if entry %}{% translate "حفظ التعديلات" as submit_label %}{% url 'correspondence:entry_detail' entry.pk as cancel_url %}{% else %}{% translate "حفظ المسودة" as submit_label %}{% url 'correspondence:entry_list' as cancel_url %}{% endif %}{% translate "إلغاء" as cancel_label %}
