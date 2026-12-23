@@ -43,7 +43,7 @@
 {% endif %}
 {% endblock %}
 {% block page_meta %}
-{% if engagement.is_unscheduled %}<p><span class="badge">{% translate "غير مجدولة" %}</span>{% if engagement.commission_ref %} — {% translate "مرجع التكليف" %}: {{ engagement.commission_ref }}{% endif %}</p>{% endif %}
+{% if engagement.is_unscheduled %}<p><span class="badge">{% translate "غير مجدولة" %}</span>{% if engagement.commission_ref %} — {% translate "مرجع التكليف" %}: {{ engagement.commission_ref|bdi }}{% endif %}</p>{% endif %}
 <p>{% translate "الحالة" %}: {% status_badge engagement.status engagement.get_status_display %}</p>
 {% endblock %}
 {% block detail_tabs %}{% translate "أقسام المهمة" as tabs_label %}{% include "components/tabs.html" with tabs=tabs label=tabs_label %}{% endblock %}

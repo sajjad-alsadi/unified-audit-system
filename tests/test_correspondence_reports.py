@@ -21,7 +21,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone, translation
 
-from apps.accounts.models import Division, User
+from apps.accounts.models import AccessRequest, Division, User
 from apps.auditlog import service as auditlog
 from apps.correspondence import entries, outgoing
 from apps.correspondence.models import (
@@ -40,12 +40,19 @@ from apps.notifications.service import reference_for
 from apps.reports import pdf as pdf_service
 from apps.reports import views as report_views
 from apps.reports.models import PeriodicReport, ReportState, ReportType, ReportVersion
-from tests.base import assert_rows_locked_before_first_event, make_user, open_register, race
+from tests.base import assert_rows_locked_before_first_event, make_role, make_user, open_register, race
 from tests.test_correspondence_archive import DECEMBER, JANUARY, LAST_MINUTE, MIDNIGHT, ArchivePageTestCase
 from tests.test_correspondence_files import TEST_CARD, pdf_bytes
 from tests.test_correspondence_outgoing import IP, letter_data, other_pdf
 
 UNSET_TITLE = "غير محددة (مدير القسم أو معاونه)"
+FORMER_HEAD = {
+    "ar": "معتمد هذا التقرير deputy لم يعد بدور مدير القسم ومعاونه، فلا تُضبط له صفة ولا يُعرف رمز مُصدِره. "
+    "اطلب من مدير التطبيق إعادة الدور إليه مؤقتاً بطلب صلاحية ثم ضبط صفته، وأصدر التقرير بعدها.",
+    "en": "The approver of this report, deputy, no longer has the Head and Deputy Head of Department role, so their title cannot be "
+    "set and the issuer code is unknown. Ask the application administrator to restore the role temporarily through an access request "
+    "and set the title, then issue the report.",
+}
 NOT_OPEN = "رقم افتتاح سجل الصادر"
 
 
@@ -244,6 +251,47 @@ class IssueTests(ReportTestCase):
         self.go("report_issue", report)
         report = self.now(report)
         self.assertEqual((report.official_reference, report.approved_issuer), ("4/2/40", Issuer.DEPUTY))
+
+    def test_approver_who_left_the_head_role_gets_his_own_message(self):
+        """لا تُضبط له صفة، فلا تطلبها الصفحة؛ والمخرج إعادة الدور."""
+        report = self.make_report(ReportState.APPROVED, approved_by=self.deputy)
+        User.objects.filter(pk=self.deputy.pk).update(role=make_role("supervisor"), head_title="")
+        for lang, message in FORMER_HEAD.items():
+            with self.subTest(lang=lang):
+                page = self.page(report, prefix="" if lang == "ar" else "/en")
+                self.assertContains(page, message)
+                self.assertNotContains(page, reverse("reports:report_issue", args=[report.pk]))
+        response = self.go("report_issue", report)
+        self.assertContains(response, FORMER_HEAD["ar"])
+        self.assertNotContains(response, UNSET_TITLE)
+        self.assertNotIssued(report)
+
+    def change_role(self, user, role, admins):
+        """الطريق الموثّق في docs/deployment.md: طلب، فاعتماد، فتنفيذ، من ثلاثة حسابات مختلفة."""
+        requester, approver, executor = admins
+        data = {"request_type": "change_role", "target_username": user.username, "target_role": make_role(role).pk, "reason": "إصدار تقرير"}
+        self.as_user(requester).post(reverse("accounts:admin_access_requests"), data)
+        row = AccessRequest.objects.get(status=AccessRequest.STATUS_PENDING)
+        self.as_user(approver).post(reverse("accounts:admin_access_request_decide", args=[row.pk]), {"decision": "approve"})
+        self.as_user(executor).post(reverse("accounts:admin_access_request_execute", args=[row.pk]))
+        self.assertEqual(self.now(user).role.code, role)
+
+    def test_returning_the_role_for_a_while_lets_the_report_issue(self):
+        report = self.make_report(ReportState.APPROVED, approved_by=self.deputy)
+        division = Division.CONTROL
+        User.objects.filter(pk=self.deputy.pk).update(role=make_role("supervisor"), head_title="", division=division)
+        admins = [self.sysadmin, make_user("sysadmin2", "sysadmin"), make_user("sysadmin3", "sysadmin")]
+        self.change_role(self.deputy, "head", admins)
+        self.assertContains(self.page(report), UNSET_TITLE)
+        self.as_user(self.sysadmin).post(
+            reverse("accounts:admin_user_head_title", args=[self.deputy.pk]), {"head_title": "deputy"}
+        )
+        self.go("report_issue", report)
+        self.assertEqual(self.now(report).official_reference, "4/2/40")
+        self.change_role(self.deputy, "supervisor", admins)
+        former = self.now(self.deputy)
+        self.assertEqual((former.head_title, former.division), ("", division))
+        self.corrected(report)
 
     def test_missing_opening_blocks_issue(self):
         report = self.approved_report()

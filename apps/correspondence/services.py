@@ -45,9 +45,14 @@ def report_issue_problem(report) -> str | None:
         return None
     if report.approved_by_id is None:
         return _("لا معتمد مسجّلاً لهذا التقرير، فلا يُعرف رمز مُصدِره.")
-    return _("صفة معتمد التقرير %(name)s غير محددة (مدير القسم أو معاونه)؛ اطلب من مدير التطبيق ضبطها قبل الإصدار.") % {
-        "name": report.approved_by.full_name or report.approved_by.username
-    }
+    if report.approved_by.may_hold_head_title:
+        message = _("صفة معتمد التقرير %(name)s غير محددة (مدير القسم أو معاونه)؛ اطلب من مدير التطبيق ضبطها قبل الإصدار.")
+    else:  # لا تُضبط صفة إلا لصاحب الدور، فالمخرج إعادته إليه أولاً
+        message = _(
+            "معتمد هذا التقرير %(name)s لم يعد بدور مدير القسم ومعاونه، فلا تُضبط له صفة ولا يُعرف رمز مُصدِره. "
+            "اطلب من مدير التطبيق إعادة الدور إليه مؤقتاً بطلب صلاحية ثم ضبط صفته، وأصدر التقرير بعدها."
+        )
+    return message % {"name": report.approved_by.full_name or report.approved_by.username}
 
 
 def awaits_opening_by(user) -> bool:

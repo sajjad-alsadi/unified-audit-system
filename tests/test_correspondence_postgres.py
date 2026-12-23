@@ -14,10 +14,12 @@ from unittest import mock, skipUnless
 
 from django.core.management import call_command
 from django.db import DatabaseError, ProgrammingError, connection, models, transaction
-from django.test import SimpleTestCase, TransactionTestCase, override_settings
+from django.test import RequestFactory, SimpleTestCase, TransactionTestCase, override_settings
 
-from apps.accounts.models import Division
+from apps.accounts.models import Division, User
+from apps.accounts.views import admin_user_head_title
 from apps.auditlog.models import AuditEvent
+from apps.auditlog.service import record
 from apps.correspondence import entries, incoming, numbering, outgoing
 from apps.correspondence.models import (
     FROZEN_FIELDS,
@@ -499,6 +501,26 @@ class ConcurrencyTests(TransactionTestCase):
                 with mock.patch.object(numbering, "record", side_effect=record_once_the_grant_waits):
                     self.assertEqual(race(self.opening(direction, 50), grant), ["ok", "ok"])
                 self.assertEqual(self.numbers(direction), [51])
+
+    def test_head_title_change_does_not_deadlock_with_a_correction_by_the_same_person(self):
+        """التصحيح يمسك سلسلة التدقيق ثم يفحص عند التثبيت حساب فاعله، وضبط الصفة يمسك الحساب ثم ينتظر السلسلة."""
+        sysadmin, chain_held = make_user("sysadmin", "sysadmin"), Event()
+
+        def correct():
+            with transaction.atomic():
+                record("report_corrected", actor=self.director, ip=IP)
+                chain_held.set()
+                wait_until_blocked()
+
+        def set_title():
+            request = RequestFactory().post("/", {"head_title": "deputy"})
+            request.user, request._messages = sysadmin, mock.Mock()
+            self.assertTrue(chain_held.wait(10))
+            admin_user_head_title(request, self.director.pk)
+
+        self.assertEqual(race(correct, set_title), ["ok", "ok"])
+        self.assertEqual(User.objects.get(pk=self.director.pk).head_title, "deputy")
+        self.assertEqual(AuditEvent.objects.filter(event_code__in=["report_corrected", "user_head_title_changed"]).count(), 2)
 
     def test_content_inserted_while_the_letter_is_numbered_is_refused(self):
         """من أدرج قبل الترقيم انتظره الترقيم، ومن أدرج أثناءه انتظر نتيجته ثم رُفض."""

@@ -271,3 +271,25 @@ class SubmitterTests(DutiesTestCase):
         draft.submitted_by = self.director
         draft.save()
         self.assertEqual((self.now(draft).state, self.now(draft).submitted_by), (ReportState.UNDER_REVIEW, self.director))
+
+    def test_model_refuses_a_report_created_under_review_without_its_submitter(self):
+        values = {"report_type": ReportType.QUARTERLY, "period_year": 2026, "period_quarter": "q1", "created_by": self.member_auditor}
+        with self.assertRaisesMessage(ValidationError, SUBMITTER_REQUIRED):
+            PeriodicReport.objects.create(**values, report_number=901, state=ReportState.UNDER_REVIEW)
+        self.assertFalse(PeriodicReport.objects.filter(report_number=901).exists())
+        PeriodicReport.objects.create(**values, report_number=902, state=ReportState.UNDER_REVIEW, submitted_by=self.director)
+
+    def test_partial_save_cannot_submit_without_storing_the_submitter(self):
+        for fields in (["state"], ["submitted_by"], ["state", "updated_at"]):
+            with self.subTest(fields=fields):
+                draft = self.make_report(ReportState.DRAFT)
+                draft.state, draft.submitted_by = ReportState.UNDER_REVIEW, self.director
+                with self.assertRaisesMessage(ValidationError, SUBMITTER_REQUIRED):
+                    draft.save(update_fields=fields)
+                self.assertEqual((self.now(draft).state, self.now(draft).submitted_by), (ReportState.DRAFT, None))
+        for field in ("submitted_by", "submitted_by_id"):
+            with self.subTest(field=field):
+                draft = self.make_report(ReportState.DRAFT)
+                draft.state, draft.submitted_by = ReportState.UNDER_REVIEW, self.director
+                draft.save(update_fields=["state", field])
+                self.assertEqual((self.now(draft).state, self.now(draft).submitted_by), (ReportState.UNDER_REVIEW, self.director))

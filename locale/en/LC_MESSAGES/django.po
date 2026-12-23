@@ -5292,7 +5292,7 @@ msgid "الصحة التشغيلية"
 msgstr "Operational health"
 
 msgid "آخر تحديث: %(dt)s"
-msgstr "Last updated: {{ dt }}"
+msgstr "Last updated: %(dt)s"
 
 msgid "قِدَم — تجاوزت عتبة المراقبة"
 msgstr "Stale — monitoring threshold exceeded"
@@ -5567,7 +5567,7 @@ msgid ""
 "رئيس القسم مع فصل المهام (معتمد ≠ مُعِدّ)."
 msgstr ""
 "Independent manual text, never auto-generated; drafted by the report-creator"
-" permission holder and approved by the head of department with separation of"
+" permission holder and approved by the Head of Department with separation of"
 " duties (approver ≠ preparer)."
 
 msgid "نص الرأي المهني"
@@ -7993,9 +7993,6 @@ msgstr "This entry is closed."
 msgid "سبب إعادة الفتح إلزامي."
 msgstr "A reason for reopening is required."
 
-msgid "هذا القيد غير مغلق."
-msgstr "This entry is not closed."
-
 msgid "التصنيف أو نطاق التداول غير صحيح."
 msgstr "The classification or circulation scope is not valid."
 
@@ -8184,9 +8181,6 @@ msgstr "Awaiting signed copy"
 msgid "لا قيود تطابق المرشحات."
 msgstr "No entries match the filters."
 
-msgid "لا قيود في السجل بعد."
-msgstr "No entries in the register yet."
-
 msgid "تسجيل وارد"
 msgstr "Register incoming mail"
 
@@ -8273,9 +8267,6 @@ msgstr "Opening number"
 
 msgid "لا يُسجَّل وارد قبل ضبط رقم افتتاح سجل الوارد: أدخل آخر رقم مستعمل في السجل الورقي."
 msgstr "Set the incoming register's opening number before registering mail: enter the last number used in the paper register."
-
-msgid "اتجاه البريد"
-msgstr "Mail direction"
 
 msgid "الرقم أو الموضوع أو الجهة"
 msgstr "Number, subject or entity"
@@ -8900,3 +8891,6 @@ msgstr "Inactive"
 
 msgid "التفاصيل محجوبة: القيد خارج نطاق اطلاعك في سجل البريد."
 msgstr "Details hidden: this entry is outside your access in the correspondence register."
+
+msgid "معتمد هذا التقرير %(name)s لم يعد بدور مدير القسم ومعاونه، فلا تُضبط له صفة ولا يُعرف رمز مُصدِره. اطلب من مدير التطبيق إعادة الدور إليه مؤقتاً بطلب صلاحية ثم ضبط صفته، وأصدر التقرير بعدها."
+msgstr "The approver of this report, %(name)s, no longer has the Head and Deputy Head of Department role, so their title cannot be set and the issuer code is unknown. Ask the application administrator to restore the role temporarily through an access request and set the title, then issue the report."

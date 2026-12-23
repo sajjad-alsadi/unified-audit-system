@@ -252,17 +252,27 @@ class PeriodicReport(models.Model):
             if getattr(self, field) != old[field] and (old[field] or not may_write):
                 raise ValidationError(_("رقم التقرير الرسمي وتاريخه ورمز مُصدِره ووقت اعتماده تُكتب مرة واحدة ولا تُعدَّل."))
 
-    def _check_submitter(self, old):
+    def _require_submitter(self, update_fields=None):
+        """الحفظ الجزئي يكتب الحالة ومُرسِلها معاً، وإلا بقي أحدهما في الذاكرة وحدها."""
+        stored = update_fields is None or (
+            "state" in update_fields and not {"submitted_by", "submitted_by_id"}.isdisjoint(update_fields)
+        )
+        if self.submitted_by_id is None or not stored:
+            raise ValidationError(_("لا يُرسل التقرير للمراجعة دون تسجيل من أرسله."))
+
+    def _check_submitter(self, old, update_fields):
         """المُرسِل يُكتب مع إرسال المسودة للمراجعة وحده، ولا إرسال بلا مُرسِل."""
         submitting = old["state"] == ReportState.DRAFT and self.state == ReportState.UNDER_REVIEW
-        if submitting and self.submitted_by_id is None:
-            raise ValidationError(_("لا يُرسل التقرير للمراجعة دون تسجيل من أرسله."))
+        if submitting:
+            self._require_submitter(update_fields)
         if not submitting and self.submitted_by_id != old["submitted_by_id"]:
             raise ValidationError(_("مُرسِل التقرير يُكتب مع إرساله للمراجعة وحده ولا يُعدَّل."))
 
     def save(self, *args, **kwargs):
         if self._state.adding and (self.official_reference or self.official_dated_on):
             raise ValidationError(_("لا يأخذ التقرير رقمه الرسمي إلا عند إصداره."))
+        if self._state.adding and self.state == ReportState.UNDER_REVIEW:
+            self._require_submitter()
         if not self._state.adding:
             old = (
                 type(self)
@@ -283,7 +293,7 @@ class PeriodicReport(models.Model):
             old_state = old["state"] if old else None
             if old is not None:
                 self._check_official_number(old)
-                self._check_submitter(old)
+                self._check_submitter(old, kwargs.get("update_fields"))
             if old is not None and old["approved_content"] is not None and (
                 old["approved_content"] != self.approved_content
                 or old["approved_content_sha256"] != self.approved_content_sha256

@@ -936,8 +936,9 @@ def admin_user_head_title(request, user_id):
         return redirect("accounts:admin_users")
     new_title = form.cleaned_data["head_title"]
     with transaction.atomic():
-        # الدور يُقرأ تحت القفل: تغييره المتزامن يُسقط الصفة فلا تُكتب بعده لدور آخر
-        locked = User.objects.select_for_update().get(pk=target.pk)
+        # الدور يُقرأ تحت القفل: تغييره المتزامن يُسقط الصفة فلا تُكتب بعده لدور آخر.
+        # `no_key`: لا يمنع فحص المفتاح الأجنبي، وإلا تجمّد مع من سجّل حدثاً باسم هذا الحساب ولم تُثبَّت معاملته
+        locked = User.objects.select_for_update(no_key=True).get(pk=target.pk)
         if not locked.may_hold_head_title:
             messages.error(request, _("لا تُضبط الصفة إلا لحساب بدور مدير القسم ومعاونه."))
             return redirect("accounts:admin_users")
