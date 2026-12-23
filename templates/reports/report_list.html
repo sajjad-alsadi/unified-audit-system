@@ -60,7 +60,7 @@
   <tbody>
     {% for report in page_obj.object_list %}
     <tr>
-      <td class="col-id" data-label="{% translate 'الرقم' %}"><a href="{% url 'reports:report_detail' report.pk %}">{{ report.report_number }}</a></td>
+      <td class="col-id" data-label="{% translate 'الرقم' %}"><a href="{% url 'reports:report_detail' report.pk %}">{% include "reports/_number.html" %}</a></td>
       <td class="col-text" data-label="{% translate 'النوع' %}">{{ report.get_report_type_display }}</td>
       <td class="col-text" data-label="{% translate 'السنة' %}">{{ report.period_year }}</td>
       <td class="col-text" data-label="{% translate 'الفصل' %}">{{ report.get_period_quarter_display|default:"—" }}</td>

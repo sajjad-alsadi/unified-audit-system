@@ -171,6 +171,7 @@ class ReportCycleAtomicityTests(ReportFixBase):
         report = self._report(
             created_by=self.auditor, state=ReportState.APPROVED, report_type=ReportType.ENGAGEMENT_RESULTS
         )
+        PeriodicReport.objects.filter(pk=report.pk).update(approved_by=self.head)
         _login_client(self.client, "rep_head")
         saved = []
         real_generate = pdf_service.generate_report_version

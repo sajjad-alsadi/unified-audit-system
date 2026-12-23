@@ -13,7 +13,7 @@
 {% if entry.status != "draft" %}<div class="card"><header><h2>{% translate "المراجعة والاعتماد" %}</h2></header><section><dl class="uas-dl">
   {% if entry.submitted_at %}<dt>{% translate "قدّمه" %}</dt><dd>{{ entry.submitted_by.full_name|default:entry.submitted_by.username }} · {{ entry.submitted_at|date:"Y/m/d H:i"|bdi }}</dd>{% endif %}
   {% if entry.review_requested_from %}<dt>{% translate "المراجع المطلوب" %}</dt><dd>{{ entry.review_requested_from.full_name|default:entry.review_requested_from.username }}</dd>{% endif %}
-  {% if entry.reviewed_at %}<dt>{% translate "راجعه" %}</dt><dd>{{ entry.reviewed_by.full_name|default:entry.reviewed_by.username }} · {{ entry.reviewed_at|date:"Y/m/d H:i"|bdi }}</dd>{% endif %}
+  {% if entry.reviewed_at %}<dt>{% translate "راجعه" %}</dt><dd>{{ entry.reviewed_by.full_name|default:entry.reviewed_by.username }} · {{ entry.reviewed_at|date:"Y/m/d H:i"|bdi }}</dd>{% elif entry.report_id and entry.reviewed_by %}<dt>{% translate "راجعه" %}</dt><dd>{{ entry.reviewed_by.full_name|default:entry.reviewed_by.username }}</dd>{% endif %}
   {% if entry.approved_at %}<dt>{% translate "اعتمده" %}</dt><dd>{{ entry.approved_by.full_name|default:entry.approved_by.username }} · {{ entry.approved_at|date:"Y/m/d H:i"|bdi }}</dd>{% endif %}
 </dl></section></div>{% endif %}
 {% if entry.cancelled_at %}<div class="card"><header><h2>{% translate "الإلغاء" %}</h2></header><section><dl class="uas-dl">

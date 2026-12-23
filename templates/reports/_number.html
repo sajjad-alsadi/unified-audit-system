@@ -1,0 +1,3 @@
+{% load i18n ui %}
+{# رقم التقرير المعروض (report): الرسمي بتاريخه، أو ما صدر قبل السجل، أو الداخلي بوسمه. كل رقم وتاريخ معزول الاتجاه #}
+{% if report.has_internal_number %}{% translate "رقم داخلي" %} {% endif %}{{ report.display_number|bdi }}{% if report.official_dated_on %} · {{ report.official_dated_on|date:"Y/m/d"|bdi }}{% endif %}

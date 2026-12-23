@@ -1,3 +1,4 @@
+import re
 import uuid
 
 from django.conf import settings
@@ -6,6 +7,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+from apps.core.parsing import normalize_digits
 from apps.engagements.models import Engagement
 from apps.planning.models import Quarter
 
@@ -68,6 +70,24 @@ def import_upload_path(instance, filename):
     return f"reports/imports/{uuid.uuid4().hex}/{filename}"
 
 
+class PeriodicReportQuerySet(models.QuerySet):
+    def matching_number(self, query):
+        """ما يعرض رقماً يوافق `query`: 4/1/40 أو 40، أو 2026/3 لما لا رقم رسمياً له، أو السنة."""
+        query = re.sub(r"\s+", "", normalize_digits(query))
+        unnumbered = models.Q(official_reference="")
+        if re.fullmatch(r"\d+/\d+/\d+", query, re.ASCII):
+            return self.filter(official_reference=query)
+        if match := re.fullmatch(r"(\d{4})/(\d+)", query, re.ASCII):
+            return self.filter(unnumbered, period_year=int(match[1]), report_number=int(match[2]))
+        if re.fullmatch(r"\d+", query, re.ASCII):
+            return self.filter(
+                models.Q(period_year=int(query))
+                | models.Q(official_reference__endswith=f"/{query}")
+                | (unnumbered & models.Q(report_number=int(query)))
+            )
+        return self.none()
+
+
 class PeriodicReport(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     report_type = models.CharField(max_length=32, choices=ReportType.choices)
@@ -115,11 +135,18 @@ class PeriodicReport(models.Model):
         related_name="reports_approved",
     )
     issued_at = models.DateTimeField(null=True, blank=True)
+    # الرقم الرسمي من سجل الصادر وتاريخه عند الإصدار (س4.4، D5)، ورمز المُصدِر من صفة المعتمد عند الاعتماد:
+    # 1 لمدير القسم و2 لمعاونه. يُكتب كل منها مرة واحدة ولا يدخل اللقطة المجمّدة.
+    official_reference = models.CharField(max_length=32, blank=True, editable=False)
+    official_dated_on = models.DateField(null=True, blank=True, editable=False)
+    approved_issuer = models.PositiveSmallIntegerField(null=True, blank=True, editable=False)
     # لقطة المحتوى المعتمد (م-36): تُجمَّد عند الاعتماد ويُصدر منها، لا من البيانات الحية.
     approved_content = models.JSONField(null=True, blank=True, editable=False)
     approved_content_sha256 = models.CharField(max_length=64, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    objects = PeriodicReportQuerySet.as_manager()
 
     class Meta:
         ordering = ["-period_year", "-report_number"]
@@ -128,6 +155,18 @@ class PeriodicReport(models.Model):
                 fields=["period_year", "report_number"],
                 name="uniq_report_number_per_year",
             ),
+            models.CheckConstraint(
+                condition=models.Q(approved_issuer__isnull=True) | models.Q(approved_issuer__in=(1, 2)),
+                name="report_approved_issuer_is_known",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(official_reference="", official_dated_on__isnull=True)
+                | (
+                    ~models.Q(official_reference="")
+                    & models.Q(official_dated_on__isnull=False, approved_issuer__isnull=False)
+                ),
+                name="report_reference_has_date_and_issuer",
+            ),
         ]
         indexes = [
             models.Index(fields=["report_type", "period_year"]),
@@ -135,7 +174,7 @@ class PeriodicReport(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.get_report_type_display()} — {self.period_year}/{self.report_number}"
+        return f"{self.get_report_type_display()} — {self.number_label}"
 
     def clean(self):
         if self.report_type == ReportType.ENGAGEMENT_RESULTS and self.engagement_id is None:
@@ -160,15 +199,39 @@ class PeriodicReport(models.Model):
                 _("معتمد التقرير يجب أن يختلف عن مُعِدّه وعن مراجعه (فصل المهام).")
             )
 
+    def _check_official_number(self, old):
+        """الرقم وتاريخه يُكتبان مرة واحدة عند الإصدار، ورمز المُصدِر عند الاعتماد أو عند إصدار ما اعتُمد قبله."""
+        issuing = old["state"] == ReportState.APPROVED and self.state == ReportState.ISSUED
+        approving = old["state"] == ReportState.UNDER_REVIEW and self.state == ReportState.APPROVED
+        for field, may_write in (
+            ("official_reference", issuing),
+            ("official_dated_on", issuing),
+            ("approved_issuer", issuing or approving),
+        ):
+            if getattr(self, field) != old[field] and (old[field] or not may_write):
+                raise ValidationError(_("رقم التقرير الرسمي وتاريخه ورمز مُصدِره تُكتب مرة واحدة ولا تُعدَّل."))
+
     def save(self, *args, **kwargs):
+        if self._state.adding and (self.official_reference or self.official_dated_on):
+            raise ValidationError(_("لا يأخذ التقرير رقمه الرسمي إلا عند إصداره."))
         if not self._state.adding:
             old = (
                 type(self)
                 .objects.filter(pk=self.pk)
-                .values("state", "reviewed_by_id", "approved_content", "approved_content_sha256")
+                .values(
+                    "state",
+                    "reviewed_by_id",
+                    "approved_content",
+                    "approved_content_sha256",
+                    "official_reference",
+                    "official_dated_on",
+                    "approved_issuer",
+                )
                 .first()
             )
             old_state = old["state"] if old else None
+            if old is not None:
+                self._check_official_number(old)
             if old is not None and old["approved_content"] is not None and (
                 old["approved_content"] != self.approved_content
                 or old["approved_content_sha256"] != self.approved_content_sha256
@@ -205,6 +268,32 @@ class PeriodicReport(models.Model):
     @property
     def is_issued(self):
         return self.state in {ReportState.ISSUED, ReportState.CORRECTED}
+
+    @property
+    def display_number(self):
+        """الرقم الرسمي، وإلا رقم ما صدر قبل السجل، وإلا الرقم الداخلي لما لم يصدر."""
+        return self.official_reference or f"{self.period_year}/{self.report_number}"
+
+    @property
+    def has_internal_number(self):
+        """هل المعروض رقم داخلي لم يحلّ محله رقم رسمي بعد؟"""
+        return not self.official_reference and not self.is_issued
+
+    @property
+    def number_label(self):
+        """الرقم نصاً حيث لا وسم HTML (تنبيه أو بريد أو عنوان): الرسمي بتاريخه، والداخلي بوسمه."""
+        if self.has_internal_number:
+            return f"{_('رقم داخلي')} {self.display_number}"
+        if self.official_dated_on:
+            return f"{self.display_number} · {self.official_dated_on:%Y/%m/%d}"
+        return self.display_number
+
+    def version_filename(self, version_no):
+        """اسم ملف النسخة الرسمية: 4-1-40-2026.pdf ثم 4-1-40-2026-v2.pdf، والاسم السابق لما صدر قبل السجل."""
+        if not self.official_reference:
+            return f"report_{self.period_year}_{self.report_number}_v{version_no}.pdf"
+        suffix = f"-v{version_no}" if version_no > 1 else ""
+        return f"{self.official_reference.replace('/', '-')}-{self.official_dated_on.year}{suffix}.pdf"
 
     @property
     def engagement_ref(self):

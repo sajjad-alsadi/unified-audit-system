@@ -8820,3 +8820,50 @@ msgstr "Its classification can change; its engagement follows the report. Upload
 
 msgid "آخر إعادة فتح"
 msgstr "Last reopening"
+
+msgid "رقم داخلي"
+msgstr "Internal number"
+
+msgid "قيد التقرير في سجل البريد"
+msgstr "Mail register entry"
+
+msgid "ضبط رقم الافتتاح"
+msgstr "Set the opening number"
+
+#, python-format
+msgid "نسخة التقرير %(number)s"
+msgstr "Report version %(number)s"
+
+msgid "لا نسخة موقّعة في هذا القيد بعد. ملف التقرير الرسمي محفوظ في صفحة التقرير."
+msgstr "This entry has no signed copy yet. The official report file is kept on the report page."
+
+msgid "لا يصدر التقرير قبل أن يضبط مدير القسم رقم افتتاح سجل الصادر."
+msgstr "The report cannot be issued until the department director sets the opening number of the outgoing register."
+
+msgid "لا معتمد مسجّلاً لهذا التقرير، فلا يُعرف رمز مُصدِره."
+msgstr "This report has no recorded approver, so its issuer code is unknown."
+
+#, python-format
+msgid "صفة معتمد التقرير %(name)s غير محددة (مدير القسم أو معاونه)؛ اطلب من مدير التطبيق ضبطها قبل الإصدار."
+msgstr "The title of the report approver, %(name)s, is not set (department director or deputy). Ask the application administrator to set it before issuing."
+
+msgid "لا يأخذ رقماً من السجل إلا تقرير معتمد لم يصدر."
+msgstr "Only an approved report that has not been issued takes a number from the register."
+
+msgid "تغيّرت مهمة التقرير الآن؛ أعد المحاولة."
+msgstr "The report's engagement has just changed. Try again."
+
+msgid "رقم التقرير الرسمي وتاريخه ورمز مُصدِره تُكتب مرة واحدة ولا تُعدَّل."
+msgstr "The report's official number, its date and its issuer code are written once and cannot be changed."
+
+msgid "لا يأخذ التقرير رقمه الرسمي إلا عند إصداره."
+msgstr "A report takes its official number only when it is issued."
+
+msgid "إدراج تقرير في سجل الصادر"
+msgstr "Report entered in the outgoing register"
+
+msgid "تصحيح تقرير له قيد في سجل الصادر"
+msgstr "Correction of a report entered in the outgoing register"
+
+msgid "اطبع آخر نسخة من ملف التقرير الرسمي في صفحة التقرير، ثم ارفعها هنا بعد توقيعها."
+msgstr "Print the latest version of the official report file from the report page, then upload it here once signed."

@@ -1,0 +1,862 @@
+"""رقم التقرير من سجل الصادر عند الإصدار، وقيده بعد التصحيح (docs/specs/correspondence.md §4.1 و§12.1 و§12.3، والمعايير 8 و12 و17).
+
+الساعة ثابتة في كل اختبار: لا يعتمد شيء هنا على تاريخ التشغيل.
+"""
+import re
+import shutil
+import tempfile
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date
+from html import unescape
+from pathlib import Path
+from threading import Barrier
+from unittest import mock, skipUnless
+
+from django.conf import settings
+from django.contrib.messages.storage.cookie import CookieStorage
+from django.core import mail
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.management import call_command
+from django.db import IntegrityError, connection, transaction
+from django.test import RequestFactory, SimpleTestCase, TransactionTestCase, override_settings, skipUnlessDBFeature
+from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
+from django.utils import translation
+
+from apps.accounts.models import Division, User
+from apps.auditlog import service as auditlog
+from apps.correspondence import entries, outgoing
+from apps.correspondence.models import (
+    Circulation,
+    Classification,
+    Direction,
+    Entry,
+    EntryFile,
+    Issuer,
+    Kind,
+    RegisterCounter,
+    Status,
+)
+from apps.notifications.models import Event, Notification
+from apps.notifications.service import reference_for
+from apps.reports import pdf as pdf_service
+from apps.reports import views as report_views
+from apps.reports.models import PeriodicReport, ReportState, ReportType, ReportVersion
+from tests.base import assert_rows_locked_before_first_event, make_user, open_register
+from tests.test_correspondence_archive import DECEMBER, JANUARY, LAST_MINUTE, MIDNIGHT, ArchivePageTestCase
+from tests.test_correspondence_files import TEST_CARD, pdf_bytes
+from tests.test_correspondence_outgoing import IP, letter_data, other_pdf
+
+UNSET_TITLE = "غير محددة (مدير القسم أو معاونه)"
+NOT_OPEN = "رقم افتتاح سجل الصادر"
+
+
+class Boom(Exception):
+    pass
+
+
+def text_of(markup):
+    """النص بلا وسوم وبمسافة واحدة، كما يقرؤه المستخدم."""
+    return re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", "", markup)))
+
+
+def fake_pdf(rendered):
+    def convert(html):
+        rendered.append(html)
+        return pdf_bytes() + b"\n%" + uuid.uuid4().hex.encode()
+
+    return convert
+
+
+class ReportTestCase(ArchivePageTestCase):
+    """تقرير لمهمة الشعبة أعدّه أحد فريقها؛ والسجل مفتوح عند 39."""
+
+    def setUp(self):
+        super().setUp()
+        self.rendered = []
+        patcher = mock.patch("apps.reports.pdf.html_to_pdf", side_effect=fake_pdf(self.rendered))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def make_report(self, state=ReportState.UNDER_REVIEW, **fields):
+        report = PeriodicReport.objects.create(
+            **{
+                "report_type": ReportType.ENGAGEMENT_RESULTS,
+                "engagement": self.engagement,
+                "period_year": 2026,
+                "report_number": next(self.numbers),
+                "created_by": self.member_auditor,
+                **fields,
+            }
+        )
+        if state != ReportState.DRAFT:
+            changes = {"state": state, "reviewed_by": self.division_head}
+            if state != ReportState.UNDER_REVIEW:
+                changes["approved_by"] = fields.get("approved_by", self.director)
+            PeriodicReport.objects.filter(pk=report.pk).update(**changes)
+        return self.now(report)
+
+    def now(self, row):
+        return type(row).objects.get(pk=row.pk)
+
+    def go(self, name, report, actor=None, **data):
+        return self.as_user(actor or self.director).post(reverse(f"reports:{name}", args=[report.pk]), data, follow=True)
+
+    def page(self, report, actor=None, prefix=""):
+        return self.as_user(actor or self.director).get(prefix + reverse("reports:report_detail", args=[report.pk]))
+
+    def approved_report(self, actor=None, **fields):
+        report = self.make_report(**fields)
+        self.go("report_approve", report, actor)
+        report = self.now(report)
+        self.assertEqual(report.state, ReportState.APPROVED)
+        return report
+
+    def issued_report(self, actor=None, **fields):
+        report = self.approved_report(actor, **fields)
+        self.go("report_issue", report)
+        report = self.now(report)
+        self.assertEqual(report.state, ReportState.ISSUED)
+        return report
+
+    def corrected(self, report, reason="تصويب جدول"):
+        self.go("report_correct", report, reason=reason)
+        report = self.now(report)
+        self.assertEqual(report.state, ReportState.CORRECTED)
+        return report
+
+    def entry_of(self, report):
+        return Entry.objects.get(report=report)
+
+    def version_of(self, report, number):
+        return report.versions.get(version_no=number)
+
+    def sign_version(self, report, number):
+        return self.sign(self.entry_of(report), self.director, report_version_id=self.version_of(report, number).pk)
+
+    def is_awaiting(self, report):
+        return entries.awaiting_signed_copy(self.entry_of(report))
+
+    def set_title(self, user, title):
+        User.objects.filter(pk=user.pk).update(head_title=title)
+
+    def assertNotIssued(self, report, state=ReportState.APPROVED):
+        """لا رقم ولا قيد ولا نسخة ولا ملف ولا حدث إصدار."""
+        report = self.now(report)
+        self.assertEqual(
+            (report.state, report.issued_at, report.official_reference, report.official_dated_on), (state, None, "", None)
+        )
+        self.assertEqual((Entry.objects.filter(kind=Kind.REPORT).count(), report.versions.count(), self.last_number()), (0, 0, 39))
+        self.assertEqual(self.stored(), set())
+        self.assertFalse(self.events("report_issued").exists() or self.events("entry_report_issued").exists())
+
+
+class IssueTests(ReportTestCase):
+    def test_issue_takes_next_outgoing_number(self):
+        report = self.approved_report()
+        self.at(MIDNIGHT.replace(day=23, month=12))  # يوم غير يوم الاعتماد
+        response = self.go("report_issue", report)
+        self.assertContains(response, "4/1/40")
+        report, entry = self.now(report), self.entry_of(report)
+        self.assertEqual((report.official_reference, report.official_dated_on), ("4/1/40", date(2026, 12, 24)))
+        self.assertEqual(
+            (entry.direction, entry.kind, entry.status, entry.year, entry.number, entry.dated_on),
+            (Direction.OUTGOING, Kind.REPORT, Status.APPROVED, 2026, 40, date(2026, 12, 24)),
+        )
+        self.assertEqual((entry.engagement, entry.report, entry.addressee), (self.engagement, report, "السيد المدير المفوض"))
+        self.assertEqual((entry.created_by, entry.reviewed_by), (self.member_auditor, self.division_head))
+        self.assertEqual((entry.approved_by, entry.signatory, entry.approved_at), (self.director, self.director, report.issued_at))
+        self.assertEqual((entry.signatory_name, entry.signatory_title), ("director", "مدير القسم"))
+        self.assertEqual((entry.classification, entry.circulation_scope), (Classification.SECRET, Circulation.LIMITED))
+        self.assertIn(self.engagement.title_ar, entry.subject)
+        self.assertEqual((self.last_number(), EntryFile.objects.count()), (40, 0))  # الملف الرسمي لا يُنسخ
+        self.assertTrue(self.is_awaiting(report))
+        self.assertIn("رقم التقرير: 4/1/40", text_of(self.rendered[-1]))
+        self.assertIn("2026/12/24", text_of(self.rendered[-1]))
+        self.assertNotIn("رقم داخلي", self.rendered[-1])
+
+    def test_events_name_the_number(self):
+        report = self.issued_report()
+        entry = self.entry_of(report)
+        event = self.events("entry_report_issued").get()
+        self.assertEqual((event.object_id, event.actor, event.detail["entry_reference"]), (str(entry.pk), self.director, "4/1/40"))
+        self.assertEqual(event.detail["report_id"], str(report.pk))
+        self.assertEqual(self.events("report_issued").get().detail["official_reference"], "4/1/40")
+        self.assertEqual(self.events("report_approved").get().detail["issuer"], Issuer.DIRECTOR)
+
+    def test_deputy_approval_gives_4_2(self):
+        report = self.issued_report(self.deputy)
+        self.assertEqual((report.approved_issuer, report.official_reference), (Issuer.DEPUTY, "4/2/40"))
+        self.assertEqual(self.entry_of(report).signatory_title, "معاون المدير")
+
+    def test_unset_title_blocks_report_approval(self):
+        report = self.make_report()
+        self.set_title(self.director, "")
+        self.assertContains(self.go("report_approve", report), UNSET_TITLE)
+        report = self.now(report)
+        self.assertEqual((report.state, report.approved_by, report.approved_issuer), (ReportState.UNDER_REVIEW, None, None))
+        self.assertIsNone(report.approved_content)
+        self.assertFalse(self.events("report_approved").exists())
+
+    def test_title_change_or_deactivation_between_approval_and_issue_keeps_issuer(self):
+        cases = {
+            "تغيّرت": lambda: self.set_title(self.deputy, "director"),
+            "مُسحت": lambda: self.set_title(self.deputy, ""),
+            "عُطّل": lambda: User.objects.filter(pk=self.deputy.pk).update(is_active=False),
+        }
+        for number, (label, change) in enumerate(cases.items(), 40):
+            with self.subTest(label):
+                self.set_title(self.deputy, "deputy")
+                report = self.approved_report(self.deputy)
+                change()
+                self.go("report_issue", report)
+                self.assertEqual(self.now(report).official_reference, f"4/2/{number}")
+                self.assertEqual(self.entry_of(report).signatory_title, "معاون المدير")
+
+    def test_report_approved_before_upgrade_uses_current_title_or_is_refused(self):
+        report = self.make_report(ReportState.APPROVED, approved_by=self.deputy)
+        self.set_title(self.deputy, "")
+        response = self.go("report_issue", report)
+        self.assertContains(response, UNSET_TITLE)
+        self.assertNotIssued(report)
+        self.assertIsNone(self.now(report).approved_issuer)
+        self.set_title(self.deputy, "deputy")
+        self.go("report_issue", report)
+        report = self.now(report)
+        self.assertEqual((report.official_reference, report.approved_issuer), ("4/2/40", Issuer.DEPUTY))
+
+    def test_missing_opening_blocks_issue(self):
+        report = self.approved_report()
+        RegisterCounter.objects.filter(direction=Direction.OUTGOING).update(opening_number=None)
+        self.assertContains(self.go("report_issue", report), NOT_OPEN)
+        self.assertNotIssued(report)
+
+    def test_card_number_in_the_subject_blocks_issue(self):
+        type(self.engagement).objects.filter(pk=self.engagement.pk).update(title_ar=f"مهمة {TEST_CARD}")
+        report = self.approved_report()
+        self.assertContains(self.go("report_issue", report), "رقم بطاقة")
+        self.assertNotIssued(report)
+
+    def test_long_title_is_shortened_in_the_subject(self):
+        type(self.engagement).objects.filter(pk=self.engagement.pk).update(title_ar="س" * 300)
+        self.assertLessEqual(len(self.entry_of(self.issued_report()).subject), 500)
+
+    def test_second_issue_is_refused(self):
+        report = self.issued_report()
+        self.assertEqual(self.go("report_issue", report).status_code, 403)
+        self.assertEqual(self.last_number(), 40)
+
+    def test_letters_and_reports_share_one_sequence(self):
+        self.assertEqual(self.issued_report().official_reference, "4/1/40")
+        self.assertEqual(self.approved().reference, "4/1/41")
+        self.assertEqual(self.issued_report(self.deputy).official_reference, "4/2/42")
+
+    def test_year_of_the_number_is_the_year_of_issue(self):
+        first, second = self.approved_report(), self.approved_report()
+        self.at(LAST_MINUTE)
+        self.go("report_issue", first)
+        self.at(MIDNIGHT)
+        self.go("report_issue", second)
+        self.assertEqual((self.now(first).official_reference, self.now(first).official_dated_on), ("4/1/40", date(2026, 12, 31)))
+        self.assertEqual((self.now(second).official_reference, self.now(second).official_dated_on), ("4/1/1", date(2027, 1, 1)))
+        self.assertEqual([self.entry_of(report).year for report in (first, second)], [2026, 2027])
+
+    def test_annual_report_has_an_entry_without_engagement(self):
+        report = self.make_report(ReportState.APPROVED, report_type=ReportType.ANNUAL_INTERNAL_AUDIT, engagement=None)
+        self.go("report_issue", report)
+        entry = self.entry_of(report)
+        self.assertEqual((entry.engagement, entry.reference), (None, "4/1/40"))
+        self.assertIn("2026", entry.subject)
+
+    def test_management_pack_takes_no_number(self):
+        self.as_user(self.director).post(reverse("reports:management_pack_generate"), {"year": 2026, "channel": "تسليم مباشر"})
+        pack = PeriodicReport.objects.get(report_type=ReportType.MANAGEMENT_PACK)
+        self.assertEqual((pack.official_reference, pack.has_internal_number), ("", True))
+        self.assertEqual((Entry.objects.count(), self.last_number()), (0, 39))
+
+
+class RollbackTests(ReportTestCase):
+    """أي فشل يُرجع كل شيء: الرقم والحالة والقيد والنسخة والملف (المعياران 2 و17)."""
+
+    def issue_failing(self, error=Boom):
+        report = self.approved_report()
+        with self.assertRaises(error):
+            self.go("report_issue", report)
+        return report
+
+    def test_pdf_failure_consumes_no_number(self):
+        with mock.patch("apps.reports.pdf.html_to_pdf", side_effect=Boom):
+            report = self.issue_failing()
+        self.assertNotIssued(report)
+        self.go("report_issue", report)
+        self.assertEqual(self.now(report).official_reference, "4/1/40")
+
+    def test_failure_after_the_file_is_written_leaves_nothing(self):
+        real = auditlog.record
+
+        def failing_on(code):
+            def record(event_code, **kwargs):
+                if event_code == code:
+                    raise Boom
+                return real(event_code, **kwargs)
+
+            return record
+
+        cases = {
+            "صف النسخة": mock.patch.object(ReportVersion, "save", side_effect=Boom),
+            "حدث القيد": mock.patch("apps.correspondence.common.auditlog.record", side_effect=failing_on("entry_report_issued")),
+            "حدث التقرير": mock.patch("apps.reports.views.record", side_effect=failing_on("report_issued")),
+            "التنبيه": mock.patch("apps.notifications.service.notify_report_issued", side_effect=Boom),
+        }
+        for label, patcher in cases.items():
+            with self.subTest(label):
+                report = self.approved_report()
+                with patcher, self.assertRaises(Boom):
+                    self.go("report_issue", report)
+                self.assertNotIssued(report)
+
+    def test_worker_timeout_leaves_no_file(self):
+        report = self.approved_report()
+        with mock.patch("apps.notifications.service.notify_report_issued", side_effect=SystemExit), self.assertRaises(SystemExit):
+            self.go("report_issue", report)
+        self.assertNotIssued(report)
+
+    def test_failed_correction_leaves_the_entry_and_files_as_they_were(self):
+        report = self.issued_report()
+        self.sign_version(report, 1)
+        self.at(JANUARY)
+        before, files = Entry.objects.values().get(), self.stored()
+        for target in ("apps.reports.views.record", "apps.correspondence.common.auditlog.record"):
+            with self.subTest(target), mock.patch(target, side_effect=Boom), self.assertRaises(Boom):
+                self.go("report_correct", report, reason="تصويب")
+            self.assertEqual((Entry.objects.values().get(), self.stored()), (before, files))
+            self.assertEqual((self.now(report).state, report.versions.count()), (ReportState.ISSUED, 1))
+
+    @skipUnlessDBFeature("has_select_for_update")
+    def test_rows_are_locked_in_order_before_the_first_event(self):
+        report = self.approved_report()
+        client = self.as_user(self.director)
+        with CaptureQueriesContext(connection) as captured:
+            client.post(reverse("reports:report_issue", args=[report.pk]))
+        assert_rows_locked_before_first_event(self, captured)
+        self.assertEqual(self.locked_tables(captured), [
+            "engagements_engagement", "reports_periodicreport", "correspondence_registercounter",
+        ])
+        with CaptureQueriesContext(connection) as captured:
+            client.post(reverse("reports:report_correct", args=[report.pk]), {"reason": "تصويب"})
+        assert_rows_locked_before_first_event(self, captured)
+        self.assertEqual(self.locked_tables(captured), ["reports_periodicreport", "correspondence_entry"])
+        with CaptureQueriesContext(connection) as captured:
+            client.post(reverse("reports:report_approve", args=[self.make_report().pk]))
+        assert_rows_locked_before_first_event(self, captured)
+
+    def locked_tables(self, captured):
+        locks = [query["sql"] for query in captured.captured_queries if " FOR UPDATE" in query["sql"]]
+        tables = [re.search(r'FROM "(\w+)"', sql)[1] for sql in locks]
+        return [table for table in tables if not table.startswith(("auditlog_", "django_"))]
+
+
+class CorrectionTests(ReportTestCase):
+    def test_correction_keeps_reference_and_awaits_new_signed_copy(self):
+        report = self.issued_report()
+        first = self.sign_version(report, 1)
+        self.assertFalse(self.is_awaiting(report))
+        self.set_title(self.director, "")  # لا يعيد التصحيح قراءة الصفة
+        report = self.corrected(report)
+        self.assertEqual((report.official_reference, report.approved_issuer), ("4/1/40", Issuer.DIRECTOR))
+        self.assertTrue(self.is_awaiting(report))
+        self.assertEqual((Entry.objects.count(), self.last_number()), (1, 40))
+        self.assertIn("4/1/40", text_of(self.rendered[-1]))
+        self.set_title(self.director, "director")
+        page = text_of(self.get(self.director, "entry_detail", self.entry_of(report).pk).content.decode())
+        self.assertIn("النسخة الموقّعة · نسخة التقرير 1", page)
+        second = self.sign_version(report, 2)
+        self.assertFalse(self.is_awaiting(report))
+        self.assertEqual((first.report_version.version_no, second.report_version.version_no), (1, 2))
+        self.assertEqual(self.entry_of(report).files.count(), 2)
+
+    def test_signed_copy_of_v1_uploaded_after_v2_does_not_complete_v2(self):
+        report = self.corrected(self.issued_report())
+        self.sign_version(report, 1)
+        self.assertTrue(self.is_awaiting(report))
+        self.sign_version(report, 2)
+        self.assertFalse(self.is_awaiting(report))
+
+    def test_version_of_another_report_or_watermarked_is_refused(self):
+        report, other = self.issued_report(), self.issued_report()
+        entry = self.entry_of(report)
+        draft = self.version(report, 9, is_watermarked=True)
+        for version in (self.version_of(other, 1), draft):
+            self.assertRefused(self.sign, entry, self.director, report_version_id=version.pk)
+        self.assertTrue(self.is_awaiting(report))
+
+    def test_correction_of_archived_report_returns_it_to_open(self):
+        report = self.issued_report()
+        self.sign_version(report, 1)
+        self.at(JANUARY)
+        entry = self.entry_of(report)
+        self.assertEqual(self.groups(), {entry.pk: "archived"})
+        report = self.corrected(report)
+        entry = self.entry_of(report)
+        self.assertEqual(self.groups(), {entry.pk: "open_from_previous"})
+        self.assertEqual((entry.reference, entry.year, entry.reopened_at), ("4/1/40", 2026, JANUARY))
+        self.assertIn("2", entry.reopen_reason)
+        self.assertNotIn("تصويب جدول", entry.reopen_reason)
+        self.sign_version(report, 1)
+        self.assertEqual(self.groups(), {entry.pk: "open_from_previous"})
+        self.sign_version(report, 2)
+        self.assertEqual(self.groups(), {entry.pk: "archived"})
+        self.assertIsNone(self.entry_of(report).reopened_at)
+
+    def test_corrected_report_cannot_be_rearchived_before_its_signed_copy(self):
+        report = self.issued_report()
+        self.sign_version(report, 1)
+        self.at(JANUARY)
+        report = self.corrected(report)
+        entry = self.entry_of(report)
+        self.assertFalse(outgoing.allowed_actions(self.director, entry)["rearchive"])
+        with self.assertRaisesMessage(ValidationError, "ينتظر هذا القيد نسخته الموقّعة"):
+            self.rearchive(entry)
+        self.sign_version(report, 1)
+        with self.assertRaisesMessage(ValidationError, "ينتظر هذا القيد نسخته الموقّعة"):
+            self.rearchive(entry)
+
+    def test_correction_keeps_the_reason_of_a_manual_reopening(self):
+        report = self.issued_report()
+        self.sign_version(report, 1)
+        self.at(JANUARY)
+        self.reopen(self.entry_of(report), "ورد ملحق")
+        self.corrected(report)
+        self.assertEqual(self.entry_of(report).reopen_reason, "ورد ملحق")
+
+    def test_correction_in_its_own_year_or_before_signing_is_not_a_reopening(self):
+        signed, waiting = self.issued_report(), self.issued_report()
+        self.sign_version(signed, 1)
+        self.assertIsNone(self.entry_of(self.corrected(signed)).reopened_at)
+        self.at(JANUARY)
+        self.assertIsNone(self.entry_of(self.corrected(waiting)).reopened_at)
+
+    def test_second_correction_changes_nothing_but_the_awaited_version(self):
+        report = self.issued_report()
+        self.sign_version(report, 1)
+        self.at(JANUARY)
+        report = self.corrected(self.corrected(report))
+        entry = self.entry_of(report)
+        self.assertEqual((entry.reopened_at, entry.reference), (JANUARY, "4/1/40"))
+        self.sign_version(report, 2)
+        self.assertTrue(self.is_awaiting(report))
+        self.assertEqual({event.detail["version_no"] for event in self.events("entry_report_corrected")}, {2, 3})
+
+    def test_correction_event_does_not_carry_the_reason(self):
+        report = self.corrected(self.issued_report(), reason="سبب مفصّل")
+        self.assertNotIn("سبب مفصّل", str(self.events("entry_report_corrected").get().detail))
+        self.assertEqual(self.events("report_corrected").get().detail["reason"], "سبب مفصّل")
+        self.assertEqual(report.versions.count(), 2)
+
+    def test_legacy_issued_report_keeps_number_without_entry_even_when_corrected(self):
+        report = self.make_report(ReportState.ISSUED, report_number=77)
+        self.version(report, 1)
+        self.assertEqual((report.display_number, report.has_internal_number), ("2026/77", False))
+        report = self.corrected(report)
+        self.assertEqual((report.display_number, report.official_reference, report.approved_issuer), ("2026/77", "", None))
+        self.assertEqual((Entry.objects.count(), self.last_number()), (0, 39))
+        self.assertIn("رقم التقرير: 2026/77", text_of(self.rendered[-1]))
+        response = self.as_user(self.director).get(reverse("reports:report_pdf", args=[report.pk]))
+        self.assertIn('filename="report_2026_77_v2.pdf"', response["Content-Disposition"])
+        self.assertNotContains(self.page(report), "رقم داخلي")
+
+
+class ModelTests(ReportTestCase):
+    def test_reference_is_write_once(self):
+        report = self.issued_report()
+        for field, value in (
+            ("official_reference", "4/1/41"),
+            ("official_reference", ""),
+            ("official_dated_on", date(2026, 12, 1)),
+            ("official_dated_on", None),
+            ("approved_issuer", Issuer.DEPUTY),
+            ("approved_issuer", None),
+        ):
+            with self.subTest(field=field, value=value):
+                changed = self.now(report)
+                setattr(changed, field, value)
+                with self.assertRaises(ValidationError):
+                    changed.save()
+        self.now(report).save()
+
+    def test_number_is_first_written_only_by_issuing(self):
+        legacy, approved = self.make_report(ReportState.ISSUED), self.make_report(ReportState.APPROVED)
+        for report in (legacy, approved):
+            report.official_reference, report.official_dated_on, report.approved_issuer = "4/1/5", date(2026, 12, 1), 1
+            with self.assertRaises(ValidationError):
+                report.save()
+        legacy = self.now(legacy)
+        legacy.approved_issuer = 1
+        with self.assertRaises(ValidationError):
+            legacy.save()
+
+    def test_number_date_and_issuer_are_kept_together_by_the_database(self):
+        report = self.make_report(ReportState.APPROVED)
+        rows = PeriodicReport.objects.filter(pk=report.pk)
+        for changes in (
+            {"official_reference": "4/1/5"},
+            {"official_dated_on": date(2026, 12, 1)},
+            {"official_reference": "4/1/5", "official_dated_on": date(2026, 12, 1)},
+            {"approved_issuer": 3},
+        ):
+            with self.subTest(changes), self.assertRaises(IntegrityError), transaction.atomic():
+                rows.update(**changes)
+
+    def test_frozen_snapshot_hash_is_unchanged_by_the_number(self):
+        report = self.approved_report()
+        content, sha = report.approved_content, report.approved_content_sha256
+        self.go("report_issue", report)
+        report = self.now(report)
+        self.assertEqual((report.approved_content, report.approved_content_sha256), (content, sha))
+        self.assertEqual(pdf_service.snapshot_sha256(report.approved_content), sha)
+        self.assertEqual(self.version_of(report, 1).content_sha256, sha)
+        self.assertNotIn("4/1/40", str(content))
+
+    def test_service_refuses_a_report_that_is_not_approved(self):
+        from apps.correspondence import services
+
+        with self.assertRaises(ValidationError), transaction.atomic():
+            with services.issue_report_entry(self.make_report(), actor=self.director, ip=IP):
+                self.fail("تقرير غير معتمد لا يأخذ رقماً")
+        self.assertEqual(self.last_number(), 39)
+
+
+class DisplayTests(ReportTestCase):
+    def pdf_name(self, report):
+        response = self.as_user(self.director).get(reverse("reports:report_pdf", args=[report.pk]))
+        return re.search(r'filename="([^"]+)"', response["Content-Disposition"])[1]
+
+    def search(self, query, actor=None):
+        response = self.as_user(actor or self.director).get(reverse("core:search"), {"q": query})
+        return [row for group in response.context["groups"] if group["kind"] == "report" for row in group["rows"]], response
+
+    def test_number_everywhere(self):
+        report = self.approved_report(report_number=77)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.go("report_issue", report)
+        report = self.now(report)
+        client = self.as_user(self.director)
+        engagement = client.get(reverse("engagements:engagement_detail", args=[self.engagement.pk]), {"tab": "report"})
+        shown = {
+            "القائمة": client.get(reverse("reports:list")),
+            "التفاصيل": self.page(report),
+            "البحث": self.search("4/1/40")[1],
+            "المهمة": engagement,
+        }
+        for label, response in shown.items():
+            with self.subTest(label):
+                self.assertContains(response, "<bdi>4/1/40</bdi>")
+                self.assertContains(response, "<bdi>2026/12/20</bdi>")
+                self.assertNotContains(response, "2026/77")
+                self.assertNotContains(response, "رقم داخلي")
+        note = Notification.objects.filter(event_code=Event.REPORT_ISSUED).first()
+        self.assertEqual(reference_for(note), "4/1/40 · 2026/12/20")
+        self.assertEqual(str(report).split(" — ")[1], "4/1/40 · 2026/12/20")
+        self.assertEqual(self.pdf_name(report), "4-1-40-2026.pdf")
+        self.assertTrue(self.version_of(report, 1).file.name.endswith("/4-1-40-2026.pdf"))
+        report = self.corrected(report)
+        self.assertEqual(self.pdf_name(report), "4-1-40-2026-v2.pdf")
+        self.assertTrue(self.version_of(report, 2).file.name.endswith("/4-1-40-2026-v2.pdf"))
+
+    def test_email_names_the_official_number(self):
+        report = self.approved_report()
+        mail.outbox.clear()
+        with self.captureOnCommitCallbacks(execute=True):
+            self.go("report_issue", report)
+        for message in mail.outbox:
+            self.assertIn("4/1/40 · 2026/12/20", message.body)
+
+    def test_protected_copy_is_named_by_the_number(self):
+        report = self.issued_report()
+        self.go("report_distribute", report, recipient_entity="compliance", channel="تسليم مباشر", distributed_on="2026/12/20")
+        distribution = self.version_of(report, 1).distributions.get()
+        response = self.as_user(self.director).get(reverse("reports:distribution_download", args=[distribution.pk]))
+        self.assertIn('filename="distribution_4-1-40-2026.pdf"', response["Content-Disposition"])
+
+    def test_unissued_report_labelled_internal(self):
+        for report in (self.make_report(ReportState.DRAFT, report_number=77), self.approved_report(report_number=78)):
+            with self.subTest(report.state):
+                self.assertTrue(report.has_internal_number)
+                number = f"2026/{report.report_number}"
+                self.assertEqual(report.display_number, number)
+                for response in (self.page(report), self.as_user(self.director).get(reverse("reports:list")), self.search(number)[1]):
+                    self.assertIn(f"رقم داخلي {number}", text_of(response.content.decode()))
+                self.assertTrue(self.pdf_name(report).startswith("report_2026_"))
+                self.assertIn(f"رقم داخلي: {number}", text_of(self.rendered[-1]))
+        english = self.as_user(self.director).get("/en/reports/")
+        self.assertContains(english, "Internal number")
+
+    def test_search_by_number(self):
+        official, internal = self.issued_report(report_number=77), self.make_report(report_number=40)
+        for query, found in {
+            "4/1/40": [official],
+            "٤/١/٤٠": [official],
+            " 4 / 1 / 40 ": [official],
+            "4/2/40": [],
+            "40": [official, internal],
+            "2026/40": [internal],
+            "2026/77": [],  # بعد الإصدار الرقم الرسمي وحده
+            "77": [],
+            "2026": [official, internal],
+            "99999999999999999999": [],
+            "تقرير": [],
+        }.items():
+            with self.subTest(query):
+                self.assertCountEqual(self.search(query)[0], found)
+
+    def test_sort_by_number_is_numeric(self):
+        self.reach(8)
+        reports = [self.issued_report() for _ in range(3)]  # 4/1/9 و4/1/10 و4/1/11
+        draft = self.make_report(ReportState.DRAFT)
+        client = self.as_user(self.director)
+        for direction, expected in (("asc", [draft, *reports]), ("desc", [*reversed(reports), draft])):
+            response = client.get(reverse("reports:list"), {"sort": "number", "dir": direction})
+            self.assertEqual(list(response.context["page_obj"].object_list), expected)
+
+    def reach(self, number):
+        RegisterCounter.objects.filter(direction=Direction.OUTGOING).update(last_number=number)
+
+    def test_entry_page_describes_a_report_not_a_letter(self):
+        report = self.issued_report()
+        self.sign_version(report, 1)
+        self.corrected(report)
+        page = self.get(self.director, "entry_detail", self.entry_of(report).pk)
+        # الرقم مطبوع في الملف فلا يُكتب بخط اليد؛ والحالة كما في السجل: صدر ثم ينتظر نسخة التصحيح
+        self.assertContains(page, "اطبع آخر نسخة من ملف التقرير الرسمي")
+        self.assertNotContains(page, "اكتب الرقم والتاريخ على الكتاب الورقي")
+        self.assertContains(page, "بانتظار النسخة الموقّعة")
+        self.assertNotContains(page, "<h2>الكتاب</h2>")
+        self.assertContains(self.as_user(self.director).get(f"/en{self.link_of(report)}"), "Report number")
+
+    def link_of(self, report):
+        return reverse("correspondence:entry_detail", args=[self.entry_of(report).pk])
+
+    def test_register_entry_page_of_a_report(self):
+        report = self.issued_report()
+        page = self.get(self.director, "entry_detail", self.entry_of(report).pk)
+        self.assertContains(page, reverse("reports:report_detail", args=[report.pk]))
+        self.assertNotContains(page, "لا ملف في هذا القيد")
+        self.assertContains(page, "division_head")
+        self.assertContains(page, "إدراج تقرير في سجل الصادر")
+        self.assertContains(page, 'data-variant="primary" hx-boost="false" data-discloses href="#upload-signed"')
+        self.sign_version(report, 1)
+        page = self.get(self.director, "entry_detail", self.entry_of(report).pk)
+        self.assertNotContains(page, 'data-variant="primary" hx-boost="false" data-discloses href="#upload-signed"')
+        self.corrected(report)
+        page = self.get(self.director, "entry_detail", self.entry_of(report).pk)
+        self.assertContains(page, 'data-variant="primary" hx-boost="false" data-discloses href="#upload-signed"')
+
+
+class BoundaryTests(SimpleTestCase):
+    def test_reports_import_only_the_services_of_the_register(self):
+        for path in (Path(settings.BASE_DIR) / "apps/reports").glob("*.py"):
+            modules = re.findall(r"^\s*(?:from|import) (apps\.correspondence\S*)", path.read_text(encoding="utf-8"), re.M)
+            self.assertLessEqual(set(modules), {"apps.correspondence.services"}, path.name)
+
+
+class WarningTests(ReportTestCase):
+    """ما يمنع الإجراء يُعرض لمن يملكه قبل أن يضغط."""
+
+    def action(self, name, report):
+        return f'action="{reverse(f"reports:{name}", args=[report.pk])}"'
+
+    def test_unset_title_is_shown_to_the_approver_before_pressing(self):
+        report = self.make_report()
+        self.assertContains(self.page(report), self.action("report_approve", report))
+        self.set_title(self.director, "")
+        page = self.page(report)
+        self.assertContains(page, UNSET_TITLE)
+        self.assertNotContains(page, self.action("report_approve", report))
+        self.assertNotContains(self.page(report, self.viewer), UNSET_TITLE)
+
+    def test_missing_opening_is_shown_to_the_issuer_before_pressing(self):
+        report = self.approved_report()
+        page = self.page(report)
+        self.assertContains(page, self.action("report_issue", report))
+        self.assertNotContains(page, NOT_OPEN)
+        RegisterCounter.objects.filter(direction=Direction.OUTGOING).update(opening_number=None)
+        page = self.page(report)
+        self.assertContains(page, NOT_OPEN)
+        self.assertNotContains(page, self.action("report_issue", report))
+        self.assertContains(page, reverse("correspondence:opening"))
+        self.assertNotContains(self.page(report, self.deputy), reverse("correspondence:opening"))
+        self.assertNotContains(self.page(report, self.viewer), NOT_OPEN)
+
+    def test_approver_of_an_old_approval_without_title_is_named(self):
+        report = self.make_report(ReportState.APPROVED, approved_by=self.deputy)
+        self.set_title(self.deputy, "")
+        page = self.page(report)
+        self.assertContains(page, UNSET_TITLE)
+        self.assertNotContains(page, self.action("report_issue", report))
+
+
+class VisibilityTests(ReportTestCase):
+    """القيد بنطاق السجل، والتقرير بصلاحيته؛ ولا يكشف أحدهما الآخر."""
+
+    def setUp(self):
+        super().setUp()
+        self.report = self.issued_report()
+        self.entry = self.entry_of(self.report)
+        self.link = reverse("correspondence:entry_detail", args=[self.entry.pk])
+
+    def test_entry_follows_register_scope(self):
+        self.assertEqual(self.who_sees(self.entry), {"director", "deputy", "division_head", "member_auditor"})
+        Entry.objects.filter(pk=self.entry.pk).update(classification=Classification.TOP_SECRET)
+        # المُعدّ والمراجع بصفتهما الشخصية (§10)
+        self.assertEqual(self.who_sees(self.entry), {"director", "deputy", "division_head", "member_auditor"})
+
+    def test_report_page_links_to_the_entry_only_for_those_who_see_it(self):
+        for user in (self.director, self.division_head, self.member_auditor):
+            with self.subTest(user.username):
+                self.assertContains(self.page(self.report, user), self.link)
+        for user in (self.viewer, self.other_head, self.other_auditor):
+            with self.subTest(user.username):
+                page = self.page(self.report, user)
+                self.assertContains(page, "<bdi>4/1/40</bdi>")
+                self.assertNotContains(page, str(self.entry.pk))
+                self.assertNotContains(page, "قيد التقرير في سجل البريد")
+                self.assertEqual(self.get(user, "entry_detail", self.entry.pk).status_code, 403 if user == self.viewer else 404)
+
+    def test_auditee_sees_neither(self):
+        self.assertEqual(self.page(self.report, self.auditee).status_code, 403)
+        self.assertEqual(self.get(self.auditee, "entry_detail", self.entry.pk).status_code, 403)
+        self.assertFalse(Notification.objects.filter(recipient=self.auditee).exists())
+        response = self.as_user(self.auditee).get(reverse("core:search"), {"q": "4/1/40"})
+        self.assertNotContains(response, str(self.report.pk), status_code=response.status_code)
+
+    def test_issue_notifies_about_the_report_not_the_entry(self):
+        self.assertFalse(Notification.objects.filter(target_type="correspondence").exists())
+        self.assertEqual(
+            set(Notification.objects.filter(event_code=Event.REPORT_ISSUED).values_list("target_id", flat=True)), {str(self.report.pk)}
+        )
+
+    def test_entry_page_hides_the_report_link_without_report_permission(self):
+        report_link = reverse("reports:report_detail", args=[self.report.pk])
+        self.assertContains(self.get(self.member_auditor, "entry_detail", self.entry.pk), report_link)
+        real = User.has_permission
+        with mock.patch.object(User, "has_permission", lambda user, code: code != "reports.view_all" and real(user, code)):
+            page = self.get(self.member_auditor, "entry_detail", self.entry.pk)
+        self.assertEqual(page.status_code, 200)
+        self.assertNotContains(page, report_link)
+
+    def test_both_languages(self):
+        for prefix, text in (("", "قيد التقرير في سجل البريد"), ("/en", "Mail register entry")):
+            page = self.page(self.report, prefix=prefix)
+            self.assertContains(page, text)
+        with translation.override("en"):
+            self.assertEqual(self.get(self.director, "entry_detail", self.entry.pk).status_code, 200)
+
+
+@skipUnless(connection.vendor == "postgresql", "يتطلب قفل الصفوف في PostgreSQL")
+class ConcurrencyTests(TransactionTestCase):
+    """اعتماد كتاب مع إصدار تقرير: رقمان متتاليان مختلفان بلا تجمّد (المعياران 2 و12)."""
+
+    def setUp(self):
+        call_command("seed_roles")
+        for patcher in (
+            mock.patch("django.utils.timezone.now", return_value=DECEMBER),
+            mock.patch("apps.reports.pdf.html_to_pdf", side_effect=fake_pdf([])),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        open_register()
+        media = tempfile.mkdtemp(prefix="correspondence-reports-")
+        self.addCleanup(shutil.rmtree, media, ignore_errors=True)
+        override = override_settings(MEDIA_ROOT=media)
+        override.enable()
+        self.addCleanup(override.disable)
+        self.director, self.deputy = make_user("director", "head"), make_user("deputy", "head", head_title="deputy")
+        self.preparer = make_user("preparer", "auditor", division=Division.IT_PAYMENT_SYSTEMS)
+        self.reviewer = make_user("reviewer", "supervisor", division=Division.IT_PAYMENT_SYSTEMS)
+        self.engagement = self.make_engagement()
+
+    def make_engagement(self):
+        from apps.engagements.models import Engagement
+        from apps.universe.models import AuditableEntity, EntityType
+
+        return Engagement.objects.create(
+            engagement_year=2026, sequence=1, quarter="q4", is_unscheduled=True, commission_ref="تكليف",
+            division=Division.IT_PAYMENT_SYSTEMS, title_ar="مهمة", engagement_type="technical", audit_method="desk",
+            linked_entity=AuditableEntity.objects.create(name_ar="جهة", entity_type=EntityType.values[0]),
+            lead_supervisor=self.director,
+        )
+
+    def report(self, number):
+        report = PeriodicReport.objects.create(
+            report_type=ReportType.ENGAGEMENT_RESULTS, engagement=self.engagement, period_year=2026, report_number=number,
+            created_by=self.preparer,
+        )
+        PeriodicReport.objects.filter(pk=report.pk).update(
+            state=ReportState.APPROVED, reviewed_by=self.reviewer, approved_by=self.director, approved_issuer=1
+        )
+        return report
+
+    def letter(self):
+        entry = outgoing.create_ready(
+            letter_data(engagement=self.engagement), other_pdf(), actor=self.director, ip=IP, pan_attestation=True
+        )
+        seen = {"seen_fingerprint": outgoing.content_fingerprint(entry)}
+        outgoing.submit(entry.pk, actor=self.director, ip=IP, reviewer=self.reviewer, **seen)
+        outgoing.review(entry.pk, actor=self.reviewer, ip=IP, **seen)
+        return lambda: outgoing.approve(entry.pk, actor=self.director, ip=IP, **seen)
+
+    def issuing(self, report, view=report_views.report_issue, **data):
+        def post():
+            request = RequestFactory().post("/", data)
+            request.user = User.objects.get(pk=self.director.pk)
+            request._messages = CookieStorage(request)
+            view(request, report.pk)
+
+        return post
+
+    def race(self, *actions):
+        ready = Barrier(len(actions))
+
+        def run(action):
+            try:
+                ready.wait(timeout=10)
+                action()
+                return "ok"
+            except PermissionDenied:
+                return "refused"
+            finally:
+                connection.close()
+
+        with ThreadPoolExecutor(max_workers=len(actions)) as pool:
+            return list(pool.map(run, actions))
+
+    def numbers(self):
+        return sorted(Entry.objects.filter(number__isnull=False).values_list("number", flat=True))
+
+    def test_letter_approval_with_report_issue(self):
+        for round_number in range(1, 6):
+            report = self.report(round_number)
+            self.assertEqual(self.race(self.letter(), self.issuing(report)), ["ok", "ok"])
+            report.refresh_from_db()
+            self.assertEqual(report.official_reference, Entry.objects.get(report=report).reference)
+        self.assertEqual(self.numbers(), list(range(1, 11)))
+
+    def test_one_report_issued_twice_takes_one_number(self):
+        report = self.report(1)
+        self.assertCountEqual(self.race(self.issuing(report), self.issuing(report)), ["ok", "refused"])
+        self.assertEqual((self.numbers(), report.versions.count()), ([1], 1))
+
+    def test_signed_copy_racing_a_correction_never_completes_the_old_version(self):
+        report = self.report(1)
+        self.issuing(report)()
+        entry, version = Entry.objects.get(report=report), report.versions.get()
+
+        def sign():
+            outgoing.attach_signed(
+                entry.pk, other_pdf("signed.pdf"), actor=self.director, ip=IP, pan_attestation=True, match_attested=True,
+                report_version_id=version.pk,
+            )
+
+        self.assertEqual(self.race(sign, self.issuing(report, report_views.report_correct, reason="تصويب")), ["ok", "ok"])
+        self.assertTrue(entries.awaiting_signed_copy(entry))

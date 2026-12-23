@@ -114,7 +114,8 @@
   <div>
     <h1>{% if report.report_type == 'annual_internal_audit' %}{% translate "التقرير السنوي للتدقيق الداخلي" %}{% else %}{% translate "تقرير نتائج تدقيق الأعمال" %}{% endif %}</h1>
     <div class="doc-no">
-      {% translate "رقم التقرير" %}: {{ report.period_year }}/{{ report.report_number }}
+      {% if has_internal_number %}{% translate "رقم داخلي" %}{% else %}{% translate "رقم التقرير" %}{% endif %}: <bdi dir="ltr">{{ display_number }}</bdi>
+      {% if official_dated_on %}— {% translate "التاريخ" %}: <bdi dir="ltr">{{ official_dated_on|date:"Y/m/d" }}</bdi>{% endif %}
       — {% translate "مرجع المهمة" %}: {{ engagement_ref }}
       {% if version_no %}— {% translate "نسخة" %}: v{{ version_no }}{% if version_no > 1 %} ({% translate "نسخة مصحّحة" %}){% endif %}{% endif %}
     </div>

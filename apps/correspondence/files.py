@@ -6,17 +6,16 @@
 import hashlib
 import logging
 import os
-from contextlib import contextmanager
-from contextvars import ContextVar
 
 from django.conf import settings
 from django.core.exceptions import SuspiciousFileOperation, ValidationError
 from django.core.files.storage import default_storage
-from django.db import OperationalError, transaction
+from django.db import transaction
 from django.db.transaction import TransactionManagementError
 from django.utils.translation import gettext as _
 
 from apps.auditlog.service import record
+from apps.core.stored_files import StoredFileGuard
 from apps.correspondence.models import Classification, EntryFile, FileRole, FileWithdrawal, file_upload_to
 from apps.correspondence.numbering import today
 from apps.workpapers.evidence import content_type_for, validate_upload
@@ -26,14 +25,8 @@ logger = logging.getLogger(__name__)
 PDF_EXTENSIONS = {".pdf"}
 SCAN_EXTENSIONS = PDF_EXTENSIONS | {".png", ".jpg", ".jpeg"}
 
-# أسماء ما كُتب داخل أقرب `discard_on_failure`؛ None خارجه
-_written = ContextVar("correspondence_written_files", default=None)
-
-
-class _WrittenNames(list):
-    """أسماء الملفات المكتوبة، ومعها اتصال القاعدة الذي كُتبت صفوفها به."""
-
-    connection = None
+_guard = StoredFileGuard(EntryFile, logger)
+discard_on_failure = _guard.discard_on_failure  # يوضع خارج `transaction.atomic` التي تحفظ الملفات
 
 
 class FileIntegrityError(Exception):
@@ -50,39 +43,12 @@ def uploads_open() -> bool:
     return until is not None and today() <= until
 
 
-@contextmanager
-def discard_on_failure():
-    """يحذف ما كُتب داخله وتراجع صفه إن فشل ما بداخله، ثم يعيد رفع الخطأ نفسه.
-
-    الخطأ لا يعني التراجع: خطاف `on_commit` يعمل بعد COMMIT وقبل الخروج من المعاملة، فإن رفع خطأً مرّ من هنا
-    والصفوف محفوظة. لذلك يُسأل الجدول عن كل ملف، وما لم تُعرف نتيجته يبقى: الملف اليتيم يُنظَّف، والمفقود لا يُستعاد.
-    وأسماء السياق المتداخل الباقية تنتقل إلى الخارجي، فإن تراجعت معاملته حُذفت معها.
-
-    يوضع خارج `transaction.atomic` التي تحفظ الملفات. ولا يغطي قتل العملية (SIGKILL) أو انقطاع الخادم بين
-    الكتابة وCOMMIT: يبقى ملف يتيم بلا صف، كما في رفع الأدلة.
-    """
-    outer = _written.get()
-    names = _WrittenNames()
-    token = _written.set(names)
-    try:
-        yield names
-    except BaseException:  # ومنه SystemExit عند مهلة العامل
-        _discard_rolled_back(names)
-        raise
-    finally:
-        _written.reset(token)
-        if outer is not None:
-            outer.extend(names)
-            outer.connection = outer.connection or names.connection
-
-
 def store_file(
     entry, uploaded, *, role, actor, ip, pan_attestation, match_attested=False, report_version=None
 ) -> EntryFile:
     """يفحص الملف بقواعد الأدلة ويحفظه مع صفه وحدثه. يُستدعى داخل معاملة يحيط بها `discard_on_failure`."""
     _require_transaction("store_file")
-    written = _written.get()
-    if written is None:
+    if not _guard.is_active:
         raise RuntimeError("store_file must run inside discard_on_failure()")
     role = FileRole(role)
     if not uploads_open():
@@ -100,11 +66,7 @@ def store_file(
         report_version=report_version,
         uploaded_by=actor,
     )
-    name = file_upload_to(row, metadata["original_filename"])
-    # يُسجَّل الاسم قبل الكتابة، فيُزال أيضاً ملف انقطعت كتابته
-    written.connection = transaction.get_connection().connection
-    written.append(name)
-    written[-1] = row.file = default_storage.save(name, uploaded)
+    row.file = _guard.save(file_upload_to(row, metadata["original_filename"]), uploaded)
     with transaction.atomic():
         row.save()
         _record("correspondence_file_uploaded", row, actor, ip, size_bytes=row.size_bytes, match_attested=match_attested)
@@ -185,24 +147,3 @@ def _record(event_code, entry_file, actor, ip, free_text=None, **detail):
         sha256=entry_file.sha256,
         **detail,
     )
-
-
-def _discard_rolled_back(names):
-    """يحذف ما لا صف له ويُخرجه من القائمة، ولا يرفع خطأً يحجب الأصلي. الأسماء عشوائية بلا بيانات فتصلح للسجل."""
-    if not names:
-        return
-    try:
-        # انقطاع الاتصال أثناء COMMIT: يعيد Django الاتصال، وقد لا يرى الاتصال الجديد الصف بعد
-        if transaction.get_connection().connection is not names.connection:
-            raise OperationalError("connection lost: the commit outcome is unknown")
-        saved = set(EntryFile.objects.filter(file__in=names).values_list("file", flat=True))
-    except Exception:
-        logger.exception("correspondence: outcome unknown, files kept: %s", names)
-        return
-    for name in [name for name in names if name not in saved]:
-        try:
-            default_storage.delete(name)
-        except Exception:
-            logger.exception("correspondence: failed to delete uncommitted file %s", name)
-        else:
-            names.remove(name)

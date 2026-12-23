@@ -1,7 +1,7 @@
 {% extends "layouts/detail.html" %}
 {% load i18n ui account_tags %}
 {% block title %}{% translate "تفاصيل التقرير" %}{% endblock %}
-{% block page_title %}{{ report }}{% endblock %}
+{% block page_title %}{{ report.get_report_type_display }} — {% if report.has_internal_number %}{% translate "رقم داخلي" %} {% endif %}{{ report.display_number|bdi }}{% endblock %}
 {% block page_crumb %}{% translate "المتابعة" %}{% endblock %}
 {% block page_actions %}
     {% if 'under_review' in transitions %}
@@ -16,10 +16,10 @@
     {% if 'draft' in transitions %}
     <form method="post" action="{% url 'reports:report_return_draft' report.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="outline">{% translate "إعادة إلى المسودة" %}</button></form>
     {% endif %}
-    {% if 'approved' in transitions and report.reviewed_by %}
+    {% if 'approved' in transitions and report.reviewed_by and not approve_problem %}
     <form method="post" action="{% url 'reports:report_approve' report.pk %}" data-hold-confirm="{% translate 'اعتماد التقرير إجراء رسمي مسجَّل في سجل التدقيق ولا يمكن التراجع عنه.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "اعتماد التقرير" %}</button></form>
     {% endif %}
-    {% if 'issued' in transitions and pdf_supported %}
+    {% if 'issued' in transitions and pdf_supported and not issue_problem %}
     <form method="post" action="{% url 'reports:report_issue' report.pk %}" data-loading data-hold-confirm="{% translate 'إصدار التقرير يرسله للمدير المفوض ويُسجَّل في سجل التدقيق ولا يمكن التراجع عنه.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary" data-loading-label="{% translate 'جارٍ توليد ملف PDF…' %}"><span data-btn-text>{% translate "إصدار التقرير" %}</span></button></form>
     {% endif %}
     {% if report.is_issued and pdf_supported %}
@@ -35,11 +35,15 @@
 </p>
 {% endblock %}
 {% block detail_main %}
+{% if approve_problem %}<p class="alert alert-info">{{ approve_problem }}</p>{% endif %}
+{% if issue_problem %}<p class="alert alert-info">{{ issue_problem }}{% if can_open_register %} <a class="linklike" href="{% url 'correspondence:opening' %}">{% translate "ضبط رقم الافتتاح" %}</a>{% endif %}</p>{% endif %}
 <div class="card">
 <section class="uas-tablewrap">
 <table class="table">
   <caption class="sr-only">{% translate "بيانات التقرير" %}</caption>
   <tbody>
+    <tr><th scope="row">{% translate "رقم التقرير" %}</th><td>{% include "reports/_number.html" %}</td></tr>
+    {% if register_entry %}<tr><th scope="row">{% translate "قيد التقرير في سجل البريد" %}</th><td><a class="linklike" href="{% url 'correspondence:entry_detail' register_entry.pk %}">{{ register_entry.reference|bdi }}</a> {% if register_entry.is_awaiting %}{% translate "بانتظار النسخة الموقّعة" as awaiting_label %}{% status_badge "pending" awaiting_label %}{% else %}{% status_badge register_entry.status register_entry.get_status_display %}{% endif %}</td></tr>{% endif %}
     <tr><th scope="row">{% translate "النوع" %}</th><td>{{ report.get_report_type_display }}</td></tr>
     <tr><th scope="row">{% translate "السنة" %}</th><td>{{ report.period_year }}</td></tr>
     <tr><th scope="row">{% translate "الفصل" %}</th><td>{{ report.get_period_quarter_display|default:"—" }}</td></tr>

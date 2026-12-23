@@ -6,6 +6,8 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, models, transaction
+from django.db.models import Case, F, IntegerField, When
+from django.db.models.functions import Cast, ExtractYear, Substr
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -20,6 +22,15 @@ from apps.core.editor import render_editor, saved
 from apps.core.pagination import paginate
 from apps.core.parsing import parse_ui_date
 from apps.core.sorting import apply_sort
+from apps.correspondence.services import (
+    awaits_opening_by,
+    issue_report_entry,
+    report_approval_problem,
+    report_corrected,
+    report_entry_for,
+    report_issue_problem,
+    report_issuer_for,
+)
 from apps.engagements.models import Engagement
 from apps.findings.models import Status
 from apps.notifications import service as notification_service
@@ -360,16 +371,26 @@ def kpi_export(request):
 
 
 REPORT_SORTS = {
-    "number": "report_number",
+    "number": "number_key",
     "type": "report_type",
     "year": "period_year",
 }
 
 
+def _number_key():
+    """سنة الرقم المعروض ثم الرقم عدداً: 4/1/9 قبل 4/2/10. والتسلسل ما بعد «4/1/» في الرقم الرسمي."""
+    sequence = Cast(Substr("official_reference", 5), IntegerField())
+    return Case(
+        When(official_reference="", then=F("period_year") * 1_000_000 + F("report_number")),
+        default=ExtractYear("official_dated_on") * 1_000_000 + sequence,
+        output_field=IntegerField(),
+    )
+
+
 @login_required
 @require_permission("reports.view_all")
 def report_list(request):
-    reports = PeriodicReport.objects.select_related("engagement")
+    reports = PeriodicReport.objects.select_related("engagement").annotate(number_key=_number_key())
     reports = apply_sort(request, reports, REPORT_SORTS, ("-period_year", "-report_number"))
     catalog_rows = [
         {
@@ -501,6 +522,8 @@ def report_detail(request, pk):
         "reports/report_detail.html",
         {
             "report": report,
+            "register_entry": report_entry_for(request.user, report),
+            **_blocked_actions(request.user, report),
             "versions": versions,
             "distributions": distributions,
             "recipient_entity_choices": RecipientEntity.choices,
@@ -526,16 +549,38 @@ def report_detail(request, pk):
     )
 
 
+def _blocked_actions(user, report):
+    """ما يمنع الاعتماد أو الإصدار الآن، يُعرض لحامل الصلاحية قبل أن يضغط."""
+    approve_problem = issue_problem = None
+    if report.state == ReportState.UNDER_REVIEW and report.reviewed_by_id and user.has_permission("report.approve"):
+        approve_problem = report_approval_problem(user)
+    if (
+        report.state == ReportState.APPROVED
+        and pdf_service.has_pdf_template(report.report_type)
+        and user.has_permission("report.issue")
+    ):
+        issue_problem = report_issue_problem(report)
+    return {
+        "approve_problem": approve_problem,
+        "issue_problem": issue_problem,
+        "can_open_register": bool(issue_problem) and awaits_opening_by(user),
+    }
+
+
+def _locked_for_issue(pk):
+    """المهمة ثم التقرير: ترتيب القفل الذي يشترك فيه الإصدار مع سجل البريد."""
+    engagement_id = get_object_or_404(PeriodicReport.objects.only("engagement_id"), pk=pk).engagement_id
+    if engagement_id is not None:
+        Engagement.objects.select_for_update(of=("self",)).get(pk=engagement_id)
+    report = _locked_report(pk)
+    if report.engagement_id != engagement_id:
+        raise ValidationError(_("تغيّرت مهمة التقرير الآن؛ أعد المحاولة."))
+    return report
+
+
 def _locked_report(pk):
     """يُقرأ التقرير مقفلاً داخل المعاملة الجارية؛ فحص الحالة يجري على الصف المقفل (ع-01)."""
     return get_object_or_404(PeriodicReport.objects.select_for_update(), pk=pk)
-
-
-def _discard_uncommitted_file(field_file):
-    """ملف كُتب على التخزين ضمن معاملة تراجعت: لا سجل يشير إليه، فيُزال حتى لا يبقى يتيماً."""
-    name = getattr(field_file, "name", "") if field_file is not None else ""
-    if name:
-        field_file.storage.delete(name)
 
 
 @login_required
@@ -626,6 +671,8 @@ def report_approve(request, pk):
             report = _locked_report(pk)
             if report.state != ReportState.UNDER_REVIEW:
                 raise PermissionDenied()
+            # رمز المُصدِر من صفة المعتمد الآن: لا يغيّره تغيّر صفته أو تعطيل حسابه قبل الإصدار (D5).
+            report.approved_issuer = report_issuer_for(request.user)
             report.state = ReportState.APPROVED
             report.approved_by = request.user
             # تجميد المحتوى المعتمد (م-36): ما يُصدر لاحقاً هو هذه اللقطة وبصمتها لا البيانات الحية.
@@ -640,6 +687,7 @@ def report_approve(request, pk):
                 object_type="reports.PeriodicReport",
                 object_id=report.pk,
                 content_sha256=report.approved_content_sha256,
+                issuer=report.approved_issuer,
             )
             notification_service.notify_report_approved(report, actor=request.user, audit_event=event)
     except ValidationError as exc:
@@ -654,43 +702,43 @@ class FrozenContentMismatch(Exception):
 
 
 def _issue_with_version(request, pk):
-    version = None
-    try:
-        with transaction.atomic():
-            report = _locked_report(pk)
-            if report.state != ReportState.APPROVED:
-                raise PermissionDenied()
-            if not pdf_service.has_pdf_template(report.report_type):
-                raise pdf_service.NoPdfTemplateError(report.report_type)
-            if report.approved_content is not None:
-                if pdf_service.snapshot_sha256(report.approved_content) != report.approved_content_sha256:
-                    raise FrozenContentMismatch()
-                snapshot, frozen_at = report.approved_content, "approval"
-            else:
-                # تقرير اعتُمد قبل تجميد المحتوى: يُصدر من لقطة لحظة الإصدار ويُوسَم ذلك في الأثر.
-                snapshot, frozen_at = pdf_service.build_report_snapshot(report), "issue"
+    """الرقم والحالة والملف والأحداث معاً أو لا شيء، فلا يُستهلك رقم لإصدار لم يتم (س4.4، D5)."""
+    ip = client_ip(request)
+    with pdf_service.discard_on_failure(), transaction.atomic():
+        report = _locked_for_issue(pk)
+        if report.state != ReportState.APPROVED:
+            raise PermissionDenied()
+        if not pdf_service.has_pdf_template(report.report_type):
+            raise pdf_service.NoPdfTemplateError(report.report_type)
+        if report.approved_content is not None:
+            if pdf_service.snapshot_sha256(report.approved_content) != report.approved_content_sha256:
+                raise FrozenContentMismatch()
+            snapshot, frozen_at = report.approved_content, "approval"
+        else:
+            # تقرير اعتُمد قبل تجميد المحتوى: يُصدر من لقطة لحظة الإصدار ويُوسَم ذلك في الأثر.
+            snapshot, frozen_at = pdf_service.build_report_snapshot(report), "issue"
+        with issue_report_entry(report, actor=request.user, ip=ip) as entry:
             report.state = ReportState.ISSUED
-            report.issued_at = timezone.now()
+            report.issued_at = entry.approved_at
+            report.official_reference, report.official_dated_on = entry.reference, entry.dated_on
+            report.approved_issuer = entry.issuer
             report.save()
             version = pdf_service.generate_report_version(
                 report, request.user, watermarked=False, snapshot=snapshot
             )
-            event = record(
-                "report_issued",
-                actor=request.user,
-                ip=client_ip(request),
-                object_type="reports.PeriodicReport",
-                object_id=report.pk,
-                version_no=version.version_no,
-                sha256=version.sha256,
-                content_sha256=version.content_sha256,
-                content_frozen_at=frozen_at,
-            )
-            notification_service.notify_report_issued(report, actor=request.user, audit_event=event)
-    except Exception:
-        if version is not None:
-            _discard_uncommitted_file(version.file)
-        raise
+        event = record(
+            "report_issued",
+            actor=request.user,
+            ip=ip,
+            object_type="reports.PeriodicReport",
+            object_id=report.pk,
+            official_reference=report.official_reference,
+            version_no=version.version_no,
+            sha256=version.sha256,
+            content_sha256=version.content_sha256,
+            content_frozen_at=frozen_at,
+        )
+        notification_service.notify_report_issued(report, actor=request.user, audit_event=event)
     return report
 
 
@@ -702,6 +750,9 @@ def report_issue(request, pk):
         report = _issue_with_version(request, pk)
     except pdf_service.NoPdfTemplateError:
         messages.error(request, _("لا يتوفر قالب PDF رسمي معتمد لهذا النوع من التقارير بعد؛ لا يمكن إصداره أو معاينته."))
+        return redirect("reports:report_detail", pk=pk)
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
         return redirect("reports:report_detail", pk=pk)
     except FrozenContentMismatch:
         # رفض مغلق: لا نسخة ولا تغيير حالة، ويبقى أثر للمحاولة في السجل.
@@ -729,36 +780,32 @@ def report_correct(request, pk):
     if not reason:
         messages.error(request, _("سبب التصحيح مطلوب."))
         return redirect("reports:report_detail", pk=pk)
-    version = None
-    try:
-        with transaction.atomic():
-            report = _locked_report(pk)
-            if report.state not in (ReportState.ISSUED, ReportState.CORRECTED):
-                raise PermissionDenied()
-            if not pdf_service.has_pdf_template(report.report_type):
-                messages.error(request, _("لا يتوفر قالب PDF رسمي معتمد لهذا النوع من التقارير بعد؛ لا يمكن إصداره أو معاينته."))
-                return redirect("reports:report_detail", pk=pk)
-            report.state = ReportState.CORRECTED
-            report.save()
-            version = pdf_service.generate_report_version(
-                report, request.user, watermarked=False, correction_reason=reason
-            )
-            event = record(
-                "report_corrected",
-                actor=request.user,
-                ip=client_ip(request),
-                object_type="reports.PeriodicReport",
-                object_id=report.pk,
-                version_no=version.version_no,
-                sha256=version.sha256,
-                content_sha256=version.content_sha256,
-                reason=reason,
-            )
-            notification_service.notify_report_issued(report, actor=request.user, audit_event=event)
-    except Exception:
-        if version is not None:
-            _discard_uncommitted_file(version.file)
-        raise
+    with pdf_service.discard_on_failure(), transaction.atomic():
+        report = _locked_report(pk)
+        if report.state not in (ReportState.ISSUED, ReportState.CORRECTED):
+            raise PermissionDenied()
+        if not pdf_service.has_pdf_template(report.report_type):
+            messages.error(request, _("لا يتوفر قالب PDF رسمي معتمد لهذا النوع من التقارير بعد؛ لا يمكن إصداره أو معاينته."))
+            return redirect("reports:report_detail", pk=pk)
+        report.state = ReportState.CORRECTED
+        report.save()
+        version = pdf_service.generate_report_version(
+            report, request.user, watermarked=False, correction_reason=reason
+        )
+        # يبقى الرقم، ويعود قيده المؤرشف إلى المفتوح حتى النسخة الموقّعة لهذه النسخة
+        report_corrected(report, version, actor=request.user, ip=client_ip(request))
+        event = record(
+            "report_corrected",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.PeriodicReport",
+            object_id=report.pk,
+            version_no=version.version_no,
+            sha256=version.sha256,
+            content_sha256=version.content_sha256,
+            reason=reason,
+        )
+        notification_service.notify_report_issued(report, actor=request.user, audit_event=event)
     messages.success(request, _("صُحِّح التقرير بنسخة جديدة مرقّمة مع بقاء الأصل."))
     return redirect("reports:report_detail", pk=report.pk)
 
@@ -813,7 +860,7 @@ def report_pdf(request, pk):
             messages.error(request, _("ملف نسخة التقرير المخزَّن تالف أو لا يطابق بصمته المسجَّلة؛ لا يمكن عرضه أو توزيعه."))
             return redirect("reports:report_detail", pk=report.pk)
         source, version_no = "stored_version", version.version_no
-        filename = f"report_{report.period_year}_{report.report_number}_v{version_no}.pdf"
+        filename = report.version_filename(version_no)
     else:
         if not pdf_service.has_pdf_template(report.report_type):
             messages.error(request, _("لا يتوفر قالب PDF رسمي معتمد لهذا النوع من التقارير بعد؛ لا يمكن إصداره أو معاينته."))
@@ -830,6 +877,7 @@ def report_pdf(request, pk):
             object_id=report.pk,
             report_number=report.report_number,
             period_year=report.period_year,
+            official_reference=report.official_reference,
             state=report.state,
             source=source,
             version_no=version_no,
@@ -952,7 +1000,8 @@ def distribution_download(request, pk):
             sha256=distribution.version.sha256,
         )
     response = HttpResponse(protected, content_type="application/pdf")
-    response["Content-Disposition"] = f'attachment; filename="distribution_{distribution.pk}.pdf"'
+    name = report.version_filename(distribution.version.version_no) if report.official_reference else f"{distribution.pk}.pdf"
+    response["Content-Disposition"] = f'attachment; filename="distribution_{name}"'
     return response
 
 

@@ -343,7 +343,7 @@
 <tbody>
 {% for report in report_page.object_list %}
 <tr>
-  <td class="col-text" data-label="{% translate 'التقرير' %}"><a class="linklike" href="{% url 'reports:report_detail' report.pk %}">{{ report }}</a></td>
+  <td class="col-text" data-label="{% translate 'التقرير' %}"><a class="linklike" href="{% url 'reports:report_detail' report.pk %}">{{ report.get_report_type_display }} — {% include "reports/_number.html" %}</a></td>
   <td class="col-text" data-label="{% translate 'السنة' %}">{{ report.period_year|bdi }}</td>
   <td class="col-text" data-label="{% translate 'الفصل' %}">{{ report.get_period_quarter_display|default:"—" }}</td>
   <td class="col-status" data-label="{% translate 'الحالة' %}">{% status_badge report.state report.get_state_display %}</td>

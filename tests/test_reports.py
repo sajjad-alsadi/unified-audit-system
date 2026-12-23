@@ -34,6 +34,7 @@ from apps.universe.models import AuditableEntity
 from tests.base import TEST_PASSWORD
 from tests.base import enable_mfa
 from tests.base import make_user
+from tests.base import open_register
 from tests.base import totp_now
 
 
@@ -49,6 +50,7 @@ def _login_client(client, username):
 class ReportsBase(TestCase):
     def setUp(self):
         call_command("seed_roles", stdout=StringIO())
+        open_register()
         self.head = make_user("rep_head", role_code="head")
         self.supervisor = make_user("rep_sup", role_code="supervisor")
         self.auditor = make_user("rep_aud", role_code="auditor")

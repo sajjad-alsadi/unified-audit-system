@@ -19,7 +19,6 @@ from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.accounts.middleware import client_ip
-from apps.accounts.models import HeadTitle
 from apps.accounts.permissions import require_permission
 from apps.auditlog.labels import event_label
 from apps.auditlog.models import AuditEvent
@@ -47,7 +46,7 @@ from apps.correspondence.forms import (
     WithdrawForm,
 )
 from apps.correspondence.models import DEPARTMENT_CODE, Direction, Issuer, PartyType, Status
-from apps.correspondence.numbering import opening_required, opening_state, set_opening_numbers, today
+from apps.correspondence.numbering import may_set_opening, opening_required, opening_state, set_opening_numbers, today
 from apps.workpapers.evidence import MAX_FILE_SIZE_BYTES
 
 UPLOADS_NOTICE_DAYS = 30
@@ -55,7 +54,7 @@ FIRST_YEAR = 2000  # ما قبلها ليس سنة سجل
 PREVIOUS_ROWS = 10  # أقدم من ذلك في صفحة المجموعة وحدها، كي لا تدفع سجل السنة الجارية إلى أسفل
 DETAIL_RELATIONS = (
     "party_entity", "engagement", "created_by", "closed_by", "signatory", "submitted_by", "review_requested_from",
-    "reviewed_by", "approved_by", "cancelled_by",
+    "reviewed_by", "approved_by", "cancelled_by", "report",
 )
 SORTS = {"number": "number", "date": "dated_on", "subject": "subject", "status": "status"}
 DEFAULT_ORDER = (F("dated_on").desc(nulls_first=True), "-number", "-created_at")
@@ -114,7 +113,7 @@ def entry_list(request):
             "statuses": Status.choices,
             "party_types": PartyType.choices,
             "issuers": Issuer.choices,
-            "show_opening": _sets_opening(request.user) and any(opening_state(value)[1] is None for value in Direction.values),
+            "show_opening": may_set_opening(request.user) and any(opening_state(value)[1] is None for value in Direction.values),
             "uploads_notice": _uploads_notice(request.user),
         },
     )
@@ -190,7 +189,8 @@ def entry_detail(request, pk):
     # قبل قراءة الملفات: ما تغيّر بعدها يُبطل البصمة، فلا يُختم ملف لم يُعرض
     can = service.allowed_actions(user, entry)
     letter = _letter_context(user, entry, can) if service is outgoing else {}
-    rows = list(incoming.visible_files(user).filter(entry=entry))
+    rows = incoming.visible_files(user).filter(entry=entry)
+    rows = list(rows.select_related("report_version") if entry.report_id else rows)
     active = [row for row in rows if not _is_withdrawn(row)]
     for row in rows:
         row.entry = entry
@@ -216,6 +216,8 @@ def entry_detail(request, pk):
             "uploads_open": files.uploads_open(),
             "max_upload_bytes": MAX_FILE_SIZE_BYTES,
             "engagement_in_scope": entry.engagement_id and linkable_engagements(user).filter(pk=entry.engagement_id).exists(),
+            # صلاحية التقرير نفسها: القيد لا يفتح باباً إلى تقرير لا يراه المستخدم
+            "report_in_scope": entry.report_id and user.has_permission("reports.view_all"),
             "timeline": _timeline(entry, rows),
             "close_form": CloseForm(auto_id="close_%s") if can.get("close") else None,
             "reopen_form": ReopenForm(auto_id="reopen_%s") if can.get("reopen") else None,
@@ -539,7 +541,7 @@ def file_preview(request, pk):
 @require_http_methods(["GET", "POST"])
 @require_permission("correspondence.approve")
 def opening(request):
-    if not _sets_opening(request.user):
+    if not may_set_opening(request.user):
         raise PermissionDenied
     form = OpeningForm(request.POST if request.method == "POST" else None, auto_id="opening_%s")
     if request.method == "POST" and form.is_valid():
@@ -650,10 +652,6 @@ def _archive_years(archived):
     for year, direction, count in counts:
         years.setdefault(year, {"year": year, **dict.fromkeys(Direction.values, 0)})[direction] = count
     return [years[year] for year in sorted(years, reverse=True)]
-
-
-def _sets_opening(user):
-    return user.has_permission("correspondence.approve") and user.head_title == HeadTitle.DIRECTOR
 
 
 def _uploads_notice(user):

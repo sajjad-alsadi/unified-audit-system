@@ -55,7 +55,7 @@ class PdfTemplatePerTypeTests(ReportFixBase):
             report_number=5,
             created_by=self.auditor,
         )
-        PeriodicReport.objects.filter(pk=report.pk).update(state=ReportState.APPROVED)
+        PeriodicReport.objects.filter(pk=report.pk).update(state=ReportState.APPROVED, approved_by=self.head)
         _login_client(self.client, "rep_head")
         self.client.post(reverse("reports:report_issue", args=[report.pk]))
         report.refresh_from_db()

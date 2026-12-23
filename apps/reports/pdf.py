@@ -1,9 +1,16 @@
+import hashlib
+import logging
 from io import BytesIO
 
 from django.conf import settings
 from django.template.loader import render_to_string
 
-from apps.reports.models import ReportTextVersion, ReportType, ReportVersion, TextKey
+from apps.core.stored_files import StoredFileGuard
+from apps.reports.models import ReportTextVersion, ReportType, ReportVersion, TextKey, version_upload_path
+
+logger = logging.getLogger(__name__)
+_version_files = StoredFileGuard(ReportVersion, logger)
+discard_on_failure = _version_files.discard_on_failure  # يوضع خارج `transaction.atomic` التي تحفظ النسخة
 
 
 class PdfUnavailableError(Exception):
@@ -214,7 +221,6 @@ def build_report_snapshot(report):
 
 def snapshot_sha256(snapshot):
     """بصمة حتمية للقطة (مفاتيح مرتّبة)؛ تُسجَّل عند الاعتماد ويُتحقق منها قبل الإصدار (م-36)."""
-    import hashlib
     import json
 
     canonical = json.dumps(snapshot, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
@@ -232,6 +238,10 @@ def _context_from_snapshot(report, snapshot, watermarked, version_no):
         {
             "watermarked": watermarked and not report.is_issued,
             "version_no": version_no,
+            # الرقم بجانب اللقطة لا فيها: يُمنح بعد تجميدها، فلا تتغير بصمتها
+            "display_number": report.display_number,
+            "official_dated_on": report.official_dated_on,
+            "has_internal_number": report.has_internal_number,
             "font_dir": settings.PDF_FONTS_DIR.as_uri(),
         }
     )
@@ -265,9 +275,11 @@ def generate_report_version(report, created_by, watermarked, snapshot=None, corr
         version_no=next_no,
         created_by=created_by,
         is_watermarked=watermarked,
+        sha256=hashlib.sha256(content).hexdigest(),
         content_sha256=snapshot_sha256(snapshot),
         correction_reason=correction_reason,
     )
-    version.file.save(f"report_{report.period_year}_{report.report_number}_v{next_no}.pdf", BytesIO(content), save=False)
-    version.save()
+    with discard_on_failure():
+        version.file = _version_files.save(version_upload_path(version, report.version_filename(next_no)), BytesIO(content))
+        version.save()
     return version

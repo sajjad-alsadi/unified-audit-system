@@ -21,6 +21,10 @@ def today() -> date:
     return timezone.localdate()
 
 
+def may_set_opening(user) -> bool:
+    return user.has_permission("correspondence.approve") and user.head_title == HeadTitle.DIRECTOR
+
+
 def opening_required(direction: str) -> bool:
     """هل ينتظر الاتجاه رقم افتتاحه؟ الصفر افتتاح صالح، والافتتاح مرة واحدة لا لكل سنة."""
     return not RegisterCounter.objects.filter(direction=direction, opening_number__isnull=False).exists()

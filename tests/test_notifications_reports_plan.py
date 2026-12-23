@@ -16,7 +16,7 @@ from apps.notifications.models import Event, Notification
 from apps.planning.models import AnnualPlan, MandatoryReference, PlanItem
 from apps.reports.models import PeriodicReport, ReportState, ReportType, ReportVersion
 from apps.universe.models import AuditableEntity
-from tests.base import BaseUserTestCase, make_user
+from tests.base import BaseUserTestCase, make_user, open_register
 from tests.test_tasks_views import _login
 from tests.test_planning_changes import _item_post_data
 
@@ -25,6 +25,7 @@ class ReportNotificationTests(BaseUserTestCase):
     def setUp(self):
         super().setUp()
         SeedRoles().handle()
+        open_register()
         self.head = make_user("chief", "head")
         self.head2 = make_user("chief2", "head")
         self.supervisor = make_user("planner", "supervisor")
@@ -43,6 +44,8 @@ class ReportNotificationTests(BaseUserTestCase):
         # الاعتماد يتطلب مراجعة شعبة سابقة من غير المُعِدّ (ع-02، ن-11).
         reviewed_by = self.supervisor if state != ReportState.DRAFT else None
         PeriodicReport.objects.filter(pk=self.report.pk).update(state=state, reviewed_by=reviewed_by)
+        if state == ReportState.APPROVED:  # الإصدار يأخذ رمز المُصدِر من صفة المعتمد
+            PeriodicReport.objects.filter(pk=self.report.pk).update(approved_by=self.head)
 
     def test_submit_for_review_notifies_the_approvers_not_the_actor(self):
         # المُعِدّ يقدّم تقريره للمراجعة (ن-11): التقديم بصلاحية الإنشاء لا المراجعة.

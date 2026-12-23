@@ -60,7 +60,7 @@ def reference_for(notification):
         from apps.reports.models import PeriodicReport
 
         report = PeriodicReport.objects.filter(pk=notification.target_id).first()
-        return f"{report.period_year}/{report.report_number}" if report else ""
+        return report.number_label if report else ""
     if notification.target_type == "destruction" and notification.target_id:
         from apps.retention.models import DestructionRequest
 
@@ -279,7 +279,7 @@ def _report_note(event_code, report, recipients, *, actor, audit_event):
         recipients=_eligible(recipients, actor=actor),
         target_type="report",
         target_id=report.pk,
-        reference=f"{report.period_year}/{report.report_number}",
+        reference=report.number_label,
         occurrence_key=audit_event.pk,
     )
 

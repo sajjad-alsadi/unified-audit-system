@@ -112,6 +112,8 @@ EVENT_LABELS = {
     "entry_reopened": _("إعادة فتح قيد في سجل البريد"),
     "entry_rearchived": _("إعادة قيد إلى أرشيف سجل البريد"),
     "entry_reclassified": _("تغيير تصنيف قيد في سجل البريد"),
+    "entry_report_issued": _("إدراج تقرير في سجل الصادر"),
+    "entry_report_corrected": _("تصحيح تقرير له قيد في سجل الصادر"),
     "entry_linked": _("تغيير مهمة قيد في سجل البريد"),
     "outgoing_created": _("إنشاء مسودة كتاب صادر"),
     "outgoing_updated": _("تعديل محتوى كتاب صادر"),

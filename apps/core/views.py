@@ -120,11 +120,7 @@ def global_search(request):
             if plans:
                 groups.append({"kind": "plan", "title": str(_("الخطط السنوية")), "rows": plans[:8]})
         if request.user.has_permission("reports.view_all"):
-            reports = PeriodicReport.objects.filter(period_year__icontains=query)
-            if query.isdigit():
-                reports = PeriodicReport.objects.filter(
-                    Q(period_year=int(query)) | Q(report_number=int(query))
-                )
+            reports = PeriodicReport.objects.matching_number(query)
             if reports:
                 reports = reports.select_related("engagement").order_by("-period_year", "-report_number")
                 groups.append({"kind": "report", "title": str(_("التقارير")), "rows": reports[:8]})

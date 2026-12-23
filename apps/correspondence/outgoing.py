@@ -410,8 +410,12 @@ def _head_problem(user):
     if user is None or not user.has_permission("correspondence.approve"):
         return _("لا تملك صلاحية اعتماد الكتب وإلغائها.")
     if user.head_title not in ISSUER_TITLE.values():
-        return _("صفة حسابك غير محددة (مدير القسم أو معاونه)؛ اطلب من مدير التطبيق ضبطها أولاً.")
+        return unset_title_message()
     return None
+
+
+def unset_title_message():
+    return _("صفة حسابك غير محددة (مدير القسم أو معاونه)؛ اطلب من مدير التطبيق ضبطها أولاً.")
 
 
 def _locked_letter(user, entry_id, *, kinds=LETTER_KINDS, lock_engagement=False):
@@ -433,13 +437,13 @@ def _grant(entry, actor):
     signatory = User.objects.get(pk=entry.signatory_id)
     entry.number = grant_number(Direction.OUTGOING, on)
     entry.year, entry.dated_on = on.year, on
-    entry.signatory_name, entry.signatory_title = signatory.full_name, _printed_title(entry.issuer)
+    entry.signatory_name, entry.signatory_title = signatory.full_name, printed_title(entry.issuer)
     entry.approved_by, entry.approved_at = actor, timezone.now()
     entry.status = Status.APPROVED
     entry.save()
 
 
-def _printed_title(issuer):
+def printed_title(issuer):
     with translation.override("ar"):  # المنصب المطبوع عربي مهما كانت لغة الواجهة
         label = str(Issuer(issuer).label)
     return label if issuer in ISSUER_TITLE else f"مسؤول {label}"

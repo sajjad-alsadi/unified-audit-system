@@ -34,7 +34,9 @@
 | `report_type` | TextChoices: `department_monthly` / `quarterly` / `compliance_semiannual` / `engagement_results` / `external_event` / `ops_progress` / `ops_followup` / `ops_critical` / `role_exchange` / `annual_internal_audit` | كتالوج §4.5 والتشغيلية والتقليب |
 | `engagement` | FK SET_NULL ← `engagements.Engagement` null | لتقرير نتائج الأعمال فقط |
 | `period_year` + `period_quarter`/`period_month` | أعداد | فترة التقرير؛ الفصل Q1–Q4 (ق4.4) |
-| `report_number` | عدد تسلسلي سنوي | يُعاد ضبطه مع كل سنة (ق4.4) |
+| `report_number` | عدد تسلسلي سنوي | الرقم الداخلي: يُعاد ضبطه مع كل سنة (ق4.4)، ويُعرض بوسم «رقم داخلي» حتى الإصدار |
+| `official_reference` / `official_dated_on` | نص `4/المُصدِر/التسلسل` وتاريخ، فارغان حتى الإصدار | الرقم الرسمي من سجل الصادر وتاريخه (س4.4، D5؛ [`correspondence.md`](correspondence.md) §12.1). يُكتبان مرة واحدة مع قيد السجل والملف في معاملة واحدة، ولا يدخلان اللقطة المجمّدة. يبقيان عند التصحيح، وما صدر قبل السجل يبقى برقمه السابق بلا قيد |
+| `approved_issuer` | 1 (مدير القسم) أو 2 (معاونه) أو null | يُجمَّد عند الاعتماد من صفة المعتمد، ويُرفض الاعتماد بلا صفة. وما اعتُمد قبل ذلك يأخذه عند إصداره من صفة معتمده الحالية |
 | `state` | TextChoices: `draft` / `under_review` / `approved` / `issued` / `corrected` | مسار §4.17 |
 | `created_by` / `reviewed_by` / `approved_by` / `issued_at` | FK/DateTime | الإعداد والمراجعة والاعتماد والإصدار |
 
