@@ -592,7 +592,7 @@
 
   /* الضغط المطوّل للتأكيد (07): للإجراءات غير القابلة للتراجع فقط — 1.2 ثانية بتعبئة تقدّمية،
      إلغاء فوري برفع الإصبع أو Esc، بديل لوحة المفاتيح Enter/Space، وإعلان الحالة لقارئ الشاشة */
-  var holdCancels = [], holdKey = false, holdCount = 0;
+  var holdCancels = [], holdKey = null, holdCount = 0;
   var cancelHolds = function () {
     holdCancels = holdCancels.filter(function (h) { return h.form.isConnected; });
     holdCancels.forEach(function (h) { h.cancel(); });
@@ -600,15 +600,17 @@
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") { cancelHolds(); return; }
     /* مفتاح بدأ به ضغط مطوّل ولم يُرفع بعد: تكراره لا يصل إلى ما انتقل إليه التركيز (حقل ناقص أو نافذة تعديل) */
-    if (!e.repeat) holdKey = false;
-    else if (holdKey && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); }
+    if (e.key !== holdKey) return;
+    if (e.repeat) { e.preventDefault(); e.stopPropagation(); }
+    else holdKey = null; // ضغطة جديدة: ضاع حدث الرفع السابق
   }, true);
-  document.addEventListener("keyup", function () { holdKey = false; }, true);
-  /* ترك النافذة، أو تمرير يبعد الزر عن نص عاقبته، يلغي الضغط */
+  document.addEventListener("keyup", function (e) { if (e.key === holdKey) holdKey = null; }, true);
   window.addEventListener("blur", cancelHolds);
-  window.addEventListener("resize", cancelHolds);
   document.addEventListener("visibilitychange", cancelHolds);
-  document.addEventListener("scroll", cancelHolds, true);
+  /* التمرير لا يلغي الضغط (قد يكون تمرير التركيز إلى الزر نفسه): يتبع نص العاقبة زره */
+  var placeHolds = function () { holdCancels.forEach(function (h) { h.place(); }); };
+  window.addEventListener("resize", placeHolds);
+  document.addEventListener("scroll", placeHolds, true);
   UAS.init("hold-confirm", "form[data-hold-confirm]", function (form) {
     var btn = form.querySelector("button[type=submit]");
     if (!btn) return;
@@ -632,16 +634,19 @@
     btn.insertAdjacentElement("afterend", live);
     /* العاقبة في الطبقة العليا (popover) تحت الزر، أو فوقه إن ضاق أسفل الشاشة: لا تدخل في تدفق الصفحة فلا تزيح الزر من تحت المؤشر
        فينقطع الضغط، ولا يقصها جدول أو قائمة. */
-    var showHint = function () {
-      hint.classList.add("is-holding");
-      if (!hint.togglePopover) return;
-      hint.togglePopover(true);
+    var placeHint = function () {
+      if (!holding || !hint.togglePopover) return;
       var gap = 8, at = btn.getBoundingClientRect(), box = hint.getBoundingClientRect();
       var left = getComputedStyle(btn).direction === "rtl" ? at.right - box.width : at.left;
       var top = at.bottom + gap;
       if (top + box.height > window.innerHeight - gap) top = at.top - gap - box.height;
       hint.style.left = Math.max(gap, Math.min(left, document.documentElement.clientWidth - box.width - gap)) + "px";
       hint.style.top = Math.max(gap, top) + "px";
+    };
+    var showHint = function () {
+      hint.classList.add("is-holding");
+      if (hint.togglePopover) hint.togglePopover(true);
+      placeHint();
     };
     var hideHint = function () {
       hint.classList.remove("is-holding");
@@ -677,7 +682,7 @@
       if (e.button || done || form.dataset.confirmed === "1") return;
       e.preventDefault();
       holding = true;
-      holdKey = e.type === "keydown";
+      holdKey = e.type === "keydown" ? e.key : null;
       startTs = Date.now();
       btn.classList.add("is-holding");
       showHint();
@@ -719,7 +724,7 @@
         }
       });
     });
-    holdCancels.push({ form: form, cancel: cancelHold });
+    holdCancels.push({ form: form, cancel: cancelHold, place: placeHint });
     form.addEventListener("submit", function (e) {
       if (!done && form.dataset.confirmed !== "1") { e.preventDefault(); return; }
       if (form.dataset.editor && UAS.openPostEditor) {

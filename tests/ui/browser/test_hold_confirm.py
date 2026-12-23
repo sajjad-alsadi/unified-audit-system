@@ -39,6 +39,12 @@ HINT = """button => {
   return whole && apart && hint.textContent === button.closest('form').dataset.holdConfirm;
 }"""
 
+COUNT_DIALOGS = """() => {
+  const dialog = document.getElementById("uas-confirm"), show = dialog.showModal;
+  window.opened = 0;
+  dialog.showModal = function () { window.opened++; show.call(dialog); };
+}"""
+
 
 @FAST_HASHER
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
@@ -239,7 +245,6 @@ class HoldConfirmTests(BrowserTestCase):
             "blur": lambda page: page.evaluate("document.activeElement.blur()"),
             "window": lambda page: page.evaluate("window.dispatchEvent(new Event('blur'))"),
             "hidden": lambda page: page.evaluate("document.dispatchEvent(new Event('visibilitychange'))"),
-            "scroll": lambda page: page.evaluate("window.scrollBy({top: 40, behavior: 'instant'})"),
         }
         for key in ("Enter", "Space"):
             for name, leave in away.items():
@@ -258,11 +263,7 @@ class HoldConfirmTests(BrowserTestCase):
 
     def test_a_key_kept_down_does_nothing_after_the_hold(self):
         page, button, posts = self.open("accounts:admin_user_mfa_reset", fill=False)
-        page.evaluate("""() => {
-            const dialog = document.getElementById("uas-confirm"), show = dialog.showModal;
-            window.opened = 0;
-            dialog.showModal = function () { window.opened++; show.call(dialog); };
-        }""")
+        page.evaluate(COUNT_DIALOGS)
         for key in ("Enter", "Space"):
             with self.subTest(key=key):
                 field = button.locator("xpath=ancestor::form").locator("[name=reason]")
@@ -279,12 +280,77 @@ class HoldConfirmTests(BrowserTestCase):
         page.keyboard.press("Enter")
         page.locator("#uas-confirm").wait_for()
 
+    def roll_over_from_tab(self, page, button, key):
+        """Tab ما زال مضغوطاً حين يبدأ الضغط على الزر، ثم يُرفع والمفتاح باقٍ."""
+        button.focus()
+        page.keyboard.press("Shift+Tab")
+        page.keyboard.down("Tab")
+        self.assertTrue(button.evaluate("button => button === document.activeElement"))
+        page.keyboard.down(key)
+        page.wait_for_timeout(60)
+        page.keyboard.up("Tab")
+
+    def test_releasing_another_key_does_not_free_the_kept_one(self):
+        for key in ("Enter", "Space"):
+            with self.subTest(key=key):
+                page, button, posts = self.open("accounts:admin_user_mfa_reset", fill=False)
+                page.evaluate(COUNT_DIALOGS)
+                self.roll_over_from_tab(page, button, key)
+                self.keep_pressed(page, key, 2400)
+                field = button.locator("xpath=ancestor::form").locator("[name=reason]")
+                self.assertEqual((page.evaluate("window.opened"), field.input_value(), posts), (0, "", []))
+                # ضاع حدث الرفع (غادر المستخدم النافذة والمفتاح مضغوط): الضغطة الجديدة تعمل
+                page.evaluate("window.addEventListener('keyup', event => event.stopImmediatePropagation(), {capture: true, once: true})")
+                page.keyboard.up(key)
+                field.fill("سبب تجريبي")
+                button.focus()
+                self.keep_pressed(page, key, 1700)
+                page.keyboard.up(key)
+                page.wait_for_timeout(200)
+                self.assertEqual(len(posts), 1)
+
+    def test_scrolling_moves_the_consequence_and_keeps_the_hold(self):
+        for milliseconds, sent in ((100, 0), (1100, 0), (1700, 1)):
+            with self.subTest(milliseconds=milliseconds):
+                page, button, posts = self.open("workpapers:evidence_withdraw", height=600)
+                page.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+                self.assertGreater(button.bounding_box()["y"], 600)
+                button.focus()  # تمرير متدرّج إلى الزر ما زال جارياً
+                page.keyboard.down("Enter")
+                page.wait_for_timeout(milliseconds // 2)
+                page.evaluate("document.querySelector('.uas-tablewrap').dispatchEvent(new Event('scroll'))")
+                page.wait_for_timeout(milliseconds // 2)
+                if milliseconds == 1100:
+                    self.assertTrue(button.evaluate(HINT))
+                    hint, own = page.locator(".uas-hold__hint.is-holding").bounding_box(), button.bounding_box()
+                    self.assertLessEqual(min(abs(hint["y"] - own["y"] - own["height"]), abs(own["y"] - hint["y"] - hint["height"])), 9)
+                page.keyboard.up("Enter")
+                page.wait_for_timeout(200)
+                self.assertEqual(len(posts), sent)
+                page.context.close()
+        page, button, posts = self.open("workpapers:evidence_withdraw", height=600)  # الفأرة: ابتعاد الزر عنها يلغي
+        button.hover()
+        page.mouse.down()
+        page.wait_for_timeout(200)
+        page.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+        page.wait_for_timeout(1500)
+        page.mouse.up()
+        self.assertEqual(posts, [])
+
     def test_a_key_kept_down_does_not_submit_the_editor_it_opened(self):
+        for rollover in (False, True):
+            with self.subTest(rollover=rollover):
+                self.keep_enter_into_the_editor(rollover)
+
+    def keep_enter_into_the_editor(self, rollover):
         page, button, _ = self.open("txn_analysis:exemption_convert")
         page.unroute_all()
         posts = []
         page.on("request", lambda request: posts.append(request.url) if request.method == "POST" else None)
-        button.focus()
+        if rollover:
+            self.roll_over_from_tab(page, button, "Enter")
+        else:
+            button.focus()
         page.evaluate("""() => {
             window.leaked = 0;
             document.getElementById("uas-editor").addEventListener("keydown", event => { if (!event.defaultPrevented) window.leaked++; });
