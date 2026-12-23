@@ -237,7 +237,7 @@ python manage.py verify_media_integrity   # مطابقة SHA-256 لكل ملف �
 
 تقرأ الأوامر `POSTGRES_USER` و`POSTGRES_DB` و`POSTGRES_APP_USER` من بيئة الصدفة، فصدّرها أولاً بقيم `.env`.
 
-1. **شغّل القاعدة وحدها على وحدة بيانات جديدة، وأبقِ القديمة.** أوقف الخدمات بـ`docker compose down` **بلا `-v`** (وسيط `-v` يحذف وحدات البيانات). ثم سمِّ وحدة جديدة في آخر `docker-compose.yml`:
+1. **شغّل القاعدة وحدها على وحدة بيانات جديدة، وأبقِ القديمة.** أوقف الخدمات بـ`docker compose down` **بلا `-v`** (وسيط `-v` يحذف وحدات البيانات). ثم أضف سطر `name` إلى كتلة `volumes:` الموجودة في آخر `docker-compose.yml` (عدّلها ولا تكررها) لتصير:
 
 ```yaml
 volumes:
@@ -294,11 +294,10 @@ REVOKE UPDATE, DELETE, TRUNCATE, TRIGGER ON auditlog_auditevent FROM :"app_user"
 SQL
 ```
 
-4. تحقق، ولا تفتح النظام قبل نجاح السكربت، ثم شغّل البقية:
+4. تحقق ثم شغّل البقية. لا يُفتح النظام إن فشل السكربت:
 
 ```bash
-scripts/verify_db_privileges.sh
-docker compose up -d
+scripts/verify_db_privileges.sh && docker compose up -d
 docker compose exec web python manage.py check --deploy
 docker compose exec web python manage.py check_audit_chain
 docker compose exec web python manage.py verify_media_integrity
@@ -414,7 +413,8 @@ docker compose exec -T web python manage.py record_ops_status \
 كل تحديث يمر بعملية إدارة التغيير المعتمدة (SES) مع توثيق UAT قبل النشر ولا يُنشر إصدار دونها:
 
 ```bash
-# 1) نسخة احتياطية قبل كل هجرة (إجراء مطلوب — PRD 8.1)
+# 1) نسخة احتياطية قبل كل هجرة (إجراء مطلوب — PRD 8.1)؛ وpipefail يُظهر فشل النسخ
+set -o pipefail
 docker compose exec db pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB" | gzip > backup_pre_$(date +%F).sql.gz
 
 # 2) نقل الكود/الصورة الجديدة من المستودع المحلي، ثم
@@ -484,7 +484,7 @@ POSTGRES_USER=audit_admin POSTGRES_APP_USER=audit_app scripts/verify_db_privileg
 
 **قبل الترقية، على الإصدار الحالي:**
 
-1. **أصدر كل تقرير «معتمد» لم يصدر.** يصدر برقمه القديم. وما بقي منها معتمداً يأخذ عند إصداره رقماً من السجل برمز صفة معتمده. لحصرها، ومعها ما لا معتمد مسجّلاً له:
+1. **أصدر كل تقرير «معتمد» لم يصدر.** يصدر برقمه القديم. إن كان الإصدار الحالي يعمل بدور التطبيق المقيّد ويفشل فيه الدخول، فالإصدار قبل الترقية متعذر: راجع التنبيه في §4 وارجع إلى مالك المنتج. وما بقي منها معتمداً يأخذ عند إصداره رقماً من السجل برمز صفة معتمده. لحصرها، ومعها ما لا معتمد مسجّلاً له:
 
 ```bash
 docker compose exec -T web python manage.py shell -c "
