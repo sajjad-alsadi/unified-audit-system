@@ -4,11 +4,11 @@ import uuid
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.parsing import normalize_digits
-from apps.engagements.models import Engagement
+from apps.engagements.models import Engagement, EngagementMember
 from apps.planning.models import Quarter
 
 
@@ -210,9 +210,35 @@ class PeriodicReport(models.Model):
         if check_approval and (problem := self.approver_problem(self.approved_by_id)):
             raise ValidationError(problem)
 
+    def team_preparers(self):
+        """مُعدّوه من فريق المهمة الآن بترتيب طباعتهم: الأعضاء بترتيب إسنادهم، ويسبقهم منشئه إن لم يكن منهم."""
+        users = []
+        if self.engagement_id is not None:  # المشرف ليس منهم لأنه المراجع
+            team = EngagementMember.objects.filter(
+                engagement_id=self.engagement_id, role_in_team=EngagementMember.TeamRole.MEMBER
+            )
+            users = [member.user for member in team.select_related("user").order_by("assigned_at", "id")]
+        return users if self.created_by in users else [self.created_by, *users]
+
+    def printed_preparers(self):
+        """من يُطبع اسمه تحت «إعداد»: فريق المهمة الآن للمسودة، والمثبَّتون عند آخر إرسال لغيرها."""
+        if self.state == ReportState.DRAFT:
+            return self.team_preparers()
+        rows = self.preparers.filter(position__isnull=False).select_related("user").order_by("position")
+        return [row.user for row in rows] or [self.created_by]  # تقرير تجاوز المراجعة قبل حفظ مُعدّيه
+
+    def preparer_ids(self):
+        """الممنوعون من مراجعته واعتماده: منشئه وكل من سُجّل مُعِدّاً له ولو خرج من الفريق."""
+        return {self.created_by_id, *self.preparers.values_list("user_id", flat=True)}
+
+    def _write_preparers(self):
+        self.preparers.update(position=None)
+        for position, user in enumerate(self.team_preparers(), start=1):
+            self.preparers.update_or_create(user=user, defaults={"position": position})
+
     def reviewer_problem(self, user_id):
         """لماذا لا يراجعه صاحب هذا المعرّف، أو None."""
-        if user_id is not None and user_id == self.created_by_id:
+        if user_id is not None and user_id in self.preparer_ids():
             return _("مراجع التقرير يجب أن يختلف عن مُعِدّه (فصل المهام).")
         if user_id is not None and user_id == self.submitted_by_id:
             return _("مراجع التقرير يجب أن يختلف عمّن أرسله للمراجعة (فصل المهام).")
@@ -220,7 +246,7 @@ class PeriodicReport(models.Model):
 
     def approver_problem(self, user_id):
         """لماذا لا يعتمده صاحب هذا المعرّف، أو None."""
-        if user_id is not None and user_id in {self.created_by_id, self.reviewed_by_id}:
+        if user_id is not None and (user_id == self.reviewed_by_id or user_id in self.preparer_ids()):
             return _("معتمد التقرير يجب أن يختلف عن مُعِدّه وعن مراجعه (فصل المهام).")
         return None
 
@@ -265,13 +291,16 @@ class PeriodicReport(models.Model):
         submitting = old["state"] == ReportState.DRAFT and self.state == ReportState.UNDER_REVIEW
         if submitting:
             self._require_submitter(update_fields)
+            self._write_preparers()  # قبل فحص فصل المهام، فيشمل من صار مُعِدّاً بهذا الإرسال
         if not submitting and self.submitted_by_id != old["submitted_by_id"]:
             raise ValidationError(_("مُرسِل التقرير يُكتب مع إرساله للمراجعة وحده ولا يُعدَّل."))
 
+    @transaction.atomic
     def save(self, *args, **kwargs):
+        created_under_review = self._state.adding and self.state == ReportState.UNDER_REVIEW
         if self._state.adding and (self.official_reference or self.official_dated_on):
             raise ValidationError(_("لا يأخذ التقرير رقمه الرسمي إلا عند إصداره."))
-        if self._state.adding and self.state == ReportState.UNDER_REVIEW:
+        if created_under_review:
             self._require_submitter()
         if not self._state.adding:
             old = (
@@ -315,6 +344,8 @@ class PeriodicReport(models.Model):
                 if self.state == ReportState.APPROVED and (problem := self.review_missing() or self.opinion_missing()):
                     raise ValidationError(problem)
         super().save(*args, **kwargs)
+        if created_under_review:
+            self._write_preparers()
 
     @property
     def is_issued(self):
@@ -359,6 +390,25 @@ class VersionQuerySet(models.QuerySet):
         raise ValidationError(
             _("إصدارات التقارير الرسمية append-only — لا حذف نهائي.")
         )
+
+
+class ReportPreparer(models.Model):
+    """من أعدّ التقرير، يُكتب عند كل إرسال للمراجعة. لا يُحذف صف: من خرج من الفريق يبقى ممنوعاً من مراجعته واعتماده."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    report = models.ForeignKey(PeriodicReport, on_delete=models.PROTECT, related_name="preparers")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    # ترتيب اسمه في المطبوع عند آخر إرسال؛ فارغ لمن أعدّه في إرسال سابق وحده، فلا يُطبع
+    position = models.PositiveSmallIntegerField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["report", "position"]
+        constraints = [
+            models.UniqueConstraint(fields=["report", "user"], name="uniq_report_preparer"),
+        ]
+
+    def __str__(self):
+        return f"{self.report_id} — {self.user_id}"
 
 
 class ReportVersion(models.Model):

@@ -8894,3 +8894,9 @@ msgstr "Details hidden: this entry is outside your access in the correspondence 
 
 msgid "معتمد هذا التقرير %(name)s لم يعد بدور مدير القسم ومعاونه، فلا تُضبط له صفة ولا يُعرف رمز مُصدِره. اطلب من مدير التطبيق إعادة الدور إليه مؤقتاً بطلب صلاحية ثم ضبط صفته، وأصدر التقرير بعدها."
 msgstr "The approver of this report, %(name)s, no longer has the Head and Deputy Head of Department role, so their title cannot be set and the issuer code is unknown. Ask the application administrator to restore the role temporarily through an access request and set the title, then issue the report."
+
+msgid "لا يبقى للتقرير مراجع ومعتمد مختلفان من غير مُعدّيه (فصل المهام). يلزم مراجع مستقل آخر، أو معتمد مستقل آخر محدد الصفة؛ فإن لم يوجد فاطلب من مدير النظام توفيره."
+msgstr "No separate reviewer and approver who did not prepare the report would remain (segregation of duties). Another independent reviewer, or another independent approver with a set title, is needed; if there is none, ask the system administrator to provide one."
+
+msgid "لا يُرسل التقرير: فريق المهمة لا يترك له مراجعاً ومعتمداً مختلفين من غير مُعدّيه (فصل المهام). اطلب تعديل فريق المهمة ثم أرسله."
+msgstr "The report cannot be submitted: the engagement team leaves no separate reviewer and approver who did not prepare it (segregation of duties). Ask for the engagement team to be changed, then submit it."

@@ -34,6 +34,7 @@
 </p>
 {% endblock %}
 {% block detail_main %}
+{% if path_problem %}<p class="alert alert-info">{{ path_problem }}</p>{% endif %}
 {% if approve_problem %}<p class="alert alert-info">{{ approve_problem }}</p>{% endif %}
 {% if issue_problem %}<p class="alert alert-info">{{ issue_problem }}{% if can_open_register %} <a class="linklike" href="{% url 'correspondence:opening' %}">{% translate "ضبط رقم الافتتاح" %}</a>{% endif %}</p>{% endif %}
 <div class="card">
@@ -48,7 +49,7 @@
     <tr><th scope="row">{% translate "الفصل" %}</th><td>{{ report.get_period_quarter_display|default:"—" }}</td></tr>
     <tr><th scope="row">{% translate "الشهر" %}</th><td>{{ report.period_month|default:"—" }}</td></tr>
     <tr><th scope="row">{% translate "المهمة" %}</th><td>{{ report.engagement_ref|bdi }}</td></tr>
-    <tr><th scope="row">{% translate "أُعدَّ بواسطة" %}</th><td>{{ report.created_by }}</td></tr>
+    <tr><th scope="row">{% translate "أُعدَّ بواسطة" %}</th><td>{% for preparer in preparers %}{{ preparer|bdi }}{% if not forloop.last %}{% translate "،" %} {% endif %}{% endfor %}</td></tr>
     <tr><th scope="row">{% translate "راجعه" %}</th><td>{{ report.reviewed_by|default:"—" }}</td></tr>
     <tr><th scope="row">{% translate "اعتمده" %}</th><td>{{ report.approved_by|default:"—" }}</td></tr>
     <tr><th scope="row">{% translate "تاريخ الإصدار" %}</th><td>{{ report.issued_at|date:"Y/m/d H:i"|default:"—"|bdi }}</td></tr>

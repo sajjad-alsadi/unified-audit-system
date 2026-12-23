@@ -539,6 +539,7 @@ def report_detail(request, pk):
         "reports/report_detail.html",
         {
             "report": report,
+            "preparers": report.printed_preparers(),
             "register_entry": report_entry_for(request.user, report),
             **_offered_actions(request.user, report, opinion),
             "versions": versions,
@@ -587,14 +588,15 @@ def _offered_actions(user, report, opinion):
     can["open_plan"] = permits(user, plan_detail)
     return {
         "can": can,
+        "path_problem": problems.get("submit") or problems.get("review"),
         "approve_problem": problems.get("approve"),
         "issue_problem": problems.get("issue"),
         "can_open_register": "issue" in problems and awaits_opening_by(user),
     }
 
 
-def _locked_for_issue(pk):
-    """المهمة ثم التقرير: ترتيب القفل الذي يشترك فيه الإصدار مع سجل البريد."""
+def _locked_with_engagement(pk):
+    """المهمة ثم التقرير: ترتيب القفل المشترك مع تعديل الفريق وسجل البريد، لما يقرأ المهمة أو يصل إلى السجل."""
     engagement_id = get_object_or_404(PeriodicReport.objects.only("engagement_id"), pk=pk).engagement_id
     if engagement_id is not None:
         Engagement.objects.select_for_update(of=("self",)).get(pk=engagement_id)
@@ -616,7 +618,7 @@ def report_submit_review(request, pk):
     """المُعِدّ (حامل report.create) يقدّم المسودة للمراجعة؛ لا يُضبط المراجع هنا (ن-11)."""
     try:
         with transaction.atomic():
-            report = _locked_report(pk)
+            report = _locked_with_engagement(pk)
             actions.require("submit", request.user, report)
             report.state, report.submitted_by = ReportState.UNDER_REVIEW, request.user
             report.save()
@@ -626,6 +628,7 @@ def report_submit_review(request, pk):
                 ip=client_ip(request),
                 object_type="reports.PeriodicReport",
                 object_id=report.pk,
+                preparers=sorted(map(str, report.preparer_ids())),
             )
             notification_service.notify_report_submitted(report, actor=request.user, audit_event=event)
     except ValidationError as exc:
@@ -691,7 +694,7 @@ def report_return_draft(request, pk):
 def report_approve(request, pk):
     try:
         with transaction.atomic():
-            report = _locked_report(pk)
+            report = _locked_with_engagement(pk)
             actions.require("approve", request.user, report)
             # رمز المُصدِر من صفة المعتمد الآن: لا يغيّره تغيّر صفته أو تعطيل حسابه قبل الإصدار (D5).
             report.approved_issuer = report_issuer_for(request.user)
@@ -727,7 +730,7 @@ def _issue_with_version(request, pk):
     """الرقم والحالة والملف والأحداث معاً أو لا شيء، فلا يُستهلك رقم لإصدار لم يتم (س4.4، D5)."""
     ip = client_ip(request)
     with pdf_service.discard_on_failure(), transaction.atomic():
-        report = _locked_for_issue(pk)
+        report = _locked_with_engagement(pk)
         if not actions.is_open("issue", report):
             raise PermissionDenied()
         if report.approved_content is not None:
@@ -800,7 +803,7 @@ def report_correct(request, pk):
         return redirect("reports:report_detail", pk=pk)
     try:
         with pdf_service.discard_on_failure(), transaction.atomic():
-            report = _locked_report(pk)
+            report = _locked_with_engagement(pk)
             actions.require("correct", request.user, report)
             report.state = ReportState.CORRECTED
             report.save()

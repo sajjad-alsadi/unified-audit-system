@@ -413,7 +413,7 @@ class RollbackTests(ReportTestCase):
         with CaptureQueriesContext(connection) as captured:
             client.post(reverse("reports:report_correct", args=[report.pk]), {"reason": "تصويب"})
         assert_rows_locked_before_first_event(self, captured)
-        self.assertEqual(self.locked_tables(captured), ["reports_periodicreport", "correspondence_entry"])
+        self.assertEqual(self.locked_tables(captured), ["engagements_engagement", "reports_periodicreport", "correspondence_entry"])
         with CaptureQueriesContext(connection) as captured:
             client.post(reverse("reports:report_approve", args=[self.make_report().pk]))
         assert_rows_locked_before_first_event(self, captured)

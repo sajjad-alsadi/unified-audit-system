@@ -9,6 +9,7 @@ from apps.auditlog.models import AuditEvent
 from apps.reports import pdf as pdf_service
 from apps.reports.models import PeriodicReport, ReportState, ReportType
 from tests import test_reports as reports_tests
+from tests.base import make_user
 
 AUDIT_DOWN = RuntimeError("audit service unavailable")
 
@@ -36,6 +37,7 @@ class ReportCycleSegregationTests(ReportFixBase):
 
     def test_preparer_cannot_review_own_report_after_submitting(self):
         # ن-11: التقديم للمُعِدّ، والمراجعة خطوة مستقلة لا يؤديها المُعِدّ.
+        make_user("rep_deputy", "head", head_title="deputy")  # معتمد مستقل، فلا يُرفض قبل القاعدة المختبرة
         report = self._report(created_by=self.head)
         _login_client(self.client, "rep_head")
         self.client.post(reverse("reports:report_submit_review", args=[report.pk]))
@@ -47,6 +49,7 @@ class ReportCycleSegregationTests(ReportFixBase):
         self.assertFalse(AuditEvent.objects.filter(event_code="report_reviewed").exists())
 
     def test_reviewer_cannot_approve_report_they_reviewed(self):
+        make_user("rep_deputy", "head", head_title="deputy")  # معتمد مستقل، فلا يُرفض قبل القاعدة المختبرة
         report = self._report(created_by=self.auditor)
         _login_client(self.client, "rep_aud")
         self.client.post(reverse("reports:report_submit_review", args=[report.pk]))
@@ -63,6 +66,7 @@ class ReportCycleSegregationTests(ReportFixBase):
         self.assertFalse(AuditEvent.objects.filter(event_code="report_approved").exists())
 
     def test_preparer_cannot_approve_own_report(self):
+        make_user("rep_deputy", "head", head_title="deputy")  # معتمد مستقل، فلا يُرفض قبل القاعدة المختبرة
         report = self._report(created_by=self.head)
         _login_client(self.client, "rep_head")
         self.client.post(reverse("reports:report_submit_review", args=[report.pk]))
