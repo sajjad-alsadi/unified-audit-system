@@ -8901,8 +8901,8 @@ msgstr "No separate reviewer and approver who did not prepare the report would r
 msgid "لا يُرسل التقرير: فريق المهمة لا يترك له مراجعاً ومعتمداً مختلفين من غير مُعدّيه (فصل المهام). اطلب تعديل فريق المهمة ثم أرسله."
 msgstr "The report cannot be submitted: the engagement team leaves no separate reviewer and approver who did not prepare it (segregation of duties). Ask for the engagement team to be changed, then submit it."
 
-msgid "تنقص فترة التقرير (من وإلى)، وهي لازمة قبل إرساله واعتماده."
-msgstr "The report period (from and to) is missing. It is needed before the report is submitted and approved."
+msgid "تنقص فترة التقرير (من وإلى)، وهي لازمة قبل إرساله ومراجعته واعتماده."
+msgstr "The report period (from and to) is missing. It is needed before the report is submitted, reviewed and approved."
 
 msgid "ينقص تاريخ اجتماع مناقشة الملاحظات وحضوره، وهما لازمان قبل اعتماد التقرير وإصداره."
 msgstr "The date and attendees of the findings discussion meeting are missing. They are needed before the report is approved and issued."
@@ -8936,6 +8936,12 @@ msgstr "Findings discussion meeting"
 
 msgid "اكتب كل اسم في سطر. لا تُطبع الأسماء في التقرير، ويراها مُعدّوه ومن يراجعه أو يعتمده."
 msgstr "Enter one name per line. Names are not printed in the report. Its preparers, reviewers and approvers can see them."
+
+msgid "اكتب كل اسم في سطر. لا تُطبع الأسماء في التقرير، ويراها مُعدّوه ومن يراجعه أو يعتمده، وحامل صلاحية إصداره حتى يصدر."
+msgstr "Enter one name per line. Names are not printed in the report. Its preparers, reviewers and approvers can see them, and until it is issued, whoever can issue it."
+
+msgid "تغيّرت بيانات التقرير بعد فتح الصفحة، فلم تُحفظ تعديلاتك. ما كتبته باقٍ في النموذج أدناه؛ قارنه بالمحتوى الحالي ثم احفظ ليحل محله."
+msgstr "The report details changed after you opened the page, so your edits were not saved. What you typed is still in the form below; compare it with the current content, then save to replace it."
 
 msgid "لم يحن هذا التاريخ بعد. أدخل تاريخ اجتماع انعقد."
 msgstr "This date is in the future. Enter the date of a meeting that has taken place."

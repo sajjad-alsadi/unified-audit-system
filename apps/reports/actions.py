@@ -60,7 +60,7 @@ def refusal(action, user, report) -> Refusal | None:
     if action == "review":
         if problem := report.reviewer_problem(user.pk):
             return Refusal(problem)
-        if problem := path_problem(report, report.submitted_by, reviewer=user):
+        if problem := report.period_missing() or path_problem(report, report.submitted_by, reviewer=user):
             return Refusal(problem, shown=True)
     if action == "approve":
         if problem := report.review_missing() or report.approver_problem(user.pk):

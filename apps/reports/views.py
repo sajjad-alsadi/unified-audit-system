@@ -620,15 +620,20 @@ def _locked_report(pk):
 @require_permission("reports.view_all")
 def report_details_edit(request, pk):
     """فترة تقرير نتائج التدقيق واجتماع مناقشته. من يعدّلهما تقرره `actions` بحالته، على الصف المقفل عند الحفظ."""
+    is_stale = False
     try:
         if request.method == "POST":
             with transaction.atomic():
                 report = _locked_with_engagement(pk)
                 actions.require("edit_details", request.user, report)
                 form = ReportDetailsForm(request.POST, report=report)
-                is_saved = form.is_valid()
+                is_valid = form.is_valid()
+                is_stale = is_valid and form.is_stale
+                is_saved = is_valid and not is_stale
                 if is_saved:
-                    _save_details(request, report, form.cleaned_data)
+                    _save_details(request, report, form.changed_values)
+                elif is_stale:
+                    form.show_as_current()
             if is_saved:
                 messages.success(request, _("تم حفظ بيانات التقرير."))
                 return saved(request, redirect("reports:report_detail", pk=report.pk))
@@ -639,16 +644,15 @@ def report_details_edit(request, pk):
     except ValidationError as exc:
         messages.error(request, exc.messages[0])
         return redirect("reports:report_detail", pk=pk)
-    return render_editor(request, "reports/report_details_form.html", {"form": form, "report": report})
+    return render_editor(request, "reports/report_details_form.html", {"form": form, "report": report, "is_stale": is_stale})
 
 
-def _save_details(request, report, values):
+def _save_details(request, report, changed):
     """تغيير الفترة يمسح المراجعة لأنها من المحتوى المراجَع، والاجتماع خارجه. والحدث يذكر ما تغيّر بلا أسماء الحضور."""
-    changed = [field for field, value in values.items() if getattr(report, field) != value]
     if not changed:
         return
-    for field in changed:
-        setattr(report, field, values[field])
+    for field, value in changed.items():
+        setattr(report, field, value)
     review_cleared = report.reviewed_by_id is not None and not set(PERIOD_FIELDS).isdisjoint(changed)
     if review_cleared:
         report.reviewed_by = None
@@ -659,7 +663,7 @@ def _save_details(request, report, values):
         ip=client_ip(request),
         object_type="reports.PeriodicReport",
         object_id=report.pk,
-        changed_fields=changed,
+        changed_fields=list(changed),
         review_cleared=review_cleared,
     )
 

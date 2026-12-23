@@ -217,7 +217,7 @@ class ReportLifecycleTests(ReportsBase):
                 {"report_type": "engagement_results", "period_year": 2026, "period_quarter": "q1", "engagement": self.engagement.pk},
             )
             report = PeriodicReport.objects.get(period_year=2026, report_number=1)
-            self.client.post(reverse("reports:report_details_edit", args=[report.pk]), REPORT_DETAILS)
+            self.client.post(reverse("reports:report_details_edit", args=[report.pk]), {**REPORT_DETAILS, "seen_fingerprint": report.details_fingerprint()})
             self.client.post(reverse("reports:report_submit_review", args=[report.pk]))
             report.refresh_from_db()
             self.assertEqual(report.state, ReportState.UNDER_REVIEW)

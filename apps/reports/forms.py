@@ -26,14 +26,19 @@ class ReportDetailsForm(forms.Form):
         required=False,
         help_text=_("اكتب كل اسم في سطر. لا تُطبع الأسماء في التقرير، ويراها مُعدّوه ومن يراجعه أو يعتمده."),
     )
+    seen_fingerprint = forms.CharField(required=False, widget=forms.HiddenInput)
 
     def __init__(self, *args, report, **kwargs):
-        super().__init__(*args, initial={name: getattr(report, name) for name in (*PERIOD_FIELDS, *MEETING_FIELDS)}, **kwargs)
+        saved = {name: getattr(report, name) for name in (*PERIOD_FIELDS, *MEETING_FIELDS)}
+        super().__init__(*args, initial={**saved, "seen_fingerprint": report.details_fingerprint()}, **kwargs)
         required = ()
         if report.approved_without_period:
             for name in PERIOD_FIELDS:
                 del self.fields[name]
             required = MEETING_FIELDS
+            self.fields["discussion_attendees"].help_text = _(
+                "اكتب كل اسم في سطر. لا تُطبع الأسماء في التقرير، ويراها مُعدّوه ومن يراجعه أو يعتمده، وحامل صلاحية إصداره حتى يصدر."
+            )
         elif report.state == ReportState.UNDER_REVIEW:
             required = PERIOD_FIELDS
         for name in required:
@@ -59,6 +64,22 @@ class ReportDetailsForm(forms.Form):
         if start and end and start > end:
             self.add_error("covers_to", _("نهاية الفترة قبل بدايتها."))
         return cleaned
+
+    @property
+    def changed_values(self):
+        """ما يخالف المحفوظ الآن من القيم المقبولة."""
+        return {name: self.cleaned_data[name] for name in (*PERIOD_FIELDS, *MEETING_FIELDS)
+                if name in self.fields and self.cleaned_data[name] != self.initial[name]}
+
+    @property
+    def is_stale(self):
+        """هل يكتب فوق تعديل حُفظ بعد فتحه؟"""
+        return bool(self.changed_values) and self.cleaned_data["seen_fingerprint"] != self.initial["seen_fingerprint"]
+
+    def show_as_current(self):
+        """بعد عرض المحفوظ الآن بجانب ما كُتب: الحفظ التالي مقصود، فيحمل بصمة ما عُرض."""
+        self.data = self.data.copy()
+        self.data["seen_fingerprint"] = self.initial["seen_fingerprint"]
 
     def _require_both(self, names, message):
         """الخطأ على الحقل الناقص؛ وحقل له خطؤه يكفيه."""

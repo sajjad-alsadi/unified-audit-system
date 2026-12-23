@@ -30,8 +30,8 @@ NO_MEETING = {"discussion_held_on": None, "discussion_attendees": ""}
 NAMES = "أول الأسماء السرية\nثاني الأسماء السرية"
 SECRET = "الأسماء السرية"
 PERIOD_NEEDED = {
-    "ar": "تنقص فترة التقرير (من وإلى)، وهي لازمة قبل إرساله واعتماده.",
-    "en": "The report period (from and to) is missing. It is needed before the report is submitted and approved.",
+    "ar": "تنقص فترة التقرير (من وإلى)، وهي لازمة قبل إرساله ومراجعته واعتماده.",
+    "en": "The report period (from and to) is missing. It is needed before the report is submitted, reviewed and approved.",
 }
 MEETING_NEEDED = {
     "ar": "ينقص تاريخ اجتماع مناقشة الملاحظات وحضوره، وهما لازمان قبل اعتماد التقرير وإصداره.",
@@ -49,6 +49,11 @@ SAME = {
     name: value.strftime("%Y/%m/%d") if isinstance(value, date) else value for name, value in REPORT_DETAILS.items()
 }
 EDIT = "report_details_edit"
+NOT_A_DATE = "أدخل تاريخاً صحيحاً."
+STALE = {
+    "ar": "تغيّرت بيانات التقرير بعد فتح الصفحة، فلم تُحفظ تعديلاتك.",
+    "en": "The report details changed after you opened the page, so your edits were not saved.",
+}
 
 
 def details(report):
@@ -71,7 +76,9 @@ class DetailsTestCase(preparers.PreparersTestCase):
         return _grant(user, "report.issue")
 
     def edit(self, report, actor, data=None, lang="ar"):
-        return self.as_user(actor).post(url_in(lang, f"reports:{EDIT}", report.pk), {**SAME, **(data or {})})
+        """بنموذج فُتح الآن، إلا إن حملت `data` بصمة غيره."""
+        seen = {"seen_fingerprint": self.now(report).details_fingerprint()}
+        return self.as_user(actor).post(url_in(lang, f"reports:{EDIT}", report.pk), {**seen, **SAME, **(data or {})})
 
     def form_page(self, report, actor, lang="ar"):
         return self.as_user(actor).get(url_in(lang, f"reports:{EDIT}", report.pk))
@@ -80,7 +87,7 @@ class DetailsTestCase(preparers.PreparersTestCase):
         self.assertRedirects(response, url_in("ar", "reports:report_detail", report.pk), fetch_redirect_response=False)
         self.assertEqual(details(self.now(report)), expected)
 
-    def assertFormError(self, report, actor, data, field, text, lang="ar"):
+    def assertEditRefused(self, report, actor, data, field, text, lang="ar"):
         before, events = details(self.now(report)), AuditEvent.objects.count()
         response = self.edit(report, actor, data, lang)
         self.assertEqual(response.status_code, 200)
@@ -104,6 +111,17 @@ class RequiredTests(DetailsTestCase):
         self.assertNotIn(PERIOD_NEEDED["ar"], text_of(self.view(report, self.viewer)))
         self.edit(report, self.member_auditor, NO_MEETING | {"discussion_held_on": ""})
         self.submit(report)  # الاجتماع لا يُطلب للإرسال
+
+    def test_review_refused_without_period(self):
+        """قيد المراجعة عند الترقية ولم يُراجَع: إضافة الفترة تمسح المراجعة، فلا تُطلب قبلها."""
+        report = self.make_report(**NO_PERIOD)
+        PeriodicReport.objects.filter(pk=report.pk).update(reviewed_by=None)
+        self.assertBlocked("report_review", report, self.division_head, PERIOD_NEEDED, ReportState.UNDER_REVIEW)
+        self.assertIsNone(self.now(report).reviewed_by)
+        self.assertNotIn(PERIOD_NEEDED["ar"], text_of(self.view(report, self.member_auditor)))  # ليست مراجعته
+        self.edit(report, self.division_head, NO_MEETING | {"discussion_held_on": ""})
+        self.post("report_review", report, self.division_head)  # والاجتماع لا يُطلب للمراجعة
+        self.assertEqual(self.now(report).reviewed_by, self.division_head)
 
     def test_approve_refused_without_period_or_meeting(self):
         for missing, message in ((NO_PERIOD, PERIOD_NEEDED), (NO_MEETING, MEETING_NEEDED)):
@@ -146,7 +164,7 @@ class RequiredTests(DetailsTestCase):
         self.assertNotIn(PERIOD_NEEDED["ar"], text_of(self.view(report, self.director)))
         page = self.form_page(report, self.director)
         self.assertNotContains(page, 'name="covers_from"')
-        self.assertFormError(report, self.director, {"discussion_held_on": "", "discussion_attendees": ""}, "discussion_held_on", "مطلوب")
+        self.assertEditRefused(report, self.director, {"discussion_held_on": "", "discussion_attendees": ""}, "discussion_held_on", "مطلوب")
         self.assertSaved(report, {**NO_PERIOD, **{name: NEW[name] for name in MEETING}}, self.edit(report, self.director, FORM))
         after = self.now(report)
         self.assertEqual(
@@ -167,6 +185,20 @@ class RequiredTests(DetailsTestCase):
         self.edit(report, self.director, FORM)
         self.post("report_issue", report, self.director)
         self.assertEqual(self.now(report).state, ReportState.ISSUED)
+
+    def test_model_refuses_to_issue_without_meeting(self):
+        """ولو تجاوز مستدعٍ `actions`؛ ونوع آخر لا يُطلب له."""
+        report = self.legacy()
+        report.state = ReportState.ISSUED
+        with self.assertRaisesMessage(ValidationError, MEETING_NEEDED["ar"]):
+            report.save()
+        self.assertEqual(self.now(report).state, ReportState.APPROVED)
+        report.discussion_held_on, report.discussion_attendees = NEW["discussion_held_on"], NAMES
+        report.save()
+        other = self.make_report(ReportState.APPROVED, report_type=ReportType.QUARTERLY, engagement=None, **NO_PERIOD, **NO_MEETING)
+        other.state = ReportState.ISSUED
+        other.save()
+        self.assertEqual({self.now(report).state, self.now(other).state}, {ReportState.ISSUED})
 
     def test_issued_before_upgrade_is_corrected_without_them(self):
         report = self.make_report(ReportState.ISSUED, **NO_PERIOD, **NO_MEETING)
@@ -245,16 +277,16 @@ class EditTests(DetailsTestCase):
         period = {name: FORM[name] for name in PERIOD}
         self.assertSaved(report, {**NEW, **NO_MEETING}, self.edit(report, self.member_auditor, empty | period))
         self.assertSaved(report, {**NO_PERIOD, **NO_MEETING}, self.edit(report, self.member_auditor, empty))
-        self.assertFormError(self.make_report(), self.member_auditor, empty, "covers_from", "مطلوب")
+        self.assertEditRefused(self.make_report(), self.member_auditor, empty, "covers_from", "مطلوب")
 
     def test_period_order_refused(self):
         report = self.draft()
         text = "نهاية الفترة"
-        self.assertFormError(report, self.member_auditor, {"covers_from": "2026/11/01"}, "covers_to", text)
+        self.assertEditRefused(report, self.member_auditor, {"covers_from": "2026/11/01"}, "covers_to", text)
         self.assertContains(self.edit(report, self.member_auditor, {"covers_from": "2026/11/01"}, "en"), "The period end is before its start.")
-        self.assertFormError(report, self.member_auditor, {"covers_to": ""}, "covers_to", "معاً")
-        self.assertFormError(report, self.member_auditor, {"covers_from": ""}, "covers_from", "معاً")
-        self.assertFormError(report, self.member_auditor, {"covers_from": "غداً"}, "covers_from", "")
+        self.assertEditRefused(report, self.member_auditor, {"covers_to": ""}, "covers_to", "معاً")
+        self.assertEditRefused(report, self.member_auditor, {"covers_from": ""}, "covers_from", "معاً")
+        self.assertEditRefused(report, self.member_auditor, {"covers_from": "غداً"}, "covers_from", NOT_A_DATE)
         for values in ({"covers_from": date(2026, 11, 1)}, {"covers_from": None}, {"covers_to": None}):
             with self.subTest("القاعدة", **values), self.assertRaises(IntegrityError), transaction.atomic():
                 PeriodicReport.objects.filter(pk=report.pk).update(**values)
@@ -263,7 +295,7 @@ class EditTests(DetailsTestCase):
     def test_meeting_in_the_future_refused(self):
         report = self.make_report()
         today = timezone.localdate()
-        self.assertFormError(
+        self.assertEditRefused(
             report, self.member_auditor, {"discussion_held_on": f"{today + timedelta(days=1):%Y/%m/%d}"}, "discussion_held_on", "لم يحن"
         )
         self.edit(report, self.member_auditor, {"discussion_held_on": f"{today:%Y/%m/%d}"})
@@ -272,9 +304,9 @@ class EditTests(DetailsTestCase):
     def test_blank_attendees_refused(self):
         report = self.make_report()
         for blank in ("", "  \r\n\t"):
-            self.assertFormError(report, self.member_auditor, {"discussion_attendees": blank}, "discussion_attendees", "الحضور")
-        self.assertFormError(report, self.member_auditor, {"discussion_held_on": ""}, "discussion_held_on", "الاجتماع")
-        self.assertFormError(report, self.member_auditor, {"discussion_attendees": "س" * 2001}, "discussion_attendees", "2000")
+            self.assertEditRefused(report, self.member_auditor, {"discussion_attendees": blank}, "discussion_attendees", "الحضور")
+        self.assertEditRefused(report, self.member_auditor, {"discussion_held_on": ""}, "discussion_held_on", "الاجتماع")
+        self.assertEditRefused(report, self.member_auditor, {"discussion_attendees": "س" * 2001}, "discussion_attendees", "2000")
         PeriodicReport.objects.filter(pk=report.pk).update(discussion_attendees=" \n ")  # صف لم يمر بالنموذج
         self.assertBlockedByBlank(report)
 
@@ -301,6 +333,53 @@ class EditTests(DetailsTestCase):
         after = self.now(report)
         self.assertEqual((details(after), after.reviewed_by), (REPORT_DETAILS, self.division_head))
 
+    def test_stale_form_does_not_overwrite_a_newer_edit(self):
+        """يُرفض برسالة ومعه المحفوظ الآن وما كتبه، وحفظه بعدها مقصود."""
+        mine = {"covers_to": "2026/10/30", "discussion_attendees": "ما كتبته أنا"}
+        for lang, text in STALE.items():
+            for label, tampered in (("قديمة", None), ("غائبة", ""), ("مزوّرة", "0" * 64)):
+                with self.subTest(lang=lang, seen=label), transaction.atomic():
+                    report = self.make_report()
+                    opened = self.form_page(report, self.member_auditor, lang).context["form"]["seen_fingerprint"].value()
+                    self.edit(report, self.division_head, {"discussion_attendees": NAMES})
+                    events = AuditEvent.objects.count()
+                    seen = {"seen_fingerprint": opened if tampered is None else tampered}
+                    response = self.edit(report, self.member_auditor, mine | seen, lang)
+                    self.assertContains(response, text)
+                    self.assertContains(response, SECRET)
+                    self.assertContains(response, "ما كتبته أنا")
+                    self.assertContains(response, 'value="2026/10/30"')
+                    now = self.now(report)
+                    self.assertEqual(details(now), {**REPORT_DETAILS, "discussion_attendees": NAMES})
+                    self.assertEqual((now.reviewed_by, AuditEvent.objects.count()), (self.division_head, events))
+                    seen = {"seen_fingerprint": response.context["form"]["seen_fingerprint"].value()}
+                    self.edit(report, self.member_auditor, mine | seen, lang)
+                    self.assertEqual(self.now(report).discussion_attendees, "ما كتبته أنا")
+                    transaction.set_rollback(True)
+
+    def test_stale_form_with_what_is_saved_is_not_a_conflict(self):
+        """إرسال مكرر للنموذج نفسه: المحفوظ هو ما كتبه."""
+        report = self.make_report()
+        once = FORM | {"seen_fingerprint": report.details_fingerprint()}
+        for _press in range(2):
+            self.assertSaved(report, NEW, self.edit(report, self.member_auditor, once))
+        self.assertEqual(self.events("report_details_updated").count(), 1)
+
+    def test_stale_legacy_form(self):
+        """الفترة ليست فيه، والاجتماع يتبع القاعدة نفسها."""
+        report = self.legacy()
+        seen = {"seen_fingerprint": report.details_fingerprint()}
+        self.edit(report, self.director, FORM)
+        response = self.edit(report, self.issuer(), FORM | seen | {"discussion_attendees": "ما كتبته أنا"})
+        self.assertContains(response, STALE["ar"])
+        self.assertNotContains(response, "بداية الفترة")
+        self.assertEqual(self.now(report).discussion_attendees, NAMES)
+
+    def test_help_names_who_sees_the_attendees(self):
+        for lang, text in (("ar", "وحامل صلاحية إصداره حتى يصدر"), ("en", "and until it is issued, whoever can issue it")):
+            self.assertContains(self.form_page(self.legacy(), self.director, lang), text)
+            self.assertNotContains(self.form_page(self.make_report(), self.director, lang), text)
+
     def test_page_and_form_in_both_languages(self):
         report = self.make_report()
         for lang, title, period in (("ar", "تعديل فترة التقرير والاجتماع", "فترة التقرير"), ("en", "Edit report period and meeting", "Report period")):
@@ -317,8 +396,9 @@ class EditTests(DetailsTestCase):
     @skipUnlessDBFeature("has_select_for_update")
     def test_engagement_is_locked_before_the_report(self):
         report, client = self.make_report(), self.as_user(self.member_auditor)
+        seen = report.details_fingerprint()
         with CaptureQueriesContext(connection) as captured:
-            client.post(url_in("ar", f"reports:{EDIT}", report.pk), FORM)
+            client.post(url_in("ar", f"reports:{EDIT}", report.pk), FORM | {"seen_fingerprint": seen})
         assert_rows_locked_before_first_event(self, captured)
         self.assertEqual(
             correspondence_reports.RollbackTests.locked_tables(self, captured), ["engagements_engagement", "reports_periodicreport"]
@@ -366,6 +446,14 @@ class PrivacyTests(DetailsTestCase):
                 for user in (self.auditee, self.sysadmin):
                     self.assertEqual(self.as_user(user).get(url_in("ar", "reports:report_detail", report.pk)).status_code, 403)
 
+    def test_creator_removed_from_the_team_still_sees_attendees(self):
+        """منشئه من مُعدّيه ولو خرج من الفريق (§2.7)، فيراها ويعدّلها."""
+        report = self.draft(created_by=self.member_auditor, discussion_attendees=NAMES, discussion_held_on=NEW["discussion_held_on"])
+        self.leave(self.member_auditor)
+        self.assertTrue(self.sees(self.member_auditor, report))
+        self.assertContains(self.form_page(report, self.member_auditor), SECRET)
+        self.assertTrue(self.sees(self.member_auditor, self.make_report(created_by=self.member_auditor, **{name: NEW[name] for name in MEETING})))
+
     def test_attendees_leave_no_trace_outside_the_page(self):
         """اللقطة وPDF والتنبيهات وسجل التدقيق، في الدورة كلها."""
         report = self.draft()
@@ -394,7 +482,7 @@ class PrivacyTests(DetailsTestCase):
         issuer = self.issuer()
         report = self.legacy()
         self.assertEqual(self.form_page(report, issuer).status_code, 200)
-        response = self.assertFormError(report, issuer, FORM | {"discussion_held_on": ""}, "discussion_held_on", "مطلوب")
+        response = self.assertEditRefused(report, issuer, FORM | {"discussion_held_on": ""}, "discussion_held_on", "مطلوب")
         self.assertContains(response, SECRET)  # ما كتبه يبقى له
         self.assertNotContains(response, "covers_from")
         self.edit(report, issuer, FORM)
@@ -419,6 +507,9 @@ class ConcurrencyTests(preparers.SerializedReportTestCase):
         return report
 
     def acting(self, name, actor, report, **data):
+        if name == EDIT:
+            report.refresh_from_db()
+            data["seen_fingerprint"] = report.details_fingerprint()
         return lambda: self.call(getattr(report_views, name), actor, report.pk, **data)
 
     def test_period_edit_against_approve(self):

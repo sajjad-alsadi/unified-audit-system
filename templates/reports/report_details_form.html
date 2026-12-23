@@ -4,8 +4,12 @@
 {% block page_title %}{% translate "تعديل فترة التقرير والاجتماع" %}{% endblock %}
 {% block page_crumb %}{% translate "التقارير" %}{% endblock %}
 {% block page_subtitle %}{% include "reports/_number.html" %}{% endblock %}
-{% block form_notice %}{% if report.reviewed_by_id and form.fields.covers_from %}<p class="alert alert-info">{% translate "تغيير الفترة يلغي مراجعة الشعبة المسجَّلة، فتلزم مراجعة جديدة." %}</p>{% endif %}{% endblock %}
-{% block form_body %}{{ form.non_field_errors }}{% for section in form.sections %}{% include "components/form_section.html" with title=section.title fields=section.fields only %}{% endfor %}{% endblock %}
+{% block form_notice %}{% if is_stale %}<div class="alert alert-warning" role="alert"><p>{% translate "تغيّرت بيانات التقرير بعد فتح الصفحة، فلم تُحفظ تعديلاتك. ما كتبته باقٍ في النموذج أدناه؛ قارنه بالمحتوى الحالي ثم احفظ ليحل محله." %}</p></div>{% endif %}{% if report.reviewed_by_id and form.fields.covers_from %}<p class="alert alert-info">{% translate "تغيير الفترة يلغي مراجعة الشعبة المسجَّلة، فتلزم مراجعة جديدة." %}</p>{% endif %}{% endblock %}
+{% block form_body %}{{ form.non_field_errors }}{{ form.seen_fingerprint }}{% if is_stale %}<div class="card"><header><h2>{% translate "المحتوى الحالي" %}</h2></header><section><dl class="uas-dl">
+  {% if form.fields.covers_from %}<dt>{% translate "فترة التقرير" %}</dt><dd>{% if report.covers_from %}{{ report.covers_from|date:"Y/m/d"|bdi }} – {{ report.covers_to|date:"Y/m/d"|bdi }}{% else %}—{% endif %}</dd>{% endif %}
+  <dt>{% translate "اجتماع مناقشة الملاحظات" %}</dt><dd>{% if report.discussion_held_on %}{{ report.discussion_held_on|date:"Y/m/d"|bdi }}{% else %}—{% endif %}</dd>
+  <dt>{% translate "حضور الاجتماع" %}</dt><dd>{% if report.discussion_attendees %}{{ report.discussion_attendees|linebreaksbr }}{% else %}—{% endif %}</dd>
+</dl></section></div>{% endif %}{% for section in form.sections %}{% include "components/form_section.html" with title=section.title fields=section.fields only %}{% endfor %}{% endblock %}
 {% block form_actions %}
 {% translate "حفظ التعديلات" as submit_label %}{% url 'reports:report_detail' report.pk as cancel_url %}{% translate "إلغاء" as cancel_label %}
 {% include "components/form_actions.html" with submit_label=submit_label cancel_url=cancel_url cancel_label=cancel_label %}

@@ -1,3 +1,5 @@
+import hashlib
+import json
 import re
 import uuid
 
@@ -277,10 +279,10 @@ class PeriodicReport(models.Model):
         return None if approved.exists() else _("لا يُعتمد التقرير السنوي دون رأي مهني مكتمل ومعتمد.")
 
     def period_missing(self):
-        """ما يمنع إرسال تقرير نتائج التدقيق واعتماده قبل إدخال فترته، أو None."""
+        """ما يمنع إرسال تقرير نتائج التدقيق ومراجعته واعتماده قبل إدخال فترته، أو None."""
         if self.report_type != ReportType.ENGAGEMENT_RESULTS or self.covers_from is not None:
             return None
-        return _("تنقص فترة التقرير (من وإلى)، وهي لازمة قبل إرساله واعتماده.")
+        return _("تنقص فترة التقرير (من وإلى)، وهي لازمة قبل إرساله ومراجعته واعتماده.")
 
     def meeting_missing(self):
         """ما يمنع اعتماد تقرير نتائج التدقيق وإصداره قبل تسجيل اجتماع مناقشته، أو None: نص الإيضاحات يقرر انعقاده."""
@@ -297,6 +299,11 @@ class PeriodicReport(models.Model):
             and self.state == ReportState.APPROVED
             and self.covers_from is None
         )
+
+    def details_fingerprint(self):
+        """بصمة الفترة والاجتماع: يرسلها نموذجهما ليُعرف أنه لم يُفتح قبل تعديل أحدث. لا تُرسل إلا لمن يرى الأسماء."""
+        values = [str(getattr(self, field) or "") for field in (*PERIOD_FIELDS, *MEETING_FIELDS)]
+        return hashlib.sha256(json.dumps(values).encode()).hexdigest()
 
     def _check_details(self, old):
         """الفترة تثبت بالاعتماد، والاجتماع معها؛ إلا اجتماع ما اعتُمد قبل إضافتهما، فحتى إصداره."""
@@ -393,6 +400,8 @@ class PeriodicReport(models.Model):
                 if self.state == ReportState.APPROVED and (
                     problem := self.review_missing() or self.opinion_missing() or self.period_missing() or self.meeting_missing()
                 ):
+                    raise ValidationError(problem)
+                if self.state == ReportState.ISSUED and (problem := self.meeting_missing()):
                     raise ValidationError(problem)
         super().save(*args, **kwargs)
         if created_under_review:
@@ -498,8 +507,6 @@ class ReportVersion(models.Model):
         return f"{self.report} — إصدار {self.version_no}"
 
     def save(self, *args, **kwargs):
-        import hashlib
-
         if self._state.adding:
             if not self.sha256:
                 digest = hashlib.sha256()
