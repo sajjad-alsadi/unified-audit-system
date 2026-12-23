@@ -274,7 +274,8 @@ def withdraw_file(file_id, reason, *, actor, ip) -> FileWithdrawal:
     """يسحب ملفاً رُفع بالخطأ، لرافعه أو للمدير ومعاونه؛ ومن إعادة الفتح للمدير ومعاونه وحدهما. سحب ما هو من المحتوى تغيير له."""
     reason = clean_reason(reason, _("سبب سحب الملف إلزامي."))
     with transaction.atomic():
-        entry = _locked_letter(actor, get_object_or_404(visible_files(actor), pk=file_id).entry_id)
+        found = get_object_or_404(visible_files(actor), pk=file_id)
+        entry = _locked_letter(actor, found.entry_id, kinds=_kinds_withdrawing(found.role))
         refuse_archived(entry)
         # يُقرأ بعد القفل: قد يكون سُحب أثناء الانتظار
         entry_file = _of(entry, get_object_or_404(visible_files(actor), pk=file_id))
@@ -322,9 +323,15 @@ def allowed_actions(user, entry) -> dict:
 
 def withdrawable(user, entry, active) -> list:
     """ما يُعرض سحبه من ملفات القيد الفعّالة `active`، بلا استعلام لكل ملف؛ والخدمة تعيد الفحص على الصف المقفل."""
-    if entry.direction != Direction.OUTGOING or entry.kind not in LETTER_KINDS or entry.is_archived:
+    if entry.direction != Direction.OUTGOING or entry.is_archived:
         return []
-    return [row for row in active if _may_withdraw(user, entry, row) and _withdrawal_problem(entry, row, active) is None]
+    return [
+        row
+        for row in active
+        if entry.kind in _kinds_withdrawing(row.role)
+        and _may_withdraw(user, entry, row)
+        and _withdrawal_problem(entry, row, active) is None
+    ]
 
 
 def content_fingerprint(entry) -> str:
@@ -500,10 +507,22 @@ def _content_problem(entry):
     return _unfit_signatory_message() if entry.signatory_id else _("لم يُختر موقّع؛ عدّل الكتاب واختره.")
 
 
+def _kinds_withdrawing(role):
+    """قيد التقرير لا يحمل إلا نسخه الموقّعة؛ وما سواها من ملفات الكتب وحدها."""
+    return SIGNED_KINDS if role == FileRole.SIGNED else LETTER_KINDS
+
+
 def _withdrawal_problem(entry, entry_file, active):
     if entry_file.role == FileRole.SIGNED:
-        others = any(row.role == FileRole.SIGNED and row.pk != entry_file.pk for row in active)
-        return None if others else _("هذه آخر نسخة موقّعة لكتاب صادر؛ ارفع بديلها قبل سحبها.")
+        # لكل نسخة من التقرير نسختها الموقّعة الباقية (§12.1)؛ والكتاب بلا نسخ تقرير فكلها سواء
+        if any(
+            row.role == FileRole.SIGNED and row.pk != entry_file.pk and row.report_version_id == entry_file.report_version_id
+            for row in active
+        ):
+            return None
+        if entry.kind == Kind.REPORT:
+            return _("هذه آخر نسخة موقّعة لهذه النسخة من التقرير؛ ارفع بديلها قبل سحبها.")
+        return _("هذه آخر نسخة موقّعة لكتاب صادر؛ ارفع بديلها قبل سحبها.")
     if entry.status not in EDITABLE_STATUSES:
         return numbered_message()
     return None

@@ -72,14 +72,16 @@ def import_upload_path(instance, filename):
 
 class PeriodicReportQuerySet(models.QuerySet):
     def matching_number(self, query):
-        """ما يعرض رقماً يوافق `query`: 4/1/40 أو 40، أو 2026/3 لما لا رقم رسمياً له، أو السنة."""
+        """ما يعرض رقماً يوافق `query`: 4/1/40 أو 40 أو 4-1-40-2026 كما في اسم الملف، أو 2026/3 لما لا رقم رسمياً له، أو السنة."""
         query = re.sub(r"\s+", "", normalize_digits(query))
         unnumbered = models.Q(official_reference="")
-        if re.fullmatch(r"\d+/\d+/\d+", query, re.ASCII):
+        if re.fullmatch(r"[0-9]/[0-9]/[0-9]{1,9}", query):
             return self.filter(official_reference=query)
-        if match := re.fullmatch(r"(\d{4})/(\d+)", query, re.ASCII):
+        if match := re.fullmatch(r"([0-9]-[0-9]-[0-9]{1,9})-([0-9]{4})(-v[0-9]{1,9})?", query):
+            return self.filter(official_reference=match[1].replace("-", "/"), official_dated_on__year=int(match[2]))
+        if match := re.fullmatch(r"([0-9]{4})/([0-9]{1,9})", query):
             return self.filter(unnumbered, period_year=int(match[1]), report_number=int(match[2]))
-        if re.fullmatch(r"\d+", query, re.ASCII):
+        if re.fullmatch(r"[0-9]{1,9}", query):
             return self.filter(
                 models.Q(period_year=int(query))
                 | models.Q(official_reference__endswith=f"/{query}")
@@ -134,6 +136,8 @@ class PeriodicReport(models.Model):
         on_delete=models.PROTECT,
         related_name="reports_approved",
     )
+    # يُكتب عند الاعتماد مرة واحدة وينتقل إلى قيد السجل؛ فارغ لما اعتُمد قبل إضافته
+    approved_at = models.DateTimeField(null=True, blank=True, editable=False)
     issued_at = models.DateTimeField(null=True, blank=True)
     # الرقم الرسمي من سجل الصادر وتاريخه عند الإصدار (س4.4، D5)، ورمز المُصدِر من صفة المعتمد عند الاعتماد:
     # 1 لمدير القسم و2 لمعاونه. يُكتب كل منها مرة واحدة ولا يدخل اللقطة المجمّدة.
@@ -200,16 +204,17 @@ class PeriodicReport(models.Model):
             )
 
     def _check_official_number(self, old):
-        """الرقم وتاريخه يُكتبان مرة واحدة عند الإصدار، ورمز المُصدِر عند الاعتماد أو عند إصدار ما اعتُمد قبله."""
+        """مرة واحدة لكلٍّ: الرقم وتاريخه عند الإصدار، ووقت الاعتماد عنده، ورمز المُصدِر عنده أو عند إصدار ما اعتُمد قبله."""
         issuing = old["state"] == ReportState.APPROVED and self.state == ReportState.ISSUED
         approving = old["state"] == ReportState.UNDER_REVIEW and self.state == ReportState.APPROVED
         for field, may_write in (
             ("official_reference", issuing),
             ("official_dated_on", issuing),
             ("approved_issuer", issuing or approving),
+            ("approved_at", approving),
         ):
             if getattr(self, field) != old[field] and (old[field] or not may_write):
-                raise ValidationError(_("رقم التقرير الرسمي وتاريخه ورمز مُصدِره تُكتب مرة واحدة ولا تُعدَّل."))
+                raise ValidationError(_("رقم التقرير الرسمي وتاريخه ورمز مُصدِره ووقت اعتماده تُكتب مرة واحدة ولا تُعدَّل."))
 
     def save(self, *args, **kwargs):
         if self._state.adding and (self.official_reference or self.official_dated_on):
@@ -226,6 +231,7 @@ class PeriodicReport(models.Model):
                     "official_reference",
                     "official_dated_on",
                     "approved_issuer",
+                    "approved_at",
                 )
                 .first()
             )

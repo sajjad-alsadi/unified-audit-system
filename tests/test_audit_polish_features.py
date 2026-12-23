@@ -367,6 +367,16 @@ class GlobalSearchTests(BaseUserTestCase):
         kinds = [g["kind"] for g in groups]
         self.assertIn("plan", kinds)
 
+    def test_plan_year_search_accepts_arabic_digits_and_survives_any_number(self):
+        _login(self.client, "chief")
+        response = self.client.get(reverse("core:search"), {"q": "٢٠٢٦"})
+        self.assertIn("plan", [g["kind"] for g in response.context["groups"]])
+        for query in ("9" * 5000, "9" * 30, "9999999999", "999999999", "²", "0"):
+            with self.subTest(query[:12]):
+                response = self.client.get(reverse("core:search"), {"q": query})
+                self.assertEqual(response.status_code, 200)
+                self.assertNotIn("plan", [g["kind"] for g in response.context["groups"]])
+
     def test_report_results_by_number(self):
         from apps.reports.models import PeriodicReport
 

@@ -1,3 +1,5 @@
+import re
+
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
@@ -8,6 +10,7 @@ from django.utils.translation import gettext as _
 
 from apps.accounts.permissions import require_permission
 from apps.core.dashboard import dashboard_context
+from apps.core.parsing import normalize_digits
 
 
 def dashboard(request):
@@ -112,8 +115,8 @@ def global_search(request):
         if request.user.has_permission("plan.view"):
             # الخطط الملغاة منطقياً لا تظهر في البحث (ن-46)
             plans = AnnualPlan.objects.filter(is_deleted=False)
-            if query.isdigit():
-                plans = plans.filter(Q(title_ar__icontains=query) | Q(year=int(query)))
+            if re.fullmatch(r"[0-9]{4}", year := normalize_digits(query)):
+                plans = plans.filter(Q(title_ar__icontains=query) | Q(year=int(year)))
             else:
                 plans = plans.filter(title_ar__icontains=query)
             plans = plans.order_by("-year")

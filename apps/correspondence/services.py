@@ -57,10 +57,11 @@ def awaits_opening_by(user) -> bool:
 
 @contextmanager
 def issue_report_entry(report, *, actor, ip):
-    """يمنح التقرير المعتمد رقمه التالي من سجل الصادر، ويسلّم قيده لما يكمل الإصدار داخل السياق.
+    """يمنح التقرير المعتمد رقمه التالي من سجل الصادر، ويسلّم (قيده، لحظة الإصدار) لما يكمل الإصدار داخل السياق.
 
     سياق لا دالة: حفظ التقرير وتوليد ملفه بالرقم يجريان بعد منحه وقبل أول حدث، لأن `record` يقفل سلسلة التدقيق
     حتى نهاية المعاملة. فيُكتب حدث القيد عند الخروج، ولا يُنسى؛ وأي خطأ في الداخل يرجع بالمعاملة كلها.
+    ومن اللحظة نفسها السنة وتاريخ القيد؛ أما وقت الاعتماد فمن التقرير، وفارغ لما اعتُمد قبل حفظه.
     يُستدعى داخل معاملة قفلت المهمة ثم التقرير.
     """
     _require_transaction("issue_report_entry")
@@ -86,7 +87,7 @@ def issue_report_entry(report, *, actor, ip):
         signatory_name=approver.full_name,
         signatory_title=printed_title(issuer),
         approved_by=approver,
-        approved_at=now,
+        approved_at=report.approved_at,
         year=on.year,
         dated_on=on,
     )
@@ -94,7 +95,10 @@ def issue_report_entry(report, *, actor, ip):
     entry.number = grant_number(Direction.OUTGOING, on)
     entry.save()
     EntryParticipant.objects.create(entry=entry, user=report.created_by)
-    yield entry
+    yield entry, now
+    # المحفوظ لا ما في الذاكرة: قيد بلا تقرير يحمل رقمه خطأ في المستدعي، فلا يُسجَّل
+    if not type(report).objects.filter(pk=report.pk, official_reference=entry.reference).exists():
+        raise RuntimeError("issue_report_entry: the report was not saved with the reference of its entry")
     with transaction.atomic():
         record("entry_report_issued", entry, actor, ip, report_id=str(report.pk), dated_on=on.isoformat(), issuer=issuer)
 

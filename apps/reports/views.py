@@ -674,7 +674,7 @@ def report_approve(request, pk):
             # رمز المُصدِر من صفة المعتمد الآن: لا يغيّره تغيّر صفته أو تعطيل حسابه قبل الإصدار (D5).
             report.approved_issuer = report_issuer_for(request.user)
             report.state = ReportState.APPROVED
-            report.approved_by = request.user
+            report.approved_by, report.approved_at = request.user, timezone.now()
             # تجميد المحتوى المعتمد (م-36): ما يُصدر لاحقاً هو هذه اللقطة وبصمتها لا البيانات الحية.
             report.approved_content = pdf_service.build_report_snapshot(report)
             report.approved_content_sha256 = pdf_service.snapshot_sha256(report.approved_content)
@@ -717,9 +717,9 @@ def _issue_with_version(request, pk):
         else:
             # تقرير اعتُمد قبل تجميد المحتوى: يُصدر من لقطة لحظة الإصدار ويُوسَم ذلك في الأثر.
             snapshot, frozen_at = pdf_service.build_report_snapshot(report), "issue"
-        with issue_report_entry(report, actor=request.user, ip=ip) as entry:
+        with issue_report_entry(report, actor=request.user, ip=ip) as (entry, issued_at):
             report.state = ReportState.ISSUED
-            report.issued_at = entry.approved_at
+            report.issued_at = issued_at
             report.official_reference, report.official_dated_on = entry.reference, entry.dated_on
             report.approved_issuer = entry.issuer
             report.save()

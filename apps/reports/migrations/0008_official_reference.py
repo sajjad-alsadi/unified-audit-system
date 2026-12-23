@@ -22,6 +22,11 @@ class Migration(migrations.Migration):
         ),
         migrations.AddField(
             model_name="periodicreport",
+            name="approved_at",
+            field=models.DateTimeField(blank=True, editable=False, null=True),
+        ),
+        migrations.AddField(
+            model_name="periodicreport",
             name="official_dated_on",
             field=models.DateField(blank=True, editable=False, null=True),
         ),

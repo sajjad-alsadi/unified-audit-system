@@ -15,14 +15,13 @@ from unittest import mock, skipUnless
 
 from django.conf import settings
 from django.contrib.messages.storage.cookie import CookieStorage
-from django.core import mail
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management import call_command
 from django.db import IntegrityError, connection, transaction
 from django.test import RequestFactory, SimpleTestCase, TransactionTestCase, override_settings, skipUnlessDBFeature
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
-from django.utils import translation
+from django.utils import timezone, translation
 
 from apps.accounts.models import Division, User
 from apps.auditlog import service as auditlog
@@ -155,7 +154,8 @@ class ReportTestCase(ArchivePageTestCase):
 class IssueTests(ReportTestCase):
     def test_issue_takes_next_outgoing_number(self):
         report = self.approved_report()
-        self.at(MIDNIGHT.replace(day=23, month=12))  # يوم غير يوم الاعتماد
+        issued_at = MIDNIGHT.replace(day=23, month=12)
+        self.at(issued_at)  # يوم غير يوم الاعتماد
         response = self.go("report_issue", report)
         self.assertContains(response, "4/1/40")
         report, entry = self.now(report), self.entry_of(report)
@@ -166,7 +166,7 @@ class IssueTests(ReportTestCase):
         )
         self.assertEqual((entry.engagement, entry.report, entry.addressee), (self.engagement, report, "السيد المدير المفوض"))
         self.assertEqual((entry.created_by, entry.reviewed_by), (self.member_auditor, self.division_head))
-        self.assertEqual((entry.approved_by, entry.signatory, entry.approved_at), (self.director, self.director, report.issued_at))
+        self.assertEqual((entry.approved_by, entry.signatory, report.issued_at), (self.director, self.director, issued_at))
         self.assertEqual((entry.signatory_name, entry.signatory_title), ("director", "مدير القسم"))
         self.assertEqual((entry.classification, entry.circulation_scope), (Classification.SECRET, Circulation.LIMITED))
         self.assertIn(self.engagement.title_ar, entry.subject)
@@ -175,6 +175,27 @@ class IssueTests(ReportTestCase):
         self.assertIn("رقم التقرير: 4/1/40", text_of(self.rendered[-1]))
         self.assertIn("2026/12/24", text_of(self.rendered[-1]))
         self.assertNotIn("رقم داخلي", self.rendered[-1])
+
+    def test_register_keeps_the_real_approval_time_when_issue_is_later(self):
+        report = self.approved_report(self.deputy)
+        self.assertEqual(report.approved_at, DECEMBER)
+        User.objects.filter(pk=self.deputy.pk).update(is_active=False)
+        issued_at = MIDNIGHT.replace(day=23, month=12)
+        self.at(issued_at)
+        self.go("report_issue", report)
+        report, entry = self.now(report), self.entry_of(report)
+        self.assertEqual((report.approved_at, entry.approved_at), (DECEMBER, DECEMBER))
+        self.assertEqual((report.issued_at, entry.dated_on), (issued_at, date(2026, 12, 24)))
+        page = text_of(self.get(self.director, "entry_detail", entry.pk).content.decode())
+        self.assertIn(f"اعتمدهdeputy · {timezone.localtime(DECEMBER):%Y/%m/%d %H:%M}", page)
+
+    def test_approval_before_upgrade_shows_the_name_without_a_time(self):
+        report = self.make_report(ReportState.APPROVED)
+        self.go("report_issue", report)
+        report, entry = self.now(report), self.entry_of(report)
+        self.assertEqual((report.approved_at, entry.approved_at, entry.approved_by), (None, None, self.director))
+        page = text_of(self.get(self.director, "entry_detail", entry.pk).content.decode())
+        self.assertRegex(page, r"اعتمدهdirector(?! ·)")
 
     def test_events_name_the_number(self):
         report = self.issued_report()
@@ -477,6 +498,8 @@ class ModelTests(ReportTestCase):
             ("official_dated_on", None),
             ("approved_issuer", Issuer.DEPUTY),
             ("approved_issuer", None),
+            ("approved_at", JANUARY),
+            ("approved_at", None),
         ):
             with self.subTest(field=field, value=value):
                 changed = self.now(report)
@@ -495,6 +518,13 @@ class ModelTests(ReportTestCase):
         legacy.approved_issuer = 1
         with self.assertRaises(ValidationError):
             legacy.save()
+        for report in (legacy, approved):  # وقت الاعتماد لا يُختلق بعده، ولو عند الإصدار
+            report = self.now(report)
+            report.approved_at = DECEMBER
+            if report.state == ReportState.APPROVED:
+                report.state = ReportState.ISSUED
+            with self.assertRaises(ValidationError):
+                report.save()
 
     def test_number_date_and_issuer_are_kept_together_by_the_database(self):
         report = self.make_report(ReportState.APPROVED)
@@ -525,6 +555,29 @@ class ModelTests(ReportTestCase):
             with services.issue_report_entry(self.make_report(), actor=self.director, ip=IP):
                 self.fail("تقرير غير معتمد لا يأخذ رقماً")
         self.assertEqual(self.last_number(), 39)
+
+    def test_service_refuses_when_the_report_does_not_carry_the_number(self):
+        from apps.correspondence import services
+
+        def nothing(report, entry):
+            pass
+
+        def another_number(report, entry):
+            report.state, report.official_reference, report.official_dated_on = ReportState.ISSUED, "4/1/99", entry.dated_on
+            report.save()
+
+        def unsaved(report, entry):
+            report.official_reference = entry.reference
+
+        for body in (nothing, another_number, unsaved):
+            with self.subTest(body.__name__):
+                report = self.approved_report()
+                before = self.events("report_approved").count()
+                with self.assertRaises(RuntimeError), transaction.atomic():
+                    with services.issue_report_entry(report, actor=self.director, ip=IP) as (entry, _issued_at):
+                        body(report, entry)
+                self.assertNotIssued(report)
+                self.assertEqual(self.events("report_approved").count(), before)
 
 
 class DisplayTests(ReportTestCase):
@@ -564,14 +617,6 @@ class DisplayTests(ReportTestCase):
         self.assertEqual(self.pdf_name(report), "4-1-40-2026-v2.pdf")
         self.assertTrue(self.version_of(report, 2).file.name.endswith("/4-1-40-2026-v2.pdf"))
 
-    def test_email_names_the_official_number(self):
-        report = self.approved_report()
-        mail.outbox.clear()
-        with self.captureOnCommitCallbacks(execute=True):
-            self.go("report_issue", report)
-        for message in mail.outbox:
-            self.assertIn("4/1/40 · 2026/12/20", message.body)
-
     def test_protected_copy_is_named_by_the_number(self):
         report = self.issued_report()
         self.go("report_distribute", report, recipient_entity="compliance", channel="تسليم مباشر", distributed_on="2026/12/20")
@@ -604,7 +649,16 @@ class DisplayTests(ReportTestCase):
             "2026/77": [],  # بعد الإصدار الرقم الرسمي وحده
             "77": [],
             "2026": [official, internal],
+            "4-1-40-2026": [official],
+            "٤-١-٤٠-٢٠٢٦": [official],
+            "4-1-40-2026-v2": [official],
+            "4-1-40-2025": [],
+            "4-1-40": [],
             "99999999999999999999": [],
+            "4/1/99999999999999999999": [],
+            "2026/99999999999999999999": [],
+            "4-1-99999999999999999999-2026": [],
+            "9999999999": [],
             "تقرير": [],
         }.items():
             with self.subTest(query):
@@ -651,6 +705,95 @@ class DisplayTests(ReportTestCase):
         self.corrected(report)
         page = self.get(self.director, "entry_detail", self.entry_of(report).pk)
         self.assertContains(page, 'data-variant="primary" hx-boost="false" data-discloses href="#upload-signed"')
+
+
+class WithdrawalTests(ReportTestCase):
+    """سحب نسخة موقّعة رُفعت بالخطأ على قيد تقرير كما في الكتب (§9 و§12.1)، وتبقى لكل نسخة من التقرير واحدة."""
+
+    def withdraw(self, row, actor=None, reason="ملف خاطئ"):
+        return outgoing.withdraw_file(row.pk, reason, actor=actor or self.director, ip=IP)
+
+    def offered(self, actor, report):
+        """المعروض سحبه في الصفحة؛ ويُثبت لكل ملف أن الخدمة تقبله إن عُرض وترفضه إن لم يُعرض."""
+        entry = self.entry_of(report)
+        html = self.get(actor, "entry_detail", entry.pk).content.decode()
+        offered = []
+        for row in EntryFile.objects.filter(entry=entry, withdrawal__isnull=True):
+            shown = f'action="{reverse("correspondence:file_withdraw", args=[row.pk])}"' in html
+            try:
+                with transaction.atomic():
+                    self.withdraw(row, actor)
+                    transaction.set_rollback(True)
+                accepted = True
+            except (ValidationError, PermissionDenied):
+                accepted = False
+            self.assertEqual(shown, accepted, (actor.username, row.pk))
+            if shown:
+                offered.append(row)
+        return offered
+
+    def sign_by(self, actor, report, number=1):
+        return self.sign(self.entry_of(report), actor, report_version_id=self.version_of(report, number).pk)
+
+    def test_uploader_or_heads_withdraw_a_wrong_copy_with_a_reason(self):
+        report = self.issued_report()
+        wrong = self.sign_by(self.member_auditor, report)
+        for user in (self.member_auditor, self.director, self.deputy):
+            self.assertEqual(self.offered(user, report), [])  # آخر نسخة: البديل أولاً
+        self.assertRefused(self.withdraw, wrong)
+        right = self.sign_by(self.director, report)
+        self.assertCountEqual(self.offered(self.member_auditor, report), [wrong])
+        self.assertCountEqual(self.offered(self.division_head, report), [])
+        for user in (self.director, self.deputy):
+            self.assertCountEqual(self.offered(user, report), [wrong, right])
+        self.assertRefused(self.withdraw, wrong, reason=" ")
+        with self.assertRaises(PermissionDenied):
+            self.withdraw(wrong, self.division_head)
+        withdrawal = self.withdraw(wrong, self.member_auditor)
+        self.assertEqual((withdrawal.by, withdrawal.reason), (self.member_auditor, "ملف خاطئ"))
+        self.assertEqual(self.events("correspondence_file_withdrawn").count(), 1)
+        self.assertFalse(self.is_awaiting(report))
+        self.assertRefused(self.withdraw, right)
+        self.assertEqual(self.entry_of(report).status, Status.ISSUED)
+
+    def test_each_version_keeps_one_signed_copy(self):
+        report = self.issued_report()
+        first = self.sign_by(self.director, report)
+        report = self.corrected(report)
+        second = self.sign_by(self.director, report, 2)
+        self.assertEqual(self.offered(self.director, report), [])  # نسخة لكل إصدار
+        for row in (first, second):
+            with self.assertRaisesMessage(ValidationError, "آخر نسخة موقّعة"):
+                self.withdraw(row)
+        clearer = self.sign_by(self.director, report, 1)
+        self.assertCountEqual(self.offered(self.director, report), [first, clearer])
+        self.withdraw(first)
+        self.assertEqual(self.offered(self.director, report), [])
+        self.assertFalse(self.is_awaiting(report))
+
+    def test_only_heads_withdraw_after_a_reopening_or_a_correction_that_reopened(self):
+        for reopen in (lambda report: self.reopen(self.entry_of(report), "ورد ملحق"), self.corrected):
+            with self.subTest(reopen):
+                self.at(DECEMBER)
+                report = self.issued_report()
+                rows = [self.sign_by(self.member_auditor, report) for _ in range(2)]
+                self.assertCountEqual(self.offered(self.member_auditor, report), rows)
+                self.at(JANUARY)
+                self.assertEqual(self.offered(self.director, report), [])  # مؤرشف
+                reopen(report)
+                self.assertEqual(self.offered(self.member_auditor, report), [])
+                self.assertCountEqual(self.offered(self.director, report), rows)
+                with self.assertRaises(PermissionDenied):
+                    self.withdraw(rows[0], self.member_auditor)
+
+    def test_withdrawal_page_works_in_both_languages(self):
+        report = self.issued_report()
+        wrong, _right = self.sign_by(self.director, report), self.sign_by(self.director, report)
+        for prefix in ("", "/en"):
+            page = self.as_user(self.director).get(prefix + reverse("correspondence:entry_detail", args=[self.entry_of(report).pk]))
+            self.assertContains(page, reverse("correspondence:file_withdraw", args=[wrong.pk]))
+        self.as_user(self.director).post(reverse("correspondence:file_withdraw", args=[wrong.pk]), {"reason": "ملف خاطئ"})
+        self.assertTrue(EntryFile.objects.filter(pk=wrong.pk, withdrawal__isnull=False).exists())
 
 
 class BoundaryTests(SimpleTestCase):

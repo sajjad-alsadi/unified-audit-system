@@ -8853,8 +8853,8 @@ msgstr "Only an approved report that has not been issued takes a number from the
 msgid "تغيّرت مهمة التقرير الآن؛ أعد المحاولة."
 msgstr "The report's engagement has just changed. Try again."
 
-msgid "رقم التقرير الرسمي وتاريخه ورمز مُصدِره تُكتب مرة واحدة ولا تُعدَّل."
-msgstr "The report's official number, its date and its issuer code are written once and cannot be changed."
+msgid "رقم التقرير الرسمي وتاريخه ورمز مُصدِره ووقت اعتماده تُكتب مرة واحدة ولا تُعدَّل."
+msgstr "The report's official number, its date, its issuer code and its approval time are written once and cannot be changed."
 
 msgid "لا يأخذ التقرير رقمه الرسمي إلا عند إصداره."
 msgstr "A report takes its official number only when it is issued."
@@ -8867,3 +8867,6 @@ msgstr "Correction of a report entered in the outgoing register"
 
 msgid "اطبع آخر نسخة من ملف التقرير الرسمي في صفحة التقرير، ثم ارفعها هنا بعد توقيعها."
 msgstr "Print the latest version of the official report file from the report page, then upload it here once signed."
+
+msgid "هذه آخر نسخة موقّعة لهذه النسخة من التقرير؛ ارفع بديلها قبل سحبها."
+msgstr "This is the last signed copy of this report version; upload its replacement before withdrawing it."
