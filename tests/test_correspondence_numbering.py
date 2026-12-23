@@ -13,6 +13,12 @@ from apps.accounts.models import Division, HeadTitle
 from apps.auditlog.models import AuditEvent
 from apps.correspondence.models import (
     ISSUER_DIVISION,
+    CHANGEABLE_FIELDS,
+    FROZEN_FIELDS,
+    FROZEN_INCOMING_FIELDS,
+    FROZEN_OUTGOING_FIELDS,
+    NUMBERED_TRANSITIONS,
+    RULED_FIELDS,
     Classification,
     Circulation,
     Direction,
@@ -168,8 +174,10 @@ class OpeningTests(RegisterTestCase):
 
     def test_both_directions_are_opened_together_or_not_at_all(self):
         self.open_both({IN: 17, OUT: 39})
-        self.assertEqual((grant_number(IN, DAY), grant_number(OUT, DAY)), (18, 40))
-        RegisterCounter.objects.filter(direction=OUT).update(last_number=39)
+        with transaction.atomic():
+            self.assertEqual((grant_number(IN, DAY), grant_number(OUT, DAY)), (18, 40))
+            transaction.set_rollback(True)
+        grant_number(IN, DAY)
         events = AuditEvent.objects.count()
         with self.assertRaises(ValidationError) as caught:  # الوارد مُنح منه رقم
             self.open_both({OUT: 50, IN: 60})
@@ -287,7 +295,75 @@ class EntryModelTests(RegisterTestCase):
             EntryParticipant.objects.create(entry=entry, user=self.director)
 
 
+class FrozenFieldsTests(SimpleTestCase):
+    def test_every_column_is_declared_frozen_or_changeable(self):
+        """عمود جديد في القيد يُفشل هذا الاختبار حتى يُقرَّر حكمه بعد الترقيم، ثم يُنقل إلى المحفِّز بهجرة."""
+        columns = {field.attname for field in Entry._meta.concrete_fields}
+        for direction, frozen in ((OUT, FROZEN_OUTGOING_FIELDS), (IN, FROZEN_INCOMING_FIELDS)):
+            with self.subTest(direction=direction):
+                declared = [*FROZEN_FIELDS, *frozen, *RULED_FIELDS, *CHANGEABLE_FIELDS[direction]]
+                self.assertCountEqual(declared, columns)
+
+    def test_transitions_name_every_numbered_status(self):
+        self.assertEqual(set(NUMBERED_TRANSITIONS), set(Status) - {Status.DRAFT, Status.PENDING})
+
+
 class ProtectionTests(RegisterTestCase):
+    def test_queryset_cannot_bypass_the_freeze(self):
+        letter, received = self.numbered(), self.incoming()
+        report = self.numbered(number=41, kind=Kind.REPORT)
+        for entry, values in (
+            (letter, {"number": 41}),
+            (letter, {"subject": "آخر"}),
+            (letter, {"signatory": self.director}),
+            (letter, {"created_by_id": self.director.pk}),
+            (letter, {"party_name": "آخر"}),
+            (letter, {"status": Status.CANCELLED}),
+            (received, {"dated_on": DAY}),
+            (received, {"cancelled_reason": "آخر"}),
+            (report, {"engagement": None}),
+        ):
+            with self.subTest(values=values), self.assertRaises(ValidationError):
+                Entry.objects.filter(pk=entry.pk).update(**values)
+        letter.subject = "آخر"
+        with self.assertRaises(ValidationError), transaction.atomic():
+            Entry.objects.bulk_update([letter], ["subject"])
+        with self.assertRaises(ValidationError):
+            Entry.objects.bulk_create([letter], update_conflicts=True, update_fields=["subject"], unique_fields=["id"])
+        self.assertEqual(set(Entry.objects.values_list("subject", flat=True)), {"موضوع"})
+
+    def test_queryset_still_updates_what_may_change(self):
+        letter, received, draft = self.numbered(), self.incoming(), self.outgoing()
+        Entry.objects.filter(pk=letter.pk).update(classification=Classification.PUBLIC, reopened_at=timezone.now())
+        Entry.objects.filter(pk=received.pk).update(subject="آخر", party_name="جهة")
+        Entry.objects.filter(pk=draft.pk).update(subject="آخر", status=Status.PENDING)
+        self.assertEqual(Entry.objects.filter(subject="آخر").count(), 2)
+
+    def test_files_cannot_be_upserted(self):
+        stored = self.stored_file(self.outgoing())
+        with self.assertRaises(ValidationError):
+            EntryFile.objects.bulk_create([stored], update_conflicts=True, update_fields=["sha256"], unique_fields=["id"])
+        with self.assertRaises(ValidationError), transaction.atomic():
+            EntryFile.objects.bulk_update([stored], ["sha256"])
+
+    def test_year_is_the_year_of_the_date(self):
+        """للصادر سنة اعتماده وللوارد سنة تسجيله، وتاريخ القيد هو ذلك اليوم في الاتجاهين (§4.1)."""
+        for make in (self.numbered, self.incoming):
+            make(number=7, year=2027, dated_on=date(2027, 1, 1))
+            with self.subTest(make=make.__name__), self.assertRaises(IntegrityError), transaction.atomic():
+                make(number=8, year=2027, dated_on=date(2026, 12, 31))
+
+    def test_numbered_status_moves_only_along_its_path(self):
+        for status, new in (
+            (Status.ISSUED, Status.CANCELLED),
+            (Status.CANCELLED, Status.APPROVED),
+            (Status.CANCELLED, Status.ISSUED),
+        ):
+            entry = self.numbered(number=50 + Entry.objects.count(), status=status)
+            entry.status = new
+            with self.subTest(status=status, new=new), self.assertRaises(ValidationError):
+                entry.save()
+
     def test_models_refuse_delete(self):
         entry = self.outgoing()
         stored = self.stored_file(entry)

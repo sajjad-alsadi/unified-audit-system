@@ -241,6 +241,8 @@ python manage.py verify_media_integrity   # مطابقة SHA-256 لكل ملف �
 2. **فصل حساب التطبيق عن حساب الإدارة:** خدمة `web` (وقت التشغيل) تعمل بـ**دور التطبيق** `POSTGRES_APP_USER` المحدود: بلا SUPERUSER، بلا ملكية جداول (المالك هو حساب الإدارة الذي يشغّل الترحيلات فقط)، وبلا `CREATE` على المخطط. يُنشئه `deploy/postgres/init/01-create-app-role.sh` عند أول تهيئة، ويُسحب منه `UPDATE`/`DELETE` على جدول سجل التدقيق آلياً بواسطة ترحيل `apps/auditlog/migrations/0007_enforce_app_role_restrictions.py` (يقرأ `POSTGRES_APP_USER` من البيئة وقت الترحيل). وبهذا لا يعتمد المنع على المُحفِِّز وحده: حتى لو أسقط مالك الجدول المُحفِِّز يبقى دور التطبيق عاجزاً عن التعديل والحذف.
 3. **فحص نشر آلي:** `docker compose exec web python manage.py check --deploy` يفحص فعلياً على PostgreSQL أن حساب التطبيق ليس Superuser (`auditlog.E001`)، وليس مالك جدول سجل التدقيق (`auditlog.E002`)، ولا يملك صلاحية UPDATE/DELETE عليه (`auditlog.E003`)، ويفشل النشر إن انتُهك أي شرط.
 
+**سجل البريد ورقم التقرير الرسمي** محميان بالطريقة نفسها: محفِّزات `apps/correspondence/migrations/0003_register_protection.py` و`apps/reports/migrations/0009_official_reference_trigger.py` ترفض تغيير القيد المرقّم وملفاته وسحوبها ورجوع العدّاد وتغيير رقم التقرير ووقت اعتماده، ويُسحب من دور التطبيق `TRUNCATE` و`TRIGGER` على هذه الجداول وما لا يفعله التطبيق عليها من `UPDATE` و`DELETE`. يلزم ضبط `POSTGRES_APP_USER` وقت الترحيل، وتقف الهجرة في الإنتاج دونه.
+
 **الإثبات الفعلي (إلزامي بعد كل نشر وكل استعادة):**
 
 ```bash

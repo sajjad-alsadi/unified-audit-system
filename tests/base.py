@@ -1,6 +1,10 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from threading import Barrier
 
 import pyotp
+from django.core.exceptions import ValidationError
+from django.db import connection
 from django.test import TestCase
 from django.utils import timezone
 from django.utils.translation import deactivate_all
@@ -55,6 +59,30 @@ def open_register():
 
     for direction in Direction:
         RegisterCounter.objects.create(year=today().year, direction=direction, opening_number=0)
+
+
+def race(*actions, refused=ValidationError):
+    """ينفّذ الإجراءات معاً، كلٌّ باتصاله: "ok" أو "refused" لكل منها. لـTransactionTestCase على PostgreSQL.
+
+    المهلة تجعل التجمّد خطأ قاعدة يُفشل الاختبار بدل أن يعلّقه.
+    """
+    ready = Barrier(len(actions))
+
+    def run(action):
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute("SET lock_timeout = '10s'")
+                cursor.execute("SET statement_timeout = '20s'")
+            ready.wait(timeout=10)
+            action()
+            return "ok"
+        except refused:
+            return "refused"
+        finally:
+            connection.close()
+
+    with ThreadPoolExecutor(max_workers=len(actions)) as pool:
+        return list(pool.map(run, actions))
 
 
 class BaseUserTestCase(TestCase):

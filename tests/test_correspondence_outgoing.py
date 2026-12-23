@@ -3,8 +3,6 @@ import json
 import shutil
 import tempfile
 import uuid
-from concurrent.futures import ThreadPoolExecutor
-from threading import Barrier
 from pathlib import Path
 from unittest import mock, skipUnless
 
@@ -37,7 +35,7 @@ from apps.correspondence.models import (
 )
 from apps.correspondence.numbering import set_opening_number, today
 from apps.reports.models import PeriodicReport, ReportType, ReportVersion
-from tests.base import assert_rows_locked_before_first_event, make_user, open_register
+from tests.base import assert_rows_locked_before_first_event, make_user, open_register, race
 from tests.test_correspondence_files import PNG, TEST_CARD, MediaTestCase, note, pdf_bytes, upload
 
 IP = "10.0.0.5"
@@ -1021,27 +1019,11 @@ class ConcurrencyTests(TransactionTestCase):
         self.seen = {"seen_fingerprint": outgoing.content_fingerprint(self.entry)}
         outgoing.submit(self.entry.pk, actor=self.preparer, ip=IP, **self.seen)
 
-    def race(self, *actions):
-        ready = Barrier(len(actions))
-
-        def run(action):
-            try:
-                ready.wait(timeout=10)
-                action()
-                return "ok"
-            except ValidationError:
-                return "refused"
-            finally:
-                connection.close()
-
-        with ThreadPoolExecutor(max_workers=len(actions)) as pool:
-            return list(pool.map(run, actions))
-
     def approve_by(self, user):
         return lambda: outgoing.approve(self.entry.pk, actor=user, ip=IP, **self.seen)
 
     def test_two_approvals_of_one_letter_give_one_number(self):
-        self.assertCountEqual(self.race(self.approve_by(self.director), self.approve_by(self.deputy)), ["ok", "refused"])
+        self.assertCountEqual(race(self.approve_by(self.director), self.approve_by(self.deputy)), ["ok", "refused"])
         self.entry.refresh_from_db()
         self.assertEqual((self.entry.number, RegisterCounter.objects.get(direction=Direction.OUTGOING).last_number), (1, 1))
         self.assertEqual(AuditEvent.objects.filter(event_code="outgoing_approved").count(), 1)
@@ -1050,7 +1032,7 @@ class ConcurrencyTests(TransactionTestCase):
         def edit():
             outgoing.update_draft(self.entry.pk, {"subject": "موضوع آخر"}, actor=self.preparer, ip=IP, **self.seen)
 
-        results = self.race(self.approve_by(self.director), edit)
+        results = race(self.approve_by(self.director), edit)
         self.assertCountEqual(results, ["ok", "refused"])
         self.entry.refresh_from_db()
         expected = (Status.APPROVED, "طلب بيانات", 1) if results[0] == "ok" else (Status.DRAFT, "موضوع آخر", None)

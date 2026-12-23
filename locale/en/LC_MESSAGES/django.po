@@ -7918,6 +7918,12 @@ msgstr "A numbered entry cannot return to draft or pending approval."
 msgid "القيد المرقّم لا يُحذف."
 msgstr "A numbered entry cannot be deleted."
 
+msgid "انتقال حالة القيد غير مسموح."
+msgstr "This change of the entry's status is not allowed."
+
+msgid "لا يُستبدل قيد من سجل البريد ولا ملفه بالإدراج."
+msgstr "Mail register entries and their files cannot be replaced by an insert."
+
 msgid "رقم الافتتاح يضبطه مدير القسم وحده."
 msgstr "Only the department manager can set the opening number."
 

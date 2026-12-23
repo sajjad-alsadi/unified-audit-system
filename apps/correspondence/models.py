@@ -39,6 +39,14 @@ UNNUMBERED_STATUSES = [Status.DRAFT, Status.PENDING]
 OUTGOING_STATUSES = [Status.DRAFT, Status.PENDING, Status.APPROVED, Status.ISSUED, Status.CANCELLED]
 SIGNABLE_STATUSES = [Status.APPROVED, Status.ISSUED]
 INCOMING_STATUSES = [Status.REGISTERED, Status.CLOSED]
+# ما بعد الترقيم وحده؛ وما قبله يحكمه outgoing.py
+NUMBERED_TRANSITIONS = {
+    Status.APPROVED: (Status.ISSUED, Status.CANCELLED),
+    Status.ISSUED: (Status.APPROVED,),
+    Status.CANCELLED: (),
+    Status.REGISTERED: (Status.CLOSED,),
+    Status.CLOSED: (Status.REGISTERED,),
+}
 
 
 class Issuer(models.IntegerChoices):
@@ -92,17 +100,60 @@ class FileRole(models.TextChoices):
     SIGNED = "signed", _("النسخة الموقّعة")
 
 
-NUMBER_FIELDS = ("direction", "kind", "year", "number", "dated_on")
-OUTGOING_CONTENT_FIELDS = (
+# حكم كل عمود من القيد بعد أن يأخذ رقمه. ينسخه محفِّز القاعدة (هجرة 0003)، فتغييره هنا يحتاج هجرة تحدّث المحفِّز؛
+# ويحرس الاتفاقَ وشمولَ كل عمود اختبارا test_correspondence_numbering وtest_correspondence_postgres.
+FROZEN_FIELDS = (
+    "id",
+    "direction",
+    "kind",
+    "year",
+    "number",
+    "dated_on",
     "issuer",
     "addressee",
-    "subject",
     "signatory_id",
     "signatory_name",
     "signatory_title",
+    "report_id",
+    "created_by_id",
+    "created_at",
+    "submitted_by_id",
+    "submitted_at",
+    "review_requested_from_id",
+    "reviewed_by_id",
+    "reviewed_at",
+    "review_fingerprint",
+    "return_reason",
     "approved_by_id",
     "approved_at",
 )
+CANCEL_FIELDS = ("cancelled_by_id", "cancelled_at", "cancelled_reason")
+# بيانات الوارد التي يعدّلها المُسجِّل، ثم المدير ومعاونه (§8.1)، وبيانات إغلاقه
+INCOMING_FIELDS = (
+    "subject",
+    "party_type",
+    "party_entity_id",
+    "party_name",
+    "party_unit",
+    "their_number",
+    "their_date",
+    "received_on",
+    "received_via",
+    "notes",
+    "no_file_reason",
+    "closed_by_id",
+    "closed_at",
+    "close_reason",
+)
+FROZEN_OUTGOING_FIELDS = INCOMING_FIELDS
+FROZEN_INCOMING_FIELDS = CANCEL_FIELDS
+# للحالة مسارها (`NUMBERED_TRANSITIONS`)، والحذف المنطقي يمنعه قيد القاعدة، ومهمة قيد التقرير وحده لا تتغير
+RULED_FIELDS = ("status", "is_deleted", "engagement_id")
+_ALWAYS_CHANGEABLE = ("classification", "circulation_scope", "reopened_at", "reopen_reason", "updated_at")
+CHANGEABLE_FIELDS = {
+    Direction.OUTGOING: (*CANCEL_FIELDS, *_ALWAYS_CHANGEABLE),
+    Direction.INCOMING: (*INCOMING_FIELDS, *_ALWAYS_CHANGEABLE),
+}
 
 
 def user_key(**options):
@@ -117,6 +168,13 @@ def file_upload_to(instance, filename):
 class NoDeleteQuerySet(models.QuerySet):
     def delete(self):
         raise ValidationError(_("لا حذف نهائي من سجل البريد."))
+
+    def bulk_create(self, objs, batch_size=None, ignore_conflicts=False, update_conflicts=False, **kwargs):
+        if update_conflicts:
+            raise ValidationError(_("لا يُستبدل قيد من سجل البريد ولا ملفه بالإدراج."))
+        return super().bulk_create(objs, batch_size, ignore_conflicts, **kwargs)
+
+    bulk_create.alters_data = True
 
 
 def _awaiting_signed():
@@ -133,6 +191,22 @@ def _awaiting_signed():
 
 class EntryQuerySet(NoDeleteQuerySet):
     """مجموعات السجل السنوية (§4.1): كل قيد في واحدة منها بالضبط، وكلها محسوبة من السنة الجارية بلا علامة محفوظة."""
+
+    def update(self, **kwargs):
+        """لا يتجاوز `save()`: ما يتجمد بالترقيم والحالة لا يُكتبان هنا لقيد مرقّم."""
+        columns = {self.model._meta.get_field(name).attname for name in kwargs}
+        numbered = self.filter(number__isnull=False)
+        for rows, frozen in (
+            (numbered, (*FROZEN_FIELDS, "status")),
+            (numbered.filter(direction=Direction.OUTGOING), FROZEN_OUTGOING_FIELDS),
+            (numbered.filter(direction=Direction.INCOMING), FROZEN_INCOMING_FIELDS),
+            (numbered.filter(kind=Kind.REPORT), ("engagement_id",)),
+        ):
+            if columns.intersection(frozen) and rows.exists():
+                raise ValidationError(_("القيد المرقّم لا يتغير رقمه ولا تاريخه ولا محتوى كتابه."))
+        return super().update(**kwargs)
+
+    update.alters_data = True
 
     def awaiting_signed(self):
         return self.filter(_awaiting_signed())
@@ -267,6 +341,11 @@ class Entry(models.Model):
                 condition=Q(is_deleted=False) | Q(number__isnull=True),
                 name="chk_correspondence_numbered_kept",
             ),
+            # تاريخ القيد يوم اعتماد الصادر ويوم تسجيل الوارد، ومن اليوم نفسه سنته (§4.1)
+            models.CheckConstraint(
+                condition=Q(dated_on__isnull=True) | Q(dated_on__year=models.F("year")),
+                name="chk_correspondence_year_of_date",
+            ),
         ]
 
     def __str__(self):
@@ -318,16 +397,19 @@ class Entry(models.Model):
         super().save(*args, **kwargs)
 
     def _refuse_change_after_number(self):
-        old = type(self).objects.filter(pk=self.pk, number__isnull=False).values(*NUMBER_FIELDS, *OUTGOING_CONTENT_FIELDS).first()
+        old = type(self).objects.filter(pk=self.pk, number__isnull=False).values().first()
         if old is None:
             return
-        frozen = NUMBER_FIELDS
-        if old["direction"] == Direction.OUTGOING:
-            frozen += OUTGOING_CONTENT_FIELDS
+        frozen = FROZEN_FIELDS
+        frozen += FROZEN_OUTGOING_FIELDS if old["direction"] == Direction.OUTGOING else FROZEN_INCOMING_FIELDS
+        if old["kind"] == Kind.REPORT:
+            frozen += ("engagement_id",)
         if any(old[field] != getattr(self, field) for field in frozen):
             raise ValidationError(_("القيد المرقّم لا يتغير رقمه ولا تاريخه ولا محتوى كتابه."))
         if self.status in UNNUMBERED_STATUSES:
             raise ValidationError(_("القيد المرقّم لا يعود إلى مسودة ولا إلى قيد الاعتماد."))
+        if self.status != old["status"] and self.status not in NUMBERED_TRANSITIONS[old["status"]]:
+            raise ValidationError(_("انتقال حالة القيد غير مسموح."))
         if self.is_deleted:
             raise ValidationError(_("القيد المرقّم لا يُحذف."))
 

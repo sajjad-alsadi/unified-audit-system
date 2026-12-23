@@ -4,6 +4,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import connection, transaction
 from django.db.utils import DatabaseError
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from apps.auditlog.models import AuditEvent
@@ -30,6 +31,13 @@ class AuditChainTests(BaseUserTestCase):
         self.assertEqual(event.prev_hash, GENESIS_HASH)
         self.assertEqual(event.entry_hash, compute_entry_hash(event))
         self.assertTrue(timezone.is_aware(event.created_at))
+
+    def test_event_is_inserted_without_trying_an_update(self):
+        """دور التطبيق في الإنتاج بلا UPDATE على هذا الجدول: محاولته أولاً تُفشل كل حدث (PRD D4)."""
+        with CaptureQueriesContext(connection) as captured:
+            record("alpha", username="anon")
+        written = [query["sql"] for query in captured.captured_queries if query["sql"].startswith(("INSERT", "UPDATE"))]
+        self.assertEqual([sql.split(" ")[0] for sql in written], ["INSERT"])
 
     def test_chain_links_each_event_to_previous(self):
         e1, e2, e3 = self._record_three()

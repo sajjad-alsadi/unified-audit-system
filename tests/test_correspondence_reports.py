@@ -6,11 +6,9 @@ import re
 import shutil
 import tempfile
 import uuid
-from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from html import unescape
 from pathlib import Path
-from threading import Barrier
 from unittest import mock, skipUnless
 
 from django.conf import settings
@@ -42,7 +40,7 @@ from apps.notifications.service import reference_for
 from apps.reports import pdf as pdf_service
 from apps.reports import views as report_views
 from apps.reports.models import PeriodicReport, ReportState, ReportType, ReportVersion
-from tests.base import assert_rows_locked_before_first_event, make_user, open_register
+from tests.base import assert_rows_locked_before_first_event, make_user, open_register, race
 from tests.test_correspondence_archive import DECEMBER, JANUARY, LAST_MINUTE, MIDNIGHT, ArchivePageTestCase
 from tests.test_correspondence_files import TEST_CARD, pdf_bytes
 from tests.test_correspondence_outgoing import IP, letter_data, other_pdf
@@ -527,16 +525,17 @@ class ModelTests(ReportTestCase):
                 report.save()
 
     def test_number_date_and_issuer_are_kept_together_by_the_database(self):
-        report = self.make_report(ReportState.APPROVED)
-        rows = PeriodicReport.objects.filter(pk=report.pk)
+        """بإدراج صف جديد: التعديل يرفضه قبل القيد محفِّز reports/0009 على PostgreSQL."""
+        values = PeriodicReport.objects.filter(pk=self.make_report(ReportState.APPROVED).pk).values().get()
         for changes in (
             {"official_reference": "4/1/5"},
             {"official_dated_on": date(2026, 12, 1)},
             {"official_reference": "4/1/5", "official_dated_on": date(2026, 12, 1)},
             {"approved_issuer": 3},
         ):
-            with self.subTest(changes), self.assertRaises(IntegrityError), transaction.atomic():
-                rows.update(**changes)
+            row = PeriodicReport(**{**values, "id": uuid.uuid4(), **changes})
+            with self.subTest(changes), self.assertRaisesRegex(IntegrityError, "report_reference_has|report_approved_issuer"), transaction.atomic():
+                PeriodicReport.objects.bulk_create([row])
 
     def test_frozen_snapshot_hash_is_unchanged_by_the_number(self):
         report = self.approved_report()
@@ -935,9 +934,11 @@ class ConcurrencyTests(TransactionTestCase):
             report_type=ReportType.ENGAGEMENT_RESULTS, engagement=self.engagement, period_year=2026, report_number=number,
             created_by=self.preparer,
         )
-        PeriodicReport.objects.filter(pk=report.pk).update(
-            state=ReportState.APPROVED, reviewed_by=self.reviewer, approved_by=self.director, approved_issuer=1
-        )
+        for changes in (
+            {"state": ReportState.UNDER_REVIEW, "reviewed_by": self.reviewer},
+            {"state": ReportState.APPROVED, "approved_by": self.director, "approved_issuer": 1},
+        ):
+            PeriodicReport.objects.filter(pk=report.pk).update(**changes)
         return report
 
     def letter(self):
@@ -958,37 +959,30 @@ class ConcurrencyTests(TransactionTestCase):
 
         return post
 
-    def race(self, *actions):
-        ready = Barrier(len(actions))
-
-        def run(action):
-            try:
-                ready.wait(timeout=10)
-                action()
-                return "ok"
-            except PermissionDenied:
-                return "refused"
-            finally:
-                connection.close()
-
-        with ThreadPoolExecutor(max_workers=len(actions)) as pool:
-            return list(pool.map(run, actions))
-
     def numbers(self):
         return sorted(Entry.objects.filter(number__isnull=False).values_list("number", flat=True))
 
     def test_letter_approval_with_report_issue(self):
         for round_number in range(1, 6):
             report = self.report(round_number)
-            self.assertEqual(self.race(self.letter(), self.issuing(report)), ["ok", "ok"])
+            self.assertEqual(race(self.letter(), self.issuing(report)), ["ok", "ok"])
             report.refresh_from_db()
             self.assertEqual(report.official_reference, Entry.objects.get(report=report).reference)
         self.assertEqual(self.numbers(), list(range(1, 11)))
 
     def test_one_report_issued_twice_takes_one_number(self):
         report = self.report(1)
-        self.assertCountEqual(self.race(self.issuing(report), self.issuing(report)), ["ok", "refused"])
+        self.assertCountEqual(race(self.issuing(report), self.issuing(report), refused=PermissionDenied), ["ok", "refused"])
         self.assertEqual((self.numbers(), report.versions.count()), ([1], 1))
+
+    def test_two_reports_issued_together_take_consecutive_numbers(self):
+        for first in (1, 3, 5):
+            reports = [self.report(first), self.report(first + 1)]
+            self.assertEqual(race(*map(self.issuing, reports)), ["ok", "ok"])
+            for report in reports:
+                report.refresh_from_db()
+                self.assertEqual(report.official_reference, Entry.objects.get(report=report).reference)
+        self.assertEqual(self.numbers(), list(range(1, 7)))
 
     def test_signed_copy_racing_a_correction_never_completes_the_old_version(self):
         report = self.report(1)
@@ -1001,5 +995,5 @@ class ConcurrencyTests(TransactionTestCase):
                 report_version_id=version.pk,
             )
 
-        self.assertEqual(self.race(sign, self.issuing(report, report_views.report_correct, reason="تصويب")), ["ok", "ok"])
+        self.assertEqual(race(sign, self.issuing(report, report_views.report_correct, reason="تصويب")), ["ok", "ok"])
         self.assertTrue(entries.awaiting_signed_copy(entry))
