@@ -45,7 +45,7 @@
 
 **الخصوصية:** أسماء الحضور يراها مُعدّو التقرير الحاليون (لا من خرج من الفريق) وحاملو `report.review` أو `report.approve`، وحامل `report.issue` لتقرير معتمد قبل الترقية ما دام اجتماعه غير مكتمل أو لم يصدر. من يعدّل يرى، ومن لا يرى لا يعدّل: `actions.may_see_attendees(user, report)` يحكم الاثنين. غيرهم يرى «سُجّل الاجتماع» وتاريخه. الحدث يذكر أن الحضور تغيّر، بلا أسماء.
 
-- [ ] اختبارات فاشلة:
+- [x] اختبارات فاشلة:
   - `test_submit_refused_without_period`، `test_approve_refused_without_period_or_meeting`، والمانع ظاهر بدل الزر.
   - `test_report_under_review_at_upgrade`: مراجعه مثبَّت وبلا فترة ولا اجتماع، فلا يُعتمد حتى يكتملا وتُعاد المراجعة.
   - `test_period_change_clears_review`، `test_meeting_change_keeps_review`.
@@ -56,8 +56,8 @@
   - `test_issue_only_holder_sees_and_edits_legacy_meeting_only`: صلاحية ممنوحة مباشرة، GET وPOST وإعادة عرض النموذج عند الخطأ.
   - `test_audit_failure_rolls_back_details`.
   - PostgreSQL باتصالين: `test_period_edit_against_approve`، `test_meeting_edit_against_issue`.
-- [ ] التنفيذ، ثم الاختبارات خضراء.
-- [ ] commit: «أضف فترة التقرير واجتماع مناقشة الملاحظات».
+- [x] التنفيذ، ثم الاختبارات خضراء.
+- [x] commit: «أضف فترة التقرير واجتماع مناقشة الملاحظات».
 
 ## المهمة 23ب: أكثر من مُعدّ للتقرير
 
