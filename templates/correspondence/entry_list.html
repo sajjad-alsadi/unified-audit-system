@@ -3,6 +3,7 @@
 {% block title %}{% translate "سجل البريد" %}{% endblock %}
 {% block page_title %}{% translate "سجل البريد" %}{% endblock %}
 {% block page_crumb %}{% translate "العمليات" %}{% endblock %}
+{% block page_subtitle %}{% blocktranslate %}سجل سنة {{ year }}، وما لم يكتمل من السنوات السابقة.{% endblocktranslate %}{% endblock %}
 {% block page_actions %}
 <div class="uas-actions">
 {% if can_register and not opening_missing %}<a class="btn" data-variant="primary" data-editor="wide" data-go aria-haspopup="dialog" hx-boost="false" href="{% url 'correspondence:incoming_create' %}">{% translate "تسجيل وارد" %}</a>{% endif %}
@@ -13,20 +14,7 @@
 {% block toolbar %}
 {% if uploads_notice %}<p class="alert alert-warning">{{ uploads_notice }}</p>{% endif %}
 {% if opening_missing %}<p class="alert alert-info">{% if show_opening %}{% translate "لا يُسجَّل وارد قبل ضبط رقم افتتاح سجل الوارد: أدخل آخر رقم مستعمل في السجل الورقي." %}{% else %}{% translate "لا يُسجَّل وارد قبل أن يضبط مدير القسم رقم افتتاح سجل الوارد." %}{% endif %}</p>{% endif %}
-{% url 'correspondence:entry_list' as list_url %}
-<div class="uas-tabs" role="group" aria-label="{% translate 'اتجاه البريد' %}">
-{% for tab in tabs %}<a class="btn" data-variant="outline" href="{{ list_url }}{% if tab.key %}?direction={{ tab.key }}{% endif %}"{% if tab.active %} aria-current="true"{% endif %}>{{ tab.label }} ({{ tab.count }})</a>
-{% endfor %}</div>
-{% filters action_url=list_url hx_get=list_url hx_target="#entry-results" %}
-{% if direction %}<input type="hidden" name="direction" value="{{ direction }}">{% endif %}
-<label>{% translate "بحث" %} <input type="search" name="q" value="{{ request.GET.q }}" placeholder="{% translate 'الرقم أو الموضوع أو الجهة' %}"></label>
-<label>{% translate "الحالة" %} <select name="status"><option value="">{% translate "الكل" %}</option>{% for value, label in statuses %}<option value="{{ value }}"{% if request.GET.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-<label>{% translate "نوع الجهة" %} <select name="party_type"><option value="">{% translate "الكل" %}</option>{% for value, label in party_types %}<option value="{{ value }}"{% if request.GET.party_type == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-<label>{% translate "المُصدِر" %} <select name="issuer"><option value="">{% translate "الكل" %}</option>{% for value, label in issuers %}<option value="{{ value }}"{% if request.GET.issuer == value|stringformat:"d" %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-<label>{% translate "من" %} {% date_input "from" value=request.GET.from %}</label>
-<label>{% translate "إلى" %} {% date_input "to" value=request.GET.to %}</label>
-<div class="uas-actions uas-filters__end"><label class="uas-check"><input type="checkbox" name="awaiting_signed" value="1"{% if request.GET.awaiting_signed == "1" %} checked{% endif %}> {% translate "بانتظار النسخة الموقّعة" %}</label>
-<div class="uas-actions"><button type="submit" class="btn" data-variant="outline">{% translate "تطبيق" %}</button><a class="btn" data-variant="outline" href="{{ list_url }}">{% translate "تصفير" %}</a></div></div>
-{% endfilters %}
+{% include "correspondence/_tabs.html" %}
+{% url 'correspondence:entry_list' as list_url %}{% include "correspondence/_filters.html" with awaiting_filter=1 %}
 {% endblock %}
 {% block results %}<div id="entry-results">{% include "correspondence/_entry_results.html" %}</div>{% endblock %}

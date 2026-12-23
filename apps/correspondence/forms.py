@@ -409,6 +409,10 @@ class ReclassifyForm(forms.Form):
             allowed = enum.values if can_lower else incoming.raisable(enum.values, getattr(entry, name))
             self.fields[name].choices = [choice for choice in enum.choices if choice[0] in allowed]
 
+    @property
+    def has_choice(self):
+        return any(len(field.choices) > 1 for field in self.fields.values())
+
 
 class LinkForm(forms.Form):
     engagement = forms.ModelChoiceField(label=_("المهمة"), queryset=None, required=False, empty_label=_("بلا مهمة"))

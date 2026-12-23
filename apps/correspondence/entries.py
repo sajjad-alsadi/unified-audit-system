@@ -1,28 +1,30 @@
-"""إجراءات القيد المشتركة بين الوارد والصادر: التصنيف والربط بمهمة (docs/specs/correspondence.md §10).
+"""إجراءات القيد المشتركة بين الوارد والصادر: التصنيف والربط بمهمة وإعادة الفتح والأرشفة (docs/specs/correspondence.md §4.1 و§10).
 
-ليس أي منهما من محتوى الكتاب (§5.1)، فلا يعيده إلى مسودة ولا يمسح مراجعته.
+ليس أي منها من محتوى الكتاب (§5.1)، فلا يعيده إلى مسودة ولا يمسح مراجعته.
 """
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.correspondence.access import visible_entries
-from apps.correspondence.common import is_preparer, locked_engagement, locked_entry, record
-from apps.correspondence.models import Circulation, Classification, Direction, Entry, Kind
+from apps.correspondence.common import clean_reason, is_preparer, locked_engagement, locked_entry, record, refuse_archived
+from apps.correspondence.models import Circulation, Classification, Direction, Entry, Kind, Status
 
 
 def reclassify(entry_id, classification, circulation_scope, *, actor, ip) -> Entry:
-    """الرفع لمن سجّل القيد أو أعدّه وللمدير ومعاونه، في أي حالة ولو أُغلق أو أُلغي؛ والخفض للمدير ومعاونه."""
+    """الرفع لمن سجّل القيد أو أعدّه وللمدير ومعاونه، في أي حالة ولو أُغلق أو أُلغي أو أُرشف؛ والخفض للمدير ومعاونه، ولا يكون لمؤرشف."""
     if classification not in Classification.values or circulation_scope not in Circulation.values:
         raise ValidationError(_("التصنيف أو نطاق التداول غير صحيح."))
     with transaction.atomic():
         entry = locked_entry(actor, entry_id)
         old = entry.classification, entry.circulation_scope
-        if not may_reclassify(actor, entry) or (
-            not actor.has_permission("correspondence.approve") and _is_lower(entry, classification, circulation_scope)
-        ):
+        lowers = _is_lower(entry, classification, circulation_scope)
+        if not may_reclassify(actor, entry) or (lowers and not actor.has_permission("correspondence.approve")):
             raise PermissionDenied
+        if lowers:
+            refuse_archived(entry)
         if old != (classification, circulation_scope):
             entry.classification, entry.circulation_scope = classification, circulation_scope
             entry.save()
@@ -47,6 +49,7 @@ def link_engagement(entry_id, engagement_id, *, actor, ip) -> Entry:
     with transaction.atomic():
         engagement = locked_engagement(actor, engagement_id)
         entry = locked_entry(actor, entry_id)
+        refuse_archived(entry)
         if not may_link(actor, entry):
             raise PermissionDenied
         old_id = entry.engagement_id
@@ -64,6 +67,56 @@ def link_engagement(entry_id, engagement_id, *, actor, ip) -> Entry:
     return entry
 
 
+def reopen(entry_id, reason, *, actor, ip) -> Entry:
+    """يعيد فتح وارد مغلق أو قيد مؤرشف برقمه نفسه: الوارد يعود مسجّلاً، والصادر تبقى حالته ولو كان ملغى."""
+    reason = clean_reason(reason, _("سبب إعادة الفتح إلزامي."))
+    with transaction.atomic():
+        entry = locked_entry(actor, entry_id)
+        _require_approver(actor)
+        if not may_reopen(actor, entry):
+            raise ValidationError(_("هذا القيد غير مغلق ولا مؤرشف، فلا حاجة إلى إعادة فتحه."))
+        if entry.direction == Direction.INCOMING:
+            entry.status = Status.REGISTERED
+        entry.reopened_at = timezone.now()
+        entry.save()
+        record("entry_reopened", entry, actor, ip, free_text={"reason": reason})
+    return entry
+
+
+def rearchive(entry_id, *, actor, ip) -> Entry:
+    """يعيد إلى الأرشيف صادراً أُعيد فتحه. والوارد يعيده إغلاقه: مسح `reopened_at` وحده يعيد تعديله إلى مُسجِّله."""
+    with transaction.atomic():
+        entry = locked_entry(actor, entry_id)
+        _require_approver(actor)
+        if entry.direction == Direction.INCOMING:
+            raise ValidationError(_("يعود الوارد إلى الأرشيف بإغلاقه."))
+        if entry.reopened_at is None:
+            raise ValidationError(_("لم يُعَد فتح هذا القيد من الأرشيف."))
+        if not may_rearchive(actor, entry):
+            raise ValidationError(_("ينتظر هذا القيد نسخته الموقّعة؛ يعود إلى الأرشيف برفعها."))
+        entry.reopened_at = None
+        entry.save()
+        record("entry_rearchived", entry, actor, ip)
+    return entry
+
+
+def may_reopen(user, entry) -> bool:
+    return user.has_permission("correspondence.approve") and (entry.status == Status.CLOSED or entry.is_archived)
+
+
+def may_rearchive(user, entry) -> bool:
+    return (
+        user.has_permission("correspondence.approve")
+        and entry.direction == Direction.OUTGOING
+        and entry.reopened_at is not None
+        and not awaiting_signed_copy(entry)
+    )
+
+
+def awaiting_signed_copy(entry) -> bool:
+    return Entry.objects.awaiting_signed().filter(pk=entry.pk).exists()
+
+
 def may_reclassify(user, entry) -> bool:
     """من يغيّر التصنيف في أي حالة؛ والخفض يزيد عليه شرط `reclassify`."""
     return user.has_permission("correspondence.approve") or is_preparer(user, entry)
@@ -71,7 +124,7 @@ def may_reclassify(user, entry) -> bool:
 
 def may_link(user, entry) -> bool:
     """أول ربط لوارد لم يُغلق أو لصادر لم يُعتمد: لمن يملك الإحالة، ولمُعدّ الصادر؛ وما عداه للمدير ومعاونه."""
-    if entry.kind == Kind.REPORT:  # مهمته تتبع التقرير
+    if entry.kind == Kind.REPORT or entry.is_archived:  # مهمة قيد التقرير تتبع التقرير
         return False
     outgoing = entry.direction == Direction.OUTGOING
     is_open = entry.number is None if outgoing else not entry.was_closed
@@ -80,6 +133,11 @@ def may_link(user, entry) -> bool:
     if user.has_permission("correspondence.refer"):
         return True
     return outgoing and user.has_permission("correspondence.prepare") and is_preparer(user, entry)
+
+
+def _require_approver(user):
+    if not user.has_permission("correspondence.approve"):
+        raise PermissionDenied
 
 
 def _is_lower(entry, classification, circulation_scope):

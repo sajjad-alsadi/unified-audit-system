@@ -6,7 +6,7 @@
 import hashlib
 import random
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import date, timedelta
 
 from django.conf import settings
 from django.utils import timezone
@@ -69,6 +69,7 @@ class DemoDataset:
     findings: list = field(default_factory=list)
     auditee_entity_findings: list = field(default_factory=list)
     mail: list = field(default_factory=list)  # سجّلها head1؛ أولها مفتوح للتعديل
+    past_mail: list = field(default_factory=list)  # من السنة الماضية: مغلق في الأرشيف ثم مفتوح
     letters: list = field(default_factory=list)  # كتب صادرة أعدّها aud1: مسودة مُعادة ثم كتاب قيد الاعتماد
 
 
@@ -267,7 +268,27 @@ def _mail(d, head):
         sha256=hashlib.sha256(b"mail").hexdigest(), size_bytes=482_113, content_type="application/pdf", uploaded_by=head,
     )
     incoming.close_incoming(d.mail[1].pk, "للحفظ والعلم", **who)
+    _past_mail(d, head)
     _letters(d, head)
+
+
+def _past_mail(d, head):
+    """واردان من السنة الماضية صفّين وحدهما، بلا أحداث: الأرقام لا تُمنح لسنة انتهت."""
+    from django.utils import timezone
+
+    from apps.correspondence.models import Entry
+    from apps.correspondence.numbering import today
+
+    past = date(today().year - 1, 12, 28)
+    common = {
+        "direction": "incoming", "kind": "incoming", "year": past.year, "dated_on": past, "received_on": past, "received_via": "paper",
+        "party_type": "external", "party_name": "شركة الأمثلة للتدقيق", "no_file_reason": "الأصل الورقي محفوظ.", "created_by": head,
+    }
+    closing = {"status": "closed", "close_reason": "للحفظ والعلم", "closed_by": head, "closed_at": timezone.now()}
+    d.past_mail = [
+        Entry.objects.create(**common, **closing, number=211, subject="كشوفات الربع الرابع"),
+        Entry.objects.create(**common, status="registered", number=212, subject="استفسار عن أرصدة نهاية السنة"),
+    ]
 
 
 def _letters(d, head):

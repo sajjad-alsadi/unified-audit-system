@@ -37,6 +37,7 @@ USERS = Crumb(_("إدارة المستخدمين"), "accounts:admin_users", "use
 PROFILE = Crumb(_("الملف الشخصي"), "accounts:profile")
 REPORTS = Crumb(_("التقارير الدورية"), "reports:list", "reports.view_all")
 MAIL = Crumb(_("سجل البريد"), "correspondence:entry_list", "correspondence.view")
+MAIL_ARCHIVE = Crumb(_("أرشيف سجل البريد"), "correspondence:archive", "correspondence.view")
 IMPORTS = Crumb(_("ترحيل الملاحظات من Excel"), "reports:import_dashboard", "report.import_run")
 RCM_LIBRARY = Crumb(_("مكتبة قوالب RCM"), "rcm:template_list", "rcm.review")
 BATCHES = Crumb(_("دفعات المعاملات"), "txn_analysis:batch_list", "finding.write")
@@ -83,6 +84,10 @@ def _advance(advance):
     return [ADVANCES, Crumb(label, "periodic_review:advance", "advance.view", advance.pk)]
 
 
+def _mail_archive(year):
+    return Crumb(gettext("أرشيف سنة %(year)s") % {"year": year}, "correspondence:archive_year", "correspondence.view", year)
+
+
 def _entry(entry):
     # بلا موضوع ولا جهة: قد يكون القيد «سري للغاية»
     return [MAIL, Crumb(str(entry), "correspondence:entry_detail", "correspondence.view", entry.pk)]
@@ -96,7 +101,8 @@ PARENTS = {
     "accounts:password_change": lambda c: [PROFILE],
     "auditlog:detail": lambda c: [AUDIT_LOG],
     "auditlog:object_history": lambda c: [AUDIT_LOG],
-    "correspondence:entry_detail": lambda c: [MAIL],
+    "correspondence:archive_year": lambda c: [MAIL, MAIL_ARCHIVE],
+    "correspondence:entry_detail": lambda c: [MAIL, MAIL_ARCHIVE, _mail_archive(c["entry"].year)] if c["archived"] else [MAIL],
     "correspondence:incoming_create": lambda c: [MAIL],
     "correspondence:incoming_edit": lambda c: _entry(c["entry"]),
     "correspondence:opening": lambda c: [MAIL],

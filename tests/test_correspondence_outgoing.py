@@ -781,7 +781,7 @@ class NumberedLetterTests(OutgoingTestCase):
 
     def test_signed_copy_issues_and_requires_attestation(self):
         entry = self.approved()
-        self.assertTrue(outgoing.awaiting_signed_copy(entry))
+        self.assertTrue(entries.awaiting_signed_copy(entry))
         for attested in (False, None, "yes"):
             with self.subTest(attested=attested):
                 self.assertRefused(self.sign, entry, match_attested=attested)
@@ -789,7 +789,7 @@ class NumberedLetterTests(OutgoingTestCase):
         row = self.sign(entry, uploaded=upload("scan.png", PNG, "image/png"))
         entry = self.fresh(entry)
         self.assertEqual((row.role, row.match_attested, entry.status), (FileRole.SIGNED, True, Status.ISSUED))
-        self.assertFalse(outgoing.awaiting_signed_copy(entry))
+        self.assertFalse(entries.awaiting_signed_copy(entry))
         self.assertTrue(self.events("outgoing_issued").exists())
 
     def test_newer_signed_copy_keeps_previous(self):
@@ -849,7 +849,7 @@ class NumberedLetterTests(OutgoingTestCase):
         self.assertEqual((cancelled.cancelled_by, cancelled.cancelled_reason), (self.deputy, "لم يخرج"))
         self.assertIsNotNone(cancelled.cancelled_at)
         self.assertEqual(self.events("outgoing_cancelled").get().detail["reason"], "لم يخرج")
-        self.assertFalse(outgoing.awaiting_signed_copy(cancelled))
+        self.assertFalse(entries.awaiting_signed_copy(cancelled))
 
     def test_cancelled_number_is_never_granted_again(self):
         self.call("cancel", self.approved(), "لم يخرج", actor=self.director)
@@ -929,19 +929,19 @@ class ReportSignedCopyTests(OutgoingTestCase):
         row = self.sign(self.entry, self.director, report_version_id=str(self.v1.pk))
         entry = self.fresh(self.entry)
         self.assertEqual((row.report_version, entry.status), (self.v1, Status.ISSUED))
-        self.assertTrue(outgoing.awaiting_signed_copy(entry))
+        self.assertTrue(entries.awaiting_signed_copy(entry))
         self.sign(entry, self.director, report_version_id=v2.pk)
-        self.assertFalse(outgoing.awaiting_signed_copy(entry))
+        self.assertFalse(entries.awaiting_signed_copy(entry))
         self.version(entry.report, 3, is_watermarked=True)
-        self.assertFalse(outgoing.awaiting_signed_copy(entry))
+        self.assertFalse(entries.awaiting_signed_copy(entry))
         self.version(entry.report, 4)
-        self.assertTrue(outgoing.awaiting_signed_copy(entry))
+        self.assertTrue(entries.awaiting_signed_copy(entry))
 
 
 class AwaitingTests(OutgoingTestCase):
     def test_unnumbered_and_incoming_do_not_wait(self):
         for entry in (self.create(), self.pending(), self.incoming()):
-            self.assertFalse(outgoing.awaiting_signed_copy(entry))
+            self.assertFalse(entries.awaiting_signed_copy(entry))
 
 
 class TopSecretAuditTests(OutgoingTestCase):

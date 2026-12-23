@@ -899,6 +899,8 @@ body:has(.uas-editor[open]){overflow:hidden}
 .uas-filters__end{column-gap:var(--space-4)}
 .uas-filters__end>label{font-size:.875rem;font-weight:500}
 @media(min-width:641px){.uas-filters__end{grid-column:span 2}}
+/* «مفتوح من سنوات سابقة» وتنبيه الأرشيف منفصلان عن سجل السنة تحتهما */
+:is(.alert,.card:has(.uas-register))+.card:has(.uas-register){margin-block-start:var(--space-5)}
 /* سجل البريد: الجهة ربع الجدول تقريباً ولا تضيق عن 12rem فيبقى الاسم القصير على سطر، والموضوع يأخذ الباقي */
 @media(min-width:641px){.uas-tablewrap .uas-register .col-long{width:26%;min-width:12rem;max-width:none}.uas-tablewrap .uas-register .col-text{max-width:none}}
 @media(max-width:640px){.finance-fields{grid-template-columns:minmax(0,1fr)}.finance-dialog{padding:var(--space-4)}}

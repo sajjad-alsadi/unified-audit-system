@@ -1,4 +1,4 @@
-"""تسجيل الوارد وتعديله وإغلاقه وإعادة فتحه وملفاته (docs/specs/correspondence.md §8.1 و§8.2 و§9 و§10).
+"""تسجيل الوارد وتعديله وإغلاقه وملفاته (docs/specs/correspondence.md §8.1 و§8.2 و§9 و§10).
 
 كل إجراء يبدأ من `visible_entries` فالقيد خارج النطاق 404، ويقفل صفوفه كلها قبل أول `record`
 بترتيب: المهمة، ثم القيد، ثم العدّاد. وتُعاد قراءة القيد بعد قفله، فالصلاحية تُفحص على حالته الآن.
@@ -22,9 +22,10 @@ from apps.correspondence.common import (
     locked_engagement,
     locked_entry,
     record,
+    refuse_archived,
     validate_entry,
 )
-from apps.correspondence.entries import may_link, may_reclassify
+from apps.correspondence.entries import may_link, may_reclassify, may_reopen
 from apps.correspondence.models import (
     Direction,
     Entry,
@@ -121,22 +122,6 @@ def close_incoming(entry_id, reason: str, *, actor, ip) -> Entry:
     return entry
 
 
-def reopen(entry_id, reason: str, *, actor, ip) -> Entry:
-    """يعيد فتح المغلق برقمه نفسه؛ ويبقى تعديله للمدير ومعاونه (`can_edit_record`)."""
-    reason = clean_reason(reason, _("سبب إعادة الفتح إلزامي."))
-    with transaction.atomic():
-        entry = _locked_entry(actor, entry_id)
-        if not actor.has_permission("correspondence.approve"):
-            raise PermissionDenied
-        if entry.status != Status.CLOSED:
-            raise ValidationError(_("هذا القيد غير مغلق."))
-        entry.status = Status.REGISTERED
-        entry.reopened_at = timezone.now()
-        entry.save()
-        record("entry_reopened", entry, actor, ip, free_text={"reason": reason})
-    return entry
-
-
 def add_file(entry_id, upload, *, actor, ip, pan_attestation) -> EntryFile:
     with files.discard_on_failure(), transaction.atomic():
         entry = _locked_entry(actor, entry_id)
@@ -149,6 +134,7 @@ def withdraw_file(file_id, reason, *, actor, ip, no_file_reason="") -> FileWithd
     reason = clean_reason(reason, _("سبب سحب الملف إلزامي."))
     with transaction.atomic():
         entry = _locked_entry(actor, get_object_or_404(visible_files(actor), pk=file_id).entry_id)
+        refuse_archived(entry)
         # يُقرأ بعد القفل: قد يكون سُحب، أو تغيّر تصنيف قيده، أثناء الانتظار
         entry_file = get_object_or_404(visible_files(actor), pk=file_id)
         entry_file.entry = entry
@@ -168,10 +154,12 @@ def withdraw_file(file_id, reason, *, actor, ip, no_file_reason="") -> FileWithd
 
 
 def can_withdraw(user, entry_file) -> bool:
-    """الرافع قبل أول إغلاق، والمدير ومعاونه في كل حال (§9)."""
+    """الرافع قبل أول إغلاق، والمدير ومعاونه ما لم يُؤرشف (§9)."""
     entry = entry_file.entry
+    if entry.direction != Direction.INCOMING or entry.is_archived:
+        return False
     own_upload = entry_file.uploaded_by_id == user.pk and not entry.was_closed
-    return entry.direction == Direction.INCOMING and (own_upload or user.has_permission("correspondence.approve"))
+    return own_upload or user.has_permission("correspondence.approve")
 
 
 def allowed_actions(user, entry) -> dict:
@@ -181,7 +169,7 @@ def allowed_actions(user, entry) -> dict:
         "edit": edit,
         "add_file": edit and files.uploads_open(),
         "close": entry.status == Status.REGISTERED and user.has_permission("correspondence.refer"),
-        "reopen": entry.status == Status.CLOSED and user.has_permission("correspondence.approve"),
+        "reopen": may_reopen(user, entry),
         "reclassify": may_reclassify(user, entry),
         "link": may_link(user, entry),
     }
@@ -224,6 +212,7 @@ def _locked_entry(user, entry_id):
 
 
 def _require_edit(user, entry):
+    refuse_archived(entry)
     if not can_edit_record(user, entry):
         raise PermissionDenied
 

@@ -283,7 +283,6 @@ class EditTests(IncomingTestCase):
         for name, args in (
             ("update_incoming", (self.data(),)),
             ("close_incoming", ("سبب",)),
-            ("reopen", ("سبب",)),
         ):
             with self.subTest(name), self.assertRaises(Http404):
                 self.call(name, letter, *args, actor=self.director)

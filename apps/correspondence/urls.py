@@ -6,6 +6,8 @@ app_name = "correspondence"
 
 urlpatterns = [
     path("", views.entry_list, name="entry_list"),
+    path("archive/", views.archive, name="archive"),
+    path("archive/<int:year>/", views.archive_year, name="archive_year"),
     path("opening/", views.opening, name="opening"),
     path("incoming/new/", views.incoming_create, name="incoming_create"),
     path("outgoing/new/", views.ready_create, name="ready_create"),
@@ -13,6 +15,7 @@ urlpatterns = [
     path("<uuid:pk>/edit/", views.incoming_edit, name="incoming_edit"),
     path("<uuid:pk>/close/", views.incoming_close, name="incoming_close"),
     path("<uuid:pk>/reopen/", views.entry_reopen, name="entry_reopen"),
+    path("<uuid:pk>/rearchive/", views.entry_rearchive, name="entry_rearchive"),
     path("<uuid:pk>/classification/", views.entry_reclassify, name="entry_reclassify"),
     path("<uuid:pk>/engagement/", views.entry_link, name="entry_link"),
     path("<uuid:pk>/letter/", views.ready_edit, name="ready_edit"),

@@ -34,6 +34,16 @@ def locked_entry(user, entry_id, **filters):
     return get_object_or_404(visible_entries(user).filter(**filters).select_for_update(of=("self",)), pk=entry_id)
 
 
+def archived_message():
+    return _("هذا القيد مؤرشف، فهو للقراءة فقط. يعيد فتحه مدير القسم أو معاونه بسبب.")
+
+
+def refuse_archived(entry):
+    """يُستدعى على الصف المقفل قبل كل تغيير، فصفحة فُتحت قبل منتصف ليل رأس السنة تُرفض بسبب واضح."""
+    if entry.is_archived:
+        raise ValidationError(archived_message())
+
+
 def is_preparer(user, entry) -> bool:
     """من سجّل القيد أو أنشأه، أو شارك في إعداد محتواه؛ والوارد لا مشاركين له."""
     return entry.created_by_id == user.pk or entry.participants.filter(user=user).exists()

@@ -17,6 +17,7 @@ from apps.correspondence.models import (
     Classification,
     Entry,
     EntryFile,
+    FileRole,
     Issuer,
     PartyType,
     RegisterCounter,
@@ -121,6 +122,10 @@ class ListTests(ViewTestCase):
         numbered = {"year": today().year, "dated_on": today() - timedelta(days=40)}
         approved = self.outgoing(status=Status.APPROVED, number=1, **numbered)
         issued = self.outgoing(status=Status.ISSUED, number=2, issuer=Issuer.IT, **numbered)
+        EntryFile.objects.create(
+            entry=issued, role=FileRole.SIGNED, file="correspondence/x", original_filename="signed.pdf", content_type="application/pdf",
+            size_bytes=1, sha256="0" * 64, uploaded_by=self.director,
+        )
         draft = self.outgoing()
         external = self.register()
         bank = self.register(party_type=PartyType.CENTRAL_BANK)

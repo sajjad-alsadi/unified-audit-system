@@ -1,0 +1,3 @@
+{% load i18n %}<div class="uas-tabs" role="group" aria-label="{% translate 'أقسام سجل البريد' %}">
+{% for tab in tabs %}<a class="btn" data-variant="outline" href="{{ tab.url }}"{% if tab.active %} aria-current="true"{% endif %}>{{ tab.label }} ({{ tab.count }})</a>
+{% endfor %}</div>

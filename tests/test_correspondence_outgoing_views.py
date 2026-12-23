@@ -43,6 +43,8 @@ ROUTES = {
     "approve": "approve",
     "cancel": "cancel",
     "sign": "signed_upload",
+    "reopen": "entry_reopen",
+    "rearchive": "entry_rearchive",
     "reclassify": "entry_reclassify",
     "link": "entry_link",
 }
@@ -129,6 +131,8 @@ class ActionTests(OutgoingPageTestCase):
             "approve": lambda: seen,
             "cancel": lambda: {"reason": "سبب"},
             "sign": lambda: {"file": other_pdf("signed.pdf"), "pan_attestation": "on", "match_attested": "on"},
+            "reopen": lambda: {"reason": "سبب"},
+            "rearchive": dict,
             "reclassify": lambda: {"classification": "top_secret", "circulation_scope": "limited_distribution"},
             "link": lambda: {"engagement": ""},
         }[action]()
@@ -167,7 +171,8 @@ class ActionTests(OutgoingPageTestCase):
                         self.assertEqual(shown, self.accepted(user, action, entry))
                         if shown:
                             offered.add(action)
-        self.assertEqual(offered, set(ROUTES))
+        # لا أرشيف في سنة القيد؛ وإجراءاه يختبرهما test_correspondence_archive
+        self.assertEqual(offered, set(ROUTES) - {"reopen", "rearchive"})
         for name in ("director", "deputy", "division_head", "member_auditor", "untitled"):
             self.assertEqual(len(seen_by[name]), 9, name)
         self.assertEqual(seen_by["reviewer"], {"pending review", "reviewed"})

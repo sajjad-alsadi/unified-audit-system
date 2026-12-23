@@ -1,15 +1,18 @@
 """شاشات سجل البريد (docs/specs/correspondence.md §11). القواعد في الخدمات، والنطاق من `visible_entries` وحده."""
 import re
+from collections import Counter
 from datetime import timedelta
 from io import BytesIO
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.base import ContentFile
 from django.db.models import Count, F, Q
-from django.http import FileResponse, HttpResponse
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -28,6 +31,7 @@ from apps.core.preview import preview_kind, preview_response
 from apps.core.sorting import apply_sort
 from apps.correspondence import entries, files, incoming, outgoing
 from apps.correspondence.access import linkable_engagements, visible_entries
+from apps.correspondence.common import archived_message
 from apps.correspondence.forms import (
     CloseForm,
     IncomingForm,
@@ -47,6 +51,7 @@ from apps.correspondence.numbering import opening_required, opening_state, set_o
 from apps.workpapers.evidence import MAX_FILE_SIZE_BYTES
 
 UPLOADS_NOTICE_DAYS = 30
+PREVIOUS_ROWS = 10  # أقدم من ذلك في صفحة المجموعة وحدها، كي لا تدفع سجل السنة الجارية إلى أسفل
 DETAIL_RELATIONS = (
     "party_entity", "engagement", "created_by", "closed_by", "signatory", "submitted_by", "review_requested_from",
     "reviewed_by", "approved_by", "cancelled_by",
@@ -66,20 +71,35 @@ WITHOUT_FILE_HINT = gettext_lazy("صحّح الملف، أو سجّل الوار
 @require_GET
 @require_permission("correspondence.view")
 def entry_list(request):
+    """سجل السنة الجارية، ومعه «مفتوح من سنوات سابقة»؛ و`previous=1` يعرض هذه المجموعة وحدها كاملة."""
+    year = today().year
     visible = visible_entries(request.user)
-    date_from, date_to, date_error = clean_date_range(request)
-    direction = _choice(request, "direction", Direction.values)
-    entries = _filtered(request, visible, direction, date_from, date_to)
-    entries = apply_sort(request, entries.select_related("party_entity"), SORTS, DEFAULT_ORDER)
-    page, querystring = paginate(request, entries)
+    current, previous, archived = visible.current(year), visible.open_from_previous(year), visible.archived(year)
+    narrow, direction, date_error = _filters(request)
+    only_previous = request.GET.get("previous") == "1"
+    found_previous = narrow(previous)
+    page, querystring = _page(request, found_previous if only_previous else narrow(current))
+    on_top = not only_previous and page.number == 1
+    query = request.GET.get("q", "").strip()
     context = {
         "page_obj": page,
         "querystring": querystring,
         "date_error": date_error,
-        "filtered": any(value for key, value in request.GET.items() if key not in ("page", "sort", "dir")),
+        "filtered": only_previous or _is_filtered(request),
+        "clear_url": reverse("correspondence:entry_list"),
+        "year": year,
+        "only_previous": only_previous,
+        "previous": found_previous.order_by(*DEFAULT_ORDER)[:PREVIOUS_ROWS] if on_top else [],
+        "previous_total": found_previous.count() if on_top else 0,
+        "previous_url": _with_params(request, previous="1"),
+        "current_url": _with_params(request, previous=None),
+        # ضمن نطاق المستخدم وحده، فلا يكشف العدد قيداً لا يراه
+        "archived_matches": _narrowed(archived, direction, query).count() if query else 0,
+        "archive_search_url": f"{reverse('correspondence:archive')}?{urlencode({'q': query, 'direction': direction})}",
         "can_register": request.user.has_permission("correspondence.register"),
         "can_prepare": request.user.has_permission("correspondence.prepare") and files.uploads_open(),
         "opening_missing": opening_required(Direction.INCOMING),
+        "empty_text": _("لا قيود في سجل سنة %(year)s بعد.") % {"year": year},
     }
     if is_partial_request(request):
         return render(request, "correspondence/_entry_results.html", context)
@@ -88,13 +108,74 @@ def entry_list(request):
         "correspondence/entry_list.html",
         {
             **context,
-            "tabs": _direction_tabs(visible, direction),
+            "tabs": _register_tabs(current, previous, archived, direction),
             "direction": direction,
             "statuses": Status.choices,
             "party_types": PartyType.choices,
             "issuers": Issuer.choices,
             "show_opening": _sets_opening(request.user) and any(opening_state(value)[1] is None for value in Direction.values),
             "uploads_notice": _uploads_notice(request.user),
+        },
+    )
+
+
+@require_GET
+@require_permission("correspondence.view")
+def archive(request):
+    """السنوات المنتهية بسجليها، أو نتائج بحث فيها كلها."""
+    year = today().year
+    visible = visible_entries(request.user)
+    archived = visible.archived(year)
+    direction = _choice(request, "direction", Direction.values)
+    query = request.GET.get("q", "").strip()
+    context = {"year": year, "searching": bool(query or direction), "clear_url": reverse("correspondence:archive")}
+    if context["searching"]:
+        page, querystring = _page(request, _narrowed(archived, direction, query))
+        context |= {"page_obj": page, "querystring": querystring, "filtered": True}
+    else:
+        context["years"] = _archive_years(archived)
+    if is_partial_request(request):
+        return render(request, "correspondence/_archive_results.html", context)
+    return render(
+        request,
+        "correspondence/archive.html",
+        {
+            **context,
+            "tabs": _register_tabs(visible.current(year), visible.open_from_previous(year), archived, "archive"),
+            "directions": Direction.choices,
+        },
+    )
+
+
+@require_GET
+@require_permission("correspondence.view")
+def archive_year(request, year):
+    if year >= today().year:
+        raise Http404
+    archived = visible_entries(request.user).archived(today().year).filter(year=year)
+    narrow, direction, date_error = _filters(request)
+    page, querystring = _page(request, narrow(archived))
+    context = {
+        "page_obj": page,
+        "querystring": querystring,
+        "date_error": date_error,
+        "filtered": _is_filtered(request),
+        "clear_url": reverse("correspondence:archive_year", args=[year]),
+        "archive_year": year,
+        "empty_text": _("لا قيود مؤرشفة من سنة %(year)s.") % {"year": year},
+    }
+    if is_partial_request(request):
+        return render(request, "correspondence/_entry_results.html", context)
+    return render(
+        request,
+        "correspondence/archive_year.html",
+        {
+            **context,
+            "tabs": _direction_tabs(context["clear_url"], _direction_counts(archived), direction),
+            "direction": direction,
+            "statuses": [(value, label) for value, label in Status.choices if value in (Status.ISSUED, Status.CANCELLED, Status.CLOSED)],
+            "party_types": PartyType.choices,
+            "issuers": Issuer.choices,
         },
     )
 
@@ -116,13 +197,17 @@ def entry_detail(request, pk):
         if not row.is_withdrawn and service.can_withdraw(user, row):
             is_last = service is incoming and len(active) == 1
             row.withdraw_form = WithdrawForm(is_last=is_last, auto_id=f"withdraw_{row.pk}_%s")
-    approve = user.has_permission("correspondence.approve")
+    approve, archived = user.has_permission("correspondence.approve"), entry.is_archived
+    reclassify_form = None
+    if can["reclassify"]:
+        reclassify_form = ReclassifyForm(entry=entry, can_lower=approve and not archived, auto_id="classification_%s")
     return render(
         request,
         "correspondence/entry_detail.html",
         {
             "entry": entry,
             "can": can,
+            "archived": archived,
             "files": rows,
             "withdrawable": [row for row in rows if hasattr(row, "withdraw_form")],
             "has_active_file": bool(active),
@@ -132,9 +217,8 @@ def entry_detail(request, pk):
             "timeline": _timeline(entry, rows),
             "close_form": CloseForm(auto_id="close_%s") if can.get("close") else None,
             "reopen_form": ReopenForm(auto_id="reopen_%s") if can.get("reopen") else None,
-            "reclassify_form": ReclassifyForm(entry=entry, can_lower=approve, auto_id="classification_%s")
-            if can["reclassify"]
-            else None,
+            # مؤرشف بأشد تصنيف لا يُرفع، فلا يُعرض نموذج بلا اختيار
+            "reclassify_form": None if archived and reclassify_form and not reclassify_form.has_choice else reclassify_form,
             "link_form": LinkForm(user=user, entry=entry, auto_id="link_%s") if can["link"] else None,
             "upload_form": UploadForm(auto_id="upload_%s") if can["add_file"] else None,
             **letter,
@@ -186,7 +270,12 @@ def incoming_create(request):
 @require_permission("correspondence.view")
 def incoming_edit(request, pk):
     entry = get_object_or_404(visible_entries(request.user), pk=pk)
-    if not incoming.can_edit_record(request.user, entry):
+    if entry.is_archived:
+        if request.method == "GET":
+            messages.error(request, archived_message())
+            return redirect("correspondence:entry_detail", pk)
+        # الإرسال ترفضه الخدمة، فيبقى ما كُتب في النموذج مع السبب
+    elif not incoming.can_edit_record(request.user, entry):
         raise PermissionDenied
     form = IncomingForm(request.POST or None, user=request.user, entry=entry, auto_id="incoming_%s")
     if request.method == "POST" and form.is_valid():
@@ -212,7 +301,13 @@ def incoming_close(request, pk):
 @require_POST
 @require_permission("correspondence.view")
 def entry_reopen(request, pk):
-    return _act(request, pk, lambda who: incoming.reopen(pk, request.POST.get("reason"), **who), _("أُعيد فتح القيد."))
+    return _act(request, pk, lambda who: entries.reopen(pk, request.POST.get("reason"), **who), _("أُعيد فتح القيد."))
+
+
+@require_POST
+@require_permission("correspondence.view")
+def entry_rearchive(request, pk):
+    return _act(request, pk, lambda who: entries.rearchive(pk, **who), _("انتهى العمل على القيد."))
 
 
 @require_POST
@@ -461,23 +556,50 @@ def _choice(request, name, allowed):
     return value if value in allowed else ""
 
 
-def _filtered(request, entries, direction, date_from, date_to):
-    status = _choice(request, "status", Status.values)
-    party_type = _choice(request, "party_type", PartyType.values)
-    issuer = _choice(request, "issuer", [str(value) for value in Issuer.values])
+def _is_filtered(request):
+    return any(value for key, value in request.GET.items() if key not in ("page", "sort", "dir"))
+
+
+def _filters(request):
+    """(دالة تضيّق القيود بمرشحات الطلب، الاتجاه المختار، خطأ التاريخ)."""
+    date_from, date_to, date_error = clean_date_range(request)
+    direction = _choice(request, "direction", Direction.values)
     conditions = {
-        "direction": direction,
-        "status": status,
-        "party_type": party_type,
-        "issuer": issuer,
+        "status": _choice(request, "status", Status.values),
+        "party_type": _choice(request, "party_type", PartyType.values),
+        "issuer": _choice(request, "issuer", [str(value) for value in Issuer.values]),
         "dated_on__gte": date_from,
         "dated_on__lte": date_to,
     }
-    entries = entries.filter(**{lookup: value for lookup, value in conditions.items() if value})
-    if request.GET.get("awaiting_signed") == "1":
-        entries = entries.filter(direction=Direction.OUTGOING, status=Status.APPROVED)
-    query = request.GET.get("q", "").strip()
-    return entries.filter(_search(query)) if query else entries
+    conditions = {lookup: value for lookup, value in conditions.items() if value}
+
+    def narrow(entries):
+        entries = _narrowed(entries, direction, request.GET.get("q", "").strip()).filter(**conditions)
+        return entries.awaiting_signed() if request.GET.get("awaiting_signed") == "1" else entries
+
+    return narrow, direction, date_error
+
+
+def _narrowed(entries, direction, query):
+    """بالاتجاه ونص البحث، بما يحتاجه صف القائمة."""
+    if direction:
+        entries = entries.filter(direction=direction)
+    if query:
+        entries = entries.filter(_search(query))
+    return entries.select_related("party_entity").with_awaiting()
+
+
+def _page(request, entries):
+    return paginate(request, apply_sort(request, entries, SORTS, DEFAULT_ORDER))
+
+
+def _with_params(request, **changes):
+    """رابط الصفحة نفسها بمرشحاتها بعد تغيير معاملات؛ None يحذف المعامل."""
+    params = request.GET.copy()
+    for name in ("page", "sort", "dir", *changes):
+        params.pop(name, None)
+    params.update({name: value for name, value in changes.items() if value is not None})
+    return f"{request.path}?{params.urlencode()}" if params else request.path
 
 
 def _search(text):
@@ -498,11 +620,34 @@ def _search(text):
     return found
 
 
-def _direction_tabs(visible, current):
-    counts = dict(visible.order_by().values_list("direction").annotate(Count("pk")))
-    labels = [("", _("الكل"), sum(counts.values()))]
-    labels += [(value, label, counts.get(value, 0)) for value, label in Direction.choices]
-    return [{"key": key, "label": label, "count": count, "active": key == current} for key, label, count in labels]
+def _direction_counts(entries):
+    return Counter(dict(entries.order_by().values_list("direction").annotate(Count("pk"))))
+
+
+def _direction_tabs(url, counts, current):
+    labels = [("", _("الكل"), counts.total())] + [(value, label, counts[value]) for value, label in Direction.choices]
+    return [
+        {"url": f"{url}?direction={key}" if key else url, "label": label, "count": count, "active": key == current}
+        for key, label, count in labels
+    ]
+
+
+def _register_tabs(current, previous, archived, active):
+    """تبويبات السجل: المفتوح من سنوات سابقة يُعدّ مع السنة الجارية لأنه يظهر معها."""
+    counts = _direction_counts(current) + _direction_counts(previous)
+    archive_tab = {
+        "url": reverse("correspondence:archive"), "label": _("الأرشيف"), "count": archived.count(), "active": active == "archive",
+    }
+    return [*_direction_tabs(reverse("correspondence:entry_list"), counts, active), archive_tab]
+
+
+def _archive_years(archived):
+    """[{السنة، عدد الصادر، عدد الوارد}] من الأحدث، بحسب ما يراه المستخدم."""
+    counts = archived.order_by().values_list("year", "direction").annotate(Count("pk"))
+    years = {}
+    for year, direction, count in counts:
+        years.setdefault(year, {"year": year, **dict.fromkeys(Direction.values, 0)})[direction] = count
+    return [years[year] for year in sorted(years, reverse=True)]
 
 
 def _sets_opening(user):
@@ -543,7 +688,8 @@ def _incoming_form(request, form, entry=None, duplicates=()):
 
 def _act(request, entry_pk, action, success, done=None):
     """ينفّذ خدمة على القيد ويعود إليه (أو إلى `done` بعد النجاح) برسالة النجاح، نصاً أو دالة في ناتجها، أو سبب الرفض."""
-    get_object_or_404(visible_entries(request.user), pk=entry_pk)  # 404 قبل أي رسالة رفض
+    before = get_object_or_404(visible_entries(request.user), pk=entry_pk)  # 404 قبل أي رسالة رفض
+    was_archived = before.is_archived
     detail = redirect("correspondence:entry_detail", entry_pk)
     try:
         result = action({"actor": request.user, "ip": client_ip(request)})
@@ -552,7 +698,10 @@ def _act(request, entry_pk, action, success, done=None):
         stale = _("تغيّر الكتاب بعد فتح الصفحة، فلم يُنفَّذ الإجراء. هذا محتواه الآن؛ راجعه قبل المتابعة.")
         messages.error(request, stale if _is_stale(error) else " ".join(error.messages))
         return detail
-    messages.success(request, success(result) if callable(success) else success)
+    message = success(result) if callable(success) else success
+    if not was_archived and before.is_archived:  # يُقرأ من القاعدة: اكتمل فغادر السجل الجاري
+        message = _("%(message)s انتقل القيد إلى أرشيف سنة %(year)s.") % {"message": message, "year": before.year}
+    messages.success(request, message)
     return done or detail
 
 
@@ -600,7 +749,7 @@ def _letter_context(user, entry, can):
         "is_letter": is_letter,
         # من طُلبت منه المراجعة يبدأ بها؛ ومن يعتمد وحده تكون عنده خياراً في «المزيد»
         "review_in_more": can["review"] and can["approve"] and entry.review_requested_from_id != user.pk,
-        "paper_marks": _paper_marks(entry) if outgoing.awaiting_signed_copy(entry) else [],
+        "paper_marks": _paper_marks(entry) if entries.awaiting_signed_copy(entry) else [],
         "stages": _stages(entry) if is_letter else [],
         # المنشئ مذكور في سطره
         "participants": [row.user for row in entry.participants.exclude(user=entry.created_by_id).select_related("user").order_by("pk")],

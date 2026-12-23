@@ -32,6 +32,8 @@ ROUTE_KINDS = {
     "core:design_gallery": "debug",
     "core:search": "page",
     # correspondence
+    "correspondence:archive": "page",
+    "correspondence:archive_year": "page",
     "correspondence:entry_detail": "page",
     "correspondence:entry_list": "page",
     "correspondence:file_download": "download",

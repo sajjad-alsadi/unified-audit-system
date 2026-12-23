@@ -14,6 +14,7 @@
   <summary class="btn" data-variant="primary">{% translate "إعادة الفتح" %}</summary>
   <div><form method="post" action="{% url 'correspondence:entry_reopen' entry.pk %}">{% csrf_token %}{% for f in reopen_form %}{% field f %}{% endfor %}<button type="submit" class="btn" data-variant="primary">{% translate "تأكيد إعادة الفتح" %}</button></form></div>
 </details>{% endif %}
+{% if can.rearchive %}<form method="post" action="{% url 'correspondence:entry_rearchive' entry.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إعادة إلى الأرشيف" %}</button></form>{% endif %}
 {% if can.edit and entry.direction == "incoming" %}<a class="btn" data-variant="outline" data-editor="wide" aria-haspopup="dialog" hx-boost="false" href="{% url 'correspondence:incoming_edit' entry.pk %}">{% translate "تعديل" %}</a>{% endif %}
 {% if link_form or reclassify_form or review_in_more %}<details class="uas-menu">
   <summary class="btn" data-variant="outline">{% translate "المزيد" %}{% include "components/icon.html" with name="chevron-down" %}</summary>
@@ -38,6 +39,7 @@
 <p>{% translate "التصنيف" %}: {{ entry.get_classification_display }} · {{ entry.get_circulation_scope_display }}</p>
 {% endblock %}
 {% block detail_main %}
+{% include "correspondence/_archive_state.html" %}
 {% if entry.direction == "outgoing" %}{% include "correspondence/_letter_state.html" %}{% endif %}
 <div class="uas-facts uas-facts--entry">
 <div class="card"><header><h2>{% translate "الكتاب" %}</h2></header><section><dl class="uas-dl">

@@ -5,7 +5,8 @@ import uuid
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q, Subquery
+from django.utils import timezone
 from django.utils.translation import get_language, gettext_lazy as _
 
 from apps.accounts.models import Division, HeadTitle
@@ -36,6 +37,7 @@ class Status(models.TextChoices):
 
 UNNUMBERED_STATUSES = [Status.DRAFT, Status.PENDING]
 OUTGOING_STATUSES = [Status.DRAFT, Status.PENDING, Status.APPROVED, Status.ISSUED, Status.CANCELLED]
+SIGNABLE_STATUSES = [Status.APPROVED, Status.ISSUED]
 INCOMING_STATUSES = [Status.REGISTERED, Status.CLOSED]
 
 
@@ -117,6 +119,44 @@ class NoDeleteQuerySet(models.QuerySet):
         raise ValidationError(_("لا حذف نهائي من سجل البريد."))
 
 
+def _awaiting_signed():
+    """شرط المرقّم الذي ينتظر نسخته الموقّعة؛ والتقرير ينتظر نسخة موقّعة لآخر إصدار رسمي منه لا لما قبله."""
+    from apps.reports.models import ReportVersion
+
+    signed = EntryFile.objects.filter(entry=OuterRef("pk"), role=FileRole.SIGNED, withdrawal__isnull=True)
+    versions = ReportVersion.objects.filter(report=OuterRef(OuterRef("report")), is_watermarked=False)
+    latest = Subquery(versions.order_by("-version_no").values("pk")[:1])
+    return Q(direction=Direction.OUTGOING, status__in=SIGNABLE_STATUSES) & (
+        Q(kind=Kind.REPORT) & ~Exists(signed.filter(report_version=latest)) | ~Q(kind=Kind.REPORT) & ~Exists(signed)
+    )
+
+
+class EntryQuerySet(NoDeleteQuerySet):
+    """مجموعات السجل السنوية (§4.1): كل قيد في واحدة منها بالضبط، وكلها محسوبة من السنة الجارية بلا علامة محفوظة."""
+
+    def awaiting_signed(self):
+        return self.filter(_awaiting_signed())
+
+    def with_awaiting(self):
+        return self.annotate(is_awaiting=models.ExpressionWrapper(_awaiting_signed(), output_field=models.BooleanField()))
+
+    def current(self, year):
+        """قيود السنة الجارية، وكل ما لم يُرقَّم بعد أياً كان تاريخ إنشائه."""
+        return self.filter(Q(year__isnull=True) | Q(year__gte=year))
+
+    def open_from_previous(self, year):
+        """من سنة سابقة ولم يكتمل، أو أُعيد فتحه."""
+        return self.filter(~self._completed(), year__lt=year)
+
+    def archived(self, year):
+        return self.filter(self._completed(), year__lt=year)
+
+    @staticmethod
+    def _completed():
+        issued = Q(status=Status.ISSUED) & ~_awaiting_signed()
+        return Q(reopened_at__isnull=True) & (Q(status__in=[Status.CLOSED, Status.CANCELLED]) | issued)
+
+
 class AppendOnlyQuerySet(NoDeleteQuerySet):
     def update(self, **kwargs):
         raise ValidationError(_("ملفات سجل البريد وسحبها إضافة فقط ولا تقبل التعديل."))
@@ -186,13 +226,14 @@ class Entry(models.Model):
     )
     classification = models.CharField(max_length=32, choices=Classification.choices, default=Classification.SECRET)
     circulation_scope = models.CharField(max_length=32, choices=Circulation.choices, default=Circulation.LIMITED)
+    # يضبطه `entries.reopen`، ولا يمسحه إلا ما يعيد القيد مكتملاً: الإغلاق، أو نسخة موقّعة، أو `entries.rearchive`
     reopened_at = models.DateTimeField(null=True, blank=True)
 
     is_deleted = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    objects = NoDeleteQuerySet.as_manager()
+    objects = EntryQuerySet.as_manager()
 
     class Meta:
         ordering = ["-year", "-number", "-created_at"]
@@ -242,6 +283,15 @@ class Entry(models.Model):
     def was_closed(self) -> bool:
         """أُغلق مرة ولو أُعيد فتحه: بعدها لا يغيّر الوارد إلا المدير ومعاونه."""
         return self.status == Status.CLOSED or self.reopened_at is not None
+
+    @property
+    def is_from_previous_year(self) -> bool:
+        return self.year is not None and self.year < timezone.localdate().year
+
+    @property
+    def is_archived(self) -> bool:
+        """من سنة انتهت واكتمل، فهو للقراءة فقط (§4.1). يُقرأ من القاعدة بتعريف `archived` نفسه."""
+        return self.is_from_previous_year and Entry.objects.archived(timezone.localdate().year).filter(pk=self.pk).exists()
 
     @property
     def party_display(self) -> str:

@@ -8682,3 +8682,135 @@ msgstr "Added after you opened the page"
 
 msgid "سُحب ملف كان في الكتاب حين فتحت الصفحة."
 msgstr "A file that was in the letter when you opened the page has been withdrawn."
+
+msgid "إعادة قيد إلى أرشيف سجل البريد"
+msgstr "Mail register entry returned to the archive"
+
+msgid "أرشيف سجل البريد"
+msgstr "Mail register archive"
+
+#, python-format
+msgid "أرشيف سنة %(year)s"
+msgstr "%(year)s archive"
+
+msgid "هذا القيد مؤرشف، فهو للقراءة فقط. يعيد فتحه مدير القسم أو معاونه بسبب."
+msgstr "This entry is archived, so it is read-only. The department director or deputy can reopen it with a reason."
+
+msgid "هذا القيد غير مغلق ولا مؤرشف، فلا حاجة إلى إعادة فتحه."
+msgstr "This entry is neither closed nor archived, so it does not need reopening."
+
+msgid "يعود الوارد إلى الأرشيف بإغلاقه."
+msgstr "An incoming entry returns to the archive when it is closed."
+
+msgid "لم يُعَد فتح هذا القيد من الأرشيف."
+msgstr "This entry has not been reopened from the archive."
+
+msgid "ينتظر هذا القيد نسخته الموقّعة؛ يعود إلى الأرشيف برفعها."
+msgstr "This entry is awaiting its signed copy; it returns to the archive when that copy is uploaded."
+
+#, python-format
+msgid "لا قيود في سجل سنة %(year)s بعد."
+msgstr "No entries in the %(year)s register yet."
+
+#, python-format
+msgid "لا قيود مؤرشفة من سنة %(year)s."
+msgstr "No archived entries from %(year)s."
+
+msgid "انتهى العمل على القيد."
+msgstr "Work on this entry is finished."
+
+msgid "الأرشيف"
+msgstr "Archive"
+
+#, python-format
+msgid "%(message)s انتقل القيد إلى أرشيف سنة %(year)s."
+msgstr "%(message)s The entry has moved to the %(year)s archive."
+
+msgid "عرضها في الأرشيف"
+msgstr "View them in the archive"
+
+msgid "عرض المجموعة كلها"
+msgstr "Show the whole group"
+
+msgid "لم تكتمل بعد، وتبقى هنا بأرقامها وتواريخها الأصلية حتى تكتمل."
+msgstr "Not complete yet. They stay here with their original numbers and dates until they are."
+
+msgid "قيود لم تكتمل، بأرقامها وتواريخها الأصلية."
+msgstr "Entries not complete yet, with their original numbers and dates."
+
+#, python-format
+msgid "قيود مطابقة لبحثك في الأرشيف: %(archived_matches)s."
+msgstr "Archived entries matching your search: %(archived_matches)s."
+
+#, python-format
+msgid "مفتوح من سنوات سابقة (%(total)s)"
+msgstr "Open from previous years (%(total)s)"
+
+#, python-format
+msgid "أحدث %(shown)s قيود لم تكتمل، بأرقامها وتواريخها الأصلية."
+msgstr "The latest %(shown)s entries not complete yet, with their original numbers and dates."
+
+#, python-format
+msgid "العودة إلى سجل %(year)s"
+msgstr "Back to the %(year)s register"
+
+#, python-format
+msgid "سجل %(year)s"
+msgstr "%(year)s register"
+
+msgid "إعادة إلى الأرشيف"
+msgstr "Return to archive"
+
+#, python-format
+msgid "سجل سنة %(year)s، وما لم يكتمل من السنوات السابقة."
+msgstr "The %(year)s register, plus anything not complete from previous years."
+
+msgid "سنوات الأرشيف وعدد قيود كل سجل"
+msgstr "Archive years and the number of entries in each register"
+
+msgid "لا قيود مؤرشفة بعد. تنتقل القيود المكتملة إلى هنا تلقائياً مع بداية كل سنة."
+msgstr "No archived entries yet. Completed entries move here automatically at the start of each year."
+
+msgid "لتغييره أعد فتحه بسبب، وتُسجَّل إعادة الفتح في سجل التدقيق."
+msgstr "To change it, reopen it with a reason. Reopening is recorded in the audit log."
+
+msgid "يعيد فتحه مدير القسم أو معاونه."
+msgstr "Only the department director or deputy can reopen it."
+
+msgid "ويمكنك رفع تصنيفه دون إعادة فتحه."
+msgstr "You can raise its classification without reopening it."
+
+msgid "يعود إلى الأرشيف بإغلاقه."
+msgstr "It returns to the archive when it is closed."
+
+msgid "يبقى ملغى برقمه، وتتغير مهمته وتصنيفه فقط، ثم يُعاد إلى الأرشيف."
+msgstr "It stays cancelled and keeps its number. Only its engagement and classification can change before it is returned to the archive."
+
+msgid "تتغير مهمته وتصنيفه، وتُرفع نسخة موقّعة أحدث. ورفعها يعيده إلى الأرشيف."
+msgstr "Its engagement and classification can change, and a newer signed copy can be uploaded. Uploading one returns it to the archive."
+
+#, python-format
+msgid "هذا القيد في أرشيف سنة %(year)s، وهو للقراءة فقط."
+msgstr "This entry is in the %(year)s archive and is read-only."
+
+#, python-format
+msgid "أُعيد فتح هذا القيد من سجل سنة %(year)s."
+msgstr "This entry was reopened from the %(year)s register."
+
+msgid "أُعيد فتحه"
+msgstr "Reopened"
+
+msgid "أقسام سجل البريد"
+msgstr "Mail register sections"
+
+msgid "سجلات السنوات المنتهية، للقراءة فقط."
+msgstr "Registers of finished years, read-only."
+
+msgid "بحث في كل السنوات"
+msgstr "Search all years"
+
+msgid "السجل"
+msgstr "Register"
+
+msgid "قيود اكتملت، للقراءة فقط."
+msgstr "Completed entries, read-only."

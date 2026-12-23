@@ -58,11 +58,11 @@ def linkable_engagements(user):
 
 
 def can_edit_record(user, entry):
-    """تعديل بيانات الوارد: المُسجِّل حتى أول إغلاق، ثم المدير ومعاونه ولو أعيد فتحه (§8.1)."""
+    """تعديل بيانات الوارد: المُسجِّل حتى أول إغلاق، ثم المدير ومعاونه ولو أعيد فتحه (§8.1)؛ والمؤرشف لا يعدّله أحد."""
     if entry.direction != Direction.INCOMING or not visible_entries(user).filter(pk=entry.pk).exists():
         return False
     if entry.was_closed:
-        return user.has_permission("correspondence.approve")
+        return user.has_permission("correspondence.approve") and not entry.is_archived
     return entry.created_by_id == user.pk
 
 

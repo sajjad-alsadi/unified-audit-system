@@ -22,6 +22,7 @@ from apps.accounts.models import HeadTitle, User, users_with_permission_q
 from apps.correspondence import files
 from apps.correspondence.access import visible_entries, visible_files
 from apps.correspondence.common import (
+    archived_message,
     clean_reason,
     clean_text,
     field_changes,
@@ -29,11 +30,13 @@ from apps.correspondence.common import (
     locked_engagement,
     locked_entry,
     record,
+    refuse_archived,
     validate_entry,
 )
-from apps.correspondence.entries import may_link, may_reclassify
+from apps.correspondence.entries import may_link, may_rearchive, may_reclassify, may_reopen
 from apps.correspondence.models import (
     ISSUER_DIVISION,
+    SIGNABLE_STATUSES,
     Direction,
     Entry,
     EntryFile,
@@ -51,7 +54,6 @@ from apps.notifications.service import notify_correspondence_decided, notify_cor
 LETTER_KINDS = [Kind.READY]  # قائمة سماح: نوع يُضاف لاحقاً لا يمر بهذه الدورة حتى يُدرج هنا
 SIGNED_KINDS = [*LETTER_KINDS, Kind.REPORT]
 EDITABLE_STATUSES = [Status.DRAFT, Status.PENDING]
-SIGNABLE_STATUSES = [Status.APPROVED, Status.ISSUED]
 STALE = "stale"  # رمز خطأ `_require_seen`، ليميّزه العرض فيُبقي ما كتبه المستخدم
 TEXT_FIELDS = ("addressee", "subject")
 CONTENT_FIELDS = (*TEXT_FIELDS, "issuer", "signatory_id")
@@ -244,22 +246,28 @@ def cancel(entry_id, reason, *, actor, ip) -> Entry:
 
 
 def attach_signed(entry_id, upload, *, actor, ip, pan_attestation, match_attested, report_version_id=None) -> EntryFile:
-    """يرفع نسخة موقّعة لكتاب أو تقرير مرقّم؛ الأولى تجعله صادراً، والأحدث لا تمس ما قبلها."""
+    """يرفع نسخة موقّعة لكتاب أو تقرير مرقّم؛ الأولى تجعله صادراً، والأحدث لا تمس ما قبلها، وتعيد ما أُعيد فتحه إلى الأرشيف."""
     with files.discard_on_failure(), transaction.atomic():
         entry = _locked_letter(actor, entry_id, kinds=SIGNED_KINDS)
         _require_preparer(actor, entry)
+        refuse_archived(entry)
         if entry.status not in SIGNABLE_STATUSES:
             raise ValidationError(_("لا تُرفع نسخة موقّعة إلا لكتاب معتمد أو صادر."))
         if match_attested is not True:
             raise ValidationError(_("أقرّ بأن النسخة الموقّعة مطابقة للأصل المعتمد وتحمل رقمه الصحيح."))
         version = _printed_version(entry, report_version_id)
-        first = entry.status == Status.APPROVED
+        first, returns = entry.status == Status.APPROVED, entry.reopened_at is not None and _is_latest(entry, version)
         if first:
             entry.status = Status.ISSUED
+        if returns:
+            entry.reopened_at = None
+        if first or returns:
             entry.save()
         row = _store(entry, upload, FileRole.SIGNED, actor, ip, pan_attestation, match_attested=True, report_version=version)
         if first:
             record("outgoing_issued", entry, actor, ip, file_id=str(row.pk))
+        if returns:
+            record("entry_rearchived", entry, actor, ip, file_id=str(row.pk))
     return row
 
 
@@ -303,7 +311,10 @@ def allowed_actions(user, entry) -> dict:
         "sign": entry.kind in SIGNED_KINDS
         and entry.status in SIGNABLE_STATUSES
         and _prepares(user, entry)
-        and files.uploads_open(),
+        and files.uploads_open()
+        and not entry.is_archived,
+        "reopen": may_reopen(user, entry),
+        "rearchive": may_rearchive(user, entry),
         "reclassify": may_reclassify(user, entry),
         "link": may_link(user, entry),
     }
@@ -313,17 +324,6 @@ def can_withdraw(user, entry_file) -> bool:
     entry = entry_file.entry
     is_letter = entry.direction == Direction.OUTGOING and entry.kind in LETTER_KINDS
     return is_letter and _may_withdraw(user, entry_file) and _withdrawal_problem(entry, entry_file) is None
-
-
-def awaiting_signed_copy(entry) -> bool:
-    """هل ينتظر المرقّم نسخته الموقّعة؟ والتقرير ينتظر نسخة موقّعة لآخر إصدار منه لا لما قبله."""
-    if entry.direction != Direction.OUTGOING or entry.status not in SIGNABLE_STATUSES:
-        return False
-    signed = files.active_files(entry, FileRole.SIGNED)
-    if entry.kind == Kind.REPORT:
-        latest = official_versions(entry).order_by("-version_no").first()
-        return latest is None or not signed.filter(report_version=latest).exists()
-    return not signed.exists()
 
 
 def content_fingerprint(entry) -> str:
@@ -496,6 +496,8 @@ def _content_problem(entry):
 
 
 def _withdrawal_problem(entry, entry_file):
+    if entry.is_archived:
+        return archived_message()
     if entry_file.role == FileRole.SIGNED:
         others = files.active_files(entry, FileRole.SIGNED).exclude(pk=entry_file.pk)
         return None if others.exists() else _("هذه آخر نسخة موقّعة لكتاب صادر؛ ارفع بديلها قبل سحبها.")
@@ -532,6 +534,11 @@ def _printed_version(entry, version_id):
     if version is None:
         raise ValidationError(_("حدد نسخة التقرير الرسمية التي وُقّعت."))
     return version
+
+
+def _is_latest(entry, version) -> bool:
+    """نسخة كتاب، أو نسخة آخر إصدار من التقرير؛ وما قبله لا يُتم القيد."""
+    return version is None or not official_versions(entry).filter(version_no__gt=version.version_no).exists()
 
 
 def _store(entry, upload, role, actor, ip, pan_attestation, **extra):

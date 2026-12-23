@@ -110,6 +110,7 @@ EVENT_LABELS = {
     "incoming_updated": _("تعديل بيانات بريد وارد"),
     "incoming_closed": _("إغلاق بريد وارد"),
     "entry_reopened": _("إعادة فتح قيد في سجل البريد"),
+    "entry_rearchived": _("إعادة قيد إلى أرشيف سجل البريد"),
     "entry_reclassified": _("تغيير تصنيف قيد في سجل البريد"),
     "entry_linked": _("تغيير مهمة قيد في سجل البريد"),
     "outgoing_created": _("إنشاء مسودة كتاب صادر"),
