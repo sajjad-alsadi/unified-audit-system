@@ -227,6 +227,96 @@ class HoldConfirmTests(BrowserTestCase):
             page.wait_for_timeout(250)
             self.assertEqual(len(posts), sent)
 
+    def keep_pressed(self, page, key, milliseconds):
+        """مفتاح مضغوط باستمرار: يكرره النظام كل 40ms (نداء keyboard.down وحده لا يكرر)."""
+        for _ in range(milliseconds // 40):
+            page.keyboard.down(key)
+            page.wait_for_timeout(40)
+
+    def test_keyboard_hold_stops_when_the_button_loses_the_user(self):
+        away = {
+            "Tab": lambda page: page.keyboard.press("Tab"),
+            "blur": lambda page: page.evaluate("document.activeElement.blur()"),
+            "window": lambda page: page.evaluate("window.dispatchEvent(new Event('blur'))"),
+            "hidden": lambda page: page.evaluate("document.dispatchEvent(new Event('visibilitychange'))"),
+            "scroll": lambda page: page.evaluate("window.scrollBy({top: 40, behavior: 'instant'})"),
+        }
+        for key in ("Enter", "Space"):
+            for name, leave in away.items():
+                with self.subTest(key=key, leave=name):
+                    page, button, posts = self.open("accounts:admin_user_mfa_reset")
+                    button.focus()
+                    page.keyboard.down(key)
+                    page.wait_for_timeout(150)
+                    leave(page)
+                    page.wait_for_timeout(100)
+                    still = page.locator(".uas-hold__hint.is-holding").count()
+                    page.keyboard.up(key)
+                    page.wait_for_timeout(1400)
+                    self.assertEqual({"still_holding": still, "posts": len(posts)}, {"still_holding": 0, "posts": 0})
+                    page.context.close()
+
+    def test_a_key_kept_down_does_nothing_after_the_hold(self):
+        page, button, posts = self.open("accounts:admin_user_mfa_reset", fill=False)
+        page.evaluate("""() => {
+            const dialog = document.getElementById("uas-confirm"), show = dialog.showModal;
+            window.opened = 0;
+            dialog.showModal = function () { window.opened++; show.call(dialog); };
+        }""")
+        for key in ("Enter", "Space"):
+            with self.subTest(key=key):
+                field = button.locator("xpath=ancestor::form").locator("[name=reason]")
+                button.focus()
+                self.keep_pressed(page, key, 2400)
+                self.assertTrue(field.evaluate("field => field === document.activeElement"))
+                self.assertEqual(field.input_value(), "")
+                self.assertEqual(page.evaluate("window.opened"), 0)
+                page.keyboard.up(key)
+                self.assertEqual(posts, [])
+        page.keyboard.press("a")  # بعد رفع المفتاح تعود الكتابة وEnter كالمعتاد
+        page.keyboard.press("Space")
+        self.assertEqual(field.input_value(), "a ")
+        page.keyboard.press("Enter")
+        page.locator("#uas-confirm").wait_for()
+
+    def test_a_key_kept_down_does_not_submit_the_editor_it_opened(self):
+        page, button, _ = self.open("txn_analysis:exemption_convert")
+        page.unroute_all()
+        posts = []
+        page.on("request", lambda request: posts.append(request.url) if request.method == "POST" else None)
+        button.focus()
+        page.evaluate("""() => {
+            window.leaked = 0;
+            document.getElementById("uas-editor").addEventListener("keydown", event => { if (!event.defaultPrevented) window.leaked++; });
+        }""")
+        editor = page.locator("#uas-editor[open] form")
+        for _ in range(100):
+            if editor.is_visible():
+                break
+            self.keep_pressed(page, "Enter", 80)
+        self.keep_pressed(page, "Enter", 1200)
+        page.keyboard.up("Enter")
+        self.assertTrue(editor.is_visible())
+        self.assertEqual((page.evaluate("window.leaked"), len(posts)), (0, 1))
+
+    def test_right_button_hold_does_not_submit(self):
+        page, button, posts = self.open("workpapers:evidence_withdraw")
+        button.hover()
+        page.mouse.down(button="right")
+        page.wait_for_timeout(1500)
+        page.mouse.up(button="right")
+        page.wait_for_timeout(200)
+        self.assertEqual(posts, [])
+
+    def test_the_consequence_describes_the_button(self):
+        page, _, _ = self.open("accounts:admin_user_mfa_reset")
+        described = page.locator("form[data-hold-confirm]").evaluate_all("""forms => forms.map(form => {
+            const id = form.querySelector('button').getAttribute('aria-describedby');
+            return !!id && document.querySelectorAll('#' + id).length === 1 && document.getElementById(id).textContent === form.dataset.holdConfirm;
+        })""")
+        self.assertGreater(len(described), 1)
+        self.assertTrue(all(described))
+
     def test_touch_hold(self):
         page, button, posts = self.open("workpapers:evidence_withdraw", width=390)
         touch = page.context.new_cdp_session(page)

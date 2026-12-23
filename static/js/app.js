@@ -592,12 +592,23 @@
 
   /* الضغط المطوّل للتأكيد (07): للإجراءات غير القابلة للتراجع فقط — 1.2 ثانية بتعبئة تقدّمية،
      إلغاء فوري برفع الإصبع أو Esc، بديل لوحة المفاتيح Enter/Space، وإعلان الحالة لقارئ الشاشة */
-  var holdCancels = [];
-  document.addEventListener("keydown", function (e) {
-    if (e.key !== "Escape") return;
+  var holdCancels = [], holdKey = false, holdCount = 0;
+  var cancelHolds = function () {
     holdCancels = holdCancels.filter(function (h) { return h.form.isConnected; });
     holdCancels.forEach(function (h) { h.cancel(); });
-  });
+  };
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { cancelHolds(); return; }
+    /* مفتاح بدأ به ضغط مطوّل ولم يُرفع بعد: تكراره لا يصل إلى ما انتقل إليه التركيز (حقل ناقص أو نافذة تعديل) */
+    if (!e.repeat) holdKey = false;
+    else if (holdKey && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  document.addEventListener("keyup", function () { holdKey = false; }, true);
+  /* ترك النافذة، أو تمرير يبعد الزر عن نص عاقبته، يلغي الضغط */
+  window.addEventListener("blur", cancelHolds);
+  window.addEventListener("resize", cancelHolds);
+  document.addEventListener("visibilitychange", cancelHolds);
+  document.addEventListener("scroll", cancelHolds, true);
   UAS.init("hold-confirm", "form[data-hold-confirm]", function (form) {
     var btn = form.querySelector("button[type=submit]");
     if (!btn) return;
@@ -610,6 +621,8 @@
     var hint = document.createElement("span");
     hint.className = "uas-hold__hint";
     hint.setAttribute("popover", "manual");
+    hint.setAttribute("id", "uas-hold-hint-" + (++holdCount));
+    btn.setAttribute("aria-describedby", hint.getAttribute("id"));
     hint.setAttribute("aria-hidden", "true");
     hint.textContent = form.getAttribute("data-hold-confirm") || "";
     btn.insertAdjacentElement("afterend", hint);
@@ -661,9 +674,10 @@
       rafId = requestAnimationFrame(tick);
     };
     var startHold = function (e) {
-      if (done || form.dataset.confirmed === "1") return;
+      if (e.button || done || form.dataset.confirmed === "1") return;
       e.preventDefault();
       holding = true;
+      holdKey = e.type === "keydown";
       startTs = Date.now();
       btn.classList.add("is-holding");
       showHint();
@@ -675,6 +689,7 @@
     btn.addEventListener("pointerup", cancelHold);
     btn.addEventListener("pointerleave", cancelHold);
     btn.addEventListener("pointercancel", cancelHold);
+    btn.addEventListener("blur", cancelHold);
     btn.addEventListener("contextmenu", function (e) { if (holding) e.preventDefault(); });
     btn.addEventListener("keydown", function (e) {
       if ((e.key === "Enter" || e.key === " ") && !holding) startHold(e);
