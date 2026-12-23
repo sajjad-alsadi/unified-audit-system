@@ -79,6 +79,31 @@ def import_upload_path(instance, filename):
     return f"reports/imports/{uuid.uuid4().hex}/{filename}"
 
 
+def _team_members(engagement_ids):
+    """{المهمة: أعضاء فريقها بترتيب إسنادهم}. والمشرف ليس منهم لأنه المراجع."""
+    team = EngagementMember.objects.filter(engagement_id__in=engagement_ids, role_in_team=EngagementMember.TeamRole.MEMBER)
+    members = {}
+    for member in team.select_related("user").order_by("assigned_at", "id"):
+        members.setdefault(member.engagement_id, []).append(member.user)
+    return members
+
+
+def printed_preparers_of(reports):
+    """{معرّف التقرير: `printed_preparers` له} باستعلامين مهما كثرت التقارير، إن حُمّل منشئوها معها."""
+    team = _team_members({report.engagement_id for report in reports if report.state == ReportState.DRAFT})
+    sent = [report.pk for report in reports if report.state != ReportState.DRAFT]
+    rows = ReportPreparer.objects.filter(report__in=sent, position__isnull=False)
+    recorded = {}
+    for row in rows.select_related("user").order_by("position"):
+        recorded.setdefault(row.report_id, []).append(row.user)
+    return {
+        report.pk: report._with_creator(team.get(report.engagement_id, []))
+        if report.state == ReportState.DRAFT
+        else recorded.get(report.pk) or [report.created_by]  # تقرير تجاوز المراجعة قبل حفظ مُعدّيه
+        for report in reports
+    }
+
+
 class PeriodicReportQuerySet(models.QuerySet):
     def matching_number(self, query):
         """ما يعرض رقماً يوافق `query`: 4/1/40 أو 40 أو 4-1-40-2026 كما في اسم الملف، أو 2026/3 لما لا رقم رسمياً له، أو السنة."""
@@ -229,20 +254,14 @@ class PeriodicReport(models.Model):
 
     def team_preparers(self):
         """مُعدّوه من فريق المهمة الآن بترتيب طباعتهم: الأعضاء بترتيب إسنادهم، ويسبقهم منشئه إن لم يكن منهم."""
-        users = []
-        if self.engagement_id is not None:  # المشرف ليس منهم لأنه المراجع
-            team = EngagementMember.objects.filter(
-                engagement_id=self.engagement_id, role_in_team=EngagementMember.TeamRole.MEMBER
-            )
-            users = [member.user for member in team.select_related("user").order_by("assigned_at", "id")]
-        return users if self.created_by in users else [self.created_by, *users]
+        return self._with_creator(_team_members([self.engagement_id]).get(self.engagement_id, []))
+
+    def _with_creator(self, members):
+        return members if self.created_by in members else [self.created_by, *members]
 
     def printed_preparers(self):
         """من يُطبع اسمه تحت «إعداد»: فريق المهمة الآن للمسودة، والمثبَّتون عند آخر إرسال لغيرها."""
-        if self.state == ReportState.DRAFT:
-            return self.team_preparers()
-        rows = self.preparers.filter(position__isnull=False).select_related("user").order_by("position")
-        return [row.user for row in rows] or [self.created_by]  # تقرير تجاوز المراجعة قبل حفظ مُعدّيه
+        return printed_preparers_of([self])[self.pk]
 
     def preparer_ids(self):
         """الممنوعون من مراجعته واعتماده: منشئه وكل من سُجّل مُعِدّاً له ولو خرج من الفريق."""
@@ -445,13 +464,6 @@ class PeriodicReport(models.Model):
         return f"{self.engagement.engagement_number}-{quarter}-{self.engagement.engagement_year}"
 
 
-class VersionQuerySet(models.QuerySet):
-    def delete(self):
-        raise ValidationError(
-            _("إصدارات التقارير الرسمية append-only — لا حذف نهائي.")
-        )
-
-
 class PreparerQuerySet(models.QuerySet):
     def delete(self):
         raise ValidationError(_("مُعدّو التقرير لا يُحذفون من سجله: عليه يقوم منعهم من مراجعته واعتماده."))
@@ -490,6 +502,13 @@ class ReportPreparer(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValidationError(_("مُعدّو التقرير لا يُحذفون من سجله: عليه يقوم منعهم من مراجعته واعتماده."))
+
+
+class VersionQuerySet(models.QuerySet):
+    def delete(self):
+        raise ValidationError(
+            _("إصدارات التقارير الرسمية append-only — لا حذف نهائي.")
+        )
 
 
 class ReportVersion(models.Model):

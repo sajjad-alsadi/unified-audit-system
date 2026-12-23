@@ -15,7 +15,7 @@ from apps.accounts.models import User
 from apps.engagements.models import Engagement, EngagementMember, WorkProgram, WorkProgramProcedure, next_sequence
 from apps.findings.models import Finding, Impact, Likelihood, RiskCategory, RootCauseCategory, Source
 from apps.planning.models import AnnualPlan, MandatoryReference, PlanItem
-from apps.reports.models import PeriodicReport
+from apps.reports.models import PeriodicReport, ReportPreparer
 from apps.responses.models import ManagementResponse, ResponseAttachment
 from apps.universe.models import AuditableEntity
 from apps.workpapers.models import EvidenceFile, Workpaper
@@ -253,6 +253,45 @@ class EvidenceReportTabsTests(BaseUserTestCase):
                 self.assertContains(response, reverse("reports:report_detail", args=[self.report.pk]))
                 for hidden in (self.other_report, self.floating_report):
                     self.assertNotContains(response, reverse("reports:report_detail", args=[hidden.pk]))
+
+    def _report_with(self, number, state, *preparers):
+        report = self._report(self.engagement, number)
+        PeriodicReport.objects.filter(pk=report.pk).update(state=state)
+        for position, user in enumerate(preparers, start=1):
+            ReportPreparer.objects.create(report=report, user=user, position=position)
+        return report
+
+    def test_report_tab_names_every_preparer_as_the_report_page_does(self):
+        """المسودة بفريقها الآن، وغيرها بمن ثبت عند إرساله، وما سبق حفظهم بمنشئه."""
+        EngagementMember.objects.filter(engagement=self.engagement, user=self.supervisor).update(role_in_team="lead_supervisor")
+        left = ReportPreparer.objects.create(report=self._report_with(4, "under_review", self.outsider, self.auditor), user=self.viewer)
+        self._report_with(5, "issued")
+        expected = {1: [self.head, self.auditor], 4: [self.outsider, self.auditor], 5: [self.head]}
+        for prefix, comma in (("", "،"), ("/en", ",")):
+            self._login("chief2")
+            html = self.client.get(prefix + reverse("engagements:engagement_detail", args=[self.engagement.pk]), {"tab": "report"}).content.decode()
+            rows = {number: row for row in html.split("<tr>") for number in expected if f"2026/{number}<" in row}
+            for number, users in expected.items():
+                with self.subTest(prefix=prefix, number=number):
+                    self.assertIn(f">{f'{comma} '.join(f'<bdi>{user}</bdi>' for user in users)}</span></td>", rows[number])
+                    report = PeriodicReport.objects.get(engagement=self.engagement, report_number=number)
+                    self.assertEqual(report.printed_preparers(), users)
+            self.assertNotIn(str(left.user), rows[4])
+
+    def test_report_tab_queries_do_not_grow_with_reports_or_preparers(self):
+        self._login("chief2")
+        url = reverse("engagements:engagement_detail", args=[self.engagement.pk])
+        self._report_with(4, "under_review", self.auditor)
+        with CaptureQueriesContext(connection) as few:
+            self.client.get(url, {"tab": "report"})
+        for number in range(5, 15):
+            creator = make_user(f"creator{number}", "auditor")
+            self._report_with(number, "under_review" if number % 2 else "draft", creator, self.auditor, self.supervisor)
+            PeriodicReport.objects.filter(engagement=self.engagement, report_number=number).update(created_by=creator)
+            EngagementMember.objects.create(engagement=self.engagement, user=creator)
+        with CaptureQueriesContext(connection) as many:
+            self.client.get(url, {"tab": "report"})
+        self.assertEqual(len(many), len(few), "عدد الاستعلامات يتبع عدد الصفوف (N+1)")
 
     def test_other_tabs_do_not_leak_the_new_tabs_content(self):
         for tab in ("overview", "workpapers", "findings"):

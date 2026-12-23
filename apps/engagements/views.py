@@ -57,7 +57,7 @@ from apps.tasks.forms import (
     TaskReopenForm,
 )
 from apps.workpapers.forms import WorkpaperReturnForm, WorkpaperReviewForm
-from apps.reports.models import PeriodicReport
+from apps.reports.models import PeriodicReport, printed_preparers_of
 from apps.responses.models import ResponseAttachment
 from apps.workpapers.models import (
     NON_TERMINAL_ENGAGEMENT_STATUSES,
@@ -112,9 +112,11 @@ def _evidence_tab(request, user, engagement, *, can_view_workpapers, can_view_fi
 
 def _report_tab(request, engagement):
     """تبويب «التقرير»: تقارير هذه المهمة بصلاحية `reports.view_all` نفسها لـ`report_list` وبكل الحالات (قرار المالك)."""
-    reports = PeriodicReport.objects.filter(engagement=engagement).order_by("-period_year", "-report_number")
+    reports = PeriodicReport.objects.filter(engagement=engagement).select_related("created_by").order_by("-period_year", "-report_number")
     page, querystring = paginate(request, reports)
-    return {"report_page": page, "report_qs": querystring}
+    names = printed_preparers_of(page.object_list)
+    rows = [{"report": report, "preparers": names[report.pk]} for report in page.object_list]
+    return {"report_page": page, "report_rows": rows, "report_qs": querystring}
 
 
 def _status_changed(engagement, old_status, *, actor, ip, reason=""):
