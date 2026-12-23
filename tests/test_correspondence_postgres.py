@@ -8,16 +8,17 @@ import shutil
 import tempfile
 import uuid
 from datetime import date, timedelta
+from threading import Event
 from types import SimpleNamespace
 from unittest import mock, skipUnless
 
 from django.core.management import call_command
-from django.db import DatabaseError, connection, models, transaction
+from django.db import DatabaseError, ProgrammingError, connection, models, transaction
 from django.test import SimpleTestCase, TransactionTestCase, override_settings
 
 from apps.accounts.models import Division
 from apps.auditlog.models import AuditEvent
-from apps.correspondence import entries, incoming, outgoing
+from apps.correspondence import entries, incoming, numbering, outgoing
 from apps.correspondence.models import (
     FROZEN_FIELDS,
     FROZEN_INCOMING_FIELDS,
@@ -34,7 +35,7 @@ from apps.correspondence.models import (
 )
 from apps.correspondence.numbering import grant_number, set_opening_number
 from apps.reports.models import PeriodicReport, ReportState
-from tests.base import make_user, open_register, race
+from tests.base import make_user, open_register, race, wait_until_blocked
 from tests.test_correspondence_archive import DECEMBER, JANUARY, MIDNIGHT
 from tests.test_correspondence_files import note, upload
 from tests.test_correspondence_incoming import IncomingTestCase
@@ -153,7 +154,7 @@ class EntryTriggerTests(SqlTestCase):
             "registered": {"closed"},
             "closed": {"registered"},
             "approved": {"issued", "cancelled"},
-            "issued": {"approved"},
+            "issued": set(),
             "cancelled": set(),
         }
         made = self.one_of_each()
@@ -206,6 +207,40 @@ class EntryTriggerTests(SqlTestCase):
                 self.assertBlocked("append-only: DELETE", self.sql, f"DELETE FROM {target._meta.db_table}")
         with self.assertRaisesRegex(DatabaseError, "append-only"), transaction.atomic():
             models.QuerySet(EntryFile).bulk_create([row], update_conflicts=True, update_fields=["sha256"], unique_fields=["id"])
+
+    def insert_file(self, entry, role):
+        values = dict(entry=entry, role=role, file="x", original_filename="x", size_bytes=1, sha256="0", uploaded_by=self.director)
+        with transaction.atomic():
+            return EntryFile.objects.create(**values)
+
+    def insert_withdrawal(self, row):
+        with transaction.atomic():
+            return FileWithdrawal.objects.create(file=row, by=self.director, reason="سبب")
+
+    def test_numbered_letter_takes_no_new_content(self):
+        """لا يُستبدل ملف الكتاب ولا مرفقه بعد الترقيم بسحبه وإدراج غيره (§5.1)؛ والنسخة الموقّعة وحدها تُضاف وتُسحب (§9)."""
+        made = [self.outgoing() for _status in range(3)]
+        rows = [(entry, self.insert_file(entry, role)) for entry in made for role in FileRole if role != FileRole.SIGNED]
+        for number, (entry, status) in enumerate(zip(made, (Status.APPROVED, Status.ISSUED, Status.CANCELLED)), 900):
+            self.write(entry, status=status, number=number, year=2026, dated_on=DECEMBER.date(), issuer=1)
+        for entry, row in rows:
+            with self.subTest(status=self.fresh(entry).status, role=row.role):
+                self.assertBlocked("numbered letter", self.insert_file, entry, row.role)
+                self.assertBlocked("numbered letter", self.insert_withdrawal, row)
+        for entry in (made[0], self.entry_of(self.issued_report())):
+            self.insert_withdrawal(self.insert_file(entry, FileRole.SIGNED))
+        self.assertBlocked("numbered letter", self.insert_file, self.entry_of(self.issued_report()), FileRole.ORIGINAL)
+
+    def test_drafts_and_incoming_entries_take_and_withdraw_content(self):
+        for entry in (self.outgoing(), self.pending(), self.register()):
+            for role in FileRole.values:
+                with self.subTest(direction=entry.direction, role=role):
+                    self.insert_withdrawal(self.insert_file(entry, role))
+
+    def test_content_of_an_unknown_entry_or_file_is_refused(self):
+        """مفاتيح Django مؤجلة إلى نهاية المعاملة، فلا يُترك لها صف لم يظهر بعد: قد يكون كتاباً رُقّم."""
+        self.assertBlocked("not found", self.insert_file, Entry(pk=uuid.uuid4()), FileRole.ORIGINAL)
+        self.assertBlocked("not found", self.insert_withdrawal, EntryFile(pk=uuid.uuid4()))
 
 
 @on_postgres
@@ -444,6 +479,52 @@ class ConcurrencyTests(TransactionTestCase):
                 opening = 50 if corrected == "ok" else 0
                 self.assertEqual((counter.opening_number, counter.last_number), (opening, opening + 1))
                 self.assertEqual(self.numbers(direction), [opening + 1])
+
+    def test_opening_correction_waits_for_no_lock_held_by_the_grant(self):
+        """التصحيح يقفل العدّاد وينتظر حتى يتوقف المنح عنده: لو سجّل المنح حدثه قبل العدّاد لتجمّد الاثنان."""
+        real_record = numbering.record
+        for direction, granting in ((OUT, self.approving()), (IN, self.registering())):
+            counter_locked = Event()
+
+            def record_once_the_grant_waits(*args, **kwargs):
+                counter_locked.set()
+                wait_until_blocked()
+                return real_record(*args, **kwargs)
+
+            def grant():
+                self.assertTrue(counter_locked.wait(10))
+                granting()
+
+            with self.subTest(direction=direction):
+                with mock.patch.object(numbering, "record", side_effect=record_once_the_grant_waits):
+                    self.assertEqual(race(self.opening(direction, 50), grant), ["ok", "ok"])
+                self.assertEqual(self.numbers(direction), [51])
+
+    def test_content_inserted_while_the_letter_is_numbered_is_refused(self):
+        """من أدرج قبل الترقيم انتظره الترقيم، ومن أدرج أثناءه انتظر نتيجته ثم رُفض."""
+        approve = self.approving()
+        entry = Entry.objects.get()
+        original, numbered = entry.files.get(), Event()
+
+        def approve_slowly():
+            with transaction.atomic():
+                approve()
+                numbered.set()
+                wait_until_blocked(2)
+
+        def insert(model, **values):
+            self.assertTrue(numbered.wait(10))
+            model.objects.create(**values)
+
+        def swap():
+            insert(EntryFile, entry=entry, role=FileRole.ORIGINAL, file="x", original_filename="x", size_bytes=1, sha256="0", uploaded_by=self.preparer)
+
+        def withdraw():
+            insert(FileWithdrawal, file=original, by=self.preparer, reason="سبب")
+
+        self.assertEqual(race(approve_slowly, swap, withdraw, refused=ProgrammingError), ["ok", "refused", "refused"])
+        self.assertEqual(entry.files.get(), original)
+        self.assertFalse(FileWithdrawal.objects.exists())
 
     def test_reopen_against_rearchive(self):
         self.approving()()

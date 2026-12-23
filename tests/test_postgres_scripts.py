@@ -1,3 +1,4 @@
+import importlib
 import os
 import subprocess
 import tempfile
@@ -140,6 +141,8 @@ done
 case "$sql" in
   *rolsuper*) echo "f";;
   *relowner*) echo "audit_admin";;
+  *"'public.$FAKE_GRANTED_TABLE'"*) echo "t";;
+  *has_table_privilege*"'public."*) echo "f";;
   *has_table_privilege*) echo "true,false,false,false,false";;
   *pg_trigger*) echo "1";;
   *) [ "$user" = "audit_app" ] && exit 1; echo ok;;
@@ -148,7 +151,7 @@ esac
 
 
 class VerifyDbPrivilegesBehaviourTests(SimpleTestCase):
-    def test_verifier_passes_against_psql_semantics_for_a_restricted_role(self):
+    def verify(self, granted_table="none"):
         with tempfile.TemporaryDirectory() as directory:
             fake_docker = Path(directory) / "docker"
             fake_docker.write_text(FAKE_PSQL_DOCKER, encoding="utf-8")
@@ -160,12 +163,28 @@ class VerifyDbPrivilegesBehaviourTests(SimpleTestCase):
                     "POSTGRES_USER": "audit_admin",
                     "POSTGRES_APP_USER": "audit_app",
                     "POSTGRES_DB": "audit_system",
+                    "FAKE_GRANTED_TABLE": granted_table,
                 }
             )
-            result = subprocess.run(
+            return subprocess.run(
                 ["sh", str(REPO_ROOT / "scripts/verify_db_privileges.sh")],
                 capture_output=True,
                 text=True,
                 env=env,
             )
+
+    def test_verifier_passes_against_psql_semantics_for_a_restricted_role(self):
+        result = self.verify()
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_verifier_checks_exactly_what_the_migrations_revoke(self):
+        listed = read_script("scripts/verify_db_privileges.sh").split('REVOKED="', 1)[1].split('"', 1)[0].split()
+        revoked = {}
+        for name in ("correspondence.migrations.0003_register_protection", "reports.migrations.0009_official_reference_trigger"):
+            revoked |= importlib.import_module(f"apps.{name}").REVOKED
+        self.assertEqual(listed, [f"{table}:{','.join(privileges)}" for table, privileges in revoked.items()])
+        for table in revoked:
+            with self.subTest(table=table):
+                result = self.verify(granted_table=table)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(table, result.stderr)

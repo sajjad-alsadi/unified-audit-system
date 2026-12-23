@@ -42,7 +42,7 @@ INCOMING_STATUSES = [Status.REGISTERED, Status.CLOSED]
 # ما بعد الترقيم وحده؛ وما قبله يحكمه outgoing.py
 NUMBERED_TRANSITIONS = {
     Status.APPROVED: (Status.ISSUED, Status.CANCELLED),
-    Status.ISSUED: (Status.APPROVED,),
+    Status.ISSUED: (),
     Status.CANCELLED: (),
     Status.REGISTERED: (Status.CLOSED,),
     Status.CLOSED: (Status.REGISTERED,),

@@ -3,7 +3,8 @@
 حماية النماذج يتجاوزها SQL مباشر، فتُرفض هنا على نمط reports/0007. والشرط وجود الرقم في الصف القديم لا حالته،
 فلا ينفع إرجاع الحالة أولاً ثم تغيير المحتوى:
 - القيد المرقّم: لا يُحذف، ولا يتغير منه إلا ما يغيّره التطبيق، وحالته على مسارها.
-- الملف وسحبه: لا تعديل ولا حذف.
+- الملف وسحبه: لا تعديل ولا حذف. وأصل الكتاب ومرفقاته من محتواه، فلا يُضاف إليها ولا يُسحب منها بعد ترقيمه؛
+  والنسخة الموقّعة وحدها تُضاف بعده وتُسحب، وقيد التقرير لا يحمل غيرها (§12.1).
 - العدّاد بعد أول منح: خطوة واحدة إلى الأمام فقط، بلا حذف ولا تغيير افتتاح. رجوعه يعيد منح رقم مُنح أو يوقف
   السجل عند القيد الفريد، وقفزه يترك أرقاماً لا قيد لها. وقبل أول منح يبقى الافتتاح قابلاً للتصحيح (§4).
 وTRUNCATE لا يراه محفِّز الصف، فتُسحب صلاحيته من دور التطبيق.
@@ -58,7 +59,7 @@ FROZEN_OUTGOING = (
 FROZEN_INCOMING = ("cancelled_by_id", "cancelled_at", "cancelled_reason")
 TRANSITIONS = {
     "approved": ("issued", "cancelled"),
-    "issued": ("approved",),
+    "issued": (),
     "cancelled": (),
     "registered": ("closed",),
     "closed": ("registered",),
@@ -108,6 +109,41 @@ END;
 $$ LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp;
 """
 
+# قفل صف القيد يجعل الإدراج ينتظر ترقيماً جارياً ثم يرى نتيجته؛ والخدمات تمسكه قبل أول ملف، فلا قفل جديد عليها.
+# وما لا يُرى يُرفض: مفاتيح Django مؤجلة إلى نهاية المعاملة، فقد يظهر عندها قيد رُقّم.
+CONTENT_FUNCTION_SQL = """
+CREATE OR REPLACE FUNCTION correspondence_letter_content_frozen() RETURNS trigger AS $$
+DECLARE
+    target uuid;
+    file_role text;
+    entry_direction text;
+    entry_number integer;
+BEGIN
+    IF TG_TABLE_NAME = 'correspondence_entryfile' THEN
+        target := NEW.entry_id;
+        file_role := NEW.role;
+    ELSE
+        SELECT entry_id, role INTO target, file_role FROM public.correspondence_entryfile WHERE id = NEW.file_id;
+        IF NOT FOUND THEN
+            RAISE EXCEPTION '%%: file not found', TG_TABLE_NAME;
+        END IF;
+    END IF;
+    IF file_role = 'signed' THEN
+        RETURN NEW;
+    END IF;
+    SELECT direction, number INTO entry_direction, entry_number
+        FROM public.correspondence_entry WHERE id = target FOR SHARE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION '%%: entry not found', TG_TABLE_NAME;
+    END IF;
+    IF entry_direction = 'outgoing' AND entry_number IS NOT NULL THEN
+        RAISE EXCEPTION '%%: content of a numbered letter is immutable', TG_TABLE_NAME;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp;
+"""
+
 COUNTER_FUNCTION_SQL = """
 CREATE OR REPLACE FUNCTION correspondence_counter_forward_only() RETURNS trigger AS $$
 BEGIN
@@ -135,11 +171,14 @@ END;
 $$ LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp;
 """
 
+_CHANGE, _INSERT = "UPDATE OR DELETE", "INSERT"
 TRIGGERS = (
-    ("correspondence_entry_numbered_trg", "correspondence_entry", "correspondence_entry_numbered"),
-    ("correspondence_entryfile_append_only_trg", "correspondence_entryfile", "correspondence_append_only"),
-    ("correspondence_filewithdrawal_append_only_trg", "correspondence_filewithdrawal", "correspondence_append_only"),
-    ("correspondence_counter_forward_only_trg", "correspondence_registercounter", "correspondence_counter_forward_only"),
+    ("correspondence_entry_numbered_trg", _CHANGE, "correspondence_entry", "correspondence_entry_numbered"),
+    ("correspondence_entryfile_append_only_trg", _CHANGE, "correspondence_entryfile", "correspondence_append_only"),
+    ("correspondence_entryfile_content_trg", _INSERT, "correspondence_entryfile", "correspondence_letter_content_frozen"),
+    ("correspondence_filewithdrawal_append_only_trg", _CHANGE, "correspondence_filewithdrawal", "correspondence_append_only"),
+    ("correspondence_filewithdrawal_content_trg", _INSERT, "correspondence_filewithdrawal", "correspondence_letter_content_frozen"),
+    ("correspondence_counter_forward_only_trg", _CHANGE, "correspondence_registercounter", "correspondence_counter_forward_only"),
 )
 _NEVER_CHANGED = ("UPDATE", "DELETE", "TRUNCATE", "TRIGGER")
 _NEVER_DELETED = ("DELETE", "TRUNCATE", "TRIGGER")
@@ -156,21 +195,21 @@ REVOKED = {
 def create_triggers(apps, schema_editor):
     if schema_editor.connection.vendor != "postgresql":
         return
-    for function_sql in (ENTRY_FUNCTION_SQL, APPEND_ONLY_FUNCTION_SQL, COUNTER_FUNCTION_SQL):
+    for function_sql in (ENTRY_FUNCTION_SQL, APPEND_ONLY_FUNCTION_SQL, CONTENT_FUNCTION_SQL, COUNTER_FUNCTION_SQL):
         schema_editor.execute(function_sql)
-    for name, table, function in TRIGGERS:
+    for name, event, table, function in TRIGGERS:
         schema_editor.execute(f"DROP TRIGGER IF EXISTS {name} ON {table};")
         schema_editor.execute(
-            f"CREATE TRIGGER {name} BEFORE UPDATE OR DELETE ON {table} FOR EACH ROW EXECUTE FUNCTION {function}();"
+            f"CREATE TRIGGER {name} BEFORE {event} ON {table} FOR EACH ROW EXECUTE FUNCTION {function}();"
         )
 
 
 def drop_triggers(apps, schema_editor):
     if schema_editor.connection.vendor != "postgresql":
         return
-    for name, table, _function in TRIGGERS:
+    for name, _event, table, _function in TRIGGERS:
         schema_editor.execute(f"DROP TRIGGER IF EXISTS {name} ON {table};")
-    for function in {function for _name, _table, function in TRIGGERS}:
+    for function in {function for *_rest, function in TRIGGERS}:
         schema_editor.execute(f"DROP FUNCTION IF EXISTS {function}();")
 
 

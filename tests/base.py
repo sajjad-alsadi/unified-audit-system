@@ -1,3 +1,4 @@
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from threading import Barrier
@@ -83,6 +84,20 @@ def race(*actions, refused=ValidationError):
 
     with ThreadPoolExecutor(max_workers=len(actions)) as pool:
         return list(pool.map(run, actions))
+
+
+def wait_until_blocked(waiters=1):
+    """ينتظر حتى تتوقف `waiters` من الجلسات عند قفل تمسكه هذه الجلسة، فيثبت ترتيب السباق بلا حظ. لـPostgreSQL."""
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT count(DISTINCT pid) FROM pg_locks WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))"
+            )
+            if cursor.fetchone()[0] >= waiters:
+                return
+        time.sleep(0.02)
+    raise AssertionError(f"لم تتوقف {waiters} من الجلسات عند قفل هذه الجلسة")
 
 
 class BaseUserTestCase(TestCase):
