@@ -67,6 +67,9 @@
   <dt>{% translate "أغلقه" %}</dt><dd>{{ entry.closed_by.full_name|default:entry.closed_by.username }}</dd>
   <dt>{% translate "تاريخ الإغلاق" %}</dt><dd>{{ entry.closed_at|date:"Y/m/d H:i"|bdi }}</dd>
 </dl></section></div>{% endif %}
+{% if entry.reopen_reason %}<div class="card"><header><h2>{% translate "آخر إعادة فتح" %}</h2></header><section><dl class="uas-dl">
+  <dt>{% translate "سبب إعادة الفتح" %}</dt><dd>{{ entry.reopen_reason|linebreaksbr }}</dd>
+</dl></section></div>{% endif %}
 </div>
 <div class="card uas-files"><header><h2>{% translate "الملفات" %}</h2></header>
 {% if not has_active_file %}<section><p class="alert alert-info">{% translate "لا ملف في هذا القيد." %}{% if entry.no_file_reason %} {{ entry.no_file_reason }}{% endif %}</p></section>{% endif %}

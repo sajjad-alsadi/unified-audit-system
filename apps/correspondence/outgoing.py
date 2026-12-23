@@ -22,7 +22,6 @@ from apps.accounts.models import HeadTitle, User, users_with_permission_q
 from apps.correspondence import files
 from apps.correspondence.access import visible_entries, visible_files
 from apps.correspondence.common import (
-    archived_message,
     clean_reason,
     clean_text,
     field_changes,
@@ -272,15 +271,16 @@ def attach_signed(entry_id, upload, *, actor, ip, pan_attestation, match_atteste
 
 
 def withdraw_file(file_id, reason, *, actor, ip) -> FileWithdrawal:
-    """يسحب ملفاً رُفع بالخطأ، لرافعه أو للمدير ومعاونه. سحب ما هو من المحتوى تغيير له."""
+    """يسحب ملفاً رُفع بالخطأ، لرافعه أو للمدير ومعاونه؛ ومن إعادة الفتح للمدير ومعاونه وحدهما. سحب ما هو من المحتوى تغيير له."""
     reason = clean_reason(reason, _("سبب سحب الملف إلزامي."))
     with transaction.atomic():
         entry = _locked_letter(actor, get_object_or_404(visible_files(actor), pk=file_id).entry_id)
+        refuse_archived(entry)
         # يُقرأ بعد القفل: قد يكون سُحب أثناء الانتظار
         entry_file = _of(entry, get_object_or_404(visible_files(actor), pk=file_id))
-        if not _may_withdraw(actor, entry_file):
+        if not _may_withdraw(actor, entry, entry_file):
             raise PermissionDenied
-        _refuse(_withdrawal_problem(entry, entry_file))
+        _refuse(_withdrawal_problem(entry, entry_file, files.active_files(entry)))
         if entry_file.role == FileRole.SIGNED:
             return files.withdraw(entry_file, reason, actor=actor, ip=ip)
         was_pending = _content_changed(entry, actor)
@@ -320,10 +320,11 @@ def allowed_actions(user, entry) -> dict:
     }
 
 
-def can_withdraw(user, entry_file) -> bool:
-    entry = entry_file.entry
-    is_letter = entry.direction == Direction.OUTGOING and entry.kind in LETTER_KINDS
-    return is_letter and _may_withdraw(user, entry_file) and _withdrawal_problem(entry, entry_file) is None
+def withdrawable(user, entry, active) -> list:
+    """ما يُعرض سحبه من ملفات القيد الفعّالة `active`، بلا استعلام لكل ملف؛ والخدمة تعيد الفحص على الصف المقفل."""
+    if entry.direction != Direction.OUTGOING or entry.kind not in LETTER_KINDS or entry.is_archived:
+        return []
+    return [row for row in active if _may_withdraw(user, entry, row) and _withdrawal_problem(entry, row, active) is None]
 
 
 def content_fingerprint(entry) -> str:
@@ -495,12 +496,10 @@ def _content_problem(entry):
     return _unfit_signatory_message() if entry.signatory_id else _("لم يُختر موقّع؛ عدّل الكتاب واختره.")
 
 
-def _withdrawal_problem(entry, entry_file):
-    if entry.is_archived:
-        return archived_message()
+def _withdrawal_problem(entry, entry_file, active):
     if entry_file.role == FileRole.SIGNED:
-        others = files.active_files(entry, FileRole.SIGNED).exclude(pk=entry_file.pk)
-        return None if others.exists() else _("هذه آخر نسخة موقّعة لكتاب صادر؛ ارفع بديلها قبل سحبها.")
+        others = any(row.role == FileRole.SIGNED and row.pk != entry_file.pk for row in active)
+        return None if others else _("هذه آخر نسخة موقّعة لكتاب صادر؛ ارفع بديلها قبل سحبها.")
     if entry.status not in EDITABLE_STATUSES:
         return numbered_message()
     return None
@@ -588,8 +587,10 @@ def _may_return(user, entry) -> bool:
     )
 
 
-def _may_withdraw(user, entry_file) -> bool:
+def _may_withdraw(user, entry, entry_file) -> bool:
+    """الرافع ما لم يُعَد فتح القيد، والمدير ومعاونه (§9)."""
     own_upload = entry_file.uploaded_by_id == user.pk and user.has_permission("correspondence.prepare")
+    own_upload = own_upload and not entry.was_closed
     return own_upload or user.has_permission("correspondence.approve")
 
 

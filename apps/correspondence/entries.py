@@ -77,7 +77,7 @@ def reopen(entry_id, reason, *, actor, ip) -> Entry:
             raise ValidationError(_("هذا القيد غير مغلق ولا مؤرشف، فلا حاجة إلى إعادة فتحه."))
         if entry.direction == Direction.INCOMING:
             entry.status = Status.REGISTERED
-        entry.reopened_at = timezone.now()
+        entry.reopened_at, entry.reopen_reason = timezone.now(), reason
         entry.save()
         record("entry_reopened", entry, actor, ip, free_text={"reason": reason})
     return entry

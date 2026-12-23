@@ -8771,8 +8771,8 @@ msgstr "Archive years and the number of entries in each register"
 msgid "لا قيود مؤرشفة بعد. تنتقل القيود المكتملة إلى هنا تلقائياً مع بداية كل سنة."
 msgstr "No archived entries yet. Completed entries move here automatically at the start of each year."
 
-msgid "لتغييره أعد فتحه بسبب، وتُسجَّل إعادة الفتح في سجل التدقيق."
-msgstr "To change it, reopen it with a reason. Reopening is recorded in the audit log."
+msgid "لتغييره أعد فتحه بسبب يُحفظ في القيد، وتُسجَّل إعادة الفتح في سجل التدقيق."
+msgstr "To change it, reopen it with a reason, which is kept on the entry. Reopening is recorded in the audit log."
 
 msgid "يعيد فتحه مدير القسم أو معاونه."
 msgstr "Only the department director or deputy can reopen it."
@@ -8814,3 +8814,9 @@ msgstr "Register"
 
 msgid "قيود اكتملت، للقراءة فقط."
 msgstr "Completed entries, read-only."
+
+msgid "يتغير تصنيفه، ومهمته تتبع التقرير. ويعيده إلى الأرشيف رفع نسخة موقّعة لآخر إصدار من التقرير."
+msgstr "Its classification can change; its engagement follows the report. Uploading a signed copy of the latest report version returns it to the archive."
+
+msgid "آخر إعادة فتح"
+msgstr "Last reopening"

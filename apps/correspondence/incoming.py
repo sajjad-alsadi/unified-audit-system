@@ -138,7 +138,7 @@ def withdraw_file(file_id, reason, *, actor, ip, no_file_reason="") -> FileWithd
         # يُقرأ بعد القفل: قد يكون سُحب، أو تغيّر تصنيف قيده، أثناء الانتظار
         entry_file = get_object_or_404(visible_files(actor), pk=file_id)
         entry_file.entry = entry
-        if not can_withdraw(actor, entry_file):
+        if not _may_withdraw(actor, entry, entry_file):
             raise PermissionDenied
         changes = {}
         if not files.active_files(entry).exclude(pk=entry_file.pk).exists():
@@ -153,11 +153,15 @@ def withdraw_file(file_id, reason, *, actor, ip, no_file_reason="") -> FileWithd
     return withdrawal
 
 
-def can_withdraw(user, entry_file) -> bool:
-    """الرافع قبل أول إغلاق، والمدير ومعاونه ما لم يُؤرشف (§9)."""
-    entry = entry_file.entry
+def withdrawable(user, entry, active) -> list:
+    """ما يُعرض سحبه من ملفات القيد الفعّالة `active`، بلا استعلام لكل ملف؛ والخدمة تعيد الفحص على الصف المقفل."""
     if entry.direction != Direction.INCOMING or entry.is_archived:
-        return False
+        return []
+    return [row for row in active if _may_withdraw(user, entry, row)]
+
+
+def _may_withdraw(user, entry, entry_file) -> bool:
+    """الرافع قبل أول إغلاق، والمدير ومعاونه بعده أيضاً (§9)."""
     own_upload = entry_file.uploaded_by_id == user.pk and not entry.was_closed
     return own_upload or user.has_permission("correspondence.approve")
 

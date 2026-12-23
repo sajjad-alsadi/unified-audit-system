@@ -228,6 +228,8 @@ class Entry(models.Model):
     circulation_scope = models.CharField(max_length=32, choices=Circulation.choices, default=Circulation.LIMITED)
     # يضبطه `entries.reopen`، ولا يمسحه إلا ما يعيد القيد مكتملاً: الإغلاق، أو نسخة موقّعة، أو `entries.rearchive`
     reopened_at = models.DateTimeField(null=True, blank=True)
+    # سبب آخر إعادة فتح؛ يبقى بعد عودة القيد، وهو موضع حفظه الوحيد لقيد «سري للغاية» لأن حدث التدقيق لا يحمله
+    reopen_reason = models.TextField(blank=True)
 
     is_deleted = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)

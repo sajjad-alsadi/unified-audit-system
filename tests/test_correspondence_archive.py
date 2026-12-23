@@ -238,6 +238,38 @@ class ReopenTests(ArchiveTestCase):
         self.at(JANUARY)
         self.reopen(entry, "سبب حساس")
         self.assertNotIn("سبب حساس", str(self.events("entry_reopened").get().detail))
+        self.assertEqual(self.fresh(entry).reopen_reason, "سبب حساس")
+
+    def test_reason_stays_on_the_entry_after_it_returns(self):
+        """سبب آخر إعادة فتح يبقى في القيد بعد إغلاقه أو توقيعه أو أرشفته، وفي حدث القيد العادي."""
+        closed, issued, cancelled = self.closed(), self.issued(), self.cancelled()
+        self.at(JANUARY)
+        for entry in (closed, issued, cancelled):
+            self.assertEqual(self.reopen(entry, "سبب أول").reopen_reason, "سبب أول")
+        self.on_incoming("close_incoming", closed, "اكتمل")
+        self.sign(issued)
+        self.rearchive(cancelled)
+        for entry in (closed, issued, cancelled):
+            self.assertEqual(self.fresh(entry).reopen_reason, "سبب أول")
+        self.assertEqual(self.reopen(closed, "سبب ثانٍ").reopen_reason, "سبب ثانٍ")
+        reasons = [event.detail["reason"] for event in self.events("entry_reopened").filter(object_id=closed.pk)]
+        self.assertCountEqual(reasons, ["سبب أول", "سبب ثانٍ"])
+
+    def test_only_heads_withdraw_after_reopening(self):
+        issued = self.issued()
+        newer = self.sign(issued)  # رفعها المُعدّ، ومعها نسخة المدير
+        older = files.active_files(issued, FileRole.SIGNED).exclude(pk=newer.pk).get()
+        self.assertEqual(outgoing.withdrawable(self.preparer, self.fresh(issued), [older, newer]), [newer])
+        self.at(JANUARY)
+        self.reopen(issued)
+        entry = self.fresh(issued)
+        self.assertEqual(outgoing.withdrawable(self.preparer, entry, [older, newer]), [])
+        self.assertEqual(outgoing.withdrawable(self.director, entry, [older, newer]), [older, newer])
+        with self.assertRaises(PermissionDenied):
+            outgoing.withdraw_file(newer.pk, "خطأ", actor=self.preparer, ip=IP)
+        outgoing.withdraw_file(newer.pk, "خطأ", actor=self.director, ip=IP)
+        self.assertEqual(outgoing.withdrawable(self.director, entry, [older]), [])
+        self.assertRefused(lambda: outgoing.withdraw_file(older.pk, "خطأ", actor=self.director, ip=IP))
 
     def test_reopened_returns_after_completion(self):
         closed, issued, cancelled = self.closed(), self.issued(), self.cancelled()
@@ -278,7 +310,7 @@ class ReopenTests(ArchiveTestCase):
             entry = self.fresh(entry)
             can = service.allowed_actions(entry.created_by, entry)
             self.assertEqual({name for name, allowed in can.items() if allowed}, {"reclassify"})
-            self.assertFalse(any(service.can_withdraw(entry.created_by, row) for row in files.active_files(entry)))
+            self.assertFalse(service.withdrawable(entry.created_by, entry, list(files.active_files(entry))))
             with self.assertRaises(ValidationError):
                 self.call("link_engagement", entry, self.engagement.pk, actor=self.director)
 
@@ -473,7 +505,7 @@ class ArchivePagesTests(ArchivePageTestCase):
 
     def test_only_finished_years_have_a_page(self):
         self.at(JANUARY)
-        for year in (2027, 2028, 99999):
+        for year in (0, 1, 1999, 2027, 2028, 99999):
             self.assertEqual(self.get(self.director, "archive_year", year).status_code, 404)
         self.assertContains(self.get(self.director, "archive_year", 2026), "لا قيود مؤرشفة من سنة")
 
@@ -581,7 +613,7 @@ class ArchivedEntryPageTests(ArchivePageTestCase):
         self.at(JANUARY)
         url = reverse("correspondence:entry_detail", args=[entry.pk])
         for user, ar, en in (
-            (self.director, "لتغييره أعد فتحه بسبب", "reopen it with a reason"),
+            (self.director, "بسبب يُحفظ في القيد", "reason, which is kept on the entry"),
             (self.member_auditor, "ويمكنك رفع تصنيفه", "You can raise its classification"),
             (self.division_head, "يعيد فتحه مدير القسم أو معاونه", "Only the department director or deputy can reopen it"),
         ):
@@ -593,6 +625,54 @@ class ArchivedEntryPageTests(ArchivePageTestCase):
                 self.assertContains(page, en)
         # رابط الرجوع إلى أرشيف سنته
         self.assertContains(self.as_user(self.director).get(url), f'href="{reverse("correspondence:archive_year", args=[2026])}"')
+
+    def test_reopening_reason_is_shown_on_the_entry(self):
+        entry = self.closed(engagement=self.engagement, actor=self.member_auditor)
+        top = self.closed(classification=Classification.TOP_SECRET)
+        self.at(JANUARY)
+        self.assertNotContains(self.get(self.director, "entry_detail", entry.pk), "سبب إعادة الفتح</dt>")
+        for target, readers in ((entry, (self.member_auditor, self.director)), (top, (self.registrar, self.director))):
+            self.post(self.director, "entry_reopen", target.pk, data={"reason": "ورد ملحق سري"})
+            for reader in readers:
+                with self.subTest(reader=reader.username):
+                    self.assertContains(self.get(reader, "entry_detail", target.pk), "ورد ملحق سري")
+            self.assertEqual(self.get(self.other_head, "entry_detail", target.pk).status_code, 404)
+
+    def test_reopened_report_has_its_own_wording(self):
+        entry = self.report_entry(status=Status.ISSUED)
+        self.sign(entry, self.director, report_version_id=self.version(entry.report, 1).pk)
+        self.at(JANUARY)
+        self.reopen(entry)
+        page = self.get(self.director, "entry_detail", entry.pk)
+        self.assertContains(page, "نسخة موقّعة لآخر إصدار من التقرير")
+        self.assertNotContains(page, "تتغير مهمته")
+
+    def test_query_count_does_not_depend_on_the_number_of_files(self):
+        """الصفحة وحدها؛ والخدمات تعيد القراءة على الصف المقفل."""
+        incoming_entry, letter = self.closed(actor=self.director), self.issued()
+        self.at(JANUARY)
+        for entry in (incoming_entry, letter):
+            self.reopen(entry)
+
+        def queries(entry):
+            client = self.as_user(self.director)
+            with CaptureQueriesContext(connection) as captured:
+                self.assertEqual(client.get(reverse("correspondence:entry_detail", args=[entry.pk])).status_code, 200)
+            return len(captured)
+
+        def copy_files(entry, role):
+            row = files.active_files(entry, role).first()
+            for number in range(4):
+                EntryFile.objects.create(
+                    entry=entry, role=role, file=row.file.name, original_filename=f"{number}.pdf", content_type=row.content_type,
+                    size_bytes=1, sha256="0" * 64, uploaded_by=self.director,
+                )
+
+        for entry, role in ((incoming_entry, FileRole.ORIGINAL), (letter, FileRole.SIGNED)):
+            with self.subTest(direction=entry.direction):
+                before = queries(entry)
+                copy_files(entry, role)
+                self.assertEqual(queries(entry), before)
 
     def test_completing_says_where_the_entry_went(self):
         entry, reopened = self.register(), self.cancelled()

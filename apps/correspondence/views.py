@@ -51,6 +51,7 @@ from apps.correspondence.numbering import opening_required, opening_state, set_o
 from apps.workpapers.evidence import MAX_FILE_SIZE_BYTES
 
 UPLOADS_NOTICE_DAYS = 30
+FIRST_YEAR = 2000  # ما قبلها ليس سنة سجل
 PREVIOUS_ROWS = 10  # أقدم من ذلك في صفحة المجموعة وحدها، كي لا تدفع سجل السنة الجارية إلى أسفل
 DETAIL_RELATIONS = (
     "party_entity", "engagement", "created_by", "closed_by", "signatory", "submitted_by", "review_requested_from",
@@ -150,7 +151,7 @@ def archive(request):
 @require_GET
 @require_permission("correspondence.view")
 def archive_year(request, year):
-    if year >= today().year:
+    if not FIRST_YEAR <= year < today().year:
         raise Http404
     archived = visible_entries(request.user).archived(today().year).filter(year=year)
     narrow, direction, date_error = _filters(request)
@@ -194,9 +195,10 @@ def entry_detail(request, pk):
     for row in rows:
         row.entry = entry
         row.is_withdrawn = _is_withdrawn(row)
-        if not row.is_withdrawn and service.can_withdraw(user, row):
-            is_last = service is incoming and len(active) == 1
-            row.withdraw_form = WithdrawForm(is_last=is_last, auto_id=f"withdraw_{row.pk}_%s")
+    withdrawable = service.withdrawable(user, entry, active)
+    for row in withdrawable:
+        is_last = service is incoming and len(active) == 1
+        row.withdraw_form = WithdrawForm(is_last=is_last, auto_id=f"withdraw_{row.pk}_%s")
     approve, archived = user.has_permission("correspondence.approve"), entry.is_archived
     reclassify_form = None
     if can["reclassify"]:
@@ -209,7 +211,7 @@ def entry_detail(request, pk):
             "can": can,
             "archived": archived,
             "files": rows,
-            "withdrawable": [row for row in rows if hasattr(row, "withdraw_form")],
+            "withdrawable": withdrawable,
             "has_active_file": bool(active),
             "uploads_open": files.uploads_open(),
             "max_upload_bytes": MAX_FILE_SIZE_BYTES,
