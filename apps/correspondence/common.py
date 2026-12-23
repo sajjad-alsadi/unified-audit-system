@@ -82,11 +82,11 @@ def _plain(value):
 
 
 def record(event_code, entry, actor, ip, free_text=None, **detail):
-    """حدث على قيد. `free_text` ما قد يحمل الموضوع أو الجهة، فلا يُكتب لقيد «سري للغاية»."""
+    """حدث على قيد، ويعيده ليكون مفتاح تنبيهه. `free_text` ما قد يحمل الموضوع أو الجهة، فلا يُكتب لقيد «سري للغاية»."""
     if entry.classification != Classification.TOP_SECRET:
         detail.update(free_text or {})
     with transaction.atomic():
-        auditlog.record(
+        return auditlog.record(
             event_code,
             actor=actor,
             ip=ip,

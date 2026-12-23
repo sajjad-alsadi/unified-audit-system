@@ -26,6 +26,13 @@ def opening_required(direction: str) -> bool:
     return not RegisterCounter.objects.filter(direction=direction, opening_number__isnull=False).exists()
 
 
+def grant_problem(direction: str) -> str | None:
+    """سبب امتناع منح رقم في هذا الاتجاه الآن، أو None."""
+    if opening_required(direction):
+        return _("لا يُمنح رقم قبل أن يضبط مدير القسم رقم افتتاح هذا السجل.")
+    return None
+
+
 def opening_state(direction: str):
     """(رقم افتتاح السنة الجارية أو None، سبب امتناع تغييره أو None) لصفحة الافتتاح."""
     year = today().year
@@ -91,8 +98,8 @@ def grant_number(direction: str, on: date) -> int:
     """الرقم التالي لسنة `on`. يُستدعى داخل معاملة وبعد قفل القيد، ولا يسجّل حدثاً: يسجّله المستدعي بعد كل الأقفال."""
     if not transaction.get_connection().in_atomic_block:
         raise TransactionManagementError("grant_number must run inside transaction.atomic()")
-    if opening_required(direction):
-        raise ValidationError(_("لا يُمنح رقم قبل أن يضبط مدير القسم رقم افتتاح هذا السجل."))
+    if problem := grant_problem(direction):
+        raise ValidationError(problem)
     counter = _locked_counter(direction, on.year)
     counter.last_number += 1
     counter.save(update_fields=["last_number"])

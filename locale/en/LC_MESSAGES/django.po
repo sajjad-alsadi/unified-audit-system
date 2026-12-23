@@ -8470,3 +8470,209 @@ msgstr "Confirm withdrawal"
 
 msgid "تأكيد الرفع"
 msgstr "Confirm upload"
+
+msgid "المُصدِر والموقّع"
+msgstr "Issuer and signatory"
+
+msgid "الربط والتصنيف"
+msgstr "Links and classification"
+
+msgid "ملف الكتاب"
+msgstr "Letter file"
+
+msgid "كما تُكتب في الكتاب، مثل «فروع الشركة»."
+msgstr "As written in the letter, for example \"Company branches\"."
+
+msgid "الموقّع"
+msgstr "Signatory"
+
+msgid "اتركه ليُؤخذ من المُصدِر، واختره إن كان له أكثر من موقّع."
+msgstr "Leave as is to use the issuer's signatory; choose one if the issuer has several."
+
+msgid "ربط الكتاب بمهمة يجعله مرئياً لفريقها، ما لم يكن «سري للغاية»."
+msgstr "Linking the letter to an engagement makes it visible to its team, unless it is Top secret."
+
+msgid "ملف الكتاب النهائي"
+msgstr "Final letter file"
+
+msgid "PDF حتى 50 ميجابايت، كما سيُطبع ويُوقَّع. المرفقات تُضاف من صفحة الكتاب."
+msgstr "PDF up to 50 MB, exactly as it will be printed and signed. Add attachments from the letter's page."
+
+msgid "ملف بديل (اختياري)"
+msgstr "Replacement file (optional)"
+
+msgid "PDF حتى 50 ميجابايت، يحل محل الملف الحالي. اتركه فارغاً ليبقى الحالي."
+msgstr "PDF up to 50 MB; it replaces the current file. Leave empty to keep the current one."
+
+msgid "المراجع"
+msgstr "Reviewer"
+
+msgid "شارك مدير القسم في إعداد هذا الكتاب، فيراجعه غيره قبل اعتماده."
+msgstr "The department manager took part in preparing this letter, so someone else reviews it before approval."
+
+#, python-format
+msgid "النسخة %(number)s"
+msgstr "Version %(number)s"
+
+msgid "PDF أو صورة للكتاب بعد توقيعه، حتى 50 ميجابايت."
+msgstr "PDF or image of the letter after signing, up to 50 MB."
+
+msgid "نسخة التقرير التي وُقّعت"
+msgstr "Report version that was signed"
+
+msgid "أقرّ بأن النسخة مطابقة للأصل المعتمد وتحمل رقمه الصحيح"
+msgstr "I confirm that this copy matches the approved original and carries its correct number"
+
+msgid "أقرّ بخلو الملف من أرقام البطاقات قبل رفعه."
+msgstr "Confirm that the file contains no card numbers before uploading it."
+
+msgid "موقّع المُصدِر"
+msgstr "Issuer's signatory"
+
+msgid "شارك مدير القسم في إعداد هذا الكتاب، ولا يوجد من يراجعه: معاون المدير أو مسؤول شعبة، بحساب فعّال ولم يشارك في إعداده."
+msgstr "The department manager took part in preparing this letter, and no one is available to review it: a deputy manager or division head with an active account who took no part in preparing it."
+
+msgid "حُذفت المسودة."
+msgstr "Draft deleted."
+
+msgid "قُدِّم الكتاب للاعتماد."
+msgstr "Letter submitted for approval."
+
+msgid "سُجّلت مراجعتك للكتاب."
+msgstr "Your review of the letter was recorded."
+
+msgid "أُعيد الكتاب إلى مسودة."
+msgstr "Letter returned to draft."
+
+msgid "أُلغي الكتاب، وبقي رقمه في السجل."
+msgstr "Letter cancelled; its number stays in the register."
+
+msgid "رُفعت النسخة الموقّعة."
+msgstr "Signed copy uploaded."
+
+msgid "رفع الملفات متوقف حالياً، ولا يُنشأ كتاب جاهز بلا ملفه."
+msgstr "File uploads are currently off, and a ready letter cannot be created without its file."
+
+#, python-format
+msgid "اعتُمد الكتاب بالرقم %(number)s. دوّن الرقم والتاريخ على النسخة الورقية."
+msgstr "Letter approved with number %(number)s. Write the number and date on the paper copy."
+
+msgid "تغيّر الكتاب بعد فتح الصفحة، فلم يُنفَّذ الإجراء. هذا محتواه الآن؛ راجعه قبل المتابعة."
+msgstr "The letter changed after you opened the page, so the action was not carried out. This is its current content; check it before continuing."
+
+msgid "حُفظت مسودة الكتاب. راجعها ثم قدّمها للاعتماد."
+msgstr "Letter draft saved. Check it, then submit it for approval."
+
+msgid "حُفظت تعديلات الكتاب."
+msgstr "Letter changes saved."
+
+msgid "سبب الإعادة"
+msgstr "Reason for return"
+
+msgid "كتاب صادر ينتظر مراجعتك أو اعتمادك"
+msgstr "Outgoing letter awaiting your review or approval"
+
+msgid "اعتماد كتاب صادر أو إعادته إلى مسودة"
+msgstr "Outgoing letter approved or returned to draft"
+
+msgid "تأكيد التقديم"
+msgstr "Confirm submission"
+
+msgid "تسجيل المراجعة"
+msgstr "Record review"
+
+msgid "اعتماد الكتاب يمنحه رقمه وتاريخه في السجل، ولا يمكن التراجع عنه."
+msgstr "Approving the letter gives it its number and date in the register and cannot be undone."
+
+msgid "اعتماد الكتاب"
+msgstr "Approve letter"
+
+msgid "رفع النسخة الموقّعة"
+msgstr "Upload signed copy"
+
+msgid "المنصب"
+msgstr "Position"
+
+msgid "الإعداد"
+msgstr "Preparation"
+
+msgid "أنشأه"
+msgstr "Created by"
+
+msgid "شارك في إعداده"
+msgstr "Prepared with"
+
+msgid "المراجعة والاعتماد"
+msgstr "Review and approval"
+
+msgid "قدّمه"
+msgstr "Submitted by"
+
+msgid "المراجع المطلوب"
+msgstr "Requested reviewer"
+
+msgid "الإلغاء"
+msgstr "Cancellation"
+
+msgid "ألغاه"
+msgstr "Cancelled by"
+
+msgid "تاريخ الإلغاء"
+msgstr "Cancelled on"
+
+msgid "مراحل الكتاب"
+msgstr "Letter stages"
+
+msgid "أُعيد الكتاب إلى مسودة"
+msgstr "Letter returned to draft"
+
+msgid "اكتب الرقم والتاريخ على الكتاب الورقي، ثم ارفع نسخته بعد توقيعه."
+msgstr "Write the number and date on the paper letter, then upload its copy once signed."
+
+msgid "يُسجَّل باسمك أنك راجعت الكتاب بمحتواه الحالي."
+msgstr "It is recorded under your name that you reviewed the letter in its current form."
+
+msgid "تأكيد المراجعة"
+msgstr "Confirm review"
+
+msgid "هل تريد حذف هذه المسودة؟ لا يمكن استعادتها بعد الحذف."
+msgstr "Delete this draft? It cannot be restored."
+
+msgid "حذف المسودة"
+msgstr "Delete draft"
+
+msgid "إلغاء الكتاب"
+msgstr "Cancel letter"
+
+msgid "إلغاء الكتاب نهائي ولا يمكن التراجع عنه. يبقى رقمه في السجل ولا يُمنح لكتاب آخر."
+msgstr "Cancelling the letter is final and cannot be undone. Its number stays in the register and is not given to another letter."
+
+msgid "رفع نسخة موقّعة أحدث"
+msgstr "Upload a newer signed copy"
+
+msgid "إضافة مرفق"
+msgstr "Add attachment"
+
+msgid "تعديل الكتاب أو تغيير ملفاته يعيد الكتاب إلى مسودة ويلغي المراجعة، فيُقدَّم من جديد."
+msgstr "Editing the letter or changing its files returns it to draft and clears the review, so it must be submitted again."
+
+msgid "كتاب صادر"
+msgstr "Outgoing letter"
+
+msgid "تعديل الكتاب الصادر"
+msgstr "Edit outgoing letter"
+
+msgid "كتاب صادر جاهز"
+msgstr "Ready outgoing letter"
+
+msgid "تغيّر الكتاب بعد فتح الصفحة، فلم تُحفظ تعديلاتك. ما كتبته باقٍ في النموذج أدناه؛ قارنه بالمحتوى الحالي ثم احفظ ليحل محله."
+msgstr "The letter changed after you opened the page, so your changes were not saved. What you typed is still in the form below; compare it with the current content, then save to replace it."
+
+msgid "وأعد اختيار الملف البديل."
+msgstr "Choose the replacement file again too."
+
+msgid "المحتوى الحالي"
+msgstr "Current content"
+
+msgid "الكتاب مقدَّم للاعتماد. حفظ أي تعديل يعيد الكتاب إلى مسودة ويلغي المراجعة، فيُقدَّم من جديد."
+msgstr "This letter has been submitted for approval. Saving any change returns it to draft and clears the review, so it must be submitted again."

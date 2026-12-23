@@ -100,6 +100,8 @@ PARENTS = {
     "correspondence:incoming_create": lambda c: [MAIL],
     "correspondence:incoming_edit": lambda c: _entry(c["entry"]),
     "correspondence:opening": lambda c: [MAIL],
+    "correspondence:ready_create": lambda c: [MAIL],
+    "correspondence:ready_edit": lambda c: _entry(c["entry"]),
     "engagements:engagement_create": lambda c: [ENGAGEMENTS],
     "engagements:engagement_detail": lambda c: [ENGAGEMENTS],
     "engagements:engagement_edit": lambda c: _engagement(c["engagement"]),

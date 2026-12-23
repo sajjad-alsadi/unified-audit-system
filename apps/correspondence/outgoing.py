@@ -5,6 +5,7 @@
 وما يصدر عن صفحة عرضت المحتوى (تعديل، تقديم، مراجعة، اعتماد) يحمل `seen_fingerprint`، بصمة ما رآه المستخدم،
 ويُرفض إن غابت أو لم تطابق المحتوى الآن، فلا يُختم ولا يُستبدل ما لم يره.
 قيد التقرير لا تخدمه هنا إلا `attach_signed`؛ ولبقية الدوال هو غير موجود.
+وما تعرضه الصفحة من إجراءات من `allowed_actions` وحدها، وشروطها هي شروط الخدمات نفسها.
 """
 import hashlib
 import json
@@ -30,6 +31,7 @@ from apps.correspondence.common import (
     record,
     validate_entry,
 )
+from apps.correspondence.entries import may_link, may_reclassify
 from apps.correspondence.models import (
     ISSUER_DIVISION,
     Direction,
@@ -42,12 +44,15 @@ from apps.correspondence.models import (
     Kind,
     Status,
 )
-from apps.correspondence.numbering import grant_number, today
+from apps.correspondence.numbering import grant_number, grant_problem, today
 from apps.engagements.models import Engagement
+from apps.notifications.service import notify_correspondence_decided, notify_correspondence_pending
 
 LETTER_KINDS = [Kind.READY]  # قائمة سماح: نوع يُضاف لاحقاً لا يمر بهذه الدورة حتى يُدرج هنا
 SIGNED_KINDS = [*LETTER_KINDS, Kind.REPORT]
 EDITABLE_STATUSES = [Status.DRAFT, Status.PENDING]
+SIGNABLE_STATUSES = [Status.APPROVED, Status.ISSUED]
+STALE = "stale"  # رمز خطأ `_require_seen`، ليميّزه العرض فيُبقي ما كتبه المستخدم
 TEXT_FIELDS = ("addressee", "subject")
 CONTENT_FIELDS = (*TEXT_FIELDS, "issuer", "signatory_id")
 ISSUER_TITLE = {Issuer.DIRECTOR: HeadTitle.DIRECTOR, Issuer.DEPUTY: HeadTitle.DEPUTY}
@@ -74,7 +79,7 @@ def create_ready(data: dict, upload, *, actor, ip, pan_attestation) -> Entry:
         _apply(entry, data)
         entry.save()
         EntryParticipant.objects.create(entry=entry, user=actor)
-        _store(entry, upload, FileRole.ORIGINAL, actor, ip, pan_attestation)
+        _store_original(entry, upload, actor, ip, pan_attestation)
         record(
             "outgoing_created",
             entry,
@@ -104,7 +109,7 @@ def update_draft(entry_id, data: dict, *, seen_fingerprint, actor, ip, upload=No
         if upload:
             for previous in files.active_files(entry, FileRole.ORIGINAL):
                 files.withdraw(_of(entry, previous), REPLACED_REASON, actor=actor, ip=ip)
-            _store(entry, upload, FileRole.ORIGINAL, actor, ip, pan_attestation)
+            _store_original(entry, upload, actor, ip, pan_attestation)
         _record_update(entry, actor, ip, was_pending, [*changes, *(["original"] if upload else [])], changes)
     return entry
 
@@ -139,8 +144,8 @@ def submit(entry_id, *, seen_fingerprint, actor, ip, reviewer=None) -> Entry:
         if entry.status != Status.DRAFT:
             raise ValidationError(_("لا تُقدَّم للاعتماد إلا المسودة."))
         _require_seen(entry, seen_fingerprint)
-        _refuse(_content_problem(entry))
-        if signatories(Issuer.DIRECTOR).filter(pk__in=_participant_ids(entry)).exists():
+        _refuse(submit_problem(entry))
+        if needs_reviewer(entry):
             if reviewer is None:
                 raise ValidationError({"reviewer": _("شارك مدير القسم في إعداد هذا الكتاب؛ اختر من يراجعه.")})
             if not _is_eligible_reviewer(entry, reviewer):
@@ -152,7 +157,8 @@ def submit(entry_id, *, seen_fingerprint, actor, ip, reviewer=None) -> Entry:
         entry.submitted_by, entry.submitted_at = actor, timezone.now()
         entry.review_requested_from, entry.return_reason = reviewer, ""
         entry.save()
-        record("outgoing_submitted", entry, actor, ip, reviewer_id=_key(entry.review_requested_from_id))
+        event = record("outgoing_submitted", entry, actor, ip, reviewer_id=_key(entry.review_requested_from_id))
+        notify_correspondence_pending(entry, actor=actor, audit_event=event)
     return entry
 
 
@@ -170,7 +176,8 @@ def review(entry_id, *, seen_fingerprint, actor, ip) -> Entry:
         entry.reviewed_by, entry.reviewed_at = actor, timezone.now()
         entry.review_fingerprint = content_fingerprint(entry)
         entry.save()
-        record("outgoing_reviewed", entry, actor, ip, fingerprint=entry.review_fingerprint)
+        event = record("outgoing_reviewed", entry, actor, ip, fingerprint=entry.review_fingerprint)
+        notify_correspondence_pending(entry, actor=actor, audit_event=event)
     return entry
 
 
@@ -179,15 +186,14 @@ def return_to_draft(entry_id, reason, *, actor, ip) -> Entry:
     reason = clean_reason(reason, _("سبب الإعادة إلزامي."))
     with transaction.atomic():
         entry = _locked_letter(actor, entry_id)
-        if not actor.has_permission("correspondence.approve"):
-            _require(actor, "correspondence.review")
-            if entry.review_requested_from_id != actor.pk and not _is_eligible_reviewer(entry, actor):
-                raise PermissionDenied
+        if not _may_return(actor, entry):
+            raise PermissionDenied
         _require_pending(entry)
         _reset_to_draft(entry)
         entry.return_reason = reason
         entry.save()
-        record("outgoing_returned", entry, actor, ip, free_text={"reason": reason})
+        event = record("outgoing_returned", entry, actor, ip, free_text={"reason": reason})
+        notify_correspondence_decided(entry, actor=actor, audit_event=event)
     return entry
 
 
@@ -201,7 +207,7 @@ def approve(entry_id, *, seen_fingerprint, actor, ip) -> Entry:
         damaged = _damaged_file(entry)
         if damaged is None:
             _grant(entry, actor)
-            record(
+            event = record(
                 "outgoing_approved",
                 entry,
                 actor,
@@ -211,6 +217,7 @@ def approve(entry_id, *, seen_fingerprint, actor, ip) -> Entry:
                 reviewed_by=_key(entry.reviewed_by_id),
                 fingerprint=content_fingerprint(entry),
             )
+            notify_correspondence_decided(entry, actor=actor, audit_event=event)
         else:
             # تُثبَّت المعاملة بهذا الحدث وحده، ثم يُرفض الاعتماد بعدها
             entry_file, reason = damaged
@@ -241,7 +248,7 @@ def attach_signed(entry_id, upload, *, actor, ip, pan_attestation, match_atteste
     with files.discard_on_failure(), transaction.atomic():
         entry = _locked_letter(actor, entry_id, kinds=SIGNED_KINDS)
         _require_preparer(actor, entry)
-        if entry.status not in (Status.APPROVED, Status.ISSUED):
+        if entry.status not in SIGNABLE_STATUSES:
             raise ValidationError(_("لا تُرفع نسخة موقّعة إلا لكتاب معتمد أو صادر."))
         if match_attested is not True:
             raise ValidationError(_("أقرّ بأن النسخة الموقّعة مطابقة للأصل المعتمد وتحمل رقمه الصحيح."))
@@ -263,8 +270,7 @@ def withdraw_file(file_id, reason, *, actor, ip) -> FileWithdrawal:
         entry = _locked_letter(actor, get_object_or_404(visible_files(actor), pk=file_id).entry_id)
         # يُقرأ بعد القفل: قد يكون سُحب أثناء الانتظار
         entry_file = _of(entry, get_object_or_404(visible_files(actor), pk=file_id))
-        own_upload = entry_file.uploaded_by_id == actor.pk and actor.has_permission("correspondence.prepare")
-        if not own_upload and not actor.has_permission("correspondence.approve"):
+        if not _may_withdraw(actor, entry_file):
             raise PermissionDenied
         _refuse(_withdrawal_problem(entry, entry_file))
         if entry_file.role == FileRole.SIGNED:
@@ -276,13 +282,46 @@ def withdraw_file(file_id, reason, *, actor, ip) -> FileWithdrawal:
     return withdrawal
 
 
+def allowed_actions(user, entry) -> dict:
+    """ما يُعرض من إجراءات في صفحة الصادر؛ والخدمات أعلاه تعيد الفحص نفسه على الصف المقفل."""
+    is_letter = entry.kind in LETTER_KINDS
+    prepare = user.has_permission("correspondence.prepare")
+    is_draft, is_pending = is_letter and entry.status == Status.DRAFT, is_letter and entry.status == Status.PENDING
+    edit = prepare and (is_draft or is_pending)
+    return {
+        "edit": edit,
+        "add_file": edit and files.uploads_open(),
+        "delete": is_draft and _prepares(user, entry),
+        "submit": is_draft and prepare and submit_problem(entry) is None,
+        "review": is_pending
+        and user.has_permission("correspondence.review")
+        and entry.reviewed_by_id is None
+        and _is_eligible_reviewer(entry, user),
+        "return": is_pending and _may_return(user, entry),
+        "approve": is_pending and approval_obstacle(entry, user) is None,
+        "cancel": is_letter and entry.status == Status.APPROVED and _head_problem(_current_account(user)) is None,
+        "sign": entry.kind in SIGNED_KINDS
+        and entry.status in SIGNABLE_STATUSES
+        and _prepares(user, entry)
+        and files.uploads_open(),
+        "reclassify": may_reclassify(user, entry),
+        "link": may_link(user, entry),
+    }
+
+
+def can_withdraw(user, entry_file) -> bool:
+    entry = entry_file.entry
+    is_letter = entry.direction == Direction.OUTGOING and entry.kind in LETTER_KINDS
+    return is_letter and _may_withdraw(user, entry_file) and _withdrawal_problem(entry, entry_file) is None
+
+
 def awaiting_signed_copy(entry) -> bool:
     """هل ينتظر المرقّم نسخته الموقّعة؟ والتقرير ينتظر نسخة موقّعة لآخر إصدار منه لا لما قبله."""
-    if entry.direction != Direction.OUTGOING or entry.status not in (Status.APPROVED, Status.ISSUED):
+    if entry.direction != Direction.OUTGOING or entry.status not in SIGNABLE_STATUSES:
         return False
     signed = files.active_files(entry, FileRole.SIGNED)
     if entry.kind == Kind.REPORT:
-        latest = _official_versions(entry).order_by("-version_no").first()
+        latest = official_versions(entry).order_by("-version_no").first()
         return latest is None or not signed.filter(report_version=latest).exists()
     return not signed.exists()
 
@@ -320,6 +359,25 @@ def eligible_reviewers(entry):
         .order_by("full_name")
         .distinct()
     )
+
+
+def needs_reviewer(entry) -> bool:
+    """شارك مدير القسم في الإعداد، فلا يُقدَّم الكتاب بلا مراجع (§5.2)."""
+    return signatories(Issuer.DIRECTOR).filter(pk__in=_participant_ids(entry)).exists()
+
+
+def submit_problem(entry) -> str | None:
+    """ما يمنع تقديم المسودة أياً كان مقدّمها، أو None."""
+    if problem := _content_problem(entry):
+        return problem
+    if needs_reviewer(entry) and not eligible_reviewers(entry).exists():
+        return _("شارك مدير القسم في إعداد هذا الكتاب، ولا يوجد من يراجعه: معاون المدير أو مسؤول شعبة، بحساب فعّال ولم يشارك في إعداده.")
+    return None
+
+
+def approval_obstacle(entry, user) -> str | None:
+    """كل ما يرفض به `approve` هذا المستخدم الآن: سببه من `approval_problem`، أو سجل لم يُفتتح."""
+    return approval_problem(entry, user) or grant_problem(Direction.OUTGOING)
 
 
 def approval_problem(entry, user) -> str | None:
@@ -442,7 +500,7 @@ def _withdrawal_problem(entry, entry_file):
         others = files.active_files(entry, FileRole.SIGNED).exclude(pk=entry_file.pk)
         return None if others.exists() else _("هذه آخر نسخة موقّعة لكتاب صادر؛ ارفع بديلها قبل سحبها.")
     if entry.status not in EDITABLE_STATUSES:
-        return _numbered_message()
+        return numbered_message()
     return None
 
 
@@ -456,7 +514,8 @@ def _damaged_file(entry):
     return None
 
 
-def _official_versions(entry):
+def official_versions(entry):
+    """نسخ تقرير القيد الصالحة للتوقيع: بلا علامة مائية."""
     return entry.report.versions.filter(is_watermarked=False)
 
 
@@ -467,7 +526,7 @@ def _printed_version(entry, version_id):
             return None
         raise ValidationError(_("هذا الكتاب ليس تقريراً، فلا نسخة تقرير له."))
     try:
-        version = _official_versions(entry).filter(pk=version_id).first() if version_id else None
+        version = official_versions(entry).filter(pk=version_id).first() if version_id else None
     except ValidationError:  # معرّف ليس UUID
         version = None
     if version is None:
@@ -477,6 +536,14 @@ def _printed_version(entry, version_id):
 
 def _store(entry, upload, role, actor, ip, pan_attestation, **extra):
     return files.store_file(entry, upload, role=role, actor=actor, ip=ip, pan_attestation=pan_attestation, **extra)
+
+
+def _store_original(entry, upload, actor, ip, pan_attestation):
+    """الأصل من نموذج فيه حقول غيره، فيُسمّى حقل خطئه."""
+    try:
+        return _store(entry, upload, FileRole.ORIGINAL, actor, ip, pan_attestation)
+    except ValidationError as error:
+        raise ValidationError({"file": error.messages}) from error
 
 
 def _of(entry, entry_file):
@@ -498,22 +565,41 @@ def _require(user, code):
         raise PermissionDenied
 
 
-def _require_preparer(user, entry):
+def _prepares(user, entry) -> bool:
     """المُعدّ أو المدير ومعاونه (§10)، لا كل من يرى الكتاب."""
-    _require(user, "correspondence.prepare")
-    if not is_preparer(user, entry) and not user.has_permission("correspondence.approve"):
+    return user.has_permission("correspondence.prepare") and (
+        user.has_permission("correspondence.approve") or is_preparer(user, entry)
+    )
+
+
+def _may_return(user, entry) -> bool:
+    """المدير ومعاونه، ومن يجوز له أن يراجعه أو طُلبت منه مراجعته."""
+    if user.has_permission("correspondence.approve"):
+        return True
+    return user.has_permission("correspondence.review") and (
+        entry.review_requested_from_id == user.pk or _is_eligible_reviewer(entry, user)
+    )
+
+
+def _may_withdraw(user, entry_file) -> bool:
+    own_upload = entry_file.uploaded_by_id == user.pk and user.has_permission("correspondence.prepare")
+    return own_upload or user.has_permission("correspondence.approve")
+
+
+def _require_preparer(user, entry):
+    if not _prepares(user, entry):
         raise PermissionDenied
 
 
 def _require_editable(user, entry):
     _require(user, "correspondence.prepare")
     if entry.status not in EDITABLE_STATUSES:
-        raise ValidationError(_numbered_message())
+        raise ValidationError(numbered_message())
 
 
 def _require_seen(entry, seen_fingerprint):
     if seen_fingerprint != content_fingerprint(entry):
-        raise ValidationError(_("تغيّر الكتاب بعد فتح الصفحة؛ أعد فتحها واقرأه قبل المتابعة."))
+        raise ValidationError(_("تغيّر الكتاب بعد فتح الصفحة؛ أعد فتحها واقرأه قبل المتابعة."), code=STALE)
 
 
 def _require_pending(entry):
@@ -530,7 +616,8 @@ def _not_pending_message():
     return _("هذا الكتاب ليس قيد الاعتماد.")
 
 
-def _numbered_message():
+def numbered_message():
+    """لماذا لا يُعدَّل كتاب معتمد أو ما بعده."""
     return _("اعتُمد هذا الكتاب وأخذ رقمه، فلا يتغير محتواه ولا ملفاته.")
 
 

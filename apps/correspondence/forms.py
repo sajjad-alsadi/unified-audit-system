@@ -4,13 +4,23 @@ import re
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
+from apps.accounts.models import User
 from apps.core.parsing import normalize_digits
 from apps.core.widgets import UasDateInput
-from apps.correspondence import incoming
+from apps.correspondence import incoming, outgoing
 from apps.correspondence.access import linkable_engagements
 from apps.correspondence.common import MAX_REASON_LENGTH
-from apps.correspondence.files import active_files, uploads_open
-from apps.correspondence.models import Circulation, Classification, Direction, Entry, PartyType, ReceivedVia
+from apps.correspondence.files import PDF_EXTENSIONS, SCAN_EXTENSIONS, active_files, uploads_open
+from apps.correspondence.models import (
+    Circulation,
+    Classification,
+    Direction,
+    Entry,
+    Issuer,
+    Kind,
+    PartyType,
+    ReceivedVia,
+)
 from apps.correspondence.numbering import opening_state, today
 from apps.universe.models import AuditableEntity
 from apps.workpapers.evidence import MAX_FILE_SIZE_BYTES
@@ -21,6 +31,7 @@ MAX_TOTAL_BYTES = MAX_FILE_SIZE_BYTES  # لكل ملفات الطلب؛ والخ
 PAN_LABEL = _("أقرّ بأن الملفات خالية من أرقام البطاقات الكاملة")
 FILE_HINT = _("PDF أو صورة أو مستند، حتى 50 ميجابايت للملف. احفظ البريد الإلكتروني PDF قبل رفعه.")
 FILES_HINT = _("PDF أو صور أو مستندات، مجموعها حتى 50 ميجابايت؛ أضف ما زاد من صفحة القيد. احفظ البريد الإلكتروني PDF قبل رفعه.")
+SIZE_ERROR = _("حجم الملف يتجاوز الحد الأقصى (%(mb)s ميجابايت). اختر ملفاً أصغر أو قسّمه إلى أجزاء.") % {"mb": 50}
 EMPTY_CHOICE = ("", "---------")
 
 
@@ -38,6 +49,16 @@ class MultipleFileField(forms.FileField):
 
 def text_length(field):
     return Entry._meta.get_field(field).max_length
+
+
+def one_line(text):
+    """سطر واحد في السجل والتنبيهات، وإن كُتب في مربع من سطرين."""
+    return re.sub(r"\s*[\r\n]+\s*", " ", text)
+
+
+def accept(extensions):
+    """ما يعرضه المتصفح للاختيار؛ والخادم هو الحَكَم."""
+    return {"accept": ",".join(sorted(extensions))}
 
 
 def shown_for(field, value):
@@ -151,8 +172,7 @@ class IncomingForm(SectionedForm):
         return [self["confirm_duplicate"], self["confirmed_letter"]]
 
     def clean_subject(self):
-        """الموضوع سطر واحد في السجل والتنبيهات، وإن كُتب في مربع من سطرين."""
-        return re.sub(r"\s*[\r\n]+\s*", " ", self.cleaned_data["subject"])
+        return one_line(self.cleaned_data["subject"])
 
     def clean_files(self):
         uploads = self.cleaned_data["files"]
@@ -169,6 +189,112 @@ class IncomingForm(SectionedForm):
         self.data = self.data.copy()
         self.data.pop("confirm_duplicate", None)
         self.data["confirmed_letter"] = incoming.letter_key(self.cleaned_data)
+
+
+class SignatoryField(forms.ModelChoiceField):
+    def label_from_instance(self, user):
+        return user.full_name or user.username
+
+
+class ReadyForm(SectionedForm):
+    """كتاب صادر جاهز، وتعديله حين يُمرَّر `entry`: بلا تصنيف ولا مهمة، فلكل منهما إجراؤه."""
+
+    SECTIONS = (
+        (_("الكتاب"), ("addressee", "subject")),
+        (_("المُصدِر والموقّع"), ("issuer", "signatory")),
+        (_("الربط والتصنيف"), ("engagement", "classification", "circulation_scope")),
+        (_("ملف الكتاب"), ("file", "pan_attestation")),
+    )
+
+    addressee = forms.CharField(
+        label=_("الجهة المرسل إليها"),
+        max_length=text_length("addressee"),
+        widget=forms.TextInput(attrs={"data-wide": True}),
+        help_text=_("كما تُكتب في الكتاب، مثل «فروع الشركة»."),
+    )
+    subject = forms.CharField(
+        label=_("الموضوع"), max_length=text_length("subject"), widget=forms.Textarea(attrs={"rows": 2})
+    )
+    issuer = forms.TypedChoiceField(label=_("المُصدِر"), choices=Issuer.choices, coerce=int, initial=Issuer.DIRECTOR)
+    signatory = SignatoryField(
+        label=_("الموقّع"),
+        queryset=None,
+        required=False,
+        help_text=_("اتركه ليُؤخذ من المُصدِر، واختره إن كان له أكثر من موقّع."),
+    )
+    engagement = forms.ModelChoiceField(
+        label=_("المهمة (اختياري)"),
+        queryset=None,
+        required=False,
+        widget=forms.Select(attrs={"data-wide": True}),
+        help_text=_("ربط الكتاب بمهمة يجعله مرئياً لفريقها، ما لم يكن «سري للغاية»."),
+    )
+    classification = forms.ChoiceField(label=_("التصنيف"), choices=Classification.choices, initial=Classification.SECRET)
+    circulation_scope = forms.ChoiceField(label=_("نطاق التداول"), choices=Circulation.choices, initial=Circulation.LIMITED)
+    file = forms.FileField(
+        label=_("ملف الكتاب النهائي"),
+        widget=forms.FileInput(attrs=accept(PDF_EXTENSIONS)),
+        help_text=_("PDF حتى 50 ميجابايت، كما سيُطبع ويُوقَّع. المرفقات تُضاف من صفحة الكتاب."),
+    )
+    pan_attestation = forms.BooleanField(label=PAN_LABEL)
+    seen_fingerprint = forms.CharField(required=False, widget=forms.HiddenInput)
+    total_size_error = SIZE_ERROR
+
+    def __init__(self, *args, user, entry=None, fingerprint="", **kwargs):
+        initial = {}
+        candidates = {issuer: list(outgoing.signatories(issuer)) for issuer in Issuer}
+        if entry is not None:
+            initial = {"addressee": entry.addressee, "subject": entry.subject, "issuer": entry.issuer, "seen_fingerprint": fingerprint}
+            # الموقّع الوحيد يُؤخذ من المُصدِر، فلا يبقى مختاراً حين يتغير المُصدِر
+            if entry.signatory in candidates[entry.issuer] and len(candidates[entry.issuer]) > 1:
+                initial["signatory"] = entry.signatory_id
+        super().__init__(*args, initial=initial, **kwargs)
+        signatory = self.fields["signatory"]
+        signatory.queryset = User.objects.filter(pk__in=[account.pk for found in candidates.values() for account in found])
+        signatory.choices = [("", _("موقّع المُصدِر"))] + [
+            (issuer.label, [(account.pk, signatory.label_from_instance(account)) for account in found])
+            for issuer, found in candidates.items()
+            if found
+        ]
+        removed = set() if uploads_open() else {"file", "pan_attestation"}
+        if entry is None:
+            self.fields["engagement"].queryset = linkable_engagements(user).order_by("-engagement_year", "-sequence")
+            removed.add("seen_fingerprint")
+        else:
+            removed |= {"engagement", "classification", "circulation_scope"}
+            self.fields["file"].required = self.fields["pan_attestation"].required = False
+            self.fields["file"].label = _("ملف بديل (اختياري)")
+            self.fields["file"].help_text = _("PDF حتى 50 ميجابايت، يحل محل الملف الحالي. اتركه فارغاً ليبقى الحالي.")
+            self.fields["pan_attestation"].help_text = _("إلزامي عند إرفاق ملف.")
+        for name in removed:
+            del self.fields[name]
+
+    @property
+    def max_total_bytes(self):
+        return MAX_TOTAL_BYTES
+
+    def clean_addressee(self):
+        return one_line(self.cleaned_data["addressee"])
+
+    def clean_subject(self):
+        return one_line(self.cleaned_data["subject"])
+
+    def clean_file(self):
+        upload = self.cleaned_data["file"]
+        if upload and upload.size > MAX_TOTAL_BYTES:
+            raise forms.ValidationError(self.total_size_error)
+        return upload
+
+    def clean(self):
+        data = super().clean()
+        if data.get("file") and "pan_attestation" not in self.errors and not data.get("pan_attestation"):
+            self.add_error("pan_attestation", _("أقرّ بخلو الملف من أرقام البطاقات قبل رفعه."))
+        return data
+
+    def show_as_current(self, fingerprint):
+        """بعد عرض المحتوى الحالي بجانب ما كُتب: الحفظ التالي مقصود، فيحمل بصمة ما عُرض."""
+        self.data = self.data.copy()
+        self.data["seen_fingerprint"] = fingerprint
 
 
 class OpeningNumberField(forms.IntegerField):
@@ -215,6 +341,24 @@ class OpeningForm(SectionedForm):
             for direction, value in self.cleaned_data.items()
             if value is not None and not self.fields[direction].disabled and value != self.fields[direction].initial
         }
+
+
+class SubmitForm(forms.Form):
+    """يُعرض حين يلزم مراجع وحده."""
+
+    reviewer = SignatoryField(label=_("المراجع"), queryset=None, help_text=_("شارك مدير القسم في إعداد هذا الكتاب، فيراجعه غيره قبل اعتماده."))
+
+    def __init__(self, *args, entry, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["reviewer"].queryset = outgoing.eligible_reviewers(entry)
+
+
+class ReasonForm(forms.Form):
+    reason = forms.CharField(widget=forms.Textarea(attrs={"rows": 2}))
+
+    def __init__(self, *args, label, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["reason"].label = label
 
 
 class CloseForm(forms.Form):
@@ -268,6 +412,34 @@ class LinkForm(forms.Form):
 class UploadForm(forms.Form):
     file = forms.FileField(label=_("الملف"), help_text=FILE_HINT)
     pan_attestation = forms.BooleanField(label=PAN_LABEL)
+
+
+class ReportVersionField(forms.ModelChoiceField):
+    def label_from_instance(self, version):
+        return _("النسخة %(number)s") % {"number": version.version_no}
+
+
+class SignedForm(forms.Form):
+    """النسخة الموقّعة بإقراريها؛ ولقيد التقرير نسخته التي وُقّعت."""
+
+    file = forms.FileField(
+        label=_("النسخة الموقّعة"),
+        widget=forms.FileInput(attrs=accept(SCAN_EXTENSIONS)),
+        help_text=_("PDF أو صورة للكتاب بعد توقيعه، حتى 50 ميجابايت."),
+    )
+    report_version = ReportVersionField(label=_("نسخة التقرير التي وُقّعت"), queryset=None)
+    match_attested = forms.BooleanField(label=_("أقرّ بأن النسخة مطابقة للأصل المعتمد وتحمل رقمه الصحيح"))
+    pan_attestation = forms.BooleanField(label=PAN_LABEL)
+
+    def __init__(self, *args, entry, **kwargs):
+        super().__init__(*args, **kwargs)
+        if entry.kind == Kind.REPORT:
+            versions = outgoing.official_versions(entry).order_by("-version_no")
+            latest = versions.first()
+            self.fields["report_version"].queryset = versions
+            self.fields["report_version"].initial = latest and latest.pk
+        else:
+            del self.fields["report_version"]
 
 
 class WithdrawForm(forms.Form):

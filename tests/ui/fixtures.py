@@ -69,6 +69,7 @@ class DemoDataset:
     findings: list = field(default_factory=list)
     auditee_entity_findings: list = field(default_factory=list)
     mail: list = field(default_factory=list)  # سجّلها head1؛ أولها مفتوح للتعديل
+    letters: list = field(default_factory=list)  # كتب صادرة أعدّها aud1: مسودة مُعادة ثم كتاب قيد الاعتماد
 
 
 def _user(d, username, role, full_name, **extra):
@@ -266,6 +267,31 @@ def _mail(d, head):
         sha256=hashlib.sha256(b"mail").hexdigest(), size_bytes=482_113, content_type="application/pdf", uploaded_by=head,
     )
     incoming.close_incoming(d.mail[1].pk, "للحفظ والعلم", **who)
+    _letters(d, head)
+
+
+def _letters(d, head):
+    """كتابان صادران صفوفاً وحدها، بلا أحداث ولا تنبيهات. لا كتاب معتمد: رقمه يقفل صفحة رقم الافتتاح."""
+    from django.utils import timezone
+
+    from apps.correspondence.models import Entry, EntryFile
+
+    author = d.users["aud1"]
+    common = {
+        "direction": "outgoing", "kind": "ready", "issuer": 1, "addressee": "فروع الشركة كافة", "signatory": head, "created_by": author,
+    }
+    d.letters = [
+        Entry.objects.create(**common, status="draft", subject="طلب كشوفات الصناديق الفرعية", return_reason="صحّح اسم الجهة المرسل إليها."),
+        Entry.objects.create(
+            **common, status="pending", subject="إشعار ببدء مهمة تدقيق ميدانية", submitted_by=author, submitted_at=timezone.now(),
+        ),
+    ]
+    for index, letter in enumerate(d.letters):
+        letter.participants.create(user=author)
+        EntryFile.objects.create(
+            entry=letter, role="original", original_filename=f"letter-sample-{index}.pdf", file=f"correspondence/demo/letter-{index}.pdf",
+            sha256=hashlib.sha256(f"letter{index}".encode()).hexdigest(), size_bytes=182_113, content_type="application/pdf", uploaded_by=author,
+        )
 
 
 def _extra_modules(d, rng, head, auditor, now):

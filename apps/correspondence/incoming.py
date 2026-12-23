@@ -24,6 +24,7 @@ from apps.correspondence.common import (
     record,
     validate_entry,
 )
+from apps.correspondence.entries import may_link, may_reclassify
 from apps.correspondence.models import (
     Direction,
     Entry,
@@ -174,18 +175,15 @@ def can_withdraw(user, entry_file) -> bool:
 
 
 def allowed_actions(user, entry) -> dict:
-    """ما يُعرض من إجراءات في صفحة القيد؛ والخدمات أعلاه تعيد الفحص على الصف المقفل."""
-    approve = user.has_permission("correspondence.approve")
-    refer = user.has_permission("correspondence.refer")
-    is_incoming, is_open = entry.direction == Direction.INCOMING, entry.status == Status.REGISTERED
+    """ما يُعرض من إجراءات في صفحة الوارد؛ والخدمات أعلاه تعيد الفحص على الصف المقفل. وللصادر `outgoing.allowed_actions`."""
     edit = can_edit_record(user, entry)
     return {
         "edit": edit,
         "add_file": edit and files.uploads_open(),
-        "close": is_incoming and is_open and refer,
-        "reopen": is_incoming and entry.status == Status.CLOSED and approve,
-        "reclassify": is_incoming and (approve or entry.created_by_id == user.pk),
-        "link": is_incoming and (approve or refer and not entry.was_closed and entry.engagement_id is None),
+        "close": entry.status == Status.REGISTERED and user.has_permission("correspondence.refer"),
+        "reopen": entry.status == Status.CLOSED and user.has_permission("correspondence.approve"),
+        "reclassify": may_reclassify(user, entry),
+        "link": may_link(user, entry),
     }
 
 

@@ -1,0 +1,8 @@
+{% load i18n ui %}
+{# أعلى متن الصادر: موضعه في الدورة، وما يمنع خطوته التالية، ورقمه وتاريخه حتى تُرفع نسخته الموقّعة #}
+{% if stages %}<ol class="uas-stepper" aria-label="{% translate 'مراحل الكتاب' %}">{% for stage in stages %}<li class="uas-stepper__step {{ stage.state }}"{% if stage.is_current %} aria-current="step"{% endif %}><span class="uas-stepper__dot" aria-hidden="true"></span>{{ stage.label }}</li>{% endfor %}</ol>{% endif %}
+{% if entry.status == "draft" and entry.return_reason %}<div class="alert alert-warning"><p><b>{% translate "أُعيد الكتاب إلى مسودة" %}:</b> {{ entry.return_reason|linebreaksbr }}</p></div>{% endif %}
+{% if submit_problem %}<p class="alert alert-info">{{ submit_problem }}</p>{% endif %}
+{% if approval_problem %}<p class="alert alert-info">{{ approval_problem }}</p>{% endif %}
+{% if paper_marks %}{% if can.sign %}<p class="alert alert-info">{% translate "اكتب الرقم والتاريخ على الكتاب الورقي، ثم ارفع نسخته بعد توقيعه." %}</p>{% endif %}
+<div class="uas-kpis">{% for label, value in paper_marks %}{% include "components/kpi_card.html" with label=label value=value only %}{% endfor %}</div>{% endif %}

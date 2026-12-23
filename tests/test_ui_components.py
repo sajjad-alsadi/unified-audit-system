@@ -382,7 +382,7 @@ class ConfirmAndFieldsTest(TestCase):
                     end = src.find("</form>", m.end())
                     body = src[m.end():end]
                     if "cancel_form.as_p" not in body and "notifications:read_all" not in tag:
-                        if any(name in tag for name in ("reports:report_approve", "reports:report_issue", "rcm:version_approve", "accounts:admin_user_activate")):
+                        if any(name in tag for name in ("reports:report_approve", "reports:report_issue", "rcm:version_approve", "accounts:admin_user_activate", "correspondence:approve")):
                             continue
                         self.assertIn('data-variant="destructive"', body, f)
         self.assertGreaterEqual(count, 17)

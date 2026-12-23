@@ -6,6 +6,7 @@
 {% block page_actions %}
 <div class="uas-actions">
 {% if can_register and not opening_missing %}<a class="btn" data-variant="primary" data-editor="wide" data-go aria-haspopup="dialog" hx-boost="false" href="{% url 'correspondence:incoming_create' %}">{% translate "تسجيل وارد" %}</a>{% endif %}
+{% if can_prepare %}<a class="btn" data-variant="{% if can_register and not opening_missing %}outline{% else %}primary{% endif %}" data-editor="wide" data-go aria-haspopup="dialog" hx-boost="false" href="{% url 'correspondence:ready_create' %}">{% translate "كتاب صادر" %}</a>{% endif %}
 {% if show_opening %}<a class="btn" data-variant="outline" data-editor="small" data-go aria-haspopup="dialog" hx-boost="false" href="{% url 'correspondence:opening' %}">{% translate "رقم الافتتاح" %}</a>{% endif %}
 </div>
 {% endblock %}

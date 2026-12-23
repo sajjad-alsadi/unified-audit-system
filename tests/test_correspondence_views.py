@@ -29,7 +29,9 @@ from tests.test_correspondence_incoming import IncomingTestCase
 from tests.ui.browser.sessions import session_cookie
 
 
-class ViewTestCase(IncomingTestCase):
+class PageMixin:
+    """طلبات صفحات سجل البريد بجلسة مستخدم تجاوز المصادقة الثنائية."""
+
     def as_user(self, user, **extra):
         if not user.mfa_enabled:
             enable_mfa(user)
@@ -44,6 +46,8 @@ class ViewTestCase(IncomingTestCase):
     def post(self, user, name, *args, data=None, follow=False, **extra):
         return self.as_user(user).post(reverse(f"correspondence:{name}", args=args), data or {}, follow=follow, **extra)
 
+
+class ViewTestCase(PageMixin, IncomingTestCase):
     def listed(self, user, **query):
         return set(self.get(user, "entry_list", query=query).context["page_obj"].object_list)
 

@@ -19,8 +19,8 @@ def reclassify(entry_id, classification, circulation_scope, *, actor, ip) -> Ent
     with transaction.atomic():
         entry = locked_entry(actor, entry_id)
         old = entry.classification, entry.circulation_scope
-        if not actor.has_permission("correspondence.approve") and (
-            not is_preparer(actor, entry) or _is_lower(entry, classification, circulation_scope)
+        if not may_reclassify(actor, entry) or (
+            not actor.has_permission("correspondence.approve") and _is_lower(entry, classification, circulation_scope)
         ):
             raise PermissionDenied
         if old != (classification, circulation_scope):
@@ -40,14 +40,14 @@ def reclassify(entry_id, classification, circulation_scope, *, actor, ip) -> Ent
 
 
 def link_engagement(entry_id, engagement_id, *, actor, ip) -> Entry:
-    """يربط القيد بمهمة في نطاق المستخدم، أو يفك الربط بـNone. وما بعد الربط الأول المفتوح (`_may_link`) للمدير ومعاونه."""
+    """يربط القيد بمهمة في نطاق المستخدم، أو يفك الربط بـNone. وما بعد الربط الأول المفتوح (`may_link`) للمدير ومعاونه."""
     # 404 قبل أي رسالة عن المهمة؛ يُعاد بعد القفل
     if get_object_or_404(visible_entries(actor), pk=entry_id).kind == Kind.REPORT:
         raise ValidationError(_("مهمة قيد التقرير تتبع التقرير نفسه، فلا تتغير هنا."))
     with transaction.atomic():
         engagement = locked_engagement(actor, engagement_id)
         entry = locked_entry(actor, entry_id)
-        if not _may_link(actor, entry):
+        if not may_link(actor, entry):
             raise PermissionDenied
         old_id = entry.engagement_id
         if engagement != entry.engagement:
@@ -64,8 +64,15 @@ def link_engagement(entry_id, engagement_id, *, actor, ip) -> Entry:
     return entry
 
 
-def _may_link(user, entry):
+def may_reclassify(user, entry) -> bool:
+    """من يغيّر التصنيف في أي حالة؛ والخفض يزيد عليه شرط `reclassify`."""
+    return user.has_permission("correspondence.approve") or is_preparer(user, entry)
+
+
+def may_link(user, entry) -> bool:
     """أول ربط لوارد لم يُغلق أو لصادر لم يُعتمد: لمن يملك الإحالة، ولمُعدّ الصادر؛ وما عداه للمدير ومعاونه."""
+    if entry.kind == Kind.REPORT:  # مهمته تتبع التقرير
+        return False
     outgoing = entry.direction == Direction.OUTGOING
     is_open = entry.number is None if outgoing else not entry.was_closed
     if entry.engagement_id is not None or not is_open:

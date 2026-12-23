@@ -1,0 +1,1 @@
+{% load i18n ui %}<dt>{% translate "المهمة" %}</dt><dd>{% if not entry.engagement_id %}—{% elif engagement_in_scope %}<a href="{% url 'engagements:engagement_detail' entry.engagement_id %}">{{ entry.engagement.engagement_number|bdi }}</a> — {{ entry.engagement|display_name }}{% else %}{{ entry.engagement.engagement_number|bdi }}{% endif %}</dd>
