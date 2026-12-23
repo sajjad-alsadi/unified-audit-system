@@ -23,7 +23,7 @@ from apps.reports.models import ReportVersion
 from apps.reports.models import ReportState
 from apps.reports.models import ReportType
 from apps.universe.models import AuditableEntity
-from tests.base import make_user
+from tests.base import REPORT_DETAILS, make_user
 
 
 class ReportWatermarkStateTests(TestCase):
@@ -107,6 +107,7 @@ class ReportPdfTests(TestCase):
             period_quarter="q2",
             report_number=1,
             created_by=self.auditor,
+            **REPORT_DETAILS,
         )
 
     def _finding(self):

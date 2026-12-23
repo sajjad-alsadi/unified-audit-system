@@ -109,6 +109,7 @@ def _providers():
         "responses:response_create": lambda d: [{"finding_pk": f.pk} for f in sent_to_client(d)[:1]],
         "responses:response_detail": lambda d: _p(pk=_ordered(ManagementResponse).first().pk),
         "reports:report_detail": lambda d: [{"pk": r.pk} for r in _ordered(PeriodicReport)[:2]],
+        "reports:report_details_edit": lambda d: _p(pk=PeriodicReport.objects.get(report_type="engagement_results").pk),
         "reports:annual_opinion_write": lambda d: _p(pk=PeriodicReport.objects.get(report_type="annual_internal_audit").pk),
         "periodic_review:advance": lambda d: _p(pk=_ordered(Advance).first().pk),
         "periodic_review:advance_action": lambda d: [

@@ -40,12 +40,14 @@ from apps.reports import distribution as distribution_service
 from apps.reports import importer as importer_service
 from apps.reports import pdf as pdf_service
 from apps.reports.catalog import CATALOG
+from apps.reports.forms import ReportDetailsForm
 from apps.reports.labels import (
     PERFORMANCE_LABELS,
     REGULATORY_HINTS,
     REGULATORY_LABELS,
 )
 from apps.reports.models import (
+    PERIOD_FIELDS,
     AnnualAuditOpinion,
     PeriodicReport,
     RecipientEntity,
@@ -540,6 +542,8 @@ def report_detail(request, pk):
         {
             "report": report,
             "preparers": report.printed_preparers(),
+            "shows_details": report.report_type == ReportType.ENGAGEMENT_RESULTS,
+            "sees_attendees": actions.may_see_attendees(request.user, report),
             "register_entry": report_entry_for(request.user, report),
             **_offered_actions(request.user, report, opinion),
             "versions": versions,
@@ -564,6 +568,7 @@ def report_detail(request, pk):
 def _offered_actions(user, report, opinion):
     """`can`: ما يقبله الخادم من هذا المستخدم الآن. وما له وينقصه إعداد يُعرض سببه بدل زره."""
     views = {
+        "edit_details": report_details_edit,
         "submit": report_submit_review,
         "review": report_review,
         "return_draft": report_return_draft,
@@ -588,7 +593,7 @@ def _offered_actions(user, report, opinion):
     can["open_plan"] = permits(user, plan_detail)
     return {
         "can": can,
-        "path_problem": problems.get("submit") or problems.get("review"),
+        "submit_problem": problems.get("submit") or problems.get("review"),
         "approve_problem": problems.get("approve"),
         "issue_problem": problems.get("issue"),
         "can_open_register": "issue" in problems and awaits_opening_by(user),
@@ -609,6 +614,54 @@ def _locked_with_engagement(pk):
 def _locked_report(pk):
     """يُقرأ التقرير مقفلاً داخل المعاملة الجارية؛ فحص الحالة يجري على الصف المقفل (ع-01)."""
     return get_object_or_404(PeriodicReport.objects.select_for_update(), pk=pk)
+
+
+@login_required
+@require_permission("reports.view_all")
+def report_details_edit(request, pk):
+    """فترة تقرير نتائج التدقيق واجتماع مناقشته. من يعدّلهما تقرره `actions` بحالته، على الصف المقفل عند الحفظ."""
+    try:
+        if request.method == "POST":
+            with transaction.atomic():
+                report = _locked_with_engagement(pk)
+                actions.require("edit_details", request.user, report)
+                form = ReportDetailsForm(request.POST, report=report)
+                is_saved = form.is_valid()
+                if is_saved:
+                    _save_details(request, report, form.cleaned_data)
+            if is_saved:
+                messages.success(request, _("تم حفظ بيانات التقرير."))
+                return saved(request, redirect("reports:report_detail", pk=report.pk))
+        else:
+            report = get_object_or_404(PeriodicReport.objects.select_related("engagement"), pk=pk)
+            actions.require("edit_details", request.user, report)
+            form = ReportDetailsForm(report=report)
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
+        return redirect("reports:report_detail", pk=pk)
+    return render_editor(request, "reports/report_details_form.html", {"form": form, "report": report})
+
+
+def _save_details(request, report, values):
+    """تغيير الفترة يمسح المراجعة لأنها من المحتوى المراجَع، والاجتماع خارجه. والحدث يذكر ما تغيّر بلا أسماء الحضور."""
+    changed = [field for field, value in values.items() if getattr(report, field) != value]
+    if not changed:
+        return
+    for field in changed:
+        setattr(report, field, values[field])
+    review_cleared = report.reviewed_by_id is not None and not set(PERIOD_FIELDS).isdisjoint(changed)
+    if review_cleared:
+        report.reviewed_by = None
+    report.save()
+    record(
+        "report_details_updated",
+        actor=request.user,
+        ip=client_ip(request),
+        object_type="reports.PeriodicReport",
+        object_id=report.pk,
+        changed_fields=changed,
+        review_cleared=review_cleared,
+    )
 
 
 @login_required

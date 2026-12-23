@@ -9,7 +9,7 @@ from apps.auditlog.models import AuditEvent
 from apps.reports import pdf as pdf_service
 from apps.reports.models import PeriodicReport, ReportState, ReportType
 from tests import test_reports as reports_tests
-from tests.base import make_user
+from tests.base import REPORT_DETAILS, make_user
 
 AUDIT_DOWN = RuntimeError("audit service unavailable")
 
@@ -25,6 +25,7 @@ class ReportFixBase(reports_tests.ReportsBase):
             period_quarter="q1" if report_type == ReportType.QUARTERLY else "",
             report_number=number,
             created_by=created_by,
+            **REPORT_DETAILS,
         )
         if state != ReportState.DRAFT:
             PeriodicReport.objects.filter(pk=report.pk).update(state=state)

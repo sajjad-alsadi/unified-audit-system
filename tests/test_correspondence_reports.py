@@ -40,7 +40,7 @@ from apps.notifications.service import reference_for
 from apps.reports import pdf as pdf_service
 from apps.reports import views as report_views
 from apps.reports.models import PeriodicReport, ReportState, ReportType, ReportVersion
-from tests.base import assert_rows_locked_before_first_event, make_role, make_user, open_register, race
+from tests.base import REPORT_DETAILS, assert_rows_locked_before_first_event, make_role, make_user, open_register, race
 from tests.test_correspondence_archive import DECEMBER, JANUARY, LAST_MINUTE, MIDNIGHT, ArchivePageTestCase
 from tests.test_correspondence_files import TEST_CARD, pdf_bytes
 from tests.test_correspondence_outgoing import IP, letter_data, other_pdf
@@ -91,6 +91,7 @@ class ReportTestCase(ArchivePageTestCase):
                 "period_year": 2026,
                 "report_number": next(self.numbers),
                 "created_by": self.member_auditor,
+                **REPORT_DETAILS,
                 **fields,
             }
         )
@@ -980,7 +981,7 @@ class ConcurrencyTests(TransactionTestCase):
     def report(self, number):
         report = PeriodicReport.objects.create(
             report_type=ReportType.ENGAGEMENT_RESULTS, engagement=self.engagement, period_year=2026, report_number=number,
-            created_by=self.preparer,
+            created_by=self.preparer, **REPORT_DETAILS,
         )
         for changes in (
             {"state": ReportState.UNDER_REVIEW, "reviewed_by": self.reviewer},

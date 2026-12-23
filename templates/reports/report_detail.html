@@ -10,6 +10,9 @@
     {% if can.review %}
     <form method="post" action="{% url 'reports:report_review' report.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "تأكيد مراجعة الشعبة" %}</button></form>
     {% endif %}
+    {% if can.edit_details %}
+    <a data-editor="medium" aria-haspopup="dialog" hx-boost="false" class="btn" data-variant="outline" href="{% url 'reports:report_details_edit' report.pk %}">{% translate "تعديل فترة التقرير والاجتماع" %}</a>
+    {% endif %}
     {% if can.return_draft %}
     <form method="post" action="{% url 'reports:report_return_draft' report.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="outline">{% translate "إعادة إلى المسودة" %}</button></form>
     {% endif %}
@@ -34,7 +37,7 @@
 </p>
 {% endblock %}
 {% block detail_main %}
-{% if path_problem %}<p class="alert alert-info">{{ path_problem }}</p>{% endif %}
+{% if submit_problem %}<p class="alert alert-info">{{ submit_problem }}</p>{% endif %}
 {% if approve_problem %}<p class="alert alert-info">{{ approve_problem }}</p>{% endif %}
 {% if issue_problem %}<p class="alert alert-info">{{ issue_problem }}{% if can_open_register %} <a class="linklike" href="{% url 'correspondence:opening' %}">{% translate "ضبط رقم الافتتاح" %}</a>{% endif %}</p>{% endif %}
 <div class="card">
@@ -49,6 +52,11 @@
     <tr><th scope="row">{% translate "الفصل" %}</th><td>{{ report.get_period_quarter_display|default:"—" }}</td></tr>
     <tr><th scope="row">{% translate "الشهر" %}</th><td>{{ report.period_month|default:"—" }}</td></tr>
     <tr><th scope="row">{% translate "المهمة" %}</th><td>{{ report.engagement_ref|bdi }}</td></tr>
+    {% if shows_details %}
+    <tr><th scope="row">{% translate "فترة التقرير" %}</th><td>{% if report.covers_from %}{{ report.covers_from|date:"Y/m/d"|bdi }} – {{ report.covers_to|date:"Y/m/d"|bdi }}{% else %}—{% endif %}</td></tr>
+    <tr><th scope="row">{% translate "اجتماع مناقشة الملاحظات" %}</th><td>{% if report.discussion_held_on %}{% if not sees_attendees %}{% translate "سُجّل الاجتماع" %} · {% endif %}{{ report.discussion_held_on|date:"Y/m/d"|bdi }}{% else %}—{% endif %}</td></tr>
+    {% if sees_attendees %}<tr><th scope="row">{% translate "حضور الاجتماع" %}</th><td>{{ report.discussion_attendees|linebreaksbr|default:"—" }}</td></tr>{% endif %}
+    {% endif %}
     <tr><th scope="row">{% translate "أُعدَّ بواسطة" %}</th><td>{% for preparer in preparers %}{{ preparer|bdi }}{% if not forloop.last %}{% translate "،" %} {% endif %}{% endfor %}</td></tr>
     <tr><th scope="row">{% translate "راجعه" %}</th><td>{{ report.reviewed_by|default:"—" }}</td></tr>
     <tr><th scope="row">{% translate "اعتمده" %}</th><td>{{ report.approved_by|default:"—" }}</td></tr>

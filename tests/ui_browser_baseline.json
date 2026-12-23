@@ -303,6 +303,10 @@
    "checks": {},
    "role": "head1"
   },
+  "reports:report_details_edit#0": {
+   "checks": {},
+   "role": "head1"
+  },
   "reports:role_exchange#0": {
    "checks": {},
    "role": "head1"
@@ -729,6 +733,10 @@
    "role": "head1"
   },
   "reports:report_detail#1": {
+   "checks": {},
+   "role": "head1"
+  },
+  "reports:report_details_edit#0": {
    "checks": {},
    "role": "head1"
   },
@@ -1161,6 +1169,10 @@
    "checks": {},
    "role": "head1"
   },
+  "reports:report_details_edit#0": {
+   "checks": {},
+   "role": "head1"
+  },
   "reports:role_exchange#0": {
    "checks": {},
    "role": "head1"
@@ -1589,6 +1601,10 @@
    "role": "head1"
   },
   "reports:report_detail#1": {
+   "checks": {},
+   "role": "head1"
+  },
+  "reports:report_details_edit#0": {
    "checks": {},
    "role": "head1"
   },

@@ -36,6 +36,10 @@ class ReportState(models.TextChoices):
 
 # كتابة الرأي المهني السنوي واعتماده قبل اعتماد تقريره فقط (D-08)
 OPINION_STATES = {ReportState.DRAFT, ReportState.UNDER_REVIEW}
+# وفترة تقرير نتائج التدقيق واجتماع مناقشته، إلا اجتماع ما اعتُمد قبل إضافتهما (`approved_without_period`)
+DETAILS_STATES = {ReportState.DRAFT, ReportState.UNDER_REVIEW}
+PERIOD_FIELDS = ("covers_from", "covers_to")
+MEETING_FIELDS = ("discussion_held_on", "discussion_attendees")
 
 STATE_TRANSITIONS = {
     ReportState.DRAFT: {ReportState.UNDER_REVIEW},
@@ -159,6 +163,12 @@ class PeriodicReport(models.Model):
     # لقطة المحتوى المعتمد (م-36): تُجمَّد عند الاعتماد ويُصدر منها، لا من البيانات الحية.
     approved_content = models.JSONField(null=True, blank=True, editable=False)
     approved_content_sha256 = models.CharField(max_length=64, blank=True, editable=False)
+    # لتقرير نتائج التدقيق وحده: ما يغطيه التقرير، والاجتماع الذي يقرر نص الإيضاحات انعقاده (PRD 4.8).
+    # الاجتماع خارج اللقطة، وحضوره أسماء أشخاص: لا يُطبع ولا يُسجَّل، ويراه من يقرره `actions.may_see_attendees`.
+    covers_from = models.DateField(null=True, blank=True)
+    covers_to = models.DateField(null=True, blank=True)
+    discussion_held_on = models.DateField(null=True, blank=True)
+    discussion_attendees = models.TextField(blank=True, max_length=2000)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -182,6 +192,11 @@ class PeriodicReport(models.Model):
                     & models.Q(official_dated_on__isnull=False, approved_issuer__isnull=False)
                 ),
                 name="report_reference_has_date_and_issuer",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(covers_from__isnull=True, covers_to__isnull=True)
+                | models.Q(covers_from__isnull=False, covers_to__isnull=False, covers_from__lte=models.F("covers_to")),
+                name="report_period_is_whole_and_ordered",
             ),
         ]
         indexes = [
@@ -261,6 +276,37 @@ class PeriodicReport(models.Model):
         approved = AnnualAuditOpinion.objects.filter(report=self, approved_at__isnull=False).exclude(body="")
         return None if approved.exists() else _("لا يُعتمد التقرير السنوي دون رأي مهني مكتمل ومعتمد.")
 
+    def period_missing(self):
+        """ما يمنع إرسال تقرير نتائج التدقيق واعتماده قبل إدخال فترته، أو None."""
+        if self.report_type != ReportType.ENGAGEMENT_RESULTS or self.covers_from is not None:
+            return None
+        return _("تنقص فترة التقرير (من وإلى)، وهي لازمة قبل إرساله واعتماده.")
+
+    def meeting_missing(self):
+        """ما يمنع اعتماد تقرير نتائج التدقيق وإصداره قبل تسجيل اجتماع مناقشته، أو None: نص الإيضاحات يقرر انعقاده."""
+        recorded = self.discussion_held_on is not None and self.discussion_attendees.strip()
+        if self.report_type != ReportType.ENGAGEMENT_RESULTS or recorded:
+            return None
+        return _("ينقص تاريخ اجتماع مناقشة الملاحظات وحضوره، وهما لازمان قبل اعتماد التقرير وإصداره.")
+
+    @property
+    def approved_without_period(self):
+        """اعتُمد قبل الترقية ولم يصدر: لا اعتماد بعدها بلا فترة، ولا تُضاف فترة لمعتمد، فغيابها يميّزه ولو سُجّل اجتماعه."""
+        return (
+            self.report_type == ReportType.ENGAGEMENT_RESULTS
+            and self.state == ReportState.APPROVED
+            and self.covers_from is None
+        )
+
+    def _check_details(self, old):
+        """الفترة تثبت بالاعتماد، والاجتماع معها؛ إلا اجتماع ما اعتُمد قبل إضافتهما، فحتى إصداره."""
+        if old["state"] in DETAILS_STATES:
+            return
+        legacy = old["state"] == ReportState.APPROVED and old["covers_from"] is None
+        fixed = PERIOD_FIELDS if legacy else (*PERIOD_FIELDS, *MEETING_FIELDS)
+        if any(getattr(self, field) != old[field] for field in fixed):
+            raise ValidationError(_("فترة التقرير واجتماع مناقشته لا يُعدَّلان بعد اعتماده."))
+
     def opinion_closed(self):
         """ما يمنع كتابة رأيه المهني أو اعتماده بعد اعتماد التقرير، أو None."""
         return None if self.state in OPINION_STATES else _("لا يُكتب الرأي المهني ولا يُعتمد بعد اعتماد التقرير.")
@@ -316,6 +362,8 @@ class PeriodicReport(models.Model):
                     "official_dated_on",
                     "approved_issuer",
                     "approved_at",
+                    *PERIOD_FIELDS,
+                    *MEETING_FIELDS,
                 )
                 .first()
             )
@@ -323,6 +371,7 @@ class PeriodicReport(models.Model):
             if old is not None:
                 self._check_official_number(old)
                 self._check_submitter(old, kwargs.get("update_fields"))
+                self._check_details(old)
             if old is not None and old["approved_content"] is not None and (
                 old["approved_content"] != self.approved_content
                 or old["approved_content_sha256"] != self.approved_content_sha256
@@ -341,7 +390,9 @@ class PeriodicReport(models.Model):
                     raise ValidationError(_("انتقال حالة التقرير غير مسموح وفق المسار المعتمد."))
                 if self.state in (ReportState.UNDER_REVIEW, ReportState.APPROVED):
                     self._check_segregation_of_duties(target_state=self.state)
-                if self.state == ReportState.APPROVED and (problem := self.review_missing() or self.opinion_missing()):
+                if self.state == ReportState.APPROVED and (
+                    problem := self.review_missing() or self.opinion_missing() or self.period_missing() or self.meeting_missing()
+                ):
                     raise ValidationError(problem)
         super().save(*args, **kwargs)
         if created_under_review:

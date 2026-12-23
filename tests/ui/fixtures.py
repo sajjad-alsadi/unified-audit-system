@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from django.conf import settings
 from django.utils import timezone
 
-from tests.base import TEST_PASSWORD, enable_mfa, make_user
+from tests.base import REPORT_DETAILS, TEST_PASSWORD, enable_mfa, make_user
 
 DEMO_PASSWORD = TEST_PASSWORD
 
@@ -330,7 +330,8 @@ def _extra_modules(d, rng, head, auditor, now):
             for c in range(1, 3):
                 rcm.add_control(head, risk, c, f"ضابط {c}: مراجعة دورية للصلاحيات من مالك النظام وتوثيقها")
     for i, report_type in enumerate(["department_monthly", "quarterly", "compliance_semiannual", "engagement_results", "external_event", "ops_progress", "annual_internal_audit"], 1):
-        PeriodicReport.objects.create(report_type=report_type, period_year=2026, report_number=i, created_by=head)
+        details = REPORT_DETAILS if report_type == "engagement_results" else {}
+        PeriodicReport.objects.create(report_type=report_type, period_year=2026, report_number=i, created_by=head, **details)
     done = next((e for e in d.engagements if e.status == "completed"), None)
     if done:
         DestructionRequest.objects.create(engagement=done, engagement_number=done.engagement_number, requested_by=auditor)

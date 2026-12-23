@@ -103,6 +103,7 @@ ROUTE_KINDS = {
     "reports:list": "page",
     "reports:management_pack": "page",
     "reports:report_create": "page",
+    "reports:report_details_edit": "page",
     "reports:report_detail": "page",
     "reports:report_pdf": "download",
     "reports:role_exchange": "page",

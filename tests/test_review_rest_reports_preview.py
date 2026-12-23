@@ -14,6 +14,7 @@ from apps.auditlog.models import AuditEvent
 from apps.findings.models import Status
 from apps.reports import distribution as distribution_service
 from apps.reports.models import PeriodicReport, RecipientEntity, ReportState, ReportType, ReportVersion
+from tests.base import REPORT_DETAILS
 from tests.test_review_fix_reports import AUDIT_DOWN, ReportFixBase, _login_client
 
 
@@ -56,6 +57,7 @@ class MediaMixin:
             period_year=2026,
             report_number=1,
             created_by=self.auditor,
+            **REPORT_DETAILS,
         )
         PeriodicReport.objects.filter(pk=report.pk).update(state=state, reviewed_by=self.supervisor, approved_by=self.head)
         report.refresh_from_db()
@@ -96,6 +98,7 @@ class IssuedPreviewTests(MediaMixin, ReportFixBase):
             period_year=2026,
             report_number=2,
             created_by=self.auditor,
+            **REPORT_DETAILS,
         )
         _login_client(self.client, "rep_view")
         response = self.client.get(reverse("reports:report_pdf", args=[report.pk]))
@@ -112,6 +115,7 @@ class IssuedPreviewTests(MediaMixin, ReportFixBase):
             period_year=2026,
             report_number=3,
             created_by=self.auditor,
+            **REPORT_DETAILS,
         )
         PeriodicReport.objects.filter(pk=report.pk).update(state=ReportState.UNDER_REVIEW, reviewed_by=self.supervisor)
         _login_client(self.client, "rep_head")

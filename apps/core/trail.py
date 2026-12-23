@@ -133,6 +133,7 @@ PARENTS = {
     "rcm:failure_report": lambda c: [ENGAGEMENTS, RCM_LIBRARY],
     "reports:report_create": lambda c: [REPORTS],
     "reports:report_detail": lambda c: [REPORTS],
+    "reports:report_details_edit": lambda c: _report(c["report"]),
     "reports:annual_opinion_write": lambda c: _report(c["report"]),
     "reports:distribution_password": lambda c: _report(c["distribution"].version.report),
     "reports:role_exchange": lambda c: [REPORTS],

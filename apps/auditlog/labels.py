@@ -194,6 +194,7 @@ EVENT_LABELS = {
     "my_tasks_exported": _("تصدير مهامي"),
     "entity_exported": _("تصدير عالم التدقيق"),
     "followup_exported": _("تصدير متابعة الملاحظات"),
+    "report_details_updated": _("تعديل فترة تقرير أو اجتماع مناقشته"),
     "report_reviewed": _("مراجعة الشعبة لتقرير دوري"),
     "report_issue_blocked": _("إيقاف إصدار تقرير لعدم مطابقة محتواه المعتمد"),
     "report_version_integrity_failed": _("فشل التحقق من بصمة نسخة تقرير مخزّنة"),

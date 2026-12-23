@@ -1,6 +1,7 @@
 """متى يُقبل كل إجراء على التقرير: قاعدة واحدة تقرؤها الصفحة قبل العرض والخادم على الصف المقفل.
 
 الصلاحية المسمّاة ليست هنا: مصدرها محدِّد كل عرض (`require_permission`)، وتقرؤها الصفحة منه بـ`permits`.
+إلا `edit_details`: صلاحيتها تتبع حالة التقرير، ففحصها في `refusal`، ومحدِّد عرضها للاطلاع وحده.
 والنموذج يعيد فحص الحالة وفصل المهام في `save`، فيبقى الرفض ولو تجاوزه مستدعٍ.
 
 استثناء واحد: عدم تطابق بصمة المحتوى المعتمد لا يُخفي زر الإصدار ولا يُذكر هنا؛ يُرفض عند الضغط وحده،
@@ -16,7 +17,7 @@ from apps.correspondence.services import report_approval_problem, report_issue_p
 from apps.engagements.access import NON_TERMINAL_STATUSES
 from apps.engagements.models import EngagementMember
 from apps.reports import pdf as pdf_service
-from apps.reports.models import ReportState, ReportType
+from apps.reports.models import DETAILS_STATES, ReportState, ReportType
 
 STATES = {
     "submit": {ReportState.DRAFT},
@@ -25,6 +26,7 @@ STATES = {
     "approve": {ReportState.UNDER_REVIEW},
     "issue": {ReportState.APPROVED},
     "correct": {ReportState.ISSUED, ReportState.CORRECTED},
+    "edit_details": DETAILS_STATES | {ReportState.APPROVED},
 }
 
 
@@ -41,12 +43,19 @@ class Refusal(NamedTuple):
 
 def is_open(action, report) -> bool:
     """هل التقرير في حالة تقبل الإجراء من أي أحد؟"""
+    if action == "edit_details":  # لتقرير نتائج التدقيق وحده، والمعتمد منه ما سبق الترقية
+        if report.report_type != ReportType.ENGAGEMENT_RESULTS:
+            return False
+        if report.state == ReportState.APPROVED and not report.approved_without_period:
+            return False
     return report.state in STATES[action] and not (action == "review" and report.reviewed_by_id is not None)
 
 
 def refusal(action, user, report) -> Refusal | None:
     """ما يمنع هذا المستخدم من إجراء مفتوح، أو None."""
-    if action == "submit" and (problem := path_problem(report, user)):
+    if action == "edit_details" and not _may_edit_details(user, report):
+        return Refusal(_("لا تملك تعديل فترة هذا التقرير واجتماع مناقشته في حالته هذه."))
+    if action == "submit" and (problem := report.period_missing() or path_problem(report, user)):
         return Refusal(problem, shown=True)
     if action == "review":
         if problem := report.reviewer_problem(user.pk):
@@ -56,13 +65,38 @@ def refusal(action, user, report) -> Refusal | None:
     if action == "approve":
         if problem := report.review_missing() or report.approver_problem(user.pk):
             return Refusal(problem)
-        if problem := report_approval_problem(user) or report.opinion_missing():
+        if problem := report_approval_problem(user) or report.opinion_missing() or report.period_missing() or report.meeting_missing():
             return Refusal(problem, shown=True)
     if action in ("issue", "correct") and not pdf_service.has_pdf_template(report.report_type):
         return Refusal(no_template_message())
-    if action == "issue" and (problem := report_issue_problem(report)):
+    # رقم الافتتاح أولاً: رابط ضبطه يُعرض مع رسالته
+    if action == "issue" and (problem := report_issue_problem(report) or report.meeting_missing()):
         return Refusal(problem, shown=True)
     return None
+
+
+def _is_current_preparer(user, report):
+    return user.pk in {preparer.pk for preparer in report.team_preparers()}
+
+
+def may_see_attendees(user, report) -> bool:
+    """هل يرى أسماء حضور اجتماع المناقشة؟ مُعدّوه الآن ومن يراجع أو يعتمد، ومن يصدر ما اعتُمد قبل الترقية حتى صدوره."""
+    if user.has_permission("report.review") or user.has_permission("report.approve"):
+        return True
+    if report.approved_without_period and user.has_permission("report.issue"):
+        return True
+    return _is_current_preparer(user, report)
+
+
+def _may_edit_details(user, report):
+    """من يعدّل يرى الأسماء في النموذج، فلا يعدّل من لا يراها."""
+    if not may_see_attendees(user, report):
+        return False
+    if report.state == ReportState.APPROVED:
+        return user.has_permission("report.issue")
+    if report.state == ReportState.UNDER_REVIEW and user.has_permission("report.review"):
+        return True
+    return user.has_permission("report.create") and _is_current_preparer(user, report)
 
 
 def _qualified(code, barred):

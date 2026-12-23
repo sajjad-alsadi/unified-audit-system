@@ -1,6 +1,6 @@
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import timedelta
+from datetime import date, timedelta
 from threading import Barrier
 
 import pyotp
@@ -16,6 +16,14 @@ from apps.accounts.models import Role
 from apps.accounts.models import User
 
 TEST_PASSWORD = "Str0ng!Passphrase#7"
+
+# ما يلزم تقرير نتائج التدقيق قبل إرساله واعتماده (docs/specs/reporting.md §2.7)
+REPORT_DETAILS = {
+    "covers_from": date(2026, 10, 1),
+    "covers_to": date(2026, 10, 31),
+    "discussion_held_on": date(2026, 11, 10),
+    "discussion_attendees": "حاضر تجريبي أول\nحاضر تجريبي ثانٍ",
+}
 
 
 def make_role(code):

@@ -9,6 +9,7 @@ from apps.auditlog.models import AuditEvent
 from apps.findings.models import Finding, Status
 from apps.reports import pdf as pdf_service
 from apps.reports.models import PeriodicReport, ReportState, ReportType
+from tests.base import REPORT_DETAILS
 from tests.test_review_fix_reports import ReportFixBase, _login_client
 
 MINIMAL_PDF = b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"
@@ -24,6 +25,7 @@ class FrozenContentTests(ReportFixBase):
             period_year=2026,
             report_number=1,
             created_by=self.auditor,
+            **REPORT_DETAILS,
         )
         PeriodicReport.objects.filter(pk=self.report.pk).update(
             state=ReportState.UNDER_REVIEW, reviewed_by=self.supervisor

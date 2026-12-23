@@ -5,7 +5,7 @@ from threading import Event
 from unittest import mock, skipUnless
 
 from django.contrib.messages.storage.cookie import CookieStorage
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management import call_command
 from django.db import IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
@@ -23,7 +23,7 @@ from apps.reports import views as report_views
 from apps.reports.models import PeriodicReport, ReportPreparer, ReportState, ReportType
 from apps.universe.models import AuditableEntity, EntityType
 from tests import test_correspondence_reports as correspondence_reports
-from tests.base import assert_rows_locked_before_first_event, make_user, race, wait_until_blocked
+from tests.base import REPORT_DETAILS, assert_rows_locked_before_first_event, make_user, race, wait_until_blocked
 from tests.test_correspondence_archive import DECEMBER
 from tests.test_correspondence_reports import Boom, ReportTestCase, text_of
 from tests.test_report_actions import url_in
@@ -456,9 +456,8 @@ class MigrationTests(TransactionTestCase):
             )
 
 
-@skipUnless(connection.vendor == "postgresql", "يتطلب قفل الصفوف في PostgreSQL")
-class ConcurrencyTests(TransactionTestCase):
-    """تعديل الفريق والإرسال يتتابعان على قفل المهمة: المُعدّون والمسار من الفريق نفسه."""
+class SerializedReportTestCase(TransactionTestCase):
+    """تقرير مسودة لمهمة عضوها منشئه، وعمليتان باتصالين تتتابعان على قفل المهمة. لـPostgreSQL."""
 
     def setUp(self):
         call_command("seed_roles")
@@ -474,7 +473,8 @@ class ConcurrencyTests(TransactionTestCase):
         )
         EngagementMember.objects.create(engagement=engagement, user=self.creator)
         return PeriodicReport.objects.create(
-            report_type=ReportType.ENGAGEMENT_RESULTS, engagement=engagement, period_year=2026, report_number=number, created_by=self.creator
+            report_type=ReportType.ENGAGEMENT_RESULTS, engagement=engagement, period_year=2026, report_number=number, created_by=self.creator,
+            **REPORT_DETAILS,
         )
 
     def call(self, view, actor, *args, **data):
@@ -486,18 +486,14 @@ class ConcurrencyTests(TransactionTestCase):
     def submitting(self, report):
         return lambda: self.call(report_views.report_submit_review, self.creator, report.pk)
 
-    def assigning(self, report, user):
-        return lambda: self.call(
-            engagement_views.member_assign, self.director, report.engagement_id, user=str(user.pk), role_in_team=MEMBER
-        )
-
-    def one_after_the_other(self, module, first, second):
+    def one_after_the_other(self, module, first, second, second_is="ok"):
         """يتوقف الأول عند حدثه حتى ينتظر الثاني قفله: لو لم يشتركا في القفل لما انتظر."""
         real_record, holding = module.record, Event()
 
         def record_once_the_other_waits(*args, **kwargs):
-            holding.set()
-            wait_until_blocked()
+            if not holding.is_set():  # حدث الأول وحده؛ وقد يكون الثاني من الوحدة نفسها
+                holding.set()
+                wait_until_blocked()
             return real_record(*args, **kwargs)
 
         def wait_then_second():
@@ -505,7 +501,17 @@ class ConcurrencyTests(TransactionTestCase):
             second()
 
         with mock.patch.object(module, "record", side_effect=record_once_the_other_waits):
-            self.assertEqual(race(first, wait_then_second), ["ok", "ok"])
+            self.assertEqual(race(first, wait_then_second, refused=(ValidationError, PermissionDenied)), ["ok", second_is])
+
+
+@skipUnless(connection.vendor == "postgresql", "يتطلب قفل الصفوف في PostgreSQL")
+class ConcurrencyTests(SerializedReportTestCase):
+    """تعديل الفريق والإرسال يتتابعان على قفل المهمة: المُعدّون والمسار من الفريق نفسه."""
+
+    def assigning(self, report, user):
+        return lambda: self.call(
+            engagement_views.member_assign, self.director, report.engagement_id, user=str(user.pk), role_in_team=MEMBER
+        )
 
     def state_and_rows(self, report):
         report.refresh_from_db()

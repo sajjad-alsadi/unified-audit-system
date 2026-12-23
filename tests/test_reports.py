@@ -31,7 +31,7 @@ from apps.reports.models import ReportState
 from apps.reports.models import ReportTextVersion
 from apps.reports.models import TextKey
 from apps.universe.models import AuditableEntity
-from tests.base import TEST_PASSWORD
+from tests.base import REPORT_DETAILS, TEST_PASSWORD
 from tests.base import enable_mfa
 from tests.base import make_user
 from tests.base import open_register
@@ -217,6 +217,7 @@ class ReportLifecycleTests(ReportsBase):
                 {"report_type": "engagement_results", "period_year": 2026, "period_quarter": "q1", "engagement": self.engagement.pk},
             )
             report = PeriodicReport.objects.get(period_year=2026, report_number=1)
+            self.client.post(reverse("reports:report_details_edit", args=[report.pk]), REPORT_DETAILS)
             self.client.post(reverse("reports:report_submit_review", args=[report.pk]))
             report.refresh_from_db()
             self.assertEqual(report.state, ReportState.UNDER_REVIEW)
