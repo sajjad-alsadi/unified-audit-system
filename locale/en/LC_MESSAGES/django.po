@@ -8897,3 +8897,6 @@ msgstr "The role is not eligible for this permission"
 
 msgid "غير فعّالة"
 msgstr "Inactive"
+
+msgid "التفاصيل محجوبة: القيد خارج نطاق اطلاعك في سجل البريد."
+msgstr "Details hidden: this entry is outside your access in the correspondence register."

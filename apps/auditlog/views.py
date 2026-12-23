@@ -1,4 +1,5 @@
 import json
+from itertools import batched
 
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -13,9 +14,11 @@ from apps.auditlog.models import AuditEvent
 from apps.core.editor import render_editor
 from apps.core.export import xlsx_response
 from apps.core.parsing import clean_date_range
+from apps.correspondence.access import hidden_event_ids
 
 PAGE_SIZE = 50
 MAX_EXPORT_ROWS = 50000
+EXPORT_BATCH = 500
 
 SORT_FIELDS = ("created_at", "event_code", "username_snapshot", "object_type", "result")
 
@@ -41,6 +44,21 @@ def _filtered_events(request):
 def _date_filter_error(request):
     _from, _to, error = clean_date_range(request)
     return error
+
+
+def _hidden_detail_text():
+    return _("التفاصيل محجوبة: القيد خارج نطاق اطلاعك في سجل البريد.")
+
+
+def _exported_details(user, events):
+    """(الحدث، نص تفاصيله كما يُعرض لهذا المستخدم)، ونطاقه يُفحص دفعةً دفعة لا لكل صف."""
+    for batch in batched(events.iterator(), EXPORT_BATCH):
+        hidden = hidden_event_ids(user, batch)
+        for event in batch:
+            if event.pk in hidden:
+                yield event, _hidden_detail_text()
+            else:
+                yield event, json.dumps(event.detail, ensure_ascii=False, default=str) if event.detail else "—"
 
 
 def _querystring(request):
@@ -88,7 +106,10 @@ def log_list(request):
 def log_detail(request, pk):
     event = get_object_or_404(AuditEvent, pk=pk)
     event.label = event_label(event.event_code)
-    return render_editor(request, "auditlog/log_detail.html", {"event": event})
+    hidden = bool(hidden_event_ids(request.user, [event]))
+    return render_editor(
+        request, "auditlog/log_detail.html", {"event": event, "hidden_text": _hidden_detail_text() if hidden else ""}
+    )
 
 
 @login_required
@@ -141,9 +162,9 @@ def log_export(request):
                 event.object_type or "—",
                 event.object_id or "—",
                 str(event.get_result_display()),
-                json.dumps(event.detail, ensure_ascii=False, default=str) if event.detail else "—",
+                detail,
             ]
-            for event in events.iterator()
+            for event, detail in _exported_details(request.user, events)
         ),
         filename_prefix="audit-log",
     )

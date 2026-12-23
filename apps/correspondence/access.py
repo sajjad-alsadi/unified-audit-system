@@ -3,6 +3,8 @@
 كل قائمة وصفحة ورابط وتنزيل وتنبيه وكشف يبدأ من `visible_entries`؛ والقيد خارجها يعيد 404.
 لا يُبنى شرط رؤية في مكان آخر.
 """
+import uuid
+
 from django.db.models import Exists, OuterRef, Q
 
 from apps.accounts.eligibility import DIVISION_STAFF_ROLES, register_scope
@@ -51,6 +53,19 @@ def visible_files(user):
     return rows if user.has_permission("correspondence.approve") else rows.filter(withdrawal__isnull=True)
 
 
+def hidden_event_ids(user, events):
+    """أحداث التدقيق التي تُحجب تفاصيلها عن المستخدم عند العرض: أحداث قيد أو ملفه لا يراه الآن (§10).
+
+    في التفاصيل الموضوع القديم والجديد وأسماء الملفات والأسباب. ما حُذف قيده أو تعذّرت معرفته محجوب، إلا عمن يرى السجل كله.
+    استعلام واحد لكل دفعة أحداث.
+    """
+    if _scope(user) == "all":
+        return set()
+    entry_ids = {event.pk: _entry_id_of(event) for event in events if event.object_type in ("Entry", "EntryFile")}
+    visible = set(visible_entries(user).filter(pk__in=set(entry_ids.values()) - {None}).values_list("pk", flat=True))
+    return {event_id for event_id, entry_id in entry_ids.items() if entry_id not in visible}
+
+
 def linkable_engagements(user):
     """المهام التي يجوز ربط قيد بها: مهام نطاق المستخدم نفسه، ولو كانت منتهية."""
     scope = _scope(user)
@@ -64,6 +79,14 @@ def can_edit_record(user, entry):
     if entry.was_closed:
         return user.has_permission("correspondence.approve") and not entry.is_archived
     return entry.created_by_id == user.pk
+
+
+def _entry_id_of(event):
+    value = event.object_id if event.object_type == "Entry" else event.detail.get("entry_id")
+    try:
+        return uuid.UUID(str(value))
+    except ValueError:
+        return None
 
 
 def _engagements(user, scope):
