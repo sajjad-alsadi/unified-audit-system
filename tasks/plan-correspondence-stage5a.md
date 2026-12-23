@@ -75,7 +75,7 @@
 
 **لا طريق مسدود:** عند الإرسال يُفحص وجود مراجع ومعتمد مختلفين، نشطين، مؤهلين (`report.review`؛ و`report.approve` مع صفة المُصدِر)، وليسا من المُعدّين، والمراجع ليس المُرسِل. مجموعة المنع عند الإرسال = المنشئ + كل صفوف `ReportPreparer` السابقة + أعضاء الفريق الآن، وتُحسب بالدالة نفسها في الصفحة ثم تحت القفل قبل كتابة الصفوف. وعند المراجعة = المثبَّت. إن لم يوجدا رُفض الإرسال، والرسالة تفرّق بين نقص يُحل بتعديل فريق المهمة، ونقص يحتاج مراجعاً أو معتمداً مستقلاً يوفّره مدير النظام. لا تجاوز لفصل المهام. وعند المراجعة: من تأكيده يستهلك المعتمد الوحيد يُرفض بالرسالة نفسها. دالة واحدة `actions.path_problem(report, submitter, reviewer=None)`.
 
-- [ ] اختبارات فاشلة:
+- [x] اختبارات فاشلة:
   - `test_every_team_member_is_a_preparer_and_supervisor_is_not`.
   - `test_no_preparer_reviews_or_approves`: في الصفحة والنموذج والخدمة على الصف المقفل.
   - `test_member_removed_after_submit_still_cannot_review_or_approve`.
@@ -87,8 +87,8 @@
   - `test_only_approver_added_to_team_before_resubmit_is_refused`، `test_message_when_team_change_cannot_help`.
   - `test_submit_event_lists_preparers`: معرّفات تُحفظ وتُسترجع من السجل.
   - PostgreSQL باتصالين: `test_team_change_against_submit`.
-- [ ] التنفيذ، ثم الاختبارات خضراء.
-- [ ] commit: «احسب كل فريق المهمة مُعدّين للتقرير».
+- [x] التنفيذ، ثم الاختبارات خضراء.
+- [x] commit: «احسب كل فريق المهمة مُعدّين للتقرير».
 
 ## المهمة 24: القالب المطابق
 
