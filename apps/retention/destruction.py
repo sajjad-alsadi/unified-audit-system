@@ -22,6 +22,7 @@ from apps.auditlog.service import record as audit_record
 from apps.engagements.models import Engagement, EngagementStatus
 from apps.findings.models import Finding, FollowupRound, Recommendation
 from apps.notifications.service import notify_destruction_step
+from apps.rcm.models import FindingControlLink
 from apps.retention.models import (
     DestructionRecord,
     DestructionRequest,
@@ -39,6 +40,7 @@ WORKPAPERS_EVIDENCE = "workpapers_evidence"
 DESTRUCTION_METHOD = "hard_delete_db_and_media"
 
 _KIND_FINDING = "finding"
+_KIND_FINDING_CONTROL_LINK = "finding_control_link"
 _KIND_RECOMMENDATION = "recommendation"
 _KIND_FOLLOWUP = "followup_round"
 _KIND_RESPONSE = "management_response"
@@ -96,6 +98,12 @@ def _item_specs(engagement, categories_by_code):
     wp = categories_by_code[WORKPAPERS_EVIDENCE]
     findings = Finding.objects.filter(engagement=engagement)
     specs += [(FINDINGS_RESPONSES, fr, _KIND_FINDING, obj) for obj in findings]
+    # رابط الملاحظة بضابط المهمة (rcm) مفتاح PROTECT على الملاحظة: يدخل الدفعة ويُحذف قبلها، ويبقى
+    # الضابط المنسوخ لأنه من سجلات المهمة الباقية.
+    specs += [
+        (FINDINGS_RESPONSES, fr, _KIND_FINDING_CONTROL_LINK, obj)
+        for obj in FindingControlLink.objects.filter(finding__engagement=engagement)
+    ]
     specs += [
         (FINDINGS_RESPONSES, fr, _KIND_RECOMMENDATION, obj)
         for obj in Recommendation.objects.filter(finding__engagement=engagement)
@@ -307,6 +315,7 @@ def _delete_item_rows(request):
         _KIND_RESPONSE: ManagementResponse,
         _KIND_FOLLOWUP: FollowupRound,
         _KIND_RECOMMENDATION: Recommendation,
+        _KIND_FINDING_CONTROL_LINK: FindingControlLink,
         _KIND_FINDING: Finding,
         _KIND_EVIDENCE: EvidenceFile,
         _KIND_WORKPAPER: Workpaper,
@@ -316,6 +325,7 @@ def _delete_item_rows(request):
         _KIND_RESPONSE,
         _KIND_FOLLOWUP,
         _KIND_RECOMMENDATION,
+        _KIND_FINDING_CONTROL_LINK,
         _KIND_FINDING,
         _KIND_EVIDENCE,
         _KIND_WORKPAPER,
