@@ -13,7 +13,7 @@ from django.utils.translation import gettext as _
 
 from apps.correspondence.services import report_approval_problem, report_issue_problem
 from apps.reports import pdf as pdf_service
-from apps.reports.models import ReportState
+from apps.reports.models import ReportState, ReportType
 
 STATES = {
     "submit": {ReportState.DRAFT},
@@ -55,6 +55,20 @@ def refusal(action, user, report) -> Refusal | None:
     if action == "issue" and (problem := report_issue_problem(report)):
         return Refusal(problem, shown=True)
     return None
+
+
+def opinion_problem(action, report, opinion) -> str | None:
+    """ما يمنع كتابة الرأي المهني (write_opinion) أو اعتماده (approve_opinion) من أي أحد، أو None."""
+    if report.report_type != ReportType.ANNUAL_INTERNAL_AUDIT:
+        return _("الرأي المهني المستقل للتقرير السنوي وحده.")
+    if problem := report.opinion_closed():
+        return problem
+    approved = opinion is not None and opinion.approved_at is not None
+    if action == "write_opinion":
+        return _("الرأي المهني المعتمد مُجمَّد ولا يقبل التعديل بعد الاعتماد.") if approved else None
+    if opinion is None or not opinion.body.strip():
+        return _("اكتب نص الرأي المهني قبل اعتماده.")
+    return _("الرأي المهني معتمد من قبل.") if approved else None
 
 
 def require(action, user, report) -> None:

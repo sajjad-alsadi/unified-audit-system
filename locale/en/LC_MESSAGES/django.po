@@ -8876,3 +8876,24 @@ msgstr "Print the latest version of the official report file from the report pag
 
 msgid "هذه آخر نسخة موقّعة لهذه النسخة من التقرير؛ ارفع بديلها قبل سحبها."
 msgstr "This is the last signed copy of this report version; upload its replacement before withdrawing it."
+
+msgid "لا يُكتب الرأي المهني ولا يُعتمد بعد اعتماد التقرير."
+msgstr "The professional opinion cannot be written or approved after the report is approved."
+
+msgid "الرأي المهني معتمد من قبل."
+msgstr "The professional opinion is already approved."
+
+msgid "اكتب نص الرأي المهني قبل اعتماده."
+msgstr "Write the professional opinion before approving it."
+
+msgid "نص الرأي المهني مطلوب."
+msgstr "The professional opinion text is required."
+
+msgid "الرأي المهني المستقل للتقرير السنوي وحده."
+msgstr "The independent professional opinion applies to the annual report only."
+
+msgid "تعذّر حفظ الرأي المهني أو اعتماده؛ أعد المحاولة، وإن تكرر فأبلغ مدير النظام."
+msgstr "The professional opinion could not be saved or approved. Try again, and tell the system administrator if it happens again."
+
+msgid "مراجع التقرير يجب أن يختلف عمّن أرسله للمراجعة (فصل المهام)."
+msgstr "The report reviewer must be different from the person who submitted it for review (segregation of duties)."

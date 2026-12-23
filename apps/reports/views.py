@@ -1,11 +1,12 @@
 import hashlib
+import logging
 from io import BytesIO
 
 import openpyxl
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import IntegrityError, models, transaction
+from django.db import DataError, IntegrityError, models, transaction
 from django.db.models import Case, F, IntegerField, When
 from django.db.models.functions import Cast, ExtractYear, Substr
 from django.http import FileResponse, Http404, HttpResponse
@@ -63,6 +64,8 @@ from apps.reports.services import (
     opinion_actions,
     save_annual_opinion,
 )
+
+logger = logging.getLogger(__name__)
 
 # gettext_lazy (ن-17): تُترجم عند العرض بلغة الطلب.
 PERIODIC_LABELS = {
@@ -615,7 +618,7 @@ def report_submit_review(request, pk):
         with transaction.atomic():
             report = _locked_report(pk)
             actions.require("submit", request.user, report)
-            report.state = ReportState.UNDER_REVIEW
+            report.state, report.submitted_by = ReportState.UNDER_REVIEW, request.user
             report.save()
             event = record(
                 "report_submitted_review",
@@ -636,7 +639,7 @@ def report_submit_review(request, pk):
 @require_POST
 @require_permission("report.review")
 def report_review(request, pk):
-    """خطوة مراجعة الشعبة الصريحة (ن-11): يُسجَّل المراجع عند إتمام المراجعة، وهو غير المُعِدّ (PRD 9.3)."""
+    """خطوة مراجعة الشعبة الصريحة (ن-11): يُسجَّل المراجع عند إتمام المراجعة، وهو غير المُعِدّ وغير المُرسِل (PRD 9.3)."""
     try:
         with transaction.atomic():
             report = _locked_report(pk)
@@ -1175,6 +1178,12 @@ def import_reject(request, pk):
     return redirect("reports:import_dashboard")
 
 
+def _report_unexpected_opinion_error(request):
+    """خطأ غير متوقع: تفصيله في سجل الخادم وحده، ولا يصل نصه إلى المستخدم."""
+    logger.exception("annual opinion request failed")
+    messages.error(request, _("تعذّر حفظ الرأي المهني أو اعتماده؛ أعد المحاولة، وإن تكرر فأبلغ مدير النظام."))
+
+
 @login_required
 @require_permission("report.create")
 def annual_opinion_write(request, pk):
@@ -1186,10 +1195,10 @@ def annual_opinion_write(request, pk):
         body = request.POST.get("body", "")
         try:
             save_annual_opinion(report, request.user, body, actor_ip=client_ip(request))
-        except PermissionDenied:
-            raise
-        except (ValueError, ValidationError) as exc:
-            messages.error(request, exc.messages[0] if isinstance(exc, ValidationError) else str(exc))
+        except ValidationError as exc:
+            messages.error(request, exc.messages[0])
+        except (ValueError, DataError):
+            _report_unexpected_opinion_error(request)
         else:
             messages.success(request, _("حُفظ مسودة الرأي المهني."))
             return redirect("reports:report_detail", pk=report.pk)
@@ -1207,10 +1216,10 @@ def annual_opinion_approve(request, pk):
     report = get_object_or_404(PeriodicReport, pk=pk)
     try:
         approve_annual_opinion(report, request.user, actor_ip=client_ip(request))
-    except PermissionDenied:
-        raise
-    except (ValueError, ValidationError) as exc:
-        messages.error(request, exc.messages[0] if isinstance(exc, ValidationError) else str(exc))
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
+    except (ValueError, DataError):
+        _report_unexpected_opinion_error(request)
     else:
         messages.success(request, _("اعتمُد الرأي المهني المستقل."), extra_tags="celebrate")
     return redirect("reports:report_detail", pk=report.pk)

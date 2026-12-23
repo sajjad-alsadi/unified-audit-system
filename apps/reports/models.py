@@ -34,6 +34,9 @@ class ReportState(models.TextChoices):
     CORRECTED = "corrected", _("مُصحَّح")
 
 
+# كتابة الرأي المهني السنوي واعتماده قبل اعتماد تقريره فقط (D-08)
+OPINION_STATES = {ReportState.DRAFT, ReportState.UNDER_REVIEW}
+
 STATE_TRANSITIONS = {
     ReportState.DRAFT: {ReportState.UNDER_REVIEW},
     ReportState.UNDER_REVIEW: {ReportState.DRAFT, ReportState.APPROVED},
@@ -122,6 +125,15 @@ class PeriodicReport(models.Model):
         on_delete=models.PROTECT,
         related_name="reports_created",
     )
+    # صاحب آخر إرسال للمراجعة، ولا يراجعه (PRD 9.3)؛ فارغ لما أُرسل قبل إضافته، فيبقى على قاعدة المُعِدّ وحدها
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        editable=False,
+        on_delete=models.PROTECT,
+        related_name="reports_submitted",
+    )
     reviewed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,
@@ -186,7 +198,7 @@ class PeriodicReport(models.Model):
         self._check_segregation_of_duties()
 
     def _check_segregation_of_duties(self, target_state=None):
-        """فصل المهام في دورة التقرير (PRD 9.3): المراجع ≠ المُعِدّ، والمعتمد ≠ المُعِدّ وغير المراجع.
+        """فصل المهام في دورة التقرير (PRD 9.3): المراجع ≠ المُعِدّ وغير المُرسِل، والمعتمد ≠ المُعِدّ وغير المراجع.
 
         يُفحص عند الانتقال إلى الحالة المعنية (target_state) أو كلما كانت الحقول مضبوطة (clean)،
         فلا تتأثر سجلات تاريخية سبقت القيد عند انتقالات لاحقة لا تمسّ المراجعة أو الاعتماد.
@@ -202,6 +214,8 @@ class PeriodicReport(models.Model):
         """لماذا لا يراجعه صاحب هذا المعرّف، أو None."""
         if user_id is not None and user_id == self.created_by_id:
             return _("مراجع التقرير يجب أن يختلف عن مُعِدّه (فصل المهام).")
+        if user_id is not None and user_id == self.submitted_by_id:
+            return _("مراجع التقرير يجب أن يختلف عمّن أرسله للمراجعة (فصل المهام).")
         return None
 
     def approver_problem(self, user_id):
@@ -220,6 +234,10 @@ class PeriodicReport(models.Model):
             return None
         approved = AnnualAuditOpinion.objects.filter(report=self, approved_at__isnull=False).exclude(body="")
         return None if approved.exists() else _("لا يُعتمد التقرير السنوي دون رأي مهني مكتمل ومعتمد.")
+
+    def opinion_closed(self):
+        """ما يمنع كتابة رأيه المهني أو اعتماده بعد اعتماد التقرير، أو None."""
+        return None if self.state in OPINION_STATES else _("لا يُكتب الرأي المهني ولا يُعتمد بعد اعتماد التقرير.")
 
     def _check_official_number(self, old):
         """مرة واحدة لكلٍّ: الرقم وتاريخه عند الإصدار، ووقت الاعتماد عنده، ورمز المُصدِر عنده أو عند إصدار ما اعتُمد قبله."""
@@ -493,20 +511,22 @@ class ReportImportBatch(models.Model):
 
 
 def _opinion_freeze_guard(instance):
-    if instance._state.adding:
-        return
-    old = AnnualAuditOpinion.objects.get(pk=instance.pk)
-    if old.approved_at is not None:
-        if (
-            old.body != instance.body
-            or old.prepared_by_id != instance.prepared_by_id
-            or old.last_edited_by_id != instance.last_edited_by_id
-            or old.approved_by_id != instance.approved_by_id
-            or old.approved_at != instance.approved_at
-        ):
-            raise ValidationError(
-                _("الرأي المهني المعتمد مُجمَّد ولا يقبل التعديل بعد الاعتماد.")
-            )
+    old = None if instance._state.adding else AnnualAuditOpinion.objects.get(pk=instance.pk)
+    if old is None or old.approved_at is None:
+        approving = instance.approved_at is not None or instance.approved_by_id is not None
+        # الحالة من القاعدة لا من النسخة المحمّلة؛ وما اعتُمد قبل ذلك لا يُفحص
+        if approving and (problem := PeriodicReport.objects.get(pk=instance.report_id).opinion_closed()):
+            raise ValidationError(problem)
+    elif (
+        old.body != instance.body
+        or old.prepared_by_id != instance.prepared_by_id
+        or old.last_edited_by_id != instance.last_edited_by_id
+        or old.approved_by_id != instance.approved_by_id
+        or old.approved_at != instance.approved_at
+    ):
+        raise ValidationError(
+            _("الرأي المهني المعتمد مُجمَّد ولا يقبل التعديل بعد الاعتماد.")
+        )
 
 
 class AnnualAuditOpinion(models.Model):

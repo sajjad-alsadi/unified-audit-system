@@ -59,8 +59,11 @@ class ReportActionsTests(ReportTestCase):
     def annual(self, state=ReportState.UNDER_REVIEW, opinion=None, **fields):
         report = self.make_report(state, report_type=ReportType.ANNUAL_INTERNAL_AUDIT, engagement=None, **fields)
         if opinion is not None:
-            values = {"prepared_by": self.member_auditor, "last_edited_by": self.member_auditor, **opinion}
-            AnnualAuditOpinion.objects.create(report=report, body="رأي", **values)
+            row = AnnualAuditOpinion.objects.create(
+                report=report, body="رأي", prepared_by=self.member_auditor, last_edited_by=self.member_auditor
+            )
+            # كما قد يوجد في القاعدة: النموذج لا يقبل اعتماد رأي تقرير معتمد
+            AnnualAuditOpinion.objects.filter(pk=row.pk).update(**{"last_edited_by": self.member_auditor, **opinion})
         return report
 
     def states(self):
@@ -71,6 +74,8 @@ class ReportActionsTests(ReportTestCase):
         PeriodicReport.objects.filter(pk=own.pk).update(reviewed_by=None)
         by_deputy = self.make_report()
         PeriodicReport.objects.filter(pk=by_deputy.pk).update(reviewed_by=self.deputy)
+        submitted = self.make_report()
+        PeriodicReport.objects.filter(pk=submitted.pk).update(reviewed_by=None, submitted_by=self.director)
         approved_opinion = {"approved_by": self.director, "approved_at": DECEMBER}
         distributed = self.issued_report()
         self.go("report_distribute", distributed, **FORMS["distribute"][1])
@@ -78,6 +83,7 @@ class ReportActionsTests(ReportTestCase):
             "مسودة": self.make_report(ReportState.DRAFT),
             "بانتظار المراجعة": unreviewed,
             "أعدّه المدير وينتظر المراجعة": own,
+            "أرسله المدير وينتظر المراجعة": submitted,
             "رُوجع": self.make_report(),
             "أعدّه المدير ورُوجع": self.make_report(created_by=self.director),
             "راجعه المعاون": by_deputy,
@@ -95,6 +101,7 @@ class ReportActionsTests(ReportTestCase):
             "سنوي حرّر المدير رأيه": self.annual(opinion={"last_edited_by": self.director}),
             "سنوي ورأيه معتمد": self.annual(opinion=approved_opinion),
             "سنوي معتمد": self.annual(ReportState.APPROVED, opinion=approved_opinion),
+            "سنوي صدر سابقاً ورأيه مسودة": self.annual(ReportState.ISSUED, opinion={}),
         }
 
     def accepted(self, user, event, call):

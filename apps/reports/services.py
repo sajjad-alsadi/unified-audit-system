@@ -1,9 +1,11 @@
 import hashlib
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Count, Min, Q
 from django.db.models.functions import ExtractMonth
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from apps.auditlog.service import record
 
@@ -382,35 +384,13 @@ def _opinion_contributor_ids(opinion):
     return ids
 
 
-def _opinion_write_problem(report, opinion):
-    from apps.reports.models import ReportState, ReportType
-
-    if report.report_type != ReportType.ANNUAL_INTERNAL_AUDIT:
-        return "annual opinion applies to annual_internal_audit reports only"
-    if report.state not in {ReportState.DRAFT, ReportState.UNDER_REVIEW}:
-        return "opinion editable only before report approval"
-    if opinion is not None and opinion.approved_at is not None:
-        return "approved opinion is frozen"
-    return None
-
-
-def _opinion_approval_problem(report, opinion):
-    from apps.reports.models import ReportType
-
-    if report.report_type != ReportType.ANNUAL_INTERNAL_AUDIT:
-        return "annual opinion applies to annual_internal_audit reports only"
-    if opinion is None or not opinion.body.strip():
-        return "a drafted opinion is required before approval"
-    if opinion.approved_at is not None:
-        return "opinion already approved"
-    return None
-
-
 def opinion_actions(user, report, opinion) -> dict:
     """ما يقبله حفظ الرأي واعتماده أدناه الآن؛ والصلاحية من عرض كل منهما."""
+    from apps.reports.actions import opinion_problem
+
     return {
-        "write_opinion": _opinion_write_problem(report, opinion) is None,
-        "approve_opinion": _opinion_approval_problem(report, opinion) is None
+        "write_opinion": opinion_problem("write_opinion", report, opinion) is None,
+        "approve_opinion": opinion_problem("approve_opinion", report, opinion) is None
         and user.pk not in _opinion_contributor_ids(opinion),
     }
 
@@ -423,6 +403,7 @@ def save_annual_opinion(report, user, body, actor_ip=None):
     """
     from django.core.exceptions import PermissionDenied
 
+    from apps.reports.actions import opinion_problem
     from apps.reports.models import AnnualAuditOpinion, PeriodicReport
 
     if not user.has_permission("report.create"):
@@ -431,10 +412,10 @@ def save_annual_opinion(report, user, body, actor_ip=None):
     with transaction.atomic():
         report = PeriodicReport.objects.select_for_update().get(pk=report.pk)
         opinion = AnnualAuditOpinion.objects.select_for_update().filter(report=report).first()
-        if problem := _opinion_write_problem(report, opinion):
-            raise ValueError(problem)
+        if problem := opinion_problem("write_opinion", report, opinion):
+            raise ValidationError(problem)
         if not body:
-            raise ValueError("opinion body is required")
+            raise ValidationError(_("نص الرأي المهني مطلوب."))
         if opinion is None:
             previous_sha256, previous_length = None, 0
             opinion = AnnualAuditOpinion(
@@ -463,17 +444,19 @@ def save_annual_opinion(report, user, body, actor_ip=None):
 
 
 def approve_annual_opinion(report, user, actor_ip=None):
-    """اعتماد الرأي المهني السنوي — حامل report.approve لم يُعِدّ النص ولم يحرّره (D-08 خيار ب، ع-03)."""
+    """اعتماد الرأي المهني السنوي قبل اعتماد تقريره — حامل report.approve لم يُعِدّ النص ولم يحرّره (D-08 خيار ب، ع-03)."""
     from django.core.exceptions import PermissionDenied
 
-    from apps.reports.models import AnnualAuditOpinion
+    from apps.reports.actions import opinion_problem
+    from apps.reports.models import AnnualAuditOpinion, PeriodicReport
 
     if not user.has_permission("report.approve"):
         raise PermissionDenied()
     with transaction.atomic():
+        report = PeriodicReport.objects.select_for_update().get(pk=report.pk)
         opinion = AnnualAuditOpinion.objects.select_for_update().filter(report=report).first()
-        if problem := _opinion_approval_problem(report, opinion):
-            raise ValueError(problem)
+        if problem := opinion_problem("approve_opinion", report, opinion):
+            raise ValidationError(problem)
         if user.pk in _opinion_contributor_ids(opinion):
             raise PermissionDenied()
         opinion.approved_by = user
