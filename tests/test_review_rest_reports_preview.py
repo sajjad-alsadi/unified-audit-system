@@ -103,7 +103,7 @@ class IssuedPreviewTests(MediaMixin, ReportFixBase):
         _login_client(self.client, "rep_view")
         response = self.client.get(reverse("reports:report_pdf", args=[report.pk]))
         self.assertEqual(response.status_code, 200)
-        self.assertIn('class="watermark"', self.rendered[-1])
+        self.assertIn('class="wm"', self.rendered[-1])
         event = AuditEvent.objects.get(event_code="report_pdf_viewed", object_id=str(report.pk))
         self.assertEqual(event.detail["source"], "preview")
 
@@ -123,7 +123,7 @@ class IssuedPreviewTests(MediaMixin, ReportFixBase):
         type(finding).objects.filter(pk=finding.pk).update(title_ar="عنوان بعد الاعتماد")
         self.client.get(reverse("reports:report_pdf", args=[report.pk]))
         self.assertIn("عنوان وقت الاعتماد", self.rendered[-1])
-        self.assertIn('class="watermark"', self.rendered[-1])
+        self.assertIn('class="wm"', self.rendered[-1])
 
     def test_preview_fails_closed_when_audit_fails(self):
         report, _version = self._report_with_version()

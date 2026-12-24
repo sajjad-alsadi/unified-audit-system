@@ -1,12 +1,30 @@
 import hashlib
+import json
 import logging
+import re
+import textwrap
+from contextlib import nullcontext
 from io import BytesIO
 
 from django.conf import settings
+from django.core.serializers.json import DjangoJSONEncoder
 from django.template.loader import render_to_string
+from django.utils import translation
+from django.utils.translation import gettext as _
 
 from apps.core.stored_files import StoredFileGuard
-from apps.reports.models import ReportTextVersion, ReportType, ReportVersion, TextKey, version_upload_path
+from apps.correspondence.services import report_approver_title
+from apps.findings.models import Impact, Likelihood, Severity, compute_severity
+from apps.reports.models import (
+    LEGACY_TEMPLATE,
+    ReportState,
+    ReportTextVersion,
+    ReportType,
+    ReportVersion,
+    TextKey,
+    version_upload_path,
+)
+from apps.settings_i18n.models import SystemSettings
 
 logger = logging.getLogger(__name__)
 _version_files = StoredFileGuard(ReportVersion, logger)
@@ -21,12 +39,23 @@ class NoPdfTemplateError(Exception):
     """لا قالب PDF رسمياً لنوع التقرير؛ يُرفض الإصدار والمعاينة بدل الطباعة بقالب نوع آخر (م-43)."""
 
 
-# القوالب الرسمية المتاحة لكل نوع (م-43). قالب نتائج التدقيق يحوي أقسام التقرير السنوي (§3.3)؛
-# وبقية الأنواع لا تُصدر PDF حتى يُعتمد لها قالب. حزمة الإدارة لها مسارها وقالبها المستقلان.
+class FrozenContentError(Exception):
+    """اللقطة المعتمدة مفقودة أو لا تطابق بصمتها أو مخطط قالبها، فلا يُصدر منها ولا يُصحَّح (م-36). `reason` يُكتب في سجل التدقيق."""
+
+    def __init__(self, reason):
+        super().__init__(reason)
+        self.reason = reason
+
+
+# القوالب الرسمية المتاحة لكل نوع (م-43)، وبقية الأنواع لا تُصدر PDF حتى يُعتمد لها قالب.
+# حزمة الإدارة لها مسارها وقالبها المستقلان.
 PDF_TEMPLATES = {
-    ReportType.ENGAGEMENT_RESULTS: "reports/engagement_results_pdf.html",
-    ReportType.ANNUAL_INTERNAL_AUDIT: "reports/engagement_results_pdf.html",
+    ReportType.ENGAGEMENT_RESULTS: "reports/engagement_results_v2_pdf.html",
+    ReportType.ANNUAL_INTERNAL_AUDIT: "reports/annual_internal_audit_pdf.html",
 }
+# لتقرير نتائج التدقيق المعتمد قبل 0.28.0 وحده (docs/specs/correspondence.md §12.3)
+LEGACY_RESULTS_TEMPLATE = "reports/engagement_results_pdf.html"
+OLD_SCHEMA, FORM_SCHEMA = 1, 2
 
 
 def has_pdf_template(report_type):
@@ -45,10 +74,10 @@ _FETCHER_CLASS = None
 
 
 def pdf_url_fetcher():
-    """جالب موارد WeasyPrint مقصور على مجلد الخطوط (ن-14).
+    """جالب موارد WeasyPrint مقصور على مجلدي الخطوط والشعار (ن-14).
 
     المحمّل الافتراضي يفتح أي file:// وأي http(s)://؛ فلو أُدرج نص غير مهرَّب في قالب PDF يوماً
-    لأمكنه تضمين ملفات الخادم في التقرير. هنا لا يُقبل إلا ملف داخل PDF_FONTS_DIR وروابط data:.
+    لأمكنه تضمين ملفات الخادم في التقرير. هنا لا يُقبل إلا ملف داخل PDF_FONTS_DIR أو PDF_ASSETS_DIR وروابط data:.
     """
     global _FETCHER_CLASS
     if _FETCHER_CLASS is None:
@@ -58,25 +87,25 @@ def pdf_url_fetcher():
 
         from weasyprint.urls import URLFetcher
 
-        class FontsOnlyURLFetcher(URLFetcher):
+        class LocalAssetsURLFetcher(URLFetcher):
             def fetch(self, url, headers=None):
                 parts = urlsplit(url)
                 scheme = parts.scheme.lower()
                 if scheme == "data":
                     return super().fetch(url, headers)
                 if scheme == "file" and parts.netloc in ("", "localhost"):
-                    fonts_dir = Path(settings.PDF_FONTS_DIR).resolve()
+                    allowed = [Path(folder).resolve() for folder in (settings.PDF_FONTS_DIR, settings.PDF_ASSETS_DIR)]
                     target = Path(url2pathname(unquote(parts.path))).resolve()
-                    if target.is_relative_to(fonts_dir) and target.is_file():
+                    if any(map(target.is_relative_to, allowed)) and target.is_file():
                         return super().fetch(target.as_uri(), headers)
-                raise ValueError("resource outside the PDF fonts directory is not allowed")
+                raise ValueError("resource outside the PDF fonts and assets directories is not allowed")
 
-        _FETCHER_CLASS = FontsOnlyURLFetcher
+        _FETCHER_CLASS = LocalAssetsURLFetcher
     return _FETCHER_CLASS(allowed_protocols=("file", "data"), allow_redirects=False)
 
 
 def html_to_pdf(html):
-    """تحويل HTML إلى PDF بجالب الموارد المقصور على الخطوط وأساس روابط داخل مجلدها (ن-14)."""
+    """تحويل HTML إلى PDF بجالب الموارد المقصور على الخطوط والشعار وأساس روابط داخل مجلدها (ن-14)."""
     try:
         from weasyprint import HTML
     except Exception as exc:
@@ -100,19 +129,20 @@ def _effective_texts():
     return texts
 
 
-def _findings_rows(report):
+def _numbered_findings(report):
+    """[(1.1، ملاحظة)…]: ما يُطبع من ملاحظات المهمة، برقمه في التقرير."""
     if report.engagement_id is None:
         return []
-    findings = (
-        report.engagement.findings.filter(is_deleted=False)
-        .exclude(status="draft")
-        .order_by("finding_number")
-    )
+    findings = report.engagement.findings.filter(is_deleted=False).exclude(status="draft").order_by("finding_number")
+    return [(f"1.{index}", finding) for index, finding in enumerate(findings, start=1)]
+
+
+def _findings_rows(report):
     rows = []
-    for index, finding in enumerate(findings, start=1):
+    for number, finding in _numbered_findings(report):
         rows.append(
             {
-                "number": f"1.{index}",
+                "number": number,
                 "finding_number": finding.finding_number,
                 "title": finding.title_ar,
                 "statement": finding.statement,
@@ -172,14 +202,10 @@ def build_report_snapshot(report):
     تُبنى من build_report_context نفسه ثم تُحوَّل إلى قيم JSON بسيطة، فتُخزَّن عند الاعتماد
     ويُصدر منها لاحقاً بالمحتوى ذاته مهما تغيرت البيانات الحية.
     """
-    import json
-
-    from django.core.serializers.json import DjangoJSONEncoder
-
     context = build_report_context(report, watermarked=False)
     engagement = context["engagement"]
     snapshot = {
-        "schema": 1,
+        "schema": OLD_SCHEMA,
         "report": {
             "report_type": report.report_type,
             "period_year": report.period_year,
@@ -219,10 +245,127 @@ def build_report_snapshot(report):
     return json.loads(json.dumps(snapshot, cls=DjangoJSONEncoder))
 
 
+def _matrix_rows():
+    """المصفوفة التي تُحسب بها درجة الخطر الآن. تُجمَّد خلاياها في اللقطة، فلا يغيّر تعديلها تقريراً اعتُمد قبله."""
+    return {
+        "impacts": [impact.label for impact in Impact],
+        "rows": [
+            {
+                "likelihood": likelihood.label,
+                "cells": [
+                    {"severity": severity.value, "label": severity.label}
+                    for severity in (Severity(compute_severity(likelihood, impact)) for impact in Impact)
+                ],
+            }
+            for likelihood in Likelihood
+        ],
+    }
+
+
+def _person(user):
+    return user.full_name or user.username
+
+
+def _approver(report, department):
+    if report.approved_by_id is None:
+        return {"name": "", "title": ""}
+    return {"name": _person(report.approved_by), "title": report_approver_title(report, department)}
+
+
+def build_form_snapshot(report):
+    """لقطة القالب المطابق للنموذج (PRD 4.8): بالعربية أياً كانت لغة الواجهة، وبلا السبب وفئة الخطر واجتماع المناقشة."""
+    engagement = report.engagement
+    with translation.override("ar"):
+        system = SystemSettings.load()
+        snapshot = {
+            "schema": FORM_SCHEMA,
+            "app_version": settings.APP_VERSION,
+            "header": {
+                "company": system.company_name,
+                "department": system.division_name,
+                "division": engagement.get_division_display() if engagement else "",
+            },
+            "footer": system.report_footer_text,
+            "engagement": None
+            if engagement is None
+            else {
+                "number": engagement.engagement_number,
+                "is_unscheduled": engagement.is_unscheduled,
+                "title_ar": engagement.title_ar,
+                "client": engagement.linked_entity.name_ar if engagement.linked_entity_id else "",
+                "scope": engagement.scope,
+            },
+            "period": {"from": report.covers_from, "to": report.covers_to},
+            "texts": _effective_texts(),
+            "matrix": _matrix_rows(),
+            "findings": [
+                {
+                    "number": number,
+                    "title": finding.title_ar,
+                    "type": finding.finding_type,
+                    "type_label": finding.get_finding_type_display(),
+                    "severity": finding.severity,
+                    "severity_label": finding.get_severity_display(),
+                    "statement": finding.statement,
+                    "effect": finding.effect,
+                    "recommendation": finding.recommendation_summary,
+                }
+                for number, finding in _numbered_findings(report)
+            ],
+            "preparers": [_person(user) for user in report.printed_preparers()],
+            "approver": _approver(report, system.division_name),
+        }
+        return json.loads(json.dumps(snapshot, cls=DjangoJSONEncoder))
+
+
+def rendering_for(report):
+    """(القالب، باني لقطته): المصدر الوحيد لاختيارهما (docs/specs/correspondence.md §12.3). القالب None لما لا قالب لنوعه."""
+    if report.report_type != ReportType.ENGAGEMENT_RESULTS:
+        return PDF_TEMPLATES.get(report.report_type), build_report_snapshot
+    if report.template_family == LEGACY_TEMPLATE:
+        return LEGACY_RESULTS_TEMPLATE, build_report_snapshot
+    return PDF_TEMPLATES[report.report_type], build_form_snapshot
+
+
+def _uses_form(report):
+    return rendering_for(report)[1] is build_form_snapshot
+
+
+def build_snapshot(report):
+    return rendering_for(report)[1](report)
+
+
+def approved_snapshot(report):
+    """لقطة الاعتماد بعد فحص بصمتها ومخططها، أو None لما اعتُمد بالقالب القديم قبل حفظ اللقطات."""
+    content = report.approved_content
+    if content is None:
+        if _uses_form(report):
+            raise FrozenContentError("approved_content_missing")
+        return None
+    if snapshot_sha256(content) != report.approved_content_sha256:
+        raise FrozenContentError("approved_content_mismatch")
+    if content.get("schema") != (FORM_SCHEMA if _uses_form(report) else OLD_SCHEMA):
+        raise FrozenContentError("approved_content_schema_mismatch")
+    return content
+
+
+def correction_snapshot(report):
+    """محتوى النسخة المصحَّحة: الحالي، وفي القالب الجديد يبقى المُعدّون والمعتمد والفترة كما اعتُمدت."""
+    if not _uses_form(report):
+        return build_snapshot(report)
+    approved = approved_snapshot(report)
+    return {**build_snapshot(report), **{key: approved[key] for key in ("preparers", "approver", "period")}}
+
+
+def preview_snapshot(report):
+    """لقطة الاعتماد، أو None لما يُعاين من بياناته الحالية."""
+    if _uses_form(report) and report.state == ReportState.APPROVED:
+        return approved_snapshot(report)
+    return report.approved_content
+
+
 def snapshot_sha256(snapshot):
     """بصمة حتمية للقطة (مفاتيح مرتّبة)؛ تُسجَّل عند الاعتماد ويُتحقق منها قبل الإصدار (م-36)."""
-    import json
-
     canonical = json.dumps(snapshot, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
@@ -248,17 +391,137 @@ def _context_from_snapshot(report, snapshot, watermarked, version_no):
     return context
 
 
+# مساحة الصفحة وسطرها بالمليمتر عند 13pt، وعرض النص في خانتي النموذج؛ تتبع CSS في القالب
+PAGE_HEIGHT, LINE_HEIGHT, CELL_PADDING = 147, 7.2, 2.6
+STATEMENT_WIDTH, SIDE_WIDTH = 153, 107
+SIDE_MIN_HEIGHT = 20
+CHAR_WIDTH = 2.7  # فوق متوسط الخط بربعه، والحروف العريضة تُحسب حرفين
+WIDE_CHARS = re.compile("[سشصضفپچڤگٸA-Zmw@%©—…]")
+
+
+def _lines(text, width):
+    """عدد أسطر النص في هذا العرض، بتقدير يميل إلى الزيادة."""
+    widened = WIDE_CHARS.sub(r"\g<0>\g<0>", text)
+    return sum(max(1, len(textwrap.wrap(line, int(width / CHAR_WIDTH)))) for line in widened.split("\n"))
+
+
+def _cell_height(text, width):
+    return CELL_PADDING + LINE_HEIGHT * (1 + _lines(text, width))  # سطر للعنوان الفرعي
+
+
+def _heading_height(finding):
+    """صفّا الرقم والعنوان والنوع، ويتكرران في كل صفحة."""
+    title = _lines(f"{_('عنوان الملاحظة:')} {finding['title']}", STATEMENT_WIDTH - 36)
+    return 2 * CELL_PADDING + LINE_HEIGHT * (title + 1)
+
+
+def is_long(finding, reserved=0):
+    """هل تُطبع الملاحظة بصفوف كاملة العرض تنقسم بين الصفحات، لا بشكل النموذج الذي لا ينقسم؟ عند الشك: نعم.
+
+    `reserved` ما يلزم بقاؤه معها في صفحتها، وهو التوقيع بعد الأخيرة.
+    """
+    sides = sum(max(SIDE_MIN_HEIGHT, _cell_height(finding[name], SIDE_WIDTH)) for name in ("effect", "recommendation"))
+    return _heading_height(finding) + max(_cell_height(finding["statement"], STATEMENT_WIDTH), sides) + reserved > PAGE_HEIGHT
+
+
+TAIL_LENGTH = 250  # نحو أربعة أسطر
+
+
+def _split_tail(text):
+    """(النص، ذيله): الذيل من آخر فقرة أو جملة قصيرة، وإلا فآخر كلماته."""
+    start = max(0, len(text) - TAIL_LENGTH)
+    for boundary in (r"\n+", r"(?<=[.؛؟!])\s+", r"\s+"):
+        cuts = [match for match in re.finditer(boundary, text) if match.start() >= start and text[match.end() :].strip()]
+        if cuts:
+            cut = cuts[-1] if boundary != r"\s+" else cuts[0]
+            return text[: cut.start()], text[cut.end() :]
+    return text, ""
+
+
+def _with_signature_tail(finding, reserved):
+    """آخر توصية طويلة: لا يعود WeasyPrint إلى داخل الخانة ليُبقي شيئاً منها مع التوقيع، فيُفصل ذيلها في صف يرافقه."""
+    alone = _heading_height(finding) + _cell_height(finding["recommendation"], STATEMENT_WIDTH + SIDE_WIDTH) + reserved
+    if not finding["is_long"] or alone <= PAGE_HEIGHT:
+        return finding
+    text, tail = _split_tail(finding["recommendation"])
+    return {**finding, "recommendation": text, "recommendation_tail": tail}
+
+
+PREPARERS_PER_ROW = 4
+NAME_WIDTH = 35
+
+
+def _signature_height(rows, approver):
+    """هوامش التوقيع وعنوانه، ثم لكل صف مكان التوقيع والأسماء."""
+    prepared = sum(15 + 8 * max(_lines(name, NAME_WIDTH) for name in row) for row in rows)
+    approved = 15 + 8 * sum(_lines(part, 85) for part in approver.values())
+    return 9 + 8 + max(prepared, approved)
+
+
+# رقم مركّب داخل نص عربي (كتاب 2026-7-12) تنقلب أجزاؤه إن لم يُعزل اتجاهه
+COMPOUND = re.compile(r"[0-9A-Za-z٠-٩]+(?:[-/.:@+&#\\][0-9A-Za-z٠-٩]+)+")
+
+
+def _printable(value):
+    """القيمة بنصوصها معزولة الأرقام المركّبة، على عمقها."""
+    if isinstance(value, str):
+        return COMPOUND.sub("\u2066\\g<0>\u2069", value)
+    if isinstance(value, dict):
+        return {key: _printable(item) for key, item in value.items()}
+    return [_printable(item) for item in value] if isinstance(value, list) else value
+
+
+CLAUSE = re.compile(r"\s*(?:(?P<number>[0-9٠-٩]{1,2}-)(?![0-9٠-٩])|(?P<letter>[\u0621-\u064A]\.))\s*(?P<text>.*)")
+
+
+def _clauses(text):
+    """أسطر الإيضاحات: «1-» و«أ.» في أول السطر يُعلَّقان ويبدأ النص بعدهما."""
+    clauses = []
+    for line in filter(str.strip, text.splitlines()):
+        match = CLAUSE.fullmatch(line)
+        clauses.append(
+            {"marker": match["number"] or match["letter"], "sub": bool(match["letter"]), "text": match["text"]}
+            if match
+            else {"marker": "", "sub": False, "text": line}
+        )
+    return clauses
+
+
+def _form_context(report, snapshot, watermarked, version_no):
+    names = snapshot["preparers"]
+    rows = [names[start : start + PREPARERS_PER_ROW] for start in range(0, len(names), PREPARERS_PER_ROW)]
+    reserved = _signature_height(rows, snapshot["approver"])
+    findings = [{**finding, "is_long": is_long(finding)} for finding in snapshot["findings"]]
+    if findings:
+        last = findings[-1]
+        findings[-1] = _with_signature_tail({**last, "is_long": is_long(last, reserved)}, reserved)
+    texts = snapshot["texts"]
+    return {
+        **_printable(snapshot),
+        "findings": _printable(findings),
+        "introduction": _printable(texts.get(TextKey.INTRODUCTION, "")),
+        "clauses": _printable(_clauses(texts.get(TextKey.CLARIFICATIONS, ""))),
+        "period": {name: (day or "").replace("-", "/") for name, day in snapshot["period"].items()},
+        "preparer_rows": _printable(rows),
+        "official_reference": report.official_reference,
+        "correction_no": version_no if version_no and version_no > 1 else None,
+        "watermarked": watermarked and not report.is_issued,
+        "font_dir": settings.PDF_FONTS_DIR.as_uri(),
+        "assets_dir": settings.PDF_ASSETS_DIR.as_uri(),
+    }
+
+
 def render_report_pdf_bytes(report, watermarked=True, version_no=None, snapshot=None):
     """يُعرض PDF دائماً من لقطة: المخزَّنة عند تمريرها، وإلا لقطة حية للمعاينة."""
-    template_name = PDF_TEMPLATES.get(report.report_type)
+    template_name, build = rendering_for(report)
     if template_name is None:
         raise NoPdfTemplateError(report.report_type)
     if snapshot is None:
-        snapshot = build_report_snapshot(report)
-    html = render_to_string(
-        template_name,
-        _context_from_snapshot(report, snapshot, watermarked, version_no),
-    )
+        snapshot = build(report)
+    is_form = _uses_form(report)
+    context = _form_context if is_form else _context_from_snapshot
+    with translation.override("ar") if is_form else nullcontext():
+        html = render_to_string(template_name, context(report, snapshot, watermarked, version_no))
     return html_to_pdf(html)
 
 
@@ -267,7 +530,7 @@ def generate_report_version(report, created_by, watermarked, snapshot=None, corr
     if not has_pdf_template(report.report_type):
         raise NoPdfTemplateError(report.report_type)
     if snapshot is None:
-        snapshot = build_report_snapshot(report)
+        snapshot = build_snapshot(report)
     next_no = (report.versions.order_by("-version_no").values_list("version_no", flat=True).first() or 0) + 1
     content = render_report_pdf_bytes(report, watermarked=watermarked, version_no=next_no, snapshot=snapshot)
     version = ReportVersion(

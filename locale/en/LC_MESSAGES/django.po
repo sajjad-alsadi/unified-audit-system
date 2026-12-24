@@ -7513,8 +7513,17 @@ msgstr "Confirm division review"
 msgid "محتوى التقرير المعتمد مُجمَّد ولا يقبل التعديل بعد الاعتماد."
 msgstr "The approved report content is frozen and cannot be changed after approval."
 
-msgid "محتوى التقرير المعتمد لا يطابق بصمته المسجَّلة عند الاعتماد؛ أُوقف الإصدار."
-msgstr "The approved report content does not match the fingerprint recorded at approval; issuing was stopped."
+msgid "المحتوى المحفوظ عند اعتماد التقرير مفقود أو غير سليم؛ أُوقف الإصدار."
+msgstr "The content saved when the report was approved is missing or damaged. Issuing was stopped."
+
+msgid "المحتوى المحفوظ عند اعتماد التقرير مفقود أو غير سليم؛ أُوقف التصحيح."
+msgstr "The content saved when the report was approved is missing or damaged. The correction was stopped."
+
+msgid "المحتوى المحفوظ عند اعتماد التقرير مفقود أو غير سليم؛ لا يمكن عرضه."
+msgstr "The content saved when the report was approved is missing or damaged. It cannot be displayed."
+
+msgid "قالب طباعة التقرير يثبت عند اعتماده ولا يُعدَّل."
+msgstr "The report's print template is fixed at approval and cannot be changed."
 
 msgid "سبب التصحيح مطلوب."
 msgstr "A correction reason is required."
@@ -8972,3 +8981,66 @@ msgstr "Report preparers are never removed from its record: it is what bars them
 
 msgid "لا يتغير في سجل مُعدّي التقرير إلا ترتيب طباعتهم."
 msgstr "Only the print order can change in the record of a report's preparers."
+
+msgid "تقرير نتائج التدقيق"
+msgstr "Audit results report"
+
+msgid "رقم ونوع المهمة"
+msgstr "Engagement number and type"
+
+msgid "غير مجدولة في الخطة السنوية"
+msgstr "Not scheduled in the annual plan"
+
+msgid "مجدولة في الخطة السنوية"
+msgstr "Scheduled in the annual plan"
+
+msgid "عميل التدقيق"
+msgstr "Audit client"
+
+msgid "المقدمة:"
+msgstr "Introduction:"
+
+msgid "إيضاحات:"
+msgstr "Clarifications:"
+
+msgid "ت. جدول مصفوفة تقييم المخاطر:"
+msgstr "C. Risk rating matrix:"
+
+msgid "(الأثر)"
+msgstr "(Impact)"
+
+msgid "رقم الملاحظة:"
+msgstr "Finding number:"
+
+msgid "عنوان الملاحظة:"
+msgstr "Finding title:"
+
+msgid "نوع الملاحظة:"
+msgstr "Finding type:"
+
+msgid "نص الملاحظة:"
+msgstr "Finding text:"
+
+msgid "درجة الخطر"
+msgstr "Risk rating"
+
+msgid "الأثر:"
+msgstr "Impact:"
+
+msgid "التوصية:"
+msgstr "Recommendation:"
+
+msgid "إعداد"
+msgstr "Prepared by"
+
+#, python-format
+msgid "معاون مدير %(department)s"
+msgstr "Deputy Director, %(department)s"
+
+#, python-format
+msgid "مدير %(department)s"
+msgstr "Director, %(department)s"
+
+msgctxt "report_signature"
+msgid "اعتماد"
+msgstr "Approved by"

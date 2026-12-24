@@ -39,7 +39,7 @@ from apps.notifications.models import Event, Notification
 from apps.notifications.service import reference_for
 from apps.reports import pdf as pdf_service
 from apps.reports import views as report_views
-from apps.reports.models import PeriodicReport, ReportState, ReportType, ReportVersion
+from apps.reports.models import LEGACY_TEMPLATE, PeriodicReport, ReportState, ReportType, ReportVersion
 from tests.base import REPORT_DETAILS, assert_rows_locked_before_first_event, make_role, make_user, open_register, race
 from tests.test_correspondence_archive import DECEMBER, JANUARY, LAST_MINUTE, MIDNIGHT, ArchivePageTestCase
 from tests.test_correspondence_files import TEST_CARD, pdf_bytes
@@ -84,7 +84,8 @@ class ReportTestCase(ArchivePageTestCase):
         self.addCleanup(patcher.stop)
 
     def make_report(self, state=ReportState.UNDER_REVIEW, **fields):
-        report = PeriodicReport.objects.create(
+        """ما طُلب معتمداً أو صادراً مباشرة يمثل ما اعتُمد قبل الترقية، فقالبه القديم؛ ويُدرج به لأن الحفظ والمحفِّز يرفضان كتابته بعدها."""
+        report = PeriodicReport(
             **{
                 "report_type": ReportType.ENGAGEMENT_RESULTS,
                 "engagement": self.engagement,
@@ -95,6 +96,9 @@ class ReportTestCase(ArchivePageTestCase):
                 **fields,
             }
         )
+        if report.report_type == ReportType.ENGAGEMENT_RESULTS and state not in (ReportState.DRAFT, ReportState.UNDER_REVIEW):
+            report.template_family = LEGACY_TEMPLATE
+        PeriodicReport.objects.bulk_create([report])
         if state != ReportState.DRAFT:
             changes = {"state": state, "reviewed_by": self.division_head}
             if state != ReportState.UNDER_REVIEW:
@@ -178,8 +182,7 @@ class IssueTests(ReportTestCase):
         self.assertIn(self.engagement.title_ar, entry.subject)
         self.assertEqual((self.last_number(), EntryFile.objects.count()), (40, 0))  # الملف الرسمي لا يُنسخ
         self.assertTrue(self.is_awaiting(report))
-        self.assertIn("رقم التقرير: 4/1/40", text_of(self.rendered[-1]))
-        self.assertIn("2026/12/24", text_of(self.rendered[-1]))
+        self.assertIn('<bdi dir="ltr">4/1/40</bdi>', self.rendered[-1])
         self.assertNotIn("رقم داخلي", self.rendered[-1])
 
     def test_register_keeps_the_real_approval_time_when_issue_is_later(self):
@@ -681,7 +684,7 @@ class DisplayTests(ReportTestCase):
                 for response in (self.page(report), self.as_user(self.director).get(reverse("reports:list")), self.search(number)[1]):
                     self.assertIn(f"رقم داخلي {number}", text_of(response.content.decode()))
                 self.assertTrue(self.pdf_name(report).startswith("report_2026_"))
-                self.assertIn(f"رقم داخلي: {number}", text_of(self.rendered[-1]))
+                self.assertNotIn(number, self.rendered[-1])  # خانة رقم التقرير في النموذج للرسمي وحده
         english = self.as_user(self.director).get("/en/reports/")
         self.assertContains(english, "Internal number")
 
@@ -979,15 +982,19 @@ class ConcurrencyTests(TransactionTestCase):
         )
 
     def report(self, number):
+        """معتمد بمساره الفعلي: إرسال فمراجعة فاعتماد."""
         report = PeriodicReport.objects.create(
             report_type=ReportType.ENGAGEMENT_RESULTS, engagement=self.engagement, period_year=2026, report_number=number,
             created_by=self.preparer, **REPORT_DETAILS,
         )
-        for changes in (
-            {"state": ReportState.UNDER_REVIEW, "reviewed_by": self.reviewer},
-            {"state": ReportState.APPROVED, "approved_by": self.director, "approved_issuer": 1},
+        for view, actor in (
+            (report_views.report_submit_review, self.preparer),
+            (report_views.report_review, self.reviewer),
+            (report_views.report_approve, self.director),
         ):
-            PeriodicReport.objects.filter(pk=report.pk).update(**changes)
+            self.issuing(report, view, actor)()
+        report.refresh_from_db()
+        self.assertEqual(report.state, ReportState.APPROVED)
         return report
 
     def letter(self):
@@ -999,10 +1006,10 @@ class ConcurrencyTests(TransactionTestCase):
         outgoing.review(entry.pk, actor=self.reviewer, ip=IP, **seen)
         return lambda: outgoing.approve(entry.pk, actor=self.director, ip=IP, **seen)
 
-    def issuing(self, report, view=report_views.report_issue, **data):
+    def issuing(self, report, view=report_views.report_issue, actor=None, **data):
         def post():
             request = RequestFactory().post("/", data)
-            request.user = User.objects.get(pk=self.director.pk)
+            request.user = User.objects.get(pk=(actor or self.director).pk)
             request._messages = CookieStorage(request)
             view(request, report.pk)
 

@@ -47,6 +47,7 @@ from apps.reports.labels import (
     REGULATORY_LABELS,
 )
 from apps.reports.models import (
+    FORM_TEMPLATE,
     PERIOD_FIELDS,
     AnnualAuditOpinion,
     PeriodicReport,
@@ -757,8 +758,10 @@ def report_approve(request, pk):
             report.approved_issuer = report_issuer_for(request.user)
             report.state = ReportState.APPROVED
             report.approved_by, report.approved_at = request.user, timezone.now()
+            if report.report_type == ReportType.ENGAGEMENT_RESULTS:
+                report.template_family = FORM_TEMPLATE  # قبل اللقطة: منه يُعرف مخططها
             # تجميد المحتوى المعتمد (م-36): ما يُصدر لاحقاً هو هذه اللقطة وبصمتها لا البيانات الحية.
-            report.approved_content = pdf_service.build_report_snapshot(report)
+            report.approved_content = pdf_service.build_snapshot(report)
             report.approved_content_sha256 = pdf_service.snapshot_sha256(report.approved_content)
             # فصل المهام (ع-02): save() يرفض المعتمد إن كان مُعِدّ التقرير أو مراجعه.
             report.save()
@@ -779,8 +782,19 @@ def report_approve(request, pk):
     return redirect("reports:report_detail", pk=report.pk)
 
 
-class FrozenContentMismatch(Exception):
-    """اللقطة المعتمدة المخزَّنة لا تطابق بصمتها المسجَّلة عند الاعتماد (م-36)."""
+def _refuse_frozen_content(request, pk, exc, message):
+    """رفض مغلق: لا نسخة ولا رقم ولا تغيير حالة، ويبقى أثر للمحاولة في السجل."""
+    with transaction.atomic():
+        record(
+            "report_issue_blocked",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.PeriodicReport",
+            object_id=pk,
+            reason=exc.reason,
+        )
+    messages.error(request, message)
+    return redirect("reports:report_detail", pk=pk)
 
 
 def _issue_with_version(request, pk):
@@ -790,14 +804,11 @@ def _issue_with_version(request, pk):
         report = _locked_with_engagement(pk)
         if not actions.is_open("issue", report):
             raise PermissionDenied()
-        if report.approved_content is not None:
-            if pdf_service.snapshot_sha256(report.approved_content) != report.approved_content_sha256:
-                raise FrozenContentMismatch()
-            snapshot, frozen_at = report.approved_content, "approval"
-        else:
+        snapshot, frozen_at = pdf_service.approved_snapshot(report), "approval"
+        if snapshot is None:
             # تقرير اعتُمد قبل تجميد المحتوى: يُصدر من لقطة لحظة الإصدار ويُوسَم ذلك في الأثر.
-            snapshot, frozen_at = pdf_service.build_report_snapshot(report), "issue"
-        actions.require("issue", request.user, report)  # بعد البصمة: اختلالها يُسجَّل ولو وُجد مانع آخر
+            snapshot, frozen_at = pdf_service.build_snapshot(report), "issue"
+        actions.require("issue", request.user, report)  # بعد فحص اللقطة: اختلالها يُسجَّل ولو وُجد مانع آخر
         with issue_report_entry(report, actor=request.user, ip=ip) as (entry, issued_at):
             report.state = ReportState.ISSUED
             report.issued_at = issued_at
@@ -832,19 +843,10 @@ def report_issue(request, pk):
     except ValidationError as exc:
         messages.error(request, exc.messages[0])
         return redirect("reports:report_detail", pk=pk)
-    except FrozenContentMismatch:
-        # رفض مغلق: لا نسخة ولا تغيير حالة، ويبقى أثر للمحاولة في السجل.
-        with transaction.atomic():
-            record(
-                "report_issue_blocked",
-                actor=request.user,
-                ip=client_ip(request),
-                object_type="reports.PeriodicReport",
-                object_id=pk,
-                reason="approved_content_mismatch",
-            )
-        messages.error(request, _("محتوى التقرير المعتمد لا يطابق بصمته المسجَّلة عند الاعتماد؛ أُوقف الإصدار."))
-        return redirect("reports:report_detail", pk=pk)
+    except pdf_service.FrozenContentError as exc:
+        return _refuse_frozen_content(
+            request, pk, exc, _("المحتوى المحفوظ عند اعتماد التقرير مفقود أو غير سليم؛ أُوقف الإصدار.")
+        )
     messages.success(request, _("صدر التقرير."))
     return redirect("reports:report_detail", pk=report.pk)
 
@@ -862,10 +864,11 @@ def report_correct(request, pk):
         with pdf_service.discard_on_failure(), transaction.atomic():
             report = _locked_with_engagement(pk)
             actions.require("correct", request.user, report)
+            snapshot = pdf_service.correction_snapshot(report)
             report.state = ReportState.CORRECTED
             report.save()
             version = pdf_service.generate_report_version(
-                report, request.user, watermarked=False, correction_reason=reason
+                report, request.user, watermarked=False, snapshot=snapshot, correction_reason=reason
             )
             # يبقى الرقم، ويعود قيده المؤرشف إلى المفتوح حتى النسخة الموقّعة لهذه النسخة
             report_corrected(report, version, actor=request.user, ip=client_ip(request))
@@ -884,6 +887,10 @@ def report_correct(request, pk):
     except ValidationError as exc:
         messages.error(request, exc.messages[0])
         return redirect("reports:report_detail", pk=pk)
+    except pdf_service.FrozenContentError as exc:
+        return _refuse_frozen_content(
+            request, pk, exc, _("المحتوى المحفوظ عند اعتماد التقرير مفقود أو غير سليم؛ أُوقف التصحيح.")
+        )
     messages.success(request, _("صُحِّح التقرير بنسخة جديدة مرقّمة مع بقاء الأصل."))
     return redirect("reports:report_detail", pk=report.pk)
 
@@ -943,7 +950,12 @@ def report_pdf(request, pk):
         if not actions.may_preview(report):
             messages.error(request, actions.no_template_message())
             return redirect("reports:report_detail", pk=report.pk)
-        content = pdf_service.render_report_pdf_bytes(report, watermarked=True, snapshot=report.approved_content)
+        try:
+            snapshot = pdf_service.preview_snapshot(report)
+        except pdf_service.FrozenContentError:
+            messages.error(request, _("المحتوى المحفوظ عند اعتماد التقرير مفقود أو غير سليم؛ لا يمكن عرضه."))
+            return redirect("reports:report_detail", pk=report.pk)
+        content = pdf_service.render_report_pdf_bytes(report, watermarked=True, snapshot=snapshot)
         source, version_no = "preview", None
         filename = f"report_{report.period_year}_{report.report_number}_preview.pdf"
     with transaction.atomic():

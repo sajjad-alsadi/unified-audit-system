@@ -13,7 +13,7 @@ from django.utils.translation import gettext as _
 from apps.accounts.models import User
 from apps.correspondence.access import visible_entries
 from apps.correspondence.common import record, validate_entry
-from apps.correspondence.models import Direction, Entry, EntryFile, EntryParticipant, FileRole, Kind, Status
+from apps.correspondence.models import Direction, Entry, EntryFile, EntryParticipant, FileRole, Issuer, Kind, Status
 from apps.correspondence.numbering import grant_number, may_set_opening, opening_required
 from apps.correspondence.outgoing import ISSUER_TITLE, official_versions, printed_title, unset_title_message
 from apps.reports.models import ReportState
@@ -30,6 +30,12 @@ def report_issuer_for(user) -> int:
     if issuer is None:
         raise ValidationError(unset_title_message())
     return issuer
+
+
+def report_approver_title(report, department) -> str:
+    """منصب المعتمد كما يُطبع في التقرير، من الصفة التي اعتمد بها فيتفق مع رمز المُصدِر في رقمه."""
+    title = _("معاون مدير %(department)s") if report.approved_issuer == Issuer.DEPUTY else _("مدير %(department)s")
+    return title % {"department": department}
 
 
 def report_approval_problem(user) -> str | None:

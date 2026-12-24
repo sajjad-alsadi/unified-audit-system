@@ -7,6 +7,7 @@ import os
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 PDF_FONTS_DIR = BASE_DIR / "deploy" / "fonts"
+PDF_ASSETS_DIR = BASE_DIR / "deploy" / "pdf_assets"
 
 
 def env_bool(name: str, default: str = "0") -> bool:

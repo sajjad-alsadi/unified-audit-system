@@ -17,6 +17,7 @@
 | خط Tajawal لاتيني 700 | — | `static/fonts/tajawal-latin-700.woff2` | SIL OFL 1.1 | غير موجود (فجوة) | `de8f431c146ab1feb612cb7ced0842ae5c4e2f12067d13db0badeca73977200b` |
 
 خارج المتصفح (للعلم، لا تُقدَّم من `static/`): خط Noto Naskh Arabic لتقارير PDF في `deploy/fonts/` (SIL OFL 1.1)،
+ومعه نسختان من Tajawal لاتيني 400 و700 مطابقتان لما في الجدول أعلاه، وصورتا الشعار للتقارير في `deploy/pdf_assets/`،
 وaxe-core 4.14.1 لاختبارات المتصفح فقط في `tests/ui/browser/vendor/` (MPL-2.0، ترخيصه في `AXE-LICENSE.txt`).
 
 ## فجوات مفتوحة

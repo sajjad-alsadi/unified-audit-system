@@ -487,17 +487,19 @@ class SerializedReportTestCase(TransactionTestCase):
         self.creator = make_user("creator", "auditor")
         self.entity = AuditableEntity.objects.create(name_ar="جهة", entity_type=EntityType.values[0])
 
-    def make_report(self, number):
+    def make_report(self, number, **fields):
         engagement = Engagement.objects.create(
             engagement_year=2026, sequence=number, quarter="q4", is_unscheduled=True, commission_ref="تكليف",
             division=Division.CONTROL, title_ar="مهمة", engagement_type="technical", audit_method="desk",
             linked_entity=self.entity, lead_supervisor=self.director,
         )
         EngagementMember.objects.create(engagement=engagement, user=self.creator)
-        return PeriodicReport.objects.create(
+        report = PeriodicReport(
             report_type=ReportType.ENGAGEMENT_RESULTS, engagement=engagement, period_year=2026, report_number=number, created_by=self.creator,
-            **REPORT_DETAILS,
+            **{**REPORT_DETAILS, **fields},
         )
+        PeriodicReport.objects.bulk_create([report])  # كما هو في القاعدة: قد يكون معتمداً قبل الترقية
+        return report
 
     def call(self, view, actor, *args, **data):
         request = RequestFactory().post("/", data)

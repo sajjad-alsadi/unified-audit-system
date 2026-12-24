@@ -15,7 +15,7 @@ from apps.notifications.models import Notification
 from apps.reports import actions
 from apps.reports import pdf as pdf_service
 from apps.reports import views as report_views
-from apps.reports.models import PeriodicReport, ReportState, ReportType
+from apps.reports.models import LEGACY_TEMPLATE, PeriodicReport, ReportState, ReportType
 from tests import test_correspondence_reports as correspondence_reports
 from tests import test_report_preparers as preparers
 from tests.base import REPORT_DETAILS, assert_rows_locked_before_first_event, enable_mfa, make_user, open_register
@@ -502,9 +502,7 @@ class ConcurrencyTests(preparers.SerializedReportTestCase):
     """التعديل والاعتماد والإصدار تتتابع على قفل المهمة، ويُفحص كل منها على ما تركه الأول."""
 
     def report(self, number, state, **fields):
-        report = self.make_report(number)
-        PeriodicReport.objects.filter(pk=report.pk).update(state=state, reviewed_by=self.supervisor, **fields)
-        return report
+        return self.make_report(number, state=state, reviewed_by=self.supervisor, **fields)
 
     def acting(self, name, actor, report, **data):
         if name == EDIT:
@@ -528,7 +526,7 @@ class ConcurrencyTests(preparers.SerializedReportTestCase):
 
     def test_meeting_edit_against_issue(self):
         open_register()
-        bare = {**NO_PERIOD, "approved_by": self.director}
+        bare = {**NO_PERIOD, "approved_by": self.director, "template_family": LEGACY_TEMPLATE}  # معتمد قبل الترقية
         fake = mock.patch("apps.reports.pdf.html_to_pdf", side_effect=correspondence_reports.fake_pdf([]))
         with TemporaryDirectory(prefix="report-meeting-") as media, override_settings(MEDIA_ROOT=media), fake:
             with self.subTest("الاجتماع أولاً: يصدر به"):

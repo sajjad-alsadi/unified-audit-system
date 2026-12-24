@@ -104,6 +104,10 @@ def printed_preparers_of(reports):
     }
 
 
+# قالب طباعة تقرير نتائج التدقيق، يثبت باعتماده (docs/specs/correspondence.md §12.3): القديم لما اعتُمد قبل 0.28.0
+LEGACY_TEMPLATE, FORM_TEMPLATE = "legacy", "v2"
+
+
 class PeriodicReportQuerySet(models.QuerySet):
     def matching_number(self, query):
         """ما يعرض رقماً يوافق `query`: 4/1/40 أو 40 أو 4-1-40-2026 كما في اسم الملف، أو 2026/3 لما لا رقم رسمياً له، أو السنة."""
@@ -190,6 +194,8 @@ class PeriodicReport(models.Model):
     # لقطة المحتوى المعتمد (م-36): تُجمَّد عند الاعتماد ويُصدر منها، لا من البيانات الحية.
     approved_content = models.JSONField(null=True, blank=True, editable=False)
     approved_content_sha256 = models.CharField(max_length=64, blank=True, editable=False)
+    # فارغ لما لم يُعتمد ولغير تقرير نتائج التدقيق
+    template_family = models.CharField(max_length=16, blank=True, editable=False)
     # لتقرير نتائج التدقيق وحده: ما يغطيه التقرير، والاجتماع الذي يقرر نص الإيضاحات انعقاده (PRD 4.8).
     # الاجتماع خارج اللقطة، وحضوره أسماء أشخاص: لا يُطبع ولا يُسجَّل، ويراه من يقرره `actions.may_see_attendees`.
     covers_from = models.DateField(null=True, blank=True)
@@ -224,6 +230,10 @@ class PeriodicReport(models.Model):
                 condition=models.Q(covers_from__isnull=True, covers_to__isnull=True)
                 | models.Q(covers_from__isnull=False, covers_to__isnull=False, covers_from__lte=models.F("covers_to")),
                 name="report_period_is_whole_and_ordered",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(template_family__in=("", LEGACY_TEMPLATE, FORM_TEMPLATE)),
+                name="report_template_family_is_known",
             ),
         ]
         indexes = [
@@ -350,6 +360,13 @@ class PeriodicReport(models.Model):
             if getattr(self, field) != old[field] and (old[field] or not may_write):
                 raise ValidationError(_("رقم التقرير الرسمي وتاريخه ورمز مُصدِره ووقت اعتماده تُكتب مرة واحدة ولا تُعدَّل."))
 
+    def _check_template_family(self, old):
+        """يُكتب باعتماده بالقالب الجديد وحده، ثم لا يتغير: التصحيح يُطبع بما صدر به الأصل."""
+        approving = old["state"] == ReportState.UNDER_REVIEW and self.state == ReportState.APPROVED
+        chosen = approving and not old["template_family"] and self.template_family == FORM_TEMPLATE
+        if self.template_family != old["template_family"] and not chosen:
+            raise ValidationError(_("قالب طباعة التقرير يثبت عند اعتماده ولا يُعدَّل."))
+
     def _require_submitter(self, update_fields=None):
         """الحفظ الجزئي يكتب الحالة ومُرسِلها معاً، وإلا بقي أحدهما في الذاكرة وحدها."""
         stored = update_fields is None or (
@@ -372,6 +389,8 @@ class PeriodicReport(models.Model):
         created_under_review = self._state.adding and self.state == ReportState.UNDER_REVIEW
         if self._state.adding and (self.official_reference or self.official_dated_on):
             raise ValidationError(_("لا يأخذ التقرير رقمه الرسمي إلا عند إصداره."))
+        if self._state.adding and self.template_family:
+            raise ValidationError(_("قالب طباعة التقرير يثبت عند اعتماده ولا يُعدَّل."))
         if created_under_review:
             self._require_submitter()
         if not self._state.adding:
@@ -388,6 +407,7 @@ class PeriodicReport(models.Model):
                     "official_dated_on",
                     "approved_issuer",
                     "approved_at",
+                    "template_family",
                     *PERIOD_FIELDS,
                     *MEETING_FIELDS,
                 )
@@ -398,6 +418,7 @@ class PeriodicReport(models.Model):
                 self._check_official_number(old)
                 self._check_submitter(old, kwargs.get("update_fields"))
                 self._check_details(old)
+                self._check_template_family(old)
             if old is not None and old["approved_content"] is not None and (
                 old["approved_content"] != self.approved_content
                 or old["approved_content_sha256"] != self.approved_content_sha256
