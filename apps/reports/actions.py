@@ -55,7 +55,7 @@ def refusal(action, user, report) -> Refusal | None:
     """ما يمنع هذا المستخدم من إجراء مفتوح، أو None."""
     if action == "edit_details" and not _may_edit_details(user, report):
         return Refusal(_("لا تملك تعديل فترة هذا التقرير واجتماع مناقشته في حالته هذه."))
-    if action == "submit" and (problem := report.period_missing() or path_problem(report, user)):
+    if action == "submit" and (problem := report.period_missing() or path_problem(report, user) or pdf_service.unprintable(report)):
         return Refusal(problem, shown=True)
     if action == "review":
         if problem := report.reviewer_problem(user.pk):
@@ -65,7 +65,10 @@ def refusal(action, user, report) -> Refusal | None:
     if action == "approve":
         if problem := report.review_missing() or report.approver_problem(user.pk):
             return Refusal(problem)
-        if problem := report_approval_problem(user) or report.opinion_missing() or report.period_missing() or report.meeting_missing():
+        if problem := (
+            report_approval_problem(user) or report.opinion_missing() or report.period_missing() or report.meeting_missing()
+            or pdf_service.unprintable(report, approver=user)
+        ):
             return Refusal(problem, shown=True)
     if action in ("issue", "correct") and not pdf_service.has_pdf_template(report.report_type):
         return Refusal(no_template_message())

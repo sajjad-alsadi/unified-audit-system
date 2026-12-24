@@ -18,6 +18,10 @@
 
 خارج المتصفح (للعلم، لا تُقدَّم من `static/`): خط Noto Naskh Arabic لتقارير PDF في `deploy/fonts/` (SIL OFL 1.1)،
 ومعه نسختان من Tajawal لاتيني 400 و700 مطابقتان لما في الجدول أعلاه، وصورتا الشعار للتقارير في `deploy/pdf_assets/`،
+وخط DejaVu Sans 2.37 للرموز في تقرير نتائج التدقيق (ترخيص Bitstream Vera/Arev، نصه في `deploy/fonts/LICENSE-DejaVu.txt`)، من الإصدار الرسمي
+`https://github.com/dejavu-fonts/dejavu-fonts/releases/download/version_2_37/dejavu-fonts-ttf-2.37.tar.bz2`
+(SHA-256 `fa9ca4d13871dd122f61258a80d01751d603b4d3ee14095d65453b4e846e17d7`): `DejaVuSans.ttf` ‏`7da195a74c55bef988d0d48f9508bd5d849425c1770dba5d7bfc6ce9ed848954`
+و`DejaVuSans-Bold.ttf` ‏`e6476c1b80502924294eed40894c5b18e06c181444ca953e5334262df9c27724`،
 وaxe-core 4.14.1 لاختبارات المتصفح فقط في `tests/ui/browser/vendor/` (MPL-2.0، ترخيصه في `AXE-LICENSE.txt`).
 
 ## فجوات مفتوحة

@@ -502,7 +502,7 @@ class ConcurrencyTests(preparers.SerializedReportTestCase):
     """التعديل والاعتماد والإصدار تتتابع على قفل المهمة، ويُفحص كل منها على ما تركه الأول."""
 
     def report(self, number, state, **fields):
-        return self.make_report(number, state=state, reviewed_by=self.supervisor, **fields)
+        return self.make_report(number, state=state, submitted_by=self.creator, reviewed_by=self.supervisor, **fields)
 
     def acting(self, name, actor, report, **data):
         if name == EDIT:

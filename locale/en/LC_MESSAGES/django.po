@@ -9044,3 +9044,71 @@ msgstr "Director, %(department)s"
 msgctxt "report_signature"
 msgid "اعتماد"
 msgstr "Approved by"
+
+msgid "اسم الشركة في الإعدادات"
+msgstr "the company name in the settings"
+
+msgid "اسم القسم في الإعدادات"
+msgstr "the department name in the settings"
+
+msgid "اسم الشعبة"
+msgstr "the division name"
+
+msgid "تذييل التقارير في الإعدادات"
+msgstr "the report footer in the settings"
+
+msgid "اسم عميل التدقيق"
+msgstr "the audit client's name"
+
+msgid "نطاق المهمة"
+msgstr "the engagement scope"
+
+msgid "نص المقدمة"
+msgstr "the introduction text"
+
+msgid "نص الإيضاحات"
+msgstr "the clarifications text"
+
+#, python-format
+msgid "عنوان الملاحظة %(number)s"
+msgstr "the title of finding %(number)s"
+
+#, python-format
+msgid "نوع الملاحظة %(number)s"
+msgstr "the type of finding %(number)s"
+
+#, python-format
+msgid "درجة خطر الملاحظة %(number)s"
+msgstr "the risk rating of finding %(number)s"
+
+#, python-format
+msgid "نص الملاحظة %(number)s"
+msgstr "the statement of finding %(number)s"
+
+#, python-format
+msgid "أثر الملاحظة %(number)s"
+msgstr "the effect of finding %(number)s"
+
+#, python-format
+msgid "توصية الملاحظة %(number)s"
+msgstr "the recommendation of finding %(number)s"
+
+#, python-format
+msgid "اسم المُعدّ «%(name)s»"
+msgstr "the preparer's name \"%(name)s\""
+
+msgid "اسم المعتمد"
+msgstr "the approver's name"
+
+msgid "منصب المعتمد"
+msgstr "the approver's title"
+
+#, python-format
+msgid "في %(place)s رموز لا تطبعها خطوط التقرير: %(characters)s. احذفها أو اكتب بديلها ثم أعد المحاولة."
+msgstr "The report fonts cannot print these characters in %(place)s: %(characters)s. Remove or replace them, then try again."
+
+msgid "مبيّن أسفل الجدول"
+msgstr "Shown below the table"
+
+msgid "النطاق:"
+msgstr "Scope:"

@@ -185,6 +185,14 @@ class IssueTests(ReportTestCase):
         self.assertIn('<bdi dir="ltr">4/1/40</bdi>', self.rendered[-1])
         self.assertNotIn("رقم داخلي", self.rendered[-1])
 
+    def test_legacy_print_carries_the_official_number_and_date(self):
+        report = self.make_report(ReportState.APPROVED)
+        self.at(MIDNIGHT.replace(day=23, month=12))
+        self.go("report_issue", report)
+        self.assertEqual(self.now(report).official_dated_on, date(2026, 12, 24))
+        self.assertIn("رقم التقرير: 4/1/40", text_of(self.rendered[-1]))
+        self.assertIn("2026/12/24", text_of(self.rendered[-1]))
+
     def test_register_keeps_the_real_approval_time_when_issue_is_later(self):
         report = self.approved_report(self.deputy)
         self.assertEqual(report.approved_at, DECEMBER)

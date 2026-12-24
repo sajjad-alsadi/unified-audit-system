@@ -12,6 +12,9 @@
     unicode-range: U+0022-002B, U+002D, U+002F, U+003B-007E, U+00A1-00AA, U+00AC, U+00AE-00BA, U+00BC-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2002-2122, U+2212; }
   @font-face { font-family: "Latin"; font-weight: bold; src: url("{{ font_dir }}/tajawal-latin-700.woff2");
     unicode-range: U+0022-002B, U+002D, U+002F, U+003B-007E, U+00A1-00AA, U+00AC, U+00AE-00BA, U+00BC-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2002-2122, U+2212; }
+  /* الرموز وما ليس في الخطين قبله؛ الأخير دائماً. ما لا يغطيه يُرفض قبل الطباعة: `print_problem` في pdf.py */
+  @font-face { font-family: "Symbols"; src: url("{{ font_dir }}/DejaVuSans.ttf"); }
+  @font-face { font-family: "Symbols"; font-weight: bold; src: url("{{ font_dir }}/DejaVuSans-Bold.ttf"); }
   @font-face { font-family: "Footer"; font-weight: bold; src: url("{{ font_dir }}/tajawal-latin-700.woff2"); unicode-range: U+0000-00FF; }
 
   @page {
@@ -22,7 +25,7 @@
     @bottom-center { content: element(footer); width: 100%; vertical-align: top; padding-top: 2mm; }
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 13pt/1.55 "Latin", "Naskh"; color: #000; overflow-wrap: anywhere; }
+  body { margin: 0; font: 13pt/1.55 "Latin", "Naskh", "Symbols"; color: #000; overflow-wrap: anywhere; }
   p { margin: 0; }
   .text { white-space: pre-line; }
 
@@ -75,6 +78,10 @@
   .sg { margin-top: 9mm; break-before: avoid; break-inside: avoid; font-size: 14pt; font-weight: bold; }
   .sg td { border: 0; padding: 0; text-align: center; vertical-align: top; }
   .sg .pn, .sg .ap { padding: 15mm 1mm 0; }
+  .sg.small .pn { line-height: 1.3; }
+  .sg.small .pn, .sg.small .ap { padding-top: 10mm; }
+  .sg.split { break-inside: auto; }
+  .sg.split table table { break-inside: avoid; }
 </style>
 </head>
 <body>
@@ -107,13 +114,14 @@
   </tr>
   <tr>
     <th>{% translate "النطاق" %}</th>
-    <td class="text">{{ engagement.scope|default:"—" }}</td>
+    <td class="text">{% if scope_below %}{% translate "مبيّن أسفل الجدول" %}{% else %}{{ engagement.scope|default:"—" }}{% endif %}</td>
     <th>{% translate "إلى" %}</th>
     <td><bdi dir="ltr">{{ period.to|default:"—" }}</bdi></td>
   </tr>
 </table>
 
-<div class="box"><b>{% translate "المقدمة:" %}</b><p class="text">{{ introduction|default:"—" }}</p></div>
+{% if scope_below %}<div class="box scope"><b>{% translate "النطاق:" %}</b><p class="text">{{ engagement.scope }}</p></div>
+{% endif %}<div class="box"><b>{% translate "المقدمة:" %}</b><p class="text">{{ introduction|default:"—" }}</p></div>
 <div class="box"><b>{% translate "إيضاحات:" %}</b>
   {% for clause in clauses %}<p{% if clause.marker %} class="i{% if clause.sub %} a{% endif %}"{% endif %}>{% if clause.marker %}<span>{{ clause.marker }}</span>{% endif %}{{ clause.text }}</p>
   {% empty %}<p>—</p>{% endfor %}
@@ -163,12 +171,12 @@
 <div class="box"><p>{% translate "لا ملاحظات." %}</p></div>
 {% endfor %}
 
-<div class="sg">
+<div class="sg{% if signature.size %} small{% endif %}{% if signature.split %} split{% endif %}">
   <table>
-    <colgroup><col style="width:150mm"><col><col style="width:90mm"></colgroup>
+    <colgroup>{% if signature.size %}<col style="width:186mm"><col><col style="width:82mm">{% else %}<col style="width:150mm"><col><col style="width:90mm">{% endif %}</colgroup>
     <tr>
       <td>{% translate "إعداد" %}
-        {% for row in preparer_rows %}<table><tr>{% for name in row %}<td class="pn">{{ name }}</td>{% endfor %}</tr></table>{% endfor %}
+        {% for row in preparer_rows %}<table><tr>{% for name in row %}<td class="pn"{% if signature.size %} style="font-size: {{ signature.size }}pt"{% endif %}>{{ name }}</td>{% endfor %}</tr></table>{% endfor %}
       </td>
       <td></td>
       <td>{% translate "اعتماد" context "report_signature" %}

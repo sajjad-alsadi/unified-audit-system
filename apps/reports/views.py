@@ -845,7 +845,7 @@ def report_issue(request, pk):
         return redirect("reports:report_detail", pk=pk)
     except pdf_service.FrozenContentError as exc:
         return _refuse_frozen_content(
-            request, pk, exc, _("المحتوى المحفوظ عند اعتماد التقرير مفقود أو غير سليم؛ أُوقف الإصدار.")
+            request, pk, exc, exc.message or _("المحتوى المحفوظ عند اعتماد التقرير مفقود أو غير سليم؛ أُوقف الإصدار.")
         )
     messages.success(request, _("صدر التقرير."))
     return redirect("reports:report_detail", pk=report.pk)
@@ -889,7 +889,7 @@ def report_correct(request, pk):
         return redirect("reports:report_detail", pk=pk)
     except pdf_service.FrozenContentError as exc:
         return _refuse_frozen_content(
-            request, pk, exc, _("المحتوى المحفوظ عند اعتماد التقرير مفقود أو غير سليم؛ أُوقف التصحيح.")
+            request, pk, exc, exc.message or _("المحتوى المحفوظ عند اعتماد التقرير مفقود أو غير سليم؛ أُوقف التصحيح.")
         )
     messages.success(request, _("صُحِّح التقرير بنسخة جديدة مرقّمة مع بقاء الأصل."))
     return redirect("reports:report_detail", pk=report.pk)

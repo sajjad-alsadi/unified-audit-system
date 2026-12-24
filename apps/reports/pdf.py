@@ -3,7 +3,9 @@ import json
 import logging
 import re
 import textwrap
+import unicodedata
 from contextlib import nullcontext
+from functools import cache
 from io import BytesIO
 
 from django.conf import settings
@@ -40,11 +42,14 @@ class NoPdfTemplateError(Exception):
 
 
 class FrozenContentError(Exception):
-    """اللقطة المعتمدة مفقودة أو لا تطابق بصمتها أو مخطط قالبها، فلا يُصدر منها ولا يُصحَّح (م-36). `reason` يُكتب في سجل التدقيق."""
+    """محتوى لا يُصدر ولا يُصحَّح به: لقطة الاعتماد مفقودة أو لا تطابق بصمتها أو مخطط قالبها (م-36)، أو نص لا تغطيه خطوط التقرير.
 
-    def __init__(self, reason):
+    `reason` يُكتب في سجل التدقيق، و`message` للمستخدم إن كان له ما يصلحه.
+    """
+
+    def __init__(self, reason, message=""):
         super().__init__(reason)
-        self.reason = reason
+        self.reason, self.message = reason, message
 
 
 # القوالب الرسمية المتاحة لكل نوع (م-43)، وبقية الأنواع لا تُصدر PDF حتى يُعتمد لها قالب.
@@ -364,6 +369,82 @@ def preview_snapshot(report):
     return report.approved_content
 
 
+# آخر الخطوط في القالب هو DejaVu Sans، وحروف Tajawal كلها فيه؛ فالمغطّى ما في هذين الملفين لكل وزن
+FONT_FILES = {False: ("NotoNaskhArabic-Regular.ttf", "DejaVuSans.ttf"), True: ("NotoNaskhArabic-Bold.ttf", "DejaVuSans-Bold.ttf")}
+
+
+@cache
+def _covered(bold):
+    """رموز يطبعها القالب من خطوطه بهذا الوزن."""
+    from fontTools.ttLib import TTFont
+
+    covered = set()
+    for name in FONT_FILES[bold]:
+        with TTFont(settings.PDF_FONTS_DIR / name, lazy=True) as font:
+            covered |= font.getBestCmap().keys()
+    return frozenset(covered)
+
+
+VISIBLE_FORMATS = {*range(0x0600, 0x0606), 0x06DD, 0x070F, 0x0890, 0x0891, 0x08E2, 0x110BD, 0x110CD}  # علامات أرقام تُرسم وصنفها Cf
+SELECTORS = {*range(0x180B, 0x1810), *range(0xFE00, 0xFE10), *range(0xE0100, 0xE01F0)}
+FILLERS = {0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x3164, 0xFFA0}
+
+
+def _prints_nothing(character):
+    code, category = ord(character), unicodedata.category(character)
+    if category == "Cf":
+        return code not in VISIBLE_FORMATS
+    return category in ("Cc", "Zs", "Zl", "Zp") or code in SELECTORS or code in FILLERS
+
+
+def _printed_texts(snapshot):
+    """(الموضع، النص، أهو عريض) لكل ما يُطبع من اللقطة."""
+    header, engagement, approver, texts = snapshot["header"], snapshot["engagement"] or {}, snapshot["approver"], snapshot["texts"]
+    yield _("اسم الشركة في الإعدادات"), header["company"], True
+    yield _("اسم القسم في الإعدادات"), header["department"], True
+    yield _("اسم الشعبة"), header["division"], True
+    yield _("تذييل التقارير في الإعدادات"), snapshot["footer"], True
+    yield _("رقم المهمة"), str(engagement.get("number", "")), False
+    yield _("اسم عميل التدقيق"), engagement.get("client", ""), False
+    yield _("نطاق المهمة"), engagement.get("scope", ""), False
+    yield _("نص المقدمة"), texts.get(TextKey.INTRODUCTION, ""), False
+    yield _("نص الإيضاحات"), texts.get(TextKey.CLARIFICATIONS, ""), False
+    for finding in snapshot["findings"]:
+        number = {"number": finding["number"]}
+        yield _("عنوان الملاحظة %(number)s") % number, finding["title"], False
+        yield _("نوع الملاحظة %(number)s") % number, finding["type_label"], False
+        yield _("درجة خطر الملاحظة %(number)s") % number, finding["severity_label"], True
+        yield _("نص الملاحظة %(number)s") % number, finding["statement"], False
+        yield _("أثر الملاحظة %(number)s") % number, finding["effect"], False
+        yield _("توصية الملاحظة %(number)s") % number, finding["recommendation"], False
+    for name in snapshot["preparers"]:
+        yield _("اسم المُعدّ «%(name)s»") % {"name": name}, name, True
+    yield _("اسم المعتمد"), approver["name"], True
+    yield _("منصب المعتمد"), approver["title"], True
+
+
+def print_problem(snapshot) -> str | None:
+    """أول موضع فيه رموز لا تغطيها خطوط التقرير، أو None. لو تُركت لطُبعت من خط الخادم أو مربعاً فارغاً."""
+    for place, text, bold in _printed_texts(snapshot):
+        missing = [char for char in dict.fromkeys(text) if ord(char) not in _covered(bold) and not _prints_nothing(char)]
+        if missing:
+            characters = "، ".join(f"\u2068{char}\u2069 (U+{ord(char):04X})" for char in missing[:5])
+            return _("في %(place)s رموز لا تطبعها خطوط التقرير: %(characters)s. احذفها أو اكتب بديلها ثم أعد المحاولة.") % {
+                "place": place, "characters": characters,
+            }
+    return None
+
+
+def unprintable(report, approver=None) -> str | None:
+    """ما يمنع طباعة تقرير بالقالب المطابق للنموذج من بياناته الآن، أو None. `approver` من سيعتمده."""
+    if not _uses_form(report):
+        return None
+    snapshot = build_form_snapshot(report)
+    if approver is not None:
+        snapshot["approver"]["name"] = _person(approver)
+    return print_problem(snapshot)
+
+
 def snapshot_sha256(snapshot):
     """بصمة حتمية للقطة (مفاتيح مرتّبة)؛ تُسجَّل عند الاعتماد ويُتحقق منها قبل الإصدار (م-36)."""
     canonical = json.dumps(snapshot, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
@@ -438,9 +519,14 @@ def _split_tail(text):
     return text, ""
 
 
+def _last_row_height(finding, text):
+    """ترويسة الملاحظة وخانة توصيتها بهذا النص، بعرض الصفحة."""
+    return _heading_height(finding) + _cell_height(text, STATEMENT_WIDTH + SIDE_WIDTH)
+
+
 def _with_signature_tail(finding, reserved):
     """آخر توصية طويلة: لا يعود WeasyPrint إلى داخل الخانة ليُبقي شيئاً منها مع التوقيع، فيُفصل ذيلها في صف يرافقه."""
-    alone = _heading_height(finding) + _cell_height(finding["recommendation"], STATEMENT_WIDTH + SIDE_WIDTH) + reserved
+    alone = _last_row_height(finding, finding["recommendation"]) + reserved
     if not finding["is_long"] or alone <= PAGE_HEIGHT:
         return finding
     text, tail = _split_tail(finding["recommendation"])
@@ -458,14 +544,64 @@ def _signature_height(rows, approver):
     return 9 + 8 + max(prepared, approved)
 
 
+# فوق ثمانية مُعدّين بأسماء طويلة: أسماؤهم بخط أصغر (بالنقطة) وعمود أعرض، ومكان التوقيع أقصر؛ تتبع `.sg.small` في القالب
+FULL_SIZE, SMALL_SIZES, SMALL_GAP = 14, range(13, 6, -1), 10
+SMALL_NAME_WIDTH, SMALL_APPROVER_WIDTH = 44, 77
+
+
+def _small_signature_height(rows, approver, size):
+    line, scale = size * 0.46, FULL_SIZE / size
+    prepared = sum(SMALL_GAP + line * max(_lines(name, SMALL_NAME_WIDTH * scale) for name in row) for row in rows)
+    approved = SMALL_GAP + 8 * sum(_lines(part, SMALL_APPROVER_WIDTH) for part in approver.values())
+    return 9 + 8 + max(prepared, approved)
+
+
+def _signature(rows, approver, last):
+    """(شكل التوقيع، ارتفاعه) ليبقى مع آخر ملاحظة: إلى ثمانية بشكل النموذج، وفوقها أكبر خط يتسع.
+
+    ما لا يتسع بأصغر خط لا صفحة تحمله، فيُقسم بين صفوف الأسماء بدل أن ينفرد بصفحته.
+    """
+    height = _signature_height(rows, approver)
+    if len(rows) <= 2:
+        return {}, height
+    room = PAGE_HEIGHT - 20  # صندوق «لا ملاحظات»
+    if last is not None:
+        text, tail = _split_tail(last["recommendation"])
+        room = PAGE_HEIGHT - _last_row_height(last, tail or text)
+    if height <= room:
+        return {}, height
+    for size in SMALL_SIZES:
+        height = _small_signature_height(rows, approver, size)
+        if height <= room:
+            return {"size": size}, height
+    return {"size": size, "split": True}, room
+
+
+SCOPE_WIDTH, SCOPE_LINES = 80, 12
+
+
 # رقم مركّب داخل نص عربي (كتاب 2026-7-12) تنقلب أجزاؤه إن لم يُعزل اتجاهه
 COMPOUND = re.compile(r"[0-9A-Za-z٠-٩]+(?:[-/.:@+&#\\][0-9A-Za-z٠-٩]+)+")
 
 
+TEXT_STYLE = "\ufe0e"
+SHAPING = {*range(0x200B, 0x2010), *range(0x202A, 0x202F), *range(0x2060, 0x206A), 0x061C, 0x00AD, 0xFEFF}
+
+
+def _printed(character):
+    """الرمز كما يُطبع: بلا ما لا يُرى ولا يغطيه خط، ومع الرمز التصويري طلب شكله النصي، وإلا أخذه Pango من خط الخادم الملوّن."""
+    code = ord(character)
+    if code < 0x0300 and character.isprintable() or character in "\n\r\t" or code in SHAPING:
+        return character
+    if _prints_nothing(character) and (code in SELECTORS or code not in _covered(False)):
+        return " " if unicodedata.category(character).startswith("Z") else ""
+    return character + TEXT_STYLE if code >= 0x2000 and unicodedata.category(character) in ("So", "Sm", "Po", "Sk") else character
+
+
 def _printable(value):
-    """القيمة بنصوصها معزولة الأرقام المركّبة، على عمقها."""
+    """القيمة بنصوصها كما تُطبع: رموزها من خطوط التقرير، وأرقامها المركّبة معزولة الاتجاه، على عمقها."""
     if isinstance(value, str):
-        return COMPOUND.sub("\u2066\\g<0>\u2069", value)
+        return COMPOUND.sub("\u2066\\g<0>\u2069", "".join(map(_printed, value)))
     if isinstance(value, dict):
         return {key: _printable(item) for key, item in value.items()}
     return [_printable(item) for item in value] if isinstance(value, list) else value
@@ -490,7 +626,7 @@ def _clauses(text):
 def _form_context(report, snapshot, watermarked, version_no):
     names = snapshot["preparers"]
     rows = [names[start : start + PREPARERS_PER_ROW] for start in range(0, len(names), PREPARERS_PER_ROW)]
-    reserved = _signature_height(rows, snapshot["approver"])
+    signature, reserved = _signature(rows, snapshot["approver"], snapshot["findings"][-1] if snapshot["findings"] else None)
     findings = [{**finding, "is_long": is_long(finding)} for finding in snapshot["findings"]]
     if findings:
         last = findings[-1]
@@ -503,6 +639,8 @@ def _form_context(report, snapshot, watermarked, version_no):
         "clauses": _printable(_clauses(texts.get(TextKey.CLARIFICATIONS, ""))),
         "period": {name: (day or "").replace("-", "/") for name, day in snapshot["period"].items()},
         "preparer_rows": _printable(rows),
+        "signature": signature,
+        "scope_below": _lines((snapshot["engagement"] or {}).get("scope", ""), SCOPE_WIDTH) > SCOPE_LINES,
         "official_reference": report.official_reference,
         "correction_no": version_no if version_no and version_no > 1 else None,
         "watermarked": watermarked and not report.is_issued,
@@ -531,6 +669,8 @@ def generate_report_version(report, created_by, watermarked, snapshot=None, corr
         raise NoPdfTemplateError(report.report_type)
     if snapshot is None:
         snapshot = build_snapshot(report)
+    if _uses_form(report) and (problem := print_problem(snapshot)):
+        raise FrozenContentError("content_not_printable", problem)
     next_no = (report.versions.order_by("-version_no").values_list("version_no", flat=True).first() or 0) + 1
     content = render_report_pdf_bytes(report, watermarked=watermarked, version_no=next_no, snapshot=snapshot)
     version = ReportVersion(

@@ -20,7 +20,7 @@ from apps.engagements import views as engagement_views
 from apps.engagements.models import Engagement, EngagementMember, EngagementStatus, IndependenceDeclaration
 from apps.reports import actions
 from apps.reports import views as report_views
-from apps.reports.models import PeriodicReport, ReportPreparer, ReportState, ReportType
+from apps.reports.models import LEGACY_TEMPLATE, PeriodicReport, ReportPreparer, ReportState, ReportType
 from apps.universe.models import AuditableEntity, EntityType
 from tests import test_correspondence_reports as correspondence_reports
 from tests.base import REPORT_DETAILS, assert_rows_locked_before_first_event, make_user, race, wait_until_blocked
@@ -498,7 +498,10 @@ class SerializedReportTestCase(TransactionTestCase):
             report_type=ReportType.ENGAGEMENT_RESULTS, engagement=engagement, period_year=2026, report_number=number, created_by=self.creator,
             **{**REPORT_DETAILS, **fields},
         )
-        PeriodicReport.objects.bulk_create([report])  # كما هو في القاعدة: قد يكون معتمداً قبل الترقية
+        if report.template_family == LEGACY_TEMPLATE:
+            PeriodicReport.objects.bulk_create([report])  # معتمد قبل الترقية: لا يكتبه save() بعدها
+        else:
+            report.save()
         return report
 
     def call(self, view, actor, *args, **data):
