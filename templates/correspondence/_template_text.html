@@ -1,0 +1,6 @@
+{% load i18n %}{# نص نسخة القالب كما حُفظ، بحقوله. نص الكتاب عربي مهما كانت لغة الواجهة. المعاملات: version #}
+<dl class="uas-dl">
+  <dt>{% translate "إلى" %}</dt><dd lang="ar" dir="rtl">{{ version.addressee }}</dd>
+  <dt>{% translate "الموضوع" %}</dt><dd lang="ar" dir="rtl">{{ version.subject }}</dd>
+  <dt>{% translate "النص" %}</dt><dd lang="ar" dir="rtl">{{ version.body|linebreaks }}</dd>
+</dl>

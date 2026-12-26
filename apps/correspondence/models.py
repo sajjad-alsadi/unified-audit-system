@@ -4,14 +4,16 @@ import uuid
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxLengthValidator
 from django.db import models
 from django.db.models import Exists, OuterRef, Q, Subquery
 from django.utils import timezone
-from django.utils.translation import get_language, gettext_lazy as _
+from django.utils.translation import get_language, gettext_lazy as _, pgettext_lazy
 
 from apps.accounts.models import Division, HeadTitle
 
 DEPARTMENT_CODE = 4
+MAX_BODY_LENGTH = 10_000
 
 
 class Direction(models.TextChoices):
@@ -501,3 +503,105 @@ class RegisterCounter(models.Model):
 
     def __str__(self):
         return f"{self.get_direction_display()} {self.year}"
+
+
+class TemplateKey(models.TextChoices):
+    """قوالب الكتب (§7.2)؛ والكتاب العام بلا قالب."""
+
+    START_SCHEDULED = "start_scheduled", _("كتاب بدء مهمة مجدولة")
+    START_UNSCHEDULED = "start_unscheduled", _("كتاب بدء مهمة غير مجدولة")
+    END_SCHEDULED = "end_scheduled", _("كتاب انتهاء مهمة مجدولة")
+    END_UNSCHEDULED = "end_unscheduled", _("كتاب انتهاء مهمة غير مجدولة")
+
+
+class TemplateStatus(models.TextChoices):
+    DRAFT = "draft", _("مسودة")
+    ACTIVE = "active", pgettext_lazy("template_version", "مفعّلة")
+    ARCHIVED = "archived", _("مؤرشفة")
+    DISCARDED = "discarded", _("مهملة")
+
+
+class LetterTemplate(models.Model):
+    """قالب كتاب. صفه هو القفل لكل عمل على نسخه."""
+
+    key = models.CharField(max_length=32, choices=TemplateKey.choices, unique=True)
+
+    def __str__(self):
+        return self.get_key_display()
+
+
+class TemplateVersionQuerySet(NoDeleteQuerySet):
+    def update(self, **kwargs):
+        """لا يتجاوز `save()`: غير المسودة لا يتغير منها هنا شيء."""
+        if self.exclude(status=TemplateStatus.DRAFT).exists():
+            raise ValidationError(frozen_version_message())
+        return super().update(**kwargs)
+
+    update.alters_data = True
+
+
+def frozen_version_message():
+    return _("نسخة القالب لا تتغير بعد تفعيلها أو إهمالها.")
+
+
+class TemplateVersion(models.Model):
+    """نسخة من نص قالب (§7.4). ما غادر المسودة لا يتغير منه إلا أرشفة المفعّلة، ولا يُحذف شيء منها."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    template = models.ForeignKey(LetterTemplate, on_delete=models.PROTECT, related_name="versions")
+    version_no = models.PositiveIntegerField()
+    status = models.CharField(max_length=16, choices=TemplateStatus.choices, default=TemplateStatus.DRAFT)
+    addressee = models.CharField(max_length=500)
+    subject = models.CharField(max_length=500)
+    body = models.TextField(validators=[MaxLengthValidator(MAX_BODY_LENGTH)])
+    # فارغان للنسخة المزروعة: اعتماد المواصفة اعتماد لها
+    created_by = user_key(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    previewed_at = models.DateTimeField(null=True, blank=True)
+    activated_by = user_key(null=True, blank=True)
+    activated_at = models.DateTimeField(null=True, blank=True)
+
+    objects = TemplateVersionQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["template", "-version_no"]
+        constraints = [
+            models.UniqueConstraint(fields=["template", "version_no"], name="uniq_letter_template_version_no"),
+            models.UniqueConstraint(fields=["template"], condition=Q(status="active"), name="uniq_letter_template_active"),
+            models.UniqueConstraint(fields=["template"], condition=Q(status="draft"), name="uniq_letter_template_draft"),
+        ]
+
+    def __str__(self):
+        return f"{self.template} — {self.version_no}"
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            self._refuse_change_after_draft()
+        super().save(*args, **kwargs)
+
+    def _refuse_change_after_draft(self):
+        old = type(self).objects.filter(pk=self.pk).exclude(status=TemplateStatus.DRAFT).values().first()
+        if old is None:
+            return
+        changed = {field for field, value in old.items() if value != getattr(self, field)}
+        archiving = (old["status"], self.status) == (TemplateStatus.ACTIVE, TemplateStatus.ARCHIVED)
+        if changed != ({"status"} if archiving else set()):
+            raise ValidationError(frozen_version_message())
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError(_("لا حذف نهائي من سجل البريد."))
+
+
+class TemplateEditor(models.Model):
+    """من أنشأ النسخة أو عدّلها، فلا يفعّلها (§7.4)."""
+
+    version = models.ForeignKey(TemplateVersion, on_delete=models.PROTECT, related_name="editors")
+    user = user_key()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["version", "user"], name="uniq_letter_template_editor"),
+        ]
+
+    def __str__(self):
+        return f"{self.version} — {self.user}"

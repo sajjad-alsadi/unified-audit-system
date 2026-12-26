@@ -1,9 +1,11 @@
+import importlib
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from threading import Barrier
 
 import pyotp
+from django.apps import apps
 from django.core.exceptions import ValidationError
 from django.db import connection
 from django.test import TestCase
@@ -68,6 +70,14 @@ def open_register():
 
     for direction in Direction:
         RegisterCounter.objects.create(year=today().year, direction=direction, opening_number=0)
+
+
+def seed_letter_templates():
+    """يعيد زرع قوالب الكتب إن مُحيت: TransactionTestCase يفرغ الجداول بعد كل اختبار، ومنها ما زرعته الهجرات."""
+    from apps.correspondence.models import LetterTemplate
+
+    if not LetterTemplate.objects.exists():
+        importlib.import_module("apps.correspondence.migrations.0004_letter_templates").seed(apps, None)
 
 
 def race(*actions, refused=ValidationError):

@@ -38,6 +38,7 @@ PROFILE = Crumb(_("الملف الشخصي"), "accounts:profile")
 REPORTS = Crumb(_("التقارير الدورية"), "reports:list", "reports.view_all")
 MAIL = Crumb(_("سجل البريد"), "correspondence:entry_list", "correspondence.view")
 MAIL_ARCHIVE = Crumb(_("أرشيف سجل البريد"), "correspondence:archive", "correspondence.view")
+MAIL_TEMPLATES = Crumb(_("قوالب الكتب"), "correspondence:template_list", "correspondence.templates_manage")
 IMPORTS = Crumb(_("ترحيل الملاحظات من Excel"), "reports:import_dashboard", "report.import_run")
 RCM_LIBRARY = Crumb(_("مكتبة قوالب RCM"), "rcm:template_list", "rcm.review")
 BATCHES = Crumb(_("دفعات المعاملات"), "txn_analysis:batch_list", "finding.write")
@@ -93,6 +94,11 @@ def _entry(entry):
     return [MAIL, Crumb(str(entry), "correspondence:entry_detail", "correspondence.view", entry.pk)]
 
 
+def _template_version(version):
+    label = gettext("النسخة %(number)s") % {"number": version.version_no}
+    return [MAIL, MAIL_TEMPLATES, Crumb(label, "correspondence:template_detail", "correspondence.templates_manage", version.pk)]
+
+
 # الصفحة ← آباؤها من الجذر إلى الأقرب، من سياق العرض. صفحات رأس القسم غير مذكورة: لا أب لها.
 PARENTS = {
     "accounts:admin_user_create": lambda c: [USERS],
@@ -108,6 +114,9 @@ PARENTS = {
     "correspondence:opening": lambda c: [MAIL],
     "correspondence:ready_create": lambda c: [MAIL],
     "correspondence:ready_edit": lambda c: _entry(c["entry"]),
+    "correspondence:template_detail": lambda c: [MAIL, MAIL_TEMPLATES],
+    "correspondence:template_edit": lambda c: _template_version(c["version"]),
+    "correspondence:template_list": lambda c: [MAIL],
     "engagements:engagement_create": lambda c: [ENGAGEMENTS],
     "engagements:engagement_detail": lambda c: [ENGAGEMENTS],
     "engagements:engagement_edit": lambda c: _engagement(c["engagement"]),

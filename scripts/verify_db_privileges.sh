@@ -15,12 +15,15 @@ ADMIN_USER="${POSTGRES_USER:-audit_admin}"
 APP_USER="${POSTGRES_APP_USER:-audit_app}"
 DB_NAME="${POSTGRES_DB:-audit_system}"
 
-# مطابقة لما تسحبه الهجرات correspondence/0003 وreports/0009 وreports/0013؛ يحرس ذلك tests/test_postgres_scripts.py.
+# مطابقة لما تسحبه الهجرات correspondence/0003 وcorrespondence/0004 وreports/0009 وreports/0013؛ يحرس ذلك tests/test_postgres_scripts.py.
 REVOKED="correspondence_entry:DELETE,TRUNCATE,TRIGGER
 correspondence_entryfile:UPDATE,DELETE,TRUNCATE,TRIGGER
 correspondence_filewithdrawal:UPDATE,DELETE,TRUNCATE,TRIGGER
 correspondence_entryparticipant:UPDATE,DELETE,TRUNCATE,TRIGGER
 correspondence_registercounter:DELETE,TRUNCATE,TRIGGER
+correspondence_lettertemplate:DELETE,TRUNCATE,TRIGGER
+correspondence_templateversion:DELETE,TRUNCATE,TRIGGER
+correspondence_templateeditor:UPDATE,DELETE,TRUNCATE,TRIGGER
 reports_periodicreport:TRUNCATE,TRIGGER
 reports_reportpreparer:DELETE,TRUNCATE,TRIGGER"
 

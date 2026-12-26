@@ -16,10 +16,12 @@ from apps.auditlog.models import AuditEvent
 from tests.base import BaseUserTestCase, make_user
 from tests.test_role_matrix import _login
 
-ALL = {f"correspondence.{action}" for action in ("view", "register", "refer", "prepare", "review", "approve")}
+ALL = {
+    f"correspondence.{action}" for action in ("view", "register", "refer", "prepare", "review", "approve", "templates_manage")
+}
 MATRIX = {
     "head": ALL,
-    "supervisor": ALL - {"correspondence.approve"},
+    "supervisor": ALL - {"correspondence.approve", "correspondence.templates_manage"},
     "auditor": {"correspondence.view", "correspondence.register", "correspondence.prepare"},
     "viewer": set(),
     "sysadmin": set(),

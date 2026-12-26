@@ -115,6 +115,22 @@
    "checks": {},
    "role": "head1"
   },
+  "correspondence:template_detail#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:template_detail#1": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:template_edit#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:template_list#0": {
+   "checks": {},
+   "role": "head1"
+  },
   "engagements:engagement_create#0": {
    "checks": {},
    "role": "head1"
@@ -545,6 +561,22 @@
    "role": "head1"
   },
   "correspondence:ready_edit#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:template_detail#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:template_detail#1": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:template_edit#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:template_list#0": {
    "checks": {},
    "role": "head1"
   },
@@ -981,6 +1013,22 @@
    "checks": {},
    "role": "head1"
   },
+  "correspondence:template_detail#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:template_detail#1": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:template_edit#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:template_list#0": {
+   "checks": {},
+   "role": "head1"
+  },
   "engagements:engagement_create#0": {
    "checks": {},
    "role": "head1"
@@ -1411,6 +1459,22 @@
    "role": "head1"
   },
   "correspondence:ready_edit#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:template_detail#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:template_detail#1": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:template_edit#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:template_list#0": {
    "checks": {},
    "role": "head1"
   },

@@ -1,0 +1,43 @@
+{% extends "layouts/detail.html" %}
+{% load i18n ui %}
+{% block title %}{{ version.template }} — {% blocktranslate with number=version.version_no %}النسخة {{ number }}{% endblocktranslate %}{% endblock %}
+{% block page_title %}{{ version.template }} — {% blocktranslate with number=version.version_no %}النسخة {{ number }}{% endblocktranslate %}{% endblock %}
+{% block page_crumb %}{% translate "سجل البريد" %}{% endblock %}
+{% block page_actions %}
+{% if can.activate %}<form method="post" action="{% url 'correspondence:template_activate' version.pk %}" data-hold-confirm="{% translate 'تُعدّ الكتب التالية من هذه النسخة فور تفعيلها، ولا يتغير نصها بعده. وتُؤرشف النسخة المفعّلة الآن.' %}">{% csrf_token %}<input type="hidden" name="seen_fingerprint" value="{{ fingerprint }}"><button type="submit" class="btn" data-variant="primary">{% translate "تفعيل النسخة" %}</button></form>{% endif %}
+{% if can.clone %}<form method="post" action="{% url 'correspondence:template_clone' version.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% if version.status == "active" %}{% translate "مسودة جديدة" %}{% else %}{% translate "مسودة من هذه النسخة" %}{% endif %}</button></form>{% endif %}
+<a class="btn" hx-boost="false" data-variant="{% if can.edit and not version.previewed_at %}primary{% else %}outline{% endif %}" href="{% url 'correspondence:template_preview' version.pk %}">{% translate "معاينة PDF" %}</a>
+{% if can.edit %}<a class="btn" data-variant="outline" data-editor="wide" aria-haspopup="dialog" hx-boost="false" href="{% url 'correspondence:template_edit' version.pk %}">{% translate "تعديل" %}</a>{% endif %}
+{% if can.discard %}<form method="post" action="{% url 'correspondence:template_discard' version.pk %}" data-confirm="{% translate 'هل تريد إهمال هذه المسودة؟ لا يمكن تعديلها ولا تفعيلها بعد ذلك.' %}">{% csrf_token %}<input type="hidden" name="seen_fingerprint" value="{{ fingerprint }}"><button type="submit" class="btn" data-variant="destructive">{% translate "إهمال المسودة" %}</button></form>{% endif %}
+{% endblock %}
+{% block page_meta %}
+<p>{% translate "الحالة" %}: {% status_badge version.status version.get_status_display %}</p>
+{% if version.activated_at %}<p>{% translate "تاريخ التفعيل" %}: {{ version.activated_at|date:"Y/m/d"|bdi }}</p>{% endif %}
+{% if version.status == "draft" %}<p>{% translate "آخر معاينة" %}: {% if version.previewed_at %}{{ version.previewed_at|date:"Y/m/d H:i"|bdi }}{% else %}{% translate "لم تُعاين" %}{% endif %}</p>{% endif %}
+{% endblock %}
+{% block detail_main %}
+{% if activation_problem %}<p class="alert alert-info">{{ activation_problem }}</p>{% endif %}
+<div class="card"><header><h2>{% translate "نص القالب" %}</h2></header><section>{% include "correspondence/_template_text.html" %}</section></div>
+<div class="card"><header><h2>{% translate "الإعداد والتفعيل" %}</h2></header><section><dl class="uas-dl">
+  <dt>{% translate "أنشأها" %}</dt><dd>{% if version.created_by %}{{ version.created_by.full_name|default:version.created_by.username }}{% else %}{% translate "النص الأصلي مع النظام" %}{% endif %}</dd>
+  <dt>{% translate "شارك في تعديلها" %}</dt><dd>{% for user in editors %}{{ user.full_name|default:user.username }}{% if not forloop.last %}<br>{% endif %}{% empty %}—{% endfor %}</dd>
+  <dt>{% translate "فعّلها" %}</dt><dd>{% if version.activated_by %}{{ version.activated_by.full_name|default:version.activated_by.username }}{% else %}—{% endif %}</dd>
+</dl></section></div>
+<div class="card"><header><h2>{% translate "نسخ هذا القالب" %}</h2></header>
+<section class="uas-tablewrap">
+<table class="table uas-cards">
+<caption class="sr-only">{% translate "نسخ هذا القالب" %}</caption>
+  <thead><tr><th class="col-text" scope="col">{% translate "النسخة" %}</th><th class="col-status" scope="col">{% translate "الحالة" %}</th><th class="col-date" scope="col">{% translate "تاريخ الإنشاء" %}</th><th class="col-text" scope="col">{% translate "فعّلها" %}</th></tr></thead>
+  <tbody>
+    {% for row in history %}
+    <tr>
+      <td class="col-text" data-label="{% translate 'النسخة' %}">{% if row.pk == version.pk %}<span aria-current="page">{% blocktranslate with number=row.version_no %}النسخة {{ number }}{% endblocktranslate %}</span>{% else %}<a href="{% url 'correspondence:template_detail' row.pk %}">{% blocktranslate with number=row.version_no %}النسخة {{ number }}{% endblocktranslate %}</a>{% endif %}</td>
+      <td class="col-status" data-label="{% translate 'الحالة' %}">{% status_badge row.status row.get_status_display %}</td>
+      <td class="col-date" data-label="{% translate 'تاريخ الإنشاء' %}">{{ row.created_at|date:"Y/m/d"|bdi }}</td>
+      <td class="col-text" data-label="{% translate 'فعّلها' %}">{% if row.activated_by %}{{ row.activated_by.full_name|default:row.activated_by.username }}{% else %}—{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</section></div>
+{% endblock %}

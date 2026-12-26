@@ -43,6 +43,10 @@ ROUTE_KINDS = {
     "correspondence:opening": "page",
     "correspondence:ready_create": "page",
     "correspondence:ready_edit": "page",
+    "correspondence:template_detail": "page",
+    "correspondence:template_edit": "page",
+    "correspondence:template_list": "page",
+    "correspondence:template_preview": "download",
     # engagements
     "engagements:engagement_bundle": "download",
     "engagements:engagement_create": "page",

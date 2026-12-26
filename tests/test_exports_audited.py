@@ -184,9 +184,11 @@ class ExportGuardTests(BaseUserTestCase):
     def test_every_download_route_records_an_audit_event(self):
         from tests.ui.route_kinds import ROUTE_KINDS
 
+        # template_versions.preview تسجّل حدثها داخلها (tests/test_correspondence_templates.py)
+        recording = ("record(", "record_access(", "xlsx_response(", "template_versions.preview(")
         missing = [
             name for name, kind in sorted(ROUTE_KINDS.items())
-            if kind == "download" and not any(t in self._source(self._view(name)) for t in ("record(", "record_access(", "xlsx_response("))
+            if kind == "download" and not any(t in self._source(self._view(name)) for t in recording)
         ]
         self.assertEqual(missing, [], "مسار تنزيل بلا حدث تدقيق")
 

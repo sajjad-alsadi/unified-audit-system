@@ -96,6 +96,8 @@ def _providers():
         "correspondence:archive_year": lambda d: _p(year=d.past_mail[0].year),
         "correspondence:incoming_edit": lambda d: _p(pk=d.mail[0].pk),
         "correspondence:ready_edit": lambda d: _p(pk=d.letters[0].pk),
+        "correspondence:template_detail": lambda d: [{"pk": v.pk} for v in d.template_versions],
+        "correspondence:template_edit": lambda d: _p(pk=d.template_versions[0].pk),
         "tasks:task_create": lambda d: _p(engagement_pk=_in_progress(d).pk),
         "tasks:task_edit": lambda d: _p(pk=_ordered(Task).first().pk),
         "workpapers:workpaper_create": lambda d: _p(procedure_pk=_ordered(WorkProgramProcedure).first().pk),

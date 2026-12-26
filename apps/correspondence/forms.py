@@ -12,6 +12,7 @@ from apps.correspondence.access import linkable_engagements
 from apps.correspondence.common import MAX_REASON_LENGTH
 from apps.correspondence.files import PDF_EXTENSIONS, SCAN_EXTENSIONS, active_files, uploads_open
 from apps.correspondence.models import (
+    MAX_BODY_LENGTH,
     Circulation,
     Classification,
     Direction,
@@ -307,6 +308,38 @@ class ReadyForm(SectionedForm):
         self.data = self.data.copy()
         self.data["seen_fingerprint"] = fingerprint
         self.data["seen_files"] = ",".join(file_ids)
+
+
+class TemplateForm(SectionedForm):
+    """نص نسخة قالب. الحقول والأقواس تفحصها الخدمة."""
+
+    SECTIONS = ((_("نص القالب"), ("addressee", "subject", "body")),)
+    ARABIC = {"dir": "rtl", "lang": "ar"}  # نص الكتاب عربي مهما كانت لغة الواجهة
+
+    addressee = forms.CharField(
+        label=_("إلى"), max_length=text_length("addressee"), widget=forms.Textarea(attrs={"rows": 2, **ARABIC})
+    )
+    subject = forms.CharField(
+        label=_("الموضوع"), max_length=text_length("subject"), widget=forms.Textarea(attrs={"rows": 2, **ARABIC})
+    )
+    body = forms.CharField(
+        label=_("النص"),
+        max_length=MAX_BODY_LENGTH,
+        widget=forms.Textarea(attrs={"rows": 12, **ARABIC}),
+        help_text=_("كل سطر فقرة. «إلى/» و«م/» والتحية والخاتمة والتوقيع تطبعها الورقة، فلا تكتبها هنا."),
+    )
+    seen_fingerprint = forms.CharField(required=False, widget=forms.HiddenInput)
+
+    def clean_addressee(self):
+        return one_line(self.cleaned_data["addressee"])
+
+    def clean_subject(self):
+        return one_line(self.cleaned_data["subject"])
+
+    def show_as_current(self, fingerprint):
+        """كما في `ReadyForm`: الحفظ التالي مقصود، فيحمل بصمة ما عُرض."""
+        self.data = self.data.copy()
+        self.data["seen_fingerprint"] = fingerprint
 
 
 class OpeningNumberField(forms.IntegerField):

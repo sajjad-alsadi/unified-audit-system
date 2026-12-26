@@ -21,7 +21,7 @@ from apps.accounts.models import Division, User
 from apps.accounts.views import admin_user_head_title
 from apps.auditlog.models import AuditEvent
 from apps.auditlog.service import record
-from apps.correspondence import entries, incoming, numbering, outgoing
+from apps.correspondence import entries, incoming, numbering, outgoing, template_versions
 from apps.correspondence.models import (
     FROZEN_FIELDS,
     FROZEN_INCOMING_FIELDS,
@@ -33,12 +33,17 @@ from apps.correspondence.models import (
     FileRole,
     FileWithdrawal,
     Kind,
+    LetterTemplate,
     RegisterCounter,
     Status,
+    TemplateEditor,
+    TemplateKey,
+    TemplateStatus,
+    TemplateVersion,
 )
 from apps.correspondence.numbering import grant_number, set_opening_number
 from apps.reports.models import PeriodicReport, ReportPreparer, ReportState
-from tests.base import make_user, open_register, race, wait_until_blocked
+from tests.base import make_user, open_register, race, seed_letter_templates, wait_until_blocked
 from tests.test_correspondence_archive import DECEMBER, JANUARY, MIDNIGHT
 from tests.test_correspondence_files import note, upload
 from tests.test_correspondence_incoming import IncomingTestCase
@@ -48,8 +53,10 @@ from tests.test_correspondence_reports import ReportTestCase
 OUT, IN = Direction.OUTGOING, Direction.INCOMING
 ENTRY, FILE, WITHDRAWAL = "correspondence_entry", "correspondence_entryfile", "correspondence_filewithdrawal"
 COUNTER, REPORT, PREPARER = "correspondence_registercounter", "reports_periodicreport", "reports_reportpreparer"
+VERSION, EDITOR = "correspondence_templateversion", "correspondence_templateeditor"
 
 entry_migration = importlib.import_module("apps.correspondence.migrations.0003_register_protection")
+template_migration = importlib.import_module("apps.correspondence.migrations.0004_letter_templates")
 report_migration = importlib.import_module("apps.reports.migrations.0009_official_reference_trigger")
 preparer_migration = importlib.import_module("apps.reports.migrations.0013_report_preparers_protection")
 on_postgres = skipUnless(connection.vendor == "postgresql", "المحفِّزات والأقفال في PostgreSQL وحدها")
@@ -65,6 +72,10 @@ class MigrationTests(SimpleTestCase):
             {old.value: tuple(new.value for new in allowed) for old, allowed in NUMBERED_TRANSITIONS.items()},
         )
 
+    def test_template_trigger_covers_every_column_but_the_status(self):
+        columns = [field.column for field in TemplateVersion._meta.concrete_fields if field.column != "status"]
+        self.assertCountEqual(template_migration.FROZEN, columns)
+
     def test_nothing_runs_off_postgresql_even_in_production(self):
         editor = SimpleNamespace(connection=SimpleNamespace(vendor="sqlite"), execute=self.fail)
         with mock.patch.dict(os.environ, {"DEBUG": "0", "POSTGRES_APP_USER": ""}):
@@ -72,6 +83,9 @@ class MigrationTests(SimpleTestCase):
                 entry_migration.create_triggers,
                 entry_migration.drop_triggers,
                 entry_migration.restrict_app_role,
+                template_migration.create_trigger,
+                template_migration.drop_trigger,
+                template_migration.restrict_app_role,
                 report_migration.create_trigger,
                 report_migration.drop_trigger,
                 report_migration.restrict_app_role,
@@ -399,6 +413,7 @@ class AppRoleTests(SqlTestCase):
         with mock.patch.dict(os.environ, {"POSTGRES_APP_USER": self.role}):
             auditlog.enforce_app_role_restrictions(None, SimpleNamespace(connection=connection))
             entry_migration.restrict_app_role(None, SimpleNamespace(connection=connection))
+            template_migration.restrict_app_role(None, SimpleNamespace(connection=connection))
             report_migration.restrict_app_role(None, SimpleNamespace(connection=connection))
             preparer_migration.restrict_app_role(None, SimpleNamespace(connection=connection))
 
@@ -410,7 +425,7 @@ class AppRoleTests(SqlTestCase):
 
     def test_app_role_cannot_truncate(self):
         self.become_app()
-        for table in (*entry_migration.REVOKED, REPORT, PREPARER):
+        for table in (*entry_migration.REVOKED, *template_migration.REVOKED, REPORT, PREPARER):
             with self.subTest(table=table):
                 self.assertBlocked("permission denied", self.sql, f"TRUNCATE {table} CASCADE")
 
@@ -428,6 +443,7 @@ class AppRoleTests(SqlTestCase):
         self.corrected(report)
         self.sign_version(report, 2)
         self.submitted_twice()
+        self.new_template_version()
         self.at(JANUARY)
         self.reopen(letter)
         self.rearchive(letter)
@@ -443,6 +459,11 @@ class AppRoleTests(SqlTestCase):
             f"DELETE FROM {COUNTER}",
             f"UPDATE {COUNTER} SET last_number = 0",
             f"UPDATE {REPORT} SET official_reference = '4/1/99' WHERE official_reference <> ''",
+            f"UPDATE {VERSION} SET subject = 'x' WHERE status <> 'draft'",
+            f"DELETE FROM {VERSION}",
+            f"UPDATE {EDITOR} SET user_id = '{self.auditee.pk}'",
+            f"DELETE FROM {EDITOR}",
+            f"DROP TRIGGER correspondence_template_version_frozen_trg ON {VERSION}",
             f"UPDATE {PREPARER} SET user_id = '{self.auditee.pk}'",
             f"DROP TRIGGER reports_preparers_kept_trg ON {PREPARER}",
             f"ALTER TABLE {ENTRY} DISABLE TRIGGER ALL",
@@ -460,6 +481,19 @@ class AppRoleTests(SqlTestCase):
         self.assertEqual(self.now(report).state, ReportState.UNDER_REVIEW)
         self.assertEqual(list(report.preparers.values_list("user", "position")), [(self.member_auditor.pk, 1)])
 
+    def new_template_version(self):
+        """مسودة تُهمل، ثم مسودة تُعدَّل وتُعايَن ويفعّلها غير كاتبها."""
+        template = LetterTemplate.objects.get(key=TemplateKey.START_SCHEDULED)
+        dropped = template_versions.start_draft(template.pk, actor=self.director, ip=IP)
+        seen = {"seen_fingerprint": template_versions.content_fingerprint(dropped)}
+        template_versions.discard(dropped.pk, actor=self.director, ip=IP, **seen)
+        draft = template_versions.start_draft(template.pk, actor=self.director, ip=IP)
+        texts = {**template_versions.texts_of(draft), "subject": "بدء التدقيق."}
+        draft = template_versions.edit_draft(draft.pk, texts, actor=self.director, ip=IP, **seen)
+        template_versions.preview(draft.pk, actor=self.deputy, ip=IP)
+        seen = {"seen_fingerprint": template_versions.content_fingerprint(draft)}
+        template_versions.activate(draft.pk, actor=self.deputy, ip=IP, **seen)
+
     def test_app_role_cannot_delete_a_preparer(self):
         """بالصلاحية لا بالمحفِّز وحده: جملة لا تطابق صفاً لا يراها المحفِّز."""
         self.become_app()
@@ -468,13 +502,87 @@ class AppRoleTests(SqlTestCase):
 
     def test_production_refuses_to_migrate_without_the_role(self):
         for name in ("", "bad-name", "no_such_role_here", connection.settings_dict["USER"]):
-            for migration in (entry_migration, report_migration, preparer_migration):
+            for migration in (entry_migration, template_migration, report_migration, preparer_migration):
                 editor = SimpleNamespace(connection=connection)
                 with self.subTest(role=name, migration=migration.__name__):
                     with mock.patch.dict(os.environ, {"POSTGRES_APP_USER": name, "DEBUG": "1"}):
                         migration.restrict_app_role(None, editor)
                     with mock.patch.dict(os.environ, {"POSTGRES_APP_USER": name, "DEBUG": "0"}), self.assertRaises(RuntimeError):
                         migration.restrict_app_role(None, editor)
+
+
+@on_postgres
+class TemplateTriggerTests(SqlTestCase):
+    """ما غادر المسودة لا يتغير بـSQL مباشر إلا بأرشفة المفعّلة (docs/specs/correspondence.md §7.4)."""
+
+    def setUp(self):
+        super().setUp()
+        self.template = LetterTemplate.objects.get(key=TemplateKey.START_SCHEDULED)
+        self.active = self.template.versions.get()
+
+    def version(self, status, number):
+        texts = template_versions.texts_of(self.active)
+        return TemplateVersion.objects.create(template=self.template, version_no=number, status=status, created_by=self.director, **texts)
+
+    def other(self, row, column):
+        others = {
+            "template_id": LetterTemplate.objects.exclude(pk=self.template.pk).first(),
+            "created_by_id": self.auditee,
+            "activated_by_id": self.auditee,
+        }
+        return others[column].pk if column in others else super().other(row, column)
+
+    def test_raw_sql_cannot_change_or_delete_a_version_that_left_the_draft(self):
+        columns = [field.column for field in TemplateVersion._meta.concrete_fields if field.column != "status"]
+        for row in (self.active, self.version(TemplateStatus.ARCHIVED, 2), self.version(TemplateStatus.DISCARDED, 3)):
+            for column in columns:
+                for extra in ({}, {"status": TemplateStatus.ARCHIVED}):  # ولا مع الأرشفة نفسها
+                    with self.subTest(status=row.status, column=column, extra=extra):
+                        self.assertBlocked("is not a draft", self.write, row, **{column: self.other(row, column)}, **extra)
+            with self.subTest(status=row.status, action="delete"):
+                self.assertBlocked("DELETE blocked", self.sql, f"DELETE FROM {VERSION} WHERE id = %s", row.pk)
+
+    def test_only_the_active_version_moves_and_only_to_the_archive(self):
+        rows = (self.active, self.version(TemplateStatus.ARCHIVED, 2), self.version(TemplateStatus.DISCARDED, 3))
+        for row in rows:
+            for status in TemplateStatus.values:
+                if (row.status, status) == (TemplateStatus.ACTIVE, TemplateStatus.ARCHIVED):
+                    continue
+                with self.subTest(old=row.status, new=status):
+                    self.assertBlocked("is not a draft", self.write, row, status=status)
+        self.write(self.active, status=TemplateStatus.ARCHIVED)
+
+    def test_a_draft_stays_writable(self):
+        self.write(self.version(TemplateStatus.DRAFT, 2), subject="آخر", status=TemplateStatus.DISCARDED)
+
+
+@on_postgres
+class TemplateMigrationTests(TransactionTestCase):
+    def migrate(self, name):
+        executor = MigrationExecutor(connection)
+        executor.migrate([("correspondence", name)])
+
+    def tables(self):
+        return {name for name in connection.introspection.table_names() if name.startswith("correspondence_")}
+
+    def test_reversed_reapplied_and_refused_once_used(self):
+        self.addCleanup(lambda: MigrationExecutor(connection).migrate(MigrationExecutor(connection).loader.graph.leaf_nodes()))
+        seed_letter_templates()
+        for _round in range(2):
+            self.migrate("0003_register_protection")
+            self.assertFalse(self.tables() & set(template_migration.REVOKED))
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT count(*) FROM pg_proc WHERE proname = 'correspondence_template_version_frozen'")
+                self.assertEqual(cursor.fetchone(), (0,))
+            self.migrate("0004_letter_templates")
+            self.assertEqual(TemplateVersion.objects.filter(status=TemplateStatus.ACTIVE).count(), 4)
+            with self.assertRaisesRegex(DatabaseError, "is not a draft"), transaction.atomic(), connection.cursor() as cursor:
+                cursor.execute(f"UPDATE {VERSION} SET subject = 'x'")
+        call_command("seed_roles")
+        template_versions.start_draft(LetterTemplate.objects.first().pk, actor=make_user("director", "head"), ip=IP)
+        with self.assertRaisesRegex(RuntimeError, "0004"):
+            self.migrate("0003_register_protection")
+        self.assertEqual(TemplateVersion.objects.count(), 5)
 
 
 @on_postgres
@@ -497,6 +605,7 @@ class ConcurrencyTests(TransactionTestCase):
         self.deputy = make_user("deputy", "head", head_title="deputy")
         self.preparer = make_user("preparer", "auditor")
         open_register()
+        seed_letter_templates()
 
     def registering(self, files=1):
         uploads = [other_pdf(f"letter{number}.pdf") for number in range(files)]
@@ -635,3 +744,73 @@ class ConcurrencyTests(TransactionTestCase):
         events = AuditEvent.objects.filter(event_code__in=["entry_reopened", "entry_rearchived"])
         self.assertEqual(Entry.objects.get().status, Status.ISSUED)
         self.assertGreaterEqual(events.count(), 4)
+
+    def previewed_draft(self):
+        """مسودة كتبها المدير وعاينها، فيفعّلها الوكيل ومدير ثالث."""
+        template = LetterTemplate.objects.get(key=TemplateKey.START_SCHEDULED)
+        draft = template_versions.start_draft(template.pk, actor=self.director, ip=IP)
+        with mock.patch.object(template_versions, "render_letter_pdf", return_value=b"%PDF"):
+            template_versions.preview(draft.pk, actor=self.director, ip=IP)
+        return draft, {"seen_fingerprint": template_versions.content_fingerprint(draft)}
+
+    def template_states(self, draft):
+        """حالات القالب بعد السباق: مفعّلة واحدة دائماً."""
+        states = list(draft.template.versions.values_list("status", flat=True))
+        self.assertEqual(states.count(TemplateStatus.ACTIVE), 1)
+        return TemplateVersion.objects.get(pk=draft.pk)
+
+    def test_template_activation_against_an_edit(self):
+        for number in range(4):
+            draft, seen = self.previewed_draft()
+            texts = {**template_versions.texts_of(draft), "subject": f"موضوع {number}"}
+
+            def activate():
+                template_versions.activate(draft.pk, actor=self.deputy, ip=IP, **seen)
+
+            def edit():
+                template_versions.edit_draft(draft.pk, texts, actor=self.director, ip=IP, **seen)
+
+            results = race(activate, edit)
+            version = self.template_states(draft)
+            # الثاني يُرفض دائماً، ولا يُفعَّل نص لم يُعايَن
+            self.assertCountEqual(results, ["ok", "refused"])
+            if results[0] == "ok":
+                self.assertEqual((version.status, version.subject), (TemplateStatus.ACTIVE, draft.subject))
+            else:
+                self.assertEqual((version.status, version.subject, version.previewed_at), (TemplateStatus.DRAFT, texts["subject"], None))
+                seen = {"seen_fingerprint": template_versions.content_fingerprint(version)}
+                template_versions.discard(draft.pk, actor=self.director, ip=IP, **seen)
+
+    def test_two_template_activations(self):
+        third = make_user("third", "head", head_title="deputy")
+        for _ in range(3):
+            draft, seen = self.previewed_draft()
+            before = AuditEvent.objects.filter(event_code="letter_template_activated").count()
+            actions = [
+                lambda actor=actor: template_versions.activate(draft.pk, actor=actor, ip=IP, **seen) for actor in (self.deputy, third)
+            ]
+            self.assertCountEqual(race(*actions), ["ok", "refused"])
+            self.assertEqual(self.template_states(draft).status, TemplateStatus.ACTIVE)
+            self.assertEqual(AuditEvent.objects.filter(event_code="letter_template_activated").count(), before + 1)
+
+    def test_template_discard_against_an_edit(self):
+        for number in range(4):
+            draft, seen = self.previewed_draft()
+            texts = {**template_versions.texts_of(draft), "subject": f"موضوع {number}"}
+
+            def discard():
+                template_versions.discard(draft.pk, actor=self.deputy, ip=IP, **seen)
+
+            def edit():
+                template_versions.edit_draft(draft.pk, texts, actor=self.deputy, ip=IP, **seen)
+
+            results = race(discard, edit)
+            version = self.template_states(draft)
+            self.assertCountEqual(results, ["ok", "refused"])
+            edited_by_deputy = TemplateEditor.objects.filter(version=draft, user=self.deputy).exists()
+            if results[0] == "ok":
+                self.assertEqual((version.status, version.subject, edited_by_deputy), (TemplateStatus.DISCARDED, draft.subject, False))
+            else:
+                self.assertEqual((version.status, version.subject, edited_by_deputy), (TemplateStatus.DRAFT, texts["subject"], True))
+                seen = {"seen_fingerprint": template_versions.content_fingerprint(version)}
+                template_versions.discard(draft.pk, actor=self.director, ip=IP, **seen)

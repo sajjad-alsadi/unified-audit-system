@@ -63,6 +63,7 @@ PERMISSIONS = [
     ("correspondence.prepare", "إعداد الصادر", "Prepare outgoing correspondence"),
     ("correspondence.review", "مراجعة كتاب المدير", "Review letters by the Head of Department"),
     ("correspondence.approve", "اعتماد الصادر وإلغاؤه", "Approve and cancel outgoing correspondence"),
+    ("correspondence.templates_manage", "إدارة قوالب الكتب", "Manage letter templates"),
     ("dashboard.view", "لوحات المؤشرات والتقارير", "View dashboards"),
     ("system.health_view", "عرض الصحة التشغيلية للنظام", "View system operational health"),
 ]

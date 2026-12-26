@@ -30,7 +30,7 @@ PRD_9_2_MATRIX = {
         "rcm.author", "rcm.review", "rcm.approve",
         "sampling.execute",
         "correspondence.view", "correspondence.register", "correspondence.refer", "correspondence.prepare",
-        "correspondence.review", "correspondence.approve",
+        "correspondence.review", "correspondence.approve", "correspondence.templates_manage",
     },
     "supervisor": {
         "advance.view", "advance.approve_note", "advance.send_note", "advance.approve_closure",

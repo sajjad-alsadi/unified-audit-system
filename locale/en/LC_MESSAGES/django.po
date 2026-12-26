@@ -9112,3 +9112,213 @@ msgstr "Shown below the table"
 
 msgid "النطاق:"
 msgstr "Scope:"
+
+msgid "التسلسل والفصل والسنة، مثل 2/4/26."
+msgstr "Sequence, quarter and year, such as 2/4/26."
+
+msgid "الجهة بصيغة المخاطبة، مثل «السيد مدير قسم الأمثلة المحترم»."
+msgstr "The entity as it is addressed in the letter."
+
+msgid "«قسمكم» أو «فرعكم» أو «مكتبكم» أو «مركزكم» أو «جهتكم»، بحسب نوع الجهة."
+msgstr "\"Your department\", \"your branch\", \"your office\", \"your center\" or \"your entity\", in Arabic, by entity type."
+
+msgid "صفة الجهة مع التوقير، مثل «قسمكم الموقر»."
+msgstr "The same wording with the Arabic honorific."
+
+msgid "اسم الجهة كما في عالم التدقيق."
+msgstr "Entity name, as in the audit universe."
+
+msgid "عنوان مهمة التدقيق."
+msgstr "Engagement title."
+
+msgid "سنة خطة التدقيق التي فيها المهمة."
+msgstr "Year of the audit plan that includes the engagement."
+
+msgid "مرجع التكليف بالمهمة غير المجدولة."
+msgstr "Assignment reference of the unscheduled engagement."
+
+msgid "عدد كتاب البدء في سجل البريد."
+msgstr "Start letter number in the mail register."
+
+msgid "تاريخ كتاب البدء في سجل البريد."
+msgstr "Start letter date in the mail register."
+
+msgid "عدد التقرير النهائي في سجل البريد."
+msgstr "Final report number in the mail register."
+
+msgid "تاريخ التقرير النهائي في سجل البريد."
+msgstr "Final report date in the mail register."
+
+#, python-format
+msgid "قوس الحقل «%(name)s» ناقص. اكتب الحقل بين قوسين على سطر واحد: {اسم_الحقل}."
+msgstr "The field \"%(name)s\" is missing a brace. Write the field between two braces on one line: {%(name)s}."
+
+#, python-format
+msgid "الحقل {%(name)s} غير معروف. استعمل حقلاً من القائمة."
+msgstr "The field {%(name)s} is unknown. Use a field from the list."
+
+#, python-format
+msgid "الحقل {%(name)s} لا قيمة له في هذا القالب."
+msgstr "The field {%(name)s} has no value in this template."
+
+#, python-format
+msgid "الحقل {%(name)s} إلزامي في هذا القالب."
+msgstr "The field {%(name)s} is required in this template."
+
+msgid "لهذا القالب مسودة قائمة. أكملها أو أهملها أولاً."
+msgstr "This template already has a draft. Finish it or discard it first."
+
+msgid "لا تُنشأ المسودة إلا من نسخة مفعّلة أو مؤرشفة من القالب نفسه."
+msgstr "A draft can only be made from an active or archived version of the same template."
+
+msgid "شارك في تعديل هذه المسودة كل من يستطيع تفعيلها، فلا يفعّلها أحد. أهملها وابدأ مسودة جديدة."
+msgstr "Everyone who could activate this draft has edited it, so no one can activate it. Discard it and start a new draft."
+
+msgid "شاركت في تعديل هذه المسودة، فيفعّلها غيرك."
+msgstr "You edited this draft, so someone else must activate it."
+
+msgid "عاين المسودة قبل تفعيلها. كل حفظ يلغي المعاينة السابقة."
+msgstr "Preview the draft before activating it. Every save cancels the previous preview."
+
+msgid "تغيّرت النسخة بعد فتح الصفحة؛ أعد فتحها واقرأها قبل المتابعة."
+msgstr "The version changed after you opened the page. Reopen and read it before continuing."
+
+msgid "هذه النسخة لم تعد مسودة، فلا تتغير."
+msgstr "This version is no longer a draft, so it cannot change."
+
+msgid "كتاب بدء مهمة مجدولة"
+msgstr "Start letter, scheduled engagement"
+
+msgid "كتاب بدء مهمة غير مجدولة"
+msgstr "Start letter, unscheduled engagement"
+
+msgid "كتاب انتهاء مهمة مجدولة"
+msgstr "End letter, scheduled engagement"
+
+msgid "كتاب انتهاء مهمة غير مجدولة"
+msgstr "End letter, unscheduled engagement"
+
+msgctxt "template_version"
+msgid "مفعّلة"
+msgstr "Active"
+
+msgid "مهملة"
+msgstr "Discarded"
+
+msgid "نسخة القالب لا تتغير بعد تفعيلها أو إهمالها."
+msgstr "A template version cannot change once it is activated or discarded."
+
+#, python-format
+msgid "أُنشئت مسودة النسخة %(number)s."
+msgstr "Draft of version %(number)s created."
+
+msgid "حُفظت المسودة. عاينها قبل تفعيلها."
+msgstr "Draft saved. Preview it before activating it."
+
+msgid "تعذر توليد ملف المعاينة. أبلغ مدير النظام."
+msgstr "The preview file could not be generated. Tell the system administrator."
+
+msgid "فُعّلت النسخة، فتُعدّ منها الكتب التالية. وأُرشفت النسخة السابقة."
+msgstr "Version activated. New letters will use it, and the previous version is archived."
+
+msgid "أُهملت المسودة. يمكن بدء مسودة جديدة من النسخة المفعّلة."
+msgstr "Draft discarded. You can start a new draft from the active version."
+
+msgid "تغيّرت النسخة بعد فتح الصفحة، فلم يُنفَّذ الإجراء. هذا نصها الآن؛ راجعه قبل المتابعة."
+msgstr "The version changed after you opened the page, so nothing was done. This is its current text; review it before continuing."
+
+msgid "نص القالب"
+msgstr "Template text"
+
+msgid "كل سطر فقرة. «إلى/» و«م/» والتحية والخاتمة والتوقيع تطبعها الورقة، فلا تكتبها هنا."
+msgstr "Each line is a paragraph. The letter paper prints the \"To\" and \"Subject\" marks, the greeting, the closing and the signature, so do not write them here."
+
+msgid "قوالب الكتب"
+msgstr "Letter templates"
+
+msgid "إنشاء مسودة نسخة من قالب كتاب"
+msgstr "Letter template draft created"
+
+msgid "تعديل مسودة قالب كتاب"
+msgstr "Letter template draft edited"
+
+msgid "معاينة نسخة من قالب كتاب"
+msgstr "Letter template version previewed"
+
+msgid "تفعيل نسخة من قالب كتاب"
+msgstr "Letter template version activated"
+
+msgid "إهمال مسودة قالب كتاب"
+msgstr "Letter template draft discarded"
+
+msgid "تُعدّ الكتب التالية من هذه النسخة فور تفعيلها، ولا يتغير نصها بعده. وتُؤرشف النسخة المفعّلة الآن."
+msgstr "New letters will use this version as soon as you activate it, and its text can no longer change. The currently active version is archived."
+
+msgid "تفعيل النسخة"
+msgstr "Activate version"
+
+msgid "مسودة جديدة"
+msgstr "New draft"
+
+msgid "مسودة من هذه النسخة"
+msgstr "New draft from this version"
+
+msgid "هل تريد إهمال هذه المسودة؟ لا يمكن تعديلها ولا تفعيلها بعد ذلك."
+msgstr "Discard this draft? You will not be able to edit or activate it afterwards."
+
+msgid "إهمال المسودة"
+msgstr "Discard draft"
+
+msgid "تاريخ التفعيل"
+msgstr "Activated on"
+
+msgid "آخر معاينة"
+msgstr "Last preview"
+
+msgid "لم تُعاين"
+msgstr "Not previewed"
+
+msgid "الإعداد والتفعيل"
+msgstr "Preparation and activation"
+
+msgid "النص الأصلي مع النظام"
+msgstr "Original text supplied with the system"
+
+msgid "شارك في تعديلها"
+msgstr "Edited by"
+
+msgid "فعّلها"
+msgstr "Activated by"
+
+msgid "نسخ هذا القالب"
+msgstr "Versions of this template"
+
+msgid "نصوص كتب بدء المهام وانتهائها. تُعدّ الكتب من النسخة المفعّلة، ويفعّل النسخة من لم يعدّلها."
+msgstr "Texts of the letters that start and end engagements. Letters use the active version, and a version is activated by someone who did not edit it."
+
+msgid "النسخة المفعّلة"
+msgstr "Active version"
+
+msgid "المسودة"
+msgstr "Draft"
+
+msgid "تعديل مسودة القالب"
+msgstr "Edit template draft"
+
+msgid "تغيّرت المسودة بعد فتح الصفحة، فلم تُحفظ تعديلاتك. ما كتبته باقٍ في النموذج أدناه؛ قارنه بالنص الحالي ثم احفظ ليحل محله."
+msgstr "The draft changed after you opened the page, so your changes were not saved. What you typed is still in the form below; compare it with the current text, then save to replace it."
+
+msgid "عدّل هذه المسودة غيرك، ومن عدّل نسخة لا يفعّلها. إن حفظت تعديلك فلن يستطيع أي منكما تفعيلها."
+msgstr "Someone else edited this draft, and whoever edits a version cannot activate it. If you save your changes, neither of you will be able to activate it."
+
+msgid "النص الحالي"
+msgstr "Current text"
+
+msgid "حقول هذا القالب"
+msgstr "Fields of this template"
+
+msgid "اكتب الحقل بقوسيه في أي جزء من النص، فتحل قيمته محله عند إعداد الكتاب."
+msgstr "Write a field with its braces anywhere in the text. Its value replaces it when the letter is prepared."
+
+msgid "إلزامي."
+msgstr "Required."

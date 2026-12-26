@@ -8,16 +8,16 @@ from pathlib import Path
 
 from django.test import override_settings
 from django.urls import resolve, reverse
-from django.utils import translation
+from django.utils import timezone, translation
 
 from apps.correspondence import outgoing
-from apps.correspondence.models import Entry
+from apps.correspondence.models import Entry, TemplateVersion
 from apps.correspondence.numbering import set_opening_number
 from tests.test_correspondence_outgoing import letter_data, other_pdf
 from tests.ui.browser.harness import BrowserTestCase
 from tests.ui.browser.sessions import session_cookie
 from tests.ui.browser.test_journey import FAST_HASHER
-from tests.ui.fixtures import build_demo_dataset
+from tests.ui.fixtures import _user, build_demo_dataset
 
 TEMPLATES = Path(__file__).resolve().parents[3] / "templates"
 HOLD_FORM = re.compile(r"""<form[^>]*action="{% url '([\w:]+)'[^>]*data-hold-confirm""")
@@ -82,6 +82,9 @@ class HoldConfirmTests(BrowserTestCase):
         outgoing.approve(
             approved.pk, seen_fingerprint=outgoing.content_fingerprint(Entry.objects.get(pk=approved.pk)), actor=head, ip="127.0.0.1",
         )
+        _user(data, "head2", "head", "وكيل المدير", head_title="deputy")
+        template_draft = data.template_versions[0]  # كتبها head1، فيفعّلها غيره
+        TemplateVersion.objects.filter(pk=template_draft.pk).update(previewed_at=timezone.now())
         report, users_page = "reports:report_detail", ("accounts:admin_users", None)
         # نموذج الضغط المطوّل ← من يراه وصفحته
         self.places = {
@@ -91,6 +94,7 @@ class HoldConfirmTests(BrowserTestCase):
             "correspondence:approve": (head, "correspondence:entry_detail", pending.pk),
             "correspondence:cancel": (head, "correspondence:entry_detail", approved.pk),
             "correspondence:file_withdraw": (head, "correspondence:entry_detail", pending.pk),
+            "correspondence:template_activate": (users["head2"], "correspondence:template_detail", template_draft.pk),
             "findings:finding_archive": (author, "findings:finding_detail", data.edit_finding.pk),
             "rcm:version_approve": (head, "rcm:version_detail", version.pk),
             "reports:report_approve": (head, report, approving.pk),

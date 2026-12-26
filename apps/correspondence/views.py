@@ -9,7 +9,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.base import ContentFile
-from django.db.models import Count, F, Q
+from django.db.models import Count, F, Prefetch, Q
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -28,7 +28,7 @@ from apps.core.pagination import paginate
 from apps.core.parsing import clean_date_range, normalize_digits
 from apps.core.preview import preview_kind, preview_response
 from apps.core.sorting import apply_sort
-from apps.correspondence import entries, files, incoming, outgoing
+from apps.correspondence import entries, files, incoming, outgoing, template_versions
 from apps.correspondence.access import linkable_engagements, visible_entries
 from apps.correspondence.common import archived_message
 from apps.correspondence.forms import (
@@ -42,11 +42,23 @@ from apps.correspondence.forms import (
     ReopenForm,
     SignedForm,
     SubmitForm,
+    TemplateForm,
     UploadForm,
     WithdrawForm,
 )
-from apps.correspondence.models import DEPARTMENT_CODE, Direction, Issuer, PartyType, Status
+from apps.correspondence.letters import LetterPdfError
+from apps.correspondence.models import (
+    DEPARTMENT_CODE,
+    Direction,
+    Issuer,
+    LetterTemplate,
+    PartyType,
+    Status,
+    TemplateStatus,
+    TemplateVersion,
+)
 from apps.correspondence.numbering import may_set_opening, opening_required, opening_state, set_opening_numbers, today
+from apps.correspondence.templating import FIELDS, REQUIRED, available_fields
 from apps.workpapers.evidence import MAX_FILE_SIZE_BYTES
 
 UPLOADS_NOTICE_DAYS = 30
@@ -113,6 +125,7 @@ def entry_list(request):
             "statuses": Status.choices,
             "party_types": PartyType.choices,
             "issuers": Issuer.choices,
+            "can_manage_templates": request.user.has_permission(template_versions.PERMISSION),
             "show_opening": may_set_opening(request.user) and any(opening_state(value)[1] is None for value in Direction.values),
             "uploads_notice": _uploads_notice(request.user),
         },
@@ -553,6 +566,127 @@ def opening(request):
             messages.success(request, _("حُفظ رقم الافتتاح."))
             return saved(request, redirect("correspondence:entry_list"))
     return render_editor(request, "correspondence/opening_form.html", {"form": form, "year": today().year})
+
+
+@require_GET
+@require_permission(template_versions.PERMISSION)
+def template_list(request):
+    current = TemplateVersion.objects.filter(status__in=(TemplateStatus.ACTIVE, TemplateStatus.DRAFT)).select_related("activated_by")
+    templates = LetterTemplate.objects.order_by("pk").prefetch_related(Prefetch("versions", current, to_attr="current"))
+    rows = [{"template": template, **{version.status: version for version in template.current}} for template in templates]
+    return render(request, "correspondence/template_list.html", {"rows": rows})
+
+
+@require_GET
+@require_permission(template_versions.PERMISSION)
+def template_detail(request, pk):
+    version = _version_or_404(pk)
+    can = template_versions.allowed_actions(request.user, version)
+    history = version.template.versions.select_related("created_by", "activated_by")
+    return render(
+        request,
+        "correspondence/template_detail.html",
+        {
+            "version": version,
+            "can": can,
+            "fingerprint": template_versions.content_fingerprint(version),
+            "editors": [row.user for row in version.editors.select_related("user").order_by("pk")],
+            "history": history,
+            "activation_problem": template_versions.activation_problem(version, request.user) if can["edit"] else None,
+        },
+    )
+
+
+@require_POST
+@require_permission(template_versions.PERMISSION)
+def template_clone(request, pk):
+    version = _version_or_404(pk)
+    try:
+        draft = template_versions.start_draft(version.template_id, pk, actor=request.user, ip=client_ip(request))
+    except ValidationError as error:
+        messages.error(request, " ".join(error.messages))
+        return redirect("correspondence:template_detail", pk)
+    messages.success(request, _("أُنشئت مسودة النسخة %(number)s.") % {"number": draft.version_no})
+    return redirect("correspondence:template_detail", draft.pk)
+
+
+@require_http_methods(["GET", "POST"])
+@require_permission(template_versions.PERMISSION)
+def template_edit(request, pk):
+    version = _version_or_404(pk)
+    if request.method == "GET" and version.status != TemplateStatus.DRAFT:
+        messages.error(request, template_versions.not_draft_message())
+        return redirect("correspondence:template_detail", pk)
+    initial = {**template_versions.texts_of(version), "seen_fingerprint": template_versions.content_fingerprint(version)}
+    form = TemplateForm(request.POST or None, initial=initial, auto_id="template_%s")
+    is_stale = False
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        try:
+            template_versions.edit_draft(
+                pk, data, seen_fingerprint=data["seen_fingerprint"], actor=request.user, ip=client_ip(request)
+            )
+        except ValidationError as error:
+            if is_stale := _is_stale(error):
+                version = _version_or_404(pk)
+                form.show_as_current(template_versions.content_fingerprint(version))
+            else:
+                form.add_error(None, error)
+        else:
+            messages.success(request, _("حُفظت المسودة. عاينها قبل تفعيلها."))
+            return saved(request, redirect("correspondence:template_detail", pk))
+    key = version.template.key
+    return render_editor(
+        request,
+        "correspondence/template_form.html",
+        {
+            "form": form,
+            "version": version,
+            "is_stale": is_stale,
+            "edited_by_other": version.editors.exists() and not template_versions.is_editor(version, request.user),
+            "fields": [
+                {"name": name, "label": FIELDS[name], "is_required": name in REQUIRED[key]} for name in available_fields(key)
+            ],
+        },
+    )
+
+
+@require_GET
+@require_permission(template_versions.PERMISSION)
+def template_preview(request, pk):
+    try:
+        content = template_versions.preview(pk, actor=request.user, ip=client_ip(request))
+    except LetterPdfError:
+        messages.error(request, _("تعذر توليد ملف المعاينة. أبلغ مدير النظام."))
+        return redirect("correspondence:template_detail", pk)
+    return preview_response(ContentFile(content), "template.pdf", None)
+
+
+@require_POST
+@require_permission(template_versions.PERMISSION)
+def template_activate(request, pk):
+    return _act_on_template(request, pk, template_versions.activate, _("فُعّلت النسخة، فتُعدّ منها الكتب التالية. وأُرشفت النسخة السابقة."))
+
+
+@require_POST
+@require_permission(template_versions.PERMISSION)
+def template_discard(request, pk):
+    return _act_on_template(request, pk, template_versions.discard, _("أُهملت المسودة. يمكن بدء مسودة جديدة من النسخة المفعّلة."))
+
+
+def _version_or_404(pk):
+    return get_object_or_404(TemplateVersion.objects.select_related("template", "created_by", "activated_by"), pk=pk)
+
+
+def _act_on_template(request, pk, action, success):
+    try:
+        action(pk, **_seen(request), actor=request.user, ip=client_ip(request))
+    except ValidationError as error:
+        stale = _("تغيّرت النسخة بعد فتح الصفحة، فلم يُنفَّذ الإجراء. هذا نصها الآن؛ راجعه قبل المتابعة.")
+        messages.error(request, stale if _is_stale(error) else " ".join(error.messages))
+    else:
+        messages.success(request, success)
+    return redirect("correspondence:template_detail", pk)
 
 
 def _choice(request, name, allowed):

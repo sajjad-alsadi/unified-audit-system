@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from django.conf import settings
 from django.utils import timezone
 
-from tests.base import REPORT_DETAILS, TEST_PASSWORD, enable_mfa, make_user
+from tests.base import REPORT_DETAILS, TEST_PASSWORD, enable_mfa, make_user, seed_letter_templates
 
 DEMO_PASSWORD = TEST_PASSWORD
 
@@ -71,6 +71,7 @@ class DemoDataset:
     mail: list = field(default_factory=list)  # سجّلها head1؛ أولها مفتوح للتعديل
     past_mail: list = field(default_factory=list)  # من السنة الماضية: مغلق في الأرشيف ثم مفتوح
     letters: list = field(default_factory=list)  # كتب صادرة أعدّها aud1: مسودة مُعادة ثم كتاب قيد الاعتماد
+    template_versions: list = field(default_factory=list)  # من قالب واحد: مسودة ثم المفعّلة
 
 
 def _user(d, username, role, full_name, **extra):
@@ -270,6 +271,16 @@ def _mail(d, head):
     incoming.close_incoming(d.mail[1].pk, "للحفظ والعلم", **who)
     _past_mail(d, head)
     _letters(d, head)
+    _templates(d, who)
+
+
+def _templates(d, who):
+    from apps.correspondence import template_versions
+    from apps.correspondence.models import LetterTemplate
+
+    seed_letter_templates()
+    template = LetterTemplate.objects.get(key="start_scheduled")
+    d.template_versions = [template_versions.start_draft(template.pk, **who), template.versions.get(version_no=1)]
 
 
 def _past_mail(d, head):
