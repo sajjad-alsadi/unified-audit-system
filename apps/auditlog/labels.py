@@ -196,7 +196,7 @@ EVENT_LABELS = {
     "followup_exported": _("تصدير متابعة الملاحظات"),
     "report_details_updated": _("تعديل فترة تقرير أو اجتماع مناقشته"),
     "report_reviewed": _("مراجعة الشعبة لتقرير دوري"),
-    "report_issue_blocked": _("إيقاف إصدار تقرير لعدم مطابقة محتواه المعتمد"),
+    "report_issue_blocked": _("إيقاف إصدار تقرير أو تصحيحه لخلل في محتواه"),
     "report_version_integrity_failed": _("فشل التحقق من بصمة نسخة تقرير مخزّنة"),
     "distribution_password_viewed": _("عرض كلمة مرور نسخة التوزيع"),
     "kpi_exported": _("تصدير لوحة المؤشرات"),

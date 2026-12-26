@@ -26,7 +26,7 @@ from pypdf import PdfReader
 from apps.accounts.models import User
 from apps.auditlog.models import AuditEvent
 from apps.correspondence.models import Entry
-from apps.engagements.models import Engagement
+from apps.engagements.models import Engagement, EngagementStatus
 from apps.findings.models import (
     RISK_SEVERITY_MATRIX,
     Finding,
@@ -120,6 +120,8 @@ CLARIFICATIONS = "1-الإيضاح الأول\n2- الإيضاح الثاني\n3
 WORDS = "جملة تجريبية رقم KPI-7 لاختبار انقسام النص. "
 SYMBOLS = "≥≤≠→←✓✔●○■▪şğΩЖй⚡⚫♿✔\ufe0f"
 INVISIBLE = "\t\n\x01\x07\x85\u200b\u200c\u200d\u2060\u2066\u2069\u200f\ufeff\u00ad\ufe0e\ufe0f\u3000\u115f\u3164"
+UNSEEN = dict.fromkeys((0x2066, 0x2067, 0x2068, 0x2069, 0xFE0E))  # عزل الاتجاه وطلب الشكل النصي
+UNCOVERED = "\u2705 \U0001f680 漢字漢字 \U0001f468\U0001f3fd\u200d\U0001f469 1\ufe0f\u20e3 \ue000 \U0001f1ee\U0001f1f6 س\u20e3 \u0378"
 MIXED = "Mixed TEXT مع نص عربي 2026/01/02 و SWIFT-MT103 و 15% "
 
 
@@ -138,6 +140,16 @@ class Page:
             if box.element is not None and box.element_tag == box.element.tag and name in box.element.get("class", "").split():
                 first.setdefault(box.element, box)
         return list(first.values())
+
+    def overflowing(self):
+        """نصوص خرجت عن خانتها عرضاً."""
+        out = []
+        for cell in self.boxes:
+            if type(cell).__name__ == "TableCellBox":
+                left, right = cell.position_x - 1, cell.position_x + cell.margin_width() + 1
+                texts = [box for box in cell.descendants() if type(box).__name__ == "TextBox"]
+                out += [box.text for box in texts if box.position_x < left or box.position_x + box.width > right]
+        return out
 
 
 def lay_out(html):
@@ -409,6 +421,20 @@ class FormContentTests(FormTestCase):
         for character in SYMBOLS.replace("\ufe0f", ""):
             self.assertGreaterEqual(text.count(character), 6, character)
 
+    def test_uncovered_characters_never_use_a_system_font(self):
+        text = UNCOVERED + "".join(pdf_service.WORD_SYMBOLS)
+        self.finding(text, statement=text, effect=text, recommendation_summary=text)
+        for key in ("introduction", "clarifications"):
+            self.text(key, text)
+        Engagement.objects.filter(pk=self.engagement.pk).update(scope=text)
+        self.engagement.refresh_from_db()
+        User.objects.filter(pk=self.member_auditor.pk).update(full_name=text)
+        SystemSettings.load()
+        SystemSettings.objects.update(company_name=text, division_name=text, report_footer_text=text)
+        html = self.previewed(self.draft())
+        self.assertBundledFontsOnly(html)
+        self.assertGreaterEqual("".join(page.text for page in lay_out(html)).translate(UNSEEN).count("[U+2705]"), 20)
+
     def test_symbols_font_takes_no_arabic(self):
         arabic = "".join(chr(code) for code in range(0x0621, 0x06D4) if chr(code).isalpha()) + "٠١٢٣٤٥٦٧٨٩ ،؛؟ ﷲ ﷺ لا"
         self.finding(arabic, statement=f"{arabic}\u200cنص", effect="Latin 0123 (نص)")
@@ -545,6 +571,25 @@ class LayoutTests(FormTestCase):
         self.assertIn('<div class="sg">', self.rendered[-1])
         self.assertNotIn("font-size", self.rendered[-1].split('<div class="sg">')[1])
 
+    def test_signature_and_width_hold_with_markers(self):
+        report, content = self.snapshot()
+        content["preparers"] = ["المدقق \u2705\u2705"] * 6
+        for joint in ("", " ", "، نص ", "\n"):
+            for size in (3, 12, 30, 60, 120, 240):
+                text = joint.join(["漢"] * size)
+                for shape in ({"statement": text}, {"recommendation": text}, {"effect": text, "recommendation": text}):
+                    content["findings"] = [{**self.blank, **shape}]
+                    self.render(report, content)
+                    pages = lay_out(self.rendered[-1])
+                    with self.subTest(joint=joint, size=size, shape=list(shape)):
+                        signed = [page for page in pages if page.of_class("sg")]
+                        self.assertEqual(len(signed), 1)
+                        self.assertIn("رقم الملاحظة", signed[0].text)
+                        printed = " ".join(page.text for page in pages).translate(UNSEEN)
+                        self.assertEqual(printed.count("[U+6F22]"), size * len(shape))
+                        for page in pages:
+                            self.assertEqual(page.overflowing(), [])
+
     def test_long_scope_is_printed_below_the_table(self):
         report, content = self.snapshot()
         scope = "نطاق التدقيق يشمل فروعاً كثيرة. " * 90
@@ -568,41 +613,74 @@ class LayoutTests(FormTestCase):
 
 
 class UnprintableTextTests(FormTestCase):
-    """رمز لا تغطيه خطوط التقرير يُرفض باسمه وموضعه، ولا يُطبع من خط الخادم."""
+    """ما لا تغطيه خطوط التقرير يُطبع برقمه ويُنبَّه إليه، ولا يوقف إجراءً: قد لا يملك أحد تعديل نصه بعد إرساله."""
 
-    EMOJI, CJK = "\U0001f680", "漢"
+    CHECK, CJK, WORD_BULLET = "\u2705", "漢", "\uf0b7"
 
-    def refused(self, name, report, actor, *expected, lang="ar"):
-        before = (report.state, report.template_family, report.approved_content)
-        page = self.as_user(actor).get(url_in(lang, "reports:report_detail", report.pk))
+    def warned(self, name, report, actor, *expected, lang="ar"):
         response = self.as_user(actor).post(url_in(lang, f"reports:{name}", report.pk), follow=True)
+        warnings = [str(message) for message in response.context["messages"] if message.level_tag == "warning"]
+        self.assertEqual(len(warnings), 1 if expected else 0, warnings)
         for part in expected:
-            self.assertContains(page, part)  # يُعرض بدل الزر قبل الضغط
+            self.assertIn(part, warnings[0])
             self.assertContains(response, part)
+        return self.now(report)
+
+    def test_locked_texts_go_from_submission_to_correction(self):
+        """ملاحظة أُرسلت إلى جهتها ونطاق مهمة قيد التنفيذ: لا يُحرَّران، والتقرير يكتمل بهما."""
+        text = f"{self.WORD_BULLET} بند أول {self.CHECK} منجز"
+        self.finding(statement=text)
+        Finding.objects.update(status=Status.SENT_TO_AUDITEE)
+        Engagement.objects.filter(pk=self.engagement.pk).update(scope=text, status=EngagementStatus.IN_PROGRESS)
+        self.engagement.refresh_from_db()
+        report = self.draft()
+        places = ("نص الملاحظة 1.1", "نطاق المهمة", self.CHECK, "U+2705")
+        report = self.warned("report_submit_review", report, self.member_auditor, *places)
+        self.assertEqual(report.state, ReportState.UNDER_REVIEW)
+        self.go("report_review", report, self.division_head)
+        report = self.warned("report_approve", report, self.director, *places)
+        self.assertEqual(report.state, ReportState.APPROVED)
+        self.assertEqual(report.approved_content["findings"][0]["statement"], text)
+        self.assertEqual(report.approved_content["engagement"]["scope"], text)
+        self.assertEqual(report.approved_content_sha256, pdf_service.snapshot_sha256(report.approved_content))
+        self.go("report_issue", report)
         report = self.now(report)
-        self.assertEqual((report.state, report.template_family, report.approved_content), before)
+        self.assertEqual(report.state, ReportState.ISSUED)
+        self.assertEqual(report.versions.get().content_sha256, report.approved_content_sha256)
+        report = self.corrected(report)
+        self.assertEqual(report.versions.get(version_no=2).content_sha256, report.approved_content_sha256)
+        for html in self.rendered[-2:]:
+            printed = text_of(html).translate(UNSEEN)
+            self.assertEqual(printed.count("• بند أول [U+2705] منجز"), 2)
+            self.assertNotIn(self.WORD_BULLET, html)
+            self.assertNotIn(self.CHECK, html)
+        self.assertEqual(Finding.objects.get().statement, text)
+        self.assertFalse(self.events("report_issue_blocked").exists())
 
-    def test_refused_at_submit_and_at_approval(self):
-        for character, code in ((self.EMOJI, "U+1F680"), (self.CJK, "U+6F22")):
-            with self.subTest(code):
-                Finding.objects.all().update(is_deleted=True)
-                self.finding(statement=f"نص {character} نص")
-                self.refused("report_submit_review", self.draft(), self.member_auditor, character, code, "نص الملاحظة 1.1")
-                self.refused("report_approve", self.make_report(), self.director, character, code, "نص الملاحظة 1.1")
+    def test_mapped_symbols_give_no_warning(self):
+        text = "".join(pdf_service.WORD_SYMBOLS)
+        self.assertLessEqual(set("\uf0b7\uf0a7\uf0d8\uf0fc\uf0a8\uf076"), set(text))
+        for bold in (False, True):
+            self.assertLessEqual(set(map(ord, pdf_service.WORD_SYMBOLS.values())), pdf_service._covered(bold))
+        self.finding(text, statement=text + SYMBOLS + INVISIBLE)
+        report = self.warned("report_submit_review", self.draft(), self.member_auditor)
+        self.go("report_review", report, self.division_head)
+        self.assertEqual(self.warned("report_approve", report, self.director).state, ReportState.APPROVED)
 
-    def test_english_message(self):
+    def test_warning_in_english(self):
         self.finding(self.CJK)
-        self.refused("report_submit_review", self.draft(), self.member_auditor, "U+6F22", "title of finding 1.1", lang="en")
+        self.warned("report_submit_review", self.draft(), self.member_auditor, "U+6F22", "the title of finding 1.1", lang="en")
 
-    def test_every_printed_text_is_checked(self):
+    def test_every_printed_text_is_marked_and_named(self):
         self.finding()
-        report = self.make_report()
-        clean = pdf_service.build_form_snapshot(report)
-        self.assertIsNone(pdf_service.print_problem(clean))
+        clean = pdf_service.build_form_snapshot(self.make_report())
+        report = self.draft()
+        self.assertIsNone(pdf_service.print_warning(clean))
         places = {
             ("header", "company"): "اسم الشركة", ("header", "department"): "اسم القسم", ("header", "division"): "الشعبة", ("footer",): "تذييل",
             ("engagement", "client"): "عميل التدقيق", ("engagement", "scope"): "نطاق", ("texts", "introduction"): "المقدمة",
             ("texts", "clarifications"): "الإيضاحات", ("findings", 0, "title"): "عنوان الملاحظة 1.1", ("findings", 0, "type_label"): "1.1",
+            ("findings", 0, "severity_label"): "خطر الملاحظة 1.1",
             ("findings", 0, "statement"): "نص الملاحظة 1.1", ("findings", 0, "effect"): "أثر الملاحظة 1.1",
             ("findings", 0, "recommendation"): "توصية الملاحظة 1.1", ("preparers", 0): "اسم المُعدّ", ("approver", "name"): "اسم المعتمد",
             ("approver", "title"): "منصب المعتمد",
@@ -613,48 +691,83 @@ class UnprintableTextTests(FormTestCase):
                 parent = content
                 for key in path[:-1]:
                     parent = parent[key]
-                parent[path[-1]] = f"نص {self.EMOJI}"
-                self.assertIn(place, pdf_service.print_problem(content))
+                parent[path[-1]] = f"نص {self.CHECK}"
+                self.assertIn(place, pdf_service.print_warning(content))
+                pdf_service.render_report_pdf_bytes(report, snapshot=content)
+                self.assertIn("U+2705", self.rendered[-1])
+                self.assertNotIn(self.CHECK, self.rendered[-1])
         content = copy.deepcopy(clean)
-        content["engagement"]["title_ar"] = self.EMOJI  # لا يُطبع
-        self.assertIsNone(pdf_service.print_problem(content))
+        content["engagement"]["title_ar"] = self.CHECK  # لا يُطبع
+        self.assertIsNone(pdf_service.print_warning(content))
 
-    def test_approver_name_is_checked_at_approval(self):
-        User.objects.filter(pk=self.director.pk).update(full_name=f"مدير {self.CJK}")
-        self.refused("report_approve", self.make_report(), self.director, "U+6F22", "اسم المعتمد")
-
-    def test_bold_text_is_checked_against_the_bold_font(self):
-        only_regular = min(pdf_service._covered(False) - pdf_service._covered(True))
+    def test_warning_names_every_character_and_place(self):
         clean = pdf_service.build_form_snapshot(self.make_report())
-        self.assertIsNone(pdf_service.print_problem({**clean, "engagement": {**clean["engagement"], "scope": chr(only_regular)}}))
-        self.assertIsNotNone(pdf_service.print_problem({**clean, "preparers": [chr(only_regular)]}))
+        characters = [chr(code) for code in range(0x6F22, 0x6F2C)]
+        warning = pdf_service.print_warning(
+            {**clean, "footer": "".join(characters) * 2, "engagement": {**clean["engagement"], "scope": self.CHECK * 3}}
+        )
+        for character in characters:
+            self.assertEqual(warning.count(f"U+{ord(character):04X}"), 1)
+        self.assertEqual(warning.count("U+2705"), 1)
+        self.assertIn("تذييل", warning)
 
-    def test_symbols_and_invisible_characters_are_accepted(self):
-        self.finding(SYMBOLS + INVISIBLE, statement=SYMBOLS + INVISIBLE)
-        report = self.approved_report()
+    def test_approver_name_is_named_at_approval(self):
+        User.objects.filter(pk=self.director.pk).update(full_name=f"مدير {self.CJK}")
+        report = self.warned("report_approve", self.make_report(), self.director, "U+6F22", "اسم المعتمد")
         self.assertEqual(report.state, ReportState.APPROVED)
 
-    def test_preview_stays_available(self):
-        self.finding(statement=self.EMOJI)
-        self.assertForm(self.previewed(self.draft()))
+    def test_bold_text_is_checked_against_the_bold_font(self):
+        only_regular = chr(min(pdf_service._covered(False) - pdf_service._covered(True)))
+        report = self.draft()
+        clean = pdf_service.build_form_snapshot(report)
+        self.assertIsNone(pdf_service.print_warning({**clean, "engagement": {**clean["engagement"], "scope": only_regular}}))
+        bold = {**clean, "preparers": [only_regular]}
+        self.assertIsNotNone(pdf_service.print_warning(bold))
+        pdf_service.render_report_pdf_bytes(report, snapshot=bold)
+        self.assertNotIn(only_regular, self.rendered[-1])
 
-    def test_other_families_are_not_checked(self):
-        self.finding(statement=self.EMOJI)
+    def test_marker_per_visible_character(self):
+        for text, printed in {
+            "\u2705\ufe0f": "[U+2705]",
+            "\U0001f468\u200d\U0001f469\u200d\U0001f467": "[U+1F468][U+1F469][U+1F467]",
+            "\U0001f44d\U0001f3fd": "[U+1F44D]",
+            "\U0001f468\U0001f3fd\u200d\U0001f680 نص": "[U+1F468][U+1F680] نص",
+            "✌\ufe0f\U0001f3fd": "✌",
+            "\U0001f3fd": "[U+1F3FD]",
+            "أ\U0001f3fd": "أ[U+1F3FD]",
+            "1\ufe0f\u20e3": "1[U+20E3]",
+            "\uf0b7\tبند": "•\tبند",
+            "\ue000": "[U+E000]",
+            "\u0378": "[U+0378]",
+            "\U0001f680\u200dب": "[U+1F680]ب",
+            "ب\u200d": "ب\u200d",
+            "سطر\x0bسطر": "سطر سطر",
+        }.items():
+            with self.subTest(ascii(text)):
+                result = pdf_service._printable(pdf_service._with_markers(text, False)[0])
+                self.assertEqual(result.translate(UNSEEN), printed)
+
+    def test_later_change_of_the_table_does_not_stop_an_approved_report(self):
+        self.finding(statement=self.WORD_BULLET)
+        report = self.approved_report()
+        with mock.patch.dict(pdf_service.WORD_SYMBOLS, clear=True):
+            self.go("report_issue", report)
+            self.assertEqual(self.now(report).state, ReportState.ISSUED)
+            self.assertIn("U+F0B7", self.rendered[-1])
+            self.corrected(report)
+
+    def test_preview_shows_the_marker(self):
+        self.finding(statement=self.CHECK)
+        html = self.previewed(self.draft())
+        self.assertForm(html)
+        self.assertIn("U+2705", html)
+
+    def test_other_families_are_not_touched(self):
+        self.finding(statement=self.CHECK)
         report = self.legacy(**{name: REPORT_DETAILS[name] for name in NO_MEETING})
         self.go("report_issue", report)
         self.assertEqual(self.now(report).state, ReportState.ISSUED)
-
-    def test_correction_with_new_unprintable_text_is_blocked(self):
-        self.finding()
-        report = self.issued_report()
-        Finding.objects.update(statement=self.EMOJI)
-        self.assertBlockedFor("report_correct", report, "content_not_printable")
-
-    def test_issue_never_prints_an_uncovered_character(self):
-        self.finding()
-        report = self.approved_report()
-        findings = [{**report.approved_content["findings"][0], "statement": self.CJK}]
-        self.assertBlockedFor("report_issue", self.with_snapshot(report, findings=findings), "content_not_printable")
+        self.assertIn(self.CHECK, self.rendered[-1])
 
 
 class RenderingChoiceTests(FormTestCase):

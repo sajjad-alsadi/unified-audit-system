@@ -9,6 +9,7 @@ from django.test import override_settings, skipUnlessDBFeature
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
+from apps.accounts.models import User
 from apps.auditlog.models import AuditEvent
 from apps.engagements.models import EngagementMember
 from apps.notifications.models import Notification
@@ -30,8 +31,10 @@ NO_MEETING = {"discussion_held_on": None, "discussion_attendees": ""}
 NAMES = "أول الأسماء السرية\nثاني الأسماء السرية"
 SECRET = "الأسماء السرية"
 PERIOD_NEEDED = {
-    "ar": "تنقص فترة التقرير (من وإلى)، وهي لازمة قبل إرساله ومراجعته واعتماده.",
-    "en": "The report period (from and to) is missing. It is needed before the report is submitted, reviewed and approved.",
+    "ar": "تنقص فترة التقرير (من وإلى)، وهي لازمة قبل إرساله ومراجعته واعتماده. "
+          "يستطيع إدخالها أي عضو في فريق المهمة، ويُسند الأعضاء من صفحة المهمة.",
+    "en": "The report period (from and to) is missing. It is needed before the report is submitted, reviewed and approved. "
+          "Any member of the engagement team can enter it. Members are assigned on the engagement page.",
 }
 MEETING_NEEDED = {
     "ar": "ينقص تاريخ اجتماع مناقشة الملاحظات وحضوره، وهما لازمان قبل اعتماد التقرير وإصداره.",
@@ -111,6 +114,17 @@ class RequiredTests(DetailsTestCase):
         self.assertNotIn(PERIOD_NEEDED["ar"], text_of(self.view(report, self.viewer)))
         self.edit(report, self.member_auditor, NO_MEETING | {"discussion_held_on": ""})
         self.submit(report)  # الاجتماع لا يُطلب للإرسال
+
+    def test_disabled_creator_and_empty_team(self):
+        """لا مُعِدّ يعمل: يقرأ المدير من يدخل الفترة، ثم يدخلها عضو يُسنده."""
+        report = self.draft(**NO_PERIOD)
+        EngagementMember.objects.filter(engagement=self.engagement, role_in_team=EngagementMember.TeamRole.MEMBER).delete()
+        User.objects.filter(pk=self.member_auditor.pk).update(is_active=False)
+        self.assertBlocked("report_submit_review", report, self.director, PERIOD_NEEDED, ReportState.DRAFT)
+        newcomer = make_user("newcomer", "auditor")
+        EngagementMember.objects.create(engagement=self.engagement, user=newcomer)
+        self.edit(report, newcomer)
+        self.assertEqual(self.now(report).covers_from, REPORT_DETAILS["covers_from"])
 
     def test_review_refused_without_period(self):
         """قيد المراجعة عند الترقية ولم يُراجَع: إضافة الفترة تمسح المراجعة، فلا تُطلب قبلها."""

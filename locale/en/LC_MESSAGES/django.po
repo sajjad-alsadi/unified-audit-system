@@ -7552,8 +7552,8 @@ msgstr "The closing date is earlier than the opening date."
 msgid "مراجعة الشعبة لتقرير دوري"
 msgstr "Division review of a periodic report"
 
-msgid "إيقاف إصدار تقرير لعدم مطابقة محتواه المعتمد"
-msgstr "Report issue blocked: approved content mismatch"
+msgid "إيقاف إصدار تقرير أو تصحيحه لخلل في محتواه"
+msgstr "Report issue or correction blocked: problem with its content"
 
 msgid "فشل التحقق من بصمة نسخة تقرير مخزّنة"
 msgstr "Stored report version failed integrity check"
@@ -8910,8 +8910,8 @@ msgstr "No separate reviewer and approver who did not prepare the report would r
 msgid "لا يُرسل التقرير: فريق المهمة لا يترك له مراجعاً ومعتمداً مختلفين من غير مُعدّيه (فصل المهام). اطلب تعديل فريق المهمة ثم أرسله."
 msgstr "The report cannot be submitted: the engagement team leaves no separate reviewer and approver who did not prepare it (segregation of duties). Ask for the engagement team to be changed, then submit it."
 
-msgid "تنقص فترة التقرير (من وإلى)، وهي لازمة قبل إرساله ومراجعته واعتماده."
-msgstr "The report period (from and to) is missing. It is needed before the report is submitted, reviewed and approved."
+msgid "تنقص فترة التقرير (من وإلى)، وهي لازمة قبل إرساله ومراجعته واعتماده. يستطيع إدخالها أي عضو في فريق المهمة، ويُسند الأعضاء من صفحة المهمة."
+msgstr "The report period (from and to) is missing. It is needed before the report is submitted, reviewed and approved. Any member of the engagement team can enter it. Members are assigned on the engagement page."
 
 msgid "ينقص تاريخ اجتماع مناقشة الملاحظات وحضوره، وهما لازمان قبل اعتماد التقرير وإصداره."
 msgstr "The date and attendees of the findings discussion meeting are missing. They are needed before the report is approved and issued."
@@ -9104,8 +9104,8 @@ msgid "منصب المعتمد"
 msgstr "the approver's title"
 
 #, python-format
-msgid "في %(place)s رموز لا تطبعها خطوط التقرير: %(characters)s. احذفها أو اكتب بديلها ثم أعد المحاولة."
-msgstr "The report fonts cannot print these characters in %(place)s: %(characters)s. Remove or replace them, then try again."
+msgid "رموز لا تغطيها خطوط التقرير يُطبع رقم كل منها بدل شكله — %(places)s."
+msgstr "The report fonts do not cover some characters, so the code of each is printed instead — %(places)s."
 
 msgid "مبيّن أسفل الجدول"
 msgstr "Shown below the table"

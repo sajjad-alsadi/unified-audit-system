@@ -42,14 +42,11 @@ class NoPdfTemplateError(Exception):
 
 
 class FrozenContentError(Exception):
-    """محتوى لا يُصدر ولا يُصحَّح به: لقطة الاعتماد مفقودة أو لا تطابق بصمتها أو مخطط قالبها (م-36)، أو نص لا تغطيه خطوط التقرير.
+    """لقطة الاعتماد مفقودة أو لا تطابق بصمتها أو مخطط قالبها، فلا يُصدر منها ولا يُصحَّح (م-36). `reason` يُكتب في سجل التدقيق."""
 
-    `reason` يُكتب في سجل التدقيق، و`message` للمستخدم إن كان له ما يصلحه.
-    """
-
-    def __init__(self, reason, message=""):
+    def __init__(self, reason):
         super().__init__(reason)
-        self.reason, self.message = reason, message
+        self.reason = reason
 
 
 # القوالب الرسمية المتاحة لكل نوع (م-43)، وبقية الأنواع لا تُصدر PDF حتى يُعتمد لها قالب.
@@ -423,26 +420,74 @@ def _printed_texts(snapshot):
     yield _("منصب المعتمد"), approver["title"], True
 
 
-def print_problem(snapshot) -> str | None:
-    """أول موضع فيه رموز لا تغطيها خطوط التقرير، أو None. لو تُركت لطُبعت من خط الخادم أو مربعاً فارغاً."""
+# رموز خطَّي Word ‏Symbol وWingdings: يحملها اللصق بأرقام خاصة بلا معنى خارجهما، فتُطبع بنظيرها العادي الذي تغطيه خطوط التقرير.
+# ما اختلف معناه بين الخطين أُخذ بمعناه نقطةً في القوائم، وما لا يُعرف قصده يبقى خارج الجدول فيُطبع رقمه.
+WORD_SYMBOLS = {
+    "\uf0b7": "•",  # Symbol: نقطة القائمة المعتادة
+    "\uf0a7": "▪",  # Wingdings: مربع صغير
+    "\uf0d8": "➢",  # Wingdings: رأس سهم
+    "\uf0fc": "✓",  # Wingdings: علامة صح
+    "\uf0a8": "□",  # Wingdings: مربع فارغ
+    "\uf076": "❖",  # Wingdings: معيّن
+    "\uf0e0": "→",  # Wingdings: سهم «-->» الذي يحوّله Word
+    "\uf0fb": "✗",  # Wingdings: علامة خطأ
+    "\uf0fd": "☒",  # Wingdings: خانة بعلامة خطأ
+    "\uf0fe": "☑",  # Wingdings: خانة بعلامة صح
+}
+JOINER = "\u200d"
+SKIN_TONES = {chr(code) for code in range(0x1F3FB, 0x1F400)}
+
+
+def _with_markers(text, bold):
+    """(النص كما يُطبع بهذا الوزن، ما لا تغطيه خطوطه): نظير رموز Word، و«[U+2705]» لكل رمز بلا خط.
+
+    الرمز التعبيري المركّب علامة لكل رمز ظاهر فيه: لون البشرة بعد رمز، والواصل بعد علامة، ليسا رمزين بذاتهما.
+    """
+    printed, missing = [], []
+    after_symbol = after_marker = False
+    for char in text:
+        if char in SKIN_TONES and after_symbol or char == JOINER and after_marker:
+            continue
+        char = WORD_SYMBOLS.get(char, char)
+        if ord(char) in _covered(bold) or _prints_nothing(char):
+            printed.append(char)
+            if ord(char) in SELECTORS:
+                continue
+            after_marker = False
+        else:
+            printed.append(f"[U+{ord(char):04X}]")
+            missing.append(char)
+            after_marker = True
+        after_symbol = unicodedata.category(char) in ("So", "Cn")  # Cn: رمز أحدث من جدول Python
+    return "".join(printed), list(dict.fromkeys(missing))
+
+
+BOLD_PARTS = {"header", "footer", "preparers", "approver"}
+
+
+def _marked(value, bold=False):
+    """اللقطة بنصوصها بعد `_with_markers`، بوزن كل نص كما في `_printed_texts`."""
+    if isinstance(value, str):
+        return _with_markers(value, bold)[0]
+    if isinstance(value, dict):
+        return {key: _marked(item, bold or key in BOLD_PARTS or key == "severity_label") for key, item in value.items()}
+    return [_marked(item, bold) for item in value] if isinstance(value, list) else value
+
+
+def print_warning(snapshot) -> str | None:
+    """تنبيه بكل رمز يُطبع رقمه بدل شكله وموضعه، أو None. لا يوقف إجراءً: قد لا يملك أحد تعديل النص بعد إرساله."""
+    places = []
     for place, text, bold in _printed_texts(snapshot):
-        missing = [char for char in dict.fromkeys(text) if ord(char) not in _covered(bold) and not _prints_nothing(char)]
-        if missing:
-            characters = "، ".join(f"\u2068{char}\u2069 (U+{ord(char):04X})" for char in missing[:5])
-            return _("في %(place)s رموز لا تطبعها خطوط التقرير: %(characters)s. احذفها أو اكتب بديلها ثم أعد المحاولة.") % {
-                "place": place, "characters": characters,
-            }
-    return None
-
-
-def unprintable(report, approver=None) -> str | None:
-    """ما يمنع طباعة تقرير بالقالب المطابق للنموذج من بياناته الآن، أو None. `approver` من سيعتمده."""
-    if not _uses_form(report):
+        if missing := _with_markers(text, bold)[1]:
+            places.append(f"{place}: " + "، ".join(f"\u2068{char}\u2069 (U+{ord(char):04X})" for char in missing))
+    if not places:
         return None
-    snapshot = build_form_snapshot(report)
-    if approver is not None:
-        snapshot["approver"]["name"] = _person(approver)
-    return print_problem(snapshot)
+    return _("رموز لا تغطيها خطوط التقرير يُطبع رقم كل منها بدل شكله — %(places)s.") % {"places": "؛ ".join(places)}
+
+
+def report_print_warning(report) -> str | None:
+    """`print_warning` لما سيُطبع: لقطة الاعتماد إن وُجدت، وإلا البيانات الحالية. للقالب المطابق للنموذج وحده."""
+    return print_warning(report.approved_content or build_form_snapshot(report)) if _uses_form(report) else None
 
 
 def snapshot_sha256(snapshot):
@@ -482,7 +527,7 @@ WIDE_CHARS = re.compile("[سشصضفپچڤگٸA-Zmw@%©—…]")
 
 def _lines(text, width):
     """عدد أسطر النص في هذا العرض، بتقدير يميل إلى الزيادة."""
-    widened = WIDE_CHARS.sub(r"\g<0>\g<0>", text)
+    widened = WIDE_CHARS.sub(r"\g<0>\g<0>", text.replace("][U+", "] [U+"))  # السطر ينقسم بين علامتين متلاصقتين
     return sum(max(1, len(textwrap.wrap(line, int(width / CHAR_WIDTH)))) for line in widened.split("\n"))
 
 
@@ -506,15 +551,17 @@ def is_long(finding, reserved=0):
 
 
 TAIL_LENGTH = 250  # نحو أربعة أسطر
+SENTENCE_ENDS = (r"\n+", r"(?<=[.؛؟!])\s+")
+WORD_ENDS = (r"\s+", r"(?<=\])(?=\[U\+)")  # أو بين علامتي رمزين متلاصقتين
 
 
 def _split_tail(text):
     """(النص، ذيله): الذيل من آخر فقرة أو جملة قصيرة، وإلا فآخر كلماته."""
     start = max(0, len(text) - TAIL_LENGTH)
-    for boundary in (r"\n+", r"(?<=[.؛؟!])\s+", r"\s+"):
+    for boundary in SENTENCE_ENDS + WORD_ENDS:
         cuts = [match for match in re.finditer(boundary, text) if match.start() >= start and text[match.end() :].strip()]
         if cuts:
-            cut = cuts[-1] if boundary != r"\s+" else cuts[0]
+            cut = cuts[-1] if boundary in SENTENCE_ENDS else cuts[0]
             return text[: cut.start()], text[cut.end() :]
     return text, ""
 
@@ -580,8 +627,8 @@ def _signature(rows, approver, last):
 SCOPE_WIDTH, SCOPE_LINES = 80, 12
 
 
-# رقم مركّب داخل نص عربي (كتاب 2026-7-12) تنقلب أجزاؤه إن لم يُعزل اتجاهه
-COMPOUND = re.compile(r"[0-9A-Za-z٠-٩]+(?:[-/.:@+&#\\][0-9A-Za-z٠-٩]+)+")
+# رقم مركّب داخل نص عربي (كتاب 2026-7-12)، أو علامة رمز بلا خط، تنقلب أجزاؤه إن لم يُعزل اتجاهه
+COMPOUND = re.compile(r"\[U\+[0-9A-F]{4,6}\]|[0-9A-Za-z٠-٩]+(?:[-/.:@+&#\\][0-9A-Za-z٠-٩]+)+")
 
 
 TEXT_STYLE = "\ufe0e"
@@ -594,7 +641,7 @@ def _printed(character):
     if code < 0x0300 and character.isprintable() or character in "\n\r\t" or code in SHAPING:
         return character
     if _prints_nothing(character) and (code in SELECTORS or code not in _covered(False)):
-        return " " if unicodedata.category(character).startswith("Z") else ""
+        return " " if character.isspace() else ""
     return character + TEXT_STYLE if code >= 0x2000 and unicodedata.category(character) in ("So", "Sm", "Po", "Sk") else character
 
 
@@ -624,6 +671,8 @@ def _clauses(text):
 
 
 def _form_context(report, snapshot, watermarked, version_no):
+    """اللقطة تبقى كما كُتبت، والعلامات تُوضع هنا قبل تقدير الأسطر: فلا يمس تعديل جدولها بصمة، ويطبع التصحيح كالأصل."""
+    snapshot = _marked(snapshot)
     names = snapshot["preparers"]
     rows = [names[start : start + PREPARERS_PER_ROW] for start in range(0, len(names), PREPARERS_PER_ROW)]
     signature, reserved = _signature(rows, snapshot["approver"], snapshot["findings"][-1] if snapshot["findings"] else None)
@@ -669,8 +718,6 @@ def generate_report_version(report, created_by, watermarked, snapshot=None, corr
         raise NoPdfTemplateError(report.report_type)
     if snapshot is None:
         snapshot = build_snapshot(report)
-    if _uses_form(report) and (problem := print_problem(snapshot)):
-        raise FrozenContentError("content_not_printable", problem)
     next_no = (report.versions.order_by("-version_no").values_list("version_no", flat=True).first() or 0) + 1
     content = render_report_pdf_bytes(report, watermarked=watermarked, version_no=next_no, snapshot=snapshot)
     version = ReportVersion(
