@@ -387,7 +387,7 @@ SELECTORS = {*range(0x180B, 0x1810), *range(0xFE00, 0xFE10), *range(0xE0100, 0xE
 FILLERS = {0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x3164, 0xFFA0}
 
 
-def _prints_nothing(character):
+def prints_nothing(character):
     code, category = ord(character), unicodedata.category(character)
     if category == "Cf":
         return code not in VISIBLE_FORMATS
@@ -449,7 +449,7 @@ def _with_markers(text, bold):
         if char in SKIN_TONES and after_symbol or char == JOINER and after_marker:
             continue
         char = WORD_SYMBOLS.get(char, char)
-        if ord(char) in _covered(bold) or _prints_nothing(char):
+        if ord(char) in _covered(bold) or prints_nothing(char):
             printed.append(char)
             if ord(char) in SELECTORS:
                 continue
@@ -640,7 +640,7 @@ def _printed(character):
     code = ord(character)
     if code < 0x0300 and character.isprintable() or character in "\n\r\t" or code in SHAPING:
         return character
-    if _prints_nothing(character) and (code in SELECTORS or code not in _covered(False)):
+    if prints_nothing(character) and (code in SELECTORS or code not in _covered(False)):
         return " " if character.isspace() else ""
     return character + TEXT_STYLE if code >= 0x2000 and unicodedata.category(character) in ("So", "Sm", "Po", "Sk") else character
 
@@ -652,6 +652,19 @@ def _printable(value):
     if isinstance(value, dict):
         return {key: _printable(item) for key, item in value.items()}
     return [_printable(item) for item in value] if isinstance(value, list) else value
+
+
+# لما يُطبع خارج التقارير: كلمة مركّبة كاملة بشرطتها السفلية ورابطها وعلامة «+» قبلها. عزل بعضها يقلبها («v2.xlsx_report»)؛
+# والتقرير يبقى على COMPOUND فلا يتغير ما اعتُمد شكله
+WHOLE_COMPOUND = re.compile(
+    r"\[U\+[0-9A-F]{4,6}\]|\+?[0-9A-Za-z٠-٩]+(?:[-_/.:@+&#=?%~\\]+[0-9A-Za-z٠-٩]+)+|\+[0-9٠-٩]+"
+)
+
+
+def printable_text(text, bold=False):
+    """نص كما يُطبع بهذا الوزن من الخطوط المضمّنة وحدها، برقم كل رمز لا تغطيه. لما يُطبع خارج التقارير كالكتب."""
+    printed = "".join(map(_printed, _with_markers(text, bold)[0]))
+    return WHOLE_COMPOUND.sub("\u2066\\g<0>\u2069", printed)
 
 
 CLAUSE = re.compile(r"\s*(?:(?P<number>[0-9٠-٩]{1,2}-)(?![0-9٠-٩])|(?P<letter>[\u0621-\u064A]\.))\s*(?P<text>.*)")

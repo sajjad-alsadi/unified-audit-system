@@ -126,10 +126,10 @@ MIXED = "Mixed TEXT مع نص عربي 2026/01/02 و SWIFT-MT103 و 15% "
 
 
 class Page:
-    """صفحة بعد تخطيطها: نصها كما يُقرأ، وصناديقها."""
+    """صفحة بعد تخطيطها: نصها كما يُقرأ، وصناديقها. و`fixed` تضم ما داخل المثبَّت في كل صفحة."""
 
-    def __init__(self, page):
-        self.boxes = list(page._page_box.descendants())
+    def __init__(self, page, fixed=False):
+        self.boxes = list(page._page_box.descendants(placeholders=fixed))
         self.text = re.sub(r"\s+", " ", " ".join(box.text for box in self.boxes if type(box).__name__ == "TextBox"))
         self.text = re.sub("[\u2066-\u2069]", "", self.text)
 
@@ -152,12 +152,12 @@ class Page:
         return out
 
 
-def lay_out(html):
+def lay_out(html, fixed=False):
     import weasyprint
 
     base_url = f"{settings.PDF_FONTS_DIR.as_uri()}/"
     document = weasyprint.HTML(string=html, base_url=base_url, url_fetcher=pdf_service.pdf_url_fetcher()).render()
-    return [Page(page) for page in document.pages]
+    return [Page(page, fixed) for page in document.pages]
 
 
 class FormTestCase(DetailsTestCase):
