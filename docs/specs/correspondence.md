@@ -480,7 +480,7 @@
 |---|---|---|
 | 0.26.0 | 1 — درجة الخطر | منفَّذة |
 | 0.27.0 | 2 — السجل ورقم التقرير | منفَّذة |
-| 0.28.0 | 5أ — قالب التقرير المطابق وفترته واجتماعه ([`plan-correspondence-stage5a.md`](../../tasks/plan-correspondence-stage5a.md)) | منفَّذة، والمقارنة البصرية بانتظار المالك |
+| 0.28.0 | 5أ — قالب التقرير المطابق وفترته واجتماعه ([`plan-correspondence-stage5a.md`](../../tasks/plan-correspondence-stage5a.md)) | منفَّذة، واعتمد المالك شكل التقرير (2026-12-26) |
 | 0.29.0 | 3 — الكتب ([`plan-correspondence-stage3.md`](../../tasks/plan-correspondence-stage3.md)) | التالية |
 | 0.30.0 | 4 — متابعة الوارد ([`plan-correspondence-stage4.md`](../../tasks/plan-correspondence-stage4.md)) | |
 | 0.31.0 | 5ب — اعتماد التصحيح وكتاب الانتهاء ([`plan-correspondence-stage5b6.md`](../../tasks/plan-correspondence-stage5b6.md)) | |
