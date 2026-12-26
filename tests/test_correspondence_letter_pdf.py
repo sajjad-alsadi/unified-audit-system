@@ -6,6 +6,7 @@ import io
 import re
 import shutil
 import tempfile
+from collections import Counter
 from datetime import date
 from pathlib import Path
 from unittest import mock, skipUnless
@@ -192,7 +193,7 @@ class LetterContentTests(LetterTestCase):
         """كما في التقرير، وبالجدول نفسه (tests/test_report_template_v2.py)."""
         lines, expected = typed_lines()
         printed = visual_lines(render_letter_pdf(content(body=lines), draft=False))
-        self.assertEqual([line for line in expected if line not in printed], [])
+        self.assertEqual(Counter(expected) - Counter(printed), Counter())
 
     def test_every_field_isolates_whole_words(self):
         word = "$1,250,000.50"

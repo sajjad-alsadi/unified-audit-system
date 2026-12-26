@@ -10,6 +10,7 @@ import random
 import re
 import tempfile
 import time
+from collections import Counter
 from datetime import timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -137,6 +138,11 @@ TYPED = (
     "100,000", "1,250.50", "1,250,000.50", "5,000-7,000", "1,250.50–7,000.75", "$1,000.50", "-$1,000.50", "1,000.50$", "€1,000", "1,000€-2,000€",
     "١٬٢٥٠٫٥٠", "١٬٢٥٠٬٠٠٠٫٥٠", "-١٢٫٥٪", "٥٬٠٠٠-٧٬٠٠٠", "1،250،000.50",
     "Core Banking v2.0", "ISO 27001:2022", "VISA (5-10)",
+    # آلاف مفصولة بمسافة: عادية وثابتة وثابتة ضيقة ورفيعة
+    "1 250 000", "1 250", "25 000", "1\u00a0250\u00a0000", "1\u202f250\u202f000", "1\u2009250\u2009000", "١ ٢٥٠ ٠٠٠", "٢٥\u00a0٠٠٠٫٥٠",
+    "1 250 000.50", "1 250 000,50", "-1 250 000", "+1 250 000", "±25 000", "$1 250 000.50", "-$1 250 000", "1 250 000€", "12 500%",
+    "1 250 000-2 500 000", "500–1 250 000", "1 250.50-2 000.75", "$1 000-$2 000", "USD 1 250 000", "+964 7701 234 567", "+964 1 234 567",
+    "100 200 300",  # ملتبسة بين قائمة ومبلغ، فتُعد مبلغاً: قلب المبلغ أسوأ من قراءة قائمة من اليسار
 )
 # وما يخص الجملة يبقى في جهتها: النص، وما يُطبع منه من اليسار إلى اليمين بلا الكلمات العربية
 IN_SENTENCE = (
@@ -158,6 +164,22 @@ IN_SENTENCE = (
     ("ملفا a_b.txt، c_d.txt", "c_d.txt ،a_b.txt"),
     ("ملفا a_b.txt, c_d.txt", "c_d.txt ,a_b.txt"),
     ("5- البند", "-5"),
+    ("بلغ 1 250 000.", ".1 250 000"),
+    ("(بلغ 25 000)، ثم", "،(25 000 )"),
+    ("وبلغت1 250 000دينار", "1 250 000"),
+    ("من 1 250 000 إلى 2 500 000", "2 500 000 1 250 000"),
+    ("بين 1 250 - 2 500", "2 500 - 1 250"),
+    ("في 2026 مبلغ 1 250 000 IQD", "IQD 1 250 000 2026"),
+    ("عام 2026 1 250 000", "1 250 000 2026"),
+    ("التاريخ 2026 12 26", "26 12 2026"),
+    ("العددان 1 25", "25 1"),
+    ("الأعداد 100 200 30", "30 200 100"),
+    ("الأعداد 7 25 100 200", "200 100 25 7"),
+    ("الأعداد 1 250 0000", "0000 250 1"),
+    ("الرقم 1250 000", "000 1250"),
+    ("الهاتف 770 123 4567", "4567 123 770"),
+    ("الكتاب 4/1/40 250 صفحة", "250 4/1/40"),
+    ("بمسافتين 1  250", "250 1"),
 )
 
 
@@ -213,7 +235,7 @@ def visual_lines(pdf):
 
 
 def random_words(count=300):
-    """كلمات عشوائية ثابتة البذرة من أرقام ولاتينية وفواصل، تبدأ وتنتهي بما يخص الكلمة."""
+    """كلمات عشوائية ثابتة البذرة من أرقام ولاتينية وفواصل، تبدأ وتنتهي بما يخص الكلمة؛ ثم مبالغ آلافها مفصولة بمسافة."""
     chance = random.Random(28)
     parts = "0123456789", "٠١٢٣٤٥٦٧٨٩", "abcXYZ"
     words = set()
@@ -224,6 +246,12 @@ def random_words(count=300):
             separator = "".join(chance.choices("-–_/.:@+&#=?%~\\,;!$*'\"|^<>٪٫٬€±", k=chance.randint(1, 2)))
             word += separator + (run if chance.random() < 0.8 else f"({run})")
         words.add(chance.choice(("", "", "+", "-", "$", "±")) + word + chance.choice(("", "", "%", "٪", "€")))
+    for _ in range(60):
+        space = chance.choice(" \u00a0\u202f\u2009")
+        digits = chance.choice(parts[:2])
+        groups = [chance.randint(1, 3), *[3] * chance.randint(1, 3)]
+        amount = space.join("".join(chance.choices(digits, k=size)) for size in groups)
+        words.add(chance.choice(("", "+", "-", "$", "-$", "±")) + amount + chance.choice(("", ".50", ",5", "٫٢٥")) + chance.choice(("", "%", "€")))
     return sorted(words)
 
 
@@ -232,7 +260,7 @@ def typed_lines():
     words = [*TYPED, *random_words()]
     lines = [f"قبل {word} بعد" for word in words] + [f"قبل \u2705{word}\u2705 بعد" for word in TYPED]
     expected = words + [f"[U+2705]{word}[U+2705]" for word in TYPED]
-    return "\n".join([*lines, *(text for text, _ in IN_SENTENCE)]), [*expected, *(printed for _, printed in IN_SENTENCE)]
+    return "\n".join([*lines, *(text for text, _ in IN_SENTENCE)]), [" ".join(line.split()) for line in [*expected, *(printed for _, printed in IN_SENTENCE)]]
 
 
 def lay_out(html, fixed=False):
@@ -335,7 +363,7 @@ class WordIsolationTests(SimpleTestCase):
     def test_time_is_linear(self):
         """وقت المعالج لا الساعة، والحد واسع: التعبير السابق أخذ 25 ثانية لأربعين ألف حرف، ويتضاعف الوقت أربعاً بمضاعفة الطول."""
         size = 200_000
-        for unit in ("a", "5", "٥", "_", "-", ".", "(", ")", "%", " ", "a_", "a ", "a. ", "(a", "+9 ", "+9 1 ", "5،", "5\u00a0", "[U+", "[U+2705]", "ب-5", "-(a"):
+        for unit in ("a", "5", "٥", "_", "-", ".", "(", ")", "%", " ", "a_", "a ", "a. ", "(a", "+9 ", "+9 1 ", "5،", "5\u00a0", "100 ", "5 100 ", "100\u2009", "(5 100 ", "100 200-", "[U+", "[U+2705]", "ب-5", "-(a"):
             text = unit * (size // len(unit))
             for shape in (text, f"نص a{text}", f"{text}5 نص"):
                 with self.subTest(unit=unit, start=shape[:3]):
@@ -474,7 +502,7 @@ class FormContentTests(FormTestCase):
         lines, expected = typed_lines()
         self.text("introduction", lines)
         printed = visual_lines(html_to_pdf(self.previewed(self.draft())))
-        self.assertEqual([line for line in expected if line not in printed], [])
+        self.assertEqual(Counter(expected) - Counter(printed), Counter())
 
     def test_every_field_isolates_whole_words(self):
         word = "$1,250,000.50"

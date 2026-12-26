@@ -11,13 +11,24 @@ LRI, PDI, LRO, PDF = "\u2066", "\u2069", "\u202d", "\u202c"
 # الحروف العربية والعبرية وحركاتها، دون الأرقام وفواصلها (٪ ٫ ٬)، ومحارف الاتجاه: عندها تنتهي الكلمة
 RTL = "\u0590-\u060b\u060d-\u065f\u066d-\u06ef\u06fa-\u08ff\ufb1d-\ufdff\ufe70-\ufefe\U00010800-\U00010fff\U0001e800-\U0001efff"
 CONTROLS = "\u200e\u200f\u202a-\u202e\u2066-\u2069"
-# الفاصلة العربية والمسافة الثابتة من الكلمة إن فصلتا آلاف الرقم وحدها
-WORD = re.compile(rf"(?:[^\s\u060c{RTL}{CONTROLS}]|(?<=\d)[\u060c\u00a0\u202f](?=\d{{3}}(?!\d)))+")
+# مبلغ آلافه مفصولة بمسافة واحدة («1 250 000»): رقم إلى ثلاثة ثم ثلاثات، فهو كلمة واحدة. ولا يُعد مبلغاً ما قبله أو بعده
+# رقم آخر من القائمة نفسها («100 200 30»)، ولا ما بدأ وسط كلمة («4/1/40 250»)، إلا طرف مدى («500-1 250 000»).
+# والملتبس («100 200 300») يُعد مبلغاً: قلب المبلغ أسوأ من قراءة قائمة من اليسار
+SPACE = "[ \u00a0\u202f\u2009]"
+SPACED_AMOUNT = (
+    r"(?<![0-9A-Za-z\u0660-\u0669\u06f0-\u06f9])"
+    + "".join(rf"(?<!(?<!\S)\d{{{size}}}{SPACE})" for size in (1, 2, 3))
+    + r"(?:(?<!\d[^\s)\]])|(?<=(?<!\d)\d{3}[-–])|(?<=[.,٫]\d{2}[-–]))"
+    + rf"\d{{1,3}}(?:{SPACE}\d{{3}})++(?!\d|{SPACE}\d)"
+)
+# والفاصلة العربية من الكلمة إن فصلت آلاف الرقم وحدها
+WORD = re.compile(rf"(?:{SPACED_AMOUNT}|[^\s\u060c{RTL}{CONTROLS}]|(?<=\d)\u060c(?=\d{{3}}(?!\d)))+")
 RTL_CHARACTER = re.compile(f"[{RTL}]")
 MARKER = re.compile(r"\[U\+[0-9A-F]{4,6}\]")
 LAST_MARKER = re.compile(MARKER.pattern + r"\Z")
 SENTENCE_END = re.compile(r"[.,;!?…][)\]}»”\"']*\Z")
-DIALLING_CODE, DIGITS = re.compile(r"\+\d{1,3}"), re.compile(r"\d+[.,;:!?…)\]»”'\"]*")
+PHONE = re.compile(r"\+\d{1,3}(?:[^\S\r\n]\d+){2}(?![^\s.,;:!?…)\]»”'\"])")
+DIGITS = re.compile(rf"\d+(?:{SPACE}\d+)*[.,;:!?…)\]»”'\"]*")
 BRACKETS = {"(": ")", "[": "]", "{": "}"}
 
 
@@ -79,8 +90,7 @@ def _core(text, start, end):
 def _words(text):
     """مواضع الكلمات والعبارات اللاتينية وعلامات الرموز بترتيبها. تُقرأ كل كلمة مرة."""
     phrase = None  # بداية العبارة، ونهايتها، وهل هي رقم هاتف
-    tokens = list(WORD.finditer(text))
-    for number, token in enumerate(tokens):
+    for token in WORD.finditer(text):
         start, end = token.span()
         if phrase and not re.fullmatch(r"[^\S\r\n]+", text[phrase[1] : start]):
             yield phrase[:2]
@@ -100,8 +110,7 @@ def _words(text):
             if phrase and phrase[2] and not DIGITS.fullmatch(word):
                 yield phrase[:2]
                 phrase = None
-            following = [other.group() for other in tokens[number + 1 : number + 3]]
-            phone = DIALLING_CODE.fullmatch(word) and len(following) == 2 and all(map(DIGITS.fullmatch, following))
+            phone = PHONE.match(text, start)
             if phrase:
                 phrase = (phrase[0], end, phrase[2])
             elif phone or any(unicodedata.bidirectional(character) == "L" for character in word):
@@ -122,7 +131,10 @@ def isolate_words(text):
     for start, end in _words(text):
         if not MARKER.fullmatch(text, start, end):
             core = _core(text, start, end)
-            if core is None or all(character.isalnum() or character.isspace() for character in text[core[0] : core[1]]):
+            if core is None:
+                continue
+            word = text[core[0] : core[1]]
+            if word.isalnum() or word[0].isalpha() and word.replace(" ", "").isalnum():
                 continue
             start, end = core
         word = text[start:end]
