@@ -1,0 +1,5 @@
+{% extends "correspondence/ready_form.html" %}
+{% load i18n %}
+{# الكتاب المحرَّر: نموذج الصادر الجاهز بنصه بدل ملفه #}
+{% block title %}{% if entry %}{% translate "تعديل نص الكتاب" %}{% else %}{% translate "كتاب عام" %}{% endif %}{% endblock %}
+{% block page_title %}{% if entry %}{% translate "تعديل نص الكتاب" %}{% else %}{% translate "كتاب عام" %}{% endif %}{% endblock %}

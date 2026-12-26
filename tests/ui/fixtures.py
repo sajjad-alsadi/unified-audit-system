@@ -71,6 +71,7 @@ class DemoDataset:
     mail: list = field(default_factory=list)  # سجّلها head1؛ أولها مفتوح للتعديل
     past_mail: list = field(default_factory=list)  # من السنة الماضية: مغلق في الأرشيف ثم مفتوح
     letters: list = field(default_factory=list)  # كتب صادرة أعدّها aud1: مسودة مُعادة ثم كتاب قيد الاعتماد
+    composed: object = None  # مسودة كتاب عام نصه في النظام، أعدّها aud1
     template_versions: list = field(default_factory=list)  # من قالب واحد: مسودة ثم المفعّلة
 
 
@@ -303,7 +304,7 @@ def _past_mail(d, head):
 
 
 def _letters(d, head):
-    """كتابان صادران صفوفاً وحدها، بلا أحداث ولا تنبيهات. لا كتاب معتمد: رقمه يقفل صفحة رقم الافتتاح."""
+    """ثلاثة كتب صادرة صفوفاً وحدها، بلا أحداث ولا تنبيهات. لا كتاب معتمد: رقمه يقفل صفحة رقم الافتتاح."""
     from django.utils import timezone
 
     from apps.correspondence.models import Entry, EntryFile
@@ -324,6 +325,11 @@ def _letters(d, head):
             entry=letter, role="original", original_filename=f"letter-sample-{index}.pdf", file=f"correspondence/demo/letter-{index}.pdf",
             sha256=hashlib.sha256(f"letter{index}".encode()).hexdigest(), size_bytes=182_113, content_type="application/pdf", uploaded_by=author,
         )
+    d.composed = Entry.objects.create(**{
+        **common, "kind": "general", "status": "draft", "addressee": "السيد مدير القسم المالي المحترم", "subject": "تهيئة كشوفات الجرد.",
+        "body": "نود إعلامكم بأن فريق التدقيق سيزور قسمكم خلال الأسبوع القادم.\nنرجو تهيئة كشوفات الجرد وتسمية من يمثّل القسم.",
+    })
+    d.composed.participants.create(user=author)
 
 
 def _extra_modules(d, rng, head, auditor, now):

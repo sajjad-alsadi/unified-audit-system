@@ -49,11 +49,18 @@ def is_preparer(user, entry) -> bool:
     return entry.created_by_id == user.pk or entry.participants.filter(user=user).exists()
 
 
+def card_number_message():
+    return _("النص يحتوي رقم بطاقة كاملاً؛ احذفه أو قنّعه.")
+
+
+def card_number_errors(entry, text_fields) -> dict:
+    """{الحقل: الرسالة} لكل نص فيه رقم بطاقة كامل، كما هو الآن على القيد."""
+    return {field: card_number_message() for field in text_fields if contains_pan(getattr(entry, field))}
+
+
 def validate_entry(entry, text_fields, errors, exclude=()):
     """يضيف إلى `errors` نصاً فيه رقم بطاقة وقيمة لا يقبلها حقلها، ويرفعها كلها معاً باسم حقلها."""
-    for field in text_fields:
-        if contains_pan(getattr(entry, field)):
-            errors[field] = _("النص يحتوي رقم بطاقة كاملاً؛ احذفه أو قنّعه.")
+    errors.update(card_number_errors(entry, text_fields))
     try:
         entry.clean_fields(exclude=["created_by", "engagement", *exclude, *errors])
     except ValidationError as error:
@@ -74,7 +81,7 @@ def clean_reason(value, required):
     if len(value) > MAX_REASON_LENGTH:
         raise ValidationError(_("السبب أطول من 1000 حرف."))
     if contains_pan(value):
-        raise ValidationError(_("النص يحتوي رقم بطاقة كاملاً؛ احذفه أو قنّعه."))
+        raise ValidationError(card_number_message())
     return value
 
 

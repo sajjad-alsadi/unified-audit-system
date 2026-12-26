@@ -269,11 +269,12 @@ class ReadyForm(SectionedForm):
             removed |= {"seen_fingerprint", "seen_files"}
         else:
             removed |= {"engagement", "classification", "circulation_scope"}
-            self.fields["file"].required = self.fields["pan_attestation"].required = False
-            self.fields["file"].label = _("ملف بديل (اختياري)")
-            self.fields["file"].help_text = _("PDF حتى 50 ميجابايت، يحل محل الملف الحالي. اتركه فارغاً ليبقى الحالي.")
-            self.fields["pan_attestation"].help_text = _("إلزامي عند إرفاق ملف.")
-        for name in removed:
+            if "file" in self.fields:
+                self.fields["file"].required = self.fields["pan_attestation"].required = False
+                self.fields["file"].label = _("ملف بديل (اختياري)")
+                self.fields["file"].help_text = _("PDF حتى 50 ميجابايت، يحل محل الملف الحالي. اتركه فارغاً ليبقى الحالي.")
+                self.fields["pan_attestation"].help_text = _("إلزامي عند إرفاق ملف.")
+        for name in removed & self.fields.keys():
             del self.fields[name]
 
     @property
@@ -310,10 +311,9 @@ class ReadyForm(SectionedForm):
         self.data["seen_files"] = ",".join(file_ids)
 
 
-class TemplateForm(SectionedForm):
-    """نص نسخة قالب. الحقول والأقواس تفحصها الخدمة."""
+class LetterTextForm(SectionedForm):
+    """حقول نص الكتاب، في الكتاب المحرَّر وفي قالبه."""
 
-    SECTIONS = ((_("نص القالب"), ("addressee", "subject", "body")),)
     ARABIC = {"dir": "rtl", "lang": "ar"}  # نص الكتاب عربي مهما كانت لغة الواجهة
 
     addressee = forms.CharField(
@@ -328,13 +328,42 @@ class TemplateForm(SectionedForm):
         widget=forms.Textarea(attrs={"rows": 12, **ARABIC}),
         help_text=_("كل سطر فقرة. «إلى/» و«م/» والتحية والخاتمة والتوقيع تطبعها الورقة، فلا تكتبها هنا."),
     )
-    seen_fingerprint = forms.CharField(required=False, widget=forms.HiddenInput)
 
     def clean_addressee(self):
         return one_line(self.cleaned_data["addressee"])
 
     def clean_subject(self):
         return one_line(self.cleaned_data["subject"])
+
+
+class LetterForm(LetterTextForm, ReadyForm):
+    """كتاب محرَّر، وتعديله حين يُمرَّر `entry`: نصه بدل الملف. وكتاب بدء المهمة أو إلغائها مُصدِره ثابت فلا يُعرض."""
+
+    SECTIONS = (
+        (_("نص الكتاب"), ("addressee", "subject", "body")),
+        *ReadyForm.SECTIONS[1:3],
+    )
+
+    file = None
+    pan_attestation = None
+
+    def __init__(self, *args, entry=None, **kwargs):
+        super().__init__(*args, entry=entry, **kwargs)
+        if entry is None:
+            return
+        self.initial["body"] = entry.body
+        if entry.is_about_engagement:
+            del self.fields["issuer"]
+            self.fields["signatory"].queryset = outgoing.signatories(entry.issuer)
+            self.fields["signatory"].empty_label = _("موقّع المُصدِر")
+
+
+class TemplateForm(LetterTextForm):
+    """نص نسخة قالب. الحقول والأقواس تفحصها الخدمة."""
+
+    SECTIONS = ((_("نص القالب"), ("addressee", "subject", "body")),)
+
+    seen_fingerprint = forms.CharField(required=False, widget=forms.HiddenInput)
 
     def show_as_current(self, fingerprint):
         """كما في `ReadyForm`: الحفظ التالي مقصود، فيحمل بصمة ما عُرض."""

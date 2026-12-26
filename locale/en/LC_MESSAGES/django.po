@@ -8623,6 +8623,9 @@ msgstr "Letter returned to draft"
 msgid "اكتب الرقم والتاريخ على الكتاب الورقي، ثم ارفع نسخته بعد توقيعه."
 msgstr "Write the number and date on the paper letter, then upload its copy once signed."
 
+msgid "اطبع ملف الكتاب، ثم ارفع نسخته بعد توقيعه."
+msgstr "Print the letter file, then upload its copy once signed."
+
 msgid "يُسجَّل باسمك أنك راجعت الكتاب بمحتواه الحالي."
 msgstr "It is recorded under your name that you reviewed the letter in its current form."
 
@@ -9322,3 +9325,56 @@ msgstr "Write a field with its braces anywhere in the text. Its value replaces i
 
 msgid "إلزامي."
 msgstr "Required."
+
+msgid "كتاب بدء مهمة"
+msgstr "Task start letter"
+
+msgid "كتاب عام"
+msgstr "General letter"
+
+msgid "نص الكتاب"
+msgstr "Letter text"
+
+msgid "تعديل نص الكتاب"
+msgstr "Edit letter text"
+
+msgid "اكتب نص الكتاب."
+msgstr "Write the letter text."
+
+msgid "ملف هذا الكتاب يولَّد من نصه عند اعتماده."
+msgstr "This letter's file is generated from its text when it is approved."
+
+msgid "ملف هذا الكتاب يولّده النظام من نصه عند اعتماده، فلا يُرفع له أصل."
+msgstr "The system generates this letter's file from its text when it is approved, so no original can be uploaded."
+
+msgid "اعتُمد هذا الكتاب؛ اعرض ملفه المعتمد من ملفات القيد."
+msgstr "This letter is approved. Open its approved file from the entry's files."
+
+msgid "تعذر توليد ملف الكتاب، فلم يُعتمد ولم يُستعمل رقم. أعد المحاولة، وإن تكرر فأبلغ مدير النظام."
+msgstr "The letter file could not be generated, so the letter was not approved and no number was used. Try again; if it keeps failing, tell the system administrator."
+
+msgid "كتاب بدء المهمة وكتاب إلغائها يصدران باسم مدير القسم."
+msgstr "Task start and cancellation letters are issued in the department director's name."
+
+msgid "مهمة كتاب البدء أو الإلغاء لا تتغير بعد إنشائه."
+msgstr "The task of a start or cancellation letter cannot change once the letter is created."
+
+#, python-format
+msgid "يشير إلى هذا الكتاب الكتاب المعتمد %(reference)s؛ ألغه أولاً."
+msgstr "The approved letter %(reference)s refers to this letter; cancel that one first."
+
+#, python-format
+msgid "رموز لا تغطيها خطوط الكتاب يُطبع رقم كل منها بدل شكله — %(places)s."
+msgstr "The letter fonts do not cover some characters, so the code of each is printed instead — %(places)s."
+
+msgid "اسم الموقّع"
+msgstr "Signatory name"
+
+msgid "منصب الموقّع"
+msgstr "Signatory title"
+
+msgid "معاينة كتاب محرَّر"
+msgstr "Composed letter previewed"
+
+msgid "توليد ملف كتاب معتمد"
+msgstr "Approved letter file generated"

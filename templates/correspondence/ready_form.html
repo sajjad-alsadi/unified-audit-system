@@ -8,7 +8,7 @@
 <div class="alert alert-warning" role="alert"><p>{% translate "تغيّر الكتاب بعد فتح الصفحة، فلم تُحفظ تعديلاتك. ما كتبته باقٍ في النموذج أدناه؛ قارنه بالمحتوى الحالي ثم احفظ ليحل محله." %}{% if request.FILES %} {% translate "وأعد اختيار الملف البديل." %}{% endif %}</p></div>
 {% elif entry.status == "pending" %}
 <p class="alert alert-warning">{% translate "الكتاب مقدَّم للاعتماد. حفظ أي تعديل يعيد الكتاب إلى مسودة ويلغي المراجعة، فيُقدَّم من جديد." %}</p>
-{% elif entry and not form.file %}
+{% elif entry and not entry.is_composed and not form.file %}
 <p class="alert alert-info">{% translate "رفع الملفات متوقف حالياً." %}</p>
 {% endif %}
 {% endblock %}
@@ -16,6 +16,7 @@
 {% block form_body %}{{ form.non_field_errors }}{{ form.seen_fingerprint }}{{ form.seen_files }}{% if is_stale %}<div class="card"><header><h2>{% translate "المحتوى الحالي" %}</h2></header><section><dl class="uas-dl">
   <dt>{% translate "الجهة المرسل إليها" %}</dt><dd>{{ entry.addressee }}</dd>
   <dt>{% translate "الموضوع" %}</dt><dd>{{ entry.subject }}</dd>
+  {% if entry.body %}<dt>{% translate "النص" %}</dt><dd lang="ar" dir="rtl">{{ entry.body|linebreaks }}</dd>{% endif %}
   <dt>{% translate "المُصدِر" %}</dt><dd>{{ entry.get_issuer_display }}</dd>
   <dt>{% translate "الموقّع" %}</dt><dd>{% if entry.signatory %}{{ entry.signatory.full_name|default:entry.signatory.username }}{% else %}—{% endif %}</dd>
   <dt>{% translate "الملفات" %}</dt><dd>{% for file in current_files %}{% include "correspondence/_current_file.html" with file=file only %}{% empty %}—{% endfor %}{% if file_withdrawn %}<div class="uas-file"><p>{% translate "سُحب ملف كان في الكتاب حين فتحت الصفحة." %}</p></div>{% endif %}</dd>

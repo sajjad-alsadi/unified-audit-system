@@ -47,6 +47,7 @@
   <dt>{% translate "الموضوع" %}</dt><dd>{{ entry.subject }}</dd>
   {% if entry.direction == "incoming" %}<dt>{% translate "ملاحظات" %}</dt><dd>{{ entry.notes|linebreaksbr|default:"—" }}</dd>
   {% else %}<dt>{% translate "الجهة المرسل إليها" %}</dt><dd>{{ entry.party_display|default:"—" }}</dd>{% endif %}
+  {% if entry.body %}<dt>{% translate "النص" %}</dt><dd lang="ar" dir="rtl">{{ entry.body|linebreaks }}</dd>{% endif %}
   {% if report_in_scope %}<dt>{% translate "رقم التقرير" %}</dt><dd><a class="linklike" href="{% url 'reports:report_detail' entry.report_id %}">{{ entry.reference|bdi }}</a></dd>{% endif %}
 </dl></section></div>
 {% if entry.direction == "outgoing" %}{% include "correspondence/_letter_facts.html" %}{% else %}
@@ -74,7 +75,8 @@
 </dl></section></div>{% endif %}
 </div>
 <div class="card uas-files"><header><h2>{% translate "الملفات" %}</h2></header>
-{% if not has_active_file %}<section><p class="alert alert-info">{% if entry.report_id %}{% translate "لا نسخة موقّعة في هذا القيد بعد. ملف التقرير الرسمي محفوظ في صفحة التقرير." %}{% else %}{% translate "لا ملف في هذا القيد." %}{% endif %}{% if entry.no_file_reason %} {{ entry.no_file_reason }}{% endif %}</p></section>{% endif %}
+{% if entry.is_composed and not entry.number %}<section><p class="alert alert-info">{% translate "ملف هذا الكتاب يولَّد من نصه عند اعتماده." %}</p></section>
+{% elif not has_active_file %}<section><p class="alert alert-info">{% if entry.report_id %}{% translate "لا نسخة موقّعة في هذا القيد بعد. ملف التقرير الرسمي محفوظ في صفحة التقرير." %}{% else %}{% translate "لا ملف في هذا القيد." %}{% endif %}{% if entry.no_file_reason %} {{ entry.no_file_reason }}{% endif %}</p></section>{% endif %}
 {% if files %}
 {% translate "الملف" as h_name %}{% translate "الرافع" as h_uploader %}
 <section class="uas-tablewrap">
@@ -84,7 +86,7 @@
 {% for file in files %}
 <tr>
 <td class="col-text" data-label="{{ h_name }}"><div class="uas-file">{{ file.original_filename|file_name }}
-<p>{{ file.get_role_display }} · {% if file.report_version %}{% blocktranslate with number=file.report_version.version_no %}نسخة التقرير {{ number }}{% endblocktranslate %} · {% endif %}{{ file.size_bytes|filesizeformat|bdi }} <span class="badge" data-variant="outline">{% translate "لم يُفحص" %}</span>{% if file.is_withdrawn %} <span class="badge" data-variant="secondary">{% translate "مسحوب" %}</span>{% endif %}</p>
+<p>{{ file.get_role_display }} · {% if file.report_version %}{% blocktranslate with number=file.report_version.version_no %}نسخة التقرير {{ number }}{% endblocktranslate %} · {% endif %}{{ file.size_bytes|filesizeformat|bdi }}{% if not file.is_generated %} <span class="badge" data-variant="outline">{% translate "لم يُفحص" %}</span>{% endif %}{% if file.is_withdrawn %} <span class="badge" data-variant="secondary">{% translate "مسحوب" %}</span>{% endif %}</p>
 {% if file.is_withdrawn %}<p>{{ file.withdrawal.reason }} · {{ file.withdrawal.by.full_name|default:file.withdrawal.by.username }} · {{ file.withdrawal.at|date:"Y/m/d"|bdi }}</p>{% endif %}</div></td>
 <td class="col-long" data-label="{{ h_uploader }}"><div>{{ file.uploaded_by.full_name|default:file.uploaded_by.username }}<br>{{ file.uploaded_at|date:"Y/m/d"|bdi }}</div></td>
 <td class="col-actions"><div class="uas-rowactions">

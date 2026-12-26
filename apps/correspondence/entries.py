@@ -44,8 +44,11 @@ def reclassify(entry_id, classification, circulation_scope, *, actor, ip) -> Ent
 def link_engagement(entry_id, engagement_id, *, actor, ip) -> Entry:
     """يربط القيد بمهمة في نطاق المستخدم، أو يفك الربط بـNone. وما بعد الربط الأول المفتوح (`may_link`) للمدير ومعاونه."""
     # 404 قبل أي رسالة عن المهمة؛ يُعاد بعد القفل
-    if get_object_or_404(visible_entries(actor), pk=entry_id).kind == Kind.REPORT:
+    found = get_object_or_404(visible_entries(actor), pk=entry_id)
+    if found.kind == Kind.REPORT:
         raise ValidationError(_("مهمة قيد التقرير تتبع التقرير نفسه، فلا تتغير هنا."))
+    if found.has_fixed_engagement:
+        raise ValidationError(_("مهمة كتاب البدء أو الإلغاء لا تتغير بعد إنشائه."))
     with transaction.atomic():
         engagement = locked_engagement(actor, engagement_id)
         entry = locked_entry(actor, entry_id)
@@ -124,7 +127,7 @@ def may_reclassify(user, entry) -> bool:
 
 def may_link(user, entry) -> bool:
     """أول ربط لوارد لم يُغلق أو لصادر لم يُعتمد: لمن يملك الإحالة، ولمُعدّ الصادر؛ وما عداه للمدير ومعاونه."""
-    if entry.kind == Kind.REPORT or entry.is_archived:  # مهمة قيد التقرير تتبع التقرير
+    if entry.has_fixed_engagement or entry.is_archived:
         return False
     outgoing = entry.direction == Direction.OUTGOING
     is_open = entry.number is None if outgoing else not entry.was_closed

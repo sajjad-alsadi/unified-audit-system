@@ -185,7 +185,7 @@ class ExportGuardTests(BaseUserTestCase):
         from tests.ui.route_kinds import ROUTE_KINDS
 
         # template_versions.preview تسجّل حدثها داخلها (tests/test_correspondence_templates.py)
-        recording = ("record(", "record_access(", "xlsx_response(", "template_versions.preview(")
+        recording = ("record(", "record_access(", "xlsx_response(", "template_versions.preview(", "outgoing.preview_letter(")
         missing = [
             name for name, kind in sorted(ROUTE_KINDS.items())
             if kind == "download" and not any(t in self._source(self._view(name)) for t in recording)

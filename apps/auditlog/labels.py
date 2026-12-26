@@ -124,6 +124,8 @@ EVENT_LABELS = {
     "outgoing_approved": _("اعتماد كتاب صادر وترقيمه"),
     "outgoing_issued": _("إصدار كتاب برفع نسخته الموقّعة"),
     "outgoing_cancelled": _("إلغاء كتاب صادر معتمد"),
+    "letter_previewed": _("معاينة كتاب محرَّر"),
+    "letter_file_generated": _("توليد ملف كتاب معتمد"),
     "letter_template_created": _("إنشاء مسودة نسخة من قالب كتاب"),
     "letter_template_edited": _("تعديل مسودة قالب كتاب"),
     "letter_template_previewed": _("معاينة نسخة من قالب كتاب"),

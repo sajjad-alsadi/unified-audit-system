@@ -23,8 +23,23 @@ class Direction(models.TextChoices):
 
 class Kind(models.TextChoices):
     READY = "ready", _("صادر جاهز")
+    START = "start", _("كتاب بدء مهمة")
+    GENERAL = "general", _("كتاب عام")
     REPORT = "report", _("تقرير")
     INCOMING = "incoming", _("وارد")
+
+
+COMPOSED_KINDS = [Kind.START, Kind.GENERAL]  # يُكتب نصها في النظام، ويولَّد ملفها عند اعتمادها
+
+
+class Purpose(models.TextChoices):
+    """غرض الكتاب العام حين يخص مهمة بعينها؛ والفارغ كتاب بلا غرض خاص."""
+
+    CANCELLATION = "cancellation", _("إلغاء مهمة")
+
+
+# مهمة قيد التقرير وكتابي البدء والإلغاء لا تتغير؛ ومهمة غيرها تُربط وتُفك
+_FIXED_ENGAGEMENT = Q(kind__in=[Kind.REPORT, Kind.START]) | ~Q(purpose="")
 
 
 class Status(models.TextChoices):
@@ -102,7 +117,7 @@ class FileRole(models.TextChoices):
     SIGNED = "signed", _("النسخة الموقّعة")
 
 
-# حكم كل عمود من القيد بعد أن يأخذ رقمه. ينسخه محفِّز القاعدة (هجرة 0003)، فتغييره هنا يحتاج هجرة تحدّث المحفِّز؛
+# حكم كل عمود من القيد بعد أن يأخذ رقمه. ينسخه محفِّز القاعدة (هجرة 0005)، فتغييره هنا يحتاج هجرة تحدّث المحفِّز؛
 # ويحرس الاتفاقَ وشمولَ كل عمود اختبارا test_correspondence_numbering وtest_correspondence_postgres.
 FROZEN_FIELDS = (
     "id",
@@ -128,6 +143,10 @@ FROZEN_FIELDS = (
     "return_reason",
     "approved_by_id",
     "approved_at",
+    "body",
+    "template_version_id",
+    "purpose",
+    "refers_to_id",
 )
 CANCEL_FIELDS = ("cancelled_by_id", "cancelled_at", "cancelled_reason")
 # بيانات الوارد التي يعدّلها المُسجِّل، ثم المدير ومعاونه (§8.1)، وبيانات إغلاقه
@@ -149,7 +168,7 @@ INCOMING_FIELDS = (
 )
 FROZEN_OUTGOING_FIELDS = INCOMING_FIELDS
 FROZEN_INCOMING_FIELDS = CANCEL_FIELDS
-# للحالة مسارها (`NUMBERED_TRANSITIONS`)، والحذف المنطقي يمنعه قيد القاعدة، ومهمة قيد التقرير وحده لا تتغير
+# للحالة مسارها (`NUMBERED_TRANSITIONS`)، والحذف المنطقي يمنعه قيد القاعدة، ولمهمته حكم `has_fixed_engagement`
 RULED_FIELDS = ("status", "is_deleted", "engagement_id")
 _ALWAYS_CHANGEABLE = ("classification", "circulation_scope", "reopened_at", "reopen_reason", "updated_at")
 CHANGEABLE_FIELDS = {
@@ -202,7 +221,7 @@ class EntryQuerySet(NoDeleteQuerySet):
             (numbered, (*FROZEN_FIELDS, "status")),
             (numbered.filter(direction=Direction.OUTGOING), FROZEN_OUTGOING_FIELDS),
             (numbered.filter(direction=Direction.INCOMING), FROZEN_INCOMING_FIELDS),
-            (numbered.filter(kind=Kind.REPORT), ("engagement_id",)),
+            (numbered.filter(_FIXED_ENGAGEMENT), ("engagement_id",)),
         ):
             if columns.intersection(frozen) and rows.exists():
                 raise ValidationError(_("القيد المرقّم لا يتغير رقمه ولا تاريخه ولا محتوى كتابه."))
@@ -251,6 +270,11 @@ class Entry(models.Model):
     issuer = models.PositiveSmallIntegerField(choices=Issuer.choices, null=True, blank=True)
     addressee = models.CharField(max_length=500, blank=True)
     subject = models.CharField(max_length=500)
+    # للكتاب المحرَّر وحده: نصه، ونسخة القالب التي أُعدّ منها، وغرضه، والكتاب الذي يشير إليه
+    body = models.TextField(blank=True, validators=[MaxLengthValidator(MAX_BODY_LENGTH)])
+    template_version = models.ForeignKey("TemplateVersion", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    purpose = models.CharField(max_length=16, choices=Purpose.choices, blank=True)
+    refers_to = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="referring_entries")
     signatory = user_key(null=True, blank=True)
     # الاسم والمنصب المطبوعان، يُجمَّدان عند الاعتماد (§5.3)
     signatory_name = models.CharField(max_length=200, blank=True)
@@ -348,6 +372,28 @@ class Entry(models.Model):
                 condition=Q(dated_on__isnull=True) | Q(dated_on__year=models.F("year")),
                 name="chk_correspondence_year_of_date",
             ),
+            models.CheckConstraint(
+                condition=~Q(kind=Kind.START) | Q(engagement__isnull=False),
+                name="chk_correspondence_start_engagement",
+            ),
+            models.CheckConstraint(
+                condition=Q(purpose="") | Q(kind=Kind.GENERAL, engagement__isnull=False, refers_to__isnull=False),
+                name="chk_correspondence_purpose",
+            ),
+            models.CheckConstraint(
+                condition=~Q(kind__in=COMPOSED_KINDS) | Q(number__isnull=True) | ~Q(body=""),
+                name="chk_correspondence_composed_body",
+            ),
+            models.UniqueConstraint(
+                fields=["engagement"],
+                condition=Q(kind=Kind.START, is_deleted=False) & ~Q(status=Status.CANCELLED),
+                name="uniq_correspondence_active_start",
+            ),
+            models.UniqueConstraint(
+                fields=["engagement"],
+                condition=Q(purpose=Purpose.CANCELLATION, is_deleted=False) & ~Q(status=Status.CANCELLED),
+                name="uniq_correspondence_active_cancellation",
+            ),
         ]
 
     def __str__(self):
@@ -361,6 +407,19 @@ class Entry(models.Model):
         if self.direction == Direction.OUTGOING:
             return f"{DEPARTMENT_CODE}/{self.issuer}/{self.number}"
         return f"{self.number}/{self.year}"
+
+    @property
+    def is_composed(self) -> bool:
+        return self.kind in COMPOSED_KINDS
+
+    @property
+    def is_about_engagement(self) -> bool:
+        """كتاب بدء مهمة أو إلغائها: مُصدِره مدير القسم، ومهمته ثابتة."""
+        return self.kind == Kind.START or self.purpose != ""
+
+    @property
+    def has_fixed_engagement(self) -> bool:
+        return self.kind == Kind.REPORT or self.is_about_engagement
 
     @property
     def was_closed(self) -> bool:
@@ -404,7 +463,7 @@ class Entry(models.Model):
             return
         frozen = FROZEN_FIELDS
         frozen += FROZEN_OUTGOING_FIELDS if old["direction"] == Direction.OUTGOING else FROZEN_INCOMING_FIELDS
-        if old["kind"] == Kind.REPORT:
+        if old["kind"] in (Kind.REPORT, Kind.START) or old["purpose"]:
             frozen += ("engagement_id",)
         if any(old[field] != getattr(self, field) for field in frozen):
             raise ValidationError(_("القيد المرقّم لا يتغير رقمه ولا تاريخه ولا محتوى كتابه."))
@@ -471,6 +530,11 @@ class EntryFile(AppendOnlyModel):
 
     def __str__(self):
         return f"{self.entry} — {self.get_role_display()}"
+
+    @property
+    def is_generated(self) -> bool:
+        """ولّده النظام عند اعتماد كتاب محرَّر، فلا فحص برمجيات خبيثة له."""
+        return self.role == FileRole.ORIGINAL and self.entry.is_composed
 
 
 class FileWithdrawal(AppendOnlyModel):

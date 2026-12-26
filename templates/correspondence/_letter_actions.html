@@ -11,4 +11,5 @@
   <summary class="btn" data-variant="outline">{% translate "إعادة إلى المسودة" %}</summary>
   <div><form method="post" action="{% url 'correspondence:return' entry.pk %}">{% csrf_token %}{% for f in return_form %}{% field f %}{% endfor %}<button type="submit" class="btn" data-variant="primary">{% translate "تأكيد الإعادة" %}</button></form></div>
 </details>{% endif %}
-{% if can.edit %}<a class="btn" data-variant="outline" data-editor="wide" aria-haspopup="dialog" hx-boost="false" href="{% url 'correspondence:ready_edit' entry.pk %}">{% translate "تعديل" %}</a>{% endif %}
+{% if can.preview %}<a class="btn" data-variant="outline" hx-boost="false" href="{% url 'correspondence:letter_preview' entry.pk %}">{% translate "معاينة PDF" %}</a>{% endif %}
+{% if can.edit %}<a class="btn" data-variant="outline" data-editor="wide" aria-haspopup="dialog" hx-boost="false" href="{% if entry.is_composed %}{% url 'correspondence:letter_edit' entry.pk %}{% else %}{% url 'correspondence:ready_edit' entry.pk %}{% endif %}">{% translate "تعديل" %}</a>{% endif %}

@@ -1,4 +1,5 @@
-"""دورة الصادر الجاهز: مسودة، تقديم، مراجعة، إعادة، اعتماد، إلغاء، نسخة موقّعة (docs/specs/correspondence.md §5 و§9 و§10).
+"""دورة كتب الصادر، الجاهز منها والمحرَّر: مسودة، تقديم، مراجعة، إعادة، اعتماد، إلغاء، نسخة موقّعة
+(docs/specs/correspondence.md §5 و§7 و§9 و§10). أصل الجاهز ملف مرفوع، وأصل المحرَّر يولَّد من نصه عند اعتماده.
 
 كل إجراء يبدأ من `visible_entries` فالقيد خارج النطاق 404، ويقفل صفوفه كلها قبل أول `record`
 بترتيب: المهمة، ثم القيد، ثم العدّاد. وتُفحص الصلاحية ثم الحالة على الصف المقفل.
@@ -22,6 +23,7 @@ from apps.accounts.models import HeadTitle, User, users_with_permission_q
 from apps.correspondence import files
 from apps.correspondence.access import visible_entries, visible_files
 from apps.correspondence.common import (
+    card_number_errors,
     clean_reason,
     clean_text,
     field_changes,
@@ -33,7 +35,9 @@ from apps.correspondence.common import (
     validate_entry,
 )
 from apps.correspondence.entries import may_link, may_rearchive, may_reclassify, may_reopen
+from apps.correspondence.letters import LetterContent, LetterPdfError, render_letter_pdf
 from apps.correspondence.models import (
+    COMPOSED_KINDS,
     ISSUER_DIVISION,
     SIGNABLE_STATUSES,
     Direction,
@@ -50,12 +54,11 @@ from apps.correspondence.numbering import grant_number, grant_problem, today
 from apps.engagements.models import Engagement
 from apps.notifications.service import notify_correspondence_decided, notify_correspondence_pending
 
-LETTER_KINDS = [Kind.READY]  # قائمة سماح: نوع يُضاف لاحقاً لا يمر بهذه الدورة حتى يُدرج هنا
+LETTER_KINDS = [Kind.READY, *COMPOSED_KINDS]  # قائمة سماح: نوع يُضاف لاحقاً لا يمر بهذه الدورة حتى يُدرج هنا
 SIGNED_KINDS = [*LETTER_KINDS, Kind.REPORT]
 EDITABLE_STATUSES = [Status.DRAFT, Status.PENDING]
 STALE = "stale"  # رمز خطأ `_require_seen`، ليميّزه العرض فيُبقي ما كتبه المستخدم
 TEXT_FIELDS = ("addressee", "subject")
-CONTENT_FIELDS = (*TEXT_FIELDS, "issuer", "signatory_id")
 ISSUER_TITLE = {Issuer.DIRECTOR: HeadTitle.DIRECTOR, Issuer.DEPUTY: HeadTitle.DEPUTY}
 REPLACED_REASON = "استُبدل بملف أحدث"  # يُحفظ بالعربية كبقية بيانات القيد
 
@@ -66,33 +69,46 @@ def create_ready(data: dict, upload, *, actor, ip, pan_attestation) -> Entry:
     if not upload:
         raise ValidationError({"file": _("ارفع ملف الكتاب النهائي بصيغة PDF.")})
     with files.discard_on_failure(), transaction.atomic():
-        engagement = locked_engagement(actor, data.get("engagement"), field="engagement")
-        entry = Entry(
-            direction=Direction.OUTGOING,
-            kind=Kind.READY,
-            status=Status.DRAFT,
-            issuer=Issuer.DIRECTOR,
-            created_by=actor,
-            engagement=engagement,
-            classification=data["classification"],
-            circulation_scope=data["circulation_scope"],
-        )
-        _apply(entry, data)
-        entry.save()
-        EntryParticipant.objects.create(entry=entry, user=actor)
+        entry = _new_draft(Kind.READY, data, actor)
         _store_original(entry, upload, actor, ip, pan_attestation)
-        record(
-            "outgoing_created",
-            entry,
-            actor,
-            ip,
-            issuer=entry.issuer,
-            signatory_id=_key(entry.signatory_id),
-            classification=entry.classification,
-            circulation_scope=entry.circulation_scope,
-            engagement_id=_key(entry.engagement_id),
+        _record_created(entry, actor, ip)
+    return entry
+
+
+def create_general(data: dict, *, actor, ip) -> Entry:
+    """ينشئ مسودة كتاب عام بنصه، وكاتبها أول المشاركين في إعدادها."""
+    _require(actor, "correspondence.prepare")
+    with transaction.atomic():
+        entry = _new_draft(Kind.GENERAL, data, actor)
+        _record_created(
+            entry, actor, ip, kind=entry.kind, purpose=entry.purpose, template_version=_key(entry.template_version_id), by_system=False
         )
     return entry
+
+
+def preview_letter(entry_id, *, actor, ip) -> bytes:
+    """PDF الكتاب المحرَّر من نصه المحفوظ بعلامة «مسودة». والمرقّم لا يُولَّد ثانية: يُعرض ملفه المجمّد نفسه."""
+    with transaction.atomic():
+        entry = _locked_letter(actor, entry_id, kinds=COMPOSED_KINDS)
+        if entry.status not in EDITABLE_STATUSES:
+            raise ValidationError(_("اعتُمد هذا الكتاب؛ اعرض ملفه المعتمد من ملفات القيد."))
+        content = render_letter_pdf(letter_content(entry), draft=True)
+        record("letter_previewed", entry, actor, ip)
+    return content
+
+
+def letter_content(entry) -> LetterContent:
+    """ما يُطبع من الكتاب المحرَّر: اسم الموقّع ومنصبه المجمَّدان بعد منح الرقم، وقبله ما هما عليه الآن."""
+    signatory = entry.signatory.full_name if entry.signatory_id else ""
+    return LetterContent(
+        addressee=entry.addressee,
+        subject=entry.subject,
+        body=entry.body,
+        signatory_name=entry.signatory_name or signatory,
+        signatory_title=entry.signatory_title or printed_title(entry.issuer),
+        reference=entry.reference,
+        dated_on=entry.dated_on,
+    )
 
 
 def update_draft(entry_id, data: dict, *, seen_fingerprint, actor, ip, upload=None, pan_attestation=False) -> Entry:
@@ -101,7 +117,9 @@ def update_draft(entry_id, data: dict, *, seen_fingerprint, actor, ip, upload=No
         entry = _locked_letter(actor, entry_id)
         _require_editable(actor, entry)
         _require_seen(entry, seen_fingerprint)
-        old = {field: getattr(entry, field) for field in CONTENT_FIELDS}
+        if upload and entry.is_composed:
+            raise ValidationError(_("ملف هذا الكتاب يولّده النظام من نصه عند اعتماده، فلا يُرفع له أصل."))
+        old = {field: getattr(entry, field) for field in content_fields(entry)}
         _apply(entry, data)
         changes = field_changes(entry, old)
         if not changes and not upload:
@@ -140,7 +158,7 @@ def delete_draft(entry_id, *, actor, ip) -> None:
 def submit(entry_id, *, seen_fingerprint, actor, ip, reviewer=None) -> Entry:
     """يقدّم المسودة للاعتماد؛ والمراجع إلزامي إن شارك المدير في إعدادها، ومرفوض إن لم يشارك."""
     with transaction.atomic():
-        entry = _locked_letter(actor, entry_id)
+        entry = _locked_letter(actor, entry_id, lock_engagement=True)
         _require(actor, "correspondence.prepare")
         if entry.status != Status.DRAFT:
             raise ValidationError(_("لا تُقدَّم للاعتماد إلا المسودة."))
@@ -199,8 +217,15 @@ def return_to_draft(entry_id, reason, *, actor, ip) -> Entry:
 
 
 def approve(entry_id, *, seen_fingerprint, actor, ip) -> Entry:
-    """يعتمد الكتاب بملفه كما هو ويمنحه رقمه وتاريخه، ويجمّد اسم الموقّع ومنصبه؛ أو لا يغيّر شيئاً."""
-    with transaction.atomic():
+    """يعتمد الكتاب ويمنحه رقمه وتاريخه ويجمّد اسم الموقّع ومنصبه؛ أو لا يغيّر شيئاً. الجاهز بملفه كما هو، والمحرَّر بملف يولَّد الآن."""
+    try:
+        return _approve(entry_id, seen_fingerprint, actor, ip)
+    except LetterPdfError as error:
+        raise ValidationError(_("تعذر توليد ملف الكتاب، فلم يُعتمد ولم يُستعمل رقم. أعد المحاولة، وإن تكرر فأبلغ مدير النظام.")) from error
+
+
+def _approve(entry_id, seen_fingerprint, actor, ip) -> Entry:
+    with files.discard_on_failure(), transaction.atomic():
         entry = _locked_letter(actor, entry_id, lock_engagement=True)
         _require(actor, "correspondence.approve")
         _refuse(approval_problem(entry, actor))
@@ -208,6 +233,11 @@ def approve(entry_id, *, seen_fingerprint, actor, ip) -> Entry:
         damaged = _damaged_file(entry)
         if damaged is None:
             _grant(entry, actor)
+            # قبل حفظ الرقم: القاعدة ترفض أصلاً لكتاب مرقّم. والتوليد بطيء، فيسبق أول حدث لأن الحدث يقفل سلسلة التدقيق
+            generated = _generate_original(entry, actor) if entry.is_composed else None
+            entry.save()
+            if generated:
+                files.record_access("letter_file_generated", generated, actor=actor, ip=ip, size_bytes=generated.size_bytes)
             event = record(
                 "outgoing_approved",
                 entry,
@@ -232,11 +262,13 @@ def cancel(entry_id, reason, *, actor, ip) -> Entry:
     """يلغي معتمداً لم يخرج؛ ويبقى قيده ورقمه ولا يُمنح الرقم لغيره."""
     reason = clean_reason(reason, _("سبب الإلغاء إلزامي."))
     with transaction.atomic():
-        entry = _locked_letter(actor, entry_id)
+        entry = _locked_letter(actor, entry_id, lock_engagement=True)
         _require(actor, "correspondence.approve")
         _refuse(_head_problem(_current_account(actor)))
         if entry.status != Status.APPROVED:
             raise ValidationError(_("لا يُلغى إلا كتاب معتمد لم تُرفع نسخته الموقّعة."))
+        if referring := _standing_references(entry).first():
+            raise ValidationError(_("يشير إلى هذا الكتاب الكتاب المعتمد %(reference)s؛ ألغه أولاً.") % {"reference": referring.reference})
         entry.status = Status.CANCELLED
         entry.cancelled_by, entry.cancelled_at, entry.cancelled_reason = actor, timezone.now(), reason
         entry.save()
@@ -299,6 +331,7 @@ def allowed_actions(user, entry) -> dict:
     edit = prepare and (is_draft or is_pending)
     return {
         "edit": edit,
+        "preview": entry.is_composed and (is_draft or is_pending),
         "add_file": edit and files.uploads_open(),
         "delete": is_draft and _prepares(user, entry),
         "submit": is_draft and prepare and submit_problem(entry) is None,
@@ -308,7 +341,10 @@ def allowed_actions(user, entry) -> dict:
         and _is_eligible_reviewer(entry, user),
         "return": is_pending and _may_return(user, entry),
         "approve": is_pending and approval_obstacle(entry, user) is None,
-        "cancel": is_letter and entry.status == Status.APPROVED and _head_problem(_current_account(user)) is None,
+        "cancel": is_letter
+        and entry.status == Status.APPROVED
+        and _head_problem(_current_account(user)) is None
+        and not _standing_references(entry).exists(),
         "sign": entry.kind in SIGNED_KINDS
         and entry.status in SIGNABLE_STATUSES
         and _prepares(user, entry)
@@ -334,17 +370,33 @@ def withdrawable(user, entry, active) -> list:
     ]
 
 
+def text_fields(entry) -> tuple:
+    return (*TEXT_FIELDS, "body") if entry.is_composed else TEXT_FIELDS
+
+
+def content_fields(entry) -> tuple:
+    """أعمدة المحتوى التي يعيد تغييرها الكتاب إلى مسودة ويمسح مراجعته."""
+    composed = ("template_version_id",) if entry.is_composed else ()
+    return (*text_fields(entry), "issuer", "signatory_id", *composed)
+
+
 def content_fingerprint(entry) -> str:
-    """بصمة محتوى الكتاب (§5.1) من غير الملفات المسحوبة؛ والأصل مستقل عن المرفقات، فتبديلهما يغيّرها."""
+    """بصمة محتوى الكتاب (§5.1) من غير الملفات المسحوبة؛ والأصل مستقل عن المرفقات، فتبديلهما يغيّرها.
+
+    للمحرَّر نصه ونسخة قالبه بدل الأصل. ومفاتيح الجاهز لا تتغير، وإلا بطلت مراجعات قائمة.
+    """
     rows = list(files.active_files(entry).values_list("role", "sha256"))
     content = {
         "addressee": entry.addressee,
         "subject": entry.subject,
         "issuer": entry.issuer,
         "signatory_id": _key(entry.signatory_id),
-        "original": next((sha256 for role, sha256 in rows if role == FileRole.ORIGINAL), None),
         "attachments": sorted(sha256 for role, sha256 in rows if role == FileRole.ATTACHMENT),
     }
+    if entry.is_composed:
+        content |= {"body": entry.body, "template_version": _key(entry.template_version_id)}
+    else:
+        content["original"] = next((sha256 for role, sha256 in rows if role == FileRole.ORIGINAL), None)
     return hashlib.sha256(json.dumps(content, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
@@ -439,7 +491,51 @@ def _locked_letter(user, entry_id, *, kinds=LETTER_KINDS, lock_engagement=False)
     return entry
 
 
+def _new_draft(kind, data, actor):
+    """مسودة محفوظة بمحتواها ومشاركها الأول، بلا حدث: لا يُعدَّل صف ولا يُحفظ ملف بقفل بعد أول حدث."""
+    entry = Entry(
+        direction=Direction.OUTGOING,
+        kind=kind,
+        status=Status.DRAFT,
+        issuer=Issuer.DIRECTOR,
+        created_by=actor,
+        engagement=locked_engagement(actor, data.get("engagement"), field="engagement"),
+        classification=data["classification"],
+        circulation_scope=data["circulation_scope"],
+    )
+    _apply(entry, data)
+    entry.save()
+    EntryParticipant.objects.create(entry=entry, user=actor)
+    return entry
+
+
+def _record_created(entry, actor, ip, **detail):
+    record(
+        "outgoing_created",
+        entry,
+        actor,
+        ip,
+        issuer=entry.issuer,
+        signatory_id=_key(entry.signatory_id),
+        classification=entry.classification,
+        circulation_scope=entry.circulation_scope,
+        engagement_id=_key(entry.engagement_id),
+        **detail,
+    )
+
+
+def _standing_references(entry):
+    """الكتب المرقّمة غير الملغاة التي تشير إلى هذا الكتاب، فلا يُلغى قبلها (§5.1)."""
+    return entry.referring_entries.filter(status__in=SIGNABLE_STATUSES)
+
+
+def _generate_original(entry, actor):
+    content = render_letter_pdf(letter_content(entry), draft=False)
+    return files.store_generated(entry, content, filename=f"{entry.safe_name}.pdf", actor=actor)
+
+
 def _grant(entry, actor):
+    """الرقم والتاريخ والموقّع والمعتمد على القيد في الذاكرة؛ يحفظه المستدعي."""
     on = today()
     signatory = User.objects.get(pk=entry.signatory_id)
     entry.number = grant_number(Direction.OUTGOING, on)
@@ -447,7 +543,6 @@ def _grant(entry, actor):
     entry.signatory_name, entry.signatory_title = signatory.full_name, printed_title(entry.issuer)
     entry.approved_by, entry.approved_at = actor, timezone.now()
     entry.status = Status.APPROVED
-    entry.save()
 
 
 def printed_title(issuer):
@@ -476,15 +571,21 @@ def _reset_to_draft(entry):
 
 def _apply(entry, data):
     """يضع محتوى النموذج على القيد بعد فحصه؛ وإن لم يُختر موقّع وكان الصالح واحداً أُخذ."""
-    for field in TEXT_FIELDS:
+    fields = text_fields(entry)
+    for field in fields:
         setattr(entry, field, clean_text(data.get(field, getattr(entry, field))))
+    entry.body = entry.body.replace("\r\n", "\n")  # أسطر المتصفح
     entry.issuer = data.get("issuer", entry.issuer)
     errors = {}
     if not entry.addressee:
         errors["addressee"] = _("اكتب الجهة التي يُوجَّه إليها الكتاب.")
     if entry.issuer is None:
         errors["issuer"] = _("اختر المُصدِر.")
-    validate_entry(entry, TEXT_FIELDS, errors, exclude=["signatory"])
+    elif entry.is_about_engagement and entry.issuer != Issuer.DIRECTOR:
+        errors["issuer"] = _("كتاب بدء المهمة وكتاب إلغائها يصدران باسم مدير القسم.")
+    if entry.is_composed and not entry.body:
+        errors["body"] = _empty_body_message()
+    validate_entry(entry, fields, errors, exclude=["signatory"])
     available = signatories(entry.issuer)
     chosen = data.get("signatory", entry.signatory)
     if chosen is None:
@@ -496,8 +597,13 @@ def _apply(entry, data):
 
 
 def _content_problem(entry):
-    """ما يمنع التقديم والاعتماد معاً: غياب الأصل، أو موقّع لا يوقّع الآن باسم المُصدِر."""
-    if not files.active_files(entry, FileRole.ORIGINAL).exists():
+    """ما يمنع التقديم والاعتماد معاً: غياب الأصل أو نص المحرَّر، أو رقم بطاقة فيه، أو موقّع لا يوقّع الآن باسم المُصدِر."""
+    if entry.is_composed:
+        if not entry.body:
+            return _empty_body_message()
+        if problems := card_number_errors(entry, text_fields(entry)):
+            return next(iter(problems.values()))
+    elif not files.active_files(entry, FileRole.ORIGINAL).exists():
         return _("لا ملف أصل لهذا الكتاب؛ ارفعه أولاً.")
     available = signatories(entry.issuer)
     if entry.signatory_id and available.filter(pk=entry.signatory_id).exists():
@@ -652,6 +758,10 @@ def numbered_message():
     return _("اعتُمد هذا الكتاب وأخذ رقمه، فلا يتغير محتواه ولا ملفاته.")
 
 
+def _empty_body_message():
+    return _("اكتب نص الكتاب.")
+
+
 def _unfit_signatory_message():
     return _("الموقّع المختار لا يوقّع الآن باسم هذا المُصدِر؛ اختر غيره.")
 
@@ -665,6 +775,8 @@ def _key(value):
 
 
 def _record_update(entry, actor, ip, was_pending, fields, changes=None):
+    """اسم كل حقل تغيّر، والقديم والجديد لغير نص الكتاب: نصه لا يدخل السجل أياً كان التصنيف."""
+    changes = {field: values for field, values in (changes or {}).items() if field != "body"}
     record(
         "outgoing_updated",
         entry,

@@ -8,6 +8,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.template.loader import render_to_string
+from django.utils.translation import gettext as _
 
 logger = logging.getLogger(__name__)
 
@@ -86,6 +87,21 @@ def _render(content: LetterContent, draft: bool) -> bytes:
         },
     )
     return pdf.html_to_pdf(html)
+
+
+def print_warning(content: LetterContent) -> str | None:
+    """تنبيه بكل رمز لا تغطيه خطوط الكتاب وموضعه، أو None. لا يوقف إجراءً."""
+    from apps.reports import pdf
+
+    # الوزن كما في `_render`
+    places = pdf.unprintable_places([
+        (_("إلى"), content.addressee, True),
+        (_("الموضوع"), content.subject, True),
+        (_("النص"), content.body, False),
+        (_("اسم الموقّع"), content.signatory_name, True),
+        (_("منصب الموقّع"), content.signatory_title, True),
+    ])
+    return _("رموز لا تغطيها خطوط الكتاب يُطبع رقم كل منها بدل شكله — %(places)s.") % {"places": places} if places else None
 
 
 def render_letter_pdf(content: LetterContent, *, draft: bool) -> bytes:

@@ -35,6 +35,7 @@ POST_ROUTES = ("draft_delete", "submit", "review", "return", "approve", "cancel"
 # الإجراء في `can` ← مساره
 ROUTES = {
     "edit": "ready_edit",
+    "preview": "letter_preview",
     "add_file": "file_upload",
     "delete": "draft_delete",
     "submit": "submit",
@@ -99,13 +100,15 @@ class OutgoingPageTestCase(PageMixin, OutgoingTestCase):
 
 
 class ActionTests(OutgoingPageTestCase):
+    routes = ROUTES
+    # لا أرشيف في سنة القيد، وإجراءاه يختبرهما test_correspondence_archive؛ والمعاينة قبل الاعتماد للمحرَّر وحده
+    never_offered = {"reopen", "rearchive", "preview"}
+
     def states(self):
         """قيد لكل حالة، لمُعدّ من الفريق ثم للمدير نفسه."""
         yield "draft", self.letter()
         yield "draft by director", self.letter(self.director)
-        without_file = self.letter()
-        self.call("withdraw_file", self.original(without_file), "خطأ", actor=self.member_auditor)
-        yield "draft without original", without_file
+        yield "draft without original", self.unfit_draft()
         yield "pending", self.call("submit", self.letter(), actor=self.member_auditor)
         written = self.call("submit", self.letter(self.director), actor=self.director, reviewer=self.reviewer)
         yield "pending review", written
@@ -117,6 +120,12 @@ class ActionTests(OutgoingPageTestCase):
         yield "issued", issued
         cancelled = self.approve(self.call("submit", self.letter(), actor=self.member_auditor))
         yield "cancelled", self.call("cancel", cancelled, "لم يخرج", actor=self.director)
+
+    def unfit_draft(self):
+        """مسودة ينقصها أصلها، فلا تُقدَّم."""
+        entry = self.letter()
+        self.call("withdraw_file", self.original(entry), "خطأ", actor=self.member_auditor)
+        return entry
 
     def payload(self, action, entry):
         seen = {"seen_fingerprint": self.seen(entry)}
@@ -141,14 +150,17 @@ class ActionTests(OutgoingPageTestCase):
         """هل ينفّذه الخادم؟ يُتراجع عنه بعد الجواب، فيبقى القيد على حاله لما بعده."""
         with transaction.atomic():
             before = AuditEvent.objects.count()
-            response = self.post(user, ROUTES[action], entry.pk, data=self.payload(action, entry))
-            done = response.status_code == 302 and AuditEvent.objects.count() > before
+            if action == "preview":
+                response, success = self.get(user, self.routes[action], entry.pk), 200
+            else:
+                response, success = self.post(user, self.routes[action], entry.pk, data=self.payload(action, entry)), 302
+            done = response.status_code == success and AuditEvent.objects.count() > before
             transaction.set_rollback(True)
         return done
 
     def rendered(self, html, action, entry):
-        url = reverse(f"correspondence:{ROUTES[action]}", args=[entry.pk])
-        return f'href="{url}"' in html if action == "edit" else f'action="{url}"' in html
+        url = reverse(f"correspondence:{self.routes[action]}", args=[entry.pk])
+        return f'href="{url}"' in html if action in ("edit", "preview") else f'action="{url}"' in html
 
     def test_rendered_actions_are_what_the_server_accepts(self):
         """كل إجراء ظاهر يقبله الخادم، وكل مخفي يرفضه، لكل دور يرى الكتاب وفي كل حالة."""
@@ -163,16 +175,15 @@ class ActionTests(OutgoingPageTestCase):
                     continue
                 seen_by.setdefault(user.username, set()).add(state)
                 html, can = response.content.decode(), response.context["can"]
-                self.assertEqual(set(can), set(ROUTES))
-                for action in ROUTES:
+                self.assertEqual(set(can), set(self.routes))
+                for action in self.routes:
                     with self.subTest(state=state, user=user.username, action=action):
                         shown = self.rendered(html, action, entry)
                         self.assertEqual(shown, bool(can[action]))
                         self.assertEqual(shown, self.accepted(user, action, entry))
                         if shown:
                             offered.add(action)
-        # لا أرشيف في سنة القيد؛ وإجراءاه يختبرهما test_correspondence_archive
-        self.assertEqual(offered, set(ROUTES) - {"reopen", "rearchive"})
+        self.assertEqual(offered, set(self.routes) - self.never_offered)
         for name in ("director", "deputy", "division_head", "member_auditor", "untitled"):
             self.assertEqual(len(seen_by[name]), 9, name)
         self.assertEqual(seen_by["reviewer"], {"pending review", "reviewed"})

@@ -34,6 +34,7 @@ from apps.correspondence.common import archived_message
 from apps.correspondence.forms import (
     CloseForm,
     IncomingForm,
+    LetterForm,
     LinkForm,
     OpeningForm,
     ReadyForm,
@@ -46,11 +47,13 @@ from apps.correspondence.forms import (
     UploadForm,
     WithdrawForm,
 )
-from apps.correspondence.letters import LetterPdfError
+from apps.correspondence.letters import LetterPdfError, print_warning
 from apps.correspondence.models import (
+    COMPOSED_KINDS,
     DEPARTMENT_CODE,
     Direction,
     Issuer,
+    Kind,
     LetterTemplate,
     PartyType,
     Status,
@@ -75,8 +78,8 @@ TEXT_SEARCH = ("subject", "addressee", "party_name", "party_unit", "party_entity
 NUMBER = re.compile(r"[0-9]{1,9}")
 OUTGOING_REFERENCE = re.compile(rf"{DEPARTMENT_CODE}/([0-9]{{1,4}})/([0-9]{{1,9}})")
 INCOMING_REFERENCE = re.compile(r"([0-9]{1,9})/([0-9]{4})")
-# قراءة الملفات في سجل التدقيق، لا في السجل الزمني للقيد
-READ_EVENTS = ("correspondence_file_previewed", "correspondence_file_downloaded")
+# قراءة الكتاب وملفاته في سجل التدقيق، لا في السجل الزمني للقيد
+READ_EVENTS = ("correspondence_file_previewed", "correspondence_file_downloaded", "letter_previewed")
 WITHOUT_FILE_HINT = gettext_lazy("صحّح الملف، أو سجّل الوارد بلا ملف: اكتب سبب غيابه ومكان الأصل.")
 
 
@@ -109,7 +112,8 @@ def entry_list(request):
         "archived_matches": _narrowed(archived, direction, query).count() if query else 0,
         "archive_search_url": f"{reverse('correspondence:archive')}?{urlencode({'q': query, 'direction': direction})}",
         "can_register": request.user.has_permission("correspondence.register"),
-        "can_prepare": request.user.has_permission("correspondence.prepare") and files.uploads_open(),
+        "can_prepare": request.user.has_permission("correspondence.prepare"),
+        "uploads_open": files.uploads_open(),
         "opening_missing": opening_required(Direction.INCOMING),
         "empty_text": _("لا قيود في سجل سنة %(year)s بعد.") % {"year": year},
     }
@@ -366,51 +370,42 @@ def ready_create(request):
 @require_http_methods(["GET", "POST"])
 @require_permission("correspondence.view")
 def ready_edit(request, pk):
-    entry = _letter_or_404(request, pk)
-    if not request.user.has_permission("correspondence.prepare"):
-        raise PermissionDenied
-    if request.method == "GET" and entry.status not in outgoing.EDITABLE_STATUSES:
-        messages.error(request, outgoing.numbered_message())
-        return redirect("correspondence:entry_detail", pk)
-    file_ids = _file_ids(files.active_files(entry))
-    form = ReadyForm(
-        request.POST or None,
-        request.FILES or None,
-        user=request.user,
-        entry=entry,
-        fingerprint=outgoing.content_fingerprint(entry),
-        file_ids=file_ids,
-        auto_id="ready_%s",
-    )
-    current = {}
+    return _edit_letter(request, pk, [Kind.READY], ReadyForm, "correspondence/ready_form.html", "ready_%s")
+
+
+@require_http_methods(["GET", "POST"])
+@require_permission("correspondence.prepare")
+def letter_create(request):
+    form = LetterForm(request.POST or None, user=request.user, auto_id="letter_%s")
     if request.method == "POST" and form.is_valid():
-        data = form.cleaned_data
         try:
-            outgoing.update_draft(
-                pk,
-                data,
-                seen_fingerprint=data["seen_fingerprint"],
-                actor=request.user,
-                ip=client_ip(request),
-                upload=data.get("file"),
-                pan_attestation=data.get("pan_attestation", False),
-            )
+            entry = outgoing.create_general(form.cleaned_data, actor=request.user, ip=client_ip(request))
         except ValidationError as error:
-            if _is_stale(error):
-                entry = _letter_or_404(request, pk)
-                fingerprint = outgoing.content_fingerprint(entry)
-                current = _files_since(entry, data["seen_files"])
-                form.show_as_current(fingerprint, _file_ids(current["current_files"]))
-            elif response := _refused_letter(request, form, error):
-                return response
+            _refused_letter(request, form, error)
         else:
-            messages.success(request, _("حُفظت تعديلات الكتاب."))
-            return saved(request, redirect("correspondence:entry_detail", pk))
-    return render_editor(
-        request,
-        "correspondence/ready_form.html",
-        {"form": form, "entry": entry, "is_stale": bool(current), **current},
-    )
+            messages.success(request, _("حُفظت مسودة الكتاب. راجعها ثم قدّمها للاعتماد."))
+            return saved(request, redirect("correspondence:entry_detail", entry.pk))
+    return render_editor(request, "correspondence/letter_form.html", {"form": form})
+
+
+@require_http_methods(["GET", "POST"])
+@require_permission("correspondence.view")
+def letter_edit(request, pk):
+    return _edit_letter(request, pk, COMPOSED_KINDS, LetterForm, "correspondence/letter_form.html", "letter_%s")
+
+
+@require_GET
+@require_permission("correspondence.view")
+def letter_preview(request, pk):
+    try:
+        content = outgoing.preview_letter(pk, actor=request.user, ip=client_ip(request))
+    except LetterPdfError:
+        messages.error(request, _("تعذر توليد ملف المعاينة. أبلغ مدير النظام."))
+    except ValidationError as error:
+        messages.error(request, " ".join(error.messages))
+    else:
+        return preview_response(ContentFile(content), "letter.pdf", None)
+    return redirect("correspondence:entry_detail", pk)
 
 
 @require_POST
@@ -867,10 +862,53 @@ def _is_stale(error):
     return getattr(error, "code", None) == outgoing.STALE
 
 
-def _letter_or_404(request, pk):
-    return get_object_or_404(
-        visible_entries(request.user), pk=pk, direction=Direction.OUTGOING, kind__in=outgoing.LETTER_KINDS
+def _letter_or_404(request, pk, kinds=outgoing.LETTER_KINDS):
+    return get_object_or_404(visible_entries(request.user), pk=pk, direction=Direction.OUTGOING, kind__in=kinds)
+
+
+def _edit_letter(request, pk, kinds, form_class, template, auto_id):
+    """تعديل كتاب من هذه الأنواع وحدها: لكل نوع محرّره، وغيره كأنه غير موجود."""
+    entry = _letter_or_404(request, pk, kinds)
+    if not request.user.has_permission("correspondence.prepare"):
+        raise PermissionDenied
+    if request.method == "GET" and entry.status not in outgoing.EDITABLE_STATUSES:
+        messages.error(request, outgoing.numbered_message())
+        return redirect("correspondence:entry_detail", pk)
+    file_ids = _file_ids(files.active_files(entry))
+    form = form_class(
+        request.POST or None,
+        request.FILES or None,
+        user=request.user,
+        entry=entry,
+        fingerprint=outgoing.content_fingerprint(entry),
+        file_ids=file_ids,
+        auto_id=auto_id,
     )
+    current = {}
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        try:
+            outgoing.update_draft(
+                pk,
+                data,
+                seen_fingerprint=data["seen_fingerprint"],
+                actor=request.user,
+                ip=client_ip(request),
+                upload=data.get("file"),
+                pan_attestation=data.get("pan_attestation", False),
+            )
+        except ValidationError as error:
+            if _is_stale(error):
+                entry = _letter_or_404(request, pk, kinds)
+                fingerprint = outgoing.content_fingerprint(entry)
+                current = _files_since(entry, data["seen_files"])
+                form.show_as_current(fingerprint, _file_ids(current["current_files"]))
+            elif response := _refused_letter(request, form, error):
+                return response
+        else:
+            messages.success(request, _("حُفظت تعديلات الكتاب."))
+            return saved(request, redirect("correspondence:entry_detail", pk))
+    return render_editor(request, template, {"form": form, "entry": entry, "is_stale": bool(current), **current})
 
 
 def _letter_context(user, entry, can):
@@ -890,6 +928,10 @@ def _letter_context(user, entry, can):
         # السبب لمن ينتظر أن يملك الإجراء، لا لكل من يرى الكتاب
         "approval_problem": outgoing.approval_obstacle(entry, user)
         if is_letter and approver and entry.status == Status.PENDING
+        else None,
+        # لمن يقدّم أو يعتمد: الملف المعتمد لا يُعدَّل بعدها
+        "print_warning": print_warning(outgoing.letter_content(entry))
+        if entry.is_composed and (can["submit"] or can["approve"])
         else None,
         "submit_problem": outgoing.submit_problem(entry) if is_letter and preparer and entry.status == Status.DRAFT else None,
     }

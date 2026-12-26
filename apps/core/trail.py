@@ -111,6 +111,8 @@ PARENTS = {
     "correspondence:entry_detail": lambda c: [MAIL, MAIL_ARCHIVE, _mail_archive(c["entry"].year)] if c["archived"] else [MAIL],
     "correspondence:incoming_create": lambda c: [MAIL],
     "correspondence:incoming_edit": lambda c: _entry(c["entry"]),
+    "correspondence:letter_create": lambda c: [MAIL],
+    "correspondence:letter_edit": lambda c: _entry(c["entry"]),
     "correspondence:opening": lambda c: [MAIL],
     "correspondence:ready_create": lambda c: [MAIL],
     "correspondence:ready_edit": lambda c: _entry(c["entry"]),

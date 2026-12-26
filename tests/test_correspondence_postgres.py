@@ -15,6 +15,7 @@ from unittest import mock, skipUnless
 from django.core.management import call_command
 from django.db import DatabaseError, ProgrammingError, connection, models, transaction
 from django.db.migrations.executor import MigrationExecutor
+from django.db.migrations.recorder import MigrationRecorder
 from django.test import RequestFactory, SimpleTestCase, TransactionTestCase, override_settings
 
 from apps.accounts.models import Division, User
@@ -34,6 +35,7 @@ from apps.correspondence.models import (
     FileWithdrawal,
     Kind,
     LetterTemplate,
+    Purpose,
     RegisterCounter,
     Status,
     TemplateEditor,
@@ -56,15 +58,19 @@ COUNTER, REPORT, PREPARER = "correspondence_registercounter", "reports_periodicr
 VERSION, EDITOR = "correspondence_templateversion", "correspondence_templateeditor"
 
 entry_migration = importlib.import_module("apps.correspondence.migrations.0003_register_protection")
+composed_migration = importlib.import_module("apps.correspondence.migrations.0005_composed_letters")
 template_migration = importlib.import_module("apps.correspondence.migrations.0004_letter_templates")
 report_migration = importlib.import_module("apps.reports.migrations.0009_official_reference_trigger")
 preparer_migration = importlib.import_module("apps.reports.migrations.0013_report_preparers_protection")
 on_postgres = skipUnless(connection.vendor == "postgresql", "المحفِّزات والأقفال في PostgreSQL وحدها")
 
 
+FIXED_ENGAGEMENT = ("report", "start", "cancellation")
+
+
 class MigrationTests(SimpleTestCase):
     def test_trigger_freezes_exactly_what_the_model_freezes(self):
-        self.assertEqual(entry_migration.FROZEN, FROZEN_FIELDS)
+        self.assertEqual(composed_migration.FROZEN, FROZEN_FIELDS)
         self.assertEqual(entry_migration.FROZEN_OUTGOING, FROZEN_OUTGOING_FIELDS)
         self.assertEqual(entry_migration.FROZEN_INCOMING, FROZEN_INCOMING_FIELDS)
         self.assertEqual(
@@ -83,6 +89,8 @@ class MigrationTests(SimpleTestCase):
                 entry_migration.create_triggers,
                 entry_migration.drop_triggers,
                 entry_migration.restrict_app_role,
+                composed_migration.freeze_new_fields,
+                composed_migration.restore_previous_function,
                 template_migration.create_trigger,
                 template_migration.drop_trigger,
                 template_migration.restrict_app_role,
@@ -116,6 +124,10 @@ class SqlTestCase(ReportTestCase):
         """قيمة صالحة النوع تختلف عن الحالية."""
         field, current = row._meta.get_field(column), getattr(row, column)
         if field.is_relation:
+            if field.related_model is TemplateVersion:
+                return TemplateVersion.objects.exclude(pk=current).first().pk
+            if field.related_model is Entry:
+                return self.other_entry.pk
             related = {"User": self.auditee, "Engagement": self.other_engagement, "PeriodicReport": self.other_report}
             return related.get(field.related_model.__name__, self.entity).pk
         if isinstance(field, models.DateTimeField):
@@ -133,10 +145,22 @@ class EntryTriggerTests(SqlTestCase):
         super().setUp()
         self.other_engagement = self.make_engagement(Division.CONTROL)
         self.other_report = self.make_report(ReportState.DRAFT)
+        self.other_entry = self.outgoing()
+
+    def composed(self, number, **fields):
+        """كتاب محرَّر مرقّم يُدرج مباشرة: ما يُختبر هنا هو القاعدة لا الخدمة."""
+        return self.outgoing(
+            engagement=self.engagement, body="نص", template_version=TemplateVersion.objects.first(),
+            status=Status.APPROVED, year=2026, number=number, dated_on=DECEMBER.date(), **fields,
+        )
 
     def numbered(self):
         letter = self.reviewed()
+        start = self.composed(901, kind=Kind.START)
         return {
+            "start": start,
+            "cancellation": self.composed(902, kind=Kind.GENERAL, purpose=Purpose.CANCELLATION, refers_to=start),
+            "general": self.composed(903, kind=Kind.GENERAL),
             "letter": self.approve(letter),
             "report": self.entry_of(self.issued_report()),
             "incoming": self.register(actor=self.director, engagement=self.engagement),
@@ -146,7 +170,7 @@ class EntryTriggerTests(SqlTestCase):
         for name, entry in self.numbered().items():
             entry = self.fresh(entry)
             own = FROZEN_OUTGOING_FIELDS if entry.direction == OUT else FROZEN_INCOMING_FIELDS
-            frozen = [*FROZEN_FIELDS, *own, *(["engagement_id"] if name == "report" else [])]
+            frozen = [*FROZEN_FIELDS, *own, *(["engagement_id"] if name in FIXED_ENGAGEMENT else [])]
             before = Entry.objects.filter(pk=entry.pk).values().get()
             for column in frozen:
                 values = [self.other(entry, column)]
@@ -165,7 +189,7 @@ class EntryTriggerTests(SqlTestCase):
         for name, entry in self.numbered().items():
             entry = self.fresh(entry)
             own = FROZEN_OUTGOING_FIELDS if entry.direction == OUT else FROZEN_INCOMING_FIELDS
-            fixed = {*FROZEN_FIELDS, *own, "status", "is_deleted", *(["engagement_id"] if name == "report" else [])}
+            fixed = {*FROZEN_FIELDS, *own, "status", "is_deleted", *(["engagement_id"] if name in FIXED_ENGAGEMENT else [])}
             for column in [field.attname for field in Entry._meta.concrete_fields if field.attname not in fixed]:
                 with self.subTest(entry=name, column=column):
                     self.write(entry, **{column: self.other(entry, column)})
@@ -583,6 +607,66 @@ class TemplateMigrationTests(TransactionTestCase):
         with self.assertRaisesRegex(RuntimeError, "0004"):
             self.migrate("0003_register_protection")
         self.assertEqual(TemplateVersion.objects.count(), 5)
+
+
+@on_postgres
+class ComposedMigrationTests(TransactionTestCase):
+    """رجوع 0005 وعودته ببيانات في القاعدة."""
+
+    NEW = {"body", "template_version_id", "purpose", "refers_to_id"}
+
+    def setUp(self):
+        self.addCleanup(lambda: MigrationExecutor(connection).migrate(MigrationExecutor(connection).loader.graph.leaf_nodes()))
+        seed_letter_templates()
+        self.user = User.objects.create(username="writer")
+
+    def migrate(self, name):
+        MigrationExecutor(connection).migrate([("correspondence", name)])
+
+    def entry(self, **fields):
+        return Entry.objects.create(
+            **{"direction": OUT, "kind": Kind.READY, "status": Status.DRAFT, "issuer": 1, "subject": "موضوع", "created_by": self.user, **fields}
+        )
+
+    def rows(self):
+        with connection.cursor() as cursor:
+            cursor.execute(f"SELECT * FROM {ENTRY} ORDER BY id")
+            columns = [column.name for column in cursor.description]
+            return [dict(zip(columns, row)) for row in cursor.fetchall()]
+
+    def assertFrozen(self, row, column):
+        with self.assertRaisesRegex(DatabaseError, "is immutable"), transaction.atomic(), connection.cursor() as cursor:
+            cursor.execute(f"UPDATE {ENTRY} SET {column} = 'zz' WHERE id = %s", [row.pk])
+
+    def test_goes_back_and_forth_with_the_data_of_the_previous_release(self):
+        numbered = {"year": 2026, "dated_on": DECEMBER.date()}
+        letter = self.entry(status=Status.APPROVED, number=900, **numbered)
+        self.entry(direction=Direction.INCOMING, kind=Kind.INCOMING, status=Status.REGISTERED, number=901, **numbered)
+        self.entry()
+        before = self.rows()
+        for _round in range(2):
+            self.migrate("0004_letter_templates")
+            old = [{column: value for column, value in row.items() if column not in self.NEW} for row in before]
+            self.assertEqual(self.rows(), old)
+            self.assertFrozen(letter, "subject")
+            self.migrate("0005_composed_letters")
+            self.assertEqual(self.rows(), before)
+            for column in ("subject", "body", "purpose"):
+                self.assertFrozen(letter, column)
+        self.assertEqual({(row["body"], row["purpose"], row["template_version_id"], row["refers_to_id"]) for row in before}, {("", "", None, None)})
+
+    def test_refused_once_a_composed_letter_exists(self):
+        applied = MigrationRecorder(connection).applied_migrations
+        # المحذوف منطقياً يُحسب: نصه في القاعدة
+        self.entry(kind=Kind.GENERAL, body="نص", is_deleted=True)
+        rows, migrations = self.rows(), set(applied())
+        for target in ("0004_letter_templates", "0003_register_protection"):
+            with self.subTest(target), self.assertRaisesRegex(RuntimeError, "0005"):
+                self.migrate(target)
+            self.assertEqual(self.rows(), rows)
+            self.assertEqual(set(applied()), migrations)
+        letter = self.entry(kind=Kind.GENERAL, body="نص", status=Status.APPROVED, year=2026, number=900, dated_on=DECEMBER.date())
+        self.assertFrozen(letter, "body")
 
 
 @on_postgres

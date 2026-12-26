@@ -1,7 +1,7 @@
 """حفظ ملفات سجل البريد وتحقق بصمتها وسحبها (docs/specs/correspondence.md §9، PRD B11).
 
 عمليات أولية: لا تفحص صلاحية ولا حالة قيد ولا تأخذ قفلاً؛ ذلك على outgoing.py وincoming.py وحدهما.
-وكل من `store_file` و`withdraw` يكتب حدثه، فيأخذ المستدعي أقفاله كلها قبل أول نداء.
+وكل من `store_file` و`withdraw` يكتب حدثه، فيأخذ المستدعي أقفاله كلها قبل أول نداء؛ و`store_generated` يترك حدثه لمستدعيه.
 """
 import hashlib
 import logging
@@ -9,6 +9,7 @@ import os
 
 from django.conf import settings
 from django.core.exceptions import SuspiciousFileOperation, ValidationError
+from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.db import transaction
 from django.db.transaction import TransactionManagementError
@@ -47,9 +48,7 @@ def store_file(
     entry, uploaded, *, role, actor, ip, pan_attestation, match_attested=False, report_version=None
 ) -> EntryFile:
     """يفحص الملف بقواعد الأدلة ويحفظه مع صفه وحدثه. يُستدعى داخل معاملة يحيط بها `discard_on_failure`."""
-    _require_transaction("store_file")
-    if not _guard.is_active:
-        raise RuntimeError("store_file must run inside discard_on_failure()")
+    _require_guarded_transaction("store_file")
     role = FileRole(role)
     if not uploads_open():
         raise ValidationError(_("رفع الملفات إلى سجل البريد متوقف لأن مدته المسموح بها غير سارية؛ راجع مدير القسم."))
@@ -70,6 +69,27 @@ def store_file(
     with transaction.atomic():
         row.save()
         _record("correspondence_file_uploaded", row, actor, ip, size_bytes=row.size_bytes, match_attested=match_attested)
+    return row
+
+
+def store_generated(entry, content: bytes, *, filename, actor) -> EntryFile:
+    """يحفظ ملف الكتاب الذي ولّده النظام أصلاً له، بلا مهلة رفع ولا إقرار بطاقات: نصه مفحوص وليس مرفوعاً.
+
+    يُستدعى قبل حفظ الرقم، فالمحفِّز يرفض أصلاً لكتاب مرقّم. ولا يكتب حدثاً: يكتبه المستدعي بعد حفظ القيد،
+    لأنه لا يُعدَّل صف بعد أول حدث.
+    """
+    _require_guarded_transaction("store_generated")
+    row = EntryFile(
+        entry=entry,
+        role=FileRole.ORIGINAL,
+        original_filename=filename,
+        content_type=content_type_for(filename),
+        size_bytes=len(content),
+        sha256=hashlib.sha256(content).hexdigest(),
+        uploaded_by=actor,
+    )
+    row.file = _guard.save(file_upload_to(row, filename), ContentFile(content))
+    row.save()
     return row
 
 
@@ -112,7 +132,7 @@ def withdraw(entry_file, reason, *, actor, ip) -> FileWithdrawal:
 
 
 def record_access(event_code, entry_file, *, actor, ip, **detail):
-    """حدث معاينة أو تنزيل أو فشل تحقق. فشل التسجيل يمنع الملف عن المستخدم (AGENTS §5)."""
+    """حدث على ملف محفوظ: معاينة أو تنزيل أو فشل تحقق أو توليد. فشل التسجيل يمنع الملف عن المستخدم (AGENTS §5)."""
     with transaction.atomic():
         _record(event_code, entry_file, actor, ip, **detail)
 
@@ -120,6 +140,12 @@ def record_access(event_code, entry_file, *, actor, ip, **detail):
 def _require_transaction(caller):
     if not transaction.get_connection().in_atomic_block:
         raise TransactionManagementError(f"{caller} must run inside transaction.atomic()")
+
+
+def _require_guarded_transaction(caller):
+    _require_transaction(caller)
+    if not _guard.is_active:
+        raise RuntimeError(f"{caller} must run inside discard_on_failure()")
 
 
 def _check_role_type(role, filename):

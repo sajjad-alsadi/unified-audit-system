@@ -475,15 +475,19 @@ def _marked(value, bold=False):
     return [_marked(item, bold) for item in value] if isinstance(value, list) else value
 
 
-def print_warning(snapshot) -> str | None:
-    """تنبيه بكل رمز يُطبع رقمه بدل شكله وموضعه، أو None. لا يوقف إجراءً: قد لا يملك أحد تعديل النص بعد إرساله."""
+def unprintable_places(texts) -> str:
+    """كل رمز يُطبع رقمه بدل شكله مع موضعه، من (الموضع، النص، أهو عريض)؛ فارغ إن طُبع كل شيء."""
     places = []
-    for place, text, bold in _printed_texts(snapshot):
+    for place, text, bold in texts:
         if missing := _with_markers(text, bold)[1]:
             places.append(f"{place}: " + "، ".join(f"\u2068{char}\u2069 (U+{ord(char):04X})" for char in missing))
-    if not places:
-        return None
-    return _("رموز لا تغطيها خطوط التقرير يُطبع رقم كل منها بدل شكله — %(places)s.") % {"places": "؛ ".join(places)}
+    return "؛ ".join(places)
+
+
+def print_warning(snapshot) -> str | None:
+    """تنبيه بكل رمز يُطبع رقمه بدل شكله وموضعه، أو None. لا يوقف إجراءً: قد لا يملك أحد تعديل النص بعد إرساله."""
+    places = unprintable_places(_printed_texts(snapshot))
+    return _("رموز لا تغطيها خطوط التقرير يُطبع رقم كل منها بدل شكله — %(places)s.") % {"places": places} if places else None
 
 
 def report_print_warning(report) -> str | None:
