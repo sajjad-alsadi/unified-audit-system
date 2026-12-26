@@ -1,0 +1,12 @@
+{% extends "layouts/form.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "إغلاق بند من النواقص" %}{% endblock %}
+{% block page_title %}{% translate "إغلاق بند من النواقص" %}{% endblock %}
+{% block page_crumb %}{% translate "نواقص الكتب" %}{% endblock %}
+{% block page_subtitle %}{{ kind_label }} — {{ engagement.engagement_number|bdi }}{% endblock %}
+{% block form_notice %}<p class="alert alert-warning">{% translate "أغلق البند إن لم يعد كتابه لازماً، كأن تكون الجهة أُبلغت بكتاب ورقي سابق. يُحفظ السبب، ولا يمكن إنشاء الكتاب بعد الإغلاق ولا التراجع عنه." %}</p>{% endblock %}
+{% block form_body %}{{ form.non_field_errors }}<div class="uas-fields">{% field form.reason %}</div>{% endblock %}
+{% block form_actions %}
+{% translate "إغلاق البند" as submit_label %}{% url 'correspondence:gap_list' as cancel_url %}{% translate "إلغاء" as cancel_label %}
+{% include "components/form_actions.html" with submit_label=submit_label cancel_url=cancel_url cancel_label=cancel_label %}
+{% endblock %}

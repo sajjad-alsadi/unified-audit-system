@@ -410,7 +410,7 @@ class RegisterInJanuaryTests(ArchivePageTestCase):
         self.assertEqual(set(response.context["previous"]), {made["registered"], made["approved"]})
         self.assertContains(response, "مفتوح من سنوات سابقة")
         self.assertContains(response, "2026/12/20")
-        self.assertEqual([tab["count"] for tab in response.context["tabs"]], [5, 3, 2, 3])
+        self.assertEqual([tab["count"] for tab in response.context["tabs"]], [5, 3, 2, 3, 0])
         incoming_only = self.get(self.director, "entry_list", query={"direction": "incoming"})
         self.assertEqual((self.rows(incoming_only), list(incoming_only.context["previous"])), ({new}, [made["registered"]]))
 

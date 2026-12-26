@@ -298,6 +298,9 @@ def _start_letter(d, who):
     d.start_letter = create_start_draft(engagement.pk, **who)
     Entry.objects.filter(pk=d.start_letter.pk).update(body=f"{d.start_letter.body}\nنرجو تسمية من يمثّل القسم أمام الفريق.")
     d.start_letter.refresh_from_db()
+    # ومهمة ينقصها كتاب بدئها بلا مسودة
+    d.missing_letter = Engagement.objects.filter(status="reporting").order_by("sequence").first()
+    Engagement.objects.filter(pk=d.missing_letter.pk).update(started_at=timezone.now())
 
 
 def _past_mail(d, head):

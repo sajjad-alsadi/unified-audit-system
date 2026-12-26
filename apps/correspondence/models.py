@@ -254,7 +254,7 @@ class EntryQuerySet(NoDeleteQuerySet):
 
 class AppendOnlyQuerySet(NoDeleteQuerySet):
     def update(self, **kwargs):
-        raise ValidationError(_("ملفات سجل البريد وسحبها إضافة فقط ولا تقبل التعديل."))
+        raise ValidationError(_("هذه الصفوف من سجل البريد إضافة فقط ولا تقبل التعديل."))
 
 
 class Entry(models.Model):
@@ -501,7 +501,7 @@ class AppendOnlyModel(models.Model):
 
     def save(self, *args, **kwargs):
         if not self._state.adding:
-            raise ValidationError(_("ملفات سجل البريد وسحبها إضافة فقط ولا تقبل التعديل."))
+            raise ValidationError(_("هذه الصفوف من سجل البريد إضافة فقط ولا تقبل التعديل."))
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
@@ -669,3 +669,32 @@ class TemplateEditor(models.Model):
 
     def __str__(self):
         return f"{self.version} — {self.user}"
+
+
+class GapKind(models.TextChoices):
+    """الكتب التي تُحسب نواقصها (§6.4)."""
+
+    START = "start", _("كتاب بدء المهمة")
+    CANCELLATION = "cancellation", _("كتاب إلغاء المهمة")
+
+
+class GapDismissal(AppendOnlyModel):
+    """بند نقص أُغلق بسبب موثّق (§6.4)، فلا يُطلب كتابه ولا يُنشأ. لا رجوع عنه."""
+
+    engagement = models.ForeignKey("engagements.Engagement", on_delete=models.PROTECT, related_name="+")
+    kind = models.CharField(max_length=16, choices=GapKind.choices)
+    reason = models.TextField()
+    # فارغ لما استثناه ترحيل 0006 وحده: مهمة اكتملت قبل تشغيل كتب المهام
+    by = user_key(null=True, blank=True)
+    at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["engagement", "kind"], name="uniq_correspondence_gap_dismissal"),
+            models.CheckConstraint(
+                condition=Q(by__isnull=False) | Q(kind=GapKind.START), name="chk_correspondence_gap_dismissal_actor"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.engagement} — {self.get_kind_display()}"

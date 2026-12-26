@@ -57,13 +57,15 @@ def hidden_event_ids(user, events):
     """أحداث التدقيق التي تُحجب تفاصيلها عن المستخدم عند العرض: أحداث قيد أو ملفه لا يراه الآن (§10).
 
     في التفاصيل الموضوع القديم والجديد وأسماء الملفات والأسباب. ما حُذف قيده أو تعذّرت معرفته محجوب، إلا عمن يرى السجل كله.
+    وإغلاق بند من النواقص محجوب عن كل من لا يرى السجل كله: بند الإلغاء يدل على كتاب بدء قد يكون محجوباً.
     استعلام واحد لكل دفعة أحداث.
     """
     if _scope(user) == "all":
         return set()
+    dismissals = {event.pk for event in events if event.object_type == "GapDismissal"}
     entry_ids = {event.pk: _entry_id_of(event) for event in events if event.object_type in ("Entry", "EntryFile")}
     visible = set(visible_entries(user).filter(pk__in=set(entry_ids.values()) - {None}).values_list("pk", flat=True))
-    return {event_id for event_id, entry_id in entry_ids.items() if entry_id not in visible}
+    return dismissals | {event_id for event_id, entry_id in entry_ids.items() if entry_id not in visible}
 
 
 def linkable_engagements(user):

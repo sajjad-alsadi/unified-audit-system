@@ -131,6 +131,7 @@ EVENT_LABELS = {
     "letter_template_previewed": _("معاينة نسخة من قالب كتاب"),
     "letter_template_activated": _("تفعيل نسخة من قالب كتاب"),
     "letter_template_discarded": _("إهمال مسودة قالب كتاب"),
+    "letter_gap_dismissed": _("إغلاق بند من نواقص الكتب"),
     "user_head_title_changed": _("تغيير صفة مدير القسم أو معاونه"),
     "user_restored": _("استعادة مستخدم متأثر بخلل التعطيل"),
     "work_program_approved": _("اعتماد برنامج عمل"),

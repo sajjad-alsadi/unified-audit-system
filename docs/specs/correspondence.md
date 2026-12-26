@@ -1,6 +1,6 @@
 # مواصفة وحدة `correspondence` — سجل البريد الصادر والوارد والكتب الرسمية
 
-> **الحالة:** معتمدة من المالك v1.0 — 2026-12-22. المراحل 1 و2 و5أ منفَّذة (0.26.0 و0.27.0 و0.28.0)، والبقية قيد التنفيذ (§15). خطة التنفيذ: [`tasks/plan-correspondence.md`](../../tasks/plan-correspondence.md).
+> **الحالة:** معتمدة من المالك v1.0 — 2026-12-22. المراحل 1 و2 و5أ و3 منفَّذة (0.26.0 و0.27.0 و0.28.0 و0.29.0)، والبقية قيد التنفيذ (§15). خطة التنفيذ: [`tasks/plan-correspondence.md`](../../tasks/plan-correspondence.md).
 > **المرجع الحاكم:** [`PRD-unified-audit-system-v0.7.md`](../PRD-unified-audit-system-v0.7.md) — 4.2.2 و4.4 و4.5 و4.8 و9.2 و9.3، وB2 وB11 وB15 وD4. أُضيفت الوحدة إلى PRD في تعديل 0.10، وما بقي من تعديلاته في §16.
 > **التطبيق:** `apps/correspondence`
 > **الوسوم:** «قرار المالك» = قاله المالك في النقاش. «اختيار المصمم» = ملأه كاتب الوثيقة بسبب مذكور، ويقبل التصحيح.
@@ -483,8 +483,8 @@
 | 0.26.0 | 1 — درجة الخطر | منفَّذة |
 | 0.27.0 | 2 — السجل ورقم التقرير | منفَّذة |
 | 0.28.0 | 5أ — قالب التقرير المطابق وفترته واجتماعه ([`plan-correspondence-stage5a.md`](../../tasks/plan-correspondence-stage5a.md)) | منفَّذة، واعتمد المالك شكل التقرير (2026-12-26) |
-| 0.29.0 | 3 — الكتب ([`plan-correspondence-stage3.md`](../../tasks/plan-correspondence-stage3.md)) | التالية |
-| 0.30.0 | 4 — متابعة الوارد ([`plan-correspondence-stage4.md`](../../tasks/plan-correspondence-stage4.md)) | |
+| 0.29.0 | 3 — الكتب ([`plan-correspondence-stage3.md`](../../tasks/plan-correspondence-stage3.md)) | منفَّذة، وبند «انتهاء» من النواقص مع 5ب |
+| 0.30.0 | 4 — متابعة الوارد ([`plan-correspondence-stage4.md`](../../tasks/plan-correspondence-stage4.md)) | التالية |
 | 0.31.0 | 5ب — اعتماد التصحيح وكتاب الانتهاء ([`plan-correspondence-stage5b6.md`](../../tasks/plan-correspondence-stage5b6.md)) | |
 | 0.32.0 | 6 — كشف السجل (الخطة نفسها) | |
 

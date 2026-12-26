@@ -94,6 +94,7 @@ def _providers():
         "engagements:work_program": lambda d: _p(pk=_ordered(WorkProgram).first().engagement_id),
         "correspondence:entry_detail": lambda d: [{"pk": e.pk} for e in [*d.mail, *d.letters, *d.past_mail, d.composed, d.start_letter]],
         "correspondence:archive_year": lambda d: _p(year=d.past_mail[0].year),
+        "correspondence:gap_dismiss": lambda d: _p(pk=d.missing_letter.pk, kind="start"),
         "correspondence:incoming_edit": lambda d: _p(pk=d.mail[0].pk),
         "correspondence:ready_edit": lambda d: _p(pk=d.letters[0].pk),
         "correspondence:letter_edit": lambda d: _p(pk=d.composed.pk),

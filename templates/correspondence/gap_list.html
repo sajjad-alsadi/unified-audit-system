@@ -1,0 +1,42 @@
+{% extends "layouts/list.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "نواقص الكتب" %}{% endblock %}
+{% block page_title %}{% translate "سجل البريد" %}{% endblock %}
+{% block page_crumb %}{% translate "سجل البريد" %}{% endblock %}
+{% block page_subtitle %}{% translate "كتب لازمة للمهام ولم تُعتمد بعد. يزول البند باعتماد كتابه." %}{% endblock %}
+{% block toolbar %}{% include "correspondence/_tabs.html" %}{% endblock %}
+{% block results %}
+{% if page_obj.object_list %}
+{% translate "رقم المهمة" as h_number %}{% translate "اسم المهمة" as h_title %}{% translate "الشعبة" as h_division %}{% translate "الكتاب الناقص" as h_letter %}{% translate "حالة الكتاب" as h_state %}
+{% if can_prepare %}<form id="uas-gap-form" method="post" hx-boost="false">{% csrf_token %}</form>{% endif %}
+<div class="card"><section class="uas-tablewrap">
+<table class="table uas-cards"><caption class="sr-only">{% translate "نواقص الكتب" %}</caption>
+<thead><tr>
+<th class="col-id" scope="col">{{ h_number }}</th>
+<th class="col-long" scope="col">{{ h_title }}</th>
+<th class="col-long" scope="col">{{ h_division }}</th>
+<th class="col-text" scope="col">{{ h_letter }}</th>
+<th class="col-status" scope="col">{{ h_state }}</th>
+<th class="col-actions" scope="col"><span class="sr-only">{% translate "إجراءات" %}</span></th>
+</tr></thead>
+<tbody>
+{% for row in page_obj.object_list %}
+<tr>
+<td class="col-id" data-label="{{ h_number }}"><a href="{% url 'engagements:engagement_detail' row.engagement.pk %}?tab=letters">{{ row.engagement.engagement_number|bdi }}</a></td>
+<td class="col-long" data-label="{{ h_title }}">{{ row.engagement|display_name }}</td>
+<td class="col-long" data-label="{{ h_division }}">{{ row.engagement.get_division_display }}</td>
+<td class="col-text" data-label="{{ h_letter }}">{{ row.label }}</td>
+<td class="col-status" data-label="{{ h_state }}">{% if row.draft %}{% status_badge row.draft.status row.draft.get_status_display %}{% else %}<span class="badge" data-variant="outline">{% translate "لم يُنشأ" %}</span>{% endif %}</td>
+<td class="col-actions"><div class="uas-rowactions">
+{% if row.draft %}<a class="btn" data-variant="outline" data-size="sm" href="{% url 'correspondence:entry_detail' row.draft.pk %}">{% translate "فتح الكتاب" %}</a>
+{% else %}
+{% if can_prepare %}<button type="submit" class="btn" data-variant="outline" data-size="sm" form="uas-gap-form" formaction="{% url 'correspondence:letter_request' row.engagement.pk row.kind %}">{% translate "إنشاء المسودة" %}</button>{% endif %}
+{% if can_dismiss %}<a class="btn" data-variant="destructive" data-size="sm" data-editor="small" aria-haspopup="dialog" hx-boost="false" href="{% url 'correspondence:gap_dismiss' row.engagement.pk row.kind %}">{% translate "إغلاق البند" %}</a>{% endif %}
+{% endif %}
+</div></td>
+</tr>
+{% endfor %}
+</tbody></table></section></div>
+{% include "components/pager.html" with page_obj=page_obj qs=querystring %}
+{% else %}{% translate "لا كتب ناقصة الآن." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}{% endif %}
+{% endblock %}

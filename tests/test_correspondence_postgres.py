@@ -17,12 +17,14 @@ from django.db import DatabaseError, ProgrammingError, connection, models, trans
 from django.db.migrations.executor import MigrationExecutor
 from django.db.migrations.recorder import MigrationRecorder
 from django.test import RequestFactory, SimpleTestCase, TransactionTestCase, override_settings
+from django.utils import timezone
 
 from apps.accounts.models import Division, User
 from apps.accounts.views import admin_user_head_title
 from apps.auditlog.models import AuditEvent
 from apps.auditlog.service import record
 from apps.correspondence import entries, incoming, numbering, outgoing, template_versions
+from apps.correspondence.gaps import dismiss_gap, missing_letters
 from apps.correspondence.models import (
     FROZEN_FIELDS,
     FROZEN_INCOMING_FIELDS,
@@ -33,6 +35,7 @@ from apps.correspondence.models import (
     EntryFile,
     FileRole,
     FileWithdrawal,
+    GapDismissal,
     Kind,
     LetterTemplate,
     Purpose,
@@ -44,6 +47,7 @@ from apps.correspondence.models import (
     TemplateVersion,
 )
 from apps.correspondence.numbering import grant_number, set_opening_number
+from apps.engagements.models import Engagement
 from apps.reports.models import PeriodicReport, ReportPreparer, ReportState
 from tests.base import make_user, open_register, race, seed_letter_templates, wait_until_blocked
 from tests.test_correspondence_archive import DECEMBER, JANUARY, MIDNIGHT
@@ -56,8 +60,10 @@ OUT, IN = Direction.OUTGOING, Direction.INCOMING
 ENTRY, FILE, WITHDRAWAL = "correspondence_entry", "correspondence_entryfile", "correspondence_filewithdrawal"
 COUNTER, REPORT, PREPARER = "correspondence_registercounter", "reports_periodicreport", "reports_reportpreparer"
 VERSION, EDITOR = "correspondence_templateversion", "correspondence_templateeditor"
+DISMISSAL = "correspondence_gapdismissal"
 
 entry_migration = importlib.import_module("apps.correspondence.migrations.0003_register_protection")
+gap_migration = importlib.import_module("apps.correspondence.migrations.0006_letter_gaps")
 composed_migration = importlib.import_module("apps.correspondence.migrations.0005_composed_letters")
 template_migration = importlib.import_module("apps.correspondence.migrations.0004_letter_templates")
 report_migration = importlib.import_module("apps.reports.migrations.0009_official_reference_trigger")
@@ -94,6 +100,9 @@ class MigrationTests(SimpleTestCase):
                 template_migration.create_trigger,
                 template_migration.drop_trigger,
                 template_migration.restrict_app_role,
+                gap_migration.create_trigger,
+                gap_migration.drop_trigger,
+                gap_migration.restrict_app_role,
                 report_migration.create_trigger,
                 report_migration.drop_trigger,
                 report_migration.restrict_app_role,
@@ -438,6 +447,7 @@ class AppRoleTests(SqlTestCase):
             auditlog.enforce_app_role_restrictions(None, SimpleNamespace(connection=connection))
             entry_migration.restrict_app_role(None, SimpleNamespace(connection=connection))
             template_migration.restrict_app_role(None, SimpleNamespace(connection=connection))
+            gap_migration.restrict_app_role(None, SimpleNamespace(connection=connection))
             report_migration.restrict_app_role(None, SimpleNamespace(connection=connection))
             preparer_migration.restrict_app_role(None, SimpleNamespace(connection=connection))
 
@@ -449,7 +459,7 @@ class AppRoleTests(SqlTestCase):
 
     def test_app_role_cannot_truncate(self):
         self.become_app()
-        for table in (*entry_migration.REVOKED, *template_migration.REVOKED, REPORT, PREPARER):
+        for table in (*entry_migration.REVOKED, *template_migration.REVOKED, *gap_migration.REVOKED, REPORT, PREPARER):
             with self.subTest(table=table):
                 self.assertBlocked("permission denied", self.sql, f"TRUNCATE {table} CASCADE")
 
@@ -468,6 +478,7 @@ class AppRoleTests(SqlTestCase):
         self.sign_version(report, 2)
         self.submitted_twice()
         self.new_template_version()
+        self.dismissed_gap()
         self.at(JANUARY)
         self.reopen(letter)
         self.rearchive(letter)
@@ -488,6 +499,9 @@ class AppRoleTests(SqlTestCase):
             f"UPDATE {EDITOR} SET user_id = '{self.auditee.pk}'",
             f"DELETE FROM {EDITOR}",
             f"DROP TRIGGER correspondence_template_version_frozen_trg ON {VERSION}",
+            f"UPDATE {DISMISSAL} SET reason = 'x'",
+            f"DELETE FROM {DISMISSAL}",
+            f"DROP TRIGGER {gap_migration.TRIGGER} ON {DISMISSAL}",
             f"UPDATE {PREPARER} SET user_id = '{self.auditee.pk}'",
             f"DROP TRIGGER reports_preparers_kept_trg ON {PREPARER}",
             f"ALTER TABLE {ENTRY} DISABLE TRIGGER ALL",
@@ -518,6 +532,12 @@ class AppRoleTests(SqlTestCase):
         seen = {"seen_fingerprint": template_versions.content_fingerprint(draft)}
         template_versions.activate(draft.pk, actor=self.deputy, ip=IP, **seen)
 
+    def dismissed_gap(self):
+        engagement = self.make_engagement(Division.CONTROL)
+        Engagement.objects.filter(pk=engagement.pk).update(status="in_progress", started_at=timezone.now())
+        self.assertEqual([row.engagement for row in missing_letters(self.director) if row.engagement == engagement], [engagement])
+        dismiss_gap(engagement.pk, "start", "أُبلغت الجهة بكتاب ورقي سابق", actor=self.director, ip=IP)
+
     def test_app_role_cannot_delete_a_preparer(self):
         """بالصلاحية لا بالمحفِّز وحده: جملة لا تطابق صفاً لا يراها المحفِّز."""
         self.become_app()
@@ -526,7 +546,7 @@ class AppRoleTests(SqlTestCase):
 
     def test_production_refuses_to_migrate_without_the_role(self):
         for name in ("", "bad-name", "no_such_role_here", connection.settings_dict["USER"]):
-            for migration in (entry_migration, template_migration, report_migration, preparer_migration):
+            for migration in (entry_migration, template_migration, gap_migration, report_migration, preparer_migration):
                 editor = SimpleNamespace(connection=connection)
                 with self.subTest(role=name, migration=migration.__name__):
                     with mock.patch.dict(os.environ, {"POSTGRES_APP_USER": name, "DEBUG": "1"}):
@@ -578,6 +598,18 @@ class TemplateTriggerTests(SqlTestCase):
 
     def test_a_draft_stays_writable(self):
         self.write(self.version(TemplateStatus.DRAFT, 2), subject="آخر", status=TemplateStatus.DISCARDED)
+
+
+@on_postgres
+class GapDismissalTriggerTests(SqlTestCase):
+    def test_raw_sql_cannot_change_or_delete_a_dismissal(self):
+        """بند المستخدم واستثناء الترحيل سواء، وبدور المالك أيضاً."""
+        for by in (self.director, None):
+            engagement = self.make_engagement(Division.CONTROL)
+            row = GapDismissal.objects.create(engagement=engagement, kind="start", reason="سبب", by=by)
+            with self.subTest(by=by):
+                self.assertBlocked("append-only: UPDATE", self.sql, f"UPDATE {DISMISSAL} SET reason = 'x' WHERE id = %s", row.pk)
+                self.assertBlocked("append-only: DELETE", self.sql, f"DELETE FROM {DISMISSAL} WHERE id = %s", row.pk)
 
 
 @on_postgres

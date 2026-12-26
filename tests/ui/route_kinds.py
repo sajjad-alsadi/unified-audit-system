@@ -38,6 +38,8 @@ ROUTE_KINDS = {
     "correspondence:entry_list": "page",
     "correspondence:file_download": "download",
     "correspondence:file_preview": "download",
+    "correspondence:gap_dismiss": "page",
+    "correspondence:gap_list": "page",
     "correspondence:incoming_create": "page",
     "correspondence:incoming_edit": "page",
     "correspondence:letter_create": "page",

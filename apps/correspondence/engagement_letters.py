@@ -1,6 +1,6 @@
 """كتب المهمة: مسودة البدء، ومعالجتها عند إلغاء المهمة، وأزرارها، وتبويب «المراسلات» (docs/specs/correspondence.md §6.1 و§6.3 و§6.4).
 
-وجود الكتاب يُحسب من الواقع لا مما يراه المستخدم، والرفض رسالة عامة واحدة، فلا يُستدل بها على كتاب محجوب.
+شرط الإنشاء والزر `gaps.letter_needed`، وجود الكتاب فيه من الواقع لا مما يراه المستخدم. والرفض رسالة عامة واحدة، فلا يُستدل بها على كتاب محجوب.
 ترتيب القفل: المهمة، ثم كتاب البدء، ثم كتاب الإلغاء، ثم العدّاد، ثم أول `record`.
 """
 from dataclasses import dataclass
@@ -13,11 +13,10 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
 from apps.correspondence.access import linkable_engagements, visible_entries
+from apps.correspondence.gaps import CANCELLATION, START, letter_needed
 from apps.correspondence.models import SIGNABLE_STATUSES, UNNUMBERED_STATUSES, Entry, Kind, Purpose, Status
 from apps.correspondence.outgoing import discard_start_draft, draft_cancellation_letter, draft_start_letter
 from apps.engagements.models import Engagement, EngagementStatus
-
-START, CANCELLATION = Kind.START.value, Purpose.CANCELLATION.value
 
 
 class CancelOutcome(models.TextChoices):
@@ -79,21 +78,6 @@ def request_letter(engagement_id, kind, *, actor, ip) -> Entry:
         if kind == CANCELLATION:
             return draft_cancellation_letter(engagement, start, actor=actor, ip=ip, by_system=False)
         return draft_start_letter(engagement, actor=actor, ip=ip, by_system=False)
-
-
-def letter_needed(user, engagement, kind) -> bool:
-    """هل ينقص المهمةَ هذا الكتابُ الآن؟ شرط الإنشاء والزر معاً؛ ويُعاد فحصه بعد قفل المهمة.
-
-    كتاب الإلغاء يحمل عدد كتاب البدء ومخاطَبه، فلا يلزم من لا يرى كتاب البدء نفسه.
-    """
-    if engagement.is_deleted:
-        return False
-    cancelled = engagement.status == EngagementStatus.CANCELLED
-    letters = Entry.objects.filter(engagement=engagement, is_deleted=False).exclude(status=Status.CANCELLED)
-    if kind == START:
-        return engagement.started_at is not None and not cancelled and not letters.filter(kind=Kind.START).exists()
-    numbered = visible_entries(user).filter(engagement=engagement, kind=Kind.START, status__in=SIGNABLE_STATUSES)
-    return cancelled and numbered.exists() and not letters.filter(purpose=Purpose.CANCELLATION).exists()
 
 
 def engagement_letters(user, engagement) -> LettersTab | None:

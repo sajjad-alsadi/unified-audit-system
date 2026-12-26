@@ -38,6 +38,7 @@ PROFILE = Crumb(_("الملف الشخصي"), "accounts:profile")
 REPORTS = Crumb(_("التقارير الدورية"), "reports:list", "reports.view_all")
 MAIL = Crumb(_("سجل البريد"), "correspondence:entry_list", "correspondence.view")
 MAIL_ARCHIVE = Crumb(_("أرشيف سجل البريد"), "correspondence:archive", "correspondence.view")
+MAIL_GAPS = Crumb(_("نواقص الكتب"), "correspondence:gap_list", "correspondence.view")
 MAIL_TEMPLATES = Crumb(_("قوالب الكتب"), "correspondence:template_list", "correspondence.templates_manage")
 IMPORTS = Crumb(_("ترحيل الملاحظات من Excel"), "reports:import_dashboard", "report.import_run")
 RCM_LIBRARY = Crumb(_("مكتبة قوالب RCM"), "rcm:template_list", "rcm.review")
@@ -109,6 +110,8 @@ PARENTS = {
     "auditlog:object_history": lambda c: [AUDIT_LOG],
     "correspondence:archive_year": lambda c: [MAIL, MAIL_ARCHIVE],
     "correspondence:entry_detail": lambda c: [MAIL, MAIL_ARCHIVE, _mail_archive(c["entry"].year)] if c["archived"] else [MAIL],
+    "correspondence:gap_dismiss": lambda c: [MAIL, MAIL_GAPS],
+    "correspondence:gap_list": lambda c: [MAIL],
     "correspondence:incoming_create": lambda c: [MAIL],
     "correspondence:incoming_edit": lambda c: _entry(c["entry"]),
     "correspondence:letter_create": lambda c: [MAIL],

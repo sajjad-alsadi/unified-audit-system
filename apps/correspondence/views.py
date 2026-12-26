@@ -48,11 +48,13 @@ from apps.correspondence.forms import (
     UploadForm,
     WithdrawForm,
 )
+from apps.correspondence.gaps import dismiss_gap, dismissal_problem, has_gap_list, listed_engagement, missing_letters
 from apps.correspondence.letters import LetterPdfError, print_warning
 from apps.correspondence.models import (
     COMPOSED_KINDS,
     DEPARTMENT_CODE,
     Direction,
+    GapKind,
     Issuer,
     Kind,
     LetterTemplate,
@@ -127,7 +129,7 @@ def entry_list(request):
         "correspondence/entry_list.html",
         {
             **context,
-            "tabs": _register_tabs(current, previous, archived, direction),
+            "tabs": _register_tabs(request.user, current, previous, archived, direction),
             "direction": direction,
             "statuses": Status.choices,
             "party_types": PartyType.choices,
@@ -161,7 +163,7 @@ def archive(request):
         "correspondence/archive.html",
         {
             **context,
-            "tabs": _register_tabs(visible.current(year), visible.open_from_previous(year), archived, "archive"),
+            "tabs": _tabs_of(request.user, "archive"),
             "directions": Direction.choices,
         },
     )
@@ -448,6 +450,48 @@ def cancellation_retry(request, pk):
         show = messages.info if outcome == CancelOutcome.NOTHING else messages.success
         show(request, outcome.label)
     return redirect(tab_url(pk, "letters"))
+
+
+@require_GET
+@require_permission("correspondence.view")
+def gap_list(request):
+    """ما يلزم من كتب المهام ولم يُعتمد بعد (§6.4)."""
+    if not has_gap_list(request.user):
+        raise PermissionDenied
+    rows = missing_letters(request.user)
+    page, querystring = paginate(request, rows)
+    return render(
+        request,
+        "correspondence/gap_list.html",
+        {
+            "page_obj": page,
+            "querystring": querystring,
+            "tabs": _tabs_of(request.user, "gaps", rows),
+            "can_prepare": request.user.has_permission("correspondence.prepare"),
+            "can_dismiss": request.user.has_permission("correspondence.approve"),
+        },
+    )
+
+
+@require_http_methods(["GET", "POST"])
+@require_permission("correspondence.approve")
+def gap_dismiss(request, pk, kind):
+    engagement = listed_engagement(request.user, pk, kind)
+    back = redirect("correspondence:gap_list")
+    if problem := dismissal_problem(request.user, engagement, kind):  # تغيّر البند بعد عرض القائمة
+        messages.error(request, problem)
+        return back
+    form = ReasonForm(request.POST if request.method == "POST" else None, label=_("سبب إغلاق البند"), auto_id="dismiss_%s")
+    if request.method == "POST" and form.is_valid():
+        try:
+            dismiss_gap(pk, kind, form.cleaned_data["reason"], actor=request.user, ip=client_ip(request))
+        except ValidationError as error:
+            form.add_error("reason", error)
+        else:
+            messages.success(request, _("أُغلق البند، ولن يُطلب كتابه بعد الآن."))
+            return saved(request, back)
+    context = {"form": form, "engagement": engagement, "kind_label": GapKind(kind).label}
+    return render_editor(request, "correspondence/gap_dismiss.html", context)
 
 
 @require_POST
@@ -807,13 +851,24 @@ def _direction_tabs(url, counts, current):
     ]
 
 
-def _register_tabs(current, previous, archived, active):
-    """تبويبات السجل: المفتوح من سنوات سابقة يُعدّ مع السنة الجارية لأنه يظهر معها."""
+def _tabs_of(user, active, gaps=None):
+    year, visible = today().year, visible_entries(user)
+    return _register_tabs(user, visible.current(year), visible.open_from_previous(year), visible.archived(year), active, gaps)
+
+
+def _register_tabs(user, current, previous, archived, active, gaps=None):
+    """تبويبات السجل: المفتوح من سنوات سابقة يُعدّ مع السنة الجارية لأنه يظهر معها. والنواقص لمن له قائمتها."""
     counts = _direction_counts(current) + _direction_counts(previous)
     archive_tab = {
         "url": reverse("correspondence:archive"), "label": _("الأرشيف"), "count": archived.count(), "active": active == "archive",
     }
-    return [*_direction_tabs(reverse("correspondence:entry_list"), counts, active), archive_tab]
+    tabs = [*_direction_tabs(reverse("correspondence:entry_list"), counts, active), archive_tab]
+    if has_gap_list(user):
+        gaps = missing_letters(user) if gaps is None else gaps
+        tabs.append(
+            {"url": reverse("correspondence:gap_list"), "label": _("النواقص"), "count": len(gaps), "active": active == "gaps"}
+        )
+    return tabs
 
 
 def _archive_years(archived):

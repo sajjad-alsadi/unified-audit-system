@@ -7903,8 +7903,8 @@ msgstr "Signed copy"
 msgid "لا حذف نهائي من سجل البريد."
 msgstr "Mail register records cannot be permanently deleted."
 
-msgid "ملفات سجل البريد وسحبها إضافة فقط ولا تقبل التعديل."
-msgstr "Mail register files and their withdrawals are append-only and cannot be changed."
+msgid "هذه الصفوف من سجل البريد إضافة فقط ولا تقبل التعديل."
+msgstr "These mail register rows are append-only and cannot be changed."
 
 msgid "القيد المرقّم لا يتغير رقمه ولا تاريخه ولا محتوى كتابه."
 msgstr "A numbered entry's number, date and letter content cannot be changed."
@@ -9475,3 +9475,66 @@ msgstr "This engagement's cancellation letter has not been approved yet."
 
 msgid "افتح الكتاب لإكماله"
 msgstr "Open the letter to complete it"
+
+msgid "كتاب بدء المهمة"
+msgstr "Engagement start letter"
+
+msgid "كتاب إلغاء المهمة"
+msgstr "Engagement cancellation letter"
+
+msgid "إغلاق بند من نواقص الكتب"
+msgstr "Missing-letter item closed"
+
+msgid "نواقص الكتب"
+msgstr "Missing letters"
+
+msgid "النواقص"
+msgstr "Missing letters"
+
+msgid "هذا البند لم يعد في قائمة النواقص."
+msgstr "This item is no longer in the list of missing letters."
+
+msgid "لهذا الكتاب مسودة. احذفها أولاً ثم أغلق البند، وإن كانت مقدَّمة للاعتماد فأعدها إلى مُعدّها قبل حذفها."
+msgstr "This letter has a draft. Delete it first, then close the item. If it was submitted for approval, return it to its preparer before deleting it."
+
+msgid "سبب إغلاق البند إلزامي."
+msgstr "A reason for closing the item is required."
+
+msgid "سبب إغلاق البند"
+msgstr "Reason for closing the item"
+
+msgid "أُغلق البند، ولن يُطلب كتابه بعد الآن."
+msgstr "The item was closed. Its letter will no longer be requested."
+
+msgid "كتب لازمة للمهام ولم تُعتمد بعد. يزول البند باعتماد كتابه."
+msgstr "Letters that engagements need and that are not approved yet. An item disappears when its letter is approved."
+
+msgid "اسم المهمة"
+msgstr "Engagement title"
+
+msgid "الكتاب الناقص"
+msgstr "Missing letter"
+
+msgid "حالة الكتاب"
+msgstr "Letter status"
+
+msgid "لم يُنشأ"
+msgstr "Not created"
+
+msgid "إنشاء المسودة"
+msgstr "Create draft"
+
+msgid "فتح الكتاب"
+msgstr "Open letter"
+
+msgid "إغلاق البند"
+msgstr "Close the item"
+
+msgid "لا كتب ناقصة الآن."
+msgstr "No letters are missing now."
+
+msgid "إغلاق بند من النواقص"
+msgstr "Close a missing-letter item"
+
+msgid "أغلق البند إن لم يعد كتابه لازماً، كأن تكون الجهة أُبلغت بكتاب ورقي سابق. يُحفظ السبب، ولا يمكن إنشاء الكتاب بعد الإغلاق ولا التراجع عنه."
+msgstr "Close the item if its letter is no longer needed, for example because the entity was already informed by a paper letter. The reason is kept. After closing, the letter cannot be created and the closing cannot be undone."

@@ -60,6 +60,8 @@ class DesignScreens(BrowserTestCase):
         self.shoot("register-english", register, locale="en")
         self.shoot("detail-incoming", reverse("correspondence:entry_detail", args=[self.demo.mail[0].pk]))
         self.shoot("detail-outgoing", reverse("correspondence:entry_detail", args=[self.demo.letters[1].pk]))
+        self.shoot("register-gaps", reverse("correspondence:gap_list"))
+        self.shoot("detail-template", reverse("correspondence:template_detail", args=[self.demo.template_versions[0].pk]))
         self.shoot("form-incoming", reverse("correspondence:incoming_create"))
         self.shoot("mobile-register", register, size=MOBILE)
         self.shoot("mobile-dashboard", reverse("core:dashboard"), size=MOBILE)
