@@ -7,34 +7,43 @@
 import re
 import unicodedata
 
-LRI, PDI, LRO, PDF = "\u2066", "\u2069", "\u202d", "\u202c"
+LRI, PDI, LRO, PDF, LRM, NBSP, JOINER = "\u2066", "\u2069", "\u202d", "\u202c", "\u200e", "\u00a0", "\u2060"
 # الحروف العربية والعبرية وحركاتها، دون الأرقام وفواصلها (٪ ٫ ٬)، ومحارف الاتجاه: عندها تنتهي الكلمة
 RTL = "\u0590-\u060b\u060d-\u065f\u066d-\u06ef\u06fa-\u08ff\ufb1d-\ufdff\ufe70-\ufefe\U00010800-\U00010fff\U0001e800-\U0001efff"
 CONTROLS = "\u200e\u200f\u202a-\u202e\u2066-\u2069"
-# مبلغ آلافه مفصولة بمسافة واحدة («1 250 000»): رقم إلى ثلاثة ثم ثلاثات، فهو كلمة واحدة. ولا يُعد مبلغاً ما قبله أو بعده
-# رقم آخر من القائمة نفسها («100 200 30»)، ولا ما بدأ وسط كلمة («4/1/40 250»)، إلا طرف مدى («500-1 250 000»).
-# والملتبس («100 200 300») يُعد مبلغاً: قلب المبلغ أسوأ من قراءة قائمة من اليسار
+# أرقام بينها مسافة واحدة كلمة واحدة أياً كان طولها: «1 250 000»، و«0770 123 4567»، و«4111 11** **** 1111».
+# وقائمة أرقام بلا فواصل تُقرأ إذن من اليسار كما كُتبت. وكذلك رمز العملة ومبلغه: «$ 1,250.50»
 SPACE = "[ \u00a0\u202f\u2009]"
-SPACED_AMOUNT = (
-    r"(?<![0-9A-Za-z\u0660-\u0669\u06f0-\u06f9])"
-    + "".join(rf"(?<!(?<!\S)\d{{{size}}}{SPACE})" for size in (1, 2, 3))
-    + r"(?:(?<!\d[^\s)\]])|(?<=(?<!\d)\d{3}[-–])|(?<=[.,٫]\d{2}[-–]))"
-    + rf"\d{{1,3}}(?:{SPACE}\d{{3}})++(?!\d|{SPACE}\d)"
+CURRENCY = "[$¢-¥\u20a0-\u20cf]"
+WORD = re.compile(
+    rf"(?:[^\s\u060c{RTL}{CONTROLS}]"
+    rf"|(?:(?<=\d)|(?<=[\d*]\*)){SPACE}(?=\d|\*[\d*]|{CURRENCY}(?![-+−±]?\d))"
+    rf"|(?<={CURRENCY}){SPACE}(?=[-+−±]?\d)"
+    # والفاصلة العربية إن فصلت آلاف الرقم وحدها
+    r"|(?<=\d)\u060c(?=\d{3}(?!\d)))+"
 )
-# والفاصلة العربية من الكلمة إن فصلت آلاف الرقم وحدها
-WORD = re.compile(rf"(?:{SPACED_AMOUNT}|[^\s\u060c{RTL}{CONTROLS}]|(?<=\d)\u060c(?=\d{{3}}(?!\d)))+")
+# سطر يبدأ من داخل العزل يُخطَّط بلا فتحه. فالوحدة القصيرة (رقم بمجموعاته، ومبلغ بعملته) لا تنقسم، وما زاد على هذا الطول ينقسم
+# كي لا يخرج شيء عن خانته، وتحفظ LRM بعد كل مسافة فيه ترتيبه
+UNIT_LENGTH = 24
+AMOUNT = r"[^\w\s]{0,3}\d[^\sA-Za-z]*"
+UNIT = re.compile(
+    rf"(?<!\S)(?:[A-Z]{{3}}{SPACE})?(?:{CURRENCY}{SPACE})?{AMOUNT}(?:{SPACE}[\d*][^\sA-Za-z]*)*+(?:{SPACE}(?:[A-Z]{{3}}|{CURRENCY}))?(?!\S)"
+    rf"|(?<!\S)\*[\d*]+(?:{SPACE}[\d*]+)++(?!\S)"
+)
 RTL_CHARACTER = re.compile(f"[{RTL}]")
 MARKER = re.compile(r"\[U\+[0-9A-F]{4,6}\]")
 LAST_MARKER = re.compile(MARKER.pattern + r"\Z")
 SENTENCE_END = re.compile(r"[.,;!?…][)\]}»”\"']*\Z")
-PHONE = re.compile(r"\+\d{1,3}(?:[^\S\r\n]\d+){2}(?![^\s.,;:!?…)\]»”'\"])")
-DIGITS = re.compile(rf"\d+(?:{SPACE}\d+)*[.,;:!?…)\]»”'\"]*")
 BRACKETS = {"(": ")", "[": "]", "{": "}"}
 
 
 def _leads(text, at):
     """هل الرمز عند `at` من الكلمة التي بعده؟ العملة والإشارة منها، والشرطة الموصولة بكلمة عربية قبلها فاصل لا إشارة."""
     kind = unicodedata.bidirectional(text[at])
+    if text[at].isspace():  # «$ 5» و«** 1111»
+        return bool(re.search(rf"(?:{CURRENCY}|\*\*)\Z", text[max(at - 2, 0) : at]))
+    if text[at] == "*":
+        return "**" in text[max(at - 1, 0) : at + 2]
     if kind == "ET" or text[at] == "+":
         return True
     if kind != "ES" and text[at] not in "./\\_~@":
@@ -47,9 +56,11 @@ def _leads(text, at):
 
 def _trails(text, at, end, latin):
     """هل الرمز عند `at` من الكلمة التي قبله؟ النسبة والعملة منها، وعلامة الوقف من الجملة."""
+    if text[at].isspace():  # «5 $»
+        return bool(re.match(CURRENCY, text[at + 1 : min(at + 2, end)]))
     if unicodedata.bidirectional(text[at]) in ("ET", "NSM", "BN"):
         return True
-    return (text[at] in "+_=~" or latin and text[at] in "/\\") and not RTL_CHARACTER.match(text[end : end + 1])
+    return (text[at] in "+_=~*" or latin and text[at] in "/\\") and not RTL_CHARACTER.match(text[end : end + 1])
 
 
 def _core(text, start, end):
@@ -89,40 +100,40 @@ def _core(text, start, end):
 
 def _words(text):
     """مواضع الكلمات والعبارات اللاتينية وعلامات الرموز بترتيبها. تُقرأ كل كلمة مرة."""
-    phrase = None  # بداية العبارة، ونهايتها، وهل هي رقم هاتف
+    start = end = latin = None  # ما لم يُغلق بعد: عبارة لاتينية، أو رقم قد تتبعه
     for token in WORD.finditer(text):
-        start, end = token.span()
-        if phrase and not re.fullmatch(r"[^\S\r\n]+", text[phrase[1] : start]):
-            yield phrase[:2]
-            phrase = None
-        while marker := MARKER.match(text, start, end):
-            if phrase:
-                yield phrase[:2]
-                phrase = None
-            yield marker.span()
-            start = marker.end()
-        markers = []
-        while marker := LAST_MARKER.search(text, max(start, end - 10), end):
-            markers.append(marker.span())
-            end = marker.start()
-        if start < end:
-            word = text[start:end]
-            if phrase and phrase[2] and not DIGITS.fullmatch(word):
-                yield phrase[:2]
-                phrase = None
-            phone = PHONE.match(text, start)
-            if phrase:
-                phrase = (phrase[0], end, phrase[2])
-            elif phone or any(unicodedata.bidirectional(character) == "L" for character in word):
-                phrase = (start, end, bool(phone))
-            else:
+        low, high = token.span()
+        head = []
+        while marker := MARKER.match(text, low, high):
+            head.append(marker.span())
+            low = marker.end()
+        tail = []
+        while marker := LAST_MARKER.search(text, max(low, high - 10), high):
+            tail.append(marker.span())
+            high = marker.start()
+        has_latin = any(unicodedata.bidirectional(character) == "L" for character in text[low:high])
+        joins = start is not None and not head and (latin or has_latin) and re.fullmatch(r"[^\S\r\n]+", text[end : token.start()])
+        if start is not None and not joins:
+            yield start, end
+            start = None
+        yield from head
+        if low < high:
+            start, end, latin = (start if joins else low), high, has_latin or bool(joins)
+            # «1-» و«(1)» و«5.» ليست أول العبارة، وعلامة الوقف آخرها
+            number = text[high - 1].isdigit() or unicodedata.bidirectional(text[high - 1]) == "ET" or text[high - 1] in "*+"
+            if tail or SENTENCE_END.search(text[max(low, high - 10) : high]) or not (latin or number):
                 yield start, end
-            if phrase and (markers or SENTENCE_END.search(word[-10:])):
-                yield phrase[:2]
-                phrase = None
-        yield from reversed(markers)
-    if phrase:
-        yield phrase[:2]
+                start = None
+        yield from reversed(tail)
+    if start is not None:
+        yield start, end
+
+
+def _unit(match):
+    unit = match.group()
+    if len(unit) > UNIT_LENGTH:
+        return unit
+    return re.sub(rf"(?<!\w)[-−](?={CURRENCY})", rf"\g<0>{JOINER}", re.sub("[ \u2009]", NBSP, unit))  # السطر يُقطع بعد الشرطة قبل «$»
 
 
 def isolate_words(text):
@@ -134,10 +145,12 @@ def isolate_words(text):
             if core is None:
                 continue
             word = text[core[0] : core[1]]
-            if word.isalnum() or word[0].isalpha() and word.replace(" ", "").isalnum():
+            if word.isalnum() or word[0].isalpha() and re.fullmatch(r"[^\W\d_]+(?:\s+[^\W\d_]+)*+", word):
                 continue
             start, end = core
-        word = text[start:end]
+        word = UNIT.sub(_unit, text[start:end])
+        if re.search(r"[^\S\u00a0\u202f]", word):
+            word = re.sub(r"[^\S\u00a0\u202f]+", rf"\g<0>{LRM}", word) + LRM
         # الأرقام العربية الهندية تنعكس حول «-» و«٪» ولو داخل العزل
         if any(unicodedata.bidirectional(character) == "AN" for character in word):
             word = f"{LRO}{word}{PDF}"

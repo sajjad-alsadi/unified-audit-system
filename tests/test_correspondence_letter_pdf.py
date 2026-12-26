@@ -20,7 +20,20 @@ from pypdf import PdfReader
 from apps.correspondence import letters
 from apps.correspondence.letters import LetterContent, LetterPdfError, render_letter_pdf
 from apps.reports import pdf as pdf_service
-from tests.test_report_template_v2 import INVISIBLE, MIXED, SYMBOLS, UNCOVERED, UNSEEN, lay_out, typed_lines, visual_lines
+from tests.test_report_template_v2 import (
+    INVISIBLE,
+    MIXED,
+    PHRASES,
+    SYMBOLS,
+    UNCOVERED,
+    UNITS,
+    UNSEEN,
+    assert_whole,
+    lay_out,
+    shifted,
+    typed_lines,
+    visual_lines,
+)
 
 APP = Path(letters.__file__).parent
 TEMPLATES = settings.BASE_DIR / "templates_pdf"
@@ -194,6 +207,12 @@ class LetterContentTests(LetterTestCase):
         lines, expected = typed_lines()
         printed = visual_lines(render_letter_pdf(content(body=lines), draft=False))
         self.assertEqual(Counter(expected) - Counter(printed), Counter())
+
+    def test_order_holds_at_every_line_break(self):
+        noise = Counter(visual_lines(render_letter_pdf(content(), draft=False)))
+        for word in (*UNITS, *PHRASES):
+            with self.subTest(word):
+                assert_whole(self, visual_lines(render_letter_pdf(content(body=shifted(word)), draft=False)), noise, word)
 
     def test_every_field_isolates_whole_words(self):
         word = "$1,250,000.50"

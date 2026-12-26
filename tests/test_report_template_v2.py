@@ -45,7 +45,7 @@ from apps.findings.models import (
 )
 from apps.reports import pdf as pdf_service
 from apps.reports import views as report_views
-from apps.reports.bidi import isolate_words
+from apps.reports.bidi import UNIT_LENGTH, isolate_words
 from apps.reports.models import PeriodicReport, ReportPreparer, ReportState, ReportTextVersion, ReportType, ReportVersion
 from apps.reports.pdf import html_to_pdf
 from apps.settings_i18n.models import SystemSettings
@@ -142,7 +142,10 @@ TYPED = (
     "1 250 000", "1 250", "25 000", "1\u00a0250\u00a0000", "1\u202f250\u202f000", "1\u2009250\u2009000", "١ ٢٥٠ ٠٠٠", "٢٥\u00a0٠٠٠٫٥٠",
     "1 250 000.50", "1 250 000,50", "-1 250 000", "+1 250 000", "±25 000", "$1 250 000.50", "-$1 250 000", "1 250 000€", "12 500%",
     "1 250 000-2 500 000", "500–1 250 000", "1 250.50-2 000.75", "$1 000-$2 000", "USD 1 250 000", "+964 7701 234 567", "+964 1 234 567",
-    "100 200 300",  # ملتبسة بين قائمة ومبلغ، فتُعد مبلغاً: قلب المبلغ أسوأ من قراءة قائمة من اليسار
+    # وأي أرقام بينها مسافة واحدة، ومنها القوائم، وما قبل العبارة اللاتينية
+    "100 200 300", "7 25 100 200", "2026 12 26", "1 250 000 15", "4/1/40 250",
+    "0770 123 4567", "00964 770 123 4567", "0012 3456 7890 1234", "4111 11** **** 1111", "4111 11XX XXXX 1111", "**** 1111",
+    "1 USD = 1,310.50 IQD", "10 x 20", "١٠ x ٢٠", "USD -1,250.50", "-1,250.50 USD", "1 250 000 USD", "$ 1,250.50", "-1,250.50 $",
 )
 # وما يخص الجملة يبقى في جهتها: النص، وما يُطبع منه من اليسار إلى اليمين بلا الكلمات العربية
 IN_SENTENCE = (
@@ -169,16 +172,12 @@ IN_SENTENCE = (
     ("وبلغت1 250 000دينار", "1 250 000"),
     ("من 1 250 000 إلى 2 500 000", "2 500 000 1 250 000"),
     ("بين 1 250 - 2 500", "2 500 - 1 250"),
-    ("في 2026 مبلغ 1 250 000 IQD", "IQD 1 250 000 2026"),
-    ("عام 2026 1 250 000", "1 250 000 2026"),
-    ("التاريخ 2026 12 26", "26 12 2026"),
-    ("العددان 1 25", "25 1"),
-    ("الأعداد 100 200 30", "30 200 100"),
-    ("الأعداد 7 25 100 200", "200 100 25 7"),
-    ("الأعداد 1 250 0000", "0000 250 1"),
-    ("الرقم 1250 000", "000 1250"),
-    ("الهاتف 770 123 4567", "4567 123 770"),
-    ("الكتاب 4/1/40 250 صفحة", "250 4/1/40"),
+    ("في 2026 مبلغ 1 250 000 IQD", "1 250 000 IQD 2026"),
+    ("بين 10 - 20 USD", "20 USD - 10"),
+    ("1- ISO 27001", "ISO 27001 -1"),
+    ("(1) ISO 27001:2022", "ISO 27001:2022 (1)"),
+    ("البند 5. ISO 27001:2022", "ISO 27001:2022 .5"),
+    ("* 5 بنود", "5 *"),
     ("بمسافتين 1  250", "250 1"),
 )
 
@@ -189,7 +188,7 @@ class Page:
     def __init__(self, page, fixed=False):
         self.boxes = list(page._page_box.descendants(placeholders=fixed))
         self.text = re.sub(r"\s+", " ", " ".join(box.text for box in self.boxes if type(box).__name__ == "TextBox"))
-        self.text = re.sub("[\u2066-\u2069]", "", self.text)
+        self.text = re.sub("[\u200e\u2066-\u2069]", "", self.text)
 
     def of_class(self, name):
         """أول صندوق لكل عنصر من هذا الصنف؛ ما داخله من صناديق مجهولة يحمل العنصر نفسه."""
@@ -231,7 +230,7 @@ def visual_lines(pdf):
                     if isinstance(part, (str, bytes)):
                         codes = getattr(part, "original_bytes", part)
                         lines[-1] += "".join(font.get(int.from_bytes(codes[at : at + 2], "big"), "") for at in range(0, len(codes), 2))
-    return [" ".join(re.sub("[\u0621-\u065F\uFB50-\uFDFF\uFE70-\uFEFC\u202A-\u202E\u2066-\u2069]", "", line).split()) for line in lines]
+    return [" ".join(re.sub("[\u0621-\u065F\uFB50-\uFDFF\uFE70-\uFEFC\u200E\u202A-\u202E\u2060\u2066-\u2069]", "", line).split()) for line in lines]
 
 
 def random_words(count=300):
@@ -261,6 +260,35 @@ def typed_lines():
     lines = [f"قبل {word} بعد" for word in words] + [f"قبل \u2705{word}\u2705 بعد" for word in TYPED]
     expected = words + [f"[U+2705]{word}[U+2705]" for word in TYPED]
     return "\n".join([*lines, *(text for text, _ in IN_SENTENCE)]), [" ".join(line.split()) for line in [*expected, *(printed for _, printed in IN_SENTENCE)]]
+
+
+# وحدات لا تنقسم بين سطرين، وعبارات أطول من الحد تنقسم ويبقى ترتيبها
+UNITS = (
+    "1 250 000.50", "-$1 250 000.50", "-$1,250.50", "1,250.50$", "+12.5%", "-5.5%", "**** 1111", "١ ٢٥٠ ٠٠٠", "USD -1,250.50", "-1,250.50 USD", "$ -1,250.50", "1 250 000 IQD",
+    "+964 770 123 4567", "00964 770 123 4567", "0770 123 4567", "4111 11** **** 1111",
+)
+PHRASES = (
+    "1 USD = 1,310.50 IQD", "10 x 20 x 30", "Core Banking v2.0 (5-10) C++", "Visa 5% - 10% (2026/01/02) +15%",
+    " ".join(str(number) for number in range(100, 130)),
+)
+
+
+def shifted(word, lead=5):
+    """الجملة نفسها تُزاح كلمة بعد كلمة، فيقع آخر السطر عند كل موضع من `word`. بلا رقم ولا حرف لاتيني غيرها."""
+    return "\n".join("كلمة " * lead + "د " * shift + word + " بعد" for shift in range(SHIFTS))
+
+
+SHIFTS = 60
+
+
+def assert_whole(test, printed, noise, word):
+    """أجزاء الكلمة على أسطرها المتتالية تعيدها كما كُتبت كل مرة، والوحدة لا تنقسم أصلاً. `noise` ما تطبعه الصفحة دونها."""
+    pieces = [line for line in printed if line and line not in noise and not re.fullmatch(r"Page \d+ of \d+.*|.*Page \d+ of \d+", line)]
+    test.assertEqual("".join(pieces).replace(" ", ""), (word * SHIFTS).replace(" ", ""))
+    if word in UNITS:
+        test.assertEqual(len(pieces), SHIFTS)
+    else:
+        test.assertGreater(len(pieces), SHIFTS + 3)
 
 
 def lay_out(html, fixed=False):
@@ -353,17 +381,25 @@ class WordIsolationTests(SimpleTestCase):
         text = "نص عربي، وMixed TEXT ثم 2026 يوماً (5) 10 - 20 «اقتباس» و/أو 1- أول… ____ - ✔\nسطر ثانٍ."
         self.assertEqual(isolate_words(text), text)
 
+    def test_only_short_units_are_unbreakable(self):
+        for word in (*UNITS, *(f"{unit}{'0' * 9}" for unit in ("1 000 000 000 ", "USD 1 000 000 000 "))):
+            glued = re.sub("[\u2066\u2069\u202c\u202d\u200e\u2060]", "", isolate_words(word))
+            self.assertEqual(glued, word.replace(" ", "\u00a0") if len(word) <= UNIT_LENGTH else glued)
+            self.assertEqual(" " in glued, len(word) > UNIT_LENGTH)
+        self.assertEqual(isolate_words("Core Banking v2.0").count("\u00a0"), 0)
+        self.assertEqual(isolate_words("1 USD = 1,310.50 IQD").count("\u00a0"), 2)
+
     def test_only_isolates_are_added(self):
         words = "\n".join([*random_words(), *TYPED, *(text for text, _ in IN_SENTENCE)])
         for text in (words, words.replace("\n", " "), words.replace("\n", ""), MIXED * 3, UNCOVERED, "[U+2705][U+1F680]a[U+2705]b", ")(", "((a)", "a))", ""):
             printed = isolate_words(text)
-            self.assertEqual(re.sub("[\u2066\u2069\u202c\u202d]", "", printed), text)
+            self.assertEqual(re.sub("[\u2066\u2069\u202c\u202d\u200e\u2060]", "", re.sub("[\u00a0\u2009]", " ", printed)), re.sub("[\u00a0\u2009]", " ", text.replace("\u2060", "")))
             self.assertEqual(printed.count("\u2066"), printed.count("\u2069"))
 
     def test_time_is_linear(self):
         """وقت المعالج لا الساعة، والحد واسع: التعبير السابق أخذ 25 ثانية لأربعين ألف حرف، ويتضاعف الوقت أربعاً بمضاعفة الطول."""
         size = 200_000
-        for unit in ("a", "5", "٥", "_", "-", ".", "(", ")", "%", " ", "a_", "a ", "a. ", "(a", "+9 ", "+9 1 ", "5،", "5\u00a0", "100 ", "5 100 ", "100\u2009", "(5 100 ", "100 200-", "[U+", "[U+2705]", "ب-5", "-(a"):
+        for unit in ("a", "5", "٥", "_", "-", ".", "(", ")", "%", " ", "a_", "a ", "a. ", "(a", "+9 ", "+9 1 ", "5،", "5\u00a0", "100 ", "5 100 ", "100\u2009", "(5 100 ", "100 200-", "USD 1 ", "USD ", "5 $ ", "** ", "5 x ", "[U+", "[U+2705]", "ب-5", "-(a"):
             text = unit * (size // len(unit))
             for shape in (text, f"نص a{text}", f"{text}5 نص"):
                 with self.subTest(unit=unit, start=shape[:3]):
@@ -503,6 +539,20 @@ class FormContentTests(FormTestCase):
         self.text("introduction", lines)
         printed = visual_lines(html_to_pdf(self.previewed(self.draft())))
         self.assertEqual(Counter(expected) - Counter(printed), Counter())
+
+    def test_order_holds_at_every_line_break(self):
+        """السطر التالي يُخطَّط بلا فتح العزل الذي قبله: «1 250 000.50» كانت تنقسم فتُطبع بقيتها «000.50 250»."""
+        report = self.draft()
+        finding = self.finding()
+
+        def printed(statement):
+            Finding.objects.filter(pk=finding.pk).update(statement=statement)
+            return visual_lines(html_to_pdf(self.previewed(report)))
+
+        noise = Counter(printed("نص"))
+        for word in (*UNITS, *PHRASES):
+            with self.subTest(word):
+                assert_whole(self, printed(shifted(word, lead=20)), noise, word)  # الخانة بعرض الصفحة
 
     def test_every_field_isolates_whole_words(self):
         word = "$1,250,000.50"
@@ -741,6 +791,27 @@ class LayoutTests(FormTestCase):
                         self.assertEqual(printed.count("[U+6F22]"), size * len(shape))
                         for page in pages:
                             self.assertEqual(page.overflowing(), [])
+
+    def test_signature_and_width_hold_with_unbreakable_units(self):
+        """وحدة بأقصى طولها لا تخرج عن أضيق خانة، ولا تزيد الأسطر عن التقدير فينفرد التوقيع."""
+        report, content = self.snapshot()
+        unit = "USD 888 888 888 888 88.8"
+        self.assertEqual(len(unit), UNIT_LENGTH)
+        content["preparers"] = [f"المدقق {unit}"] * 4
+        content["engagement"].update(scope=f"نطاق {unit}", client=f"جهة {unit}")
+        for size in (1, 5, 10, 15, 20, 30, 45, 60, 90):
+            text = " ثم ".join([unit] * size)
+            for shape in ({"statement": text}, {"recommendation": text}, {"title": f"عنوان {unit}", "effect": text, "recommendation": text}):
+                content["findings"] = [{**self.blank, **shape}]
+                self.render(report, content)
+                pages = lay_out(self.rendered[-1])
+                with self.subTest(size=size, shape=list(shape)):
+                    signed = [page for page in pages if page.of_class("sg")]
+                    self.assertEqual(len(signed), 1)
+                    self.assertIn("رقم الملاحظة", signed[0].text)
+                    self.assertGreaterEqual(" ".join(page.text for page in pages).count("88.8"), size * len([1 for value in shape.values() if value == text]))
+                    for page in pages:
+                        self.assertEqual(page.overflowing(), [])
 
     def test_long_scope_is_printed_below_the_table(self):
         report, content = self.snapshot()
