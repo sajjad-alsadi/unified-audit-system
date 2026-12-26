@@ -28,7 +28,7 @@ from apps.core.pagination import paginate
 from apps.core.parsing import clean_date_range, normalize_digits
 from apps.core.preview import preview_kind, preview_response
 from apps.core.sorting import apply_sort
-from apps.correspondence import entries, files, incoming, outgoing, template_versions
+from apps.correspondence import entries, files, incoming, outgoing, referrals, template_versions
 from apps.correspondence.access import linkable_engagements, visible_entries
 from apps.correspondence.common import archived_message
 from apps.correspondence.engagement_letters import CancelOutcome, engagement_cancelled, request_letter
@@ -41,6 +41,7 @@ from apps.correspondence.forms import (
     ReadyForm,
     ReasonForm,
     ReclassifyForm,
+    ReferForm,
     ReopenForm,
     SignedForm,
     SubmitForm,
@@ -74,7 +75,7 @@ FIRST_YEAR = 2000  # ما قبلها ليس سنة سجل
 PREVIOUS_ROWS = 10  # أقدم من ذلك في صفحة المجموعة وحدها، كي لا تدفع سجل السنة الجارية إلى أسفل
 DETAIL_RELATIONS = (
     "party_entity", "engagement", "created_by", "closed_by", "signatory", "submitted_by", "review_requested_from",
-    "reviewed_by", "approved_by", "cancelled_by", "report", "template_version__template",
+    "reviewed_by", "approved_by", "cancelled_by", "report", "template_version__template", "current_referral__assignee",
 )
 SORTS = {"number": "number", "date": "dated_on", "subject": "subject", "status": "status"}
 DEFAULT_ORDER = (F("dated_on").desc(nulls_first=True), "-number", "-created_at")
@@ -91,14 +92,21 @@ WITHOUT_FILE_HINT = gettext_lazy("صحّح الملف، أو سجّل الوار
 @require_GET
 @require_permission("correspondence.view")
 def entry_list(request):
-    """سجل السنة الجارية، ومعه «مفتوح من سنوات سابقة»؛ و`previous=1` يعرض هذه المجموعة وحدها كاملة."""
+    """سجل السنة الجارية، ومعه «مفتوح من سنوات سابقة»؛ و`previous=1` يعرض هذه المجموعة وحدها كاملة.
+
+    و`referred=1` تبويب «المحال إليّ»: ما لم يُغلق مما أُحيل إلى المستخدم، من المجموعتين معاً.
+    """
     year = today().year
     visible = visible_entries(request.user)
     current, previous, archived = visible.current(year), visible.open_from_previous(year), visible.archived(year)
     narrow, direction, date_error = _filters(request)
-    only_previous = request.GET.get("previous") == "1"
-    found_previous = narrow(previous)
-    page, querystring = _page(request, found_previous if only_previous else narrow(current))
+    only_previous, only_mine = request.GET.get("previous") == "1", request.GET.get("referred") == "1"
+
+    def found(group):
+        return narrow(_referred_now(group, request.user) if only_mine else group)
+
+    found_previous = found(previous)
+    page, querystring = _page(request, found_previous if only_previous else found(current))
     on_top = not only_previous and page.number == 1
     query = request.GET.get("q", "").strip()
     context = {
@@ -109,18 +117,19 @@ def entry_list(request):
         "clear_url": reverse("correspondence:entry_list"),
         "year": year,
         "only_previous": only_previous,
+        "only_mine": only_mine,
         "previous": found_previous.order_by(*DEFAULT_ORDER)[:PREVIOUS_ROWS] if on_top else [],
         "previous_total": found_previous.count() if on_top else 0,
         "previous_url": _with_params(request, previous="1"),
         "current_url": _with_params(request, previous=None),
         # ضمن نطاق المستخدم وحده، فلا يكشف العدد قيداً لا يراه
-        "archived_matches": _narrowed(archived, direction, query).count() if query else 0,
+        "archived_matches": _narrowed(archived, direction, query).count() if query and not only_mine else 0,
         "archive_search_url": f"{reverse('correspondence:archive')}?{urlencode({'q': query, 'direction': direction})}",
         "can_register": request.user.has_permission("correspondence.register"),
         "can_prepare": request.user.has_permission("correspondence.prepare"),
         "uploads_open": files.uploads_open(),
         "opening_missing": opening_required(Direction.INCOMING),
-        "empty_text": _("لا قيود في سجل سنة %(year)s بعد.") % {"year": year},
+        "empty_text": _("لا وارد محال إليك الآن.") if only_mine else _("لا قيود في سجل سنة %(year)s بعد.") % {"year": year},
     }
     if is_partial_request(request):
         return render(request, "correspondence/_entry_results.html", context)
@@ -129,7 +138,7 @@ def entry_list(request):
         "correspondence/entry_list.html",
         {
             **context,
-            "tabs": _register_tabs(request.user, current, previous, archived, direction),
+            "tabs": _register_tabs(request.user, current, previous, archived, "referred" if only_mine else direction),
             "direction": direction,
             "statuses": Status.choices,
             "party_types": PartyType.choices,
@@ -240,6 +249,7 @@ def entry_detail(request, pk):
             "engagement_in_scope": entry.engagement_id and linkable_engagements(user).filter(pk=entry.engagement_id).exists(),
             # صلاحية التقرير نفسها: القيد لا يفتح باباً إلى تقرير لا يراه المستخدم
             "report_in_scope": entry.report_id and user.has_permission("reports.view_all"),
+            "referrals": entry.referrals.select_related("assignee", "referred_by") if entry.current_referral_id else [],
             "timeline": _timeline(entry, rows),
             "close_form": CloseForm(auto_id="close_%s") if can.get("close") else None,
             "reopen_form": ReopenForm(auto_id="reopen_%s") if can.get("reopen") else None,
@@ -315,6 +325,32 @@ def incoming_edit(request, pk):
             messages.success(request, _("حُفظت تعديلات الوارد."))
             return saved(request, redirect("correspondence:entry_detail", pk))
     return _incoming_form(request, form, entry=entry)
+
+
+@require_http_methods(["GET", "POST"])
+@require_permission("correspondence.view")
+def incoming_refer(request, pk):
+    rows = visible_entries(request.user).select_related("current_referral__assignee")
+    entry = get_object_or_404(rows, pk=pk, direction=Direction.INCOMING)
+    if not referrals.is_referrer(request.user):
+        raise PermissionDenied
+    if request.method == "GET" and not referrals.can_refer(request.user, entry):
+        messages.error(request, archived_message() if entry.is_archived else referrals.closed_message())
+        return redirect("correspondence:entry_detail", pk)
+    form = ReferForm(request.POST or None, user=request.user, entry=entry, auto_id="refer_%s")
+    if request.method == "POST" and form.is_valid():
+        try:
+            referral = referrals.refer(pk, **form.cleaned_data, actor=request.user, ip=client_ip(request))
+        except ValidationError as error:
+            form.add_error(None, error)
+            if getattr(error, "code", None) == referrals.STALE:  # يُعرض من أُحيل إليه الآن مع ما كُتب
+                entry = get_object_or_404(rows, pk=pk)
+                form.show_as_current(entry.current_referral_id)
+        else:
+            name = referral.assignee.full_name or referral.assignee.username
+            messages.success(request, _("أُحيل الوارد إلى %(name)s.") % {"name": name})
+            return saved(request, redirect("correspondence:entry_detail", pk))
+    return render_editor(request, "correspondence/refer_form.html", {"form": form, "entry": entry})
 
 
 @require_POST
@@ -776,7 +812,7 @@ def _choice(request, name, allowed):
 
 
 def _is_filtered(request):
-    return any(value for key, value in request.GET.items() if key not in ("page", "sort", "dir"))
+    return any(value for key, value in request.GET.items() if key not in ("page", "sort", "dir", "referred"))
 
 
 def _filters(request):
@@ -794,6 +830,8 @@ def _filters(request):
 
     def narrow(entries):
         entries = _narrowed(entries, direction, request.GET.get("q", "").strip()).filter(**conditions)
+        if request.GET.get("overdue") == "1":
+            entries = entries.overdue(today())
         return entries.awaiting_signed() if request.GET.get("awaiting_signed") == "1" else entries
 
     return narrow, direction, date_error
@@ -805,7 +843,12 @@ def _narrowed(entries, direction, query):
         entries = entries.filter(direction=direction)
     if query:
         entries = entries.filter(_search(query))
-    return entries.select_related("party_entity").with_awaiting()
+    return entries.select_related("party_entity", "current_referral").with_awaiting()
+
+
+def _referred_now(entries, user):
+    """المحال إلى المستخدم ولم يُغلق."""
+    return entries.referred_to(user).filter(status=Status.REFERRED)
 
 
 def _page(request, entries):
@@ -858,11 +901,15 @@ def _tabs_of(user, active, gaps=None):
 
 def _register_tabs(user, current, previous, archived, active, gaps=None):
     """تبويبات السجل: المفتوح من سنوات سابقة يُعدّ مع السنة الجارية لأنه يظهر معها. والنواقص لمن له قائمتها."""
+    mine = _referred_now(current, user).count() + _referred_now(previous, user).count()
+    mine_tab = {
+        "url": f"{reverse('correspondence:entry_list')}?referred=1", "label": _("المحال إليّ"), "count": mine, "active": active == "referred",
+    }
     counts = _direction_counts(current) + _direction_counts(previous)
     archive_tab = {
         "url": reverse("correspondence:archive"), "label": _("الأرشيف"), "count": archived.count(), "active": active == "archive",
     }
-    tabs = [*_direction_tabs(reverse("correspondence:entry_list"), counts, active), archive_tab]
+    tabs = [*_direction_tabs(reverse("correspondence:entry_list"), counts, active), mine_tab, archive_tab]
     if has_gap_list(user):
         gaps = missing_letters(user) if gaps is None else gaps
         tabs.append(

@@ -14,7 +14,7 @@ from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
 from apps.correspondence import files
-from apps.correspondence.access import can_edit_record, visible_entries, visible_files
+from apps.correspondence.access import can_edit_record, is_current_assignee, visible_entries, visible_files
 from apps.correspondence.common import (
     clean_reason,
     clean_text,
@@ -37,6 +37,7 @@ from apps.correspondence.models import (
     Status,
 )
 from apps.correspondence.numbering import grant_number, today
+from apps.correspondence.referrals import can_refer
 from apps.universe.models import AuditableEntity
 
 KEEPING_REASON = "للحفظ والعلم"  # سبب الإغلاق الجاهز (§8.2)؛ يُحفظ بالعربية كبقية بيانات القيد
@@ -110,9 +111,9 @@ def close_incoming(entry_id, reason: str, *, actor, ip) -> Entry:
     reason = clean_reason(reason, _("سبب الإغلاق إلزامي."))
     with transaction.atomic():
         entry = _locked_entry(actor, entry_id)
-        if not actor.has_permission("correspondence.refer"):
+        if not _may_close(actor, entry):
             raise PermissionDenied
-        if entry.status != Status.REGISTERED:
+        if entry.status == Status.CLOSED:
             raise ValidationError(_("هذا القيد مغلق."))
         entry.status = Status.CLOSED
         entry.closed_by, entry.closed_at, entry.close_reason = actor, timezone.now(), reason
@@ -161,9 +162,14 @@ def withdrawable(user, entry, active) -> list:
 
 
 def _may_withdraw(user, entry, entry_file) -> bool:
-    """الرافع قبل أول إغلاق، والمدير ومعاونه بعده أيضاً (§9)."""
-    own_upload = entry_file.uploaded_by_id == user.pk and not entry.was_closed
+    """الرافع قبل أول إحالة أو إغلاق، والمدير ومعاونه بعدهما أيضاً (§9)."""
+    own_upload = entry_file.uploaded_by_id == user.pk and not entry.left_registrar
     return own_upload or user.has_permission("correspondence.approve")
+
+
+def _may_close(user, entry) -> bool:
+    """من يملك الإحالة، ومن أُحيل إليه الآن (§8.2)."""
+    return user.has_permission("correspondence.refer") or is_current_assignee(user, entry)
 
 
 def allowed_actions(user, entry) -> dict:
@@ -172,7 +178,8 @@ def allowed_actions(user, entry) -> dict:
     return {
         "edit": edit,
         "add_file": edit and files.uploads_open(),
-        "close": entry.status == Status.REGISTERED and user.has_permission("correspondence.refer"),
+        "refer": can_refer(user, entry),
+        "close": entry.status != Status.CLOSED and _may_close(user, entry),
         "reopen": may_reopen(user, entry),
         "reclassify": may_reclassify(user, entry),
         "link": may_link(user, entry),

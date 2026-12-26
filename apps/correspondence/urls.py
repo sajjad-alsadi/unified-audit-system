@@ -23,6 +23,7 @@ urlpatterns = [
     path("outgoing/letter/new/", views.letter_create, name="letter_create"),
     path("<uuid:pk>/", views.entry_detail, name="entry_detail"),
     path("<uuid:pk>/edit/", views.incoming_edit, name="incoming_edit"),
+    path("<uuid:pk>/refer/", views.incoming_refer, name="incoming_refer"),
     path("<uuid:pk>/close/", views.incoming_close, name="incoming_close"),
     path("<uuid:pk>/reopen/", views.entry_reopen, name="entry_reopen"),
     path("<uuid:pk>/rearchive/", views.entry_rearchive, name="entry_rearchive"),

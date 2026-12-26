@@ -13,6 +13,7 @@ from apps.correspondence.common import MAX_REASON_LENGTH
 from apps.correspondence.files import PDF_EXTENSIONS, SCAN_EXTENSIONS, active_files, uploads_open
 from apps.correspondence.models import (
     MAX_BODY_LENGTH,
+    MAX_INSTRUCTIONS_LENGTH,
     Circulation,
     Classification,
     Direction,
@@ -23,6 +24,7 @@ from apps.correspondence.models import (
     ReceivedVia,
 )
 from apps.correspondence.numbering import opening_state, today
+from apps.correspondence.referrals import assignable
 from apps.universe.models import AuditableEntity
 from apps.workpapers.evidence import MAX_FILE_SIZE_BYTES
 
@@ -462,6 +464,37 @@ class CloseForm(forms.Form):
         if self.data.get("preset") != self.KEEP:
             return text
         return f"{incoming.KEEPING_REASON}: {text}" if text else incoming.KEEPING_REASON
+
+
+class ReferForm(forms.Form):
+    """إحالة وارد؛ وتبدأ إعادتها بما في الإحالة القائمة، ليُغيَّر منها ما يلزم وحده."""
+
+    assignee = SignatoryField(
+        label=_("أُحيل إلى"), queryset=User.objects.none(), error_messages={"invalid_choice": _("اختر من القائمة موظفاً تحيل إليه.")}
+    )
+    due_on = forms.DateField(label=_("المهلة (اختياري)"), required=False, widget=UasDateInput())
+    instructions = forms.CharField(
+        label=_("التوجيه (اختياري)"),
+        required=False,
+        max_length=MAX_INSTRUCTIONS_LENGTH,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        help_text=_("يراه كل من يرى القيد."),
+    )
+    seen_referral_id = forms.CharField(required=False, widget=forms.HiddenInput)
+
+    def __init__(self, *args, user, entry, **kwargs):
+        current = entry.current_referral
+        initial = {"seen_referral_id": entry.current_referral_id}
+        if current:
+            due_on = current.due_on if current.due_on and current.due_on >= today() else None
+            initial |= {"assignee": current.assignee_id, "due_on": due_on, "instructions": current.instructions}
+        super().__init__(*args, initial=initial, **kwargs)
+        self.fields["assignee"].queryset = assignable(user)
+
+    def show_as_current(self, referral_id):
+        """بعد عرض الإحالة الأحدث يصلح الإرسال التالي عليها."""
+        self.data = self.data.copy()
+        self.data["seen_referral_id"] = str(referral_id or "")
 
 
 class ReopenForm(forms.Form):

@@ -19,7 +19,7 @@
 <td class="col-date" data-label="{{ h_date }}">{{ entry.dated_on|date:"Y/m/d"|default:"—"|bdi }}</td>
 <td class="col-long" data-label="{{ h_party }}">{{ entry.party_display|default:"—" }}</td>
 <td class="col-text" data-label="{{ h_subject }}">{{ entry.subject }}</td>
-<td class="col-status" data-label="{{ h_status }}"><div>{% if entry.is_awaiting %}{% translate "بانتظار النسخة الموقّعة" as awaiting_label %}{% status_badge "pending" awaiting_label %}{% else %}{% status_badge entry.status entry.get_status_display %}{% endif %}{% if entry.reopened_at and entry.is_from_previous_year %} <span class="badge" data-variant="outline">{% translate "أُعيد فتحه" %}</span>{% endif %}</div></td>
+<td class="col-status" data-label="{{ h_status }}"><div>{% if entry.is_awaiting %}{% translate "بانتظار النسخة الموقّعة" as awaiting_label %}{% status_badge "pending" awaiting_label %}{% else %}{% status_badge entry.status entry.get_status_display %}{% endif %}{% if entry.is_overdue %} <span class="badge" data-variant="destructive">{% translate "متأخر" context "مهلة وارد" %}</span>{% endif %}{% if entry.reopened_at and entry.is_from_previous_year %} <span class="badge" data-variant="outline">{% translate "أُعيد فتحه" %}</span>{% endif %}</div></td>
 </tr>
 {% endfor %}
 </tbody></table></section></div>

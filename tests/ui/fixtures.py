@@ -69,7 +69,7 @@ class DemoDataset:
     findings: list = field(default_factory=list)
     auditee_entity_findings: list = field(default_factory=list)
     mail: list = field(default_factory=list)  # سجّلها head1؛ أولها مفتوح للتعديل
-    past_mail: list = field(default_factory=list)  # من السنة الماضية: مغلق في الأرشيف ثم مفتوح
+    past_mail: list = field(default_factory=list)  # من السنة الماضية: مغلق في الأرشيف ثم مفتوح محال متأخر
     letters: list = field(default_factory=list)  # كتب صادرة أعدّها aud1: مسودة مُعادة ثم كتاب قيد الاعتماد
     composed: object = None  # مسودة كتاب عام نصه في النظام، أعدّها aud1
     start_letter: object = None  # مسودة كتاب بدء عُدّل نصها، فتعرض «أعد الملء»
@@ -320,6 +320,21 @@ def _past_mail(d, head):
         Entry.objects.create(**common, **closing, number=211, subject="كشوفات الربع الرابع"),
         Entry.objects.create(**common, status="registered", number=212, subject="استفسار عن أرصدة نهاية السنة"),
     ]
+    _referred(d.past_mail[1], [d.users["aud1"], head], head)
+
+
+def _referred(entry, assignees, head):
+    """إحالات بمهل انقضت، آخرها القائمة؛ والخدمة لا تقبل مهلة في الماضي."""
+    from apps.correspondence.models import Referral
+    from apps.correspondence.numbering import today
+
+    for days, assignee in zip((9, 2), assignees):
+        entry.current_referral = Referral.objects.create(
+            entry=entry, assignee=assignee, division=assignee.division, referred_by=head, due_on=today() - timedelta(days=days),
+            instructions="راجع أرصدة نهاية السنة وأعدّ مسودة الرد.",
+        )
+    entry.status = "referred"
+    entry.save()
 
 
 def _letters(d, head):

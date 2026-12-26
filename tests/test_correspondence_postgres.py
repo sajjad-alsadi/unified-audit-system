@@ -12,6 +12,7 @@ from threading import Event
 from types import SimpleNamespace
 from unittest import mock, skipUnless
 
+from django.core.exceptions import PermissionDenied
 from django.core.management import call_command
 from django.db import DatabaseError, ProgrammingError, connection, models, transaction
 from django.db.migrations.executor import MigrationExecutor
@@ -23,7 +24,7 @@ from apps.accounts.models import Division, User
 from apps.accounts.views import admin_user_head_title
 from apps.auditlog.models import AuditEvent
 from apps.auditlog.service import record
-from apps.correspondence import entries, incoming, numbering, outgoing, template_versions
+from apps.correspondence import entries, incoming, numbering, outgoing, referrals, template_versions
 from apps.correspondence.gaps import dismiss_gap, missing_letters
 from apps.correspondence.models import (
     FROZEN_FIELDS,
@@ -39,6 +40,7 @@ from apps.correspondence.models import (
     Kind,
     LetterTemplate,
     Purpose,
+    Referral,
     RegisterCounter,
     Status,
     TemplateEditor,
@@ -54,6 +56,7 @@ from tests.test_correspondence_archive import DECEMBER, JANUARY, MIDNIGHT
 from tests.test_correspondence_files import note, upload
 from tests.test_correspondence_incoming import IncomingTestCase
 from tests.test_correspondence_outgoing import IP, letter_data, other_pdf
+from tests.test_correspondence_referrals import ReferralMixin
 from tests.test_correspondence_reports import ReportTestCase
 
 OUT, IN = Direction.OUTGOING, Direction.INCOMING
@@ -61,8 +64,10 @@ ENTRY, FILE, WITHDRAWAL = "correspondence_entry", "correspondence_entryfile", "c
 COUNTER, REPORT, PREPARER = "correspondence_registercounter", "reports_periodicreport", "reports_reportpreparer"
 VERSION, EDITOR = "correspondence_templateversion", "correspondence_templateeditor"
 DISMISSAL = "correspondence_gapdismissal"
+REFERRAL = "correspondence_referral"
 
 entry_migration = importlib.import_module("apps.correspondence.migrations.0003_register_protection")
+referral_migration = importlib.import_module("apps.correspondence.migrations.0007_referrals")
 gap_migration = importlib.import_module("apps.correspondence.migrations.0006_letter_gaps")
 composed_migration = importlib.import_module("apps.correspondence.migrations.0005_composed_letters")
 template_migration = importlib.import_module("apps.correspondence.migrations.0004_letter_templates")
@@ -80,7 +85,7 @@ class MigrationTests(SimpleTestCase):
         self.assertEqual(entry_migration.FROZEN_OUTGOING, FROZEN_OUTGOING_FIELDS)
         self.assertEqual(entry_migration.FROZEN_INCOMING, FROZEN_INCOMING_FIELDS)
         self.assertEqual(
-            entry_migration.TRANSITIONS,
+            referral_migration.TRANSITIONS,
             {old.value: tuple(new.value for new in allowed) for old, allowed in NUMBERED_TRANSITIONS.items()},
         )
 
@@ -103,6 +108,9 @@ class MigrationTests(SimpleTestCase):
                 gap_migration.create_trigger,
                 gap_migration.drop_trigger,
                 gap_migration.restrict_app_role,
+                referral_migration.create_triggers,
+                referral_migration.drop_triggers,
+                referral_migration.restrict_app_role,
                 report_migration.create_trigger,
                 report_migration.drop_trigger,
                 report_migration.restrict_app_role,
@@ -113,7 +121,7 @@ class MigrationTests(SimpleTestCase):
                 step(None, editor)
 
 
-class SqlTestCase(ReportTestCase):
+class SqlTestCase(ReferralMixin, ReportTestCase):
     def sql(self, statement, *params):
         with transaction.atomic(), connection.cursor() as cursor:
             cursor.execute(statement, params)
@@ -198,14 +206,14 @@ class EntryTriggerTests(SqlTestCase):
         for name, entry in self.numbered().items():
             entry = self.fresh(entry)
             own = FROZEN_OUTGOING_FIELDS if entry.direction == OUT else FROZEN_INCOMING_FIELDS
-            fixed = {*FROZEN_FIELDS, *own, "status", "is_deleted", *(["engagement_id"] if name in FIXED_ENGAGEMENT else [])}
+            fixed = {*FROZEN_FIELDS, *own, "status", "is_deleted", "current_referral_id", *(["engagement_id"] if name in FIXED_ENGAGEMENT else [])}
             for column in [field.attname for field in Entry._meta.concrete_fields if field.attname not in fixed]:
                 with self.subTest(entry=name, column=column):
                     self.write(entry, **{column: self.other(entry, column)})
 
     def test_status_moves_only_along_the_register_paths(self):
         paths = {
-            "registered": {"closed"},
+            "registered": {"closed"},  # و«محال» يستلزم إحالة: ReferralTriggerTests
             "closed": {"registered"},
             "approved": {"issued", "cancelled"},
             "issued": set(),
@@ -448,6 +456,7 @@ class AppRoleTests(SqlTestCase):
             entry_migration.restrict_app_role(None, SimpleNamespace(connection=connection))
             template_migration.restrict_app_role(None, SimpleNamespace(connection=connection))
             gap_migration.restrict_app_role(None, SimpleNamespace(connection=connection))
+            referral_migration.restrict_app_role(None, SimpleNamespace(connection=connection))
             report_migration.restrict_app_role(None, SimpleNamespace(connection=connection))
             preparer_migration.restrict_app_role(None, SimpleNamespace(connection=connection))
 
@@ -459,7 +468,7 @@ class AppRoleTests(SqlTestCase):
 
     def test_app_role_cannot_truncate(self):
         self.become_app()
-        for table in (*entry_migration.REVOKED, *template_migration.REVOKED, *gap_migration.REVOKED, REPORT, PREPARER):
+        for table in (*entry_migration.REVOKED, *template_migration.REVOKED, *gap_migration.REVOKED, *referral_migration.REVOKED, REPORT, PREPARER):
             with self.subTest(table=table):
                 self.assertBlocked("permission denied", self.sql, f"TRUNCATE {table} CASCADE")
 
@@ -468,7 +477,9 @@ class AppRoleTests(SqlTestCase):
         received = self.register([upload(), note()])
         self.on_incoming("update_incoming", received, self.data(subject="بعد التصويب"), actor=self.registrar)
         self.on_incoming("withdraw_file", received.files.get(role=FileRole.ATTACHMENT), "رُفع بالخطأ")
-        self.on_incoming("close_incoming", received, "للحفظ والعلم")
+        for assignee in (self.member_auditor, self.preparer):
+            self.refer(received, assignee, due_on=DECEMBER.date())
+        self.on_incoming("close_incoming", received, "للحفظ والعلم", actor=self.preparer)
         self.reopen(received)
         self.on_incoming("close_incoming", received, "اكتمل")
         letter, report = self.issued(), self.issued_report()
@@ -502,6 +513,11 @@ class AppRoleTests(SqlTestCase):
             f"UPDATE {DISMISSAL} SET reason = 'x'",
             f"DELETE FROM {DISMISSAL}",
             f"DROP TRIGGER {gap_migration.TRIGGER} ON {DISMISSAL}",
+            f"UPDATE {REFERRAL} SET instructions = 'x'",
+            f"DELETE FROM {REFERRAL}",
+            f"UPDATE {ENTRY} SET current_referral_id = NULL WHERE current_referral_id IS NOT NULL",
+            f"DROP TRIGGER correspondence_referral_append_only_trg ON {REFERRAL}",
+            f"DROP TRIGGER correspondence_entry_relations_trg ON {ENTRY}",
             f"UPDATE {PREPARER} SET user_id = '{self.auditee.pk}'",
             f"DROP TRIGGER reports_preparers_kept_trg ON {PREPARER}",
             f"ALTER TABLE {ENTRY} DISABLE TRIGGER ALL",
@@ -546,7 +562,7 @@ class AppRoleTests(SqlTestCase):
 
     def test_production_refuses_to_migrate_without_the_role(self):
         for name in ("", "bad-name", "no_such_role_here", connection.settings_dict["USER"]):
-            for migration in (entry_migration, template_migration, gap_migration, report_migration, preparer_migration):
+            for migration in (entry_migration, template_migration, gap_migration, referral_migration, report_migration, preparer_migration):
                 editor = SimpleNamespace(connection=connection)
                 with self.subTest(role=name, migration=migration.__name__):
                     with mock.patch.dict(os.environ, {"POSTGRES_APP_USER": name, "DEBUG": "1"}):
@@ -614,6 +630,118 @@ class GapDismissalTriggerTests(SqlTestCase):
 
 
 @on_postgres
+class ReferralTriggerTests(SqlTestCase):
+    def setUp(self):
+        super().setUp()
+        self.entry, self.another, self.plain = (self.register(actor=self.director) for _ in range(3))
+        self.referral, self.foreign = self.refer(self.entry), self.refer(self.another)
+
+    def test_raw_sql_cannot_change_or_delete_a_referral(self):
+        for field in Referral._meta.concrete_fields:
+            with self.subTest(column=field.column):
+                self.assertBlocked("append-only: UPDATE", self.sql, f"UPDATE {REFERRAL} SET {field.column} = {field.column}")
+        self.assertBlocked("append-only: DELETE", self.sql, f"DELETE FROM {REFERRAL}")
+
+    def test_current_referral_is_one_of_the_entry_itself(self):
+        message = "belongs to another entry"
+        for name, row in (("referred", self.entry), ("registered", self.plain), ("draft", self.outgoing()), ("letter", self.approved())):
+            with self.subTest(name):
+                self.assertBlocked(message, self.write, row, current_referral_id=self.foreign.pk)
+        self.assertBlocked(message, self.write, self.plain, status="referred", current_referral_id=self.foreign.pk)
+        self.assertBlocked(message, self.write, self.entry, current_referral_id=uuid.uuid4())
+
+    def test_a_new_row_cannot_carry_the_referral_of_another(self):
+        columns = ", ".join(field.column for field in Entry._meta.concrete_fields if field.column not in ("id", "number"))
+        copy = f"INSERT INTO {ENTRY} (id, number, {columns}) SELECT %s, 900, {columns} FROM {ENTRY} WHERE id = %s"
+        self.assertBlocked("belongs to another entry", self.sql, copy, uuid.uuid4(), self.entry.pk)
+
+    def test_current_referral_is_never_cleared(self):
+        self.on_incoming("close_incoming", self.entry, "انتهى")  # المغلق يقبل القيدُ فراغَه، فالمنع للمحفِّز وحده
+        self.assertBlocked("cannot be cleared", self.write, self.entry, current_referral_id=None)
+
+    def test_status_moves_of_a_referred_entry(self):
+        referral = {"current_referral_id": self.referral.pk}
+        with self.assertRaises(DatabaseError):
+            self.write(self.plain, status="referred")  # بلا إحالة
+        for status in Status.values:
+            if status not in ("referred", "closed"):
+                with self.subTest(old="referred", new=status), self.assertRaises(DatabaseError):
+                    self.write(self.entry, status=status, **referral)
+        self.write(self.entry, status="closed", **referral)
+        self.write(self.entry, status="referred", **referral)
+
+    def test_letters_and_drafts_have_no_referral(self):
+        """ولو كانت إحالة القيد نفسه: الصادر لا يُحال."""
+        draft = self.outgoing()
+        own = Referral.objects.create(entry=draft, assignee=self.preparer, referred_by=self.director)
+        self.assertBlocked("chk_correspondence_referral_status", self.write, draft, current_referral_id=own.pk)
+
+
+@on_postgres
+class ReferralMigrationTests(TransactionTestCase):
+    """رجوع 0007 وعودته ببيانات 0.29.0، ورفضه متى وُجدت إحالة."""
+
+    data = IncomingTestCase.data
+
+    def setUp(self):
+        self.addCleanup(lambda: MigrationExecutor(connection).migrate(MigrationExecutor(connection).loader.graph.leaf_nodes()))
+        call_command("seed_roles")
+        seed_letter_templates()
+        self.director = make_user("director", "head")
+        self.entry = Entry.objects.create(
+            direction=IN, kind=Kind.INCOMING, status=Status.REGISTERED, subject="موضوع", created_by=self.director,
+            year=2026, number=901, dated_on=DECEMBER.date(),
+        )
+
+    def migrate(self, name):
+        MigrationExecutor(connection).migrate([("correspondence", name)])
+
+    def sql(self, statement):
+        with transaction.atomic(), connection.cursor() as cursor:
+            cursor.execute(statement)
+            return cursor.fetchall() if cursor.description else None
+
+    def rows(self):
+        with connection.cursor() as cursor:
+            cursor.execute(f"SELECT * FROM {ENTRY} ORDER BY id")
+            columns = [column.name for column in cursor.description]
+            return [dict(zip(columns, row)) for row in cursor.fetchall()]
+
+    def move(self, *path):
+        for status in path:
+            self.sql(f"UPDATE {ENTRY} SET status = '{status}'")
+
+    def functions(self):
+        return {name for (name,) in self.sql("SELECT proname FROM pg_proc WHERE proname LIKE 'correspondence_%'")}
+
+    def test_goes_back_and_forth_before_the_first_referral(self):
+        before = self.rows()
+        for _round in range(2):
+            self.migrate("0006_letter_gaps")
+            self.assertEqual(self.rows(), [{k: v for k, v in row.items() if k != "current_referral_id"} for row in before])
+            self.assertNotIn(REFERRAL, connection.introspection.table_names())
+            self.assertNotIn("correspondence_entry_relations", self.functions())
+            self.move("closed", "registered")
+            for message, statement in (("status|chk_", "status = 'referred'"), ("immutable", "number = 5")):
+                with self.assertRaisesRegex(DatabaseError, message):
+                    self.sql(f"UPDATE {ENTRY} SET {statement}")
+            self.migrate("0007_referrals")
+            self.assertEqual(self.rows(), before)
+            with self.assertRaisesRegex(DatabaseError, "immutable"):
+                self.sql(f"UPDATE {ENTRY} SET number = 5")
+
+    def test_refused_once_an_entry_was_referred(self):
+        referrals.refer(
+            self.entry.pk, assignee=self.director, instructions="", due_on=None, seen_referral_id=None, actor=self.director, ip=IP
+        )
+        rows, migrations = self.rows(), set(MigrationRecorder(connection).applied_migrations())
+        for target in ("0006_letter_gaps", "0003_register_protection"):
+            with self.subTest(target), self.assertRaisesRegex(RuntimeError, "0007"):
+                self.migrate(target)
+            self.assertEqual((self.rows(), set(MigrationRecorder(connection).applied_migrations())), (rows, migrations))
+
+
+@on_postgres
 class TemplateMigrationTests(TransactionTestCase):
     def migrate(self, name):
         executor = MigrationExecutor(connection)
@@ -676,6 +804,7 @@ class ComposedMigrationTests(TransactionTestCase):
         letter = self.entry(status=Status.APPROVED, number=900, **numbered)
         self.entry(direction=Direction.INCOMING, kind=Kind.INCOMING, status=Status.REGISTERED, number=901, **numbered)
         self.entry()
+        self.migrate("0005_composed_letters")
         before = self.rows()
         for _round in range(2):
             self.migrate("0004_letter_templates")
@@ -692,12 +821,14 @@ class ComposedMigrationTests(TransactionTestCase):
         applied = MigrationRecorder(connection).applied_migrations
         # المحذوف منطقياً يُحسب: نصه في القاعدة
         self.entry(kind=Kind.GENERAL, body="نص", is_deleted=True)
+        self.migrate("0006_letter_gaps")  # 0.29.0، وما بعدها لا يمنع رجوعه إلا بياناته: ReferralMigrationTests
         rows, migrations = self.rows(), set(applied())
         for target in ("0004_letter_templates", "0003_register_protection"):
             with self.subTest(target), self.assertRaisesRegex(RuntimeError, "0005"):
                 self.migrate(target)
             self.assertEqual(self.rows(), rows)
             self.assertEqual(set(applied()), migrations)
+        MigrationExecutor(connection).migrate(MigrationExecutor(connection).loader.graph.leaf_nodes())
         letter = self.entry(kind=Kind.GENERAL, body="نص", status=Status.APPROVED, year=2026, number=900, dated_on=DECEMBER.date())
         self.assertFrozen(letter, "body")
 
@@ -836,6 +967,61 @@ class ConcurrencyTests(TransactionTestCase):
         self.assertEqual(race(approve_slowly, swap, withdraw, refused=ProgrammingError), ["ok", "refused", "refused"])
         self.assertEqual(entry.files.get(), original)
         self.assertFalse(FileWithdrawal.objects.exists())
+
+    def received(self):
+        self.registering()()
+        return Entry.objects.filter(direction=IN).order_by("-number").first()
+
+    def referring(self, entry, assignee, seen=None):
+        return lambda: referrals.refer(
+            entry.pk, assignee=assignee, instructions="", due_on=None, seen_referral_id=seen, actor=self.director, ip=IP
+        )
+
+    def test_two_referrals_together(self):
+        """كلاهما رأى القيد بلا إحالة: تتم واحدة، ولا تُلغى بأخرى لم ترها."""
+        for _ in range(3):
+            entry = self.received()
+            outcome = race(self.referring(entry, self.deputy), self.referring(entry, self.preparer))
+            self.assertEqual(sorted(outcome), ["ok", "refused"])
+            assignee = [self.deputy, self.preparer][outcome.index("ok")]
+            entry = Entry.objects.get(pk=entry.pk)
+            self.assertEqual((entry.status, entry.current_referral), (Status.REFERRED, entry.referrals.get()))
+            self.assertEqual(entry.current_referral.assignee, assignee)
+
+    def test_referral_against_closing(self):
+        """أياً كان السابق ينتهي القيد مغلقاً: الإغلاق بعد الإحالة يتم، والإحالة بعد الإغلاق تُرفض."""
+        for _ in range(4):
+            entry = self.received()
+
+            def close():
+                incoming.close_incoming(entry.pk, "انتهى", actor=self.deputy, ip=IP)
+
+            referred, closed = race(self.referring(entry, self.preparer), close)
+            self.assertEqual(closed, "ok")
+            entry = Entry.objects.get(pk=entry.pk)
+            self.assertEqual(entry.status, Status.CLOSED)
+            self.assertEqual(entry.current_referral is not None, referred == "ok")
+
+    def test_assignee_closing_while_it_is_referred_to_another(self):
+        """من سقطت إحالته أثناء انتظاره القفل لا يغلق بها."""
+        entry = self.received()
+        first = self.referring(entry, self.preparer)()
+        User.objects.filter(pk=self.preparer.pk).update(division=Division.CONTROL)
+        moved = Event()
+        second = self.referring(entry, self.deputy, first.pk)
+
+        def refer_slowly():
+            with transaction.atomic():
+                second()
+                moved.set()
+                wait_until_blocked()
+
+        def close():
+            self.assertTrue(moved.wait(10))
+            incoming.close_incoming(entry.pk, "انتهى", actor=self.preparer, ip=IP)
+
+        self.assertEqual(race(refer_slowly, close, refused=PermissionDenied), ["ok", "refused"])
+        self.assertEqual(Entry.objects.get(pk=entry.pk).status, Status.REFERRED)
 
     def test_reopen_against_rearchive(self):
         self.approving()()

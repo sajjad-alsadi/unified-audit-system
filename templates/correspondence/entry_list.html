@@ -18,6 +18,6 @@
 {% if uploads_notice %}<p class="alert alert-warning">{{ uploads_notice }}</p>{% endif %}
 {% if opening_missing %}<p class="alert alert-info">{% if show_opening %}{% translate "لا يُسجَّل وارد قبل ضبط رقم افتتاح سجل الوارد: أدخل آخر رقم مستعمل في السجل الورقي." %}{% else %}{% translate "لا يُسجَّل وارد قبل أن يضبط مدير القسم رقم افتتاح سجل الوارد." %}{% endif %}</p>{% endif %}
 {% include "correspondence/_tabs.html" %}
-{% url 'correspondence:entry_list' as list_url %}{% include "correspondence/_filters.html" with awaiting_filter=1 %}
+{% url 'correspondence:entry_list' as list_url %}{% include "correspondence/_filters.html" with open_filters=1 %}
 {% endblock %}
 {% block results %}<div id="entry-results">{% include "correspondence/_entry_results.html" %}</div>{% endblock %}

@@ -108,6 +108,7 @@ EVENT_LABELS = {
     "correspondence_file_integrity_failed": _("تعذر التحقق من سلامة ملف في سجل البريد"),
     "incoming_registered": _("تسجيل بريد وارد"),
     "incoming_updated": _("تعديل بيانات بريد وارد"),
+    "incoming_referred": _("إحالة بريد وارد"),
     "incoming_closed": _("إغلاق بريد وارد"),
     "entry_reopened": _("إعادة فتح قيد في سجل البريد"),
     "entry_rearchived": _("إعادة قيد إلى أرشيف سجل البريد"),

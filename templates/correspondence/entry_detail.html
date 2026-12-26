@@ -7,10 +7,13 @@
 {% block page_actions %}
 {% if is_letter %}{% include "correspondence/_letter_actions.html" %}{% endif %}
 {% if entry.report_id and signed_form and paper_marks %}<a class="btn" data-variant="primary" hx-boost="false" data-discloses href="#upload-signed">{% translate "رفع النسخة الموقّعة" %}</a>{% endif %}
+{# الأنسب للحالة هو الرئيسي: المسجّل يُحال، والمحال يُغلق #}
+{% if can.refer and entry.status == "registered" %}<a class="btn" data-variant="primary" data-editor="small" aria-haspopup="dialog" hx-boost="false" href="{% url 'correspondence:incoming_refer' entry.pk %}">{% translate "إحالة" %}</a>{% endif %}
 {% if close_form %}<details class="uas-menu">
-  <summary class="btn" data-variant="primary">{% translate "إغلاق الوارد" %}</summary>
+  <summary class="btn" data-variant="{% if can.refer and entry.status == 'registered' %}outline{% else %}primary{% endif %}">{% translate "إغلاق الوارد" %}</summary>
   <div><form method="post" action="{% url 'correspondence:incoming_close' entry.pk %}">{% csrf_token %}{% for f in close_form %}{% field f %}{% endfor %}<button type="submit" class="btn" data-variant="primary">{% translate "تأكيد الإغلاق" %}</button></form></div>
 </details>{% endif %}
+{% if can.refer and entry.status == "referred" %}<a class="btn" data-variant="outline" data-editor="small" aria-haspopup="dialog" hx-boost="false" href="{% url 'correspondence:incoming_refer' entry.pk %}">{% translate "إعادة الإحالة" %}</a>{% endif %}
 {% if reopen_form %}<details class="uas-menu">
   <summary class="btn" data-variant="primary">{% translate "إعادة الفتح" %}</summary>
   <div><form method="post" action="{% url 'correspondence:entry_reopen' entry.pk %}">{% csrf_token %}{% for f in reopen_form %}{% field f %}{% endfor %}<button type="submit" class="btn" data-variant="primary">{% translate "تأكيد إعادة الفتح" %}</button></form></div>
@@ -36,7 +39,8 @@
 </details>{% endif %}
 {% endblock %}
 {% block page_meta %}
-<p>{% translate "الحالة" %}: {% if entry.report_id and paper_marks %}{% translate "بانتظار النسخة الموقّعة" as awaiting_label %}{% status_badge "pending" awaiting_label %}{% else %}{% status_badge entry.status entry.get_status_display %}{% endif %}</p>
+<p>{% translate "الحالة" %}: {% if entry.report_id and paper_marks %}{% translate "بانتظار النسخة الموقّعة" as awaiting_label %}{% status_badge "pending" awaiting_label %}{% else %}{% status_badge entry.status entry.get_status_display %}{% endif %}{% if entry.is_overdue %} <span class="badge" data-variant="destructive">{% translate "متأخر" context "مهلة وارد" %}</span>{% endif %}</p>
+{% if entry.status == "referred" %}{% include "correspondence/_current_referral.html" with referral=entry.current_referral %}{% endif %}
 {% if entry.dated_on %}<p>{% translate "تاريخ القيد" %}: {{ entry.dated_on|date:"Y/m/d"|bdi }}</p>{% endif %}
 <p>{% translate "التصنيف" %}: {{ entry.get_classification_display }} · {{ entry.get_circulation_scope_display }}</p>
 {% endblock %}
@@ -75,6 +79,7 @@
   <dt>{% translate "سبب إعادة الفتح" %}</dt><dd>{{ entry.reopen_reason|linebreaksbr }}</dd>
 </dl></section></div>{% endif %}
 </div>
+{% if referrals %}{% include "correspondence/_referrals.html" %}{% endif %}
 <div class="card uas-files"><header><h2>{% translate "الملفات" %}</h2></header>
 {% if entry.is_composed and not entry.number %}<section><p class="alert alert-info">{% translate "ملف هذا الكتاب يولَّد من نصه عند اعتماده." %}</p></section>
 {% elif not has_active_file %}<section><p class="alert alert-info">{% if entry.report_id %}{% translate "لا نسخة موقّعة في هذا القيد بعد. ملف التقرير الرسمي محفوظ في صفحة التقرير." %}{% else %}{% translate "لا ملف في هذا القيد." %}{% endif %}{% if entry.no_file_reason %} {{ entry.no_file_reason }}{% endif %}</p></section>{% endif %}

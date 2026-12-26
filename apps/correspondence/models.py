@@ -14,6 +14,7 @@ from apps.accounts.models import Division, HeadTitle
 
 DEPARTMENT_CODE = 4
 MAX_BODY_LENGTH = 10_000
+MAX_INSTRUCTIONS_LENGTH = 1000
 
 
 class Direction(models.TextChoices):
@@ -49,20 +50,22 @@ class Status(models.TextChoices):
     ISSUED = "issued", _("صادر")
     CANCELLED = "cancelled", _("ملغى")
     REGISTERED = "registered", _("مسجّل")
+    REFERRED = "referred", _("محال")
     CLOSED = "closed", _("مغلق")
 
 
 UNNUMBERED_STATUSES = [Status.DRAFT, Status.PENDING]
 OUTGOING_STATUSES = [Status.DRAFT, Status.PENDING, Status.APPROVED, Status.ISSUED, Status.CANCELLED]
 SIGNABLE_STATUSES = [Status.APPROVED, Status.ISSUED]
-INCOMING_STATUSES = [Status.REGISTERED, Status.CLOSED]
+INCOMING_STATUSES = [Status.REGISTERED, Status.REFERRED, Status.CLOSED]
 # ما بعد الترقيم وحده؛ وما قبله يحكمه outgoing.py
 NUMBERED_TRANSITIONS = {
     Status.APPROVED: (Status.ISSUED, Status.CANCELLED),
     Status.ISSUED: (),
     Status.CANCELLED: (),
-    Status.REGISTERED: (Status.CLOSED,),
-    Status.CLOSED: (Status.REGISTERED,),
+    Status.REGISTERED: (Status.REFERRED, Status.CLOSED),
+    Status.REFERRED: (Status.CLOSED,),
+    Status.CLOSED: (Status.REGISTERED, Status.REFERRED),
 }
 
 
@@ -117,7 +120,7 @@ class FileRole(models.TextChoices):
     SIGNED = "signed", _("النسخة الموقّعة")
 
 
-# حكم كل عمود من القيد بعد أن يأخذ رقمه. ينسخه محفِّز القاعدة (هجرة 0005)، فتغييره هنا يحتاج هجرة تحدّث المحفِّز؛
+# حكم كل عمود من القيد بعد أن يأخذ رقمه. ينسخه محفِّز القاعدة (هجرتا 0005 و0007)، فتغييره هنا يحتاج هجرة تحدّث المحفِّز؛
 # ويحرس الاتفاقَ وشمولَ كل عمود اختبارا test_correspondence_numbering وtest_correspondence_postgres.
 FROZEN_FIELDS = (
     "id",
@@ -168,8 +171,9 @@ INCOMING_FIELDS = (
 )
 FROZEN_OUTGOING_FIELDS = INCOMING_FIELDS
 FROZEN_INCOMING_FIELDS = CANCEL_FIELDS
-# للحالة مسارها (`NUMBERED_TRANSITIONS`)، والحذف المنطقي يمنعه قيد القاعدة، ولمهمته حكم `has_fixed_engagement`
-RULED_FIELDS = ("status", "is_deleted", "engagement_id")
+# للحالة مسارها (`NUMBERED_TRANSITIONS`)، والحذف المنطقي يمنعه قيد القاعدة، ولمهمته حكم `has_fixed_engagement`،
+# وللإحالة القائمة حكم `_refuse_foreign_referral`
+RULED_FIELDS = ("status", "is_deleted", "engagement_id", "current_referral_id")
 _ALWAYS_CHANGEABLE = ("classification", "circulation_scope", "reopened_at", "reopen_reason", "updated_at")
 CHANGEABLE_FIELDS = {
     Direction.OUTGOING: (*CANCEL_FIELDS, *_ALWAYS_CHANGEABLE),
@@ -198,6 +202,11 @@ class NoDeleteQuerySet(models.QuerySet):
     bulk_create.alters_data = True
 
 
+def assigned_to(user):
+    """شرط الوارد المحال الآن إلى المستخدم بهويته وشعبته معاً: من نُقل بعد الإحالة ليس المُحال إليه. ونظيره `access.is_current_assignee`."""
+    return Q(current_referral__assignee=user, current_referral__division=user.division)
+
+
 def _awaiting_signed():
     """شرط المرقّم الذي ينتظر نسخته الموقّعة؛ والتقرير ينتظر نسخة موقّعة لآخر إصدار رسمي منه لا لما قبله."""
     from apps.reports.models import ReportVersion
@@ -214,11 +223,11 @@ class EntryQuerySet(NoDeleteQuerySet):
     """مجموعات السجل السنوية (§4.1): كل قيد في واحدة منها بالضبط، وكلها محسوبة من السنة الجارية بلا علامة محفوظة."""
 
     def update(self, **kwargs):
-        """لا يتجاوز `save()`: ما يتجمد بالترقيم والحالة لا يُكتبان هنا لقيد مرقّم."""
+        """لا يتجاوز `save()`: ما يتجمد بالترقيم والحالة والإحالة القائمة لا تُكتب هنا لقيد مرقّم."""
         columns = {self.model._meta.get_field(name).attname for name in kwargs}
         numbered = self.filter(number__isnull=False)
         for rows, frozen in (
-            (numbered, (*FROZEN_FIELDS, "status")),
+            (numbered, (*FROZEN_FIELDS, "status", "current_referral_id")),
             (numbered.filter(direction=Direction.OUTGOING), FROZEN_OUTGOING_FIELDS),
             (numbered.filter(direction=Direction.INCOMING), FROZEN_INCOMING_FIELDS),
             (numbered.filter(_FIXED_ENGAGEMENT), ("engagement_id",)),
@@ -228,6 +237,14 @@ class EntryQuerySet(NoDeleteQuerySet):
         return super().update(**kwargs)
 
     update.alters_data = True
+
+    def referred_to(self, user):
+        """المحال إليه الآن، ومنه ما أُغلق ولم يُحَل إلى غيره."""
+        return self.filter(assigned_to(user))
+
+    def overdue(self, on):
+        """المحال الذي سبقت مهلته اليوم `on`."""
+        return self.filter(status=Status.REFERRED, current_referral__due_on__lt=on)
 
     def awaiting_signed(self):
         return self.filter(_awaiting_signed())
@@ -309,6 +326,8 @@ class Entry(models.Model):
     closed_by = user_key(null=True, blank=True)
     closed_at = models.DateTimeField(null=True, blank=True)
     close_reason = models.TextField(blank=True)
+    # للوارد وحده: آخر إحالاته، ومنها رؤية المُحال إليه والمهلة. يضبطها `referrals.refer` وتبقى بعد الإغلاق
+    current_referral = models.ForeignKey("Referral", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
 
     engagement = models.ForeignKey(
         "engagements.Engagement",
@@ -394,6 +413,14 @@ class Entry(models.Model):
                 condition=Q(purpose=Purpose.CANCELLATION, is_deleted=False) & ~Q(status=Status.CANCELLED),
                 name="uniq_correspondence_active_cancellation",
             ),
+            # مسجّل: لم يُحَل قط. محال: له إحالة. والمغلق بأيهما
+            models.CheckConstraint(
+                condition=Q(direction=Direction.OUTGOING, current_referral__isnull=True)
+                | Q(direction=Direction.INCOMING, status=Status.REGISTERED, current_referral__isnull=True)
+                | Q(direction=Direction.INCOMING, status=Status.REFERRED, current_referral__isnull=False)
+                | Q(direction=Direction.INCOMING, status=Status.CLOSED),
+                name="chk_correspondence_referral_status",
+            ),
         ]
 
     def __str__(self):
@@ -423,8 +450,20 @@ class Entry(models.Model):
 
     @property
     def was_closed(self) -> bool:
-        """أُغلق مرة ولو أُعيد فتحه: بعدها لا يغيّر الوارد إلا المدير ومعاونه."""
+        """أُغلق مرة ولو أُعيد فتحه."""
         return self.status == Status.CLOSED or self.reopened_at is not None
+
+    @property
+    def left_registrar(self) -> bool:
+        """أُحيل أو أُغلق مرة: بعدها لا يغيّر الوارد وملفاته إلا المدير ومعاونه (§8.1)."""
+        return self.was_closed or self.current_referral_id is not None
+
+    @property
+    def is_overdue(self) -> bool:
+        """علامة محسوبة لا حالة (§8.2). ونظيرها `overdue`؛ ومهلة اليوم نفسه ليست متأخرة."""
+        if self.status != Status.REFERRED or self.current_referral.due_on is None:
+            return False
+        return self.current_referral.due_on < timezone.localdate()
 
     @property
     def is_from_previous_year(self) -> bool:
@@ -455,7 +494,17 @@ class Entry(models.Model):
     def save(self, *args, **kwargs):
         if not self._state.adding:
             self._refuse_change_after_number()
+        self._refuse_foreign_referral()
         super().save(*args, **kwargs)
+
+    def _refuse_foreign_referral(self):
+        """الإحالة القائمة من إحالات القيد نفسه، ولا تُفرَّغ بعد ضبطها وإلا عاد التعديل إلى المُسجِّل."""
+        if self.current_referral_id is None:
+            forgotten = Entry.objects.filter(pk=self.pk, current_referral__isnull=False).exists()
+        else:
+            forgotten = not Referral.objects.filter(pk=self.current_referral_id, entry_id=self.pk).exists()
+        if forgotten:
+            raise ValidationError(_("الإحالة القائمة لا تكون إلا من إحالات القيد نفسه، ولا تُمسح."))
 
     def _refuse_change_after_number(self):
         old = type(self).objects.filter(pk=self.pk, number__isnull=False).values().first()
@@ -506,6 +555,26 @@ class EntryParticipant(AppendOnlyModel):
 
     def __str__(self):
         return f"{self.entry} — {self.user}"
+
+
+class Referral(AppendOnlyModel):
+    """إحالة وارد إلى موظف واحد (§8.2). تغيير التوجيه أو المهلة إحالة جديدة، فيبقى تاريخ الإحالات كله."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    entry = models.ForeignKey(Entry, on_delete=models.PROTECT, related_name="referrals")
+    assignee = user_key()
+    # شعبة المُحال إليه لحظة الإحالة: من نُقل بعدها تسقط رؤيته (§10)
+    division = models.CharField(max_length=32, choices=Division.choices, blank=True)
+    instructions = models.TextField(blank=True, validators=[MaxLengthValidator(MAX_INSTRUCTIONS_LENGTH)])
+    due_on = models.DateField(null=True, blank=True)
+    referred_by = user_key()
+    referred_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["entry", "-referred_at"]
+
+    def __str__(self):
+        return f"{self.entry} — {self.assignee}"
 
 
 class EntryFile(AppendOnlyModel):

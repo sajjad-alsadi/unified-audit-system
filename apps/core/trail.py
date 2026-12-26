@@ -114,6 +114,7 @@ PARENTS = {
     "correspondence:gap_list": lambda c: [MAIL],
     "correspondence:incoming_create": lambda c: [MAIL],
     "correspondence:incoming_edit": lambda c: _entry(c["entry"]),
+    "correspondence:incoming_refer": lambda c: _entry(c["entry"]),
     "correspondence:letter_create": lambda c: [MAIL],
     "correspondence:letter_edit": lambda c: _entry(c["entry"]),
     "correspondence:opening": lambda c: [MAIL],

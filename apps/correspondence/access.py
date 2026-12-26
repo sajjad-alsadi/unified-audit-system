@@ -17,6 +17,7 @@ from apps.correspondence.models import (
     EntryFile,
     EntryParticipant,
     Status,
+    assigned_to,
 )
 from apps.engagements.models import Engagement, EngagementMember
 
@@ -75,12 +76,18 @@ def linkable_engagements(user):
 
 
 def can_edit_record(user, entry):
-    """تعديل بيانات الوارد: المُسجِّل حتى أول إغلاق، ثم المدير ومعاونه ولو أعيد فتحه (§8.1)؛ والمؤرشف لا يعدّله أحد."""
+    """تعديل بيانات الوارد: المُسجِّل حتى أول إحالة أو إغلاق، ثم المدير ومعاونه ولو أعيد فتحه (§8.1)؛ والمؤرشف لا يعدّله أحد."""
     if entry.direction != Direction.INCOMING or not visible_entries(user).filter(pk=entry.pk).exists():
         return False
-    if entry.was_closed:
+    if entry.left_registrar:
         return user.has_permission("correspondence.approve") and not entry.is_archived
     return entry.created_by_id == user.pk
+
+
+def is_current_assignee(user, entry):
+    """هل القيد محال الآن إلى هذا المستخدم في شعبته التي أُحيل إليه فيها؟ لا يكفي أن يراه بصفة أخرى. ونظيره `Entry.objects.referred_to`."""
+    referral = entry.current_referral
+    return referral is not None and (referral.assignee_id, referral.division) == (user.pk, user.division)
 
 
 def _entry_id_of(event):
@@ -102,7 +109,7 @@ def _engagements(user, scope):
 
 
 def _personal(user, scope):
-    """صفات تكفي وحدها ولو كان القيد «سري للغاية»: التسجيل والإعداد والمراجعة وطلبها والتوقيع."""
+    """صفات تكفي وحدها ولو كان القيد «سري للغاية»: التسجيل والإعداد والمراجعة وطلبها والتوقيع والإحالة القائمة إليه."""
     # التوقيع لمن هو الآن مسؤول الشعبة المُصدِرة نفسها؛ من نُقل أو تغيّر دوره تسقط صفته ولو كان الكتاب مرقّماً
     headed = [issuer for issuer, division in ISSUER_DIVISION.items() if scope == "division" and division == user.division]
     return (
@@ -110,6 +117,7 @@ def _personal(user, scope):
         | Q(reviewed_by=user)
         | Q(review_requested_from=user)
         | Q(signatory=user, issuer__in=headed)
+        | assigned_to(user)
         | Q(Exists(EntryParticipant.objects.filter(entry=OuterRef("pk"), user=user)))
     )
 

@@ -9568,3 +9568,89 @@ msgstr "Closed item: %(letter)s"
 
 msgid "بدأ تنفيذ المهمة، لكن تعذر إنشاء مسودة كتاب البدء. أبلغ مسؤول الشعبة أو مدير القسم لينشئها."
 msgstr "The engagement has started, but the start letter draft could not be created. Ask the division head or the Head of Department to create it."
+
+msgid "محال"
+msgstr "Referred"
+
+msgid "الإحالة القائمة لا تكون إلا من إحالات القيد نفسه، ولا تُمسح."
+msgstr "The current referral can only be one of the entry's own referrals, and it cannot be cleared."
+
+msgid "أُحيل هذا القيد بعد فتح النافذة، فلم تُنفَّذ إحالتك. راجع الإحالة الحالية قبل المتابعة."
+msgstr "This entry was referred after you opened the window, so your referral was not made. Review the current referral before you continue."
+
+msgid "هذا القيد مغلق، فلا يُحال. أعد فتحه أولاً."
+msgstr "This entry is closed, so it cannot be referred. Reopen it first."
+
+msgid "اختر من القائمة موظفاً تحيل إليه."
+msgstr "Choose an employee from the list."
+
+msgid "المهلة لا تكون في الماضي."
+msgstr "The due date cannot be in the past."
+
+msgid "التوجيه أطول من 1000 حرف."
+msgstr "The instructions are longer than 1000 characters."
+
+msgid "أُحيل إلى"
+msgstr "Referred to"
+
+msgid "المهلة (اختياري)"
+msgstr "Due date (optional)"
+
+msgid "التوجيه (اختياري)"
+msgstr "Instructions (optional)"
+
+msgid "يراه كل من يرى القيد."
+msgstr "Visible to everyone who can see the entry."
+
+msgid "لا وارد محال إليك الآن."
+msgstr "Nothing is referred to you now."
+
+msgid "المحال إليّ"
+msgstr "Referred to me"
+
+#, python-format
+msgid "أُحيل الوارد إلى %(name)s."
+msgstr "Incoming mail referred to %(name)s."
+
+msgid "إحالة بريد وارد"
+msgstr "Refer incoming mail"
+
+msgid "إحالة"
+msgstr "Refer"
+
+msgid "إعادة الإحالة"
+msgstr "Refer again"
+
+msgid "محال إلى"
+msgstr "Referred to"
+
+msgid "المهلة"
+msgstr "Due date"
+
+msgid "التوجيه"
+msgstr "Instructions"
+
+msgid "أحاله"
+msgstr "Referred by"
+
+msgid "تاريخ الإحالة"
+msgstr "Referral date"
+
+msgid "الإحالات"
+msgstr "Referrals"
+
+msgid "الإحالات من الأحدث"
+msgstr "Referrals, newest first"
+
+msgid "إحالة وارد"
+msgstr "Refer incoming mail"
+
+msgid "إعادة إحالة وارد"
+msgstr "Refer incoming mail again"
+
+msgid "تسقط رؤية المُحال إليه الحالي إن اخترت غيره، ما لم تكن له صفة أخرى في القيد. وتبقى الإحالة السابقة في صفحة القيد."
+msgstr "If you choose someone else, the current assignee can no longer see the entry unless they have another role in it. The previous referral stays on the entry page."
+
+msgctxt "مهلة وارد"
+msgid "متأخر"
+msgstr "Overdue"

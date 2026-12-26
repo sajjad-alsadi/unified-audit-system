@@ -104,7 +104,7 @@ def link_engagement(entry_id, engagement_id, *, actor, ip) -> Entry:
 
 
 def reopen(entry_id, reason, *, actor, ip) -> Entry:
-    """يعيد فتح وارد مغلق أو قيد مؤرشف برقمه نفسه: الوارد يعود مسجّلاً، والصادر تبقى حالته ولو كان ملغى."""
+    """يعيد فتح وارد مغلق أو قيد مؤرشف برقمه نفسه: الوارد يعود محالاً إن أُحيل قبل إغلاقه وإلا مسجّلاً، والصادر تبقى حالته ولو كان ملغى."""
     reason = clean_reason(reason, _("سبب إعادة الفتح إلزامي."))
     with transaction.atomic():
         entry = locked_entry(actor, entry_id)
@@ -112,7 +112,7 @@ def reopen(entry_id, reason, *, actor, ip) -> Entry:
         if not may_reopen(actor, entry):
             raise ValidationError(_("هذا القيد غير مغلق ولا مؤرشف، فلا حاجة إلى إعادة فتحه."))
         if entry.direction == Direction.INCOMING:
-            entry.status = Status.REGISTERED
+            entry.status = Status.REFERRED if entry.current_referral_id else Status.REGISTERED
         entry.reopened_at, entry.reopen_reason = timezone.now(), reason
         entry.save()
         record("entry_reopened", entry, actor, ip, free_text={"reason": reason})

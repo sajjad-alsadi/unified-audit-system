@@ -507,18 +507,21 @@ class MigrationTests(UpgradedTestCase):
     """0006 على قاعدة فيها مهام سبقت الميزة، ورجوعها."""
 
     def setUp(self):
-        self.addCleanup(lambda: MigrationExecutor(connection).migrate(MigrationExecutor(connection).loader.graph.leaf_nodes()))
+        self.addCleanup(self.migrate_to_latest)
         super().setUp()
 
     def migrate(self, name):
         MigrationExecutor(connection).migrate([("correspondence", name)])
+
+    def migrate_to_latest(self):
+        MigrationExecutor(connection).migrate(MigrationExecutor(connection).loader.graph.leaf_nodes())
 
     def test_upgrade_with_planned_running_completed_and_cancelled(self):
         self.migrate("0005_composed_letters")
         planned = self.engagement("planned", started=False)
         running, reporting = self.engagement("in_progress"), self.engagement("reporting")
         completed, cancelled = self.engagement("completed"), self.engagement("cancelled")
-        self.migrate("0006_letter_gaps")
+        self.migrate_to_latest()
         row = GapDismissal.objects.get()
         self.assertEqual((row.engagement_id, row.kind, row.by), (completed.pk, START, None))
         self.assertTrue(row.reason)
@@ -562,6 +565,7 @@ class MigrationTests(UpgradedTestCase):
                 with self.assertRaisesRegex(RuntimeError, code):
                     self.migrate("0003_register_protection")
                 self.assertIn("correspondence_gapdismissal", connection.introspection.table_names())
+                self.migrate_to_latest()  # 0007 بلا إحالات فرجعت، والنماذج الحالية تقرأ عمودها
                 self.clear()
 
     def clear(self):

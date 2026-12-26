@@ -119,6 +119,10 @@
    "checks": {},
    "role": "head1"
   },
+  "correspondence:incoming_refer#0": {
+   "checks": {},
+   "role": "head1"
+  },
   "correspondence:letter_create#0": {
    "checks": {},
    "role": "head1"
@@ -589,6 +593,10 @@
    "role": "head1"
   },
   "correspondence:incoming_edit#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:incoming_refer#0": {
    "checks": {},
    "role": "head1"
   },
@@ -1065,6 +1073,10 @@
    "checks": {},
    "role": "head1"
   },
+  "correspondence:incoming_refer#0": {
+   "checks": {},
+   "role": "head1"
+  },
   "correspondence:letter_create#0": {
    "checks": {},
    "role": "head1"
@@ -1535,6 +1547,10 @@
    "role": "head1"
   },
   "correspondence:incoming_edit#0": {
+   "checks": {},
+   "role": "head1"
+  },
+  "correspondence:incoming_refer#0": {
    "checks": {},
    "role": "head1"
   },

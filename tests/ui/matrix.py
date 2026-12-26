@@ -96,6 +96,7 @@ def _providers():
         "correspondence:archive_year": lambda d: _p(year=d.past_mail[0].year),
         "correspondence:gap_dismiss": lambda d: _p(pk=d.missing_letter.pk, kind="start"),
         "correspondence:incoming_edit": lambda d: _p(pk=d.mail[0].pk),
+        "correspondence:incoming_refer": lambda d: _p(pk=d.past_mail[1].pk),
         "correspondence:ready_edit": lambda d: _p(pk=d.letters[0].pk),
         "correspondence:letter_edit": lambda d: _p(pk=d.composed.pk),
         "correspondence:template_detail": lambda d: [{"pk": v.pk} for v in d.template_versions],

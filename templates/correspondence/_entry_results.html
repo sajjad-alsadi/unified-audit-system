@@ -16,7 +16,7 @@
 {% include "components/pager.html" with page_obj=page_obj qs=querystring hx_target="#entry-results" %}
 {% elif filtered %}
 {% if not previous %}{% translate "لا قيود تطابق المرشحات." as empty_text %}{% include "components/empty_state.html" with text=empty_text variant="filtered" %}{% endif %}
-{% elif can_register and not opening_missing %}
+{% elif can_register and not opening_missing and not only_mine %}
 {% translate "تسجيل وارد" as action_label %}{% url 'correspondence:incoming_create' as action_url %}{% include "components/empty_state.html" with text=empty_text %}
 {% else %}
 {% include "components/empty_state.html" with text=empty_text %}

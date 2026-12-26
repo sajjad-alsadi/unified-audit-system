@@ -206,6 +206,7 @@ class VerifyDbPrivilegesBehaviourTests(SimpleTestCase):
             "correspondence.migrations.0003_register_protection",
             "correspondence.migrations.0004_letter_templates",
             "correspondence.migrations.0006_letter_gaps",
+            "correspondence.migrations.0007_referrals",
             "reports.migrations.0009_official_reference_trigger",
             "reports.migrations.0013_report_preparers_protection",
         ):
