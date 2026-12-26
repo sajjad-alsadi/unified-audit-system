@@ -180,7 +180,7 @@ def engagement_letters(user, engagement) -> LettersTab | None              # Non
 - `submit` و`approve` لكتاب البدء يرفضان مهمة لم تبدأ أو أُلغيت أو حُذفت.
 - بيانات المهمة تتجمد عند بدئها (`engagement_edit`)، فلا يُعاد فحص النص المعبّأ عند الاعتماد.
 
-- [ ] اختبارات فاشلة:
+- [x] اختبارات فاشلة:
   - `test_scheduled_and_unscheduled_text` (1)، `test_reopen_creates_nothing`، `test_repeat_creates_nothing`.
   - `test_broken_template_does_not_stop_start` و`test_any_error_does_not_stop_start` (4)، ثم الزر ينشئه (18).
   - `test_director_who_started_approves_directly`، `test_refill_makes_participant`.
@@ -189,7 +189,7 @@ def engagement_letters(user, engagement) -> LettersTab | None              # Non
   - `test_tab_absent_for_viewer`، وGET وPOST خارج النطاق 404.
   - `test_hidden_start_letter_blocks_manual_cancellation_letter`: مسؤول شعبة ومدقق يريان المهمة، ولا صف يُنشأ.
   - PostgreSQL باتصالين: إنشاءان معاً يعطيان كتاباً واحداً.
-- [ ] التنفيذ ثم الاختبارات خضراء، ثم commit: «أنشئ مسودة كتاب البدء مع بدء المهمة وأضف تبويب المراسلات».
+- [x] التنفيذ ثم الاختبارات خضراء، ثم commit: «أنشئ مسودة كتاب البدء مع بدء المهمة وأضف تبويب المراسلات».
 
 ## المهمة 17: إلغاء المهمة
 
