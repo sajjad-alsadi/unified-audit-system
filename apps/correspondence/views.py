@@ -349,7 +349,9 @@ def incoming_refer(request, pk):
         else:
             name = referral.assignee.full_name or referral.assignee.username
             messages.success(request, _("أُحيل الوارد إلى %(name)s.") % {"name": name})
-            return saved(request, redirect("correspondence:entry_detail", pk))
+            # من كان يراه بالإحالة إليه وحدها تسقط رؤيته بإحالته إلى غيره
+            still_seen = visible_entries(request.user).filter(pk=pk).exists()
+            return saved(request, redirect("correspondence:entry_detail", pk) if still_seen else redirect("correspondence:entry_list"))
     return render_editor(request, "correspondence/refer_form.html", {"form": form, "entry": entry})
 
 

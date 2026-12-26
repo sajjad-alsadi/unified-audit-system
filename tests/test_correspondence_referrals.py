@@ -402,6 +402,33 @@ class ReferralPageTests(ReferralTestCase):
         self.assertContains(response, INSTRUCTIONS)
         self.assertContains(response, due.strftime("%Y/%m/%d"))
 
+    def test_referring_away_an_entry_seen_only_by_referral_returns_to_the_register(self):
+        """المدير يحيل إلى مسؤول الشعبة، وهذا إلى موظف: تسقط رؤية المسؤول بإحالته هو، فلا يُفتح له 404 بعد نجاحها."""
+        register, message = reverse("correspondence:entry_list"), "أُحيل الوارد إلى"
+        for prefix in ("", "/en"):
+            for editor in (False, True):
+                with self.subTest(prefix=prefix, editor=editor):
+                    entry = self.register(actor=self.director)
+                    seen = self.refer(entry, self.division_head).pk
+                    client, data = self.as_user(self.division_head), self.form(seen_referral_id=str(seen))
+                    response = client.post(prefix + self.url(entry), data, headers={"X-UAS-Editor": "1"} if editor else {})
+                    self.assertEqual(self.now(entry).current_referral.assignee, self.member_auditor)
+                    self.assertNotIn(entry, visible_entries(self.division_head))
+                    self.assertEqual(response.json()["saved"] if editor else response.url, prefix + register)
+                    page = client.get(prefix + register)
+                    self.assertContains(page, "Incoming mail referred to" if prefix else message)
+
+    def test_who_still_sees_the_entry_returns_to_it(self):
+        for editor in (False, True):
+            with self.subTest(editor=editor):
+                entry = self.register(actor=self.division_head)
+                response = self.as_user(self.division_head).post(
+                    self.url(entry), self.form(), headers={"X-UAS-Editor": "1"} if editor else {}
+                )
+                self.assertEqual(
+                    response.json()["saved"] if editor else response.url, reverse("correspondence:entry_detail", args=[entry.pk])
+                )
+
     def test_form_carries_the_referral_it_showed(self):
         entry = self.register(actor=self.director)
         first = self.refer(entry, self.member_auditor)
@@ -530,6 +557,23 @@ class ReferralInJanuaryTests(ReferralMixin, ArchivePageTestCase):
         self.refer(entry, self.preparer)
         self.on_incoming("close_incoming", entry, "انتهى", actor=self.preparer)
         self.assertTrue(self.now(entry).is_archived)
+
+    def test_tab_with_only_previous_years_is_not_empty(self):
+        entry = self.register(actor=self.director)
+        self.refer(entry)
+        self.at(JANUARY)
+        self.assertEmptyTab(entry, False)
+        self.refer(entry, self.preparer)
+        self.assertEmptyTab(entry, True)
+
+    def assertEmptyTab(self, entry, empty):
+        for prefix, text in (("", "لا وارد محال إليك الآن."), ("/en", "Nothing is referred to you now.")):
+            for headers in ({}, {"HX-Request": "true"}):  # الصفحة كلها، ونتائجها وحدها
+                with self.subTest(prefix=prefix, headers=headers, empty=empty):
+                    url = prefix + reverse("correspondence:entry_list")
+                    page = self.as_user(self.member_auditor).get(url, {"referred": "1"}, headers=headers)
+                    self.assertContains(page, text, count=int(empty))
+                    self.assertContains(page, entry.subject, count=int(not empty))
 
     def test_archived_entry_is_not_referred(self):
         entry = self.closed()

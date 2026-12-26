@@ -18,6 +18,6 @@
 {% if not previous %}{% translate "لا قيود تطابق المرشحات." as empty_text %}{% include "components/empty_state.html" with text=empty_text variant="filtered" %}{% endif %}
 {% elif can_register and not opening_missing and not only_mine %}
 {% translate "تسجيل وارد" as action_label %}{% url 'correspondence:incoming_create' as action_url %}{% include "components/empty_state.html" with text=empty_text %}
-{% else %}
+{% elif not only_mine or not previous %}
 {% include "components/empty_state.html" with text=empty_text %}
 {% endif %}
