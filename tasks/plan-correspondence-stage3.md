@@ -62,7 +62,7 @@ class LetterPdfError(Exception)   # يلفّ كل خطأ توليد، ويُسج
 
 - [x] اختبارات فاشلة: `test_text_and_number_on_the_page`، `test_draft_mark_only_in_drafts`، `test_second_page_repeats_paper_and_number`، `test_signature_keeps_two_lines_of_text` (نص طويل، وفقرة أخيرة أطول من صفحة)، `test_user_markup_is_escaped`، `test_arabic_under_english_interface`، `test_generation_error_is_wrapped`، `test_missing_or_damaged_paper_or_font_refused`، `test_no_template_shared_with_reports` في الاتجاهين، `test_paper_is_the_only_owner_asset`.
 - [x] التنفيذ ثم الاختبارات خضراء.
-- [x] مقارنة بصرية بالنموذج الذي قبله المالك؛ وأي فرق ظاهر يُعرض عليه قبل إغلاق المهمة.
+- [x] مقارنة بصرية بالنموذج الذي قبله المالك؛ وأي فرق ظاهر يُعرض عليه قبل إغلاق المهمة. عُرضت الفروق (شرطات وأقواس أخف، ونص أعلى 1–3 ملم) واعتمد المالك الشكل في 2026/12/26.
 - [x] commit: «أضف الورقة الرسمية وتوليد PDF الكتاب».
 
 ## المهمة 14: القوالب ونسخها
@@ -98,7 +98,7 @@ def discard(version_id, *, seen_fingerprint) -> TemplateVersion
 
 الزرع: النصوص الأربعة من §7.2 بنسخة 1 فعّالة، `created_by` و`activated_by` فارغان، و«الداخلي» مصحَّحة. الأحداث تحمل أسماء الحقول المتغيرة لا النص.
 
-- [ ] اختبارات فاشلة:
+- [x] اختبارات فاشلة:
   - `test_seeded_texts_match_the_spec`، `test_fill_values_for_each_entity_type` (الأنواع السبعة)، `test_fill_does_not_expand_values`، `test_engagement_number_format`: `2-4-2026` ← `2/4/26`.
   - `test_unknown_field_named_in_refusal`، `test_unclosed_brace_refused`، `test_required_field_missing_refused`، `test_card_number_refused`.
   - `test_editor_cannot_activate`، `test_clone_counts_as_editing`، `test_any_edit_voids_preview` (ومنه التعديل ثم الإرجاع)، `test_activation_archives_previous`، `test_discard_opens_a_new_draft`.
@@ -106,7 +106,7 @@ def discard(version_id, *, seen_fingerprint) -> TemplateVersion
   - `test_personal_grant_does_not_work_for_supervisor_or_auditor`، وGET وPOST لكل مسار.
   - `test_audit_failure_rolls_back_activation`.
   - PostgreSQL باتصالين: تفعيل مع تعديل، وتفعيلان معاً، وإهمال مع تعديل.
-- [ ] التنفيذ ثم الاختبارات خضراء، ثم commit: «أضف قوالب الكتب ونسخها وتفعيلها».
+- [x] التنفيذ ثم الاختبارات خضراء، ثم commit: «أضف قوالب الكتب ونسخها وتفعيلها».
 
 ## المهمة 15: الكتاب المحرَّر
 
