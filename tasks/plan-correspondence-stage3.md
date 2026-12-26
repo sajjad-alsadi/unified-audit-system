@@ -226,11 +226,11 @@ def dismiss_gap(engagement_id, kind, reason, *, actor, ip) -> GapDismissal   # c
 - سبب الإغلاق في صفه لا في حدث التدقيق، لأن الحدث يقرؤه من لا يرى الكتاب.
 - الترحيل كما في القرار 5. والمهام الجارية تدخل القائمة وزرها يخدمها (§6.1).
 
-- [ ] اختبارات فاشلة: `test_each_condition`، `test_failed_draft_appears_and_retry_does_not_repeat` (18)، `test_hidden_letter_shows_no_gap` (20)، `test_supervisor_sees_own_division_only`، `test_auditor_has_no_list`، `test_dismissal_needs_reason_and_approver`، `test_upgrade_with_planned_running_completed_and_cancelled` ثم انتقال الجارية بعدها، `test_query_count_is_constant`.
-- [ ] التنفيذ ثم الاختبارات خضراء.
-- [ ] التسليم: PRD (9.2 صف القوالب، وسجل التعديلات)، المواصفة §15، دليل النشر (الهجرات، وحد التراجع الآمن والاستعادة)، `CHANGELOG.md`، `APP_VERSION = 0.29.0`، لقطات `design-system/screens/` لما تغيّر.
-- [ ] التحقق: الحزمة على SQLite بالمتصفح وعلى PostgreSQL، `check`، `check --deploy`، `makemigrations --check`، `release_policy.py`، `pip-audit`، وتجربة ترقية من قاعدة 0.28.0 فيها كتب قيد الاعتماد.
-- [ ] commit: «أضف قائمة نواقص الكتب وسلّم 0.29.0».
+- [x] اختبارات فاشلة: `test_each_condition`، `test_failed_draft_appears_and_retry_does_not_repeat` (18)، `test_hidden_letter_shows_no_gap` (20)، `test_supervisor_sees_own_division_only`، `test_auditor_has_no_list`، `test_dismissal_needs_reason_and_approver`، `test_upgrade_with_planned_running_completed_and_cancelled` ثم انتقال الجارية بعدها، `test_query_count_is_constant`.
+- [x] التنفيذ ثم الاختبارات خضراء.
+- [x] التسليم: PRD (9.2 صف القوالب، وسجل التعديلات)، المواصفة §15، دليل النشر (الهجرات، وحد التراجع الآمن والاستعادة)، `CHANGELOG.md`، `APP_VERSION = 0.29.0`، لقطات `design-system/screens/` لما تغيّر.
+- [x] التحقق: الحزمة على SQLite بالمتصفح وعلى PostgreSQL، `check`، `check --deploy`، `makemigrations --check`، `release_policy.py`، `pip-audit`، وتجربة ترقية من قاعدة 0.28.0 فيها كتب قيد الاعتماد.
+- [x] commit: «أضف قائمة نواقص الكتب وسلّم 0.29.0».
 
 ## الأحداث والتنبيهات
 
