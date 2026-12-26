@@ -1,0 +1,637 @@
+"""حماية سجل البريد ورقم التقرير ومُعدّيه في PostgreSQL نفسها، وتزامنه (docs/specs/correspondence.md §4 و§5.1 و§9 و§14، والمعايير 2 و12 و17).
+
+كل رفض هنا بـSQL مباشر يتجاوز النموذج، وكل مسموح به ينفّذه التطبيق فعلاً.
+"""
+import importlib
+import os
+import shutil
+import tempfile
+import uuid
+from datetime import date, timedelta
+from threading import Event
+from types import SimpleNamespace
+from unittest import mock, skipUnless
+
+from django.core.management import call_command
+from django.db import DatabaseError, ProgrammingError, connection, models, transaction
+from django.db.migrations.executor import MigrationExecutor
+from django.test import RequestFactory, SimpleTestCase, TransactionTestCase, override_settings
+
+from apps.accounts.models import Division, User
+from apps.accounts.views import admin_user_head_title
+from apps.auditlog.models import AuditEvent
+from apps.auditlog.service import record
+from apps.correspondence import entries, incoming, numbering, outgoing
+from apps.correspondence.models import (
+    FROZEN_FIELDS,
+    FROZEN_INCOMING_FIELDS,
+    FROZEN_OUTGOING_FIELDS,
+    NUMBERED_TRANSITIONS,
+    Direction,
+    Entry,
+    EntryFile,
+    FileRole,
+    FileWithdrawal,
+    Kind,
+    RegisterCounter,
+    Status,
+)
+from apps.correspondence.numbering import grant_number, set_opening_number
+from apps.reports.models import PeriodicReport, ReportPreparer, ReportState
+from tests.base import make_user, open_register, race, wait_until_blocked
+from tests.test_correspondence_archive import DECEMBER, JANUARY, MIDNIGHT
+from tests.test_correspondence_files import note, upload
+from tests.test_correspondence_incoming import IncomingTestCase
+from tests.test_correspondence_outgoing import IP, letter_data, other_pdf
+from tests.test_correspondence_reports import ReportTestCase
+
+OUT, IN = Direction.OUTGOING, Direction.INCOMING
+ENTRY, FILE, WITHDRAWAL = "correspondence_entry", "correspondence_entryfile", "correspondence_filewithdrawal"
+COUNTER, REPORT, PREPARER = "correspondence_registercounter", "reports_periodicreport", "reports_reportpreparer"
+
+entry_migration = importlib.import_module("apps.correspondence.migrations.0003_register_protection")
+report_migration = importlib.import_module("apps.reports.migrations.0009_official_reference_trigger")
+preparer_migration = importlib.import_module("apps.reports.migrations.0013_report_preparers_protection")
+on_postgres = skipUnless(connection.vendor == "postgresql", "المحفِّزات والأقفال في PostgreSQL وحدها")
+
+
+class MigrationTests(SimpleTestCase):
+    def test_trigger_freezes_exactly_what_the_model_freezes(self):
+        self.assertEqual(entry_migration.FROZEN, FROZEN_FIELDS)
+        self.assertEqual(entry_migration.FROZEN_OUTGOING, FROZEN_OUTGOING_FIELDS)
+        self.assertEqual(entry_migration.FROZEN_INCOMING, FROZEN_INCOMING_FIELDS)
+        self.assertEqual(
+            entry_migration.TRANSITIONS,
+            {old.value: tuple(new.value for new in allowed) for old, allowed in NUMBERED_TRANSITIONS.items()},
+        )
+
+    def test_nothing_runs_off_postgresql_even_in_production(self):
+        editor = SimpleNamespace(connection=SimpleNamespace(vendor="sqlite"), execute=self.fail)
+        with mock.patch.dict(os.environ, {"DEBUG": "0", "POSTGRES_APP_USER": ""}):
+            for step in (
+                entry_migration.create_triggers,
+                entry_migration.drop_triggers,
+                entry_migration.restrict_app_role,
+                report_migration.create_trigger,
+                report_migration.drop_trigger,
+                report_migration.restrict_app_role,
+                preparer_migration.create_trigger,
+                preparer_migration.drop_trigger,
+                preparer_migration.restrict_app_role,
+            ):
+                step(None, editor)
+
+
+class SqlTestCase(ReportTestCase):
+    def sql(self, statement, *params):
+        with transaction.atomic(), connection.cursor() as cursor:
+            cursor.execute(statement, params)
+            return cursor.rowcount
+
+    def write(self, row, **values):
+        """تعديل مباشر في الجدول لصف واحد."""
+        columns = ", ".join(f"{column} = %s" for column in values)
+        changed = self.sql(f"UPDATE {row._meta.db_table} SET {columns} WHERE id = %s", *values.values(), row.pk)
+        self.assertEqual(changed, 1)
+
+    def assertBlocked(self, message, action, *args, **kwargs):
+        with self.assertRaisesRegex(DatabaseError, message):
+            action(*args, **kwargs)
+
+    def other(self, row, column):
+        """قيمة صالحة النوع تختلف عن الحالية."""
+        field, current = row._meta.get_field(column), getattr(row, column)
+        if field.is_relation:
+            related = {"User": self.auditee, "Engagement": self.other_engagement, "PeriodicReport": self.other_report}
+            return related.get(field.related_model.__name__, self.entity).pk
+        if isinstance(field, models.DateTimeField):
+            return DECEMBER + timedelta(days=400)
+        if isinstance(field, models.DateField):
+            return date(2020, 1, 1)
+        if isinstance(field, models.IntegerField):
+            return (current or 0) + 7
+        return uuid.uuid4() if isinstance(field, models.UUIDField) else "zz"
+
+
+@on_postgres
+class EntryTriggerTests(SqlTestCase):
+    def setUp(self):
+        super().setUp()
+        self.other_engagement = self.make_engagement(Division.CONTROL)
+        self.other_report = self.make_report(ReportState.DRAFT)
+
+    def numbered(self):
+        letter = self.reviewed()
+        return {
+            "letter": self.approve(letter),
+            "report": self.entry_of(self.issued_report()),
+            "incoming": self.register(actor=self.director, engagement=self.engagement),
+        }
+
+    def test_raw_sql_cannot_change_a_frozen_column_or_delete(self):
+        for name, entry in self.numbered().items():
+            entry = self.fresh(entry)
+            own = FROZEN_OUTGOING_FIELDS if entry.direction == OUT else FROZEN_INCOMING_FIELDS
+            frozen = [*FROZEN_FIELDS, *own, *(["engagement_id"] if name == "report" else [])]
+            before = Entry.objects.filter(pk=entry.pk).values().get()
+            for column in frozen:
+                values = [self.other(entry, column)]
+                if getattr(entry, column) is not None and Entry._meta.get_field(column).null:
+                    values.append(None)
+                for value in values:
+                    with self.subTest(entry=name, column=column, value=value):
+                        self.assertBlocked("numbered entry", self.write, entry, **{column: value})
+            with self.subTest(entry=name, action="delete"):
+                self.assertBlocked("DELETE blocked", self.sql, f"DELETE FROM {ENTRY} WHERE id = %s", entry.pk)
+            with self.subTest(entry=name, action="is_deleted"), self.assertRaises(DatabaseError):
+                self.write(entry, is_deleted=True)
+            self.assertEqual(Entry.objects.filter(pk=entry.pk).values().get(), before)
+
+    def test_every_other_column_stays_writable(self):
+        for name, entry in self.numbered().items():
+            entry = self.fresh(entry)
+            own = FROZEN_OUTGOING_FIELDS if entry.direction == OUT else FROZEN_INCOMING_FIELDS
+            fixed = {*FROZEN_FIELDS, *own, "status", "is_deleted", *(["engagement_id"] if name == "report" else [])}
+            for column in [field.attname for field in Entry._meta.concrete_fields if field.attname not in fixed]:
+                with self.subTest(entry=name, column=column):
+                    self.write(entry, **{column: self.other(entry, column)})
+
+    def test_status_moves_only_along_the_register_paths(self):
+        paths = {
+            "registered": {"closed"},
+            "closed": {"registered"},
+            "approved": {"issued", "cancelled"},
+            "issued": set(),
+            "cancelled": set(),
+        }
+        made = self.one_of_each()
+        for old, allowed in paths.items():
+            for new in Status.values:
+                with self.subTest(old=old, new=new):
+                    if new == old or new in allowed:
+                        with transaction.atomic():
+                            self.write(made[old], status=new)
+                            transaction.set_rollback(True)
+                    else:
+                        with self.assertRaises(DatabaseError):
+                            self.write(made[old], status=new)
+
+    def test_status_back_then_content_is_refused_at_the_first_step(self):
+        letter = self.approved()
+        for status in (Status.DRAFT, Status.PENDING):
+            with self.subTest(status=status):
+                self.assertBlocked("numbered entry", self.write, letter, status=status)
+                self.assertBlocked(
+                    "numbered entry", self.write, letter, status=status, number=None, year=None, dated_on=None, subject="آخر"
+                )
+
+    def test_drafts_are_free_until_numbered(self):
+        draft = self.create()
+        self.write(draft, subject="آخر", addressee="غيرها")
+        self.sql(f"DELETE FROM {ENTRY} WHERE id = %s", self.outgoing().pk)
+
+    def test_upsert_does_not_bypass_the_trigger(self):
+        letter = self.fresh(self.approved())
+        letter.subject = "آخر"
+        plain = models.QuerySet(Entry)
+        with self.assertRaisesRegex(DatabaseError, "numbered entry"), transaction.atomic():
+            plain.bulk_create([letter], update_conflicts=True, update_fields=["subject"], unique_fields=["id"])
+        with self.assertRaisesRegex(DatabaseError, "numbered entry"), transaction.atomic():
+            Entry._base_manager.filter(pk=letter.pk).update(subject="آخر")
+        with self.assertRaisesRegex(DatabaseError, "DELETE blocked"), transaction.atomic():
+            Entry._base_manager.filter(pk=letter.pk)._raw_delete("default")
+
+    def test_files_and_withdrawals_never_change(self):
+        entry = self.register([upload(), note()])
+        row = entry.files.get(role=FileRole.ATTACHMENT)
+        withdrawal = self.on_incoming("withdraw_file", row, "رُفع بالخطأ")
+        for target in (row, withdrawal):
+            for field in target._meta.concrete_fields:
+                with self.subTest(table=target._meta.db_table, column=field.column):
+                    statement = f"UPDATE {target._meta.db_table} SET {field.column} = {field.column}"
+                    self.assertBlocked("append-only: UPDATE", self.sql, statement)
+            with self.subTest(table=target._meta.db_table, action="delete"):
+                self.assertBlocked("append-only: DELETE", self.sql, f"DELETE FROM {target._meta.db_table}")
+        with self.assertRaisesRegex(DatabaseError, "append-only"), transaction.atomic():
+            models.QuerySet(EntryFile).bulk_create([row], update_conflicts=True, update_fields=["sha256"], unique_fields=["id"])
+
+    def insert_file(self, entry, role):
+        values = dict(entry=entry, role=role, file="x", original_filename="x", size_bytes=1, sha256="0", uploaded_by=self.director)
+        with transaction.atomic():
+            return EntryFile.objects.create(**values)
+
+    def insert_withdrawal(self, row):
+        with transaction.atomic():
+            return FileWithdrawal.objects.create(file=row, by=self.director, reason="سبب")
+
+    def test_numbered_letter_takes_no_new_content(self):
+        """لا يُستبدل ملف الكتاب ولا مرفقه بعد الترقيم بسحبه وإدراج غيره (§5.1)؛ والنسخة الموقّعة وحدها تُضاف وتُسحب (§9)."""
+        made = [self.outgoing() for _status in range(3)]
+        rows = [(entry, self.insert_file(entry, role)) for entry in made for role in FileRole if role != FileRole.SIGNED]
+        for number, (entry, status) in enumerate(zip(made, (Status.APPROVED, Status.ISSUED, Status.CANCELLED)), 900):
+            self.write(entry, status=status, number=number, year=2026, dated_on=DECEMBER.date(), issuer=1)
+        for entry, row in rows:
+            with self.subTest(status=self.fresh(entry).status, role=row.role):
+                self.assertBlocked("numbered letter", self.insert_file, entry, row.role)
+                self.assertBlocked("numbered letter", self.insert_withdrawal, row)
+        for entry in (made[0], self.entry_of(self.issued_report())):
+            self.insert_withdrawal(self.insert_file(entry, FileRole.SIGNED))
+        self.assertBlocked("numbered letter", self.insert_file, self.entry_of(self.issued_report()), FileRole.ORIGINAL)
+
+    def test_drafts_and_incoming_entries_take_and_withdraw_content(self):
+        for entry in (self.outgoing(), self.pending(), self.register()):
+            for role in FileRole.values:
+                with self.subTest(direction=entry.direction, role=role):
+                    self.insert_withdrawal(self.insert_file(entry, role))
+
+    def test_content_of_an_unknown_entry_or_file_is_refused(self):
+        """مفاتيح Django مؤجلة إلى نهاية المعاملة، فلا يُترك لها صف لم يظهر بعد: قد يكون كتاباً رُقّم."""
+        self.assertBlocked("not found", self.insert_file, Entry(pk=uuid.uuid4()), FileRole.ORIGINAL)
+        self.assertBlocked("not found", self.insert_withdrawal, EntryFile(pk=uuid.uuid4()))
+
+
+@on_postgres
+class CounterTriggerTests(SqlTestCase):
+    def counter(self, direction=OUT):
+        return RegisterCounter.objects.get(direction=direction)
+
+    def test_opening_is_correctable_in_both_directions_until_the_first_grant(self):
+        for value in (50, 0, 39):
+            set_opening_number(OUT, value, actor=self.director, ip=IP)
+            self.assertEqual((self.counter().opening_number, self.counter().last_number), (value, value))
+
+    def test_counter_never_moves_but_one_step_forward_after_a_grant(self):
+        with transaction.atomic():
+            grant_number(OUT, DECEMBER.date())
+            grant_number(OUT, JANUARY.date())  # سنة لاحقة أنشأها النظام بلا افتتاح
+        for counter in RegisterCounter.objects.filter(direction=OUT):
+            last = counter.last_number
+            for values in (
+                {"last_number": last - 1},
+                {"last_number": last + 2},
+                {"last_number": 0, "opening_number": 0},
+                {"opening_number": last},
+                {"opened_by_id": self.deputy.pk},
+                {"opened_at": JANUARY},
+                {"year": 2030},
+                {"direction": "zz"},
+                {"id": 999},
+            ):
+                with self.subTest(year=counter.year, values=values):
+                    self.assertBlocked("granted", self.write, counter, **values)
+            with self.subTest(year=counter.year, action="delete"):
+                self.assertBlocked("granted", self.sql, f"DELETE FROM {COUNTER} WHERE id = %s", counter.pk)
+            self.write(counter, last_number=last + 1)
+
+    def test_a_numbered_entry_locks_a_counter_that_looks_untouched(self):
+        self.outgoing(status=Status.APPROVED, year=2026, number=12, dated_on=DECEMBER.date())
+        self.assertBlocked("granted", self.write, self.counter(), last_number=5, opening_number=5)
+
+
+@on_postgres
+class ReportTriggerTests(SqlTestCase):
+    OFFICIAL = {
+        "official_reference": "4/1/99",
+        "official_dated_on": date(2026, 1, 1),
+        "approved_issuer": 2,
+        "approved_at": JANUARY,
+    }
+
+    def test_written_once_and_never_again(self):
+        report = self.issued_report()
+        for state in (ReportState.ISSUED, ReportState.CORRECTED):
+            if state == ReportState.CORRECTED:
+                self.corrected(report)
+            for column, value in self.OFFICIAL.items():
+                for new in (value, "" if column == "official_reference" else None):
+                    with self.subTest(state=state, column=column, value=new):
+                        self.assertBlocked("write-once", self.write, report, **{column: new})
+
+    def test_written_only_on_the_step_that_writes_them(self):
+        for state in (ReportState.DRAFT, ReportState.UNDER_REVIEW):
+            report = self.make_report(state)
+            for column, value in self.OFFICIAL.items():
+                with self.subTest(state=state, column=column):
+                    self.assertBlocked("write-once", self.write, report, **{column: value})
+        approved = self.approved_report()
+        for column in ("official_reference", "official_dated_on"):
+            with self.subTest(state="approved", column=column):
+                self.assertBlocked("write-once", self.write, approved, **{column: self.OFFICIAL[column]})
+
+    def test_report_approved_before_the_upgrade(self):
+        report = self.make_report(ReportState.APPROVED)
+        self.assertEqual((report.approved_at, report.approved_issuer), (None, None))
+        for values in (
+            {"approved_at": JANUARY},
+            {"approved_issuer": 2},
+            {"state": "issued", "approved_at": JANUARY},
+            {"state": "under_review"},  # ثم اعتماد جديد يكتب وقتاً لم يكن
+        ):
+            with self.subTest(values=values):
+                self.assertBlocked("write-once", self.write, report, **values)
+        self.go("report_issue", report)
+        report = self.now(report)
+        self.assertEqual((report.state, report.approved_issuer, report.approved_at), (ReportState.ISSUED, 1, None))
+        self.assertBlocked("write-once", self.write, report, approved_at=JANUARY)
+        self.assertBlocked("write-once", self.write, report, approved_issuer=2)
+
+    def test_state_never_returns_after_approval(self):
+        approved, issued = self.approved_report(), self.issued_report()
+        for report, states in ((approved, ("draft", "under_review", "corrected")), (issued, ("draft", "under_review", "approved"))):
+            for state in states:
+                with self.subTest(old=report.state, new=state):
+                    self.assertBlocked("write-once", self.write, report, state=state)
+
+
+@on_postgres
+class PreparerTriggerTests(SqlTestCase):
+    """من مُنع بوصفه مُعِدّاً لا يزول منعه بـSQL مباشر (docs/specs/reporting.md §2.6)."""
+
+    def test_raw_sql_changes_only_the_position(self):
+        report, self.other_report, self.other_engagement = self.make_report(), self.make_report(), self.engagement
+        row = ReportPreparer.objects.create(report=report, user=self.member_auditor, position=1)
+        for column in ("id", "report_id", "user_id"):
+            with self.subTest(column=column):
+                self.assertBlocked("only the position", self.write, row, **{column: self.other(row, column)})
+        self.assertBlocked("only the position", self.write, row, position=2, user_id=self.auditee.pk)
+        self.assertBlocked("DELETE blocked", self.sql, f"DELETE FROM {PREPARER} WHERE id = %s", row.pk)
+        for position in (2, None):
+            self.write(row, position=position)
+        self.assertEqual((self.now(row).user, self.now(row).report, self.now(row).position), (self.member_auditor, report, None))
+
+
+@on_postgres
+class PreparerMigrationTests(TransactionTestCase):
+    def migrate(self, *names):
+        MigrationExecutor(connection).migrate([("reports", name) for name in names])
+
+    def delete(self):
+        with transaction.atomic(), connection.cursor() as cursor:
+            cursor.execute(f"DELETE FROM {PREPARER}")
+            return cursor.rowcount
+
+    def test_reversed_and_reapplied(self):
+        self.addCleanup(lambda: MigrationExecutor(connection).migrate(MigrationExecutor(connection).loader.graph.leaf_nodes()))
+        user = make_user("creator", "auditor")
+        report = PeriodicReport.objects.create(report_type="quarterly", period_year=2026, report_number=1, created_by=user)
+        for _round in range(2):
+            ReportPreparer.objects.create(report=report, user=user)
+            with self.assertRaisesRegex(DatabaseError, "DELETE blocked"):
+                self.delete()
+            self.migrate("0012_report_period_and_meeting")
+            self.assertEqual(self.delete(), 1)
+            self.migrate("0013_report_preparers_protection")
+
+
+@on_postgres
+class AppRoleTests(SqlTestCase):
+    """دور كما ينشئه deploy/postgres/init/01-create-app-role.sh: تعمل به الدورة كلها، ويُمنع ما لا يفعله التطبيق."""
+
+    def setUp(self):
+        super().setUp()
+        self.role = f"uas_app_{uuid.uuid4().hex[:12]}"
+        with connection.cursor() as cursor:
+            cursor.execute(f"CREATE ROLE {self.role} NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS")
+            cursor.execute(f"GRANT USAGE ON SCHEMA public TO {self.role}")
+            cursor.execute(f"GRANT SELECT, INSERT, UPDATE, DELETE, TRUNCATE ON ALL TABLES IN SCHEMA public TO {self.role}")
+            cursor.execute(f"GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO {self.role}")
+        auditlog = importlib.import_module("apps.auditlog.migrations.0007_enforce_app_role_restrictions")
+        with mock.patch.dict(os.environ, {"POSTGRES_APP_USER": self.role}):
+            auditlog.enforce_app_role_restrictions(None, SimpleNamespace(connection=connection))
+            entry_migration.restrict_app_role(None, SimpleNamespace(connection=connection))
+            report_migration.restrict_app_role(None, SimpleNamespace(connection=connection))
+            preparer_migration.restrict_app_role(None, SimpleNamespace(connection=connection))
+
+    def become_app(self):
+        with connection.cursor() as cursor:
+            cursor.execute(f"SET LOCAL ROLE {self.role}")
+            cursor.execute("SELECT current_user, current_setting('is_superuser')")
+            self.assertEqual(cursor.fetchone(), (self.role, "off"))
+
+    def test_app_role_cannot_truncate(self):
+        self.become_app()
+        for table in (*entry_migration.REVOKED, REPORT, PREPARER):
+            with self.subTest(table=table):
+                self.assertBlocked("permission denied", self.sql, f"TRUNCATE {table} CASCADE")
+
+    def test_whole_cycle_runs_as_the_app_role_and_nothing_else_does(self):
+        self.become_app()
+        received = self.register([upload(), note()])
+        self.on_incoming("update_incoming", received, self.data(subject="بعد التصويب"), actor=self.registrar)
+        self.on_incoming("withdraw_file", received.files.get(role=FileRole.ATTACHMENT), "رُفع بالخطأ")
+        self.on_incoming("close_incoming", received, "للحفظ والعلم")
+        self.reopen(received)
+        self.on_incoming("close_incoming", received, "اكتمل")
+        letter, report = self.issued(), self.issued_report()
+        self.cancelled()
+        self.sign_version(report, 1)
+        self.corrected(report)
+        self.sign_version(report, 2)
+        self.submitted_twice()
+        self.at(JANUARY)
+        self.reopen(letter)
+        self.rearchive(letter)
+        self.assertTrue(self.fresh(letter).is_archived)
+        self.assertTrue(self.entry_of(report).is_archived)
+        for statement in (
+            f"UPDATE {ENTRY} SET subject = 'x' WHERE direction = 'outgoing' AND number IS NOT NULL",
+            f"DELETE FROM {ENTRY}",
+            f"UPDATE {FILE} SET sha256 = 'x'",
+            f"DELETE FROM {FILE}",
+            f"UPDATE {WITHDRAWAL} SET reason = 'x'",
+            f"DELETE FROM {WITHDRAWAL}",
+            f"DELETE FROM {COUNTER}",
+            f"UPDATE {COUNTER} SET last_number = 0",
+            f"UPDATE {REPORT} SET official_reference = '4/1/99' WHERE official_reference <> ''",
+            f"UPDATE {PREPARER} SET user_id = '{self.auditee.pk}'",
+            f"DROP TRIGGER reports_preparers_kept_trg ON {PREPARER}",
+            f"ALTER TABLE {ENTRY} DISABLE TRIGGER ALL",
+            f"DROP TRIGGER correspondence_entry_numbered_trg ON {ENTRY}",
+            f"DROP FUNCTION correspondence_entry_numbered() CASCADE",
+        ):
+            with self.subTest(statement=statement), self.assertRaises(DatabaseError):
+                self.sql(statement)
+
+    def submitted_twice(self):
+        """إرسالان بينهما إرجاع: يعيد التطبيق ترتيب المُعدّين بلا حذف."""
+        report = self.make_report(ReportState.DRAFT)
+        for name, actor in (("submit_review", self.member_auditor), ("return_draft", self.division_head), ("submit_review", self.member_auditor)):
+            self.go(f"report_{name}", report, actor)
+        self.assertEqual(self.now(report).state, ReportState.UNDER_REVIEW)
+        self.assertEqual(list(report.preparers.values_list("user", "position")), [(self.member_auditor.pk, 1)])
+
+    def test_app_role_cannot_delete_a_preparer(self):
+        """بالصلاحية لا بالمحفِّز وحده: جملة لا تطابق صفاً لا يراها المحفِّز."""
+        self.become_app()
+        self.assertBlocked("permission denied", self.sql, f"DELETE FROM {PREPARER} WHERE false")
+        self.sql(f"UPDATE {PREPARER} SET position = position WHERE false")
+
+    def test_production_refuses_to_migrate_without_the_role(self):
+        for name in ("", "bad-name", "no_such_role_here", connection.settings_dict["USER"]):
+            for migration in (entry_migration, report_migration, preparer_migration):
+                editor = SimpleNamespace(connection=connection)
+                with self.subTest(role=name, migration=migration.__name__):
+                    with mock.patch.dict(os.environ, {"POSTGRES_APP_USER": name, "DEBUG": "1"}):
+                        migration.restrict_app_role(None, editor)
+                    with mock.patch.dict(os.environ, {"POSTGRES_APP_USER": name, "DEBUG": "0"}), self.assertRaises(RuntimeError):
+                        migration.restrict_app_role(None, editor)
+
+
+@on_postgres
+class ConcurrencyTests(TransactionTestCase):
+    """بالخدمات و`record` الحقيقية. وما يخص اعتماد الكتاب الواحد مرتين والتقارير فمع اختبارات الصادر والتقارير."""
+
+    data = IncomingTestCase.data
+
+    def setUp(self):
+        call_command("seed_roles")
+        patcher = mock.patch("django.utils.timezone.now", return_value=DECEMBER)
+        self.clock = patcher.start()
+        self.addCleanup(patcher.stop)
+        media = tempfile.mkdtemp(prefix="correspondence-race-")
+        self.addCleanup(shutil.rmtree, media, ignore_errors=True)
+        override = override_settings(MEDIA_ROOT=media)
+        override.enable()
+        self.addCleanup(override.disable)
+        self.director = make_user("director", "head")
+        self.deputy = make_user("deputy", "head", head_title="deputy")
+        self.preparer = make_user("preparer", "auditor")
+        open_register()
+
+    def registering(self, files=1):
+        uploads = [other_pdf(f"letter{number}.pdf") for number in range(files)]
+        return lambda: incoming.register_incoming(self.data(), uploads, actor=self.preparer, ip=IP, pan_attestation=True)
+
+    def approving(self, actor=None):
+        entry = outgoing.create_ready(letter_data(), other_pdf(), actor=self.preparer, ip=IP, pan_attestation=True)
+        seen = {"seen_fingerprint": outgoing.content_fingerprint(entry)}
+        outgoing.submit(entry.pk, actor=self.preparer, ip=IP, **seen)
+        return lambda: outgoing.approve(entry.pk, actor=actor or self.director, ip=IP, **seen)
+
+    def opening(self, direction, value):
+        return lambda: set_opening_number(direction, value, actor=self.director, ip=IP)
+
+    def numbers(self, direction, year=2026):
+        found = Entry.objects.filter(direction=direction, year=year).order_by("number").values_list("number", flat=True)
+        return list(found)
+
+    def test_two_letters_get_consecutive_numbers(self):
+        for _ in range(3):
+            self.assertEqual(race(self.approving(), self.approving(self.deputy)), ["ok", "ok"])
+        self.assertEqual(self.numbers(OUT), [1, 2, 3, 4, 5, 6])
+
+    def test_multi_file_registration_against_other_registration(self):
+        for _ in range(3):
+            actions = self.registering(files=3), self.registering(), self.approving()
+            self.assertEqual(race(*actions), ["ok", "ok", "ok"])
+        self.assertEqual((self.numbers(IN), self.numbers(OUT)), ([1, 2, 3, 4, 5, 6], [1, 2, 3]))
+        self.assertEqual(EntryFile.objects.filter(entry__direction=IN).count(), 12)
+        self.assertEqual(AuditEvent.objects.filter(event_code="incoming_registered").count(), 6)
+
+    def test_first_two_entries_of_the_year(self):
+        actions = self.registering(), self.registering(), self.approving(), self.approving()
+        self.clock.return_value = MIDNIGHT
+        self.assertEqual(race(*actions), ["ok"] * 4)
+        self.assertEqual((self.numbers(IN, 2027), self.numbers(OUT, 2027)), ([1, 2], [1, 2]))
+        self.assertEqual(RegisterCounter.objects.filter(year=2027).count(), 2)
+
+    def test_opening_correction_against_first_grant(self):
+        for direction, granting in ((OUT, self.approving()), (IN, self.registering())):
+            with self.subTest(direction=direction):
+                corrected, granted = race(self.opening(direction, 50), granting)
+                self.assertEqual(granted, "ok")
+                counter = RegisterCounter.objects.get(direction=direction)
+                opening = 50 if corrected == "ok" else 0
+                self.assertEqual((counter.opening_number, counter.last_number), (opening, opening + 1))
+                self.assertEqual(self.numbers(direction), [opening + 1])
+
+    def test_opening_correction_waits_for_no_lock_held_by_the_grant(self):
+        """التصحيح يقفل العدّاد وينتظر حتى يتوقف المنح عنده: لو سجّل المنح حدثه قبل العدّاد لتجمّد الاثنان."""
+        real_record = numbering.record
+        for direction, granting in ((OUT, self.approving()), (IN, self.registering())):
+            counter_locked = Event()
+
+            def record_once_the_grant_waits(*args, **kwargs):
+                counter_locked.set()
+                wait_until_blocked()
+                return real_record(*args, **kwargs)
+
+            def grant():
+                self.assertTrue(counter_locked.wait(10))
+                granting()
+
+            with self.subTest(direction=direction):
+                with mock.patch.object(numbering, "record", side_effect=record_once_the_grant_waits):
+                    self.assertEqual(race(self.opening(direction, 50), grant), ["ok", "ok"])
+                self.assertEqual(self.numbers(direction), [51])
+
+    def test_head_title_change_does_not_deadlock_with_a_correction_by_the_same_person(self):
+        """التصحيح يمسك سلسلة التدقيق ثم يفحص عند التثبيت حساب فاعله، وضبط الصفة يمسك الحساب ثم ينتظر السلسلة."""
+        sysadmin, chain_held = make_user("sysadmin", "sysadmin"), Event()
+
+        def correct():
+            with transaction.atomic():
+                record("report_corrected", actor=self.director, ip=IP)
+                chain_held.set()
+                wait_until_blocked()
+
+        def set_title():
+            request = RequestFactory().post("/", {"head_title": "deputy"})
+            request.user, request._messages = sysadmin, mock.Mock()
+            self.assertTrue(chain_held.wait(10))
+            admin_user_head_title(request, self.director.pk)
+
+        self.assertEqual(race(correct, set_title), ["ok", "ok"])
+        self.assertEqual(User.objects.get(pk=self.director.pk).head_title, "deputy")
+        self.assertEqual(AuditEvent.objects.filter(event_code__in=["report_corrected", "user_head_title_changed"]).count(), 2)
+
+    def test_content_inserted_while_the_letter_is_numbered_is_refused(self):
+        """من أدرج قبل الترقيم انتظره الترقيم، ومن أدرج أثناءه انتظر نتيجته ثم رُفض."""
+        approve = self.approving()
+        entry = Entry.objects.get()
+        original, numbered = entry.files.get(), Event()
+
+        def approve_slowly():
+            with transaction.atomic():
+                approve()
+                numbered.set()
+                wait_until_blocked(2)
+
+        def insert(model, **values):
+            self.assertTrue(numbered.wait(10))
+            model.objects.create(**values)
+
+        def swap():
+            insert(EntryFile, entry=entry, role=FileRole.ORIGINAL, file="x", original_filename="x", size_bytes=1, sha256="0", uploaded_by=self.preparer)
+
+        def withdraw():
+            insert(FileWithdrawal, file=original, by=self.preparer, reason="سبب")
+
+        self.assertEqual(race(approve_slowly, swap, withdraw, refused=ProgrammingError), ["ok", "refused", "refused"])
+        self.assertEqual(entry.files.get(), original)
+        self.assertFalse(FileWithdrawal.objects.exists())
+
+    def test_reopen_against_rearchive(self):
+        self.approving()()
+        entry = Entry.objects.get()
+        outgoing.attach_signed(
+            entry.pk, other_pdf("signed.pdf"), actor=self.director, ip=IP, pan_attestation=True, match_attested=True
+        )
+        self.clock.return_value = JANUARY
+
+        def reopen():
+            entries.reopen(entry.pk, "ورد ملحق", actor=self.deputy, ip=IP)
+
+        def rearchive():
+            entries.rearchive(entry.pk, actor=self.director, ip=IP)
+
+        for _ in range(4):
+            was_open = Entry.objects.get().reopened_at is not None
+            reopened, rearchived = race(reopen, rearchive)
+            # الذي يناسب الحالة الأولى يتم دائماً، والآخر يتم إن جاء بعده وحده
+            self.assertEqual(rearchived if was_open else reopened, "ok")
+            both = (reopened, rearchived) == ("ok", "ok")
+            self.assertEqual(Entry.objects.get().reopened_at is not None, was_open if both else not was_open)
+        events = AuditEvent.objects.filter(event_code__in=["entry_reopened", "entry_rearchived"])
+        self.assertEqual(Entry.objects.get().status, Status.ISSUED)
+        self.assertGreaterEqual(events.count(), 4)

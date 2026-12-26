@@ -32,7 +32,7 @@ class DirtyGuardCoverageTests(SimpleTestCase):
                     self.assertNotIn("data-dirty-guard", attrs, f"استثناء قديم لم يعد لازماً: {EXEMPT[rel]}")
                 else:
                     self.assertIn("data-dirty-guard", attrs, "نموذج بلا حارس البيانات غير المحفوظة")
-        self.assertEqual(count, 18, "تغيّر عدد النماذج الوارثة؛ حدّث الاختبار عمداً")
+        self.assertEqual(count, 22, "تغيّر عدد النماذج الوارثة؛ حدّث الاختبار عمداً")
 
     def test_the_exemption_list_stays_empty(self):
         self.assertEqual(EXEMPT, {}, "القائمة فارغة بقرار المالك؛ إضافة استثناء تحتاج قراراً جديداً")

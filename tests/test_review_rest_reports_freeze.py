@@ -8,7 +8,8 @@ from django.urls import reverse
 from apps.auditlog.models import AuditEvent
 from apps.findings.models import Finding, Status
 from apps.reports import pdf as pdf_service
-from apps.reports.models import PeriodicReport, ReportState, ReportType
+from apps.reports.models import LEGACY_TEMPLATE, PeriodicReport, ReportState, ReportType
+from tests.base import REPORT_DETAILS
 from tests.test_review_fix_reports import ReportFixBase, _login_client
 
 MINIMAL_PDF = b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"
@@ -24,6 +25,7 @@ class FrozenContentTests(ReportFixBase):
             period_year=2026,
             report_number=1,
             created_by=self.auditor,
+            **REPORT_DETAILS,
         )
         PeriodicReport.objects.filter(pk=self.report.pk).update(
             state=ReportState.UNDER_REVIEW, reviewed_by=self.supervisor
@@ -120,7 +122,11 @@ class FrozenContentTests(ReportFixBase):
             version.save()
 
     def test_legacy_approved_report_without_snapshot_is_issued_and_flagged(self):
-        PeriodicReport.objects.filter(pk=self.report.pk).update(state=ReportState.APPROVED, approved_by=self.head)
+        self.report = PeriodicReport(
+            report_type=ReportType.ENGAGEMENT_RESULTS, engagement=self.engagement, period_year=2026, report_number=90,
+            state=ReportState.APPROVED, created_by=self.auditor, approved_by=self.head, template_family=LEGACY_TEMPLATE, **REPORT_DETAILS,
+        )
+        PeriodicReport.objects.bulk_create([self.report])
         _login_client(self.client, "rep_head")
         self.client.post(reverse("reports:report_issue", args=[self.report.pk]))
         self.report.refresh_from_db()

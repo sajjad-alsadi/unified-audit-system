@@ -1,0 +1,20 @@
+{% extends "layouts/list.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "سجل البريد" %}{% endblock %}
+{% block page_title %}{% translate "سجل البريد" %}{% endblock %}
+{% block page_crumb %}{% translate "العمليات" %}{% endblock %}
+{% block page_subtitle %}{% blocktranslate %}سجل سنة {{ year }}، وما لم يكتمل من السنوات السابقة.{% endblocktranslate %}{% endblock %}
+{% block page_actions %}
+<div class="uas-actions">
+{% if can_register and not opening_missing %}<a class="btn" data-variant="primary" data-editor="wide" data-go aria-haspopup="dialog" hx-boost="false" href="{% url 'correspondence:incoming_create' %}">{% translate "تسجيل وارد" %}</a>{% endif %}
+{% if can_prepare %}<a class="btn" data-variant="{% if can_register and not opening_missing %}outline{% else %}primary{% endif %}" data-editor="wide" data-go aria-haspopup="dialog" hx-boost="false" href="{% url 'correspondence:ready_create' %}">{% translate "كتاب صادر" %}</a>{% endif %}
+{% if show_opening %}<a class="btn" data-variant="outline" data-editor="small" data-go aria-haspopup="dialog" hx-boost="false" href="{% url 'correspondence:opening' %}">{% translate "رقم الافتتاح" %}</a>{% endif %}
+</div>
+{% endblock %}
+{% block toolbar %}
+{% if uploads_notice %}<p class="alert alert-warning">{{ uploads_notice }}</p>{% endif %}
+{% if opening_missing %}<p class="alert alert-info">{% if show_opening %}{% translate "لا يُسجَّل وارد قبل ضبط رقم افتتاح سجل الوارد: أدخل آخر رقم مستعمل في السجل الورقي." %}{% else %}{% translate "لا يُسجَّل وارد قبل أن يضبط مدير القسم رقم افتتاح سجل الوارد." %}{% endif %}</p>{% endif %}
+{% include "correspondence/_tabs.html" %}
+{% url 'correspondence:entry_list' as list_url %}{% include "correspondence/_filters.html" with awaiting_filter=1 %}
+{% endblock %}
+{% block results %}<div id="entry-results">{% include "correspondence/_entry_results.html" %}</div>{% endblock %}

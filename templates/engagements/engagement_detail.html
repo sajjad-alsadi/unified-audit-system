@@ -43,7 +43,7 @@
 {% endif %}
 {% endblock %}
 {% block page_meta %}
-{% if engagement.is_unscheduled %}<p><span class="badge">{% translate "غير مجدولة" %}</span>{% if engagement.commission_ref %} — {% translate "مرجع التكليف" %}: {{ engagement.commission_ref }}{% endif %}</p>{% endif %}
+{% if engagement.is_unscheduled %}<p><span class="badge">{% translate "غير مجدولة" %}</span>{% if engagement.commission_ref %} — {% translate "مرجع التكليف" %}: {{ engagement.commission_ref|bdi }}{% endif %}</p>{% endif %}
 <p>{% translate "الحالة" %}: {% status_badge engagement.status engagement.get_status_display %}</p>
 {% endblock %}
 {% block detail_tabs %}{% translate "أقسام المهمة" as tabs_label %}{% include "components/tabs.html" with tabs=tabs label=tabs_label %}{% endblock %}
@@ -266,7 +266,7 @@
 <tbody>
 {% for evidence in evidence_page.object_list %}
 <tr>
-  <td class="col-text" data-label="{% translate 'الاسم الأصلي' %}"><a hx-boost="false" href="{% url 'workpapers:evidence_download' evidence.workpaper_id evidence.pk %}">{{ evidence.original_filename }}</a>{% with kind=evidence.original_filename|preview_kind:evidence.size_bytes %}{% if kind %} {% url 'workpapers:evidence_preview' evidence.workpaper_id evidence.pk as preview_url %}{% url 'workpapers:evidence_download' evidence.workpaper_id evidence.pk as download_url %}{% include "components/preview_button.html" with url=preview_url download_url=download_url name=evidence.original_filename kind=kind %}{% endif %}{% endwith %}</td>
+  <td class="col-text" data-label="{% translate 'الاسم الأصلي' %}"><a hx-boost="false" href="{% url 'workpapers:evidence_download' evidence.workpaper_id evidence.pk %}">{{ evidence.original_filename|file_name }}</a>{% with kind=evidence.original_filename|preview_kind:evidence.size_bytes %}{% if kind %} {% url 'workpapers:evidence_preview' evidence.workpaper_id evidence.pk as preview_url %}{% url 'workpapers:evidence_download' evidence.workpaper_id evidence.pk as download_url %}{% include "components/preview_button.html" with url=preview_url download_url=download_url name=evidence.original_filename kind=kind %}{% endif %}{% endwith %}</td>
   <td class="col-num" data-label="{% translate 'الحجم' %}">{{ evidence.size_bytes|filesizeformat }}</td>
   <td class="col-text" data-label="{% translate 'البصمة (SHA-256)' %}"><code>{{ evidence.sha256|slice:":12" }}</code></td>
   <td class="col-text" data-label="{% translate 'الرافع' %}">{{ evidence.uploaded_by.full_name }}</td>
@@ -282,7 +282,7 @@
 <tbody>
 {% for attachment in evidence_page.object_list %}
 <tr>
-  <td class="col-text" data-label="{% translate 'الملف' %}"><a hx-boost="false" href="{% url 'responses:attachment_download' attachment.pk %}">{{ attachment.original_name }}</a>{% with kind=attachment.original_name|preview_kind:attachment.size_bytes %}{% if kind %} {% url 'responses:attachment_preview' attachment.pk as preview_url %}{% url 'responses:attachment_download' attachment.pk as download_url %}{% include "components/preview_button.html" with url=preview_url download_url=download_url name=attachment.original_name kind=kind %}{% endif %}{% endwith %}</td>
+  <td class="col-text" data-label="{% translate 'الملف' %}"><a hx-boost="false" href="{% url 'responses:attachment_download' attachment.pk %}">{{ attachment.original_name|file_name }}</a>{% with kind=attachment.original_name|preview_kind:attachment.size_bytes %}{% if kind %} {% url 'responses:attachment_preview' attachment.pk as preview_url %}{% url 'responses:attachment_download' attachment.pk as download_url %}{% include "components/preview_button.html" with url=preview_url download_url=download_url name=attachment.original_name kind=kind %}{% endif %}{% endwith %}</td>
   <td class="col-num" data-label="{% translate 'الحجم' %}">{{ attachment.size_bytes|filesizeformat }}</td>
   <td class="col-text" data-label="{% translate 'بصمة SHA-256' %}"><code>{{ attachment.sha256|truncatechars:16 }}</code></td>
   <td class="col-text" data-label="{% translate 'الرافع' %}">{{ attachment.uploaded_by.full_name }}</td>
@@ -336,20 +336,20 @@
 {% endif %}
 {% if active_tab == 'report' and can_view_reports %}
 <h2 id="report">{% translate "التقرير" %}</h2>
-{% if report_page.object_list %}
+{% if report_rows %}
 <div class="card"><section class="uas-tablewrap">
 <table class="table uas-cards"><caption class="sr-only">{% translate "التقرير" %}</caption>
-<thead><tr><th class="col-text" scope="col">{% translate "التقرير" %}</th><th class="col-text" scope="col">{% translate "السنة" %}</th><th class="col-text" scope="col">{% translate "الفصل" %}</th><th class="col-status" scope="col">{% translate "الحالة" %}</th><th class="col-text" scope="col">{% translate "أُعدَّ بواسطة" %}</th></tr></thead>
+<thead><tr><th class="col-text" scope="col">{% translate "التقرير" %}</th><th class="col-text" scope="col">{% translate "السنة" %}</th><th class="col-text" scope="col">{% translate "الفصل" %}</th><th class="col-status" scope="col">{% translate "الحالة" %}</th><th class="col-long" scope="col">{% translate "أُعدَّ بواسطة" %}</th></tr></thead>
 <tbody>
-{% for report in report_page.object_list %}
+{% for row in report_rows %}{% with report=row.report %}
 <tr>
-  <td class="col-text" data-label="{% translate 'التقرير' %}"><a class="linklike" href="{% url 'reports:report_detail' report.pk %}">{{ report }}</a></td>
+  <td class="col-text" data-label="{% translate 'التقرير' %}"><a class="linklike" href="{% url 'reports:report_detail' report.pk %}">{{ report.get_report_type_display }} — {% include "reports/_number.html" %}</a></td>
   <td class="col-text" data-label="{% translate 'السنة' %}">{{ report.period_year|bdi }}</td>
   <td class="col-text" data-label="{% translate 'الفصل' %}">{{ report.get_period_quarter_display|default:"—" }}</td>
   <td class="col-status" data-label="{% translate 'الحالة' %}">{% status_badge report.state report.get_state_display %}</td>
-  <td class="col-text" data-label="{% translate 'أُعدَّ بواسطة' %}">{{ report.created_by }}</td>
+  <td class="col-long" data-label="{% translate 'أُعدَّ بواسطة' %}"><span>{% for preparer in row.preparers %}{{ preparer|bdi }}{% if not forloop.last %}{% translate "،" %} {% endif %}{% endfor %}</span></td>
 </tr>
-{% endfor %}
+{% endwith %}{% endfor %}
 </tbody>
 </table>
 </section></div>

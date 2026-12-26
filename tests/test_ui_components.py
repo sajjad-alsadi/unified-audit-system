@@ -22,6 +22,12 @@ def render_component(name, **context):
     return render_to_string(f"components/{name}.html", context)
 
 
+def button_type(tag):
+    """نوع الزر المكتوب في وسمه، أو None؛ لا يُحسب data-type."""
+    found = re.search(r'\stype="(\w+)"', tag)
+    return found and found.group(1)
+
+
 class SpinnerComponentTest(TestCase):
     def test_renders_status_role_and_ring(self):
         html = render_component("spinner")
@@ -382,10 +388,27 @@ class ConfirmAndFieldsTest(TestCase):
                     end = src.find("</form>", m.end())
                     body = src[m.end():end]
                     if "cancel_form.as_p" not in body and "notifications:read_all" not in tag:
-                        if any(name in tag for name in ("reports:report_approve", "reports:report_issue", "rcm:version_approve", "accounts:admin_user_activate")):
+                        if any(name in tag for name in ("reports:report_approve", "reports:report_issue", "rcm:version_approve", "accounts:admin_user_activate", "correspondence:approve")):
                             continue
                         self.assertIn('data-variant="destructive"', body, f)
         self.assertGreaterEqual(count, 17)
+
+    def test_button_type_reads_the_attribute_itself(self):
+        self.assertEqual([button_type(b) for b in ('<button type="submit">', '<button class="btn" type="button">', '<button data-type="submit">', "<button>")],
+                         ["submit", "button", None, None])
+
+    def test_hold_confirm_forms_have_the_button_the_script_looks_for(self):
+        """app.js يبحث عن button[type=submit]؛ زر بلا نوع يرسل بنقرة واحدة بلا تأكيد وبصمت."""
+        self.assertIn('var btn = form.querySelector("button[type=submit]");', (ROOT / "static/js/app.js").read_text(encoding="utf-8"))
+        count = 0
+        for f in sorted(ROOT.glob("templates/**/*.html")):
+            src = f.read_text(encoding="utf-8")
+            for m in re.finditer(r"<form[^>]*data-hold-confirm[^>]*>", src):
+                count += 1
+                buttons = re.findall(r"<button[^>]*>", src[m.end():src.find("</form>", m.end())])
+                with self.subTest(template=f.name, form=m.group(0)[:90]):
+                    self.assertEqual([button_type(b) for b in buttons if button_type(b) != "button"], ["submit"])
+        self.assertGreater(count, 0)
 
     def test_field_tag_renders_label_input_and_errors(self):
         from django import forms

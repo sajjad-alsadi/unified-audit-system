@@ -14,6 +14,12 @@ def require_permission(code):
                 raise PermissionDenied
             return view(request, *args, **kwargs)
 
+        wrapped.required_permission = code  # تنقله المحدِّدات الخارجية معها (functools.wraps)
         return wrapped
 
     return decorator
+
+
+def permits(user, view) -> bool:
+    """هل يحمل المستخدم صلاحية العرض؟ تُقرأ من محدِّده نفسه، فلا يفترق ما تعرضه الصفحة عمّا يفرضه الخادم."""
+    return user.has_permission(view.required_permission)

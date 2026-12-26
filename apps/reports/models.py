@@ -1,12 +1,16 @@
+import hashlib
+import json
+import re
 import uuid
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.utils.translation import gettext_lazy as _
 
-from apps.engagements.models import Engagement
+from apps.core.parsing import normalize_digits
+from apps.engagements.models import Engagement, EngagementMember
 from apps.planning.models import Quarter
 
 
@@ -31,6 +35,13 @@ class ReportState(models.TextChoices):
     ISSUED = "issued", _("صادر")
     CORRECTED = "corrected", _("مُصحَّح")
 
+
+# كتابة الرأي المهني السنوي واعتماده قبل اعتماد تقريره فقط (D-08)
+OPINION_STATES = {ReportState.DRAFT, ReportState.UNDER_REVIEW}
+# وفترة تقرير نتائج التدقيق واجتماع مناقشته، إلا اجتماع ما اعتُمد قبل إضافتهما (`approved_without_period`)
+DETAILS_STATES = {ReportState.DRAFT, ReportState.UNDER_REVIEW}
+PERIOD_FIELDS = ("covers_from", "covers_to")
+MEETING_FIELDS = ("discussion_held_on", "discussion_attendees")
 
 STATE_TRANSITIONS = {
     ReportState.DRAFT: {ReportState.UNDER_REVIEW},
@@ -68,6 +79,55 @@ def import_upload_path(instance, filename):
     return f"reports/imports/{uuid.uuid4().hex}/{filename}"
 
 
+def _team_members(engagement_ids):
+    """{المهمة: أعضاء فريقها بترتيب إسنادهم}. والمشرف ليس منهم لأنه المراجع."""
+    team = EngagementMember.objects.filter(engagement_id__in=engagement_ids, role_in_team=EngagementMember.TeamRole.MEMBER)
+    members = {}
+    for member in team.select_related("user").order_by("assigned_at", "id"):
+        members.setdefault(member.engagement_id, []).append(member.user)
+    return members
+
+
+def printed_preparers_of(reports):
+    """{معرّف التقرير: `printed_preparers` له} باستعلامين مهما كثرت التقارير، إن حُمّل منشئوها معها."""
+    team = _team_members({report.engagement_id for report in reports if report.state == ReportState.DRAFT})
+    sent = [report.pk for report in reports if report.state != ReportState.DRAFT]
+    rows = ReportPreparer.objects.filter(report__in=sent, position__isnull=False)
+    recorded = {}
+    for row in rows.select_related("user").order_by("position"):
+        recorded.setdefault(row.report_id, []).append(row.user)
+    return {
+        report.pk: report._with_creator(team.get(report.engagement_id, []))
+        if report.state == ReportState.DRAFT
+        else recorded.get(report.pk) or [report.created_by]  # تقرير تجاوز المراجعة قبل حفظ مُعدّيه
+        for report in reports
+    }
+
+
+# قالب طباعة تقرير نتائج التدقيق، يثبت باعتماده (docs/specs/correspondence.md §12.3): القديم لما اعتُمد قبل 0.28.0
+LEGACY_TEMPLATE, FORM_TEMPLATE = "legacy", "v2"
+
+
+class PeriodicReportQuerySet(models.QuerySet):
+    def matching_number(self, query):
+        """ما يعرض رقماً يوافق `query`: 4/1/40 أو 40 أو 4-1-40-2026 كما في اسم الملف، أو 2026/3 لما لا رقم رسمياً له، أو السنة."""
+        query = re.sub(r"\s+", "", normalize_digits(query))
+        unnumbered = models.Q(official_reference="")
+        if re.fullmatch(r"[0-9]/[0-9]/[0-9]{1,9}", query):
+            return self.filter(official_reference=query)
+        if match := re.fullmatch(r"([0-9]-[0-9]-[0-9]{1,9})-([0-9]{4})(-v[0-9]{1,9})?", query):
+            return self.filter(official_reference=match[1].replace("-", "/"), official_dated_on__year=int(match[2]))
+        if match := re.fullmatch(r"([0-9]{4})/([0-9]{1,9})", query):
+            return self.filter(unnumbered, period_year=int(match[1]), report_number=int(match[2]))
+        if re.fullmatch(r"[0-9]{1,9}", query):
+            return self.filter(
+                models.Q(period_year=int(query))
+                | models.Q(official_reference__endswith=f"/{query}")
+                | (unnumbered & models.Q(report_number=int(query)))
+            )
+        return self.none()
+
+
 class PeriodicReport(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     report_type = models.CharField(max_length=32, choices=ReportType.choices)
@@ -100,6 +160,15 @@ class PeriodicReport(models.Model):
         on_delete=models.PROTECT,
         related_name="reports_created",
     )
+    # صاحب آخر إرسال للمراجعة، ولا يراجعه (PRD 9.3)؛ فارغ لما أُرسل قبل إضافته، فيبقى على قاعدة المُعِدّ وحدها
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        editable=False,
+        on_delete=models.PROTECT,
+        related_name="reports_submitted",
+    )
     reviewed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,
@@ -114,12 +183,29 @@ class PeriodicReport(models.Model):
         on_delete=models.PROTECT,
         related_name="reports_approved",
     )
+    # يُكتب عند الاعتماد مرة واحدة وينتقل إلى قيد السجل؛ فارغ لما اعتُمد قبل إضافته
+    approved_at = models.DateTimeField(null=True, blank=True, editable=False)
     issued_at = models.DateTimeField(null=True, blank=True)
+    # الرقم الرسمي من سجل الصادر وتاريخه عند الإصدار (س4.4، D5)، ورمز المُصدِر من صفة المعتمد عند الاعتماد:
+    # 1 لمدير القسم و2 لمعاونه. يُكتب كل منها مرة واحدة ولا يدخل اللقطة المجمّدة.
+    official_reference = models.CharField(max_length=32, blank=True, editable=False)
+    official_dated_on = models.DateField(null=True, blank=True, editable=False)
+    approved_issuer = models.PositiveSmallIntegerField(null=True, blank=True, editable=False)
     # لقطة المحتوى المعتمد (م-36): تُجمَّد عند الاعتماد ويُصدر منها، لا من البيانات الحية.
     approved_content = models.JSONField(null=True, blank=True, editable=False)
     approved_content_sha256 = models.CharField(max_length=64, blank=True, editable=False)
+    # فارغ لما لم يُعتمد ولغير تقرير نتائج التدقيق
+    template_family = models.CharField(max_length=16, blank=True, editable=False)
+    # لتقرير نتائج التدقيق وحده: ما يغطيه التقرير، والاجتماع الذي يقرر نص الإيضاحات انعقاده (PRD 4.8).
+    # الاجتماع خارج اللقطة، وحضوره أسماء أشخاص: لا يُطبع ولا يُسجَّل، ويراه من يقرره `actions.may_see_attendees`.
+    covers_from = models.DateField(null=True, blank=True)
+    covers_to = models.DateField(null=True, blank=True)
+    discussion_held_on = models.DateField(null=True, blank=True)
+    discussion_attendees = models.TextField(blank=True, max_length=2000)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    objects = PeriodicReportQuerySet.as_manager()
 
     class Meta:
         ordering = ["-period_year", "-report_number"]
@@ -128,6 +214,27 @@ class PeriodicReport(models.Model):
                 fields=["period_year", "report_number"],
                 name="uniq_report_number_per_year",
             ),
+            models.CheckConstraint(
+                condition=models.Q(approved_issuer__isnull=True) | models.Q(approved_issuer__in=(1, 2)),
+                name="report_approved_issuer_is_known",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(official_reference="", official_dated_on__isnull=True)
+                | (
+                    ~models.Q(official_reference="")
+                    & models.Q(official_dated_on__isnull=False, approved_issuer__isnull=False)
+                ),
+                name="report_reference_has_date_and_issuer",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(covers_from__isnull=True, covers_to__isnull=True)
+                | models.Q(covers_from__isnull=False, covers_to__isnull=False, covers_from__lte=models.F("covers_to")),
+                name="report_period_is_whole_and_ordered",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(template_family__in=("", LEGACY_TEMPLATE, FORM_TEMPLATE)),
+                name="report_template_family_is_known",
+            ),
         ]
         indexes = [
             models.Index(fields=["report_type", "period_year"]),
@@ -135,7 +242,7 @@ class PeriodicReport(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.get_report_type_display()} — {self.period_year}/{self.report_number}"
+        return f"{self.get_report_type_display()} — {self.number_label}"
 
     def clean(self):
         if self.report_type == ReportType.ENGAGEMENT_RESULTS and self.engagement_id is None:
@@ -143,32 +250,178 @@ class PeriodicReport(models.Model):
         self._check_segregation_of_duties()
 
     def _check_segregation_of_duties(self, target_state=None):
-        """فصل المهام في دورة التقرير (PRD 9.3): المراجع ≠ المُعِدّ، والمعتمد ≠ المُعِدّ وغير المراجع.
+        """فصل المهام في دورة التقرير (PRD 9.3): المراجع ≠ المُعِدّ وغير المُرسِل، والمعتمد ≠ المُعِدّ وغير المراجع.
 
         يُفحص عند الانتقال إلى الحالة المعنية (target_state) أو كلما كانت الحقول مضبوطة (clean)،
         فلا تتأثر سجلات تاريخية سبقت القيد عند انتقالات لاحقة لا تمسّ المراجعة أو الاعتماد.
         """
         check_review = target_state in (None, ReportState.UNDER_REVIEW)
         check_approval = target_state in (None, ReportState.APPROVED)
-        if check_review and self.reviewed_by_id is not None and self.reviewed_by_id == self.created_by_id:
-            raise ValidationError(_("مراجع التقرير يجب أن يختلف عن مُعِدّه (فصل المهام)."))
-        if check_approval and self.approved_by_id is not None and self.approved_by_id in {
-            self.created_by_id,
-            self.reviewed_by_id,
-        }:
-            raise ValidationError(
-                _("معتمد التقرير يجب أن يختلف عن مُعِدّه وعن مراجعه (فصل المهام).")
-            )
+        if check_review and (problem := self.reviewer_problem(self.reviewed_by_id)):
+            raise ValidationError(problem)
+        if check_approval and (problem := self.approver_problem(self.approved_by_id)):
+            raise ValidationError(problem)
 
+    def team_preparers(self):
+        """مُعدّوه من فريق المهمة الآن بترتيب طباعتهم: الأعضاء بترتيب إسنادهم، ويسبقهم منشئه إن لم يكن منهم."""
+        return self._with_creator(_team_members([self.engagement_id]).get(self.engagement_id, []))
+
+    def _with_creator(self, members):
+        return members if self.created_by in members else [self.created_by, *members]
+
+    def printed_preparers(self):
+        """من يُطبع اسمه تحت «إعداد»: فريق المهمة الآن للمسودة، والمثبَّتون عند آخر إرسال لغيرها."""
+        return printed_preparers_of([self])[self.pk]
+
+    def preparer_ids(self):
+        """الممنوعون من مراجعته واعتماده: منشئه وكل من سُجّل مُعِدّاً له ولو خرج من الفريق."""
+        return {self.created_by_id, *self.preparers.values_list("user_id", flat=True)}
+
+    def _write_preparers(self):
+        self.preparers.update(position=None)
+        for position, user in enumerate(self.team_preparers(), start=1):
+            self.preparers.update_or_create(user=user, defaults={"position": position})
+
+    def reviewer_problem(self, user_id):
+        """لماذا لا يراجعه صاحب هذا المعرّف، أو None."""
+        if user_id is not None and user_id in self.preparer_ids():
+            return _("مراجع التقرير يجب أن يختلف عن مُعِدّه (فصل المهام).")
+        if user_id is not None and user_id == self.submitted_by_id:
+            return _("مراجع التقرير يجب أن يختلف عمّن أرسله للمراجعة (فصل المهام).")
+        return None
+
+    def approver_problem(self, user_id):
+        """لماذا لا يعتمده صاحب هذا المعرّف، أو None."""
+        if user_id is not None and (user_id == self.reviewed_by_id or user_id in self.preparer_ids()):
+            return _("معتمد التقرير يجب أن يختلف عن مُعِدّه وعن مراجعه (فصل المهام).")
+        return None
+
+    def review_missing(self):
+        """ما يمنع اعتماده من أي أحد قبل مراجعته، أو None."""
+        return _("لا يُعتمد التقرير قبل إتمام مراجعة الشعبة.") if self.reviewed_by_id is None else None
+
+    def opinion_missing(self):
+        """ما يمنع اعتماد التقرير السنوي قبل اعتماد رأيه المهني، أو None."""
+        if self.report_type != ReportType.ANNUAL_INTERNAL_AUDIT:
+            return None
+        approved = AnnualAuditOpinion.objects.filter(report=self, approved_at__isnull=False).exclude(body="")
+        return None if approved.exists() else _("لا يُعتمد التقرير السنوي دون رأي مهني مكتمل ومعتمد.")
+
+    def period_missing(self):
+        """ما يمنع إرسال تقرير نتائج التدقيق ومراجعته واعتماده قبل إدخال فترته، أو None."""
+        if self.report_type != ReportType.ENGAGEMENT_RESULTS or self.covers_from is not None:
+            return None
+        return _(
+            "تنقص فترة التقرير (من وإلى)، وهي لازمة قبل إرساله ومراجعته واعتماده. "
+            "يستطيع إدخالها أي عضو في فريق المهمة، ويُسند الأعضاء من صفحة المهمة."
+        )
+
+    def meeting_missing(self):
+        """ما يمنع اعتماد تقرير نتائج التدقيق وإصداره قبل تسجيل اجتماع مناقشته، أو None: نص الإيضاحات يقرر انعقاده."""
+        recorded = self.discussion_held_on is not None and self.discussion_attendees.strip()
+        if self.report_type != ReportType.ENGAGEMENT_RESULTS or recorded:
+            return None
+        return _("ينقص تاريخ اجتماع مناقشة الملاحظات وحضوره، وهما لازمان قبل اعتماد التقرير وإصداره.")
+
+    @property
+    def approved_without_period(self):
+        """اعتُمد قبل الترقية ولم يصدر: لا اعتماد بعدها بلا فترة، ولا تُضاف فترة لمعتمد، فغيابها يميّزه ولو سُجّل اجتماعه."""
+        return (
+            self.report_type == ReportType.ENGAGEMENT_RESULTS
+            and self.state == ReportState.APPROVED
+            and self.covers_from is None
+        )
+
+    def details_fingerprint(self):
+        """بصمة الفترة والاجتماع: يرسلها نموذجهما ليُعرف أنه لم يُفتح قبل تعديل أحدث. لا تُرسل إلا لمن يرى الأسماء."""
+        values = [str(getattr(self, field) or "") for field in (*PERIOD_FIELDS, *MEETING_FIELDS)]
+        return hashlib.sha256(json.dumps(values).encode()).hexdigest()
+
+    def _check_details(self, old):
+        """الفترة تثبت بالاعتماد، والاجتماع معها؛ إلا اجتماع ما اعتُمد قبل إضافتهما، فحتى إصداره."""
+        if old["state"] in DETAILS_STATES:
+            return
+        legacy = old["state"] == ReportState.APPROVED and old["covers_from"] is None
+        fixed = PERIOD_FIELDS if legacy else (*PERIOD_FIELDS, *MEETING_FIELDS)
+        if any(getattr(self, field) != old[field] for field in fixed):
+            raise ValidationError(_("فترة التقرير واجتماع مناقشته لا يُعدَّلان بعد اعتماده."))
+
+    def opinion_closed(self):
+        """ما يمنع كتابة رأيه المهني أو اعتماده بعد اعتماد التقرير، أو None."""
+        return None if self.state in OPINION_STATES else _("لا يُكتب الرأي المهني ولا يُعتمد بعد اعتماد التقرير.")
+
+    def _check_official_number(self, old):
+        """مرة واحدة لكلٍّ: الرقم وتاريخه عند الإصدار، ووقت الاعتماد عنده، ورمز المُصدِر عنده أو عند إصدار ما اعتُمد قبله."""
+        issuing = old["state"] == ReportState.APPROVED and self.state == ReportState.ISSUED
+        approving = old["state"] == ReportState.UNDER_REVIEW and self.state == ReportState.APPROVED
+        for field, may_write in (
+            ("official_reference", issuing),
+            ("official_dated_on", issuing),
+            ("approved_issuer", issuing or approving),
+            ("approved_at", approving),
+        ):
+            if getattr(self, field) != old[field] and (old[field] or not may_write):
+                raise ValidationError(_("رقم التقرير الرسمي وتاريخه ورمز مُصدِره ووقت اعتماده تُكتب مرة واحدة ولا تُعدَّل."))
+
+    def _check_template_family(self, old):
+        """يُكتب باعتماده بالقالب الجديد وحده، ثم لا يتغير: التصحيح يُطبع بما صدر به الأصل."""
+        approving = old["state"] == ReportState.UNDER_REVIEW and self.state == ReportState.APPROVED
+        chosen = approving and not old["template_family"] and self.template_family == FORM_TEMPLATE
+        if self.template_family != old["template_family"] and not chosen:
+            raise ValidationError(_("قالب طباعة التقرير يثبت عند اعتماده ولا يُعدَّل."))
+
+    def _require_submitter(self, update_fields=None):
+        """الحفظ الجزئي يكتب الحالة ومُرسِلها معاً، وإلا بقي أحدهما في الذاكرة وحدها."""
+        stored = update_fields is None or (
+            "state" in update_fields and not {"submitted_by", "submitted_by_id"}.isdisjoint(update_fields)
+        )
+        if self.submitted_by_id is None or not stored:
+            raise ValidationError(_("لا يُرسل التقرير للمراجعة دون تسجيل من أرسله."))
+
+    def _check_submitter(self, old, update_fields):
+        """المُرسِل يُكتب مع إرسال المسودة للمراجعة وحده، ولا إرسال بلا مُرسِل."""
+        submitting = old["state"] == ReportState.DRAFT and self.state == ReportState.UNDER_REVIEW
+        if submitting:
+            self._require_submitter(update_fields)
+            self._write_preparers()  # قبل فحص فصل المهام، فيشمل من صار مُعِدّاً بهذا الإرسال
+        if not submitting and self.submitted_by_id != old["submitted_by_id"]:
+            raise ValidationError(_("مُرسِل التقرير يُكتب مع إرساله للمراجعة وحده ولا يُعدَّل."))
+
+    @transaction.atomic
     def save(self, *args, **kwargs):
+        created_under_review = self._state.adding and self.state == ReportState.UNDER_REVIEW
+        if self._state.adding and (self.official_reference or self.official_dated_on):
+            raise ValidationError(_("لا يأخذ التقرير رقمه الرسمي إلا عند إصداره."))
+        if self._state.adding and self.template_family:
+            raise ValidationError(_("قالب طباعة التقرير يثبت عند اعتماده ولا يُعدَّل."))
+        if created_under_review:
+            self._require_submitter()
         if not self._state.adding:
             old = (
                 type(self)
                 .objects.filter(pk=self.pk)
-                .values("state", "reviewed_by_id", "approved_content", "approved_content_sha256")
+                .values(
+                    "state",
+                    "submitted_by_id",
+                    "reviewed_by_id",
+                    "approved_content",
+                    "approved_content_sha256",
+                    "official_reference",
+                    "official_dated_on",
+                    "approved_issuer",
+                    "approved_at",
+                    "template_family",
+                    *PERIOD_FIELDS,
+                    *MEETING_FIELDS,
+                )
                 .first()
             )
             old_state = old["state"] if old else None
+            if old is not None:
+                self._check_official_number(old)
+                self._check_submitter(old, kwargs.get("update_fields"))
+                self._check_details(old)
+                self._check_template_family(old)
             if old is not None and old["approved_content"] is not None and (
                 old["approved_content"] != self.approved_content
                 or old["approved_content_sha256"] != self.approved_content_sha256
@@ -187,24 +440,45 @@ class PeriodicReport(models.Model):
                     raise ValidationError(_("انتقال حالة التقرير غير مسموح وفق المسار المعتمد."))
                 if self.state in (ReportState.UNDER_REVIEW, ReportState.APPROVED):
                     self._check_segregation_of_duties(target_state=self.state)
-                if self.state == ReportState.APPROVED and self.reviewed_by_id is None:
-                    raise ValidationError(_("لا يُعتمد التقرير قبل إتمام مراجعة الشعبة."))
-                if (
-                    self.state == ReportState.APPROVED
-                    and self.report_type == ReportType.ANNUAL_INTERNAL_AUDIT
-                    and not AnnualAuditOpinion.objects.filter(
-                        report=self,
-                        approved_at__isnull=False,
-                    ).exclude(body="").exists()
+                if self.state == ReportState.APPROVED and (
+                    problem := self.review_missing() or self.opinion_missing() or self.period_missing() or self.meeting_missing()
                 ):
-                    raise ValidationError(
-                        _("لا يُعتمد التقرير السنوي دون رأي مهني مكتمل ومعتمد.")
-                    )
+                    raise ValidationError(problem)
+                if self.state == ReportState.ISSUED and (problem := self.meeting_missing()):
+                    raise ValidationError(problem)
         super().save(*args, **kwargs)
+        if created_under_review:
+            self._write_preparers()
 
     @property
     def is_issued(self):
         return self.state in {ReportState.ISSUED, ReportState.CORRECTED}
+
+    @property
+    def display_number(self):
+        """الرقم الرسمي، وإلا رقم ما صدر قبل السجل، وإلا الرقم الداخلي لما لم يصدر."""
+        return self.official_reference or f"{self.period_year}/{self.report_number}"
+
+    @property
+    def has_internal_number(self):
+        """هل المعروض رقم داخلي لم يحلّ محله رقم رسمي بعد؟"""
+        return not self.official_reference and not self.is_issued
+
+    @property
+    def number_label(self):
+        """الرقم نصاً حيث لا وسم HTML (تنبيه أو بريد أو عنوان): الرسمي بتاريخه، والداخلي بوسمه."""
+        if self.has_internal_number:
+            return f"{_('رقم داخلي')} {self.display_number}"
+        if self.official_dated_on:
+            return f"{self.display_number} · {self.official_dated_on:%Y/%m/%d}"
+        return self.display_number
+
+    def version_filename(self, version_no):
+        """اسم ملف النسخة الرسمية: 4-1-40-2026.pdf ثم 4-1-40-2026-v2.pdf، والاسم السابق لما صدر قبل السجل."""
+        if not self.official_reference:
+            return f"report_{self.period_year}_{self.report_number}_v{version_no}.pdf"
+        suffix = f"-v{version_no}" if version_no > 1 else ""
+        return f"{self.official_reference.replace('/', '-')}-{self.official_dated_on.year}{suffix}.pdf"
 
     @property
     def engagement_ref(self):
@@ -212,6 +486,46 @@ class PeriodicReport(models.Model):
             return "—"
         quarter = self.engagement.quarter.upper() if self.engagement.quarter else "—"
         return f"{self.engagement.engagement_number}-{quarter}-{self.engagement.engagement_year}"
+
+
+class PreparerQuerySet(models.QuerySet):
+    def delete(self):
+        raise ValidationError(_("مُعدّو التقرير لا يُحذفون من سجله: عليه يقوم منعهم من مراجعته واعتماده."))
+
+    def update(self, **values):
+        if set(values) != {"position"}:
+            raise ValidationError(_("لا يتغير في سجل مُعدّي التقرير إلا ترتيب طباعتهم."))
+        return super().update(**values)
+
+
+class ReportPreparer(models.Model):
+    """من أعدّ التقرير، يُكتب عند كل إرسال للمراجعة. لا يُحذف صف: من خرج من الفريق يبقى ممنوعاً من مراجعته واعتماده."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    report = models.ForeignKey(PeriodicReport, on_delete=models.PROTECT, related_name="preparers")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    # ترتيب اسمه في المطبوع عند آخر إرسال؛ فارغ لمن أعدّه في إرسال سابق وحده، فلا يُطبع
+    position = models.PositiveSmallIntegerField(null=True, blank=True)
+
+    objects = PreparerQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["report", "position"]
+        constraints = [
+            models.UniqueConstraint(fields=["report", "user"], name="uniq_report_preparer"),
+        ]
+
+    def __str__(self):
+        return f"{self.report_id} — {self.user_id}"
+
+    def save(self, *args, **kwargs):
+        same = type(self).objects.filter(pk=self.pk, report_id=self.report_id, user_id=self.user_id)
+        if not self._state.adding and not same.exists():
+            raise ValidationError(_("لا يتغير في سجل مُعدّي التقرير إلا ترتيب طباعتهم."))
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError(_("مُعدّو التقرير لا يُحذفون من سجله: عليه يقوم منعهم من مراجعته واعتماده."))
 
 
 class VersionQuerySet(models.QuerySet):
@@ -257,8 +571,6 @@ class ReportVersion(models.Model):
         return f"{self.report} — إصدار {self.version_no}"
 
     def save(self, *args, **kwargs):
-        import hashlib
-
         if self._state.adding:
             if not self.sha256:
                 digest = hashlib.sha256()
@@ -391,20 +703,22 @@ class ReportImportBatch(models.Model):
 
 
 def _opinion_freeze_guard(instance):
-    if instance._state.adding:
-        return
-    old = AnnualAuditOpinion.objects.get(pk=instance.pk)
-    if old.approved_at is not None:
-        if (
-            old.body != instance.body
-            or old.prepared_by_id != instance.prepared_by_id
-            or old.last_edited_by_id != instance.last_edited_by_id
-            or old.approved_by_id != instance.approved_by_id
-            or old.approved_at != instance.approved_at
-        ):
-            raise ValidationError(
-                _("الرأي المهني المعتمد مُجمَّد ولا يقبل التعديل بعد الاعتماد.")
-            )
+    old = None if instance._state.adding else AnnualAuditOpinion.objects.get(pk=instance.pk)
+    if old is None or old.approved_at is None:
+        approving = instance.approved_at is not None or instance.approved_by_id is not None
+        # الحالة من القاعدة لا من النسخة المحمّلة؛ وما اعتُمد قبل ذلك لا يُفحص
+        if approving and (problem := PeriodicReport.objects.get(pk=instance.report_id).opinion_closed()):
+            raise ValidationError(problem)
+    elif (
+        old.body != instance.body
+        or old.prepared_by_id != instance.prepared_by_id
+        or old.last_edited_by_id != instance.last_edited_by_id
+        or old.approved_by_id != instance.approved_by_id
+        or old.approved_at != instance.approved_at
+    ):
+        raise ValidationError(
+            _("الرأي المهني المعتمد مُجمَّد ولا يقبل التعديل بعد الاعتماد.")
+        )
 
 
 class AnnualAuditOpinion(models.Model):

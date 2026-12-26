@@ -1,0 +1,14 @@
+{% load i18n ui %}
+{# إجراءات الكتاب الصادر قبل «المزيد»: الرئيسي واحد لكل حالة، ثم الثانوي. وما يهدم يأتي بعد «المزيد» في الصفحة نفسها. #}
+{% if can.submit %}{% if submit_form %}<details class="uas-menu">
+  <summary class="btn" data-variant="primary">{% translate "تقديم للاعتماد" %}</summary>
+  <div><form method="post" action="{% url 'correspondence:submit' entry.pk %}">{% csrf_token %}<input type="hidden" name="seen_fingerprint" value="{{ fingerprint }}">{% for f in submit_form %}{% field f %}{% endfor %}<button type="submit" class="btn" data-variant="primary">{% translate "تأكيد التقديم" %}</button></form></div>
+</details>{% else %}<form method="post" action="{% url 'correspondence:submit' entry.pk %}">{% csrf_token %}<input type="hidden" name="seen_fingerprint" value="{{ fingerprint }}"><button type="submit" class="btn" data-variant="primary">{% translate "تقديم للاعتماد" %}</button></form>{% endif %}{% endif %}
+{% if can.review and not review_in_more %}<form method="post" action="{% url 'correspondence:review' entry.pk %}">{% csrf_token %}<input type="hidden" name="seen_fingerprint" value="{{ fingerprint }}"><button type="submit" class="btn" data-variant="primary">{% translate "تسجيل المراجعة" %}</button></form>{% endif %}
+{% if can.approve %}<form method="post" action="{% url 'correspondence:approve' entry.pk %}" data-hold-confirm="{% translate 'اعتماد الكتاب يمنحه رقمه وتاريخه في السجل، ولا يمكن التراجع عنه.' %}">{% csrf_token %}<input type="hidden" name="seen_fingerprint" value="{{ fingerprint }}"><button type="submit" class="btn" data-variant="{% if can.review and not review_in_more %}outline{% else %}primary{% endif %}">{% translate "اعتماد الكتاب" %}</button></form>{% endif %}
+{% if signed_form and entry.status == "approved" %}<a class="btn" data-variant="primary" hx-boost="false" data-discloses href="#upload-signed">{% translate "رفع النسخة الموقّعة" %}</a>{% endif %}
+{% if return_form %}<details class="uas-menu">
+  <summary class="btn" data-variant="outline">{% translate "إعادة إلى المسودة" %}</summary>
+  <div><form method="post" action="{% url 'correspondence:return' entry.pk %}">{% csrf_token %}{% for f in return_form %}{% field f %}{% endfor %}<button type="submit" class="btn" data-variant="primary">{% translate "تأكيد الإعادة" %}</button></form></div>
+</details>{% endif %}
+{% if can.edit %}<a class="btn" data-variant="outline" data-editor="wide" aria-haspopup="dialog" hx-boost="false" href="{% url 'correspondence:ready_edit' entry.pk %}">{% translate "تعديل" %}</a>{% endif %}

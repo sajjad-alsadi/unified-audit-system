@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>{% if report.report_type == 'annual_internal_audit' %}{% translate "التقرير السنوي للتدقيق الداخلي" %}{% else %}{% translate "تقرير نتائج تدقيق الأعمال" %}{% endif %} — {{ engagement_ref }}</title>
+<title>{% if report.report_type == 'annual_internal_audit' %}{% translate "التقرير السنوي للتدقيق الداخلي" %}{% else %}{% translate "تقرير نتائج تدقيق الأعمال" %}{% endif %} — &#x2066;{{ engagement_ref }}&#x2069;</title>
 <style>
   :root {
     --uas-pdf-text: #1f2933;
@@ -114,8 +114,9 @@
   <div>
     <h1>{% if report.report_type == 'annual_internal_audit' %}{% translate "التقرير السنوي للتدقيق الداخلي" %}{% else %}{% translate "تقرير نتائج تدقيق الأعمال" %}{% endif %}</h1>
     <div class="doc-no">
-      {% translate "رقم التقرير" %}: {{ report.period_year }}/{{ report.report_number }}
-      — {% translate "مرجع المهمة" %}: {{ engagement_ref }}
+      {% if has_internal_number %}{% translate "رقم داخلي" %}{% else %}{% translate "رقم التقرير" %}{% endif %}: <bdi dir="ltr">{{ display_number }}</bdi>
+      {% if official_dated_on %}— {% translate "التاريخ" %}: <bdi dir="ltr">{{ official_dated_on|date:"Y/m/d" }}</bdi>{% endif %}
+      — {% translate "مرجع المهمة" %}: <bdi dir="ltr">{{ engagement_ref }}</bdi>
       {% if version_no %}— {% translate "نسخة" %}: v{{ version_no }}{% if version_no > 1 %} ({% translate "نسخة مصحّحة" %}){% endif %}{% endif %}
     </div>
   </div>
@@ -217,7 +218,7 @@
 
 <h2>{% translate "خطة تدقيق السنة التالية" %}</h2>
 {% if next_year_plan %}
-<p>{{ next_year_plan.title_ar }} ({{ next_year_plan.year }}) — {{ next_year_plan.get_status_display }} — {% translate "مرجع قرار الإدارة العليا" %}: {{ next_year_plan.external_decision_ref|default:"—" }}</p>
+<p>{{ next_year_plan.title_ar }} ({{ next_year_plan.year }}) — {{ next_year_plan.get_status_display }} — {% translate "مرجع قرار الإدارة العليا" %}: &#x2068;{{ next_year_plan.external_decision_ref|default:"—" }}&#x2069;</p>
 {% else %}
 <p>{% translate "غير مرتبطة — لا خطة معتمدة فعّالة لسنة" %} {{ report.period_year|add:1 }}.</p>
 {% endif %}

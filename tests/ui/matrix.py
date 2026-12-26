@@ -92,6 +92,10 @@ def _providers():
         "engagements:engagement_detail": lambda d: [{"pk": e.pk} for e in _diverse(d.engagements, lambda e: e.status, 4)],
         "engagements:engagement_edit": lambda d: _p(pk=_in_progress(d).pk),
         "engagements:work_program": lambda d: _p(pk=_ordered(WorkProgram).first().engagement_id),
+        "correspondence:entry_detail": lambda d: [{"pk": e.pk} for e in [*d.mail, *d.letters, *d.past_mail]],
+        "correspondence:archive_year": lambda d: _p(year=d.past_mail[0].year),
+        "correspondence:incoming_edit": lambda d: _p(pk=d.mail[0].pk),
+        "correspondence:ready_edit": lambda d: _p(pk=d.letters[0].pk),
         "tasks:task_create": lambda d: _p(engagement_pk=_in_progress(d).pk),
         "tasks:task_edit": lambda d: _p(pk=_ordered(Task).first().pk),
         "workpapers:workpaper_create": lambda d: _p(procedure_pk=_ordered(WorkProgramProcedure).first().pk),
@@ -105,6 +109,7 @@ def _providers():
         "responses:response_create": lambda d: [{"finding_pk": f.pk} for f in sent_to_client(d)[:1]],
         "responses:response_detail": lambda d: _p(pk=_ordered(ManagementResponse).first().pk),
         "reports:report_detail": lambda d: [{"pk": r.pk} for r in _ordered(PeriodicReport)[:2]],
+        "reports:report_details_edit": lambda d: _p(pk=PeriodicReport.objects.get(report_type="engagement_results").pk),
         "reports:annual_opinion_write": lambda d: _p(pk=PeriodicReport.objects.get(report_type="annual_internal_audit").pk),
         "periodic_review:advance": lambda d: _p(pk=_ordered(Advance).first().pk),
         "periodic_review:advance_action": lambda d: [

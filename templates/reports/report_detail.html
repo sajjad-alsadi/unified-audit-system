@@ -1,31 +1,33 @@
 {% extends "layouts/detail.html" %}
-{% load i18n ui account_tags %}
+{% load i18n ui %}
 {% block title %}{% translate "تفاصيل التقرير" %}{% endblock %}
-{% block page_title %}{{ report }}{% endblock %}
+{% block page_title %}{{ report.get_report_type_display }} — {% if report.has_internal_number %}{% translate "رقم داخلي" %} {% endif %}{{ report.display_number|bdi }}{% endblock %}
 {% block page_crumb %}{% translate "المتابعة" %}{% endblock %}
 {% block page_actions %}
-    {% if 'under_review' in transitions %}
+    {% if can.submit %}
     <form method="post" action="{% url 'reports:report_submit_review' report.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إرسال لمراجعة الشعبة" %}</button></form>
     {% endif %}
-    {% if report.state == 'under_review' and not report.reviewed_by %}
-    {% has_permission request.user 'report.review' as can_review_report %}
-    {% if can_review_report %}
+    {% if can.review %}
     <form method="post" action="{% url 'reports:report_review' report.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "تأكيد مراجعة الشعبة" %}</button></form>
     {% endif %}
+    {% if can.edit_details %}
+    <a data-editor="medium" aria-haspopup="dialog" hx-boost="false" class="btn" data-variant="outline" href="{% url 'reports:report_details_edit' report.pk %}">{% translate "تعديل فترة التقرير والاجتماع" %}</a>
     {% endif %}
-    {% if 'draft' in transitions %}
+    {% if can.return_draft %}
     <form method="post" action="{% url 'reports:report_return_draft' report.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="outline">{% translate "إعادة إلى المسودة" %}</button></form>
     {% endif %}
-    {% if 'approved' in transitions and report.reviewed_by %}
+    {% if can.approve %}
     <form method="post" action="{% url 'reports:report_approve' report.pk %}" data-hold-confirm="{% translate 'اعتماد التقرير إجراء رسمي مسجَّل في سجل التدقيق ولا يمكن التراجع عنه.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "اعتماد التقرير" %}</button></form>
     {% endif %}
-    {% if 'issued' in transitions and pdf_supported %}
+    {% if can.issue %}
     <form method="post" action="{% url 'reports:report_issue' report.pk %}" data-loading data-hold-confirm="{% translate 'إصدار التقرير يرسله للمدير المفوض ويُسجَّل في سجل التدقيق ولا يمكن التراجع عنه.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary" data-loading-label="{% translate 'جارٍ توليد ملف PDF…' %}"><span data-btn-text>{% translate "إصدار التقرير" %}</span></button></form>
     {% endif %}
-    {% if report.is_issued and pdf_supported %}
-    <form method="post" action="{% url 'reports:report_correct' report.pk %}">{% csrf_token %}<label class="sr-only" for="report-correct-reason">{% translate "سبب التصحيح (إلزامي)" %}</label><input type="text" id="report-correct-reason" name="reason" required maxlength="500" placeholder="{% translate 'سبب التصحيح (إلزامي)' %}"><button type="submit" class="btn" data-variant="outline">{% translate "تصحيح بنسخة جديدة" %}</button></form>
-    {% endif %}
-    {% if pdf_supported or report.is_issued %}
+    {% if can.correct %}
+    <form method="post" action="{% url 'reports:report_correct' report.pk %}">{% csrf_token %}<div class="uas-command-form"><div class="field"><label class="label" for="report-correct-reason">{% translate "سبب التصحيح (إلزامي)" %}</label><input type="text" id="report-correct-reason" name="reason" required maxlength="500"></div></div><button type="submit" class="btn" data-variant="outline">{% translate "تصحيح بنسخة جديدة" %}</button>
+    {# داخل صف النموذج ليستوي الزران على خط الحقل #}
+    {% if can.preview %}<a class="btn" hx-boost="false" data-variant="outline" href="{% url 'reports:report_pdf' report.pk %}">{% translate "معاينة PDF" %}</a>{% endif %}
+    </form>
+    {% elif can.preview %}
     <a class="btn" hx-boost="false" data-variant="outline" href="{% url 'reports:report_pdf' report.pk %}">{% translate "معاينة PDF" %}</a>
     {% endif %}
 {% endblock %}
@@ -35,17 +37,27 @@
 </p>
 {% endblock %}
 {% block detail_main %}
+{% if submit_problem %}<p class="alert alert-info">{{ submit_problem }}</p>{% endif %}
+{% if approve_problem %}<p class="alert alert-info">{{ approve_problem }}</p>{% endif %}
+{% if issue_problem %}<p class="alert alert-info">{{ issue_problem }}{% if can_open_register %} <a class="linklike" href="{% url 'correspondence:opening' %}">{% translate "ضبط رقم الافتتاح" %}</a>{% endif %}</p>{% endif %}
 <div class="card">
 <section class="uas-tablewrap">
 <table class="table">
   <caption class="sr-only">{% translate "بيانات التقرير" %}</caption>
   <tbody>
+    <tr><th scope="row">{% translate "رقم التقرير" %}</th><td>{% include "reports/_number.html" %}</td></tr>
+    {% if register_entry %}<tr><th scope="row">{% translate "قيد التقرير في سجل البريد" %}</th><td><a class="linklike" href="{% url 'correspondence:entry_detail' register_entry.pk %}">{{ register_entry.reference|bdi }}</a> {% if register_entry.is_awaiting %}{% translate "بانتظار النسخة الموقّعة" as awaiting_label %}{% status_badge "pending" awaiting_label %}{% else %}{% status_badge register_entry.status register_entry.get_status_display %}{% endif %}</td></tr>{% endif %}
     <tr><th scope="row">{% translate "النوع" %}</th><td>{{ report.get_report_type_display }}</td></tr>
     <tr><th scope="row">{% translate "السنة" %}</th><td>{{ report.period_year }}</td></tr>
     <tr><th scope="row">{% translate "الفصل" %}</th><td>{{ report.get_period_quarter_display|default:"—" }}</td></tr>
     <tr><th scope="row">{% translate "الشهر" %}</th><td>{{ report.period_month|default:"—" }}</td></tr>
-    <tr><th scope="row">{% translate "المهمة" %}</th><td>{{ report.engagement_ref }}</td></tr>
-    <tr><th scope="row">{% translate "أُعدَّ بواسطة" %}</th><td>{{ report.created_by }}</td></tr>
+    <tr><th scope="row">{% translate "المهمة" %}</th><td>{{ report.engagement_ref|bdi }}</td></tr>
+    {% if shows_details %}
+    <tr><th scope="row">{% translate "فترة التقرير" %}</th><td>{% if report.covers_from %}{{ report.covers_from|date:"Y/m/d"|bdi }} – {{ report.covers_to|date:"Y/m/d"|bdi }}{% else %}—{% endif %}</td></tr>
+    <tr><th scope="row">{% translate "اجتماع مناقشة الملاحظات" %}</th><td>{% if report.discussion_held_on %}{% if not sees_attendees %}{% translate "سُجّل الاجتماع" %} · {% endif %}{{ report.discussion_held_on|date:"Y/m/d"|bdi }}{% else %}—{% endif %}</td></tr>
+    {% if sees_attendees %}<tr><th scope="row">{% translate "حضور الاجتماع" %}</th><td>{{ report.discussion_attendees|linebreaksbr|default:"—" }}</td></tr>{% endif %}
+    {% endif %}
+    <tr><th scope="row">{% translate "أُعدَّ بواسطة" %}</th><td>{% for preparer in preparers %}{{ preparer|bdi }}{% if not forloop.last %}{% translate "،" %} {% endif %}{% endfor %}</td></tr>
     <tr><th scope="row">{% translate "راجعه" %}</th><td>{{ report.reviewed_by|default:"—" }}</td></tr>
     <tr><th scope="row">{% translate "اعتمده" %}</th><td>{{ report.approved_by|default:"—" }}</td></tr>
     <tr><th scope="row">{% translate "تاريخ الإصدار" %}</th><td>{{ report.issued_at|date:"Y/m/d H:i"|default:"—"|bdi }}</td></tr>
@@ -69,24 +81,20 @@
 </table>
 </section>
 </div>
-{% if not annual_opinion.is_complete %}
-{% has_permission request.user 'report.approve' as can_approve_opinion %}
-{% if can_approve_opinion and annual_opinion.prepared_by != request.user %}
+{% if can.approve_opinion %}
 <div class="uas-actions">
   <form method="post" action="{% url 'reports:annual_opinion_approve' report.pk %}" data-hold-confirm="{% translate 'اعتماد الرأي المهني إجراء رسمي يُجمّد نصه ولا يمكن التراجع عنه.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "اعتماد الرأي المهني" %}</button></form>
 </div>
 {% endif %}
-{% endif %}
 {% else %}
 <p>{% translate "لا رأي مهني مسجّل بعد." %}</p>
 {% endif %}
-{% has_permission request.user 'report.create' as can_write_opinion %}
-{% if can_write_opinion and not annual_opinion.is_complete and report.state != 'approved' and report.state != 'issued' and report.state != 'corrected' %}
+{% if can.write_opinion %}
 <div class="uas-actions"><a class="btn" data-variant="outline" href="{% url 'reports:annual_opinion_write' report.pk %}">{% if annual_opinion %}{% translate "تعديل مسودة الرأي" %}{% else %}{% translate "كتابة الرأي المهني" %}{% endif %}</a></div>
 {% endif %}
 <h2>{% translate "خطة تدقيق السنة التالية" %}</h2>
 {% if next_year_plan %}
-<p><a href="{% url 'planning:plan_detail' next_year_plan.pk %}">{% translate "خطة" %} {{ next_year_plan.year }} — {{ next_year_plan.title_ar }}</a> — {{ next_year_plan.get_status_display }}</p>
+<p>{% if can.open_plan %}<a href="{% url 'planning:plan_detail' next_year_plan.pk %}">{% endif %}{% translate "خطة" %} {{ next_year_plan.year }} — {{ next_year_plan.title_ar }}{% if can.open_plan %}</a>{% endif %} — {{ next_year_plan.get_status_display }}</p>
 {% else %}
 <p>{% translate "غير مرتبطة — لا خطة معتمدة فعّالة لسنة" %} {{ report.period_year|add:1 }}.</p>
 {% endif %}
@@ -131,7 +139,7 @@
       <th class="col-date" scope="col">{% translate "التاريخ" %}</th>
       <th class="col-text" scope="col">{% translate "الوسيلة" %}</th>
       <th class="col-num" scope="col">{% translate "الإصدار" %}</th>
-      <th class="col-actions" scope="col">{% translate "إجراءات" %}</th>
+      {% if can.view_password or can.download_protected %}<th class="col-actions" scope="col">{% translate "إجراءات" %}</th>{% endif %}
     </tr>
   </thead>
   <tbody>
@@ -141,12 +149,12 @@
       <td class="col-date" data-label="{% translate 'التاريخ' %}">{{ distribution.distributed_on|date:"Y/m/d"|bdi }}</td>
       <td class="col-text" data-label="{% translate 'الوسيلة' %}">{{ distribution.channel }}</td>
       <td class="col-num" data-label="{% translate 'الإصدار' %}">{{ distribution.version.version_no|bdi }}</td>
-      <td class="col-actions" data-label="{% translate 'إجراءات' %}">
+      {% if can.view_password or can.download_protected %}<td class="col-actions" data-label="{% translate 'إجراءات' %}">
         <div class="uas-rowactions">
-        <a data-editor="small" aria-haspopup="dialog" hx-boost="false" class="btn" data-variant="outline" data-size="sm" href="{% url 'reports:distribution_password' distribution.pk %}">{% translate "كلمة المرور" %}</a>
-        <a class="btn" hx-boost="false" data-variant="outline" data-size="sm" href="{% url 'reports:distribution_download' distribution.pk %}">{% translate "PDF محمي" %}</a>
+        {% if can.view_password %}<a data-editor="small" aria-haspopup="dialog" hx-boost="false" class="btn" data-variant="outline" data-size="sm" href="{% url 'reports:distribution_password' distribution.pk %}">{% translate "كلمة المرور" %}</a>{% endif %}
+        {% if can.download_protected %}<a class="btn" hx-boost="false" data-variant="outline" data-size="sm" href="{% url 'reports:distribution_download' distribution.pk %}">{% translate "PDF محمي" %}</a>{% endif %}
         </div>
-      </td>
+      </td>{% endif %}
     </tr>
     {% endfor %}
   </tbody>
@@ -154,7 +162,7 @@
 </section>
 </div>
 {% endif %}
-<form method="post" action="{% url 'reports:report_distribute' report.pk %}" class="card">
+{% if can.distribute %}<form method="post" action="{% url 'reports:report_distribute' report.pk %}" class="card">
   {% csrf_token %}
   <section>
   <h2>{% translate "تسجيل توزيع جديد" %}</h2>
@@ -167,7 +175,7 @@
   <div class="field"><label class="label" for="id_channel">{% translate "وسيلة التوزيع" %}</label><input class="input" type="text" name="channel" id="id_channel" required></div>
   <button type="submit" class="btn" data-variant="outline">{% translate "تسجيل التوزيع" %}</button>
   </section>
-</form>
+</form>{% endif %}
 <h2>{% translate "النصوص الثابتة النافذة" %}</h2>
 <p>
   {% translate "المقدمة" %}: {{ texts.introduction.body|default:"—" }}

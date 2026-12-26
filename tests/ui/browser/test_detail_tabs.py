@@ -8,6 +8,7 @@ from django.contrib.auth import get_user_model
 from django.test import override_settings
 from django.utils import timezone
 
+from apps.engagements.models import EngagementMember
 from tests.ui.browser.audit import audit_counts, run_audit
 from tests.ui.browser.harness import BrowserTestCase
 from tests.ui.browser.sessions import session_cookie
@@ -163,3 +164,17 @@ class EvidenceReportTabsJourneyTests(BrowserTestCase):
                     for check in ("page_overflow_x", "clipped_text", "overlap", "touch_target_small"):
                         self.assertNotIn(check, counts, f"{check}: {counts}")
                     self.assertEqual([c for c in counts if c.startswith("axe:")], [], f"مخالفات axe: {counts}")
+
+    def test_names_of_several_preparers_wrap_inside_their_cell(self):
+        """بلا تمرير أفقي للجدول على سطح المكتب، وسطراً متصلاً لا أعمدة ضيقة في بطاقة الجوال."""
+        for user in get_user_model().objects.filter(role__code="auditor")[:3]:
+            EngagementMember.objects.get_or_create(engagement=self.engagement, user=user)
+        for width in (1280, 390):
+            with self.subTest(width=width):
+                page = self.open("tab=report", width=width)
+                self.assertGreater(page.locator("#main td:last-child bdi").count(), 2)
+                hidden = page.evaluate("(() => { const w = document.querySelector('#main .uas-tablewrap'); return w.scrollWidth - w.clientWidth; })()")
+                self.assertLessEqual(hidden, 0, f"أسماء خارج الجدول {hidden}px")
+                # خلية البطاقة flex: اسم هو ابنها المباشر يصير عموداً ضيقاً
+                shown = page.evaluate("[...document.querySelectorAll('#main td:last-child bdi')].map(b => getComputedStyle(b).display)")
+                self.assertEqual(set(shown), {"inline"})

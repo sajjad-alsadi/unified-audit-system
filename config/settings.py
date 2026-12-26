@@ -1,11 +1,13 @@
 from pathlib import Path
 import base64
 import binascii
+from datetime import date
 import ipaddress
 import os
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 PDF_FONTS_DIR = BASE_DIR / "deploy" / "fonts"
+PDF_ASSETS_DIR = BASE_DIR / "deploy" / "pdf_assets"
 
 
 def env_bool(name: str, default: str = "0") -> bool:
@@ -57,6 +59,23 @@ def load_trusted_proxies() -> tuple:
         except ValueError as exc:
             raise RuntimeError(f"TRUSTED_PROXIES contains invalid value: {part}") from exc
     return tuple(networks)
+
+
+def load_correspondence_uploads_until():
+    """آخر يوم لرفع ملفات سجل البريد قبل فحص البرمجيات الخبيثة (docs/specs/correspondence.md §9).
+
+    None = الرفع موقوف: هكذا الإنتاج حتى يُضبط التاريخ، والتطوير بلا حد. القيمة المعطوبة ترفض الإقلاع.
+    """
+    raw = os.environ.get("CORRESPONDENCE_UPLOADS_UNTIL", "").strip()
+    if not raw:
+        return date.max if env_bool("DEBUG") else None
+    try:
+        until = date.fromisoformat(raw)
+        if until.isoformat() != raw:  # fromisoformat يقبل أيضاً 20270622 و2027-W25-2
+            raise ValueError(raw)
+        return until
+    except ValueError as exc:
+        raise RuntimeError("CORRESPONDENCE_UPLOADS_UNTIL must be an ISO date (YYYY-MM-DD)") from exc
 
 
 INSECURE_DEV_SECRET_KEY = "insecure-dev-only-secret-key-change-me"
@@ -129,6 +148,7 @@ INSTALLED_APPS = [
     "apps.rcm",
     "apps.sampling",
     "apps.txn_analysis",
+    "apps.correspondence",
 ]
 
 MIDDLEWARE = [
@@ -299,8 +319,9 @@ PASSWORD_RESET_TOKEN_MINUTES = 15
 PASSWORD_RESET_MAX_PER_HOUR = 3
 LOGIN_IP_MAX_FAILURES = int(os.environ.get("LOGIN_IP_MAX_FAILURES", "20"))
 LOGIN_IP_WINDOW_MINUTES = int(os.environ.get("LOGIN_IP_WINDOW_MINUTES", "15"))
+CORRESPONDENCE_UPLOADS_UNTIL = load_correspondence_uploads_until()
 POLICY_NOTICE_VERSION = "1.0"
-APP_VERSION = "0.25.1"
+APP_VERSION = "0.28.0"
 
 FIELD_ENCRYPTION_KEY_BYTES = load_field_encryption_key()
 # معرّف المفتاح الحالي يُكتب في كل كتلة مشفّرة (ن-06)؛ عند التدوير تُرفع القيمة ويُنقل المفتاح السابق

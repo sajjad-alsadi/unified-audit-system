@@ -1,6 +1,6 @@
 # AGENTS.md — دليل عمل وكلاء الذكاء الاصطناعي
 
-هذا الملف مرجع العمل اليومي في المستودع، مشتق من الوثيقة الحاكمة [`docs/PRD-unified-audit-system-v0.7.md`](docs/PRD-unified-audit-system-v0.7.md) (سجل تعديلاتها الداخلي يوثّق حتى v0.9). عند التعارض: **PRD تسبق**، ثم هذا الملف، ثم بقية الوثائق. إن وجدت تناقضاً داخلياً فتوقف واسأل المالك بدل التخمين.
+هذا الملف مرجع العمل اليومي في المستودع، مشتق من الوثيقة الحاكمة [`docs/PRD-unified-audit-system-v0.7.md`](docs/PRD-unified-audit-system-v0.7.md) (سجل تعديلاتها الداخلي يوثّق حتى v0.10). عند التعارض: **PRD تسبق**، ثم هذا الملف، ثم بقية الوثائق. إن وجدت تناقضاً داخلياً فتوقف واسأل المالك بدل التخمين.
 
 ## 1. السياق والحدود
 
@@ -9,7 +9,7 @@
 - تصنيف المشروع «محدود التداول»: لا تضع أسماء أو بيانات أو أسراراً حقيقية في الكود أو الوثائق أو أدوات الذكاء الاصطناعي.
 - الردود والوثائق والـcommits والـPRs **بالعربية**؛ معرّفات الكود إنكليزية؛ حقول القوائم المرجعية `name_ar`/`name_en`.
 - التواريخ `yyyy/mm/dd` بأرقام لاتينية، والتوقيت `Asia/Baghdad`.
-- التطبيقات المنفذة (19): `core`, `auditlog`, `accounts`, `universe`, `planning`, `engagements`, `tasks`, `workpapers`, `findings`, `responses`, `notifications`, `reports`, `periodic_review`, `settings_i18n`, `ops`, `retention`, `rcm`, `sampling`, `txn_analysis`.
+- التطبيقات المنفذة (20): `core`, `auditlog`, `accounts`, `universe`, `planning`, `engagements`, `tasks`, `workpapers`, `findings`, `responses`, `notifications`, `reports`, `periodic_review`, `settings_i18n`, `ops`, `retention`, `rcm`, `sampling`, `txn_analysis`, `correspondence`.
 
 ## 2. التشغيل والاختبار
 

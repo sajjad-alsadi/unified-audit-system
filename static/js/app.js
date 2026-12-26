@@ -457,6 +457,24 @@
     });
   });
 
+  /* مجموع ملفات نموذج يُرسل كاملاً (بلا شريط تقدم): ما فوق الحد يُفرغ برسالة قبل أن يرفضه الخادم الأمامي */
+  UAS.init("max-bytes", "form[data-max-bytes]:not([data-upload-progress])", function (form) {
+    var fileInput = form.querySelector('input[type="file"]');
+    if (!fileInput) return;
+    var err = document.createElement("p");
+    err.className = "alert alert-error";
+    err.setAttribute("role", "alert");
+    err.hidden = true;
+    fileInput.parentNode.appendChild(err);
+    fileInput.addEventListener("change", function () {
+      var total = Array.prototype.reduce.call(fileInput.files || [], function (sum, f) { return sum + f.size; }, 0);
+      err.hidden = total <= parseInt(form.getAttribute("data-max-bytes") || "0", 10);
+      if (err.hidden) return;
+      err.textContent = form.getAttribute("data-size-error") || "";
+      fileInput.value = "";
+    });
+  });
+
   /* عدّاد مهلة رد عميل التدقيق: عرض بصري فقط من قيمة الخادم؛ منطق الحساب والمسؤولية في الخادم */
   UAS.init("deadline", ".uas-deadline[data-deadline]", function (el) {
     var deadline = new Date(el.getAttribute("data-deadline"));
@@ -577,12 +595,25 @@
 
   /* الضغط المطوّل للتأكيد (07): للإجراءات غير القابلة للتراجع فقط — 1.2 ثانية بتعبئة تقدّمية،
      إلغاء فوري برفع الإصبع أو Esc، بديل لوحة المفاتيح Enter/Space، وإعلان الحالة لقارئ الشاشة */
-  var holdCancels = [];
-  document.addEventListener("keydown", function (e) {
-    if (e.key !== "Escape") return;
+  var holdCancels = [], holdKey = null, holdCount = 0;
+  var cancelHolds = function () {
     holdCancels = holdCancels.filter(function (h) { return h.form.isConnected; });
     holdCancels.forEach(function (h) { h.cancel(); });
-  });
+  };
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { cancelHolds(); return; }
+    /* مفتاح بدأ به ضغط مطوّل ولم يُرفع بعد: تكراره لا يصل إلى ما انتقل إليه التركيز (حقل ناقص أو نافذة تعديل) */
+    if (e.key !== holdKey) return;
+    if (e.repeat) { e.preventDefault(); e.stopPropagation(); }
+    else holdKey = null; // ضغطة جديدة: ضاع حدث الرفع السابق
+  }, true);
+  document.addEventListener("keyup", function (e) { if (e.key === holdKey) holdKey = null; }, true);
+  window.addEventListener("blur", cancelHolds);
+  document.addEventListener("visibilitychange", cancelHolds);
+  /* التمرير لا يلغي الضغط (قد يكون تمرير التركيز إلى الزر نفسه): يتبع نص العاقبة زره */
+  var placeHolds = function () { holdCancels.forEach(function (h) { h.place(); }); };
+  window.addEventListener("resize", placeHolds);
+  document.addEventListener("scroll", placeHolds, true);
   UAS.init("hold-confirm", "form[data-hold-confirm]", function (form) {
     var btn = form.querySelector("button[type=submit]");
     if (!btn) return;
@@ -594,6 +625,9 @@
     btn.insertBefore(fill, btn.firstChild);
     var hint = document.createElement("span");
     hint.className = "uas-hold__hint";
+    hint.setAttribute("popover", "manual");
+    hint.setAttribute("id", "uas-hold-hint-" + (++holdCount));
+    btn.setAttribute("aria-describedby", hint.getAttribute("id"));
     hint.setAttribute("aria-hidden", "true");
     hint.textContent = form.getAttribute("data-hold-confirm") || "";
     btn.insertAdjacentElement("afterend", hint);
@@ -601,6 +635,26 @@
     live.className = "sr-only";
     live.setAttribute("aria-live", "assertive");
     btn.insertAdjacentElement("afterend", live);
+    /* العاقبة في الطبقة العليا (popover) تحت الزر، أو فوقه إن ضاق أسفل الشاشة: لا تدخل في تدفق الصفحة فلا تزيح الزر من تحت المؤشر
+       فينقطع الضغط، ولا يقصها جدول أو قائمة. */
+    var placeHint = function () {
+      if (!holding || !hint.togglePopover) return;
+      var gap = 8, at = btn.getBoundingClientRect(), box = hint.getBoundingClientRect();
+      var left = getComputedStyle(btn).direction === "rtl" ? at.right - box.width : at.left;
+      var top = at.bottom + gap;
+      if (top + box.height > window.innerHeight - gap) top = at.top - gap - box.height;
+      hint.style.left = Math.max(gap, Math.min(left, document.documentElement.clientWidth - box.width - gap)) + "px";
+      hint.style.top = Math.max(gap, top) + "px";
+    };
+    var showHint = function () {
+      hint.classList.add("is-holding");
+      if (hint.togglePopover) hint.togglePopover(true);
+      placeHint();
+    };
+    var hideHint = function () {
+      hint.classList.remove("is-holding");
+      if (hint.togglePopover && hint.isConnected) hint.togglePopover(false);
+    };
     var startTs = 0, rafId = null, holding = false, done = false;
     var reset = function () {
       holding = false;
@@ -608,10 +662,13 @@
       rafId = null;
       fill.style.transform = "scaleX(0)";
       btn.classList.remove("is-holding");
-      hint.classList.remove("is-holding");
+      hideHint();
     };
+    /* نموذج ناقص: يعرض المتصفح الخطأ على حقله ولا يُحسب التأكيد، وإلا أرسلته النقرة التالية بلا ضغط */
+    var incomplete = function () { return !form.noValidate && !!form.reportValidity && !form.reportValidity(); };
     var complete = function () {
       reset();
+      if (incomplete()) return;
       done = true;
       live.textContent = form.getAttribute("data-hold-done") || document.body.getAttribute("data-hold-done") || "";
       if (form.requestSubmit) form.requestSubmit();
@@ -625,12 +682,13 @@
       rafId = requestAnimationFrame(tick);
     };
     var startHold = function (e) {
-      if (done || form.dataset.confirmed === "1") return;
+      if (e.button || done || form.dataset.confirmed === "1") return;
       e.preventDefault();
       holding = true;
+      holdKey = e.type === "keydown" ? e.key : null;
       startTs = Date.now();
       btn.classList.add("is-holding");
-      hint.classList.add("is-holding");
+      showHint();
       live.textContent = form.getAttribute("data-hold-hint") || document.body.getAttribute("data-hold-hint") || "";
       rafId = requestAnimationFrame(tick);
     };
@@ -639,6 +697,7 @@
     btn.addEventListener("pointerup", cancelHold);
     btn.addEventListener("pointerleave", cancelHold);
     btn.addEventListener("pointercancel", cancelHold);
+    btn.addEventListener("blur", cancelHold);
     btn.addEventListener("contextmenu", function (e) { if (holding) e.preventDefault(); });
     btn.addEventListener("keydown", function (e) {
       if ((e.key === "Enter" || e.key === " ") && !holding) startHold(e);
@@ -649,7 +708,9 @@
     /* بديل لا يعتمد على الضغط المطوّل (و-03، WCAG 2.1.1): قارئ الشاشة والتحكم الصوتي يرسلان نقرة بلا pointerdown ولا keydown،
        فتفتح النقرة نافذة التأكيد الموحّدة #uas-confirm برسالة data-hold-confirm. نقرة المؤشر القصيرة تبقى تتطلب الضغط المطوّل. */
     var lastPointer = 0;
-    btn.addEventListener("pointerdown", function () { lastPointer = Date.now(); });
+    ["pointerdown", "pointerup"].forEach(function (type) {
+      btn.addEventListener(type, function () { lastPointer = Date.now(); });
+    });
     btn.addEventListener("click", function (e) {
       if (done || form.dataset.confirmed === "1") return;
       e.preventDefault();
@@ -660,12 +721,13 @@
         tone: btn.getAttribute("data-variant") === "destructive" ? "destructive" : "primary",
         cancelLabel: confirmBack(),
         onOk: function () {
+          if (incomplete()) return;
           form.dataset.confirmed = "1";
           if (form.requestSubmit) form.requestSubmit(); else form.submit();
         }
       });
     });
-    holdCancels.push({ form: form, cancel: cancelHold });
+    holdCancels.push({ form: form, cancel: cancelHold, place: placeHint });
     form.addEventListener("submit", function (e) {
       if (!done && form.dataset.confirmed !== "1") { e.preventDefault(); return; }
       if (form.dataset.editor && UAS.openPostEditor) {
@@ -1181,6 +1243,46 @@
     sync();
   });
 
+  /* حقل يتبع قيمة حقل آخر: data-shown-for="party_type=internal". يبقى نصه مرسلاً، ولا يُخفى وعليه خطأ */
+  UAS.init("shown-for", "[data-shown-for]", function (control) {
+    var rule = control.dataset.shownFor.split("="), box = control.closest(".field");
+    var source = control.form && control.form.elements.namedItem(rule[0]);
+    if (!source || !box) return;
+    var hint = box.querySelector(".uas-hint");
+    var sync = function () {
+      var matches = source.value === rule[1];
+      box.hidden = !matches && !box.querySelector(".errorlist");
+      if (!hint) return;
+      hint.hidden = matches; /* التلميح يذكر الشرط، ولا حاجة إليه حين يتحقق؛ فلا يُرى ولا يُقرأ */
+      var ids = (control.getAttribute("aria-describedby") || "").split(" ").filter(function (id) { return id && id !== hint.id; });
+      if (!matches) ids.unshift(hint.id);
+      if (ids.length) control.setAttribute("aria-describedby", ids.join(" "));
+      else control.removeAttribute("aria-describedby");
+    };
+    source.addEventListener("change", sync);
+    sync();
+  });
+
+  /* رابط يفتح <details> بعيداً عنه (نموذج صف خارج الجدول) ويخفيه حين يُغلق؛ وبلا JS يبقى زر <details> ظاهراً */
+  UAS.init("discloses", "a[data-discloses]", function (link) {
+    var panel = document.getElementById(link.hash.slice(1));
+    if (!panel) return;
+    var sync = function () {
+      var focused = panel.contains(document.activeElement);
+      link.setAttribute("aria-expanded", String(panel.open));
+      panel.hidden = !panel.open;
+      if (panel.hidden && focused) link.focus();
+    };
+    panel.addEventListener("toggle", sync);
+    link.addEventListener("click", function (event) {
+      event.preventDefault();
+      panel.open = !panel.open;
+      sync();
+      if (panel.open) panel.querySelector("input:not([type=hidden]),select,textarea").focus();
+    });
+    sync();
+  });
+
   /* مؤشر قوة كلمة المرور (04): يقرأ سياسة POL-IS02 من الخادم عبر data-* على <body> — الواجهة إرشادية والتحقق الخادمي هو المرجع */
   (function () {
     var LEVELS = (document.body.getAttribute("data-pw-labels") || "ضعيفة جداً,ضعيفة,متوسطة,قوية,قوية جداً").split(",");
@@ -1263,7 +1365,7 @@
       opener = btn;
       var name = btn.getAttribute("data-preview-name") || "", kind = btn.getAttribute("data-preview-kind"), url = btn.getAttribute("data-preview-url");
       var title = dlg.querySelector("#uas-preview-title");
-      title.textContent = name;
+      title.replaceChildren(btn.querySelector("template").content.cloneNode(true)); /* الاسم معزول الاتجاه من الخادم (file_name) */
       title.setAttribute("title", name);
       dlg.querySelector("[data-preview-download-link]").setAttribute("href", btn.getAttribute("data-preview-download") || "#");
       var body = dlg.querySelector("[data-preview-body]");

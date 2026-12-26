@@ -23,7 +23,7 @@ from apps.reports.models import ReportVersion
 from apps.reports.models import ReportState
 from apps.reports.models import ReportType
 from apps.universe.models import AuditableEntity
-from tests.base import make_user
+from tests.base import REPORT_DETAILS, make_user
 
 
 class ReportWatermarkStateTests(TestCase):
@@ -107,6 +107,7 @@ class ReportPdfTests(TestCase):
             period_quarter="q2",
             report_number=1,
             created_by=self.auditor,
+            **REPORT_DETAILS,
         )
 
     def _finding(self):
@@ -153,7 +154,7 @@ class ReportPdfTests(TestCase):
         self.assertEqual(version.sha256, hashlib.sha256(version.file.read()).hexdigest())
         self.assertFalse(version.is_watermarked)
 
-        self.report.state = ReportState.UNDER_REVIEW
+        self.report.state, self.report.submitted_by = ReportState.UNDER_REVIEW, self.report.created_by
         self.report.reviewed_by = self.supervisor  # ن-11: الاعتماد يلي مراجعة الشعبة.
         self.report.save()
         self.report.state = ReportState.APPROVED

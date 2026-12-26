@@ -169,9 +169,7 @@ msgstr "User Management"
 
 msgid ""
 "إدارة المهام الفرعية لمسؤول الشعبة المشرف على المهمة ومدير القسم حصراً."
-msgstr ""
-"Managing sub-tasks is restricted to the engagement's lead supervisor and the"
-" department head."
+msgstr "Managing sub-tasks is restricted to the engagement's lead supervisor and the Head of Department."
 
 msgid "إدارة ورقة العمل يفعلها المُعِد وحده."
 msgstr "Workpaper management is done by the preparer alone."
@@ -265,7 +263,7 @@ msgid "إلغاء المهمة"
 msgstr "Cancel engagement"
 
 msgid "إلغاء المهمة من صلاحية مدير القسم وحده."
-msgstr "Cancelling an engagement is restricted to the department manager."
+msgstr "Cancelling an engagement is restricted to the Head of Department."
 
 msgid "إلغاء الورقة"
 msgstr "Cancel workpaper"
@@ -344,13 +342,13 @@ msgid "اعتماد برنامج العمل"
 msgstr "Approve work program"
 
 msgid "اعتماد برنامج العمل من صلاحية مدير القسم وحده."
-msgstr "Approving the work program is restricted to the department manager."
+msgstr "Approving the work program is restricted to the Head of Department."
 
 msgid "اعتماد داخلي"
 msgstr "Internal approval"
 
 msgid "اعتماد داخلي (مدير القسم)"
-msgstr "Internal approval (head of department)"
+msgstr "Internal approval (Head of Department)"
 
 msgid "اعتماد ورقة العمل"
 msgstr "Approve workpaper"
@@ -441,9 +439,7 @@ msgstr "Internal approval"
 
 msgid ""
 "الاعتماد الداخلي للخطة من صلاحية مدير القسم ومعاونه وحدهما (فصل المهام)."
-msgstr ""
-"Internal approval of the plan is restricted to the head of department and "
-"deputy only (segregation of duties)."
+msgstr "Internal approval of the plan is restricted to the Head of Department and deputy only (segregation of duties)."
 
 msgid "الانتقال إلى التقرير"
 msgstr "Move to reporting"
@@ -519,7 +515,7 @@ msgid "الحالة الحالية للطلب لا تسمح بالاعتماد."
 msgstr "The current status of the request does not allow approval."
 
 msgid "الحجم"
-msgstr "Download"
+msgstr "Size"
 
 msgid "الخطة السنوية"
 msgstr "Annual Plan"
@@ -705,9 +701,7 @@ msgstr ""
 "recorded."
 
 msgid "المهمة غير المجدولة ينشئها مدير القسم وحده بمرجع تكليف."
-msgstr ""
-"An unscheduled engagement is created by the department manager only, with a "
-"directive reference."
+msgstr "An unscheduled engagement is created by the Head of Department only, with a directive reference."
 
 msgid "المهمة مغلقة ولا تقبل أي تعديل."
 msgstr "The engagement is closed and accepts no changes."
@@ -910,9 +904,7 @@ msgstr "Record top-management decision"
 
 msgid ""
 "تسجيل قرار الإدارة العليا من صلاحية مدير القسم ومعاونه وحدهما (فصل المهام)."
-msgstr ""
-"Recording the top-management decision is restricted to the head of "
-"department and deputy only (segregation of duties)."
+msgstr "Recording the top-management decision is restricted to the Head of Department and deputy only (segregation of duties)."
 
 msgid "تشغيلي"
 msgstr "Operational"
@@ -1942,7 +1934,7 @@ msgid "نوع الملف غير مسموح."
 msgstr "The file type is not allowed."
 
 msgid "هذا الانتقال من صلاحية مدير القسم وحده."
-msgstr "This transition is restricted to the department manager."
+msgstr "This transition is restricted to the Head of Department."
 
 msgid "هذا البريد مستخدم مسبقاً."
 msgstr "This email is already in use."
@@ -1966,9 +1958,7 @@ msgid "وكيل"
 msgstr "Agent"
 
 msgid "يتطلب سبباً إلزامياً واعتماد مسؤول الشعبة أو مدير القسم لصيرته حالية."
-msgstr ""
-"Requires a mandatory reason and approval by the division head or department "
-"head to become current."
+msgstr "Requires a mandatory reason and approval by the division head or Head of Department to become current."
 
 msgid ""
 "يجب أن تحتوي كلمة المرور على الحروف الكبيرة والصغيرة والأرقام والرموز "
@@ -3841,7 +3831,7 @@ msgid "لا ملاحظات."
 msgstr "No findings."
 
 msgid "مدير القسم ومعاونه"
-msgstr "Department manager and deputy"
+msgstr "Head of Department and deputy"
 
 msgid "نسخة"
 msgstr "Version"
@@ -4392,9 +4382,7 @@ msgstr "Access denied"
 
 msgid ""
 "ليست لديك صلاحية لعرض هذه الصفحة. راجع مدير القسم إن كان الوصول مطلوبًا."
-msgstr ""
-"You do not have permission to view this page. Contact the head of department"
-" if access is needed."
+msgstr "You do not have permission to view this page. Contact the Head of Department if access is needed."
 
 msgid "العودة إلى لوحة المؤشرات"
 msgstr "Back to the dashboard"
@@ -5304,7 +5292,7 @@ msgid "الصحة التشغيلية"
 msgstr "Operational health"
 
 msgid "آخر تحديث: %(dt)s"
-msgstr "Last updated: {{ dt }}"
+msgstr "Last updated: %(dt)s"
 
 msgid "قِدَم — تجاوزت عتبة المراقبة"
 msgstr "Stale — monitoring threshold exceeded"
@@ -5579,7 +5567,7 @@ msgid ""
 "رئيس القسم مع فصل المهام (معتمد ≠ مُعِدّ)."
 msgstr ""
 "Independent manual text, never auto-generated; drafted by the report-creator"
-" permission holder and approved by the head of department with separation of"
+" permission holder and approved by the Head of Department with separation of"
 " duties (approver ≠ preparer)."
 
 msgid "نص الرأي المهني"
@@ -6864,6 +6852,9 @@ msgstr "Finding returned for revision"
 msgid "إرسال ملاحظة إلى عميل التدقيق"
 msgstr "Finding sent to the auditee"
 
+msgid "تصحيح درجة خطر ملاحظة"
+msgstr "Finding severity corrected"
+
 msgid "توليد حزمة الإدارة"
 msgstr "Management pack generated"
 
@@ -7522,8 +7513,17 @@ msgstr "Confirm division review"
 msgid "محتوى التقرير المعتمد مُجمَّد ولا يقبل التعديل بعد الاعتماد."
 msgstr "The approved report content is frozen and cannot be changed after approval."
 
-msgid "محتوى التقرير المعتمد لا يطابق بصمته المسجَّلة عند الاعتماد؛ أُوقف الإصدار."
-msgstr "The approved report content does not match the fingerprint recorded at approval; issuing was stopped."
+msgid "المحتوى المحفوظ عند اعتماد التقرير مفقود أو غير سليم؛ أُوقف الإصدار."
+msgstr "The content saved when the report was approved is missing or damaged. Issuing was stopped."
+
+msgid "المحتوى المحفوظ عند اعتماد التقرير مفقود أو غير سليم؛ أُوقف التصحيح."
+msgstr "The content saved when the report was approved is missing or damaged. The correction was stopped."
+
+msgid "المحتوى المحفوظ عند اعتماد التقرير مفقود أو غير سليم؛ لا يمكن عرضه."
+msgstr "The content saved when the report was approved is missing or damaged. It cannot be displayed."
+
+msgid "قالب طباعة التقرير يثبت عند اعتماده ولا يُعدَّل."
+msgstr "The report's print template is fixed at approval and cannot be changed."
 
 msgid "سبب التصحيح مطلوب."
 msgstr "A correction reason is required."
@@ -7552,8 +7552,8 @@ msgstr "The closing date is earlier than the opening date."
 msgid "مراجعة الشعبة لتقرير دوري"
 msgstr "Division review of a periodic report"
 
-msgid "إيقاف إصدار تقرير لعدم مطابقة محتواه المعتمد"
-msgstr "Report issue blocked: approved content mismatch"
+msgid "إيقاف إصدار تقرير أو تصحيحه لخلل في محتواه"
+msgstr "Report issue or correction blocked: problem with its content"
 
 msgid "فشل التحقق من بصمة نسخة تقرير مخزّنة"
 msgstr "Stored report version failed integrity check"
@@ -7797,3 +7797,1318 @@ msgstr "Confirm action"
 
 msgid "تراجع"
 msgstr "Go back"
+
+msgid "غير محدد"
+msgstr "Not set"
+
+msgid "مدير القسم"
+msgstr "Head of Department"
+
+msgid "معاون المدير"
+msgstr "Deputy Head of Department"
+
+msgid "الصفة"
+msgstr "Title"
+
+msgid "ضبط الصفة"
+msgstr "Set title"
+
+msgid "لا تُضبط الصفة إلا لحساب بدور مدير القسم ومعاونه."
+msgstr "The title can only be set for an account with the Head of Department and deputy role."
+
+msgid "دور المستخدم المستهدف غير مؤهل لهذه الصلاحية؛ لا تُمنح له."
+msgstr "The target user's role is not eligible for this permission; it cannot be granted."
+
+msgid "اختر الصفة من القائمة."
+msgstr "Select a title from the list."
+
+msgid "الصفة المختارة هي الصفة الحالية؛ لم يتغير شيء."
+msgstr "The selected title is already the current one; nothing changed."
+
+msgid "ضُبطت صفة المستخدم."
+msgstr "The user's title was set."
+
+msgid "تغيير صفة مدير القسم أو معاونه"
+msgstr "Head of Department or deputy title changed"
+
+msgid "البريد الصادر"
+msgstr "Outgoing mail"
+
+msgid "البريد الوارد"
+msgstr "Incoming mail"
+
+msgid "صادر جاهز"
+msgstr "Ready outgoing letter"
+
+msgid "تقرير"
+msgstr "Report"
+
+msgid "وارد"
+msgstr "Incoming letter"
+
+msgid "قيد الاعتماد"
+msgstr "Pending approval"
+
+msgid "ملغى"
+msgstr "Cancelled"
+
+msgid "مسجّل"
+msgstr "Registered"
+
+msgid "مغلق"
+msgstr "Closed"
+
+msgid "داخلي"
+msgstr "Internal"
+
+msgid "خارجي"
+msgstr "External"
+
+msgid "العتبة العباسية المقدسة"
+msgstr "Al-Abbas Holy Shrine"
+
+msgid "البنك المركزي العراقي"
+msgstr "Central Bank of Iraq"
+
+msgid "ورقي"
+msgstr "Paper"
+
+msgid "بريد إلكتروني"
+msgstr "Email"
+
+msgid "أخرى"
+msgstr "Other"
+
+msgid "عامة"
+msgstr "Public"
+
+msgid "مقيدة"
+msgstr "Restricted"
+
+msgid "سري للغاية"
+msgstr "Top secret"
+
+msgid "عام"
+msgstr "Public"
+
+msgid "الأصل"
+msgstr "Original"
+
+msgid "مرفق"
+msgstr "Attachment"
+
+msgid "النسخة الموقّعة"
+msgstr "Signed copy"
+
+msgid "لا حذف نهائي من سجل البريد."
+msgstr "Mail register records cannot be permanently deleted."
+
+msgid "ملفات سجل البريد وسحبها إضافة فقط ولا تقبل التعديل."
+msgstr "Mail register files and their withdrawals are append-only and cannot be changed."
+
+msgid "القيد المرقّم لا يتغير رقمه ولا تاريخه ولا محتوى كتابه."
+msgstr "A numbered entry's number, date and letter content cannot be changed."
+
+msgid "القيد المرقّم لا يعود إلى مسودة ولا إلى قيد الاعتماد."
+msgstr "A numbered entry cannot return to draft or pending approval."
+
+msgid "القيد المرقّم لا يُحذف."
+msgstr "A numbered entry cannot be deleted."
+
+msgid "انتقال حالة القيد غير مسموح."
+msgstr "This change of the entry's status is not allowed."
+
+msgid "لا يُستبدل قيد من سجل البريد ولا ملفه بالإدراج."
+msgstr "Mail register entries and their files cannot be replaced by an insert."
+
+msgid "رقم الافتتاح يضبطه مدير القسم وحده."
+msgstr "Only the Head of Department can set the opening number."
+
+msgid "رقم الافتتاح لا يكون سالباً."
+msgstr "The opening number cannot be negative."
+
+msgid "افتُتح هذا السجل في سنة سابقة؛ تبدأ السنوات التالية من 1 تلقائياً."
+msgstr "This register was opened in an earlier year; later years start from 1 automatically."
+
+msgid "مُنح رقم في هذا السجل، فلا يتغير رقم افتتاحه."
+msgstr "A number has already been granted in this register, so its opening number cannot be changed."
+
+msgid "لا يُمنح رقم قبل أن يضبط مدير القسم رقم افتتاح هذا السجل."
+msgstr "No number can be granted until the Head of Department sets this register's opening number."
+
+msgid "ضبط رقم افتتاح سجل البريد"
+msgstr "Mail register opening number set"
+
+msgid "رفع الملفات إلى سجل البريد متوقف لأن مدته المسموح بها غير سارية؛ راجع مدير القسم."
+msgstr "Uploading files to the mail register is suspended because the permitted period is not in effect; contact the Head of Department."
+
+msgid "سبب سحب الملف إلزامي."
+msgstr "A reason for withdrawing the file is required."
+
+msgid "سُحب هذا الملف من قبل."
+msgstr "This file has already been withdrawn."
+
+msgid "أصل الكتاب ملف PDF حصراً."
+msgstr "The original letter must be a PDF file."
+
+msgid "النسخة الموقّعة ملف PDF أو صورة."
+msgstr "The signed copy must be a PDF or an image."
+
+msgid "رفع ملف إلى سجل البريد"
+msgstr "File uploaded to the mail register"
+
+msgid "سحب ملف من سجل البريد"
+msgstr "File withdrawn from the mail register"
+
+msgid "معاينة ملف من سجل البريد"
+msgstr "Mail register file previewed"
+
+msgid "تنزيل ملف من سجل البريد"
+msgstr "Mail register file downloaded"
+
+msgid "تعذر التحقق من سلامة ملف في سجل البريد"
+msgstr "Mail register file failed its integrity check"
+
+msgid "تسجيل بريد وارد"
+msgstr "Incoming mail registered"
+
+msgid "تعديل بيانات بريد وارد"
+msgstr "Incoming mail details edited"
+
+msgid "إغلاق بريد وارد"
+msgstr "Incoming mail closed"
+
+msgid "إعادة فتح قيد في سجل البريد"
+msgstr "Mail register entry reopened"
+
+msgid "تغيير تصنيف قيد في سجل البريد"
+msgstr "Mail register entry reclassified"
+
+msgid "تغيير مهمة قيد في سجل البريد"
+msgstr "Mail register entry engagement changed"
+
+msgid "أرفق ملفاً، أو اذكر سبب غيابه ومكان الأصل."
+msgstr "Attach a file, or state why it is missing and where the original is."
+
+msgid "لا ملف في هذا القيد؛ اذكر سبب غيابه ومكان الأصل."
+msgstr "This entry has no file; state why it is missing and where the original is."
+
+msgid "سبب الإغلاق إلزامي."
+msgstr "A closing reason is required."
+
+msgid "هذا القيد مغلق."
+msgstr "This entry is closed."
+
+msgid "سبب إعادة الفتح إلزامي."
+msgstr "A reason for reopening is required."
+
+msgid "التصنيف أو نطاق التداول غير صحيح."
+msgstr "The classification or circulation scope is not valid."
+
+msgid "هذا آخر ملف في القيد؛ اذكر سبب غياب الملف ومكان الأصل."
+msgstr "This is the last file in the entry; state why the file is missing and where the original is."
+
+msgid "المهمة غير موجودة أو خارج نطاقك."
+msgstr "The engagement does not exist or is outside your scope."
+
+msgid "اختر الجهة الداخلية من القائمة."
+msgstr "Choose the internal entity from the list."
+
+msgid "اكتب اسم الجهة الخارجية."
+msgstr "Enter the external entity's name."
+
+msgid "اختر نوع الجهة."
+msgstr "Choose the entity type."
+
+msgid "اختر طريقة الوصول."
+msgstr "Choose how it was received."
+
+msgid "تاريخ الاستلام إلزامي."
+msgstr "The received date is required."
+
+msgid "تاريخ الاستلام لا يكون في المستقبل."
+msgstr "The received date cannot be in the future."
+
+msgid "النص يحتوي رقم بطاقة كاملاً؛ احذفه أو قنّعه."
+msgstr "The text contains a full card number; remove or mask it."
+
+msgid "سجل البريد"
+msgstr "Mail register"
+
+msgid "أقرّ بأن الملفات خالية من أرقام البطاقات الكاملة"
+msgstr "I confirm the files contain no full card numbers"
+
+msgid "PDF أو صورة أو مستند، حتى 50 ميجابايت للملف. احفظ البريد الإلكتروني PDF قبل رفعه."
+msgstr "PDF, image or document, up to 50 MB per file. Save emails as PDF before uploading."
+
+msgid "نوع الجهة"
+msgstr "Entity type"
+
+msgid "الجهة الداخلية"
+msgstr "Internal entity"
+
+msgid "للنوع «داخلي» فقط."
+msgstr "Only for the \"Internal\" type."
+
+msgid "اسم الجهة الخارجية"
+msgstr "External entity name"
+
+msgid "للنوع «خارجي» فقط. اسم العتبة والبنك المركزي يُملأ تلقائياً."
+msgstr "Only for the \"External\" type. The Shrine's and the Central Bank's names are filled in automatically."
+
+msgid "الدائرة أو القسم لديهم (اختياري)"
+msgstr "Their department or section (optional)"
+
+msgid "رقم كتابهم (اختياري)"
+msgstr "Their letter number (optional)"
+
+msgid "تاريخ كتابهم (اختياري)"
+msgstr "Their letter date (optional)"
+
+msgid "تاريخ الاستلام"
+msgstr "Received on"
+
+msgid "طريقة الوصول"
+msgstr "Received via"
+
+msgid "الموضوع"
+msgstr "Subject"
+
+msgid "ملاحظات (اختياري)"
+msgstr "Notes (optional)"
+
+msgid "المهمة (اختياري)"
+msgstr "Engagement (optional)"
+
+msgid "ربط الوارد بمهمة يجعله مرئياً لفريقها، ما لم يكن «سري للغاية»."
+msgstr "Linking the letter to an engagement makes it visible to its team, unless it is \"Top secret\"."
+
+msgid "الملفات"
+msgstr "Files"
+
+msgid "إلزامي عند إرفاق ملف."
+msgstr "Required when a file is attached."
+
+msgid "سبب غياب الملف ومكان الأصل"
+msgstr "Why there is no file, and where the original is"
+
+msgid "يُكتب حين لا يُرفق ملف، ومنه ملف رفضه النظام."
+msgstr "Fill this in when no file is attached, including a file the system refused."
+
+msgid "ليس مكرراً؛ سجّله"
+msgstr "Not a duplicate; register it"
+
+msgid "آخر رقم مستعمل في سجل الوارد"
+msgstr "Last number used in the incoming register"
+
+msgid "آخر رقم مستعمل في سجل الصادر"
+msgstr "Last number used in the outgoing register"
+
+msgid "سبب الإغلاق"
+msgstr "Closing reason"
+
+msgid "تفاصيل السبب"
+msgstr "Reason details"
+
+msgid "إلزامية مع «سبب آخر»."
+msgstr "Required with \"Other reason\"."
+
+msgid "بلا مهمة"
+msgstr "No engagement"
+
+msgid "سبب السحب"
+msgstr "Withdrawal reason"
+
+msgid "هذا آخر ملف في القيد."
+msgstr "This is the last file in the entry."
+
+msgid "أدخل رقماً واحداً على الأقل؛ الصفر يعني أن السجل يبدأ من 1."
+msgstr "Enter at least one number; zero means the register starts from 1."
+
+msgid "للحفظ والعلم"
+msgstr "For filing and information"
+
+msgid "سبب آخر"
+msgstr "Other reason"
+
+msgid "السبب أطول من 1000 حرف."
+msgstr "The reason is longer than 1000 characters."
+
+msgid "صحّح الملف، أو سجّل الوارد بلا ملف: اكتب سبب غيابه ومكان الأصل."
+msgstr "Fix the file, or register the letter without it: state why it is missing and where the original is."
+
+msgid "تعذر فتح الملف: هو مفقود من التخزين أو لا يطابق بصمته المسجّلة. سُجّلت الواقعة؛ أبلغ مدير النظام."
+msgstr "The file could not be opened: it is missing from storage or does not match its recorded fingerprint. This has been logged; tell the system administrator."
+
+msgid "أُغلق الوارد."
+msgstr "Incoming mail closed."
+
+msgid "أُعيد فتح القيد."
+msgstr "Entry reopened."
+
+msgid "حُفظ تصنيف القيد."
+msgstr "Entry classification saved."
+
+msgid "حُفظت مهمة القيد."
+msgstr "Entry engagement saved."
+
+msgid "رُفع الملف إلى القيد."
+msgstr "File uploaded to the entry."
+
+msgid "سُحب الملف."
+msgstr "File withdrawn."
+
+msgid "رفع الملفات إلى سجل البريد متوقف لأن مدته المسموح بها غير سارية. يُسجَّل الوارد بلا ملف مع ذكر السبب إلى أن تُجدَّد."
+msgstr "File uploads to the mail register are stopped because their permitted period is not in effect. Incoming mail is registered without a file, with the reason stated, until the period is renewed."
+
+#, python-format
+msgid "ينتهي السماح برفع الملفات قبل فحصها من البرمجيات الخبيثة في %(date)s، ثم يتوقف الرفع ما لم يُجدَّد."
+msgstr "Uploading files before malware scanning is permitted until %(date)s; uploads then stop unless the period is renewed."
+
+msgid "لا يُسجَّل وارد قبل أن يضبط مدير القسم رقم افتتاح سجل الوارد."
+msgstr "Incoming mail cannot be registered until the Head of Department sets the incoming register's opening number."
+
+msgid "حُفظت تعديلات الوارد."
+msgstr "Incoming mail changes saved."
+
+msgid "حُفظ رقم الافتتاح."
+msgstr "Opening number saved."
+
+#, python-format
+msgid "سُجّل الوارد بالرقم %(number)s. دوّن الرقم والتاريخ على الأصل."
+msgstr "Incoming mail registered as number %(number)s. Write the number and date on the original."
+
+msgid "قيود سجل البريد"
+msgstr "Mail register entries"
+
+msgid "بلا عدد"
+msgstr "No number"
+
+msgid "بانتظار النسخة الموقّعة"
+msgstr "Awaiting signed copy"
+
+msgid "لا قيود تطابق المرشحات."
+msgstr "No entries match the filters."
+
+msgid "تسجيل وارد"
+msgstr "Register incoming mail"
+
+msgid "إغلاق الوارد"
+msgstr "Close incoming mail"
+
+msgid "تأكيد الإغلاق"
+msgstr "Confirm closing"
+
+msgid "تغيير المهمة"
+msgstr "Change engagement"
+
+msgid "ربط بمهمة"
+msgstr "Link to engagement"
+
+msgid "حفظ المهمة"
+msgstr "Save engagement"
+
+msgid "تغيير التصنيف"
+msgstr "Change classification"
+
+msgid "حفظ التصنيف"
+msgstr "Save classification"
+
+msgid "الكتاب"
+msgstr "Letter"
+
+msgid "رقم كتابهم"
+msgstr "Their letter number"
+
+msgid "تاريخ كتابهم"
+msgstr "Their letter date"
+
+msgid "المُصدِر"
+msgstr "Issuer"
+
+msgid "ملاحظات"
+msgstr "Notes"
+
+msgid "التسجيل"
+msgstr "Registration"
+
+msgid "سجّله"
+msgstr "Registered by"
+
+msgid "آخر إغلاق"
+msgstr "Last closing"
+
+msgid "أغلقه"
+msgstr "Closed by"
+
+msgid "تاريخ الإغلاق"
+msgstr "Closed on"
+
+msgid "لا ملف في هذا القيد."
+msgstr "This entry has no file."
+
+msgid "ملفات القيد"
+msgstr "Entry files"
+
+msgid "لم يُفحص"
+msgstr "Not scanned"
+
+msgid "مسحوب"
+msgstr "Withdrawn"
+
+msgid "سحب الملف"
+msgstr "Withdraw file"
+
+msgid "تعذّر رفع الملف. تحقق من الاتصال بالخادم وحجم الملف ثم أعد المحاولة."
+msgstr "The file could not be uploaded. Check the server connection and the file size, then try again."
+
+msgid "رفع ملف"
+msgstr "Upload file"
+
+msgid "رفع الملفات متوقف حالياً."
+msgstr "File uploads are currently stopped."
+
+msgid "السجل الزمني"
+msgstr "Timeline"
+
+msgid "رقم الافتتاح"
+msgstr "Opening number"
+
+msgid "لا يُسجَّل وارد قبل ضبط رقم افتتاح سجل الوارد: أدخل آخر رقم مستعمل في السجل الورقي."
+msgstr "Set the incoming register's opening number before registering mail: enter the last number used in the paper register."
+
+msgid "الرقم أو الموضوع أو الجهة"
+msgstr "Number, subject or entity"
+
+msgid "تعديل الوارد"
+msgstr "Edit incoming mail"
+
+msgid "سُجّل من قبل كتاب من الجهة نفسها بالرقم والتاريخ نفسيهما:"
+msgstr "A letter from the same entity with the same number and date is already registered:"
+
+msgid "إن كان كتاباً آخر فعلّم «ليس مكرراً؛ سجّله» أدناه، وأعد اختيار الملفات إن أرفقتها."
+msgstr "If this is a different letter, tick \"Not a duplicate; register it\" below, and choose any files again."
+
+msgid "رفع الملفات متوقف حالياً. سجّل الوارد بلا ملف واذكر مكان الأصل."
+msgstr "File uploads are currently stopped. Register the letter without a file and state where the original is."
+
+msgid "تسجيل ومنح الرقم"
+msgstr "Register and assign number"
+
+msgid "حفظ رقم الافتتاح"
+msgstr "Save opening number"
+
+msgid "إلى سجل البريد"
+msgstr "To the mail register"
+
+#, python-format
+msgid "أدخل آخر رقم مستعمل في السجل الورقي لسنة %(y)s، فيأخذ أول قيد الرقم الذي يليه. يمكن التصحيح حتى يُمنح أول رقم، ثم يُقفل نهائياً."
+msgstr "Enter the last number used in the paper register for %(y)s; the first entry takes the number after it. You can correct it until the first number is assigned; then it is locked for good."
+
+msgid "هل تريد سحب هذا الملف؟ لا يمكن التراجع عنه."
+msgstr "Withdraw this file? This cannot be undone."
+
+msgid "PDF أو صور أو مستندات، مجموعها حتى 50 ميجابايت؛ أضف ما زاد من صفحة القيد. احفظ البريد الإلكتروني PDF قبل رفعه."
+msgstr "PDFs, images or documents, up to 50 MB in total; add any more from the entry page. Save emails as PDF before uploading."
+
+msgid "مجموع الملفات يتجاوز 50 ميجابايت. اختر أقل منها، ثم أضف البقية من صفحة القيد."
+msgstr "The files exceed 50 MB in total. Choose fewer, then add the rest from the entry page."
+
+msgid "إنشاء مسودة كتاب صادر"
+msgstr "Outgoing letter draft created"
+
+msgid "تعديل محتوى كتاب صادر"
+msgstr "Outgoing letter content changed"
+
+msgid "حذف مسودة كتاب صادر"
+msgstr "Outgoing letter draft deleted"
+
+msgid "تقديم كتاب صادر للاعتماد"
+msgstr "Outgoing letter submitted for approval"
+
+msgid "مراجعة كتاب صادر"
+msgstr "Outgoing letter reviewed"
+
+msgid "إعادة كتاب صادر إلى مسودة"
+msgstr "Outgoing letter returned to draft"
+
+msgid "اعتماد كتاب صادر وترقيمه"
+msgstr "Outgoing letter approved and numbered"
+
+msgid "إصدار كتاب برفع نسخته الموقّعة"
+msgstr "Letter issued by uploading its signed copy"
+
+msgid "إلغاء كتاب صادر معتمد"
+msgstr "Approved outgoing letter cancelled"
+
+msgid "ارفع ملف الكتاب النهائي بصيغة PDF."
+msgstr "Upload the final letter as a PDF."
+
+msgid "لا تُحذف إلا المسودة."
+msgstr "Only a draft can be deleted."
+
+msgid "لا تُقدَّم للاعتماد إلا المسودة."
+msgstr "Only a draft can be submitted for approval."
+
+msgid "شارك مدير القسم في إعداد هذا الكتاب؛ اختر من يراجعه."
+msgstr "The Head of Department took part in preparing this letter; choose who will review it."
+
+msgid "لا يحتاج هذا الكتاب إلى مراجع."
+msgstr "This letter does not need a reviewer."
+
+msgid "رُوجع هذا الكتاب من قبل."
+msgstr "This letter has already been reviewed."
+
+msgid "سبب الإعادة إلزامي."
+msgstr "A reason for returning the letter is required."
+
+msgid "تعذر الاعتماد: ملف من ملفات الكتاب مفقود أو لا يطابق بصمته المسجّلة. سُجّلت الواقعة؛ أبلغ مدير النظام."
+msgstr "Approval failed: one of the letter's files is missing or does not match its recorded fingerprint. The incident was logged; notify the system administrator."
+
+msgid "لا يُلغى إلا كتاب معتمد لم تُرفع نسخته الموقّعة."
+msgstr "Only an approved letter whose signed copy has not been uploaded can be cancelled."
+
+msgid "لا تُرفع نسخة موقّعة إلا لكتاب معتمد أو صادر."
+msgstr "A signed copy can only be uploaded for an approved or issued letter."
+
+msgid "أقرّ بأن النسخة الموقّعة مطابقة للأصل المعتمد وتحمل رقمه الصحيح."
+msgstr "Confirm that the signed copy matches the approved original and carries its correct number."
+
+msgid "لا تملك صلاحية اعتماد الكتب وإلغائها."
+msgstr "You do not have permission to approve or cancel letters."
+
+msgid "لا يُعتمد هذا القيد من سجل البريد."
+msgstr "This entry is not approved from the mail register."
+
+msgid "صفة حسابك غير محددة (مدير القسم أو معاونه)؛ اطلب من مدير التطبيق ضبطها أولاً."
+msgstr "Your account's title (Head of Department or deputy) is not set; ask the application administrator to set it first."
+
+msgid "شاركت في إعداد هذا الكتاب، فلا تعتمده؛ يعتمده مدير القسم."
+msgstr "You took part in preparing this letter, so you cannot approve it; the Head of Department approves it."
+
+msgid "شاركت في إعداد هذا الكتاب، فلا تعتمده قبل أن يراجعه غيرك."
+msgstr "You took part in preparing this letter, so someone else must review it before you approve it."
+
+msgid "تغيّر محتوى الكتاب بعد مراجعته؛ أعده إلى مسودة ليُراجع من جديد."
+msgstr "The letter changed after its review; return it to draft so it can be reviewed again."
+
+msgid "تغيّرت مهمة الكتاب أثناء الإجراء؛ أعد المحاولة."
+msgstr "The letter's engagement changed during this action; try again."
+
+msgid "اكتب الجهة التي يُوجَّه إليها الكتاب."
+msgstr "Enter who the letter is addressed to."
+
+msgid "اختر المُصدِر."
+msgstr "Choose the issuer."
+
+msgid "لا ملف أصل لهذا الكتاب؛ ارفعه أولاً."
+msgstr "This letter has no original file; upload it first."
+
+msgid "لا يوجد حساب فعّال يوقّع باسم هذا المُصدِر؛ راجع مدير التطبيق أو غيّر المُصدِر."
+msgstr "No active account can sign for this issuer; contact the application administrator or change the issuer."
+
+msgid "لم يُختر موقّع؛ عدّل الكتاب واختره."
+msgstr "No signatory is chosen; edit the letter and choose one."
+
+msgid "هذه آخر نسخة موقّعة لكتاب صادر؛ ارفع بديلها قبل سحبها."
+msgstr "This is the last signed copy of an issued letter; upload its replacement before withdrawing it."
+
+msgid "تغيّر الكتاب بعد فتح الصفحة؛ أعد فتحها واقرأه قبل المتابعة."
+msgstr "The letter changed after you opened the page; reopen it and read it before continuing."
+
+msgid "هذا الكتاب ليس تقريراً، فلا نسخة تقرير له."
+msgstr "This letter is not a report, so it has no report version."
+
+msgid "حدد نسخة التقرير الرسمية التي وُقّعت."
+msgstr "Specify the official report version that was signed."
+
+msgid "هذا الكتاب ليس قيد الاعتماد."
+msgstr "This letter is not pending approval."
+
+msgid "اعتُمد هذا الكتاب وأخذ رقمه، فلا يتغير محتواه ولا ملفاته."
+msgstr "This letter has been approved and numbered, so its content and files cannot change."
+
+msgid "الموقّع المختار لا يوقّع الآن باسم هذا المُصدِر؛ اختر غيره."
+msgstr "The chosen signatory cannot currently sign for this issuer; choose another."
+
+msgid "يراجع الكتاب معاون المدير أو مسؤول شعبة، بحساب فعّال ولم يشارك في إعداده."
+msgstr "The reviewer must be the Deputy Head of Department or a division head with an active account who took no part in preparing the letter."
+
+msgid "مهمة قيد التقرير تتبع التقرير نفسه، فلا تتغير هنا."
+msgstr "A report entry follows its report's engagement, so it cannot be changed here."
+
+msgid "الجهة المرسلة"
+msgstr "Sender"
+
+msgid "الجهة المرسل إليها"
+msgstr "Recipient"
+
+msgid "الاستلام والربط"
+msgstr "Receipt and links"
+
+msgid "السجل الورقي"
+msgstr "Paper register"
+
+msgid "الدائرة أو القسم"
+msgstr "Department"
+
+msgctxt "ملف في سجل البريد"
+msgid "سحب"
+msgstr "Withdraw"
+
+msgid "تأكيد عدم التكرار"
+msgstr "Confirm it is not a duplicate"
+
+msgid "تأكيد السحب"
+msgstr "Confirm withdrawal"
+
+msgid "تأكيد الرفع"
+msgstr "Confirm upload"
+
+msgid "المُصدِر والموقّع"
+msgstr "Issuer and signatory"
+
+msgid "الربط والتصنيف"
+msgstr "Links and classification"
+
+msgid "ملف الكتاب"
+msgstr "Letter file"
+
+msgid "كما تُكتب في الكتاب، مثل «فروع الشركة»."
+msgstr "As written in the letter, for example \"Company branches\"."
+
+msgid "الموقّع"
+msgstr "Signatory"
+
+msgid "اتركه ليُؤخذ من المُصدِر، واختره إن كان له أكثر من موقّع."
+msgstr "Leave as is to use the issuer's signatory; choose one if the issuer has several."
+
+msgid "ربط الكتاب بمهمة يجعله مرئياً لفريقها، ما لم يكن «سري للغاية»."
+msgstr "Linking the letter to an engagement makes it visible to its team, unless it is Top secret."
+
+msgid "ملف الكتاب النهائي"
+msgstr "Final letter file"
+
+msgid "PDF حتى 50 ميجابايت، كما سيُطبع ويُوقَّع. المرفقات تُضاف من صفحة الكتاب."
+msgstr "PDF up to 50 MB, exactly as it will be printed and signed. Add attachments from the letter's page."
+
+msgid "ملف بديل (اختياري)"
+msgstr "Replacement file (optional)"
+
+msgid "PDF حتى 50 ميجابايت، يحل محل الملف الحالي. اتركه فارغاً ليبقى الحالي."
+msgstr "PDF up to 50 MB; it replaces the current file. Leave empty to keep the current one."
+
+msgid "المراجع"
+msgstr "Reviewer"
+
+msgid "شارك مدير القسم في إعداد هذا الكتاب، فيراجعه غيره قبل اعتماده."
+msgstr "The Head of Department took part in preparing this letter, so someone else reviews it before approval."
+
+#, python-format
+msgid "النسخة %(number)s"
+msgstr "Version %(number)s"
+
+msgid "PDF أو صورة للكتاب بعد توقيعه، حتى 50 ميجابايت."
+msgstr "PDF or image of the letter after signing, up to 50 MB."
+
+msgid "نسخة التقرير التي وُقّعت"
+msgstr "Report version that was signed"
+
+msgid "أقرّ بأن النسخة مطابقة للأصل المعتمد وتحمل رقمه الصحيح"
+msgstr "I confirm that this copy matches the approved original and carries its correct number"
+
+msgid "أقرّ بخلو الملف من أرقام البطاقات قبل رفعه."
+msgstr "Confirm that the file contains no card numbers before uploading it."
+
+msgid "موقّع المُصدِر"
+msgstr "Issuer's signatory"
+
+msgid "شارك مدير القسم في إعداد هذا الكتاب، ولا يوجد من يراجعه: معاون المدير أو مسؤول شعبة، بحساب فعّال ولم يشارك في إعداده."
+msgstr "The Head of Department took part in preparing this letter, and no one is available to review it: a Deputy Head of Department or division head with an active account who took no part in preparing it."
+
+msgid "حُذفت المسودة."
+msgstr "Draft deleted."
+
+msgid "قُدِّم الكتاب للاعتماد."
+msgstr "Letter submitted for approval."
+
+msgid "سُجّلت مراجعتك للكتاب."
+msgstr "Your review of the letter was recorded."
+
+msgid "أُعيد الكتاب إلى مسودة."
+msgstr "Letter returned to draft."
+
+msgid "أُلغي الكتاب، وبقي رقمه في السجل."
+msgstr "Letter cancelled; its number stays in the register."
+
+msgid "رُفعت النسخة الموقّعة."
+msgstr "Signed copy uploaded."
+
+msgid "رفع الملفات متوقف حالياً، ولا يُنشأ كتاب جاهز بلا ملفه."
+msgstr "File uploads are currently off, and a ready letter cannot be created without its file."
+
+#, python-format
+msgid "اعتُمد الكتاب بالرقم %(number)s. دوّن الرقم والتاريخ على النسخة الورقية."
+msgstr "Letter approved with number %(number)s. Write the number and date on the paper copy."
+
+msgid "تغيّر الكتاب بعد فتح الصفحة، فلم يُنفَّذ الإجراء. هذا محتواه الآن؛ راجعه قبل المتابعة."
+msgstr "The letter changed after you opened the page, so the action was not carried out. This is its current content; check it before continuing."
+
+msgid "حُفظت مسودة الكتاب. راجعها ثم قدّمها للاعتماد."
+msgstr "Letter draft saved. Check it, then submit it for approval."
+
+msgid "حُفظت تعديلات الكتاب."
+msgstr "Letter changes saved."
+
+msgid "سبب الإعادة"
+msgstr "Reason for return"
+
+msgid "كتاب صادر ينتظر مراجعتك أو اعتمادك"
+msgstr "Outgoing letter awaiting your review or approval"
+
+msgid "اعتماد كتاب صادر أو إعادته إلى مسودة"
+msgstr "Outgoing letter approved or returned to draft"
+
+msgid "تأكيد التقديم"
+msgstr "Confirm submission"
+
+msgid "تسجيل المراجعة"
+msgstr "Record review"
+
+msgid "اعتماد الكتاب يمنحه رقمه وتاريخه في السجل، ولا يمكن التراجع عنه."
+msgstr "Approving the letter gives it its number and date in the register and cannot be undone."
+
+msgid "اعتماد الكتاب"
+msgstr "Approve letter"
+
+msgid "رفع النسخة الموقّعة"
+msgstr "Upload signed copy"
+
+msgid "المنصب"
+msgstr "Position"
+
+msgid "الإعداد"
+msgstr "Preparation"
+
+msgid "أنشأه"
+msgstr "Created by"
+
+msgid "شارك في إعداده"
+msgstr "Prepared with"
+
+msgid "المراجعة والاعتماد"
+msgstr "Review and approval"
+
+msgid "قدّمه"
+msgstr "Submitted by"
+
+msgid "المراجع المطلوب"
+msgstr "Requested reviewer"
+
+msgid "الإلغاء"
+msgstr "Cancellation"
+
+msgid "ألغاه"
+msgstr "Cancelled by"
+
+msgid "تاريخ الإلغاء"
+msgstr "Cancelled on"
+
+msgid "مراحل الكتاب"
+msgstr "Letter stages"
+
+msgid "أُعيد الكتاب إلى مسودة"
+msgstr "Letter returned to draft"
+
+msgid "اكتب الرقم والتاريخ على الكتاب الورقي، ثم ارفع نسخته بعد توقيعه."
+msgstr "Write the number and date on the paper letter, then upload its copy once signed."
+
+msgid "يُسجَّل باسمك أنك راجعت الكتاب بمحتواه الحالي."
+msgstr "It is recorded under your name that you reviewed the letter in its current form."
+
+msgid "تأكيد المراجعة"
+msgstr "Confirm review"
+
+msgid "هل تريد حذف هذه المسودة؟ لا يمكن استعادتها بعد الحذف."
+msgstr "Delete this draft? It cannot be restored."
+
+msgid "حذف المسودة"
+msgstr "Delete draft"
+
+msgid "إلغاء الكتاب"
+msgstr "Cancel letter"
+
+msgid "إلغاء الكتاب نهائي ولا يمكن التراجع عنه. يبقى رقمه في السجل ولا يُمنح لكتاب آخر."
+msgstr "Cancelling the letter is final and cannot be undone. Its number stays in the register and is not given to another letter."
+
+msgid "رفع نسخة موقّعة أحدث"
+msgstr "Upload a newer signed copy"
+
+msgid "إضافة مرفق"
+msgstr "Add attachment"
+
+msgid "تعديل الكتاب أو تغيير ملفاته يعيد الكتاب إلى مسودة ويلغي المراجعة، فيُقدَّم من جديد."
+msgstr "Editing the letter or changing its files returns it to draft and clears the review, so it must be submitted again."
+
+msgid "كتاب صادر"
+msgstr "Outgoing letter"
+
+msgid "تعديل الكتاب الصادر"
+msgstr "Edit outgoing letter"
+
+msgid "كتاب صادر جاهز"
+msgstr "Ready outgoing letter"
+
+msgid "تغيّر الكتاب بعد فتح الصفحة، فلم تُحفظ تعديلاتك. ما كتبته باقٍ في النموذج أدناه؛ قارنه بالمحتوى الحالي ثم احفظ ليحل محله."
+msgstr "The letter changed after you opened the page, so your changes were not saved. What you typed is still in the form below; compare it with the current content, then save to replace it."
+
+msgid "وأعد اختيار الملف البديل."
+msgstr "Choose the replacement file again too."
+
+msgid "المحتوى الحالي"
+msgstr "Current content"
+
+msgid "الكتاب مقدَّم للاعتماد. حفظ أي تعديل يعيد الكتاب إلى مسودة ويلغي المراجعة، فيُقدَّم من جديد."
+msgstr "This letter has been submitted for approval. Saving any change returns it to draft and clears the review, so it must be submitted again."
+
+msgid "أُضيف بعد فتح الصفحة"
+msgstr "Added after you opened the page"
+
+msgid "سُحب ملف كان في الكتاب حين فتحت الصفحة."
+msgstr "A file that was in the letter when you opened the page has been withdrawn."
+
+msgid "إعادة قيد إلى أرشيف سجل البريد"
+msgstr "Mail register entry returned to the archive"
+
+msgid "أرشيف سجل البريد"
+msgstr "Mail register archive"
+
+#, python-format
+msgid "أرشيف سنة %(year)s"
+msgstr "%(year)s archive"
+
+msgid "هذا القيد مؤرشف، فهو للقراءة فقط. يعيد فتحه مدير القسم أو معاونه بسبب."
+msgstr "This entry is archived, so it is read-only. The Head of Department or deputy can reopen it with a reason."
+
+msgid "هذا القيد غير مغلق ولا مؤرشف، فلا حاجة إلى إعادة فتحه."
+msgstr "This entry is neither closed nor archived, so it does not need reopening."
+
+msgid "يعود الوارد إلى الأرشيف بإغلاقه."
+msgstr "An incoming entry returns to the archive when it is closed."
+
+msgid "لم يُعَد فتح هذا القيد من الأرشيف."
+msgstr "This entry has not been reopened from the archive."
+
+msgid "ينتظر هذا القيد نسخته الموقّعة؛ يعود إلى الأرشيف برفعها."
+msgstr "This entry is awaiting its signed copy; it returns to the archive when that copy is uploaded."
+
+#, python-format
+msgid "لا قيود في سجل سنة %(year)s بعد."
+msgstr "No entries in the %(year)s register yet."
+
+#, python-format
+msgid "لا قيود مؤرشفة من سنة %(year)s."
+msgstr "No archived entries from %(year)s."
+
+msgid "انتهى العمل على القيد."
+msgstr "Work on this entry is finished."
+
+msgid "الأرشيف"
+msgstr "Archive"
+
+#, python-format
+msgid "%(message)s انتقل القيد إلى أرشيف سنة %(year)s."
+msgstr "%(message)s The entry has moved to the %(year)s archive."
+
+msgid "عرضها في الأرشيف"
+msgstr "View them in the archive"
+
+msgid "عرض المجموعة كلها"
+msgstr "Show the whole group"
+
+msgid "لم تكتمل بعد، وتبقى هنا بأرقامها وتواريخها الأصلية حتى تكتمل."
+msgstr "Not complete yet. They stay here with their original numbers and dates until they are."
+
+msgid "قيود لم تكتمل، بأرقامها وتواريخها الأصلية."
+msgstr "Entries not complete yet, with their original numbers and dates."
+
+#, python-format
+msgid "قيود مطابقة لبحثك في الأرشيف: %(archived_matches)s."
+msgstr "Archived entries matching your search: %(archived_matches)s."
+
+#, python-format
+msgid "مفتوح من سنوات سابقة (%(total)s)"
+msgstr "Open from previous years (%(total)s)"
+
+#, python-format
+msgid "أحدث %(shown)s قيود لم تكتمل، بأرقامها وتواريخها الأصلية."
+msgstr "The latest %(shown)s entries not complete yet, with their original numbers and dates."
+
+#, python-format
+msgid "العودة إلى سجل %(year)s"
+msgstr "Back to the %(year)s register"
+
+#, python-format
+msgid "سجل %(year)s"
+msgstr "%(year)s register"
+
+msgid "إعادة إلى الأرشيف"
+msgstr "Return to archive"
+
+#, python-format
+msgid "سجل سنة %(year)s، وما لم يكتمل من السنوات السابقة."
+msgstr "The %(year)s register, plus anything not complete from previous years."
+
+msgid "سنوات الأرشيف وعدد قيود كل سجل"
+msgstr "Archive years and the number of entries in each register"
+
+msgid "لا قيود مؤرشفة بعد. تنتقل القيود المكتملة إلى هنا تلقائياً مع بداية كل سنة."
+msgstr "No archived entries yet. Completed entries move here automatically at the start of each year."
+
+msgid "لتغييره أعد فتحه بسبب يُحفظ في القيد، وتُسجَّل إعادة الفتح في سجل التدقيق."
+msgstr "To change it, reopen it with a reason, which is kept on the entry. Reopening is recorded in the audit log."
+
+msgid "يعيد فتحه مدير القسم أو معاونه."
+msgstr "Only the Head of Department or deputy can reopen it."
+
+msgid "ويمكنك رفع تصنيفه دون إعادة فتحه."
+msgstr "You can raise its classification without reopening it."
+
+msgid "يعود إلى الأرشيف بإغلاقه."
+msgstr "It returns to the archive when it is closed."
+
+msgid "يبقى ملغى برقمه، وتتغير مهمته وتصنيفه فقط، ثم يُعاد إلى الأرشيف."
+msgstr "It stays cancelled and keeps its number. Only its engagement and classification can change before it is returned to the archive."
+
+msgid "تتغير مهمته وتصنيفه، وتُرفع نسخة موقّعة أحدث. ورفعها يعيده إلى الأرشيف."
+msgstr "Its engagement and classification can change, and a newer signed copy can be uploaded. Uploading one returns it to the archive."
+
+#, python-format
+msgid "هذا القيد في أرشيف سنة %(year)s، وهو للقراءة فقط."
+msgstr "This entry is in the %(year)s archive and is read-only."
+
+#, python-format
+msgid "أُعيد فتح هذا القيد من سجل سنة %(year)s."
+msgstr "This entry was reopened from the %(year)s register."
+
+msgid "أُعيد فتحه"
+msgstr "Reopened"
+
+msgid "أقسام سجل البريد"
+msgstr "Mail register sections"
+
+msgid "سجلات السنوات المنتهية، للقراءة فقط."
+msgstr "Registers of finished years, read-only."
+
+msgid "بحث في كل السنوات"
+msgstr "Search all years"
+
+msgid "السجل"
+msgstr "Register"
+
+msgid "قيود اكتملت، للقراءة فقط."
+msgstr "Completed entries, read-only."
+
+msgid "يتغير تصنيفه، ومهمته تتبع التقرير. ويعيده إلى الأرشيف رفع نسخة موقّعة لآخر إصدار من التقرير."
+msgstr "Its classification can change; its engagement follows the report. Uploading a signed copy of the latest report version returns it to the archive."
+
+msgid "آخر إعادة فتح"
+msgstr "Last reopening"
+
+msgid "رقم داخلي"
+msgstr "Internal number"
+
+msgid "قيد التقرير في سجل البريد"
+msgstr "Mail register entry"
+
+msgid "ضبط رقم الافتتاح"
+msgstr "Set the opening number"
+
+#, python-format
+msgid "نسخة التقرير %(number)s"
+msgstr "Report version %(number)s"
+
+msgid "لا نسخة موقّعة في هذا القيد بعد. ملف التقرير الرسمي محفوظ في صفحة التقرير."
+msgstr "This entry has no signed copy yet. The official report file is kept on the report page."
+
+msgid "لا يصدر التقرير قبل أن يضبط مدير القسم رقم افتتاح سجل الصادر."
+msgstr "The report cannot be issued until the Head of Department sets the opening number of the outgoing register."
+
+msgid "لا معتمد مسجّلاً لهذا التقرير، فلا يُعرف رمز مُصدِره."
+msgstr "This report has no recorded approver, so its issuer code is unknown."
+
+#, python-format
+msgid "صفة معتمد التقرير %(name)s غير محددة (مدير القسم أو معاونه)؛ اطلب من مدير التطبيق ضبطها قبل الإصدار."
+msgstr "The title of the report approver, %(name)s, is not set (Head of Department or deputy). Ask the application administrator to set it before issuing."
+
+msgid "لا يأخذ رقماً من السجل إلا تقرير معتمد لم يصدر."
+msgstr "Only an approved report that has not been issued takes a number from the register."
+
+msgid "تغيّرت مهمة التقرير الآن؛ أعد المحاولة."
+msgstr "The report's engagement has just changed. Try again."
+
+msgid "رقم التقرير الرسمي وتاريخه ورمز مُصدِره ووقت اعتماده تُكتب مرة واحدة ولا تُعدَّل."
+msgstr "The report's official number, its date, its issuer code and its approval time are written once and cannot be changed."
+
+msgid "لا يأخذ التقرير رقمه الرسمي إلا عند إصداره."
+msgstr "A report takes its official number only when it is issued."
+
+msgid "إدراج تقرير في سجل الصادر"
+msgstr "Report entered in the outgoing register"
+
+msgid "تصحيح تقرير له قيد في سجل الصادر"
+msgstr "Correction of a report entered in the outgoing register"
+
+msgid "اطبع آخر نسخة من ملف التقرير الرسمي في صفحة التقرير، ثم ارفعها هنا بعد توقيعها."
+msgstr "Print the latest version of the official report file from the report page, then upload it here once signed."
+
+msgid "هذه آخر نسخة موقّعة لهذه النسخة من التقرير؛ ارفع بديلها قبل سحبها."
+msgstr "This is the last signed copy of this report version; upload its replacement before withdrawing it."
+
+msgid "لا يُكتب الرأي المهني ولا يُعتمد بعد اعتماد التقرير."
+msgstr "The professional opinion cannot be written or approved after the report is approved."
+
+msgid "الرأي المهني معتمد من قبل."
+msgstr "The professional opinion is already approved."
+
+msgid "اكتب نص الرأي المهني قبل اعتماده."
+msgstr "Write the professional opinion before approving it."
+
+msgid "نص الرأي المهني مطلوب."
+msgstr "The professional opinion text is required."
+
+msgid "الرأي المهني المستقل للتقرير السنوي وحده."
+msgstr "The independent professional opinion applies to the annual report only."
+
+msgid "تعذّر حفظ الرأي المهني أو اعتماده؛ أعد المحاولة، وإن تكرر فأبلغ مدير النظام."
+msgstr "The professional opinion could not be saved or approved. Try again, and tell the system administrator if it happens again."
+
+msgid "مراجع التقرير يجب أن يختلف عمّن أرسله للمراجعة (فصل المهام)."
+msgstr "The report reviewer must be different from the person who submitted it for review (segregation of duties)."
+
+msgid "لا يُرسل التقرير للمراجعة دون تسجيل من أرسله."
+msgstr "The report cannot be submitted for review without recording who submitted it."
+
+msgid "مُرسِل التقرير يُكتب مع إرساله للمراجعة وحده ولا يُعدَّل."
+msgstr "The report's submitter is recorded only when it is submitted for review, and cannot be changed."
+
+msgid "الدور غير مؤهل لهذه الصلاحية"
+msgstr "The role is not eligible for this permission"
+
+msgid "غير فعّالة"
+msgstr "Inactive"
+
+msgid "التفاصيل محجوبة: القيد خارج نطاق اطلاعك في سجل البريد."
+msgstr "Details hidden: this entry is outside your access in the correspondence register."
+
+msgid "معتمد هذا التقرير %(name)s لم يعد بدور مدير القسم ومعاونه، فلا تُضبط له صفة ولا يُعرف رمز مُصدِره. اطلب من مدير التطبيق إعادة الدور إليه مؤقتاً بطلب صلاحية ثم ضبط صفته، وأصدر التقرير بعدها."
+msgstr "The approver of this report, %(name)s, no longer has the Head and Deputy Head of Department role, so their title cannot be set and the issuer code is unknown. Ask the application administrator to restore the role temporarily through an access request and set the title, then issue the report."
+
+msgid "لا يبقى للتقرير مراجع ومعتمد مختلفان من غير مُعدّيه (فصل المهام). يلزم مراجع مستقل آخر، أو معتمد مستقل آخر محدد الصفة؛ فإن لم يوجد فاطلب من مدير النظام توفيره."
+msgstr "No separate reviewer and approver who did not prepare the report would remain (segregation of duties). Another independent reviewer, or another independent approver with a set title, is needed; if there is none, ask the system administrator to provide one."
+
+msgid "لا يُرسل التقرير: فريق المهمة لا يترك له مراجعاً ومعتمداً مختلفين من غير مُعدّيه (فصل المهام). اطلب تعديل فريق المهمة ثم أرسله."
+msgstr "The report cannot be submitted: the engagement team leaves no separate reviewer and approver who did not prepare it (segregation of duties). Ask for the engagement team to be changed, then submit it."
+
+msgid "تنقص فترة التقرير (من وإلى)، وهي لازمة قبل إرساله ومراجعته واعتماده. يستطيع إدخالها أي عضو في فريق المهمة، ويُسند الأعضاء من صفحة المهمة."
+msgstr "The report period (from and to) is missing. It is needed before the report is submitted, reviewed and approved. Any member of the engagement team can enter it. Members are assigned on the engagement page."
+
+msgid "ينقص تاريخ اجتماع مناقشة الملاحظات وحضوره، وهما لازمان قبل اعتماد التقرير وإصداره."
+msgstr "The date and attendees of the findings discussion meeting are missing. They are needed before the report is approved and issued."
+
+msgid "فترة التقرير واجتماع مناقشته لا يُعدَّلان بعد اعتماده."
+msgstr "The report period and its discussion meeting cannot be changed after approval."
+
+msgid "لا تملك تعديل فترة هذا التقرير واجتماع مناقشته في حالته هذه."
+msgstr "You cannot edit this report's period and discussion meeting in its current state."
+
+msgid "تم حفظ بيانات التقرير."
+msgstr "Report details saved."
+
+msgid "بداية الفترة"
+msgstr "Period start"
+
+msgid "نهاية الفترة"
+msgstr "Period end"
+
+msgid "فترة التقرير"
+msgstr "Report period"
+
+msgid "تاريخ الاجتماع"
+msgstr "Meeting date"
+
+msgid "حضور الاجتماع"
+msgstr "Meeting attendees"
+
+msgid "اجتماع مناقشة الملاحظات"
+msgstr "Findings discussion meeting"
+
+msgid "اكتب كل اسم في سطر. لا تُطبع الأسماء في التقرير، ويراها مُعدّوه ومن يراجعه أو يعتمده."
+msgstr "Enter one name per line. Names are not printed in the report. Its preparers, reviewers and approvers can see them."
+
+msgid "اكتب كل اسم في سطر. لا تُطبع الأسماء في التقرير، ويراها مُعدّوه ومن يراجعه أو يعتمده، وحامل صلاحية إصداره حتى يصدر."
+msgstr "Enter one name per line. Names are not printed in the report. Its preparers, reviewers and approvers can see them, and until it is issued, whoever can issue it."
+
+msgid "تغيّرت بيانات التقرير بعد فتح الصفحة، فلم تُحفظ تعديلاتك. ما كتبته باقٍ في النموذج أدناه؛ قارنه بالمحتوى الحالي ثم احفظ ليحل محله."
+msgstr "The report details changed after you opened the page, so your edits were not saved. What you typed is still in the form below; compare it with the current content, then save to replace it."
+
+msgid "لم يحن هذا التاريخ بعد. أدخل تاريخ اجتماع انعقد."
+msgstr "This date is in the future. Enter the date of a meeting that has taken place."
+
+msgid "أدخل بداية الفترة ونهايتها معاً."
+msgstr "Enter both the period start and the period end."
+
+msgid "أدخل تاريخ الاجتماع وأسماء الحضور معاً."
+msgstr "Enter both the meeting date and the attendees."
+
+msgid "نهاية الفترة قبل بدايتها."
+msgstr "The period end is before its start."
+
+msgid "تعديل فترة التقرير والاجتماع"
+msgstr "Edit report period and meeting"
+
+msgid "تغيير الفترة يلغي مراجعة الشعبة المسجَّلة، فتلزم مراجعة جديدة."
+msgstr "Changing the period cancels the recorded division review, so a new review will be needed."
+
+msgid "سُجّل الاجتماع"
+msgstr "Meeting recorded"
+
+msgid "تعديل فترة تقرير أو اجتماع مناقشته"
+msgstr "Report period or discussion meeting edited"
+
+msgid "مُعدّو التقرير لا يُحذفون من سجله: عليه يقوم منعهم من مراجعته واعتماده."
+msgstr "Report preparers are never removed from its record: it is what bars them from reviewing and approving the report."
+
+msgid "لا يتغير في سجل مُعدّي التقرير إلا ترتيب طباعتهم."
+msgstr "Only the print order can change in the record of a report's preparers."
+
+msgid "تقرير نتائج التدقيق"
+msgstr "Audit results report"
+
+msgid "رقم ونوع المهمة"
+msgstr "Engagement number and type"
+
+msgid "غير مجدولة في الخطة السنوية"
+msgstr "Not scheduled in the annual plan"
+
+msgid "مجدولة في الخطة السنوية"
+msgstr "Scheduled in the annual plan"
+
+msgid "عميل التدقيق"
+msgstr "Audit client"
+
+msgid "المقدمة:"
+msgstr "Introduction:"
+
+msgid "إيضاحات:"
+msgstr "Clarifications:"
+
+msgid "ت. جدول مصفوفة تقييم المخاطر:"
+msgstr "C. Risk rating matrix:"
+
+msgid "(الأثر)"
+msgstr "(Impact)"
+
+msgid "رقم الملاحظة:"
+msgstr "Finding number:"
+
+msgid "عنوان الملاحظة:"
+msgstr "Finding title:"
+
+msgid "نوع الملاحظة:"
+msgstr "Finding type:"
+
+msgid "نص الملاحظة:"
+msgstr "Finding text:"
+
+msgid "درجة الخطر"
+msgstr "Risk rating"
+
+msgid "الأثر:"
+msgstr "Impact:"
+
+msgid "التوصية:"
+msgstr "Recommendation:"
+
+msgid "إعداد"
+msgstr "Prepared by"
+
+#, python-format
+msgid "معاون مدير %(department)s"
+msgstr "Deputy Director, %(department)s"
+
+#, python-format
+msgid "مدير %(department)s"
+msgstr "Director, %(department)s"
+
+msgctxt "report_signature"
+msgid "اعتماد"
+msgstr "Approved by"
+
+msgid "اسم الشركة في الإعدادات"
+msgstr "the company name in the settings"
+
+msgid "اسم القسم في الإعدادات"
+msgstr "the department name in the settings"
+
+msgid "اسم الشعبة"
+msgstr "the division name"
+
+msgid "تذييل التقارير في الإعدادات"
+msgstr "the report footer in the settings"
+
+msgid "اسم عميل التدقيق"
+msgstr "the audit client's name"
+
+msgid "نطاق المهمة"
+msgstr "the engagement scope"
+
+msgid "نص المقدمة"
+msgstr "the introduction text"
+
+msgid "نص الإيضاحات"
+msgstr "the clarifications text"
+
+#, python-format
+msgid "عنوان الملاحظة %(number)s"
+msgstr "the title of finding %(number)s"
+
+#, python-format
+msgid "نوع الملاحظة %(number)s"
+msgstr "the type of finding %(number)s"
+
+#, python-format
+msgid "درجة خطر الملاحظة %(number)s"
+msgstr "the risk rating of finding %(number)s"
+
+#, python-format
+msgid "نص الملاحظة %(number)s"
+msgstr "the statement of finding %(number)s"
+
+#, python-format
+msgid "أثر الملاحظة %(number)s"
+msgstr "the effect of finding %(number)s"
+
+#, python-format
+msgid "توصية الملاحظة %(number)s"
+msgstr "the recommendation of finding %(number)s"
+
+#, python-format
+msgid "اسم المُعدّ «%(name)s»"
+msgstr "the preparer's name \"%(name)s\""
+
+msgid "اسم المعتمد"
+msgstr "the approver's name"
+
+msgid "منصب المعتمد"
+msgstr "the approver's title"
+
+#, python-format
+msgid "رموز لا تغطيها خطوط التقرير يُطبع رقم كل منها بدل شكله — %(places)s."
+msgstr "The report fonts do not cover some characters, so the code of each is printed instead — %(places)s."
+
+msgid "مبيّن أسفل الجدول"
+msgstr "Shown below the table"
+
+msgid "النطاق:"
+msgstr "Scope:"

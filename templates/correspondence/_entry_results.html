@@ -1,0 +1,23 @@
+{% load i18n %}
+{% include "components/spinner.html" with htmx=1 %}
+{% include "components/skeleton.html" with htmx=1 variant="table" rows="12345" %}
+{% if date_error %}<p class="alert alert-error" role="alert">{{ date_error }}</p>{% endif %}
+{% if archived_matches %}<p class="alert alert-info">{% blocktranslate %}قيود مطابقة لبحثك في الأرشيف: {{ archived_matches }}.{% endblocktranslate %} <a class="linklike" href="{{ archive_search_url }}">{% translate "عرضها في الأرشيف" %}</a></p>{% endif %}
+{% if previous %}{% blocktranslate asvar previous_heading with total=previous_total %}مفتوح من سنوات سابقة ({{ total }}){% endblocktranslate %}
+{% if previous_total > previous|length %}{% blocktranslate asvar previous_note with shown=previous|length %}أحدث {{ shown }} قيود لم تكتمل، بأرقامها وتواريخها الأصلية.{% endblocktranslate %}{% translate "عرض المجموعة كلها" as previous_label %}
+{% include "correspondence/_entry_table.html" with rows=previous heading=previous_heading note=previous_note note_url=previous_url note_label=previous_label %}
+{% else %}{% translate "لم تكتمل بعد، وتبقى هنا بأرقامها وتواريخها الأصلية حتى تكتمل." as previous_note %}
+{% include "correspondence/_entry_table.html" with rows=previous heading=previous_heading note=previous_note %}{% endif %}{% endif %}
+{% if page_obj.object_list %}
+{% if only_previous %}{% blocktranslate asvar heading with total=page_obj.paginator.count %}مفتوح من سنوات سابقة ({{ total }}){% endblocktranslate %}{% translate "قيود لم تكتمل، بأرقامها وتواريخها الأصلية." as note %}{% blocktranslate asvar note_label %}العودة إلى سجل {{ year }}{% endblocktranslate %}
+{% include "correspondence/_entry_table.html" with rows=page_obj.object_list sortable=1 note_url=current_url %}
+{% elif previous %}{% blocktranslate asvar heading %}سجل {{ year }}{% endblocktranslate %}{% include "correspondence/_entry_table.html" with rows=page_obj.object_list sortable=1 %}
+{% else %}{% include "correspondence/_entry_table.html" with rows=page_obj.object_list sortable=1 %}{% endif %}
+{% include "components/pager.html" with page_obj=page_obj qs=querystring hx_target="#entry-results" %}
+{% elif filtered %}
+{% if not previous %}{% translate "لا قيود تطابق المرشحات." as empty_text %}{% include "components/empty_state.html" with text=empty_text variant="filtered" %}{% endif %}
+{% elif can_register and not opening_missing %}
+{% translate "تسجيل وارد" as action_label %}{% url 'correspondence:incoming_create' as action_url %}{% include "components/empty_state.html" with text=empty_text %}
+{% else %}
+{% include "components/empty_state.html" with text=empty_text %}
+{% endif %}

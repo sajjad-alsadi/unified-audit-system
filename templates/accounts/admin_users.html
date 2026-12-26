@@ -18,10 +18,19 @@
 <tbody>
 {% for user in users %}
 <tr>
-  <td class="col-text" data-label="{% translate 'اسم المستخدم' %}">{{ user.username }}</td><td class="col-long" data-label="{% translate 'الاسم' %}">{{ user.full_name }}</td><td class="col-text" data-label="{% translate 'الدور' %}">{{ user.role|display_name|default:"—" }}</td>
+  <td class="col-text" data-label="{% translate 'اسم المستخدم' %}">{{ user.username }}</td><td class="col-long" data-label="{% translate 'الاسم' %}">{{ user.full_name }}</td><td class="col-text" data-label="{% translate 'الدور' %}"><span>{{ user.role|display_name|default:"—" }}{% if user.may_hold_head_title %}<br>{{ user.get_head_title_display }}{% endif %}</span></td>
   <td class="col-status" data-label="{% translate 'الحالة' %}">{% if user.is_active %}{% status_badge "active" t_active %}{% else %}{% status_badge "inactive" t_inactive %}{% endif %} {% if user.is_locked %}{% status_badge "locked" t_locked %}{% endif %}</td>
   <td class="col-status" data-label="{% translate 'المصادقة الثنائية' %}">{% if user.mfa_enabled %}{% translate "مفعّلة" %}{% else %}{% translate "غير مفعّلة" %}{% endif %}</td>
   <td class="actions col-actions">
+    {% if user.may_hold_head_title %}<div class="uas-rowactions"><details class="uas-inline-form">
+    <summary class="btn" data-variant="outline" data-size="sm">{% translate "ضبط الصفة" %}</summary>
+    <form method="post" action="{% url 'accounts:admin_user_head_title' user.id %}">
+    {% csrf_token %}
+    <label class="label" for="head-title-{{ user.id }}">{% translate "الصفة" %}</label>
+    <select id="head-title-{{ user.id }}" name="head_title">{% for value, label in head_titles %}<option value="{{ value }}"{% if value == user.head_title %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    <button class="btn" data-variant="primary" data-size="sm">{% translate "حفظ" %}</button>
+    </form>
+    </details></div>{% endif %}
     <div class="uas-rowactions">
     {% if user.is_locked %}<form method="post" action="{% url 'accounts:admin_user_unlock' user.id %}">{% csrf_token %}<button class="btn" data-variant="outline" data-size="sm">{% translate "فتح القفل" %}</button></form>{% endif %}
     {% if user.id != request.user.id %}<details class="uas-inline-form">
@@ -30,7 +39,7 @@
     {% csrf_token %}
     <label class="sr-only" for="mfa-reset-reason-{{ user.id }}">{% translate "سبب إعادة الضبط" %}</label>
     <input type="text" id="mfa-reset-reason-{{ user.id }}" name="reason" required maxlength="500" placeholder="{% translate 'سبب إعادة الضبط (إلزامي)' %}">
-    <button class="btn" data-variant="destructive" data-size="sm">{% translate "تأكيد إعادة الضبط" %}</button>
+    <button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "تأكيد إعادة الضبط" %}</button>
     </form>
     </details>{% endif %}
     {% if user.is_active %}<details class="uas-inline-form">
@@ -39,10 +48,10 @@
     {% csrf_token %}
     <label class="sr-only" for="force-pw-reason-{{ user.id }}">{% translate "سبب الإلزام" %}</label>
     <input type="text" id="force-pw-reason-{{ user.id }}" name="reason" required maxlength="500" placeholder="{% translate 'سبب الإلزام (إلزامي)' %}">
-    <button class="btn" data-variant="destructive" data-size="sm">{% translate "تأكيد الإلزام" %}</button>
+    <button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "تأكيد الإلزام" %}</button>
     </form>
     </details>{% endif %}
-    {% if user.is_active and user.id != request.user.id %}<form method="post" action="{% url 'accounts:admin_user_deactivate' user.id %}" data-hold-confirm="{% translate 'هل تريد تعطيل هذا المستخدم؟ ستُبطل جلساته النشطة.' %}">{% csrf_token %}<button class="btn" data-variant="destructive" data-size="sm">{% translate "تعطيل" %}</button></form>{% endif %}
+    {% if user.is_active and user.id != request.user.id %}<form method="post" action="{% url 'accounts:admin_user_deactivate' user.id %}" data-hold-confirm="{% translate 'هل تريد تعطيل هذا المستخدم؟ ستُبطل جلساته النشطة.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive" data-size="sm">{% translate "تعطيل" %}</button></form>{% endif %}
     {% if not user.is_active %}<form method="post" action="{% url 'accounts:admin_user_activate' user.id %}" data-confirm="{% translate 'هل تريد تفعيل هذا المستخدم؟' %}">{% csrf_token %}<button class="btn" data-variant="outline" data-size="sm">{% translate "تفعيل" %}</button></form>{% endif %}
     </div>
   </td>

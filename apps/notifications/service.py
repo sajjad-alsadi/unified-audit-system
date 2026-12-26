@@ -36,6 +36,7 @@ TARGET_URL_NAMES = {
     "destruction": "retention:requests",
     "entity": "universe:entity_detail",
     "user": "accounts:admin_users",
+    "correspondence": "correspondence:entry_detail",
 }
 
 
@@ -59,7 +60,7 @@ def reference_for(notification):
         from apps.reports.models import PeriodicReport
 
         report = PeriodicReport.objects.filter(pk=notification.target_id).first()
-        return f"{report.period_year}/{report.report_number}" if report else ""
+        return report.number_label if report else ""
     if notification.target_type == "destruction" and notification.target_id:
         from apps.retention.models import DestructionRequest
 
@@ -85,6 +86,12 @@ def reference_for(notification):
 
         user = User.objects.filter(pk=notification.target_id).first()
         return user.username if user else ""
+    if notification.target_type == "correspondence" and notification.target_id:
+        from apps.correspondence.models import Entry
+
+        # العدد وحده: الموضوع والجهة لا يخرجان من القيد
+        entry = Entry.objects.filter(pk=notification.target_id).first()
+        return entry.reference if entry else ""
     return ""
 
 
@@ -109,7 +116,7 @@ def target_url(notification):
     url_name = TARGET_URL_NAMES.get(notification.target_type)
     if url_name and notification.target_id:
         try:
-            if notification.target_type in {"finding", "entity", "engagement", "report", "plan", "workpaper"}:
+            if notification.target_type in {"finding", "entity", "engagement", "report", "plan", "workpaper", "correspondence"}:
                 return reverse(url_name, args=[notification.target_id])
             return reverse(url_name)
         except NoReverseMatch:
@@ -272,7 +279,7 @@ def _report_note(event_code, report, recipients, *, actor, audit_event):
         recipients=_eligible(recipients, actor=actor),
         target_type="report",
         target_id=report.pk,
-        reference=f"{report.period_year}/{report.report_number}",
+        reference=report.number_label,
         occurrence_key=audit_event.pk,
     )
 
@@ -490,3 +497,38 @@ def retry_pending_emails(limit=200):
     )
     send_emails(pending, reference="")
     return sum(1 for notification in pending if notification.emailed_at is not None)
+
+
+def _correspondence_note(event_code, entry, recipients, *, actor, audit_event):
+    """تنبيه عن قيد لمن يراه الآن وحده، فلا يصل رابط يعيد 404؛ وبلا موضوع ولا جهة. لا يقفل صفاً، فهو بعد أول حدث."""
+    from apps.correspondence.access import visible_entries
+
+    return notify(
+        event_code,
+        recipients=[
+            user for user in _eligible(recipients, actor=actor) if visible_entries(user).filter(pk=entry.pk).exists()
+        ],
+        target_type="correspondence",
+        target_id=entry.pk,
+        reference=entry.reference,
+        occurrence_key=audit_event.pk,
+    )
+
+
+def notify_correspondence_pending(entry, *, actor, audit_event):
+    """كتاب قُدِّم أو رُوجع: ينبَّه من ينتظره الآن، وهو المراجع المطلوب ما لم يراجع، ثم من يجوز له اعتماده."""
+    from apps.correspondence.outgoing import approval_problem
+
+    if entry.review_requested_from_id and not entry.reviewed_by_id:
+        recipients = [entry.review_requested_from]
+    else:
+        recipients = [user for user in _users_with_permission("correspondence.approve") if approval_problem(entry, user) is None]
+    return _correspondence_note(Event.CORRESPONDENCE_PENDING, entry, recipients, actor=actor, audit_event=audit_event)
+
+
+def notify_correspondence_decided(entry, *, actor, audit_event):
+    """كتاب أُعيد إلى مسودة أو اعتُمد: ينبَّه من أنشأه وكل من شارك في إعداده."""
+    participants = [row.user for row in entry.participants.select_related("user")]
+    return _correspondence_note(
+        Event.CORRESPONDENCE_DECIDED, entry, [entry.created_by, *participants], actor=actor, audit_event=audit_event
+    )

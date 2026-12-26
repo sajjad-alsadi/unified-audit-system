@@ -1,11 +1,14 @@
 import hashlib
+import logging
 from io import BytesIO
 
 import openpyxl
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import IntegrityError, models, transaction
+from django.db import DataError, IntegrityError, models, transaction
+from django.db.models import Case, F, IntegerField, When
+from django.db.models.functions import Cast, ExtractYear, Substr
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -14,27 +17,38 @@ from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
 
 from apps.accounts.middleware import client_ip
-from apps.accounts.permissions import require_permission
+from apps.accounts.permissions import permits, require_permission
 from apps.auditlog.service import record
 from apps.core.editor import render_editor, saved
 from apps.core.pagination import paginate
 from apps.core.parsing import parse_ui_date
 from apps.core.sorting import apply_sort
+from apps.correspondence.services import (
+    awaits_opening_by,
+    issue_report_entry,
+    report_corrected,
+    report_entry_for,
+    report_issuer_for,
+)
 from apps.engagements.models import Engagement
 from apps.findings.models import Status
 from apps.notifications import service as notification_service
 from apps.planning.models import AnnualPlan, PlanStatus, Quarter
+from apps.planning.views import plan_detail
+from apps.reports import actions
 from apps.reports import distribution as distribution_service
 from apps.reports import importer as importer_service
 from apps.reports import pdf as pdf_service
 from apps.reports.catalog import CATALOG
+from apps.reports.forms import ReportDetailsForm
 from apps.reports.labels import (
     PERFORMANCE_LABELS,
     REGULATORY_HINTS,
     REGULATORY_LABELS,
 )
 from apps.reports.models import (
-    STATE_TRANSITIONS,
+    FORM_TEMPLATE,
+    PERIOD_FIELDS,
     AnnualAuditOpinion,
     PeriodicReport,
     RecipientEntity,
@@ -50,8 +64,11 @@ from apps.reports.services import (
     approve_annual_opinion,
     compute_kpis,
     compute_periodic_review_summary,
+    opinion_actions,
     save_annual_opinion,
 )
+
+logger = logging.getLogger(__name__)
 
 # gettext_lazy (ن-17): تُترجم عند العرض بلغة الطلب.
 PERIODIC_LABELS = {
@@ -360,16 +377,26 @@ def kpi_export(request):
 
 
 REPORT_SORTS = {
-    "number": "report_number",
+    "number": "number_key",
     "type": "report_type",
     "year": "period_year",
 }
 
 
+def _number_key():
+    """سنة الرقم المعروض ثم الرقم عدداً: 4/1/9 قبل 4/2/10. والتسلسل ما بعد «4/1/» في الرقم الرسمي."""
+    sequence = Cast(Substr("official_reference", 5), IntegerField())
+    return Case(
+        When(official_reference="", then=F("period_year") * 1_000_000 + F("report_number")),
+        default=ExtractYear("official_dated_on") * 1_000_000 + sequence,
+        output_field=IntegerField(),
+    )
+
+
 @login_required
 @require_permission("reports.view_all")
 def report_list(request):
-    reports = PeriodicReport.objects.select_related("engagement")
+    reports = PeriodicReport.objects.select_related("engagement").annotate(number_key=_number_key())
     reports = apply_sort(request, reports, REPORT_SORTS, ("-period_year", "-report_number"))
     catalog_rows = [
         {
@@ -387,7 +414,18 @@ def report_list(request):
     return render(
         request,
         "reports/report_list.html",
-        {"page_obj": page, "catalog_rows": catalog_rows, "querystring": querystring},
+        {
+            "page_obj": page,
+            "catalog_rows": catalog_rows,
+            "querystring": querystring,
+            "can": {
+                "create": permits(request.user, report_create),
+                "view_kpis": permits(request.user, kpi_dashboard),
+                "view_role_exchange": permits(request.user, role_exchange),
+                "manage_texts": permits(request.user, text_list),
+                "import": permits(request.user, import_dashboard),
+            },
+        },
     )
 
 
@@ -496,23 +534,25 @@ def report_detail(request, pk):
         )
         for key in TextKey.values
     }
+    opinion = None
+    if report.report_type == ReportType.ANNUAL_INTERNAL_AUDIT:
+        opinion = AnnualAuditOpinion.objects.filter(report=report).select_related("prepared_by", "approved_by").first()
     return render(
         request,
         "reports/report_detail.html",
         {
             "report": report,
+            "preparers": report.printed_preparers(),
+            "shows_details": report.report_type == ReportType.ENGAGEMENT_RESULTS,
+            "sees_attendees": actions.may_see_attendees(request.user, report),
+            "register_entry": report_entry_for(request.user, report),
+            **_offered_actions(request.user, report, opinion),
             "versions": versions,
             "distributions": distributions,
             "recipient_entity_choices": RecipientEntity.choices,
             "texts": texts,
-            "transitions": STATE_TRANSITIONS.get(report.state, set()),
-            "pdf_supported": pdf_service.has_pdf_template(report.report_type),
             "state_choices": ReportState.choices,
-            "annual_opinion": (
-                AnnualAuditOpinion.objects.filter(report=report).select_related("prepared_by", "approved_by").first()
-                if report.report_type == ReportType.ANNUAL_INTERNAL_AUDIT
-                else None
-            ),
+            "annual_opinion": opinion,
             "next_year_plan": (
                 AnnualPlan.objects.filter(
                     year=report.period_year + 1,
@@ -526,16 +566,112 @@ def report_detail(request, pk):
     )
 
 
+def _offered_actions(user, report, opinion):
+    """`can`: ما يقبله الخادم من هذا المستخدم الآن. وما له وينقصه إعداد يُعرض سببه بدل زره."""
+    views = {
+        "edit_details": report_details_edit,
+        "submit": report_submit_review,
+        "review": report_review,
+        "return_draft": report_return_draft,
+        "approve": report_approve,
+        "issue": report_issue,
+        "correct": report_correct,
+    }
+    can, problems = {}, {}
+    for action, view in views.items():
+        mine = permits(user, view) and actions.is_open(action, report)
+        refusal = actions.refusal(action, user, report) if mine else None
+        can[action] = mine and refusal is None
+        if refusal and refusal.shown:
+            problems[action] = refusal.message
+    opinion_can = opinion_actions(user, report, opinion)
+    can["write_opinion"] = permits(user, annual_opinion_write) and opinion_can["write_opinion"]
+    can["approve_opinion"] = permits(user, annual_opinion_approve) and opinion_can["approve_opinion"]
+    can["preview"] = permits(user, report_pdf) and actions.may_preview(report)
+    can["distribute"] = permits(user, report_distribute) and actions.distributable_version(report) is not None
+    can["view_password"] = permits(user, distribution_password)
+    can["download_protected"] = permits(user, distribution_download)
+    can["open_plan"] = permits(user, plan_detail)
+    return {
+        "can": can,
+        "submit_problem": problems.get("submit") or problems.get("review"),
+        "approve_problem": problems.get("approve"),
+        "issue_problem": problems.get("issue"),
+        "can_open_register": "issue" in problems and awaits_opening_by(user),
+    }
+
+
+def _locked_with_engagement(pk):
+    """المهمة ثم التقرير: ترتيب القفل المشترك مع تعديل الفريق وسجل البريد، لما يقرأ المهمة أو يصل إلى السجل."""
+    engagement_id = get_object_or_404(PeriodicReport.objects.only("engagement_id"), pk=pk).engagement_id
+    if engagement_id is not None:
+        Engagement.objects.select_for_update(of=("self",)).get(pk=engagement_id)
+    report = _locked_report(pk)
+    if report.engagement_id != engagement_id:
+        raise ValidationError(_("تغيّرت مهمة التقرير الآن؛ أعد المحاولة."))
+    return report
+
+
 def _locked_report(pk):
     """يُقرأ التقرير مقفلاً داخل المعاملة الجارية؛ فحص الحالة يجري على الصف المقفل (ع-01)."""
     return get_object_or_404(PeriodicReport.objects.select_for_update(), pk=pk)
 
 
-def _discard_uncommitted_file(field_file):
-    """ملف كُتب على التخزين ضمن معاملة تراجعت: لا سجل يشير إليه، فيُزال حتى لا يبقى يتيماً."""
-    name = getattr(field_file, "name", "") if field_file is not None else ""
-    if name:
-        field_file.storage.delete(name)
+@login_required
+@require_permission("reports.view_all")
+def report_details_edit(request, pk):
+    """فترة تقرير نتائج التدقيق واجتماع مناقشته. من يعدّلهما تقرره `actions` بحالته، على الصف المقفل عند الحفظ."""
+    is_stale = False
+    try:
+        if request.method == "POST":
+            with transaction.atomic():
+                report = _locked_with_engagement(pk)
+                actions.require("edit_details", request.user, report)
+                form = ReportDetailsForm(request.POST, report=report)
+                is_valid = form.is_valid()
+                is_stale = is_valid and form.is_stale
+                is_saved = is_valid and not is_stale
+                if is_saved:
+                    _save_details(request, report, form.changed_values)
+                elif is_stale:
+                    form.show_as_current()
+            if is_saved:
+                messages.success(request, _("تم حفظ بيانات التقرير."))
+                return saved(request, redirect("reports:report_detail", pk=report.pk))
+        else:
+            report = get_object_or_404(PeriodicReport.objects.select_related("engagement"), pk=pk)
+            actions.require("edit_details", request.user, report)
+            form = ReportDetailsForm(report=report)
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
+        return redirect("reports:report_detail", pk=pk)
+    return render_editor(request, "reports/report_details_form.html", {"form": form, "report": report, "is_stale": is_stale})
+
+
+def _save_details(request, report, changed):
+    """تغيير الفترة يمسح المراجعة لأنها من المحتوى المراجَع، والاجتماع خارجه. والحدث يذكر ما تغيّر بلا أسماء الحضور."""
+    if not changed:
+        return
+    for field, value in changed.items():
+        setattr(report, field, value)
+    review_cleared = report.reviewed_by_id is not None and not set(PERIOD_FIELDS).isdisjoint(changed)
+    if review_cleared:
+        report.reviewed_by = None
+    report.save()
+    record(
+        "report_details_updated",
+        actor=request.user,
+        ip=client_ip(request),
+        object_type="reports.PeriodicReport",
+        object_id=report.pk,
+        changed_fields=list(changed),
+        review_cleared=review_cleared,
+    )
+
+
+def _warn_of_markers(request, report):
+    if warning := pdf_service.report_print_warning(report):
+        messages.warning(request, warning)
 
 
 @login_required
@@ -545,10 +681,9 @@ def report_submit_review(request, pk):
     """المُعِدّ (حامل report.create) يقدّم المسودة للمراجعة؛ لا يُضبط المراجع هنا (ن-11)."""
     try:
         with transaction.atomic():
-            report = _locked_report(pk)
-            if report.state != ReportState.DRAFT:
-                raise PermissionDenied()
-            report.state = ReportState.UNDER_REVIEW
+            report = _locked_with_engagement(pk)
+            actions.require("submit", request.user, report)
+            report.state, report.submitted_by = ReportState.UNDER_REVIEW, request.user
             report.save()
             event = record(
                 "report_submitted_review",
@@ -556,12 +691,14 @@ def report_submit_review(request, pk):
                 ip=client_ip(request),
                 object_type="reports.PeriodicReport",
                 object_id=report.pk,
+                preparers=sorted(map(str, report.preparer_ids())),
             )
             notification_service.notify_report_submitted(report, actor=request.user, audit_event=event)
     except ValidationError as exc:
         messages.error(request, exc.messages[0])
         return redirect("reports:report_detail", pk=pk)
     messages.success(request, _("أُرسل التقرير لمراجعة الشعبة."))
+    _warn_of_markers(request, report)
     return redirect("reports:report_detail", pk=report.pk)
 
 
@@ -569,12 +706,11 @@ def report_submit_review(request, pk):
 @require_POST
 @require_permission("report.review")
 def report_review(request, pk):
-    """خطوة مراجعة الشعبة الصريحة (ن-11): يُسجَّل المراجع عند إتمام المراجعة، وهو غير المُعِدّ (PRD 9.3)."""
+    """خطوة مراجعة الشعبة الصريحة (ن-11): يُسجَّل المراجع عند إتمام المراجعة، وهو غير المُعِدّ وغير المُرسِل (PRD 9.3)."""
     try:
         with transaction.atomic():
             report = _locked_report(pk)
-            if report.state != ReportState.UNDER_REVIEW or report.reviewed_by_id is not None:
-                raise PermissionDenied()
+            actions.require("review", request.user, report)
             report.reviewed_by = request.user
             report.save()
             record(
@@ -597,8 +733,7 @@ def report_review(request, pk):
 def report_return_draft(request, pk):
     with transaction.atomic():
         report = _locked_report(pk)
-        if report.state != ReportState.UNDER_REVIEW:
-            raise PermissionDenied()
+        actions.require("return_draft", request.user, report)
         previous_reviewer_id = report.reviewed_by_id
         report.state = ReportState.DRAFT
         # دورة مراجعة جديدة بعد الإعادة (ن-11): المراجعة السابقة لا تغطي المحتوى المعدَّل.
@@ -623,13 +758,16 @@ def report_return_draft(request, pk):
 def report_approve(request, pk):
     try:
         with transaction.atomic():
-            report = _locked_report(pk)
-            if report.state != ReportState.UNDER_REVIEW:
-                raise PermissionDenied()
+            report = _locked_with_engagement(pk)
+            actions.require("approve", request.user, report)
+            # رمز المُصدِر من صفة المعتمد الآن: لا يغيّره تغيّر صفته أو تعطيل حسابه قبل الإصدار (D5).
+            report.approved_issuer = report_issuer_for(request.user)
             report.state = ReportState.APPROVED
-            report.approved_by = request.user
+            report.approved_by, report.approved_at = request.user, timezone.now()
+            if report.report_type == ReportType.ENGAGEMENT_RESULTS:
+                report.template_family = FORM_TEMPLATE  # قبل اللقطة: منه يُعرف مخططها
             # تجميد المحتوى المعتمد (م-36): ما يُصدر لاحقاً هو هذه اللقطة وبصمتها لا البيانات الحية.
-            report.approved_content = pdf_service.build_report_snapshot(report)
+            report.approved_content = pdf_service.build_snapshot(report)
             report.approved_content_sha256 = pdf_service.snapshot_sha256(report.approved_content)
             # فصل المهام (ع-02): save() يرفض المعتمد إن كان مُعِدّ التقرير أو مراجعه.
             report.save()
@@ -640,57 +778,66 @@ def report_approve(request, pk):
                 object_type="reports.PeriodicReport",
                 object_id=report.pk,
                 content_sha256=report.approved_content_sha256,
+                issuer=report.approved_issuer,
             )
             notification_service.notify_report_approved(report, actor=request.user, audit_event=event)
     except ValidationError as exc:
         messages.error(request, exc.messages[0])
         return redirect("reports:report_detail", pk=pk)
     messages.success(request, _("اعتُمد التقرير."), extra_tags="celebrate")
+    _warn_of_markers(request, report)
     return redirect("reports:report_detail", pk=report.pk)
 
 
-class FrozenContentMismatch(Exception):
-    """اللقطة المعتمدة المخزَّنة لا تطابق بصمتها المسجَّلة عند الاعتماد (م-36)."""
+def _refuse_frozen_content(request, pk, exc, message):
+    """رفض مغلق: لا نسخة ولا رقم ولا تغيير حالة، ويبقى أثر للمحاولة في السجل."""
+    with transaction.atomic():
+        record(
+            "report_issue_blocked",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.PeriodicReport",
+            object_id=pk,
+            reason=exc.reason,
+        )
+    messages.error(request, message)
+    return redirect("reports:report_detail", pk=pk)
 
 
 def _issue_with_version(request, pk):
-    version = None
-    try:
-        with transaction.atomic():
-            report = _locked_report(pk)
-            if report.state != ReportState.APPROVED:
-                raise PermissionDenied()
-            if not pdf_service.has_pdf_template(report.report_type):
-                raise pdf_service.NoPdfTemplateError(report.report_type)
-            if report.approved_content is not None:
-                if pdf_service.snapshot_sha256(report.approved_content) != report.approved_content_sha256:
-                    raise FrozenContentMismatch()
-                snapshot, frozen_at = report.approved_content, "approval"
-            else:
-                # تقرير اعتُمد قبل تجميد المحتوى: يُصدر من لقطة لحظة الإصدار ويُوسَم ذلك في الأثر.
-                snapshot, frozen_at = pdf_service.build_report_snapshot(report), "issue"
+    """الرقم والحالة والملف والأحداث معاً أو لا شيء، فلا يُستهلك رقم لإصدار لم يتم (س4.4، D5)."""
+    ip = client_ip(request)
+    with pdf_service.discard_on_failure(), transaction.atomic():
+        report = _locked_with_engagement(pk)
+        if not actions.is_open("issue", report):
+            raise PermissionDenied()
+        snapshot, frozen_at = pdf_service.approved_snapshot(report), "approval"
+        if snapshot is None:
+            # تقرير اعتُمد قبل تجميد المحتوى: يُصدر من لقطة لحظة الإصدار ويُوسَم ذلك في الأثر.
+            snapshot, frozen_at = pdf_service.build_snapshot(report), "issue"
+        actions.require("issue", request.user, report)  # بعد فحص اللقطة: اختلالها يُسجَّل ولو وُجد مانع آخر
+        with issue_report_entry(report, actor=request.user, ip=ip) as (entry, issued_at):
             report.state = ReportState.ISSUED
-            report.issued_at = timezone.now()
+            report.issued_at = issued_at
+            report.official_reference, report.official_dated_on = entry.reference, entry.dated_on
+            report.approved_issuer = entry.issuer
             report.save()
             version = pdf_service.generate_report_version(
                 report, request.user, watermarked=False, snapshot=snapshot
             )
-            event = record(
-                "report_issued",
-                actor=request.user,
-                ip=client_ip(request),
-                object_type="reports.PeriodicReport",
-                object_id=report.pk,
-                version_no=version.version_no,
-                sha256=version.sha256,
-                content_sha256=version.content_sha256,
-                content_frozen_at=frozen_at,
-            )
-            notification_service.notify_report_issued(report, actor=request.user, audit_event=event)
-    except Exception:
-        if version is not None:
-            _discard_uncommitted_file(version.file)
-        raise
+        event = record(
+            "report_issued",
+            actor=request.user,
+            ip=ip,
+            object_type="reports.PeriodicReport",
+            object_id=report.pk,
+            official_reference=report.official_reference,
+            version_no=version.version_no,
+            sha256=version.sha256,
+            content_sha256=version.content_sha256,
+            content_frozen_at=frozen_at,
+        )
+        notification_service.notify_report_issued(report, actor=request.user, audit_event=event)
     return report
 
 
@@ -700,22 +847,13 @@ def _issue_with_version(request, pk):
 def report_issue(request, pk):
     try:
         report = _issue_with_version(request, pk)
-    except pdf_service.NoPdfTemplateError:
-        messages.error(request, _("لا يتوفر قالب PDF رسمي معتمد لهذا النوع من التقارير بعد؛ لا يمكن إصداره أو معاينته."))
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
         return redirect("reports:report_detail", pk=pk)
-    except FrozenContentMismatch:
-        # رفض مغلق: لا نسخة ولا تغيير حالة، ويبقى أثر للمحاولة في السجل.
-        with transaction.atomic():
-            record(
-                "report_issue_blocked",
-                actor=request.user,
-                ip=client_ip(request),
-                object_type="reports.PeriodicReport",
-                object_id=pk,
-                reason="approved_content_mismatch",
-            )
-        messages.error(request, _("محتوى التقرير المعتمد لا يطابق بصمته المسجَّلة عند الاعتماد؛ أُوقف الإصدار."))
-        return redirect("reports:report_detail", pk=pk)
+    except pdf_service.FrozenContentError as exc:
+        return _refuse_frozen_content(
+            request, pk, exc, _("المحتوى المحفوظ عند اعتماد التقرير مفقود أو غير سليم؛ أُوقف الإصدار.")
+        )
     messages.success(request, _("صدر التقرير."))
     return redirect("reports:report_detail", pk=report.pk)
 
@@ -729,20 +867,18 @@ def report_correct(request, pk):
     if not reason:
         messages.error(request, _("سبب التصحيح مطلوب."))
         return redirect("reports:report_detail", pk=pk)
-    version = None
     try:
-        with transaction.atomic():
-            report = _locked_report(pk)
-            if report.state not in (ReportState.ISSUED, ReportState.CORRECTED):
-                raise PermissionDenied()
-            if not pdf_service.has_pdf_template(report.report_type):
-                messages.error(request, _("لا يتوفر قالب PDF رسمي معتمد لهذا النوع من التقارير بعد؛ لا يمكن إصداره أو معاينته."))
-                return redirect("reports:report_detail", pk=pk)
+        with pdf_service.discard_on_failure(), transaction.atomic():
+            report = _locked_with_engagement(pk)
+            actions.require("correct", request.user, report)
+            snapshot = pdf_service.correction_snapshot(report)
             report.state = ReportState.CORRECTED
             report.save()
             version = pdf_service.generate_report_version(
-                report, request.user, watermarked=False, correction_reason=reason
+                report, request.user, watermarked=False, snapshot=snapshot, correction_reason=reason
             )
+            # يبقى الرقم، ويعود قيده المؤرشف إلى المفتوح حتى النسخة الموقّعة لهذه النسخة
+            report_corrected(report, version, actor=request.user, ip=client_ip(request))
             event = record(
                 "report_corrected",
                 actor=request.user,
@@ -755,10 +891,13 @@ def report_correct(request, pk):
                 reason=reason,
             )
             notification_service.notify_report_issued(report, actor=request.user, audit_event=event)
-    except Exception:
-        if version is not None:
-            _discard_uncommitted_file(version.file)
-        raise
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
+        return redirect("reports:report_detail", pk=pk)
+    except pdf_service.FrozenContentError as exc:
+        return _refuse_frozen_content(
+            request, pk, exc, _("المحتوى المحفوظ عند اعتماد التقرير مفقود أو غير سليم؛ أُوقف التصحيح.")
+        )
     messages.success(request, _("صُحِّح التقرير بنسخة جديدة مرقّمة مع بقاء الأصل."))
     return redirect("reports:report_detail", pk=report.pk)
 
@@ -813,12 +952,17 @@ def report_pdf(request, pk):
             messages.error(request, _("ملف نسخة التقرير المخزَّن تالف أو لا يطابق بصمته المسجَّلة؛ لا يمكن عرضه أو توزيعه."))
             return redirect("reports:report_detail", pk=report.pk)
         source, version_no = "stored_version", version.version_no
-        filename = f"report_{report.period_year}_{report.report_number}_v{version_no}.pdf"
+        filename = report.version_filename(version_no)
     else:
-        if not pdf_service.has_pdf_template(report.report_type):
-            messages.error(request, _("لا يتوفر قالب PDF رسمي معتمد لهذا النوع من التقارير بعد؛ لا يمكن إصداره أو معاينته."))
+        if not actions.may_preview(report):
+            messages.error(request, actions.no_template_message())
             return redirect("reports:report_detail", pk=report.pk)
-        content = pdf_service.render_report_pdf_bytes(report, watermarked=True, snapshot=report.approved_content)
+        try:
+            snapshot = pdf_service.preview_snapshot(report)
+        except pdf_service.FrozenContentError:
+            messages.error(request, _("المحتوى المحفوظ عند اعتماد التقرير مفقود أو غير سليم؛ لا يمكن عرضه."))
+            return redirect("reports:report_detail", pk=report.pk)
+        content = pdf_service.render_report_pdf_bytes(report, watermarked=True, snapshot=snapshot)
         source, version_no = "preview", None
         filename = f"report_{report.period_year}_{report.report_number}_preview.pdf"
     with transaction.atomic():
@@ -830,6 +974,7 @@ def report_pdf(request, pk):
             object_id=report.pk,
             report_number=report.report_number,
             period_year=report.period_year,
+            official_reference=report.official_reference,
             state=report.state,
             source=source,
             version_no=version_no,
@@ -844,7 +989,7 @@ def report_pdf(request, pk):
 @require_permission("report.distribute")
 def report_distribute(request, pk):
     report = get_object_or_404(PeriodicReport, pk=pk)
-    version = report.versions.order_by("-version_no").first()
+    version = actions.distributable_version(report)
     if version is None:
         raise PermissionDenied()
     recipient_entity = request.POST.get("recipient_entity")
@@ -952,7 +1097,8 @@ def distribution_download(request, pk):
             sha256=distribution.version.sha256,
         )
     response = HttpResponse(protected, content_type="application/pdf")
-    response["Content-Disposition"] = f'attachment; filename="distribution_{distribution.pk}.pdf"'
+    name = report.version_filename(distribution.version.version_no) if report.official_reference else f"{distribution.pk}.pdf"
+    response["Content-Disposition"] = f'attachment; filename="distribution_{name}"'
     return response
 
 
@@ -1111,6 +1257,12 @@ def import_reject(request, pk):
     return redirect("reports:import_dashboard")
 
 
+def _report_unexpected_opinion_error(request):
+    """خطأ غير متوقع: تفصيله في سجل الخادم وحده، ولا يصل نصه إلى المستخدم."""
+    logger.exception("annual opinion request failed")
+    messages.error(request, _("تعذّر حفظ الرأي المهني أو اعتماده؛ أعد المحاولة، وإن تكرر فأبلغ مدير النظام."))
+
+
 @login_required
 @require_permission("report.create")
 def annual_opinion_write(request, pk):
@@ -1122,10 +1274,10 @@ def annual_opinion_write(request, pk):
         body = request.POST.get("body", "")
         try:
             save_annual_opinion(report, request.user, body, actor_ip=client_ip(request))
-        except PermissionDenied:
-            raise
-        except (ValueError, ValidationError) as exc:
-            messages.error(request, exc.messages[0] if isinstance(exc, ValidationError) else str(exc))
+        except ValidationError as exc:
+            messages.error(request, exc.messages[0])
+        except (ValueError, DataError):
+            _report_unexpected_opinion_error(request)
         else:
             messages.success(request, _("حُفظ مسودة الرأي المهني."))
             return redirect("reports:report_detail", pk=report.pk)
@@ -1143,10 +1295,10 @@ def annual_opinion_approve(request, pk):
     report = get_object_or_404(PeriodicReport, pk=pk)
     try:
         approve_annual_opinion(report, request.user, actor_ip=client_ip(request))
-    except PermissionDenied:
-        raise
-    except (ValueError, ValidationError) as exc:
-        messages.error(request, exc.messages[0] if isinstance(exc, ValidationError) else str(exc))
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
+    except (ValueError, DataError):
+        _report_unexpected_opinion_error(request)
     else:
         messages.success(request, _("اعتمُد الرأي المهني المستقل."), extra_tags="celebrate")
     return redirect("reports:report_detail", pk=report.pk)

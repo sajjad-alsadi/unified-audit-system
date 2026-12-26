@@ -37,6 +37,8 @@ class Event(models.TextChoices):
     FINDING_DECISION = "finding_decision", _("قرار اعتماد ملاحظة أو إرجاعها")
     RESPONSE_DECISION = "response_decision", _("قرار مراجعة رد الإدارة")
     DESTRUCTION_STEP = "destruction_step", _("خطوة في طلب إتلاف")
+    CORRESPONDENCE_PENDING = "correspondence_pending", _("كتاب صادر ينتظر مراجعتك أو اعتمادك")
+    CORRESPONDENCE_DECIDED = "correspondence_decided", _("اعتماد كتاب صادر أو إعادته إلى مسودة")
 
 
 EMAIL_EVENTS = frozenset(

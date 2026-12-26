@@ -1,0 +1,23 @@
+{% load i18n ui %}
+{# بطاقات الصادر بعد بطاقة «الكتاب» #}
+<div class="card"><header><h2>{% translate "المُصدِر والموقّع" %}</h2></header><section><dl class="uas-dl">
+  <dt>{% translate "المُصدِر" %}</dt><dd>{{ entry.get_issuer_display|default:"—" }}</dd>
+  <dt>{% translate "الموقّع" %}</dt><dd>{% if entry.signatory_name %}{{ entry.signatory_name }}{% elif entry.signatory %}{{ entry.signatory.full_name|default:entry.signatory.username }}{% else %}—{% endif %}</dd>
+  {% if entry.signatory_title %}<dt>{% translate "المنصب" %}</dt><dd>{{ entry.signatory_title }}</dd>{% endif %}
+</dl></section></div>
+<div class="card"><header><h2>{% translate "الإعداد" %}</h2></header><section><dl class="uas-dl">
+  <dt>{% translate "أنشأه" %}</dt><dd>{{ entry.created_by.full_name|default:entry.created_by.username }}</dd>
+  {% if participants %}<dt>{% translate "شارك في إعداده" %}</dt><dd>{% for user in participants %}{{ user.full_name|default:user.username }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</dd>{% endif %}
+  {% include "correspondence/_engagement_fact.html" %}
+</dl></section></div>
+{% if entry.status != "draft" %}<div class="card"><header><h2>{% translate "المراجعة والاعتماد" %}</h2></header><section><dl class="uas-dl">
+  {% if entry.submitted_at %}<dt>{% translate "قدّمه" %}</dt><dd>{{ entry.submitted_by.full_name|default:entry.submitted_by.username }} · {{ entry.submitted_at|date:"Y/m/d H:i"|bdi }}</dd>{% endif %}
+  {% if entry.review_requested_from %}<dt>{% translate "المراجع المطلوب" %}</dt><dd>{{ entry.review_requested_from.full_name|default:entry.review_requested_from.username }}</dd>{% endif %}
+  {% if entry.reviewed_at %}<dt>{% translate "راجعه" %}</dt><dd>{{ entry.reviewed_by.full_name|default:entry.reviewed_by.username }} · {{ entry.reviewed_at|date:"Y/m/d H:i"|bdi }}</dd>{% elif entry.report_id and entry.reviewed_by %}<dt>{% translate "راجعه" %}</dt><dd>{{ entry.reviewed_by.full_name|default:entry.reviewed_by.username }}</dd>{% endif %}
+  {% if entry.approved_at %}<dt>{% translate "اعتمده" %}</dt><dd>{{ entry.approved_by.full_name|default:entry.approved_by.username }} · {{ entry.approved_at|date:"Y/m/d H:i"|bdi }}</dd>{% elif entry.report_id and entry.approved_by %}<dt>{% translate "اعتمده" %}</dt><dd>{{ entry.approved_by.full_name|default:entry.approved_by.username }}</dd>{% endif %}
+</dl></section></div>{% endif %}
+{% if entry.cancelled_at %}<div class="card"><header><h2>{% translate "الإلغاء" %}</h2></header><section><dl class="uas-dl">
+  <dt>{% translate "سبب الإلغاء" %}</dt><dd>{{ entry.cancelled_reason|linebreaksbr }}</dd>
+  <dt>{% translate "ألغاه" %}</dt><dd>{{ entry.cancelled_by.full_name|default:entry.cancelled_by.username }}</dd>
+  <dt>{% translate "تاريخ الإلغاء" %}</dt><dd>{{ entry.cancelled_at|date:"Y/m/d H:i"|bdi }}</dd>
+</dl></section></div>{% endif %}

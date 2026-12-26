@@ -1,0 +1,236 @@
+{% load i18n %}<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>{% if report.report_type == 'annual_internal_audit' %}{% translate "التقرير السنوي للتدقيق الداخلي" %}{% else %}{% translate "تقرير نتائج تدقيق الأعمال" %}{% endif %} — &#x2066;{{ engagement_ref }}&#x2069;</title>
+<style>
+  :root {
+    --uas-pdf-text: #1f2933;
+    --uas-pdf-muted: #52606d;
+    --uas-pdf-border: #9fb3c8;
+    --uas-pdf-tint: #e8f6f8;
+    --uas-pdf-accent: #5bc2d1;
+    --uas-pdf-on-accent: #0b3b44;
+    --uas-pdf-risk-critical: #EE0000;       --uas-pdf-risk-critical-text: #ffffff;
+    --uas-pdf-risk-high: #FFC000;           --uas-pdf-risk-high-text: #1f2933;
+    --uas-pdf-risk-medium: #FFFF00;         --uas-pdf-risk-medium-text: #1f2933;
+    --uas-pdf-risk-low: #92D050;            --uas-pdf-risk-low-text: #1f2933;
+    --uas-pdf-risk-very-low: #00B050;       --uas-pdf-risk-very-low-text: #1f2933;
+  }
+  @font-face {
+    font-family: "Noto Naskh Arabic";
+    src: url("{{ font_dir }}/NotoNaskhArabic-Regular.ttf");
+    font-weight: normal;
+  }
+  @font-face {
+    font-family: "Noto Naskh Arabic";
+    src: url("{{ font_dir }}/NotoNaskhArabic-Bold.ttf");
+    font-weight: bold;
+  }
+  @page {
+    size: A4 landscape;
+    margin: 14mm 12mm 18mm 12mm;
+    @bottom-center {
+      content: "محدود التداول — Internal Audit Report — صفحة " counter(page) " من " counter(pages);
+      font-family: "Noto Naskh Arabic";
+      font-size: 9pt;
+      color: var(--uas-pdf-text);
+    }
+  }
+  body {
+    font-family: "Noto Naskh Arabic", serif;
+    font-size: 10.5pt;
+    color: var(--uas-pdf-text);
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2pt solid var(--uas-pdf-accent);
+    padding-bottom: 4mm;
+    margin-bottom: 5mm;
+  }
+  .header .logo {
+    width: 30mm;
+    height: 14mm;
+    border: 0.5pt solid var(--uas-pdf-border);
+    text-align: center;
+    font-size: 8pt;
+    color: var(--uas-pdf-muted);
+    padding-top: 4mm;
+  }
+  .header h1 {
+    font-size: 16pt;
+    margin: 0;
+    text-align: center;
+  }
+  .doc-no { font-size: 9pt; color: var(--uas-pdf-muted); }
+  table.data {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 5mm;
+  }
+  table.data th, table.data td {
+    border: 0.5pt solid var(--uas-pdf-border);
+    padding: 1.5mm 2.5mm;
+    text-align: right;
+    vertical-align: top;
+  }
+  table.data th {
+    background-color: var(--uas-pdf-accent);
+    color: var(--uas-pdf-on-accent);
+    font-weight: bold;
+  }
+  .severity-critical { background-color: var(--uas-pdf-risk-critical); color: var(--uas-pdf-risk-critical-text); }
+  .severity-high { background-color: var(--uas-pdf-risk-high); color: var(--uas-pdf-risk-high-text); }
+  .severity-medium { background-color: var(--uas-pdf-risk-medium); color: var(--uas-pdf-risk-medium-text); }
+  .severity-low { background-color: var(--uas-pdf-risk-low); color: var(--uas-pdf-risk-low-text); }
+  .severity-very_low { background-color: var(--uas-pdf-risk-very-low); color: var(--uas-pdf-risk-very-low-text); }
+  h2 {
+    font-size: 12pt;
+    background-color: var(--uas-pdf-tint);
+    padding: 1.5mm 2.5mm;
+    border-right: 2pt solid var(--uas-pdf-accent);
+  }
+  .watermark {
+    position: fixed;
+    top: 45%;
+    right: 20%;
+    transform: rotate(-30deg);
+    font-size: 60pt;
+    color: rgba(31, 41, 51, 0.12);
+    font-weight: bold;
+    z-index: -1;
+  }
+  .signature-row { display: flex; justify-content: space-between; margin-top: 8mm; }
+  .signature-box { width: 45%; text-align: center; }
+  .signature-line { border-top: 0.5pt solid var(--uas-pdf-text); margin-top: 14mm; padding-top: 1.5mm; }
+</style>
+</head>
+<body>
+{% if watermarked %}<div class="watermark">مسودة</div>{% endif %}
+<div class="header">
+  <div class="logo">{% translate "شعار القسم" %}</div>
+  <div>
+    <h1>{% if report.report_type == 'annual_internal_audit' %}{% translate "التقرير السنوي للتدقيق الداخلي" %}{% else %}{% translate "تقرير نتائج تدقيق الأعمال" %}{% endif %}</h1>
+    <div class="doc-no">
+      {% if has_internal_number %}{% translate "رقم داخلي" %}{% else %}{% translate "رقم التقرير" %}{% endif %}: <bdi dir="ltr">{{ display_number }}</bdi>
+      {% if official_dated_on %}— {% translate "التاريخ" %}: <bdi dir="ltr">{{ official_dated_on|date:"Y/m/d" }}</bdi>{% endif %}
+      — {% translate "مرجع المهمة" %}: <bdi dir="ltr">{{ engagement_ref }}</bdi>
+      {% if version_no %}— {% translate "نسخة" %}: v{{ version_no }}{% if version_no > 1 %} ({% translate "نسخة مصحّحة" %}){% endif %}{% endif %}
+    </div>
+  </div>
+  <div class="logo">{% translate "شعار المؤسسة" %}</div>
+</div>
+
+<h2>{% translate "بيانات المهمة" %}</h2>
+<table class="data">
+  <tr>
+    <th>{% translate "المهمة" %}</th>
+    <td>{% if engagement %}{{ engagement.title_ar }}{% else %}—{% endif %}</td>
+    <th>{% translate "الجهة" %}</th>
+    <td>{% if engagement %}{{ engagement.linked_entity.name_ar }}{% else %}—{% endif %}</td>
+  </tr>
+  <tr>
+    <th>{% translate "مسؤول الشعبة المشرف" %}</th>
+    <td>{% if engagement %}{{ engagement.lead_supervisor.full_name }}{% else %}—{% endif %}</td>
+    <th>{% translate "سنة/ربع التقرير" %}</th>
+    <td>{{ report.period_year }}{% if report.period_quarter %} — {{ report.get_period_quarter_display }}{% endif %}</td>
+  </tr>
+</table>
+
+<h2>{% translate "المقدمة" %}</h2>
+<p>{{ texts.introduction|default:""|linebreaksbr }}</p>
+
+<h2>{% translate "الإيضاحات" %}</h2>
+<p>{{ texts.clarifications|default:""|linebreaksbr }}</p>
+
+<h2>{% translate "مصفوفة تقييم المخاطر والملاحظات" %}</h2>
+<table class="data">
+  <thead>
+    <tr>
+      <th>{% translate "م" %}</th>
+      <th>{% translate "الملاحظة" %}</th>
+      <th>{% translate "الواقع" %}</th>
+      <th>{% translate "السبب" %}</th>
+      <th>{% translate "الأثر" %}</th>
+      <th>{% translate "التوصية" %}</th>
+      <th>{% translate "الخطورة" %}</th>
+      <th>{% translate "فئة الخطر" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for f in findings %}
+    <tr>
+      <td>{{ f.number }}</td>
+      <td>{{ f.title }}</td>
+      <td>{{ f.statement }}</td>
+      <td>{{ f.cause }}</td>
+      <td>{{ f.effect }}</td>
+      <td>{{ f.recommendation }}</td>
+      <td class="severity-{{ f.severity }}">{{ f.severity_label }}{% if f.is_material %} — {% translate "جوهري" %}{% endif %}</td>
+      <td>{{ f.risk_category_label }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="8">{% translate "لا ملاحظات." %}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% if report.report_type == 'annual_internal_audit' %}
+<h2>{% translate "مؤشرات المتابعة §4.7 — السنة كاملة" %}</h2>
+<table class="data">
+  <thead>
+    <tr>
+      <th>{% translate "المؤشر" %}</th>
+      <th>{% translate "القيمة" %}</th>
+      <th>{% translate "حد التحمّل" %}</th>
+      <th>{% translate "الحالة" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for kpi in annual_kpis.regulatory %}
+    <tr>
+      <td>{{ kpi.key }}</td>
+      <td>{{ kpi.value }}{% if kpi.extra %} — {% translate "أقدم" %}: {{ kpi.extra }} {% translate "يومًا" %}{% endif %}</td>
+      <td>{{ kpi.target }}</td>
+      <td>{% if kpi.ok %}{% translate "ملتزم" %}{% else %}{% translate "تجاوز" %}{% endif %}</td>
+    </tr>
+    {% endfor %}
+    {% for kpi in annual_kpis.performance %}
+    <tr>
+      <td>{{ kpi.key }}</td>
+      <td>{% if kpi.series %}{% for point in kpi.series %}{{ point.quarter }}: {{ point.count|default_if_none:"—" }}{% if not forloop.last %}؛ {% endif %}{% endfor %}{% else %}{{ kpi.value|default:"—" }}{% endif %}</td>
+      <td>{{ kpi.target|default:"—" }}</td>
+      <td>{% if kpi.ok %}{% translate "ملتزم" %}{% else %}{% translate "تجاوز" %}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h2>{% translate "الرأي المهني المستقل" %}</h2>
+{% if annual_opinion %}
+<p>{{ annual_opinion.body|linebreaksbr }}</p>
+<p class="doc-no">{% translate "مُعِدّ الرأي" %}: {{ annual_opinion.prepared_by }} — {% translate "معتمد الرأي" %}: {{ annual_opinion.approved_by }} — {{ annual_opinion.approved_at|date:"Y/m/d" }}</p>
+{% else %}
+<p>{% translate "لا رأي مهني معتمد حتى تاريخ اللقطة." %}</p>
+{% endif %}
+
+<h2>{% translate "خطة تدقيق السنة التالية" %}</h2>
+{% if next_year_plan %}
+<p>{{ next_year_plan.title_ar }} ({{ next_year_plan.year }}) — {{ next_year_plan.get_status_display }} — {% translate "مرجع قرار الإدارة العليا" %}: &#x2068;{{ next_year_plan.external_decision_ref|default:"—" }}&#x2069;</p>
+{% else %}
+<p>{% translate "غير مرتبطة — لا خطة معتمدة فعّالة لسنة" %} {{ report.period_year|add:1 }}.</p>
+{% endif %}
+{% endif %}
+
+<div class="signature-row">
+  <div class="signature-box">
+    <div class="signature-line">{% translate "مسؤول الشعبة المشرف" %}</div>
+  </div>
+  <div class="signature-box">
+    <div class="signature-line">{% translate "مدير القسم ومعاونه" %}</div>
+  </div>
+</div>
+</body>
+</html>

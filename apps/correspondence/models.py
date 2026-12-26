@@ -1,0 +1,503 @@
+"""قيود سجل البريد الصادر والوارد وملفاتها وعدّاد أرقامها (docs/specs/correspondence.md §4 و§5 و§8 و§9)."""
+import os
+import uuid
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.db import models
+from django.db.models import Exists, OuterRef, Q, Subquery
+from django.utils import timezone
+from django.utils.translation import get_language, gettext_lazy as _
+
+from apps.accounts.models import Division, HeadTitle
+
+DEPARTMENT_CODE = 4
+
+
+class Direction(models.TextChoices):
+    OUTGOING = "outgoing", _("البريد الصادر")
+    INCOMING = "incoming", _("البريد الوارد")
+
+
+class Kind(models.TextChoices):
+    READY = "ready", _("صادر جاهز")
+    REPORT = "report", _("تقرير")
+    INCOMING = "incoming", _("وارد")
+
+
+class Status(models.TextChoices):
+    DRAFT = "draft", _("مسودة")
+    PENDING = "pending", _("قيد الاعتماد")
+    APPROVED = "approved", _("معتمد")
+    ISSUED = "issued", _("صادر")
+    CANCELLED = "cancelled", _("ملغى")
+    REGISTERED = "registered", _("مسجّل")
+    CLOSED = "closed", _("مغلق")
+
+
+UNNUMBERED_STATUSES = [Status.DRAFT, Status.PENDING]
+OUTGOING_STATUSES = [Status.DRAFT, Status.PENDING, Status.APPROVED, Status.ISSUED, Status.CANCELLED]
+SIGNABLE_STATUSES = [Status.APPROVED, Status.ISSUED]
+INCOMING_STATUSES = [Status.REGISTERED, Status.CLOSED]
+# ما بعد الترقيم وحده؛ وما قبله يحكمه outgoing.py
+NUMBERED_TRANSITIONS = {
+    Status.APPROVED: (Status.ISSUED, Status.CANCELLED),
+    Status.ISSUED: (),
+    Status.CANCELLED: (),
+    Status.REGISTERED: (Status.CLOSED,),
+    Status.CLOSED: (Status.REGISTERED,),
+}
+
+
+class Issuer(models.IntegerChoices):
+    """رمز المُصدِر في رقم الصادر (§4)."""
+
+    DIRECTOR = 1, HeadTitle.DIRECTOR.label
+    DEPUTY = 2, HeadTitle.DEPUTY.label
+    FINANCIAL = 3, Division.FINANCIAL_AUDIT.label
+    CONTROL = 4, Division.CONTROL.label
+    SETTLEMENTS = 5, Division.SETTLEMENTS_RECONCILIATION.label
+    IT = 6, Division.IT_PAYMENT_SYSTEMS.label
+
+
+ISSUER_DIVISION = {
+    Issuer.FINANCIAL: Division.FINANCIAL_AUDIT,
+    Issuer.CONTROL: Division.CONTROL,
+    Issuer.SETTLEMENTS: Division.SETTLEMENTS_RECONCILIATION,
+    Issuer.IT: Division.IT_PAYMENT_SYSTEMS,
+}
+
+
+class PartyType(models.TextChoices):
+    INTERNAL = "internal", _("داخلي")
+    EXTERNAL = "external", _("خارجي")
+    SHRINE = "abbas_shrine", _("العتبة العباسية المقدسة")
+    CENTRAL_BANK = "central_bank", _("البنك المركزي العراقي")
+
+
+class ReceivedVia(models.TextChoices):
+    PAPER = "paper", _("ورقي")
+    EMAIL = "email", _("بريد إلكتروني")
+    OTHER = "other", _("أخرى")
+
+
+class Classification(models.TextChoices):
+    PUBLIC = "public", _("عامة")
+    RESTRICTED = "restricted", _("مقيدة")
+    SECRET = "secret", _("سري")
+    TOP_SECRET = "top_secret", _("سري للغاية")
+
+
+class Circulation(models.TextChoices):
+    PUBLIC = "public", _("عام")
+    INTERNAL = "internal", _("داخلي")
+    LIMITED = "limited_distribution", _("محدود التداول")
+
+
+class FileRole(models.TextChoices):
+    ORIGINAL = "original", _("الأصل")
+    ATTACHMENT = "attachment", _("مرفق")
+    SIGNED = "signed", _("النسخة الموقّعة")
+
+
+# حكم كل عمود من القيد بعد أن يأخذ رقمه. ينسخه محفِّز القاعدة (هجرة 0003)، فتغييره هنا يحتاج هجرة تحدّث المحفِّز؛
+# ويحرس الاتفاقَ وشمولَ كل عمود اختبارا test_correspondence_numbering وtest_correspondence_postgres.
+FROZEN_FIELDS = (
+    "id",
+    "direction",
+    "kind",
+    "year",
+    "number",
+    "dated_on",
+    "issuer",
+    "addressee",
+    "signatory_id",
+    "signatory_name",
+    "signatory_title",
+    "report_id",
+    "created_by_id",
+    "created_at",
+    "submitted_by_id",
+    "submitted_at",
+    "review_requested_from_id",
+    "reviewed_by_id",
+    "reviewed_at",
+    "review_fingerprint",
+    "return_reason",
+    "approved_by_id",
+    "approved_at",
+)
+CANCEL_FIELDS = ("cancelled_by_id", "cancelled_at", "cancelled_reason")
+# بيانات الوارد التي يعدّلها المُسجِّل، ثم المدير ومعاونه (§8.1)، وبيانات إغلاقه
+INCOMING_FIELDS = (
+    "subject",
+    "party_type",
+    "party_entity_id",
+    "party_name",
+    "party_unit",
+    "their_number",
+    "their_date",
+    "received_on",
+    "received_via",
+    "notes",
+    "no_file_reason",
+    "closed_by_id",
+    "closed_at",
+    "close_reason",
+)
+FROZEN_OUTGOING_FIELDS = INCOMING_FIELDS
+FROZEN_INCOMING_FIELDS = CANCEL_FIELDS
+# للحالة مسارها (`NUMBERED_TRANSITIONS`)، والحذف المنطقي يمنعه قيد القاعدة، ومهمة قيد التقرير وحده لا تتغير
+RULED_FIELDS = ("status", "is_deleted", "engagement_id")
+_ALWAYS_CHANGEABLE = ("classification", "circulation_scope", "reopened_at", "reopen_reason", "updated_at")
+CHANGEABLE_FIELDS = {
+    Direction.OUTGOING: (*CANCEL_FIELDS, *_ALWAYS_CHANGEABLE),
+    Direction.INCOMING: (*INCOMING_FIELDS, *_ALWAYS_CHANGEABLE),
+}
+
+
+def user_key(**options):
+    return models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", **options)
+
+
+def file_upload_to(instance, filename):
+    extension = os.path.splitext(filename)[1].lower()[:16]
+    return f"correspondence/{instance.entry_id}/{uuid.uuid4().hex}{extension}"
+
+
+class NoDeleteQuerySet(models.QuerySet):
+    def delete(self):
+        raise ValidationError(_("لا حذف نهائي من سجل البريد."))
+
+    def bulk_create(self, objs, batch_size=None, ignore_conflicts=False, update_conflicts=False, **kwargs):
+        if update_conflicts:
+            raise ValidationError(_("لا يُستبدل قيد من سجل البريد ولا ملفه بالإدراج."))
+        return super().bulk_create(objs, batch_size, ignore_conflicts, **kwargs)
+
+    bulk_create.alters_data = True
+
+
+def _awaiting_signed():
+    """شرط المرقّم الذي ينتظر نسخته الموقّعة؛ والتقرير ينتظر نسخة موقّعة لآخر إصدار رسمي منه لا لما قبله."""
+    from apps.reports.models import ReportVersion
+
+    signed = EntryFile.objects.filter(entry=OuterRef("pk"), role=FileRole.SIGNED, withdrawal__isnull=True)
+    versions = ReportVersion.objects.filter(report=OuterRef(OuterRef("report")), is_watermarked=False)
+    latest = Subquery(versions.order_by("-version_no").values("pk")[:1])
+    return Q(direction=Direction.OUTGOING, status__in=SIGNABLE_STATUSES) & (
+        Q(kind=Kind.REPORT) & ~Exists(signed.filter(report_version=latest)) | ~Q(kind=Kind.REPORT) & ~Exists(signed)
+    )
+
+
+class EntryQuerySet(NoDeleteQuerySet):
+    """مجموعات السجل السنوية (§4.1): كل قيد في واحدة منها بالضبط، وكلها محسوبة من السنة الجارية بلا علامة محفوظة."""
+
+    def update(self, **kwargs):
+        """لا يتجاوز `save()`: ما يتجمد بالترقيم والحالة لا يُكتبان هنا لقيد مرقّم."""
+        columns = {self.model._meta.get_field(name).attname for name in kwargs}
+        numbered = self.filter(number__isnull=False)
+        for rows, frozen in (
+            (numbered, (*FROZEN_FIELDS, "status")),
+            (numbered.filter(direction=Direction.OUTGOING), FROZEN_OUTGOING_FIELDS),
+            (numbered.filter(direction=Direction.INCOMING), FROZEN_INCOMING_FIELDS),
+            (numbered.filter(kind=Kind.REPORT), ("engagement_id",)),
+        ):
+            if columns.intersection(frozen) and rows.exists():
+                raise ValidationError(_("القيد المرقّم لا يتغير رقمه ولا تاريخه ولا محتوى كتابه."))
+        return super().update(**kwargs)
+
+    update.alters_data = True
+
+    def awaiting_signed(self):
+        return self.filter(_awaiting_signed())
+
+    def with_awaiting(self):
+        return self.annotate(is_awaiting=models.ExpressionWrapper(_awaiting_signed(), output_field=models.BooleanField()))
+
+    def current(self, year):
+        """قيود السنة الجارية، وكل ما لم يُرقَّم بعد أياً كان تاريخ إنشائه."""
+        return self.filter(Q(year__isnull=True) | Q(year__gte=year))
+
+    def open_from_previous(self, year):
+        """من سنة سابقة ولم يكتمل، أو أُعيد فتحه."""
+        return self.filter(~self._completed(), year__lt=year)
+
+    def archived(self, year):
+        return self.filter(self._completed(), year__lt=year)
+
+    @staticmethod
+    def _completed():
+        issued = Q(status=Status.ISSUED) & ~_awaiting_signed()
+        return Q(reopened_at__isnull=True) & (Q(status__in=[Status.CLOSED, Status.CANCELLED]) | issued)
+
+
+class AppendOnlyQuerySet(NoDeleteQuerySet):
+    def update(self, **kwargs):
+        raise ValidationError(_("ملفات سجل البريد وسحبها إضافة فقط ولا تقبل التعديل."))
+
+
+class Entry(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    direction = models.CharField(max_length=16, choices=Direction.choices)
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    status = models.CharField(max_length=16, choices=Status.choices)
+    # فارغة معاً حتى يُمنح الرقم: عند الاعتماد للصادر وعند التسجيل للوارد
+    year = models.PositiveSmallIntegerField(null=True, blank=True)
+    number = models.PositiveIntegerField(null=True, blank=True)
+    dated_on = models.DateField(null=True, blank=True)
+
+    issuer = models.PositiveSmallIntegerField(choices=Issuer.choices, null=True, blank=True)
+    addressee = models.CharField(max_length=500, blank=True)
+    subject = models.CharField(max_length=500)
+    signatory = user_key(null=True, blank=True)
+    # الاسم والمنصب المطبوعان، يُجمَّدان عند الاعتماد (§5.3)
+    signatory_name = models.CharField(max_length=200, blank=True)
+    signatory_title = models.CharField(max_length=200, blank=True)
+
+    created_by = user_key()
+    submitted_by = user_key(null=True, blank=True)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    review_requested_from = user_key(null=True, blank=True)
+    reviewed_by = user_key(null=True, blank=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    review_fingerprint = models.CharField(max_length=64, blank=True)
+    return_reason = models.TextField(blank=True)
+    approved_by = user_key(null=True, blank=True)
+    approved_at = models.DateTimeField(null=True, blank=True)
+    cancelled_by = user_key(null=True, blank=True)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    cancelled_reason = models.TextField(blank=True)
+
+    party_type = models.CharField(max_length=16, choices=PartyType.choices, blank=True)
+    party_entity = models.ForeignKey(
+        "universe.AuditableEntity", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    party_name = models.CharField(max_length=300, blank=True)
+    party_unit = models.CharField(max_length=300, blank=True)
+    their_number = models.CharField(max_length=100, blank=True)
+    their_date = models.DateField(null=True, blank=True)
+    received_on = models.DateField(null=True, blank=True)
+    received_via = models.CharField(max_length=16, choices=ReceivedVia.choices, blank=True)
+    notes = models.TextField(blank=True)
+    no_file_reason = models.TextField(blank=True)
+    closed_by = user_key(null=True, blank=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+    close_reason = models.TextField(blank=True)
+
+    engagement = models.ForeignKey(
+        "engagements.Engagement",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="correspondence_entries",
+    )
+    report = models.ForeignKey(
+        "reports.PeriodicReport",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="correspondence_entries",
+    )
+    classification = models.CharField(max_length=32, choices=Classification.choices, default=Classification.SECRET)
+    circulation_scope = models.CharField(max_length=32, choices=Circulation.choices, default=Circulation.LIMITED)
+    # يضبطه `entries.reopen`، ولا يمسحه إلا ما يعيد القيد مكتملاً: الإغلاق، أو نسخة موقّعة، أو `entries.rearchive`
+    reopened_at = models.DateTimeField(null=True, blank=True)
+    # سبب آخر إعادة فتح؛ يبقى بعد عودة القيد، وهو موضع حفظه الوحيد لقيد «سري للغاية» لأن حدث التدقيق لا يحمله
+    reopen_reason = models.TextField(blank=True)
+
+    is_deleted = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    objects = EntryQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-year", "-number", "-created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["year", "direction", "number"], name="uniq_correspondence_number"),
+            models.UniqueConstraint(
+                fields=["report"], condition=Q(kind=Kind.REPORT), name="uniq_correspondence_report_entry"
+            ),
+            models.CheckConstraint(
+                condition=Q(year__isnull=True, number__isnull=True, dated_on__isnull=True)
+                | Q(year__isnull=False, number__isnull=False, dated_on__isnull=False),
+                name="chk_correspondence_number_with_date",
+            ),
+            models.CheckConstraint(
+                condition=Q(direction=Direction.OUTGOING, status__in=OUTGOING_STATUSES)
+                | Q(direction=Direction.INCOMING, status__in=INCOMING_STATUSES),
+                name="chk_correspondence_status_direction",
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=UNNUMBERED_STATUSES, number__isnull=True)
+                | (~Q(status__in=UNNUMBERED_STATUSES) & Q(number__isnull=False)),
+                name="chk_correspondence_status_number",
+            ),
+            models.CheckConstraint(
+                condition=Q(direction=Direction.INCOMING) | Q(number__isnull=True) | Q(issuer__isnull=False),
+                name="chk_correspondence_outgoing_issuer",
+            ),
+            models.CheckConstraint(
+                condition=Q(is_deleted=False) | Q(number__isnull=True),
+                name="chk_correspondence_numbered_kept",
+            ),
+            # تاريخ القيد يوم اعتماد الصادر ويوم تسجيل الوارد، ومن اليوم نفسه سنته (§4.1)
+            models.CheckConstraint(
+                condition=Q(dated_on__isnull=True) | Q(dated_on__year=models.F("year")),
+                name="chk_correspondence_year_of_date",
+            ),
+        ]
+
+    def __str__(self):
+        # بلا موضوع ولا جهة: قد يكون القيد «سري للغاية»
+        return f"{self.get_kind_display()} {self.reference}".strip()
+
+    @property
+    def reference(self) -> str:
+        if self.number is None:
+            return ""
+        if self.direction == Direction.OUTGOING:
+            return f"{DEPARTMENT_CODE}/{self.issuer}/{self.number}"
+        return f"{self.number}/{self.year}"
+
+    @property
+    def was_closed(self) -> bool:
+        """أُغلق مرة ولو أُعيد فتحه: بعدها لا يغيّر الوارد إلا المدير ومعاونه."""
+        return self.status == Status.CLOSED or self.reopened_at is not None
+
+    @property
+    def is_from_previous_year(self) -> bool:
+        return self.year is not None and self.year < timezone.localdate().year
+
+    @property
+    def is_archived(self) -> bool:
+        """من سنة انتهت واكتمل، فهو للقراءة فقط (§4.1). يُقرأ من القاعدة بتعريف `archived` نفسه."""
+        return self.is_from_previous_year and Entry.objects.archived(timezone.localdate().year).filter(pk=self.pk).exists()
+
+    @property
+    def party_display(self) -> str:
+        """الجهة كما قُيّدت؛ والواجهة الإنكليزية تعرض مقابلها إن وُجد."""
+        if self.direction == Direction.OUTGOING:
+            return self.addressee
+        if self.party_type in (PartyType.SHRINE, PartyType.CENTRAL_BANK):
+            return self.get_party_type_display()
+        if self.party_entity_id and get_language() == "en":
+            return self.party_entity.name_en or self.party_name
+        return self.party_name
+
+    @property
+    def safe_name(self) -> str:
+        """المرجع اسماً لملف؛ تُضاف السنة إلى الصادر لأن صيغته بلا سنة ورقمه يتكرر."""
+        name = self.reference.replace("/", "-")
+        return f"{name}-{self.year}" if name and self.direction == Direction.OUTGOING else name
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            self._refuse_change_after_number()
+        super().save(*args, **kwargs)
+
+    def _refuse_change_after_number(self):
+        old = type(self).objects.filter(pk=self.pk, number__isnull=False).values().first()
+        if old is None:
+            return
+        frozen = FROZEN_FIELDS
+        frozen += FROZEN_OUTGOING_FIELDS if old["direction"] == Direction.OUTGOING else FROZEN_INCOMING_FIELDS
+        if old["kind"] == Kind.REPORT:
+            frozen += ("engagement_id",)
+        if any(old[field] != getattr(self, field) for field in frozen):
+            raise ValidationError(_("القيد المرقّم لا يتغير رقمه ولا تاريخه ولا محتوى كتابه."))
+        if self.status in UNNUMBERED_STATUSES:
+            raise ValidationError(_("القيد المرقّم لا يعود إلى مسودة ولا إلى قيد الاعتماد."))
+        if self.status != old["status"] and self.status not in NUMBERED_TRANSITIONS[old["status"]]:
+            raise ValidationError(_("انتقال حالة القيد غير مسموح."))
+        if self.is_deleted:
+            raise ValidationError(_("القيد المرقّم لا يُحذف."))
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError(_("لا حذف نهائي من سجل البريد."))
+
+
+class EntryParticipant(models.Model):
+    """من شارك في إعداد محتوى الكتاب (§5.2)."""
+
+    entry = models.ForeignKey(Entry, on_delete=models.PROTECT, related_name="participants")
+    user = user_key()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["entry", "user"], name="uniq_correspondence_participant"),
+        ]
+
+    def __str__(self):
+        return f"{self.entry} — {self.user}"
+
+
+class AppendOnlyModel(models.Model):
+    objects = AppendOnlyQuerySet.as_manager()
+
+    class Meta:
+        abstract = True
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError(_("ملفات سجل البريد وسحبها إضافة فقط ولا تقبل التعديل."))
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError(_("لا حذف نهائي من سجل البريد."))
+
+
+class EntryFile(AppendOnlyModel):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    entry = models.ForeignKey(Entry, on_delete=models.PROTECT, related_name="files")
+    role = models.CharField(max_length=16, choices=FileRole.choices)
+    file = models.FileField(upload_to=file_upload_to, max_length=500)
+    original_filename = models.CharField(max_length=255)
+    content_type = models.CharField(max_length=100, blank=True)
+    size_bytes = models.BigIntegerField()
+    sha256 = models.CharField(max_length=64)
+    # إقرار الرافع بمطابقة النسخة الموقّعة للأصل وحملها الرقم الصحيح (§5.5)
+    match_attested = models.BooleanField(default=False)
+    report_version = models.ForeignKey(
+        "reports.ReportVersion", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    uploaded_by = user_key()
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["entry", "uploaded_at"]
+
+    def __str__(self):
+        return f"{self.entry} — {self.get_role_display()}"
+
+
+class FileWithdrawal(AppendOnlyModel):
+    """سحب ملف مرفوع بالخطأ، مستقلاً عن الملف وبصمته (§9)."""
+
+    file = models.OneToOneField(EntryFile, on_delete=models.PROTECT, related_name="withdrawal")
+    by = user_key()
+    at = models.DateTimeField(auto_now_add=True)
+    reason = models.TextField()
+
+    def __str__(self):
+        return str(self.file)
+
+
+class RegisterCounter(models.Model):
+    """آخر رقم مُنح لكل (سنة، اتجاه)؛ لا يُكتب إلا من numbering.py بعد قفل الصف."""
+
+    year = models.PositiveSmallIntegerField()
+    direction = models.CharField(max_length=16, choices=Direction.choices)
+    last_number = models.PositiveIntegerField(default=0)
+    # فارغ لعدّاد سنة لاحقة أنشأه النظام
+    opening_number = models.PositiveIntegerField(null=True, blank=True)
+    opened_by = user_key(null=True, blank=True)
+    opened_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["year", "direction"], name="uniq_correspondence_counter"),
+        ]
+
+    def __str__(self):
+        return f"{self.get_direction_display()} {self.year}"

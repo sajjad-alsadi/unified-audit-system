@@ -1,7 +1,7 @@
 {% extends "layouts/form.html" %}
 {% load i18n %}
 {% block title %}{% translate "الرأي المهني المستقل" %}{% endblock %}
-{% block page_title %}{{ report }}{% endblock %}
+{% block page_title %}{{ report.get_report_type_display }} — {% include "reports/_number.html" %}{% endblock %}
 {% block page_crumb %}{% translate "التقارير" %}{% endblock %}
 {% block form_notice %}
 <h2>{% translate "الرأي المهني المستقل — التقرير السنوي" %}</h2>

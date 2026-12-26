@@ -57,6 +57,12 @@ PERMISSIONS = [
     ("rcm.review", "مراجعة قوالب برامج العمل (RCM)", "Review RCM templates"),
     ("rcm.approve", "اعتماد قوالب برامج العمل (RCM)", "Approve RCM templates"),
     ("sampling.execute", "تنفيذ العينات", "Execute sampling"),
+    ("correspondence.view", "عرض سجل البريد", "View correspondence register"),
+    ("correspondence.register", "تسجيل الوارد", "Register incoming correspondence"),
+    ("correspondence.refer", "إحالة الوارد", "Refer incoming correspondence"),
+    ("correspondence.prepare", "إعداد الصادر", "Prepare outgoing correspondence"),
+    ("correspondence.review", "مراجعة كتاب المدير", "Review letters by the Head of Department"),
+    ("correspondence.approve", "اعتماد الصادر وإلغاؤه", "Approve and cancel outgoing correspondence"),
     ("dashboard.view", "لوحات المؤشرات والتقارير", "View dashboards"),
     ("system.health_view", "عرض الصحة التشغيلية للنظام", "View system operational health"),
 ]
@@ -71,6 +77,8 @@ MATRIX = {
         "task.assign", "task.execute", "periodic_review.write", "retention.review",
         "rcm.author", "rcm.review", "sampling.execute",
         "advance.view", "advance.approve_note", "advance.send_note", "advance.approve_closure",
+        "correspondence.view", "correspondence.register", "correspondence.refer", "correspondence.prepare",
+        "correspondence.review",
     ],
     "auditor": [
         "advance.view",
@@ -78,6 +86,7 @@ MATRIX = {
         "finding.write", "reports.view_all", "report.create", "followup.update",
         "dashboard.view", "task.execute", "periodic_review.write", "retention.review",
         "sampling.execute",
+        "correspondence.view", "correspondence.register", "correspondence.prepare",
     ],
     "viewer": [
         "universe.view", "plan.view", "engagement.view_all", "reports.view_all", "dashboard.view",

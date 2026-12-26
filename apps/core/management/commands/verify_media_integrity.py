@@ -3,6 +3,7 @@ import hashlib
 from django.core.files.storage import default_storage
 from django.core.management.base import BaseCommand, CommandError
 
+from apps.correspondence.models import EntryFile
 from apps.responses.models import ResponseAttachment
 from apps.workpapers.models import EvidenceFile
 
@@ -11,8 +12,8 @@ CHUNK_BYTES = 1024 * 1024
 
 class Command(BaseCommand):
     help = (
-        "التحقق من سلامة الأدلة المرفوعة: مطابقة SHA-256 لكل ملف أدلة ومرفق "
-        "مع القيمة المخزنة في قاعدة البيانات، بما فيها الصفوف الملغاة منطقيًا. "
+        "التحقق من سلامة الأدلة المرفوعة: مطابقة SHA-256 لكل ملف أدلة ومرفق وملف سجل بريد "
+        "مع القيمة المخزنة في قاعدة البيانات، بما فيها الصفوف الملغاة منطقيًا والملفات المسحوبة. "
         "للقراءة فقط؛ يفشل برمز خروج 1 عند أي ملف مفقود أو معدَّل."
     )
 
@@ -24,6 +25,9 @@ class Command(BaseCommand):
         attachment_count = self._verify(
             ResponseAttachment.objects.all(), problems, kind="attachment"
         )
+        correspondence_count = self._verify(
+            EntryFile.objects.all(), problems, kind="correspondence"
+        )
         if problems:
             shown = problems[:20]
             listing = "\n".join(shown)
@@ -32,11 +36,11 @@ class Command(BaseCommand):
             raise CommandError(
                 f"verify_media_integrity: فشل التحقق ({len(problems)} مشكلة):\n{listing}"
             )
-        total = evidence_count + attachment_count
+        total = evidence_count + attachment_count + correspondence_count
         self.stdout.write(
             self.style.SUCCESS(
                 f"verify_media_integrity: OK ({total} files verified: "
-                f"evidence={evidence_count}, attachments={attachment_count})"
+                f"evidence={evidence_count}, attachments={attachment_count}, correspondence={correspondence_count})"
             )
         )
 

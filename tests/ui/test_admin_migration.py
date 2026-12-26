@@ -17,7 +17,7 @@ PAGES = {
     "accounts/admin_users.html": ("list", "results", [
         "accounts:admin_user_create", "accounts:admin_access_requests", "accounts:admin_roles",
         "accounts:admin_user_unlock", "accounts:admin_user_mfa_reset", "accounts:admin_user_deactivate",
-        "accounts:admin_user_activate", "data-hold-confirm", "data-confirm", "{% csrf_token %}",
+        "accounts:admin_user_activate", "accounts:admin_user_head_title", "data-hold-confirm", "data-confirm", "{% csrf_token %}",
         'name="reason" required maxlength="500"', "sort_header",
     ]),
     "accounts/admin_roles.html": ("list", "results", ["row.cells", "cell.granted"]),

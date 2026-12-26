@@ -21,6 +21,7 @@ Lucide 0.548.0 (ترخيص ISC) من ملف رموز محلي واحد: `templat
 | `file-search` | متابعة الملاحظات |
 | `search` | البحث |
 | `inbox` | ملاحظات جهتي |
+| `mail` | سجل البريد |
 | `shield-check` | سجل التدقيق |
 | `users-round` | المستخدمون |
 | `sliders-horizontal` | الإعدادات |

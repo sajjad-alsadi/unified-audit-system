@@ -111,7 +111,7 @@ RISK_SEVERITY_MATRIX = {
         Impact.HIGH: Severity.MEDIUM,
         Impact.MEDIUM: Severity.MEDIUM,
         Impact.MINOR: Severity.LOW,
-        Impact.NEGLIGIBLE: Severity.LOW,
+        Impact.NEGLIGIBLE: Severity.VERY_LOW,
     },
     Likelihood.RARE: {
         Impact.SEVERE: Severity.MEDIUM,

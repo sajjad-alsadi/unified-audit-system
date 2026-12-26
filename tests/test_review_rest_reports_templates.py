@@ -4,8 +4,9 @@ from unittest.mock import patch
 from django.urls import reverse
 
 from apps.auditlog.models import AuditEvent
-from apps.reports.models import PeriodicReport, ReportState, ReportType
+from apps.reports.models import LEGACY_TEMPLATE, PeriodicReport, ReportState, ReportType
 from apps.reports import pdf as pdf_service
+from tests.base import REPORT_DETAILS
 from tests.test_review_fix_reports import ReportFixBase, _login_client
 from tests.test_review_rest_reports_freeze import MINIMAL_PDF
 
@@ -48,14 +49,18 @@ class PdfTemplatePerTypeTests(ReportFixBase):
         self.assertEqual(self.rendered, [])
 
     def test_engagement_results_still_issues(self):
-        report = PeriodicReport.objects.create(
+        report = PeriodicReport(
             report_type=ReportType.ENGAGEMENT_RESULTS,
             engagement=self.engagement,
             period_year=2026,
             report_number=5,
+            state=ReportState.APPROVED,
             created_by=self.auditor,
+            approved_by=self.head,
+            template_family=LEGACY_TEMPLATE,
+            **REPORT_DETAILS,
         )
-        PeriodicReport.objects.filter(pk=report.pk).update(state=ReportState.APPROVED)
+        PeriodicReport.objects.bulk_create([report])
         _login_client(self.client, "rep_head")
         self.client.post(reverse("reports:report_issue", args=[report.pk]))
         report.refresh_from_db()

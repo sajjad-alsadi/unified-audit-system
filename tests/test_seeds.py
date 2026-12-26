@@ -72,6 +72,18 @@ class SeedTests(BaseUserTestCase):
                     for action in ("view", "approve_note", "send_note", "approve_closure")}
         self.assertEqual(actual, expected | {("auditor", "advance.view")})
 
+    def test_correspondence_permissions_match_approved_spec_matrix(self):
+        call_command("seed_roles", stdout=StringIO())
+        actual = set(RolePermission.objects.filter(permission__code__startswith="correspondence.").values_list(
+            "role__code", "permission__code"))
+        actions = {
+            "head": ("view", "register", "refer", "prepare", "review", "approve"),
+            "supervisor": ("view", "register", "refer", "prepare", "review"),
+            "auditor": ("view", "register", "prepare"),
+        }
+        self.assertEqual(actual, {(role, "correspondence." + a) for role, granted in actions.items() for a in granted})
+        self.assertFalse(Permission.objects.filter(code="correspondence.templates_manage").exists())
+
     def test_bundle_permissions_match_prd_9_2_matrix(self):
         call_command("seed_roles", stdout=StringIO())
         granted = {
@@ -237,6 +249,8 @@ class SeedTests(BaseUserTestCase):
             "task.assign", "task.execute", "periodic_review.write", "retention.review",
             "rcm.author", "rcm.review", "sampling.execute",
             "advance.view", "advance.approve_note", "advance.send_note", "advance.approve_closure",
+            "correspondence.view", "correspondence.register", "correspondence.refer", "correspondence.prepare",
+            "correspondence.review",
         ]))
 
     def test_report_permissions_match_approved_spec_matrix(self):

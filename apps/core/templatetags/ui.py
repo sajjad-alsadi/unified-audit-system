@@ -2,6 +2,7 @@
 import datetime
 import hashlib
 import os
+import re
 
 from django import template
 from django.conf import settings
@@ -63,6 +64,7 @@ STATUS_VARIANTS = {
     "effective": "primary",
     "archived": "secondary",
     "pending": "outline",
+    "registered": "outline",
     "approved": "primary",
     "rejected": "destructive",
     "executed": "secondary",
@@ -131,6 +133,22 @@ def bdi(value):
     if isinstance(value, datetime.date):  # يشمل datetime؛ بلا هذا يُطبع التاريخ الخام بأجزاء الثانية وبتوقيت UTC
         value = localize(template_localtime(value))
     return format_html("<bdi>{}</bdi>", value)
+
+
+# الذيل اللاتيني لاسم الملف: يبدأ بحرف أو رقم أو قوس، ولا يدخله قوس إلا بزوجه، فلا ينفصل قوسان بين اتجاهين
+_ASCII = r"[ -'*-Z\\^-z|~]"
+_PAIR = rf"\({_ASCII}*\)|\[{_ASCII}*\]|\{{{_ASCII}*\}}"
+_LATIN_FILE_TAIL = re.compile(rf"(?:[0-9A-Za-z]|{_PAIR})(?:{_ASCII}|{_PAIR})*\.[0-9A-Za-z]+$")
+
+
+@register.filter
+def file_name(value):
+    """اسم ملف معزول، ولاحقته مع ما يلاصقها من أرقام وأحرف لاتينية معزولة LTR؛ وإلا ظهر «كشف 2026.xlsx» بلاحقة قبل رقمه."""
+    name = str(value)
+    tail = _LATIN_FILE_TAIL.search(name)
+    if tail is None:
+        return bdi(name)
+    return format_html('<bdi>{}<bdi dir="ltr">{}</bdi></bdi>', name[: tail.start()], tail.group())
 
 
 @register.filter

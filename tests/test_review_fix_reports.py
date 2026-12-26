@@ -7,8 +7,9 @@ from django.urls import reverse
 
 from apps.auditlog.models import AuditEvent
 from apps.reports import pdf as pdf_service
-from apps.reports.models import PeriodicReport, ReportState, ReportType
+from apps.reports.models import LEGACY_TEMPLATE, PeriodicReport, ReportState, ReportType
 from tests import test_reports as reports_tests
+from tests.base import REPORT_DETAILS, make_user
 
 AUDIT_DOWN = RuntimeError("audit service unavailable")
 
@@ -24,6 +25,7 @@ class ReportFixBase(reports_tests.ReportsBase):
             period_quarter="q1" if report_type == ReportType.QUARTERLY else "",
             report_number=number,
             created_by=created_by,
+            **REPORT_DETAILS,
         )
         if state != ReportState.DRAFT:
             PeriodicReport.objects.filter(pk=report.pk).update(state=state)
@@ -36,6 +38,7 @@ class ReportCycleSegregationTests(ReportFixBase):
 
     def test_preparer_cannot_review_own_report_after_submitting(self):
         # ن-11: التقديم للمُعِدّ، والمراجعة خطوة مستقلة لا يؤديها المُعِدّ.
+        make_user("rep_deputy", "head", head_title="deputy")  # معتمد مستقل، فلا يُرفض قبل القاعدة المختبرة
         report = self._report(created_by=self.head)
         _login_client(self.client, "rep_head")
         self.client.post(reverse("reports:report_submit_review", args=[report.pk]))
@@ -47,6 +50,7 @@ class ReportCycleSegregationTests(ReportFixBase):
         self.assertFalse(AuditEvent.objects.filter(event_code="report_reviewed").exists())
 
     def test_reviewer_cannot_approve_report_they_reviewed(self):
+        make_user("rep_deputy", "head", head_title="deputy")  # معتمد مستقل، فلا يُرفض قبل القاعدة المختبرة
         report = self._report(created_by=self.auditor)
         _login_client(self.client, "rep_aud")
         self.client.post(reverse("reports:report_submit_review", args=[report.pk]))
@@ -63,6 +67,7 @@ class ReportCycleSegregationTests(ReportFixBase):
         self.assertFalse(AuditEvent.objects.filter(event_code="report_approved").exists())
 
     def test_preparer_cannot_approve_own_report(self):
+        make_user("rep_deputy", "head", head_title="deputy")  # معتمد مستقل، فلا يُرفض قبل القاعدة المختبرة
         report = self._report(created_by=self.head)
         _login_client(self.client, "rep_head")
         self.client.post(reverse("reports:report_submit_review", args=[report.pk]))
@@ -95,12 +100,12 @@ class ReportCycleSegregationTests(ReportFixBase):
 
     def test_model_save_rejects_self_review_and_self_approval(self):
         report = self._report(created_by=self.head)
-        report.state = ReportState.UNDER_REVIEW
+        report.state, report.submitted_by = ReportState.UNDER_REVIEW, self.auditor
         report.reviewed_by = self.head
         with self.assertRaises(ValidationError):
             report.save()
         report = self._report(created_by=self.auditor, number=2)
-        report.state = ReportState.UNDER_REVIEW
+        report.state, report.submitted_by = ReportState.UNDER_REVIEW, self.auditor
         report.reviewed_by = self.supervisor
         report.save()
         report.state = ReportState.APPROVED
@@ -168,9 +173,11 @@ class ReportCycleAtomicityTests(ReportFixBase):
     @skipUnless(pdf_service.weasyprint_available(), "WeasyPrint (pango) unavailable")
     def test_issue_rolls_back_and_removes_version_file_when_audit_fails(self):
         # م-43: الإصدار مقصور على الأنواع التي لها قالب PDF رسمي.
-        report = self._report(
-            created_by=self.auditor, state=ReportState.APPROVED, report_type=ReportType.ENGAGEMENT_RESULTS
+        report = PeriodicReport(
+            report_type=ReportType.ENGAGEMENT_RESULTS, engagement=self.engagement, period_year=2026, report_number=90,
+            state=ReportState.APPROVED, created_by=self.auditor, approved_by=self.head, template_family=LEGACY_TEMPLATE, **REPORT_DETAILS,
         )
+        PeriodicReport.objects.bulk_create([report])  # معتمد قبل الترقية بلا لقطة
         _login_client(self.client, "rep_head")
         saved = []
         real_generate = pdf_service.generate_report_version
