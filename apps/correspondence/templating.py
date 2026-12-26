@@ -96,13 +96,18 @@ def fill(text: str, values: Mapping[str, str]) -> str:
     return _TOKEN.sub(lambda match: values[match[1]], text)
 
 
+def printed_engagement_number(engagement) -> str:
+    """التسلسل/الفصل/آخر رقمين من السنة."""
+    return f"{engagement.sequence}/{engagement.quarter_number}/{engagement.engagement_year % 100:02d}"
+
+
 def engagement_values(engagement) -> dict[str, str]:
     """ما تعطيه المهمة وخطتها. وأعداد الكتب والتقارير من السجل، فليست هنا."""
     entity = engagement.linked_entity
     words, honoured = _ENTITY_WORDS.get(entity.entity_type, _OTHER_ENTITY_WORDS)
     is_department = entity.entity_type == EntityType.DEPARTMENT
     values = {
-        "رقم_المهمة": f"{engagement.sequence}/{engagement.quarter_number}/{engagement.engagement_year % 100:02d}",
+        "رقم_المهمة": printed_engagement_number(engagement),
         "المخاطَب": f"السيد مدير {entity.name_ar} المحترم" if is_department else f"{entity.name_ar} المحترمون",
         "صفة_الجهة": words,
         "صفة_الجهة_الموقرة": honoured,

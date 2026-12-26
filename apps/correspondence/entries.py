@@ -10,35 +10,68 @@ from django.utils.translation import gettext as _
 
 from apps.correspondence.access import visible_entries
 from apps.correspondence.common import clean_reason, is_preparer, locked_engagement, locked_entry, record, refuse_archived
-from apps.correspondence.models import Circulation, Classification, Direction, Entry, Kind, Status
+from apps.correspondence.models import Circulation, Classification, Direction, Entry, Kind, Purpose, Status
 
 
 def reclassify(entry_id, classification, circulation_scope, *, actor, ip) -> Entry:
-    """الرفع لمن سجّل القيد أو أعدّه وللمدير ومعاونه، في أي حالة ولو أُغلق أو أُلغي أو أُرشف؛ والخفض للمدير ومعاونه، ولا يكون لمؤرشف."""
+    """الرفع لمن سجّل القيد أو أعدّه وللمدير ومعاونه، في أي حالة ولو أُغلق أو أُلغي أو أُرشف؛ والخفض للمدير ومعاونه، ولا يكون لمؤرشف.
+
+    كتاب الإلغاء يحمل عدد كتاب البدء ومخاطَبه، فلا يقل عنه: رفع كتاب البدء يرفعه معه، وخفضه دونه مرفوض.
+    ويُقفل كتاب البدء قبله في الحالتين.
+    """
     if classification not in Classification.values or circulation_scope not in Circulation.values:
         raise ValidationError(_("التصنيف أو نطاق التداول غير صحيح."))
+    level = classification, circulation_scope
     with transaction.atomic():
+        start = _locked_start_letter_of(actor, entry_id)
         entry = locked_entry(actor, entry_id)
-        old = entry.classification, entry.circulation_scope
         lowers = _is_lower(entry, classification, circulation_scope)
         if not may_reclassify(actor, entry) or (lowers and not actor.has_permission("correspondence.approve")):
             raise PermissionDenied
         if lowers:
             refuse_archived(entry)
-        if old != (classification, circulation_scope):
-            entry.classification, entry.circulation_scope = classification, circulation_scope
+            if start is not None and _is_lower(start, *level):
+                raise ValidationError(_("لا يقل تصنيف كتاب الإلغاء ولا نطاق تداوله عن كتاب البدء الذي يشير إليه."))
+        if _level(entry) != level:
+            changes = [(entry, level, {})]
+            changes += [(row, _at_least(row, *level), {"follows_start_letter": True}) for row in _locked_cancellations_of(entry)]
+            _change_levels([change for change in changes if _level(change[0]) != change[1]], actor, ip)
+    return entry
+
+
+def _locked_start_letter_of(user, entry_id):
+    """كتاب البدء الذي يشير إليه كتاب الإلغاء هذا، مقفلاً؛ وNone لغيره."""
+    start_id = visible_entries(user).filter(pk=entry_id, purpose=Purpose.CANCELLATION).values_list("refers_to_id", flat=True).first()
+    return start_id and Entry.objects.select_for_update(of=("self",)).get(pk=start_id)
+
+
+def _locked_cancellations_of(entry):
+    """كتب الإلغاء التي تشير إلى كتاب البدء هذا، ولو أُلغيت: رقمها ومحتواها باقيان في السجل."""
+    if entry.kind != Kind.START:
+        return []
+    rows = Entry.objects.select_for_update(of=("self",)).filter(refers_to=entry, purpose=Purpose.CANCELLATION, is_deleted=False)
+    return list(rows.order_by("pk"))
+
+
+def _change_levels(changes, actor, ip):
+    """(القيد المقفل، مستواه الجديد، ما يزاد على حدثه). تُحفظ كلها قبل أول حدث."""
+    old = [_level(entry) for entry, _new, _detail in changes]
+    with transaction.atomic():
+        for entry, new, _detail in changes:
+            entry.classification, entry.circulation_scope = new
             entry.save()
+        for (entry, new, detail), before in zip(changes, old, strict=True):
             record(
                 "entry_reclassified",
                 entry,
                 actor,
                 ip,
-                old_classification=old[0],
-                new_classification=classification,
-                old_circulation_scope=old[1],
-                new_circulation_scope=circulation_scope,
+                old_classification=before[0],
+                new_classification=new[0],
+                old_circulation_scope=before[1],
+                new_circulation_scope=new[1],
+                **detail,
             )
-    return entry
 
 
 def link_engagement(entry_id, engagement_id, *, actor, ip) -> Entry:
@@ -143,8 +176,18 @@ def _require_approver(user):
         raise PermissionDenied
 
 
+def _level(entry):
+    return entry.classification, entry.circulation_scope
+
+
+def _at_least(entry, classification, circulation_scope):
+    """الأشد من مستوى القيد والمستوى المعطى، في كل من التصنيف والتداول."""
+    # القيم مرتبة من الأوسع إلى الأشد
+    return (
+        max(entry.classification, classification, key=Classification.values.index),
+        max(entry.circulation_scope, circulation_scope, key=Circulation.values.index),
+    )
+
+
 def _is_lower(entry, classification, circulation_scope):
-    levels, scopes = Classification.values, Circulation.values  # مرتبة من الأوسع إلى الأشد
-    return levels.index(classification) < levels.index(entry.classification) or scopes.index(
-        circulation_scope
-    ) < scopes.index(entry.circulation_scope)
+    return _at_least(entry, classification, circulation_scope) != (classification, circulation_scope)

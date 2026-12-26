@@ -4,6 +4,8 @@
 {% if entry.status == "draft" and entry.return_reason %}<div class="alert alert-warning"><p><b>{% translate "أُعيد الكتاب إلى مسودة" %}:</b> {{ entry.return_reason|linebreaksbr }}</p></div>{% endif %}
 {% if submit_problem %}<p class="alert alert-info">{{ submit_problem }}</p>{% endif %}
 {% if approval_problem %}<p class="alert alert-info">{{ approval_problem }}</p>{% endif %}
+{% if cancel_problem %}<p class="alert alert-info">{{ cancel_problem }}</p>{% endif %}
+{% if reason_reminder %}<p class="alert alert-info">{% translate "ليس في الكتاب سبب إلغاء المهمة المسجَّل في النظام، لأنه داخلي. إن رأيت ذكره فأضف السبب إلى نص الكتاب بصياغتك." %}</p>{% endif %}
 {% if print_warning %}<p class="alert alert-warning">{{ print_warning }}</p>{% endif %}
 {% if entry.report_id %}{% if paper_marks and can.sign %}<p class="alert alert-info">{% translate "اطبع آخر نسخة من ملف التقرير الرسمي في صفحة التقرير، ثم ارفعها هنا بعد توقيعها." %}</p>{% endif %}
 {% elif paper_marks %}{% if can.sign %}<p class="alert alert-info">{% if entry.is_composed %}{% translate "اطبع ملف الكتاب، ثم ارفع نسخته بعد توقيعه." %}{% else %}{% translate "اكتب الرقم والتاريخ على الكتاب الورقي، ثم ارفع نسخته بعد توقيعه." %}{% endif %}</p>{% endif %}

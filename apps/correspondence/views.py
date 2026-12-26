@@ -31,7 +31,7 @@ from apps.core.sorting import apply_sort
 from apps.correspondence import entries, files, incoming, outgoing, template_versions
 from apps.correspondence.access import linkable_engagements, visible_entries
 from apps.correspondence.common import archived_message
-from apps.correspondence.engagement_letters import request_letter
+from apps.correspondence.engagement_letters import CancelOutcome, engagement_cancelled, request_letter
 from apps.correspondence.forms import (
     CloseForm,
     IncomingForm,
@@ -57,6 +57,7 @@ from apps.correspondence.models import (
     Kind,
     LetterTemplate,
     PartyType,
+    Purpose,
     Status,
     TemplateStatus,
     TemplateVersion,
@@ -427,8 +428,26 @@ def letter_request(request, pk, kind):
     except ValidationError as error:
         messages.error(request, " ".join(error.messages))
         return redirect(tab_url(pk, "letters"))
-    messages.success(request, _("أُنشئت مسودة كتاب البدء. راجعها ثم قدّمها للاعتماد."))
+    if entry.kind == Kind.START:
+        messages.success(request, _("أُنشئت مسودة كتاب البدء. راجعها ثم قدّمها للاعتماد."))
+    else:
+        messages.success(request, _("أُنشئت مسودة كتاب الإلغاء. راجعها ثم قدّمها للاعتماد."))
     return redirect("correspondence:entry_detail", entry.pk)
+
+
+@require_POST
+@require_permission("correspondence.approve")
+def cancellation_retry(request, pk):
+    """«أعد المحاولة» في صفحة مهمة ملغاة لم يُعالج كتاب بدئها."""
+    engagement = get_object_or_404(linkable_engagements(request.user), pk=pk)
+    try:
+        outcome = engagement_cancelled(engagement.pk, actor=request.user, ip=client_ip(request))
+    except ValidationError as error:
+        messages.error(request, " ".join(error.messages))
+    else:
+        show = messages.info if outcome == CancelOutcome.NOTHING else messages.success
+        show(request, outcome.label)
+    return redirect(tab_url(pk, "letters"))
 
 
 @require_POST
@@ -952,6 +971,9 @@ def _letter_context(user, entry, can):
         "approval_problem": outgoing.approval_obstacle(entry, user)
         if is_letter and approver and entry.status == Status.PENDING
         else None,
+        # المعتمد وحده يُلغى، فما عداه لا ينتظر زراً
+        "cancel_problem": outgoing.cancel_problem(entry, user) if is_letter and approver and entry.status == Status.APPROVED else None,
+        "reason_reminder": entry.purpose == Purpose.CANCELLATION and entry.status == Status.DRAFT and can["edit"],
         # لمن يقدّم أو يعتمد: الملف المعتمد لا يُعدَّل بعدها
         "print_warning": print_warning(outgoing.letter_content(entry))
         if entry.is_composed and (can["submit"] or can["approve"])

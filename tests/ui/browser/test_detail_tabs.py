@@ -8,6 +8,10 @@ from django.contrib.auth import get_user_model
 from django.test import override_settings
 from django.utils import timezone
 
+from apps.correspondence import outgoing
+from apps.correspondence.models import Entry
+from apps.correspondence.numbering import set_opening_number
+from apps.correspondence.services import create_start_draft, engagement_cancelled
 from apps.engagements.models import EngagementMember
 from tests.ui.browser.audit import audit_counts, run_audit
 from tests.ui.browser.harness import BrowserTestCase
@@ -95,14 +99,49 @@ class DetailTabsJourneyTests(BrowserTestCase):
                     self.assertEqual(self.current(page), "letters")
                     self.assertEqual(page.locator("#main table").count(), int(self.engagement == with_letter))
                     self.assertEqual(page.locator("form[action$='/start/'] button").count(), int(self.engagement == without))
-                    counts = audit_counts(run_audit(page, mobile=width < 700, axe=True))
-                    self.assertEqual(
-                        [c for c in counts if c.startswith("axe:") or c in ("page_overflow_x", "clipped_text", "overlap", "touch_target_small")],
-                        [], counts,
-                    )
+                    self.assertClean(page, width)
         page.click("form[action$='/start/'] button")
         page.wait_for_selector(".uas-stepper")
         self.assertIn("كتاب بدء", page.inner_text("h1"))
+
+    def assertClean(self, page, width):
+        counts = audit_counts(run_audit(page, mobile=width < 700, axe=True))
+        layout = ("page_overflow_x", "clipped_text", "overlap", "touch_target_small")
+        self.assertEqual([name for name in counts if name.startswith("axe:") or name in layout], [], counts)
+
+    def test_cancelled_engagement_with_its_letters(self):
+        """مسودة بدء بقيت فتحذفها «أعد المحاولة»، ثم مهمة لها كتاب إلغاء يُكمل من تنبيهها."""
+        head = self.data.users["head1"]
+        who = {"actor": head, "ip": "127.0.0.1"}
+        engagements = type(self.engagement).objects
+        self.engagement = self.data.start_letter.engagement
+        other = engagements.filter(status="in_progress").exclude(pk=self.engagement.pk).order_by("sequence").first()
+        engagements.filter(pk=self.engagement.pk).update(status="cancelled", cancelled_reason="سبب تجريبي")
+        for width in (1400, 390):
+            with self.subTest("leftover", width=width):
+                page = self.open(tab="letters", width=width)
+                self.assertClean(page, width)
+        page.click("form[action$='/cancelled/'] button")
+        page.wait_for_selector("[data-toast]")
+        self.assertEqual(page.locator("form[action$='/cancelled/']").count(), 0)
+
+        self.engagement = other
+        engagements.filter(pk=other.pk).update(started_at=timezone.now())
+        set_opening_number("outgoing", 39, **who)
+        start = create_start_draft(other.pk, **who)
+        for step in (outgoing.submit, outgoing.approve):
+            step(start.pk, seen_fingerprint=outgoing.content_fingerprint(Entry.objects.get(pk=start.pk)), **who)
+        engagements.filter(pk=other.pk).update(status="cancelled", cancelled_reason="سبب تجريبي")
+        engagement_cancelled(other.pk, **who)
+        for tab in ("", "letters"):
+            for width in (1400, 390):
+                with self.subTest("notice", tab=tab, width=width):
+                    page = self.open(tab=tab, width=width)
+                    self.assertClean(page, width)
+        page.click("#main .alert a")
+        page.wait_for_selector(".uas-stepper")
+        self.assertIn("بصياغتك", page.inner_text("#main"))
+        self.assertClean(page, 390)
 
     def test_refill_asks_before_it_replaces_the_text(self):
         page = self.open()

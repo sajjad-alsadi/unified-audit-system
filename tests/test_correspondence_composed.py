@@ -24,7 +24,7 @@ from pypdf import PdfReader
 from apps.accounts.models import Division, RolePermission
 from apps.auditlog.models import AuditEvent
 from apps.correspondence import files, letters, outgoing, template_versions
-from apps.correspondence.engagement_letters import create_start_draft
+from apps.correspondence.engagement_letters import create_start_draft, engagement_cancelled
 from apps.correspondence.letters import LetterPdfError
 from apps.correspondence.models import (
     MAX_BODY_LENGTH,
@@ -88,6 +88,8 @@ class ComposedMixin:
         )
 
     def cancellation(self, start, **fields):
+        """كتاب إلغاء لكتاب البدء، ومهمته ملغاة."""
+        Engagement.objects.filter(pk=start.engagement_id).update(status=EngagementStatus.CANCELLED, cancelled_reason="سبب")
         return self.system_letter(kind=Kind.GENERAL, purpose=Purpose.CANCELLATION, refers_to=start, engagement=start.engagement, **fields)
 
     def submitted(self, entry, actor=None, **kwargs):
@@ -287,8 +289,8 @@ class ModelProtectionTests(ComposedTestCase):
 
     def test_one_active_start_and_cancellation_letter_for_an_engagement(self):
         def pairs():
-            start = self.system_letter()
-            yield start, "uniq_correspondence_active_start", self.system_letter
+            yield self.system_letter(), "uniq_correspondence_active_start", self.system_letter
+            start = self.approve(self.submitted(self.system_letter(engagement=self.make_engagement(Division.CONTROL))))
             yield self.cancellation(start), "uniq_correspondence_active_cancellation", lambda: self.cancellation(start)
 
         for first, name, make in pairs():
@@ -630,10 +632,10 @@ class ComposedActionTests(ComposedMixin, outgoing_views.ActionTests):
 
     routes = {**outgoing_views.ROUTES, "edit": "letter_edit"}
     never_offered = {"reopen", "rearchive"}
-    state_count = 13
+    state_count = 18
 
     def states(self):
-        """وحالات كتاب البدء كما ينشئه النظام: على القالب الحالي، وعُدّل نصه، وعلى نسخة سابقة، ولمهمة أُلغيت."""
+        """وحالات كتاب البدء كما ينشئه النظام: على القالب الحالي، وعُدّل نصه، وعلى نسخة سابقة، ولمهمة أُلغيت؛ ثم كتاب الإلغاء."""
         yield from super().states()
         yield "start draft", self.start_draft()
         edited = self.start_draft()
@@ -647,6 +649,20 @@ class ComposedActionTests(ComposedMixin, outgoing_views.ActionTests):
         self.update(cancelled, self.division_head, body="نص آخر.")
         Engagement.objects.filter(pk=cancelled.engagement_id).update(status=EngagementStatus.CANCELLED, cancelled_reason="سبب")
         yield "start draft of a cancelled engagement", cancelled
+        yield "cancellation draft", self.cancellation_draft()
+        orphan = self.cancellation_draft()
+        self.call("cancel", orphan.refers_to, "لم يخرج", actor=self.director)
+        yield "cancellation draft of a cancelled start letter", self.fresh(orphan)
+        yield "cancellation pending", self.call("submit", self.cancellation_draft(), actor=self.director)
+        approved = self.approve(self.call("submit", self.cancellation_draft(), actor=self.director))
+        yield "cancellation approved", approved
+        yield "start letter with an approved cancellation", approved.refers_to
+
+    def cancellation_draft(self):
+        start = self.approve(self.call("submit", self.start_draft(), actor=self.director))
+        Engagement.objects.filter(pk=start.engagement_id).update(status=EngagementStatus.CANCELLED, cancelled_reason="سبب")
+        engagement_cancelled(start.engagement_id, actor=self.director, ip=IP)
+        return Entry.objects.get(engagement=start.engagement_id, purpose=Purpose.CANCELLATION)
 
     def start_draft(self):
         engagement = self.make_engagement(Division.IT_PAYMENT_SYSTEMS)

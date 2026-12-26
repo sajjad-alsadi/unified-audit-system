@@ -3,6 +3,7 @@ import csv
 import logging
 import os
 import tempfile
+import traceback
 import zipfile
 from collections import Counter
 from io import StringIO
@@ -27,7 +28,13 @@ from apps.core.editor import render_editor, saved
 from apps.core.pagination import paginate
 from apps.core.sorting import apply_sort
 from apps.core.templatetags.ui import STATUS_VARIANTS
-from apps.correspondence.services import create_start_draft, engagement_letters
+from apps.correspondence.services import (
+    CancelOutcome,
+    cancellation_to_complete,
+    create_start_draft,
+    engagement_cancelled,
+    engagement_letters,
+)
 from apps.engagements.access import can_modify_engagement, is_working_member, role_code
 from apps.engagements.forms import (
     CancelEngagementForm,
@@ -285,6 +292,7 @@ def engagement_detail(request, pk):
         "can_sign": is_member and not signed and engagement.status in {EngagementStatus.PLANNED, EngagementStatus.IN_PROGRESS},
         "tasks": engagement.tasks.select_related("assignee") if active_tab == "tasks" else [],
         "letters": engagement_letters(user, engagement) if active_tab == "letters" else None,
+        "cancellation_letter": cancellation_to_complete(user, engagement),
         "active_tab": active_tab,
         "tabs": [
             {"key": key, "label": label, "url": tab_url(engagement.pk, key), "active": key == active_tab}
@@ -637,6 +645,12 @@ def _start_guard(engagement):
     return None
 
 
+def _log_letter_failure(step, engagement, error):
+    """الصنف والموضع بلا الرسالة: خطأ القاعدة قد يحمل صف الكتاب كله، ونصه لا يدخل سجل الخادم."""
+    frames = "".join(traceback.format_tb(error.__traceback__))
+    logger.error("%s failed for engagement %s: %s\n%s", step, engagement.pk, type(error).__name__, frames)
+
+
 @require_POST
 @require_permission("engagement.create")
 def engagement_start(request, pk):
@@ -646,8 +660,8 @@ def engagement_start(request, pk):
         # بعد تثبيت البدء وبمعاملة مستقلة: فشل الكتاب، أياً كان، لا يعيد المهمة إلى «مخططة» (المواصفة §6.1)
         try:
             letter = create_start_draft(engagement.pk, actor=request.user, ip=client_ip(request))
-        except Exception:
-            logger.exception("start letter draft failed for engagement %s", engagement.pk)
+        except Exception as error:
+            _log_letter_failure("start letter draft", engagement, error)
             messages.warning(request, _("بدأ تنفيذ المهمة، لكن تعذر إنشاء مسودة كتاب البدء. أنشئها من تبويب «المراسلات»."))
             return redirect("engagements:engagement_detail", engagement.pk)
     success = _("بدأ تنفيذ المهمة بعد اكتمال الاعتماد والإقرارات.")
@@ -765,7 +779,18 @@ def engagement_cancel(request, pk):
         locked.cancelled_reason = reason
 
     engagement, problem = _transition(request, engagement.pk, EngagementStatus.CANCELLED, reason=reason, before_save=_set_reason)
-    return _transition_response(request, engagement, problem, _("أُلغيت المهمة بتسجيل السبب."))
+    success = _("أُلغيت المهمة بتسجيل السبب.")
+    if not problem:
+        # بعد تثبيت الإلغاء وبمعاملة مستقلة: فشل الكتاب، أياً كان، لا يرجع الإلغاء (المواصفة §6.3)
+        try:
+            outcome = engagement_cancelled(engagement.pk, actor=request.user, ip=client_ip(request))
+        except Exception as error:
+            _log_letter_failure("letters of the cancellation", engagement, error)
+            messages.warning(request, _("أُلغيت المهمة، لكن تعذرت معالجة كتاب بدئها. أكمل ذلك من تبويب «المراسلات»."))
+            return redirect("engagements:engagement_detail", engagement.pk)
+        if outcome != CancelOutcome.NOTHING:
+            success = f"{success} {outcome.label}"
+    return _transition_response(request, engagement, problem, success)
 
 
 @require_permission("engagement.view_all")

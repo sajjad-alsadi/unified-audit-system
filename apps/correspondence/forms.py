@@ -476,8 +476,10 @@ class ReclassifyForm(forms.Form):
         super().__init__(
             *args, initial={"classification": entry.classification, "circulation_scope": entry.circulation_scope}, **kwargs
         )
+        # كتاب الإلغاء لا ينزل عن كتاب البدء الذي يشير إليه
+        floor = (entry.refers_to if entry.purpose else None) if can_lower else entry
         for name, enum in (("classification", Classification), ("circulation_scope", Circulation)):
-            allowed = enum.values if can_lower else incoming.raisable(enum.values, getattr(entry, name))
+            allowed = incoming.raisable(enum.values, getattr(floor, name)) if floor else enum.values
             self.fields[name].choices = [choice for choice in enum.choices if choice[0] in allowed]
 
     @property

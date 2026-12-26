@@ -49,13 +49,14 @@ from apps.correspondence.models import (
     FileWithdrawal,
     Issuer,
     Kind,
+    Purpose,
     Status,
     TemplateKey,
     TemplateStatus,
     TemplateVersion,
 )
 from apps.correspondence.numbering import grant_number, grant_problem, today
-from apps.correspondence.templating import engagement_values, fill
+from apps.correspondence.templating import engagement_values, fill, printed_engagement_number
 from apps.engagements.models import Engagement, EngagementStatus
 from apps.notifications.service import notify_correspondence_decided, notify_correspondence_pending
 
@@ -66,6 +67,11 @@ STALE = "stale"  # رمز خطأ `_require_seen`، ليميّزه العرض ف�
 TEXT_FIELDS = ("addressee", "subject")
 ISSUER_TITLE = {Issuer.DIRECTOR: HeadTitle.DIRECTOR, Issuer.DEPUTY: HeadTitle.DEPUTY}
 REPLACED_REASON = "استُبدل بملف أحدث"  # يُحفظ بالعربية كبقية بيانات القيد
+# نص كتاب الإلغاء ثابت بلا قالب، ويعدّله المُعدّ قبل التقديم (§6.3)
+CANCELLATION_SUBJECT = "إلغاء مهمة تدقيقية."
+CANCELLATION_BODY = (
+    "إشارةً إلى كتابنا ذي العدد ({عدد}) بتاريخ ({تاريخ})، نود إعلامكم بإلغاء المهمة التدقيقية ذات الرقم ({رقم_المهمة})."
+)
 
 
 def create_ready(data: dict, upload, *, actor, ip, pan_attestation) -> Entry:
@@ -96,24 +102,40 @@ def draft_start_letter(engagement, *, actor, ip, by_system) -> Entry:
 
     حاجة المهمة إليها يفحصها المستدعي بعد القفل.
     """
-    entry = Entry(
-        direction=Direction.OUTGOING,
-        kind=Kind.START,
-        status=Status.DRAFT,
-        issuer=Issuer.DIRECTOR,
-        signatory=_sole_signatory(Issuer.DIRECTOR),
-        created_by=actor,
-        engagement=engagement,
-        classification=engagement.classification,
-        circulation_scope=engagement.circulation_scope,
-    )
+    entry = _engagement_letter(engagement, engagement, actor, kind=Kind.START)
     _fill_from_template(entry)
+    return _save_engagement_letter(entry, actor, ip, by_system)
+
+
+def draft_cancellation_letter(engagement, start, *, actor, ip, by_system) -> Entry:
+    """مسودة كتاب إلغاء لمهمة ملغاة وكتاب بدئها المرقّم `start`، وكلاهما مقفل. منه «إلى» والتصنيف والتداول.
+
+    بلا مشاركين كمسودة البدء: نصها ثابت، وليس فيها سبب الإلغاء المسجَّل لأنه داخلي (§6.3).
+    """
+    values = {
+        "عدد": start.reference, "تاريخ": f"{start.dated_on:%Y/%m/%d}", "رقم_المهمة": printed_engagement_number(engagement),
+    }
+    entry = _engagement_letter(
+        engagement,
+        start,
+        actor,
+        kind=Kind.GENERAL,
+        purpose=Purpose.CANCELLATION,
+        refers_to=start,
+        addressee=start.addressee,
+        subject=CANCELLATION_SUBJECT,
+        body=fill(CANCELLATION_BODY, values),
+    )
+    validate_entry(entry, text_fields(entry), {}, exclude=["signatory"])
+    return _save_engagement_letter(entry, actor, ip, by_system)
+
+
+def discard_start_draft(entry, *, actor, ip) -> None:
+    """يحذف كتاب بدء غير مرقّم، ولو كان قيد الاعتماد، لأن مهمته أُلغيت. المهمة والقيد مقفلان، والحالة فحصها المستدعي."""
     with transaction.atomic():
+        entry.is_deleted = True
         entry.save()
-        _record_created(
-            entry, actor, ip, kind=entry.kind, purpose=entry.purpose, template_version=_key(entry.template_version_id), by_system=by_system
-        )
-    return entry
+        record("outgoing_draft_deleted", entry, actor, ip, reason="engagement_cancelled")
 
 
 def refill(entry_id, *, seen_fingerprint, actor, ip) -> Entry:
@@ -309,11 +331,7 @@ def cancel(entry_id, reason, *, actor, ip) -> Entry:
     with transaction.atomic():
         entry = _locked_letter(actor, entry_id, lock_engagement=True)
         _require(actor, "correspondence.approve")
-        _refuse(_head_problem(_current_account(actor)))
-        if entry.status != Status.APPROVED:
-            raise ValidationError(_("لا يُلغى إلا كتاب معتمد لم تُرفع نسخته الموقّعة."))
-        if referring := _standing_references(entry).first():
-            raise ValidationError(_("يشير إلى هذا الكتاب الكتاب المعتمد %(reference)s؛ ألغه أولاً.") % {"reference": referring.reference})
+        _refuse(cancel_problem(entry, actor))
         entry.status = Status.CANCELLED
         entry.cancelled_by, entry.cancelled_at, entry.cancelled_reason = actor, timezone.now(), reason
         entry.save()
@@ -387,10 +405,7 @@ def allowed_actions(user, entry) -> dict:
         and _is_eligible_reviewer(entry, user),
         "return": is_pending and _may_return(user, entry),
         "approve": is_pending and approval_obstacle(entry, user) is None,
-        "cancel": is_letter
-        and entry.status == Status.APPROVED
-        and _head_problem(_current_account(user)) is None
-        and not _standing_references(entry).exists(),
+        "cancel": is_letter and cancel_problem(entry, user) is None,
         "sign": entry.kind in SIGNED_KINDS
         and entry.status in SIGNABLE_STATUSES
         and _prepares(user, entry)
@@ -505,6 +520,20 @@ def approval_problem(entry, user) -> str | None:
     return _content_problem(entry)
 
 
+def cancel_problem(entry, user) -> str | None:
+    """سبب امتناع إلغاء هذا المستخدم للكتاب الآن، أو None إن جاز.
+
+    عدد الكتاب المشير لا يصل إلا إلى المدير ومعاونه، وهما يريان السجل كله؛ وغيرهما يتوقف عند الصلاحية.
+    """
+    if problem := _head_problem(_current_account(user)):
+        return problem
+    if entry.status != Status.APPROVED:
+        return _("لا يُلغى إلا كتاب معتمد لم تُرفع نسخته الموقّعة.")
+    if referring := _standing_references(entry).first():
+        return _("يشير إلى هذا الكتاب الكتاب المعتمد %(reference)s؛ ألغه أولاً.") % {"reference": referring.reference}
+    return None
+
+
 def _current_account(user):
     """الحساب كما هو في القاعدة الآن، أو None إن عُطّل أو حُذف."""
     return User.objects.select_related("role").filter(pk=user.pk, is_active=True, is_deleted=False).first()
@@ -552,6 +581,30 @@ def _new_draft(kind, data, actor):
     _apply(entry, data)
     entry.save()
     EntryParticipant.objects.create(entry=entry, user=actor)
+    return entry
+
+
+def _engagement_letter(engagement, classified_as, actor, **fields):
+    """كتاب ينشئه النظام لمهمة، غير محفوظ: باسم مدير القسم، وتصنيفه وتداوله من `classified_as`."""
+    return Entry(
+        direction=Direction.OUTGOING,
+        status=Status.DRAFT,
+        issuer=Issuer.DIRECTOR,
+        signatory=_sole_signatory(Issuer.DIRECTOR),
+        created_by=actor,
+        engagement=engagement,
+        classification=classified_as.classification,
+        circulation_scope=classified_as.circulation_scope,
+        **fields,
+    )
+
+
+def _save_engagement_letter(entry, actor, ip, by_system):
+    with transaction.atomic():
+        entry.save()
+        _record_created(
+            entry, actor, ip, kind=entry.kind, purpose=entry.purpose, template_version=_key(entry.template_version_id), by_system=by_system
+        )
     return entry
 
 
@@ -685,12 +738,21 @@ def _sole_signatory(issuer):
 
 
 def _engagement_problem(entry) -> str | None:
-    """كتاب البدء لمهمة بدأت وما زالت قائمة (§6.1). تُقرأ المهمة بعد قفلها."""
-    if entry.kind != Kind.START:
+    """كتاب البدء لمهمة بدأت وما زالت قائمة (§6.1)، وكتاب الإلغاء لمهمة ملغاة كتاب بدئها قائم (§6.3).
+
+    يُستدعى بعد قفل المهمة، وإلغاء كتاب البدء يقفلها أيضاً، فلا يتغير أحدهما بعد الفحص.
+    """
+    if not entry.is_about_engagement:
         return None
     engagement = entry.engagement
     if engagement.is_deleted:
         return _("حُذفت مهمة هذا الكتاب، فلا يُقدَّم ولا يُعتمد.")
+    if entry.purpose == Purpose.CANCELLATION:
+        if engagement.status != EngagementStatus.CANCELLED:
+            return _("مهمة هذا الكتاب غير ملغاة، فلا يُقدَّم ولا يُعتمد.")
+        if entry.refers_to.status not in SIGNABLE_STATUSES:
+            return _("أُلغي كتاب البدء الذي يشير إليه هذا الكتاب، فلا يُقدَّم ولا يُعتمد.")
+        return None
     if engagement.status == EngagementStatus.CANCELLED:
         return _("أُلغيت مهمة هذا الكتاب، فلا يُقدَّم ولا يُعتمد.")
     if engagement.started_at is None:
@@ -699,7 +761,7 @@ def _engagement_problem(entry) -> str | None:
 
 
 def _content_problem(entry):
-    """ما يمنع التقديم والاعتماد معاً: مهمة كتاب البدء، أو غياب الأصل، أو حقل فارغ أو رقم بطاقة في نص المحرَّر، أو موقّع لا يوقّع الآن باسم المُصدِر."""
+    """ما يمنع التقديم والاعتماد معاً: مهمة كتاب البدء أو الإلغاء، أو غياب الأصل، أو حقل فارغ أو رقم بطاقة في نص المحرَّر، أو موقّع لا يوقّع الآن باسم المُصدِر."""
     if problem := _engagement_problem(entry):
         return problem
     if entry.is_composed:

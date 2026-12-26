@@ -30,6 +30,7 @@ urlpatterns = [
     path("<uuid:pk>/text/", views.letter_edit, name="letter_edit"),
     path("<uuid:pk>/text/preview/", views.letter_preview, name="letter_preview"),
     path("<uuid:pk>/refill/", views.letter_refill, name="letter_refill"),
+    path("engagements/<uuid:pk>/cancelled/", views.cancellation_retry, name="cancellation_retry"),
     path("engagements/<uuid:pk>/<str:kind>/", views.letter_request, name="letter_request"),
     path("<uuid:pk>/delete/", views.draft_delete, name="draft_delete"),
     path("<uuid:pk>/submit/", views.letter_submit, name="submit"),

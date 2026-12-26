@@ -9433,3 +9433,45 @@ msgstr "No letters to show you in this engagement."
 
 msgid "إنشاء مسودة كتاب البدء"
 msgstr "Create the start letter draft"
+
+msgid "لا شيء يلزم في كتب هذه المهمة الآن."
+msgstr "Nothing needs to be done for this engagement's letters right now."
+
+msgid "حُذفت مسودة كتاب البدء."
+msgstr "The start letter draft was deleted."
+
+msgid "أُنشئت مسودة كتاب الإلغاء."
+msgstr "The cancellation letter draft was created."
+
+msgid "أُنشئت مسودة كتاب الإلغاء. راجعها ثم قدّمها للاعتماد."
+msgstr "The cancellation letter draft was created. Review it, then submit it for approval."
+
+msgid "أُلغيت المهمة، لكن تعذرت معالجة كتاب بدئها. أكمل ذلك من تبويب «المراسلات»."
+msgstr "The engagement was cancelled, but its start letter could not be processed. Finish this from the Correspondence tab."
+
+msgid "مهمة هذا الكتاب غير ملغاة، فلا يُقدَّم ولا يُعتمد."
+msgstr "The engagement of this letter is not cancelled, so the letter cannot be submitted or approved."
+
+msgid "أُلغي كتاب البدء الذي يشير إليه هذا الكتاب، فلا يُقدَّم ولا يُعتمد."
+msgstr "The start letter that this letter refers to was cancelled, so this letter cannot be submitted or approved."
+
+msgid "لا يقل تصنيف كتاب الإلغاء ولا نطاق تداوله عن كتاب البدء الذي يشير إليه."
+msgstr "The classification and circulation of a cancellation letter cannot be lower than those of the start letter it refers to."
+
+msgid "ليس في الكتاب سبب إلغاء المهمة المسجَّل في النظام، لأنه داخلي. إن رأيت ذكره فأضف السبب إلى نص الكتاب بصياغتك."
+msgstr "The letter does not include the cancellation reason recorded in the system, because that reason is internal. To give a reason, add it to the letter in your own words."
+
+msgid "أُلغيت هذه المهمة وبقي كتاب بدئها بلا حذف. لا يمكن تقديمه ولا اعتماده."
+msgstr "This engagement was cancelled, but its start letter was not deleted. The letter cannot be submitted or approved."
+
+msgid "أعد المحاولة"
+msgstr "Try again"
+
+msgid "إنشاء كتاب إلغاء"
+msgstr "Create a cancellation letter"
+
+msgid "لم يُعتمد كتاب إلغاء هذه المهمة بعد."
+msgstr "This engagement's cancellation letter has not been approved yet."
+
+msgid "افتح الكتاب لإكماله"
+msgstr "Open the letter to complete it"
