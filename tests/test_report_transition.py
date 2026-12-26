@@ -59,7 +59,7 @@ class TransitionTests(FormTestCase):
                 self.approve_and_issue(report)
                 self.assertIssuedAs(report, f"4/1/{number}", is_form=True)
                 self.assertIn("2026/09/01", self.rendered[-1])
-                self.assertIn(">member_auditor<", self.rendered[-1])
+                self.assertIn(">\u2066member_auditor\u2069<", self.rendered[-1])
 
     def approved_at_upgrade(self, report):
         self.assertRefused("report_issue", report, self.director, MEETING_NEEDED)

@@ -32,9 +32,9 @@ NAMES = "أول الأسماء السرية\nثاني الأسماء السري�
 SECRET = "الأسماء السرية"
 PERIOD_NEEDED = {
     "ar": "تنقص فترة التقرير (من وإلى)، وهي لازمة قبل إرساله ومراجعته واعتماده. "
-          "يستطيع إدخالها أي عضو في فريق المهمة، ويُسند الأعضاء من صفحة المهمة.",
+          "يستطيع إدخالها عضو في فريق المهمة يُعِدّ التقارير، كالمدقق، ويُسند الأعضاء من صفحة المهمة.",
     "en": "The report period (from and to) is missing. It is needed before the report is submitted, reviewed and approved. "
-          "Any member of the engagement team can enter it. Members are assigned on the engagement page.",
+          "A member of the engagement team who prepares reports, such as an auditor, can enter it. Members are assigned on the engagement page.",
 }
 MEETING_NEEDED = {
     "ar": "ينقص تاريخ اجتماع مناقشة الملاحظات وحضوره، وهما لازمان قبل اعتماد التقرير وإصداره.",
@@ -125,6 +125,17 @@ class RequiredTests(DetailsTestCase):
         EngagementMember.objects.create(engagement=self.engagement, user=newcomer)
         self.edit(report, newcomer)
         self.assertEqual(self.now(report).covers_from, REPORT_DETAILS["covers_from"])
+
+    def test_member_who_prepares_no_reports_cannot_enter_the_period(self):
+        """الرسالة لا تعد كل عضو: المشرف في الفريق لا يُدخلها في المسودة، والمدقق يُدخلها."""
+        report = self.draft(**NO_PERIOD)
+        for name, role, entered in (("supervising", "supervisor", None), ("auditing", "auditor", REPORT_DETAILS["covers_from"])):
+            member = make_user(name, role)
+            EngagementMember.objects.create(engagement=self.engagement, user=member)
+            with self.subTest(role):
+                self.assertEqual(self.offers(EDIT, report, member), entered is not None)
+                self.edit(report, member)
+                self.assertEqual(self.now(report).covers_from, entered)
 
     def test_review_refused_without_period(self):
         """قيد المراجعة عند الترقية ولم يُراجَع: إضافة الفترة تمسح المراجعة، فلا تُطلب قبلها."""

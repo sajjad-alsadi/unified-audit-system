@@ -8910,8 +8910,8 @@ msgstr "No separate reviewer and approver who did not prepare the report would r
 msgid "لا يُرسل التقرير: فريق المهمة لا يترك له مراجعاً ومعتمداً مختلفين من غير مُعدّيه (فصل المهام). اطلب تعديل فريق المهمة ثم أرسله."
 msgstr "The report cannot be submitted: the engagement team leaves no separate reviewer and approver who did not prepare it (segregation of duties). Ask for the engagement team to be changed, then submit it."
 
-msgid "تنقص فترة التقرير (من وإلى)، وهي لازمة قبل إرساله ومراجعته واعتماده. يستطيع إدخالها أي عضو في فريق المهمة، ويُسند الأعضاء من صفحة المهمة."
-msgstr "The report period (from and to) is missing. It is needed before the report is submitted, reviewed and approved. Any member of the engagement team can enter it. Members are assigned on the engagement page."
+msgid "تنقص فترة التقرير (من وإلى)، وهي لازمة قبل إرساله ومراجعته واعتماده. يستطيع إدخالها عضو في فريق المهمة يُعِدّ التقارير، كالمدقق، ويُسند الأعضاء من صفحة المهمة."
+msgstr "The report period (from and to) is missing. It is needed before the report is submitted, reviewed and approved. A member of the engagement team who prepares reports, such as an auditor, can enter it. Members are assigned on the engagement page."
 
 msgid "ينقص تاريخ اجتماع مناقشة الملاحظات وحضوره، وهما لازمان قبل اعتماد التقرير وإصداره."
 msgstr "The date and attendees of the findings discussion meeting are missing. They are needed before the report is approved and issued."

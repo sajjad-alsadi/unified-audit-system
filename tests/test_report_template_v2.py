@@ -6,8 +6,10 @@ import copy
 import hashlib
 import importlib
 import io
+import random
 import re
 import tempfile
+import time
 from datetime import timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -22,6 +24,7 @@ from django.test import SimpleTestCase, TransactionTestCase, override_settings
 from django.utils import timezone, translation
 from PIL import Image
 from pypdf import PdfReader
+from pypdf.generic import ContentStream
 
 from apps.accounts.models import User
 from apps.auditlog.models import AuditEvent
@@ -41,6 +44,7 @@ from apps.findings.models import (
 )
 from apps.reports import pdf as pdf_service
 from apps.reports import views as report_views
+from apps.reports.bidi import isolate_words
 from apps.reports.models import PeriodicReport, ReportPreparer, ReportState, ReportTextVersion, ReportType, ReportVersion
 from apps.reports.pdf import html_to_pdf
 from apps.settings_i18n.models import SystemSettings
@@ -123,6 +127,38 @@ INVISIBLE = "\t\n\x01\x07\x85\u200b\u200c\u200d\u2060\u2066\u2069\u200f\ufeff\u0
 UNSEEN = dict.fromkeys((0x2066, 0x2067, 0x2068, 0x2069, 0xFE0E))  # عزل الاتجاه وطلب الشكل النصي
 UNCOVERED = "\u2705 \U0001f680 漢字漢字 \U0001f468\U0001f3fd\u200d\U0001f469 1\ufe0f\u20e3 \ue000 \U0001f1ee\U0001f1f6 س\u20e3 \u0378"
 MIXED = "Mixed TEXT مع نص عربي 2026/01/02 و SWIFT-MT103 و 15% "
+# كلمات غير عربية تُطبع بترتيبها المكتوب داخل نص عربي، في التقرير والكتاب
+TYPED = (
+    "report_v2.xlsx", "2026_Q1", "report_v2(1).xlsx", "2026_Q1-(v2).pdf", "C:\\dir\\a_b.txt", "__init__.py", "SWIFT-MT103", "C++",
+    "https://example.com/a_b?c=1&d=2", "https://example.com/", "https://example.com/a/", "https://example.com/?a=1;b#x!y", "a_b@example.com",
+    "+964", "+9647701234567", "+964-770-123-4567", "+964 770 123 4567",
+    "4/1/40", "1-4-2026", "2026-7-12", "2026/01/02", "2026/01/02-2026/02/03", "10:30", "٤/١/٤٠", "١-٤-٢٠٢٦",
+    "5-10", "5–10", "٥-١٠", "10-20%", "10%-20%", "10%–20%", "15%-20%", "15%", "12.5%", "+5%", "-5%", "-5.5%", "±2.5%", "١٠٪-٢٠٪", "%15-%20",
+    "100,000", "1,250.50", "1,250,000.50", "5,000-7,000", "1,250.50–7,000.75", "$1,000.50", "-$1,000.50", "1,000.50$", "€1,000", "1,000€-2,000€",
+    "١٬٢٥٠٫٥٠", "١٬٢٥٠٬٠٠٠٫٥٠", "-١٢٫٥٪", "٥٬٠٠٠-٧٬٠٠٠", "1،250،000.50",
+    "Core Banking v2.0", "ISO 27001:2022", "VISA (5-10)",
+)
+# وما يخص الجملة يبقى في جهتها: النص، وما يُطبع منه من اليسار إلى اليمين بلا الكلمات العربية
+IN_SENTENCE = (
+    ("بلغ $1,000.50.", ".$1,000.50"),
+    ("بلغ 1,250,000.50، ثم", "،1,250,000.50"),
+    ("(بلغ 15%-20%)", "(15%-20% )"),
+    ("راجع https://example.com/.", ".https://example.com/"),
+    ("الكتاب (4/1/40).", ".(4/1/40)"),
+    ("هاتف +964 770 123 4567.", ".+964 770 123 4567"),
+    ("(هاتف +964 770 123 4567)", "(+964 770 123 4567 )"),
+    ("نظام ISO 27001:2022.", ".ISO 27001:2022"),
+    ("بين 5–10، أو ١٠٪-٢٠٪.", ".١٠٪-٢٠٪ ،5–10"),
+    ("والرقم4/1/40م", "4/1/40"),
+    ("بالملف(report_v2.xlsx)", "(report_v2.xlsx)"),
+    ("ملف report_v2.xlsx؟", "؟report_v2.xlsx"),
+    ("الرقم-5.5", "5.5-"),
+    ("بين -5% و-3%", "-3% -5%"),
+    ("من 10 - 20 يوماً", "20 - 10"),
+    ("ملفا a_b.txt، c_d.txt", "c_d.txt ،a_b.txt"),
+    ("ملفا a_b.txt, c_d.txt", "c_d.txt ,a_b.txt"),
+    ("5- البند", "-5"),
+)
 
 
 class Page:
@@ -150,6 +186,53 @@ class Page:
                 texts = [box for box in cell.descendants() if type(box).__name__ == "TextBox"]
                 out += [box.text for box in texts if box.position_x < left or box.position_x + box.width > right]
         return out
+
+
+def visual_lines(pdf):
+    """أسطر الملف بترتيب رسم حروفها من اليسار إلى اليمين، بلا العربية: فيُعرف ما انقلب من الكلمات اللاتينية والأرقام."""
+    reader, lines, height = PdfReader(io.BytesIO(pdf)), [], None
+    for page in reader.pages:
+        characters = {}
+        for name, font in page["/Resources"]["/Font"].items():
+            table = font.get_object()["/ToUnicode"].get_object().get_data().decode("latin-1")
+            pairs = re.findall("<([0-9a-fA-F]+)> *<([0-9a-fA-F ]+)>", table)
+            characters[name] = {int(glyph, 16): bytes.fromhex(text).decode("utf-16-be", "replace") for glyph, text in pairs}
+        for operands, operator in ContentStream(page.get_contents(), reader).operations:
+            if operator == b"Tm":
+                if not lines or operands[5] != height:
+                    lines.append("")
+                height = operands[5]
+            elif operator == b"Tf":
+                font = characters[operands[0]]
+            elif operator == b"TJ":
+                for part in operands[0]:
+                    if isinstance(part, (str, bytes)):
+                        codes = getattr(part, "original_bytes", part)
+                        lines[-1] += "".join(font.get(int.from_bytes(codes[at : at + 2], "big"), "") for at in range(0, len(codes), 2))
+    return [" ".join(re.sub("[\u0621-\u065F\uFB50-\uFDFF\uFE70-\uFEFC\u202A-\u202E\u2066-\u2069]", "", line).split()) for line in lines]
+
+
+def random_words(count=300):
+    """كلمات عشوائية ثابتة البذرة من أرقام ولاتينية وفواصل، تبدأ وتنتهي بما يخص الكلمة."""
+    chance = random.Random(28)
+    parts = "0123456789", "٠١٢٣٤٥٦٧٨٩", "abcXYZ"
+    words = set()
+    while len(words) < count:
+        runs = ["".join(chance.choices(chance.choice(parts), k=chance.randint(1, 4))) for _ in range(chance.randint(2, 4))]
+        word = runs[0]
+        for run in runs[1:]:
+            separator = "".join(chance.choices("-–_/.:@+&#=?%~\\,;!$*'\"|^<>٪٫٬€±", k=chance.randint(1, 2)))
+            word += separator + (run if chance.random() < 0.8 else f"({run})")
+        words.add(chance.choice(("", "", "+", "-", "$", "±")) + word + chance.choice(("", "", "%", "٪", "€")))
+    return sorted(words)
+
+
+def typed_lines():
+    """كل كلمة في سطر بين كلمتين عربيتين، والمحددة منها أيضاً بين علامتي رمز بلا خط؛ وما يُنتظر أن يُطبع منها."""
+    words = [*TYPED, *random_words()]
+    lines = [f"قبل {word} بعد" for word in words] + [f"قبل \u2705{word}\u2705 بعد" for word in TYPED]
+    expected = words + [f"[U+2705]{word}[U+2705]" for word in TYPED]
+    return "\n".join([*lines, *(text for text, _ in IN_SENTENCE)]), [*expected, *(printed for _, printed in IN_SENTENCE)]
 
 
 def lay_out(html, fixed=False):
@@ -234,6 +317,31 @@ class FormTestCase(DetailsTestCase):
         self.assertEqual((report.state, report.versions.count(), self.last_number(), len(self.rendered)), (state, versions, last, printed))
         event = self.events("report_issue_blocked").filter(object_id=str(report.pk)).latest("created_at")
         self.assertEqual(event.detail["reason"], reason)
+
+
+class WordIsolationTests(SimpleTestCase):
+    def test_ordinary_text_is_left_as_it_was(self):
+        """ما لا ينقلب وحده لا يُعزل، فلا يتغير شكل اعتُمد."""
+        text = "نص عربي، وMixed TEXT ثم 2026 يوماً (5) 10 - 20 «اقتباس» و/أو 1- أول… ____ - ✔\nسطر ثانٍ."
+        self.assertEqual(isolate_words(text), text)
+
+    def test_only_isolates_are_added(self):
+        words = "\n".join([*random_words(), *TYPED, *(text for text, _ in IN_SENTENCE)])
+        for text in (words, words.replace("\n", " "), words.replace("\n", ""), MIXED * 3, UNCOVERED, "[U+2705][U+1F680]a[U+2705]b", ")(", "((a)", "a))", ""):
+            printed = isolate_words(text)
+            self.assertEqual(re.sub("[\u2066\u2069\u202c\u202d]", "", printed), text)
+            self.assertEqual(printed.count("\u2066"), printed.count("\u2069"))
+
+    def test_time_is_linear(self):
+        """وقت المعالج لا الساعة، والحد واسع: التعبير السابق أخذ 25 ثانية لأربعين ألف حرف، ويتضاعف الوقت أربعاً بمضاعفة الطول."""
+        size = 200_000
+        for unit in ("a", "5", "٥", "_", "-", ".", "(", ")", "%", " ", "a_", "a ", "a. ", "(a", "+9 ", "+9 1 ", "5،", "5\u00a0", "[U+", "[U+2705]", "ب-5", "-(a"):
+            text = unit * (size // len(unit))
+            for shape in (text, f"نص a{text}", f"{text}5 نص"):
+                with self.subTest(unit=unit, start=shape[:3]):
+                    started = time.process_time()
+                    isolate_words(shape)
+                    self.assertLess(time.process_time() - started, 30)
 
 
 @with_weasyprint
@@ -360,6 +468,22 @@ class FormContentTests(FormTestCase):
         self.assertIn("SWIFT-MT103", text)
         for value in (self.engagement.engagement_number, "2026/10/01", "2026/10/31"):
             self.assertIn(value, text)
+
+    def test_words_print_in_their_typed_order(self):
+        """يُقرأ الترتيب من الصفحة: «1,250,000.50» كانت تُطبع «000.50,1,250»، و«report_v2.xlsx» «v2.xlsx_report»."""
+        lines, expected = typed_lines()
+        self.text("introduction", lines)
+        printed = visual_lines(html_to_pdf(self.previewed(self.draft())))
+        self.assertEqual([line for line in expected if line not in printed], [])
+
+    def test_every_field_isolates_whole_words(self):
+        word = "$1,250,000.50"
+        Engagement.objects.filter(pk=self.engagement.pk).update(scope=f"نطاق {word} هنا")
+        self.text("introduction", f"مقدمة {word} هنا")
+        self.text("clarifications", f"1- إيضاح {word} هنا")
+        self.finding(f"عنوان {word} هنا", statement=f"نص {word} هنا", effect=f"أثر {word} هنا", recommendation_summary=f"توصية {word} هنا")
+        printed = visual_lines(html_to_pdf(self.previewed(self.draft())))
+        self.assertEqual(" ".join(printed).count(word), 7)
 
     def test_all_preparers_printed(self):
         User.objects.filter(pk=self.member_auditor.pk).update(full_name="المنشئ الأول")
@@ -763,11 +887,13 @@ class UnprintableTextTests(FormTestCase):
         self.assertIn("U+2705", html)
 
     def test_other_families_are_not_touched(self):
-        self.finding(statement=self.CHECK)
+        self.finding(statement=self.CHECK, effect="1,250.50 و4/1/40")
         report = self.legacy(**{name: REPORT_DETAILS[name] for name in NO_MEETING})
         self.go("report_issue", report)
         self.assertEqual(self.now(report).state, ReportState.ISSUED)
         self.assertIn(self.CHECK, self.rendered[-1])
+        self.assertIn("1,250.50 و4/1/40", self.rendered[-1])
+        self.assertNotIn("\u2066", self.rendered[-1])
 
 
 class RenderingChoiceTests(FormTestCase):
@@ -864,7 +990,7 @@ class RenderingChoiceTests(FormTestCase):
         stable = (PeriodicReport, ReportPreparer, Finding)
         before = [list(model.objects.order_by("pk").values()) for model in stable]
         html = self.previewed(report)
-        self.assertIn(">other_auditor<", html)
+        self.assertIn(">\u2066other_auditor\u2069<", html)
         self.assertNotIn(">preparer<", html)
         self.assertEqual([list(model.objects.order_by("pk").values()) for model in stable], before)
         event = self.events("report_pdf_viewed").latest("created_at")

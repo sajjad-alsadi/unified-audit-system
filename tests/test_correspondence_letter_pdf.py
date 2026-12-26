@@ -19,7 +19,7 @@ from pypdf import PdfReader
 from apps.correspondence import letters
 from apps.correspondence.letters import LetterContent, LetterPdfError, render_letter_pdf
 from apps.reports import pdf as pdf_service
-from tests.test_report_template_v2 import INVISIBLE, MIXED, SYMBOLS, UNCOVERED, UNSEEN, lay_out
+from tests.test_report_template_v2 import INVISIBLE, MIXED, SYMBOLS, UNCOVERED, UNSEEN, lay_out, typed_lines, visual_lines
 
 APP = Path(letters.__file__).parent
 TEMPLATES = settings.BASE_DIR / "templates_pdf"
@@ -187,6 +187,18 @@ class LetterContentTests(LetterTestCase):
         for word in ("4/1/40", "2026-7-12", "report_v2.xlsx", "https://example.com/a_b?c=1", "+964-1-555", "+964", "a_b@example.com", "C:\\dir"):
             with self.subTest(word):
                 self.assertIn(f"\u2066{word}\u2069", self.html(content(body=f"نص {word} نص")))
+
+    def test_words_print_in_their_typed_order(self):
+        """كما في التقرير، وبالجدول نفسه (tests/test_report_template_v2.py)."""
+        lines, expected = typed_lines()
+        printed = visual_lines(render_letter_pdf(content(body=lines), draft=False))
+        self.assertEqual([line for line in expected if line not in printed], [])
+
+    def test_every_field_isolates_whole_words(self):
+        word = "$1,250,000.50"
+        fields = ("addressee", "subject", "body", "signatory_name", "signatory_title")
+        printed = visual_lines(render_letter_pdf(content(**dict.fromkeys(fields, f"قبل {word} بعد")), draft=False))
+        self.assertEqual(" ".join(printed).count(word), 5)
 
     def test_numbers_and_latin_keep_their_order(self):
         letter = content(body="نشير إلى كتابنا ذي العدد (4/1/40) والكتاب 2026-7-12 ونظام SWIFT-MT103.")

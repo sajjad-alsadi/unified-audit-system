@@ -17,6 +17,7 @@ from django.utils.translation import gettext as _
 from apps.core.stored_files import StoredFileGuard
 from apps.correspondence.services import report_approver_title
 from apps.findings.models import Impact, Likelihood, Severity, compute_severity
+from apps.reports.bidi import isolate_words
 from apps.reports.models import (
     LEGACY_TEMPLATE,
     ReportState,
@@ -627,10 +628,6 @@ def _signature(rows, approver, last):
 SCOPE_WIDTH, SCOPE_LINES = 80, 12
 
 
-# رقم مركّب داخل نص عربي (كتاب 2026-7-12)، أو علامة رمز بلا خط، تنقلب أجزاؤه إن لم يُعزل اتجاهه
-COMPOUND = re.compile(r"\[U\+[0-9A-F]{4,6}\]|[0-9A-Za-z٠-٩]+(?:[-/.:@+&#\\][0-9A-Za-z٠-٩]+)+")
-
-
 TEXT_STYLE = "\ufe0e"
 SHAPING = {*range(0x200B, 0x2010), *range(0x202A, 0x202F), *range(0x2060, 0x206A), 0x061C, 0x00AD, 0xFEFF}
 
@@ -646,25 +643,17 @@ def _printed(character):
 
 
 def _printable(value):
-    """القيمة بنصوصها كما تُطبع: رموزها من خطوط التقرير، وأرقامها المركّبة معزولة الاتجاه، على عمقها."""
+    """القيمة بنصوصها كما تُطبع: رموزها من الخطوط المضمّنة، وكلماتها غير العربية معزولة الاتجاه، على عمقها. ورمز الدرجة صنف CSS لا نص."""
     if isinstance(value, str):
-        return COMPOUND.sub("\u2066\\g<0>\u2069", "".join(map(_printed, value)))
+        return "".join(map(_printed, isolate_words(value)))
     if isinstance(value, dict):
-        return {key: _printable(item) for key, item in value.items()}
+        return {key: item if key == "severity" else _printable(item) for key, item in value.items()}
     return [_printable(item) for item in value] if isinstance(value, list) else value
-
-
-# لما يُطبع خارج التقارير: كلمة مركّبة كاملة بشرطتها السفلية ورابطها وعلامة «+» قبلها. عزل بعضها يقلبها («v2.xlsx_report»)؛
-# والتقرير يبقى على COMPOUND فلا يتغير ما اعتُمد شكله
-WHOLE_COMPOUND = re.compile(
-    r"\[U\+[0-9A-F]{4,6}\]|\+?[0-9A-Za-z٠-٩]+(?:[-_/.:@+&#=?%~\\]+[0-9A-Za-z٠-٩]+)+|\+[0-9٠-٩]+"
-)
 
 
 def printable_text(text, bold=False):
     """نص كما يُطبع بهذا الوزن من الخطوط المضمّنة وحدها، برقم كل رمز لا تغطيه. لما يُطبع خارج التقارير كالكتب."""
-    printed = "".join(map(_printed, _with_markers(text, bold)[0]))
-    return WHOLE_COMPOUND.sub("\u2066\\g<0>\u2069", printed)
+    return _printable(_with_markers(text, bold)[0])
 
 
 CLAUSE = re.compile(r"\s*(?:(?P<number>[0-9٠-٩]{1,2}-)(?![0-9٠-٩])|(?P<letter>[\u0621-\u064A]\.))\s*(?P<text>.*)")
