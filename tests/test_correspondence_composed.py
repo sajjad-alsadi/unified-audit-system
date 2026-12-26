@@ -17,12 +17,14 @@ from django.http import Http404
 from django.test import TransactionTestCase, override_settings, skipUnlessDBFeature
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils import timezone
 from PIL import Image
 from pypdf import PdfReader
 
 from apps.accounts.models import Division, RolePermission
 from apps.auditlog.models import AuditEvent
 from apps.correspondence import files, letters, outgoing, template_versions
+from apps.correspondence.engagement_letters import create_start_draft
 from apps.correspondence.letters import LetterPdfError
 from apps.correspondence.models import (
     MAX_BODY_LENGTH,
@@ -42,6 +44,7 @@ from apps.correspondence.models import (
 )
 from apps.correspondence.numbering import today
 from apps.correspondence.templating import fill
+from apps.engagements.models import Engagement, EngagementStatus
 from apps.notifications.models import Event, Notification
 from apps.reports.pdf import weasyprint_available
 from tests import test_correspondence_outgoing_views as outgoing_views
@@ -71,7 +74,12 @@ class ComposedMixin:
         return outgoing.create_ready(letter_data(**fields), other_pdf(), actor=actor or self.preparer, ip=IP, pan_attestation=True)
 
     def system_letter(self, **fields):
-        """مسودة كما ينشئها النظام: بلا مشاركين."""
+        """مسودة كما ينشئها النظام: بلا مشاركين، ولمهمة بدأت."""
+        engagement = fields.get("engagement", self.engagement)
+        if engagement and fields.get("kind", Kind.START) == Kind.START:
+            Engagement.objects.filter(pk=engagement.pk, started_at=None).update(
+                status=EngagementStatus.IN_PROGRESS, started_at=timezone.now()
+            )
         return self.outgoing(
             **{
                 "kind": Kind.START, "engagement": self.engagement, "signatory": self.director, "created_by": self.member_auditor,
@@ -622,6 +630,29 @@ class ComposedActionTests(ComposedMixin, outgoing_views.ActionTests):
 
     routes = {**outgoing_views.ROUTES, "edit": "letter_edit"}
     never_offered = {"reopen", "rearchive"}
+    state_count = 13
+
+    def states(self):
+        """وحالات كتاب البدء كما ينشئه النظام: على القالب الحالي، وعُدّل نصه، وعلى نسخة سابقة، ولمهمة أُلغيت."""
+        yield from super().states()
+        yield "start draft", self.start_draft()
+        edited = self.start_draft()
+        self.update(edited, self.division_head, body="نص آخر.")
+        yield "edited start draft", edited
+        old = self.start_draft()
+        previous = TemplateVersion.objects.filter(template__key=TemplateKey.END_UNSCHEDULED).first()
+        Entry.objects.filter(pk=old.pk).update(template_version=previous)
+        yield "start draft on another version", old
+        cancelled = self.start_draft()
+        self.update(cancelled, self.division_head, body="نص آخر.")
+        Engagement.objects.filter(pk=cancelled.engagement_id).update(status=EngagementStatus.CANCELLED, cancelled_reason="سبب")
+        yield "start draft of a cancelled engagement", cancelled
+
+    def start_draft(self):
+        engagement = self.make_engagement(Division.IT_PAYMENT_SYSTEMS)
+        self.add_member(engagement, self.member_auditor)
+        Engagement.objects.filter(pk=engagement.pk).update(status=EngagementStatus.IN_PROGRESS, started_at=timezone.now())
+        return create_start_draft(engagement.pk, actor=self.division_head, ip=IP)
 
     def edit_data(self, entry, **fields):
         return {"body": self.fresh(entry).body or BODY, **super().edit_data(entry, **fields)}

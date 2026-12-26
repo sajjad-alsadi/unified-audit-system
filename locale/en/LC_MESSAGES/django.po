@@ -9381,3 +9381,55 @@ msgstr "Composed letter previewed"
 
 msgid "توليد ملف كتاب معتمد"
 msgstr "Approved letter file generated"
+
+msgid "نص الكتاب مطابق للقالب الحالي، فلا شيء يُعاد ملؤه."
+msgstr "The letter text already matches the current template, so there is nothing to refill."
+
+msgid "لا نسخة مفعّلة من قالب كتاب البدء؛ راجع مدير القسم."
+msgstr "The start letter template has no active version. Contact the Head of Department."
+
+#, python-format
+msgid "تعذر ملء القالب: لا قيمة للحقل {%(name)s} في هذه المهمة."
+msgstr "The template could not be filled: the field {%(name)s} has no value in this engagement."
+
+msgid "لا يُعاد ملء إلا المسودة."
+msgstr "Only a draft can be refilled."
+
+msgid "حُذفت مهمة هذا الكتاب، فلا يُقدَّم ولا يُعتمد."
+msgstr "The engagement of this letter was deleted, so the letter cannot be submitted or approved."
+
+msgid "أُلغيت مهمة هذا الكتاب، فلا يُقدَّم ولا يُعتمد."
+msgstr "The engagement of this letter was cancelled, so the letter cannot be submitted or approved."
+
+msgid "لم تبدأ مهمة هذا الكتاب بعد، فلا يُقدَّم ولا يُعتمد."
+msgstr "The engagement of this letter has not started yet, so the letter cannot be submitted or approved."
+
+msgid "لا يلزم إنشاء كتاب لهذه المهمة الآن."
+msgstr "This engagement does not need a letter right now."
+
+msgid "أُعيد ملء الكتاب من القالب الحالي. راجع نصه قبل تقديمه."
+msgstr "The letter was refilled from the current template. Review its text before you submit it."
+
+msgid "أُنشئت مسودة كتاب البدء. راجعها ثم قدّمها للاعتماد."
+msgstr "The start letter draft was created. Review it, then submit it for approval."
+
+msgid "بدأ تنفيذ المهمة، لكن تعذر إنشاء مسودة كتاب البدء. أنشئها من تبويب «المراسلات»."
+msgstr "The engagement has started, but the start letter draft could not be created. Create it from the Correspondence tab."
+
+msgid "افتح مسودة كتاب البدء"
+msgstr "Open the start letter draft"
+
+msgid "المراسلات"
+msgstr "Correspondence"
+
+msgid "هل تريد إعادة ملء الكتاب من القالب الحالي؟ يُستبدل نصه كله، وتضيع التعديلات التي كُتبت عليه."
+msgstr "Refill the letter from the current template? All its text is replaced, and any changes made to it are lost."
+
+msgid "أعد الملء من القالب الحالي"
+msgstr "Refill from the current template"
+
+msgid "لا كتب تظهر لك في هذه المهمة."
+msgstr "No letters to show you in this engagement."
+
+msgid "إنشاء مسودة كتاب البدء"
+msgstr "Create the start letter draft"

@@ -1,0 +1,5 @@
+{% load i18n %}
+{# تبويب «المراسلات»: ما يراه المستخدم من قيود المهمة. النص واحد لمن لا كتاب عنده ولمن حُجب عنه كتاب، فلا يُذكر عدد ولا محجوب #}
+<h2 id="letters">{% translate "المراسلات" %}</h2>
+{% if letters.rows %}{% include "correspondence/_entry_table.html" with rows=letters.rows %}{% else %}<p>{% translate "لا كتب تظهر لك في هذه المهمة." %}</p>{% endif %}
+{% if letters.can_create_start %}<form method="post" action="{% url 'correspondence:letter_request' engagement.pk 'start' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="outline">{% translate "إنشاء مسودة كتاب البدء" %}</button></form>{% endif %}

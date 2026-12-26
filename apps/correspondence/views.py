@@ -31,6 +31,7 @@ from apps.core.sorting import apply_sort
 from apps.correspondence import entries, files, incoming, outgoing, template_versions
 from apps.correspondence.access import linkable_engagements, visible_entries
 from apps.correspondence.common import archived_message
+from apps.correspondence.engagement_letters import request_letter
 from apps.correspondence.forms import (
     CloseForm,
     IncomingForm,
@@ -62,6 +63,7 @@ from apps.correspondence.models import (
 )
 from apps.correspondence.numbering import may_set_opening, opening_required, opening_state, set_opening_numbers, today
 from apps.correspondence.templating import FIELDS, REQUIRED, available_fields
+from apps.engagements.tabs import tab_url
 from apps.workpapers.evidence import MAX_FILE_SIZE_BYTES
 
 UPLOADS_NOTICE_DAYS = 30
@@ -406,6 +408,27 @@ def letter_preview(request, pk):
     else:
         return preview_response(ContentFile(content), "letter.pdf", None)
     return redirect("correspondence:entry_detail", pk)
+
+
+@require_POST
+@require_permission("correspondence.view")
+def letter_refill(request, pk):
+    return _act(
+        request, pk, lambda who: outgoing.refill(pk, **_seen(request), **who), _("أُعيد ملء الكتاب من القالب الحالي. راجع نصه قبل تقديمه.")
+    )
+
+
+@require_POST
+@require_permission("correspondence.view")
+def letter_request(request, pk, kind):
+    """زر الكتاب الناقص في صفحة المهمة."""
+    try:
+        entry = request_letter(pk, kind, actor=request.user, ip=client_ip(request))
+    except ValidationError as error:
+        messages.error(request, " ".join(error.messages))
+        return redirect(tab_url(pk, "letters"))
+    messages.success(request, _("أُنشئت مسودة كتاب البدء. راجعها ثم قدّمها للاعتماد."))
+    return redirect("correspondence:entry_detail", entry.pk)
 
 
 @require_POST

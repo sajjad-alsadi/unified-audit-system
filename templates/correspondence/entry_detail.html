@@ -28,6 +28,7 @@
   <form method="post" action="{% url 'correspondence:entry_reclassify' entry.pk %}">{% csrf_token %}{% for f in reclassify_form %}{% field f %}{% endfor %}<button type="submit" class="btn" data-variant="outline">{% translate "حفظ التصنيف" %}</button></form></details>{% endif %}
   </div>
 </details>{% endif %}
+{% if can.refill %}<form method="post" action="{% url 'correspondence:letter_refill' entry.pk %}" data-confirm="{% translate 'هل تريد إعادة ملء الكتاب من القالب الحالي؟ يُستبدل نصه كله، وتضيع التعديلات التي كُتبت عليه.' %}">{% csrf_token %}<input type="hidden" name="seen_fingerprint" value="{{ fingerprint }}"><button type="submit" class="btn" data-variant="destructive">{% translate "أعد الملء من القالب الحالي" %}</button></form>{% endif %}
 {% if can.delete %}<form method="post" action="{% url 'correspondence:draft_delete' entry.pk %}" data-confirm="{% translate 'هل تريد حذف هذه المسودة؟ لا يمكن استعادتها بعد الحذف.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "حذف المسودة" %}</button></form>{% endif %}
 {% if cancel_form %}<details class="uas-menu">
   <summary class="btn" data-variant="destructive">{% translate "إلغاء الكتاب" %}</summary>

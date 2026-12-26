@@ -48,6 +48,7 @@ ROUTES = {
     "rearchive": "entry_rearchive",
     "reclassify": "entry_reclassify",
     "link": "entry_link",
+    "refill": "letter_refill",
 }
 
 
@@ -101,8 +102,9 @@ class OutgoingPageTestCase(PageMixin, OutgoingTestCase):
 
 class ActionTests(OutgoingPageTestCase):
     routes = ROUTES
-    # لا أرشيف في سنة القيد، وإجراءاه يختبرهما test_correspondence_archive؛ والمعاينة قبل الاعتماد للمحرَّر وحده
-    never_offered = {"reopen", "rearchive", "preview"}
+    # لا أرشيف في سنة القيد، وإجراءاه يختبرهما test_correspondence_archive؛ والمعاينة قبل الاعتماد وإعادة الملء للمحرَّر وحده
+    never_offered = {"reopen", "rearchive", "preview", "refill"}
+    state_count = 9
 
     def states(self):
         """قيد لكل حالة، لمُعدّ من الفريق ثم للمدير نفسه."""
@@ -144,6 +146,7 @@ class ActionTests(OutgoingPageTestCase):
             "rearchive": dict,
             "reclassify": lambda: {"classification": "top_secret", "circulation_scope": "limited_distribution"},
             "link": lambda: {"engagement": ""},
+            "refill": lambda: seen,
         }[action]()
 
     def accepted(self, user, action, entry):
@@ -185,7 +188,7 @@ class ActionTests(OutgoingPageTestCase):
                             offered.add(action)
         self.assertEqual(offered, set(self.routes) - self.never_offered)
         for name in ("director", "deputy", "division_head", "member_auditor", "untitled"):
-            self.assertEqual(len(seen_by[name]), 9, name)
+            self.assertEqual(len(seen_by[name]), self.state_count, name)
         self.assertEqual(seen_by["reviewer"], {"pending review", "reviewed"})
 
     def test_withdraw_is_offered_where_the_server_accepts_it(self):

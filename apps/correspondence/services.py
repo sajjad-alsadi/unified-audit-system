@@ -13,6 +13,7 @@ from django.utils.translation import gettext as _
 from apps.accounts.models import User
 from apps.correspondence.access import visible_entries
 from apps.correspondence.common import record, validate_entry
+from apps.correspondence.engagement_letters import create_start_draft, engagement_letters, request_letter  # noqa: F401 (تُستورد من هنا)
 from apps.correspondence.models import Direction, Entry, EntryFile, EntryParticipant, FileRole, Issuer, Kind, Status
 from apps.correspondence.numbering import grant_number, may_set_opening, opening_required
 from apps.correspondence.outgoing import ISSUER_TITLE, official_versions, printed_title, unset_title_message

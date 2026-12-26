@@ -1,5 +1,6 @@
 import contextlib
 import csv
+import logging
 import os
 import tempfile
 import zipfile
@@ -12,7 +13,9 @@ from django.db import IntegrityError, transaction
 from django.db.models import Count, ProtectedError, Q
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import format_html
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _lazy
 from django.views.decorators.http import require_POST
@@ -24,6 +27,7 @@ from apps.core.editor import render_editor, saved
 from apps.core.pagination import paginate
 from apps.core.sorting import apply_sort
 from apps.core.templatetags.ui import STATUS_VARIANTS
+from apps.correspondence.services import create_start_draft, engagement_letters
 from apps.engagements.access import can_modify_engagement, is_working_member, role_code
 from apps.engagements.forms import (
     CancelEngagementForm,
@@ -66,6 +70,8 @@ from apps.workpapers.models import (
 )
 from apps.workpapers.models import Status as WorkpaperStatus
 from apps.workpapers.views import engagement_workpapers, visible_workpapers
+
+logger = logging.getLogger(__name__)
 
 DECLARATION_TEXT = _(
     "أقر بأنني لا أملك أي مصلحة مباشرة أو غير مباشرة تتعارض مع أداء واجباتي في هذه المهمة، "
@@ -177,6 +183,7 @@ def engagement_detail(request, pk):
             ("evidence", can_view_evidence),
             ("findings", can_view_findings),
             ("report", can_view_reports),
+            ("letters", user.has_permission("correspondence.view")),
         )
         if allowed
     ]
@@ -277,6 +284,7 @@ def engagement_detail(request, pk):
         "wp_return_form": WorkpaperReturnForm(),
         "can_sign": is_member and not signed and engagement.status in {EngagementStatus.PLANNED, EngagementStatus.IN_PROGRESS},
         "tasks": engagement.tasks.select_related("assignee") if active_tab == "tasks" else [],
+        "letters": engagement_letters(user, engagement) if active_tab == "letters" else None,
         "active_tab": active_tab,
         "tabs": [
             {"key": key, "label": label, "url": tab_url(engagement.pk, key), "active": key == active_tab}
@@ -288,6 +296,7 @@ def engagement_detail(request, pk):
                 ("evidence", _("الأدلة")),
                 ("findings", _("الملاحظات")),
                 ("report", _("التقرير")),
+                ("letters", _("المراسلات")),
             )
             if key in visible_tabs
         ],
@@ -633,7 +642,19 @@ def _start_guard(engagement):
 def engagement_start(request, pk):
     engagement = _modifiable_engagement(request, pk)
     engagement, problem = _transition(request, engagement.pk, EngagementStatus.IN_PROGRESS, guard=_start_guard)
-    return _transition_response(request, engagement, problem, _("بدأ تنفيذ المهمة بعد اكتمال الاعتماد والإقرارات."))
+    if not problem:
+        # بعد تثبيت البدء وبمعاملة مستقلة: فشل الكتاب، أياً كان، لا يعيد المهمة إلى «مخططة» (المواصفة §6.1)
+        try:
+            letter = create_start_draft(engagement.pk, actor=request.user, ip=client_ip(request))
+        except Exception:
+            logger.exception("start letter draft failed for engagement %s", engagement.pk)
+            messages.warning(request, _("بدأ تنفيذ المهمة، لكن تعذر إنشاء مسودة كتاب البدء. أنشئها من تبويب «المراسلات»."))
+            return redirect("engagements:engagement_detail", engagement.pk)
+    success = _("بدأ تنفيذ المهمة بعد اكتمال الاعتماد والإقرارات.")
+    if not problem and letter and request.user.has_permission("correspondence.view"):
+        link = reverse("correspondence:entry_detail", args=[letter.pk])
+        success = format_html('<span>{} <a class="linklike" href="{}">{}</a></span>', success, link, _("افتح مسودة كتاب البدء"))
+    return _transition_response(request, engagement, problem, success)
 
 
 @require_POST

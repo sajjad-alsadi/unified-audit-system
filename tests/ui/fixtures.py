@@ -72,6 +72,7 @@ class DemoDataset:
     past_mail: list = field(default_factory=list)  # من السنة الماضية: مغلق في الأرشيف ثم مفتوح
     letters: list = field(default_factory=list)  # كتب صادرة أعدّها aud1: مسودة مُعادة ثم كتاب قيد الاعتماد
     composed: object = None  # مسودة كتاب عام نصه في النظام، أعدّها aud1
+    start_letter: object = None  # مسودة كتاب بدء عُدّل نصها، فتعرض «أعد الملء»
     template_versions: list = field(default_factory=list)  # من قالب واحد: مسودة ثم المفعّلة
 
 
@@ -282,6 +283,21 @@ def _templates(d, who):
     seed_letter_templates()
     template = LetterTemplate.objects.get(key="start_scheduled")
     d.template_versions = [template_versions.start_draft(template.pk, **who), template.versions.get(version_no=1)]
+    _start_letter(d, who)
+
+
+def _start_letter(d, who):
+    from django.utils import timezone
+
+    from apps.correspondence.models import Entry
+    from apps.correspondence.services import create_start_draft
+    from apps.engagements.models import Engagement
+
+    engagement = Engagement.objects.filter(status="in_progress").order_by("sequence").first()
+    Engagement.objects.filter(pk=engagement.pk).update(started_at=timezone.now())
+    d.start_letter = create_start_draft(engagement.pk, **who)
+    Entry.objects.filter(pk=d.start_letter.pk).update(body=f"{d.start_letter.body}\nنرجو تسمية من يمثّل القسم أمام الفريق.")
+    d.start_letter.refresh_from_db()
 
 
 def _past_mail(d, head):

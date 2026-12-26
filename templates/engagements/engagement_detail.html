@@ -358,4 +358,5 @@
 <p>{% translate "لا تقارير مرتبطة بهذه المهمة." %}</p>
 {% endif %}
 {% endif %}
+{% if active_tab == 'letters' and letters %}{% include "engagements/_letters_tab.html" %}{% endif %}
 {% endblock %}

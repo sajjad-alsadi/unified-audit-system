@@ -120,7 +120,7 @@ class EngagementDetailTabsTests(BaseUserTestCase):
             self.assertNotContains(response, text)
         keys, active = self._links(response)
         self.assertEqual(active, ["overview"])
-        self.assertEqual(keys, ["overview", "tasks", "program", "workpapers", "evidence", "findings", "report"])  # + الأدلة والتقرير (PRD س5.2 بند 3)
+        self.assertEqual(keys, ["overview", "tasks", "program", "workpapers", "evidence", "findings", "report", "letters"])  # + الأدلة والتقرير (PRD س5.2 بند 3)
 
     def test_each_tab_shows_only_its_own_content(self):
         marks = {"tasks": TASK, "program": PROGRAM_LINK, "workpapers": PAPER, "findings": FINDING}

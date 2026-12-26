@@ -10,6 +10,7 @@
 """
 import hashlib
 import json
+from copy import copy
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
@@ -49,9 +50,13 @@ from apps.correspondence.models import (
     Issuer,
     Kind,
     Status,
+    TemplateKey,
+    TemplateStatus,
+    TemplateVersion,
 )
 from apps.correspondence.numbering import grant_number, grant_problem, today
-from apps.engagements.models import Engagement
+from apps.correspondence.templating import engagement_values, fill
+from apps.engagements.models import Engagement, EngagementStatus
 from apps.notifications.service import notify_correspondence_decided, notify_correspondence_pending
 
 LETTER_KINDS = [Kind.READY, *COMPOSED_KINDS]  # قائمة سماح: نوع يُضاف لاحقاً لا يمر بهذه الدورة حتى يُدرج هنا
@@ -83,6 +88,46 @@ def create_general(data: dict, *, actor, ip) -> Entry:
         _record_created(
             entry, actor, ip, kind=entry.kind, purpose=entry.purpose, template_version=_key(entry.template_version_id), by_system=False
         )
+    return entry
+
+
+def draft_start_letter(engagement, *, actor, ip, by_system) -> Entry:
+    """مسودة كتاب بدء لمهمة مقفلة، بنص القالب المفعّل. بلا مشاركين: نصها اعتُمد مع قالبها، و`actor` مُنشئها لا كاتبها (§5.2).
+
+    حاجة المهمة إليها يفحصها المستدعي بعد القفل.
+    """
+    entry = Entry(
+        direction=Direction.OUTGOING,
+        kind=Kind.START,
+        status=Status.DRAFT,
+        issuer=Issuer.DIRECTOR,
+        signatory=_sole_signatory(Issuer.DIRECTOR),
+        created_by=actor,
+        engagement=engagement,
+        classification=engagement.classification,
+        circulation_scope=engagement.circulation_scope,
+    )
+    _fill_from_template(entry)
+    with transaction.atomic():
+        entry.save()
+        _record_created(
+            entry, actor, ip, kind=entry.kind, purpose=entry.purpose, template_version=_key(entry.template_version_id), by_system=by_system
+        )
+    return entry
+
+
+def refill(entry_id, *, seen_fingerprint, actor, ip) -> Entry:
+    """يعيد ملء مسودة كتاب البدء من القالب المفعّل الآن، فيستبدل نصها كله. تغيير محتوى، فصاحبه مشارك في الإعداد."""
+    with transaction.atomic():
+        entry = _locked_letter(actor, entry_id, kinds=[Kind.START], lock_engagement=True)
+        _require(actor, "correspondence.prepare")
+        _require_seen(entry, seen_fingerprint)
+        changes = _refill_changes(entry)
+        if not changes:
+            raise ValidationError(_("نص الكتاب مطابق للقالب الحالي، فلا شيء يُعاد ملؤه."))
+        was_pending = _content_changed(entry, actor)
+        fields = ["template_version" if field == "template_version_id" else field for field in changes]
+        _record_update(entry, actor, ip, was_pending, fields)
     return entry
 
 
@@ -332,6 +377,7 @@ def allowed_actions(user, entry) -> dict:
     return {
         "edit": edit,
         "preview": entry.is_composed and (is_draft or is_pending),
+        "refill": prepare and is_draft and _may_refill(entry),
         "add_file": edit and files.uploads_open(),
         "delete": is_draft and _prepares(user, entry),
         "submit": is_draft and prepare and submit_problem(entry) is None,
@@ -509,6 +555,45 @@ def _new_draft(kind, data, actor):
     return entry
 
 
+def _fill_from_template(entry):
+    """يضع على كتاب البدء نص القالب المفعّل بقيم مهمته. كل علّة في القالب أو القيم `ValidationError` تُقرأ، لا خطأ خادم.
+
+    والحقل الذي لا يُطبع منه شيء يُقبل هنا: تظهر علّته في صفحة المسودة ويُرفض تقديمها.
+    """
+    key = TemplateKey.START_UNSCHEDULED if entry.engagement.is_unscheduled else TemplateKey.START_SCHEDULED
+    version = TemplateVersion.objects.filter(template__key=key, status=TemplateStatus.ACTIVE).first()
+    if version is None:
+        raise ValidationError(_("لا نسخة مفعّلة من قالب كتاب البدء؛ راجع مدير القسم."))
+    values = engagement_values(entry.engagement)
+    try:
+        for field in text_fields(entry):
+            setattr(entry, field, clean_text(fill(getattr(version, field), values)))
+    except KeyError as error:
+        raise ValidationError(_("تعذر ملء القالب: لا قيمة للحقل {%(name)s} في هذه المهمة.") % {"name": error.args[0]}) from error
+    entry.template_version = version
+    validate_entry(entry, text_fields(entry), {}, exclude=["signatory"])
+
+
+def _refill_changes(entry) -> dict:
+    """يعيد ملء الصف في الذاكرة ويعيد ما تغيّر من محتواه، أو يرفض بالسبب."""
+    if entry.status != Status.DRAFT:
+        raise ValidationError(_("لا يُعاد ملء إلا المسودة."))
+    _refuse(_engagement_problem(entry))
+    old = {field: getattr(entry, field) for field in content_fields(entry)}
+    _fill_from_template(entry)
+    return field_changes(entry, old)
+
+
+def _may_refill(entry) -> bool:
+    """هل يغيّر الملء شيئاً الآن؟ على نسخة من الصف، فلا يمس ما تعرضه الصفحة."""
+    if entry.kind != Kind.START:
+        return False
+    try:
+        return bool(_refill_changes(copy(entry)))
+    except ValidationError:
+        return False
+
+
 def _record_created(entry, actor, ip, **detail):
     record(
         "outgoing_created",
@@ -587,15 +672,36 @@ def _apply(entry, data):
     available = signatories(entry.issuer)
     chosen = data.get("signatory", entry.signatory)
     if chosen is None:
-        only = list(available[:2])
-        chosen = only[0] if len(only) == 1 else None
+        chosen = _sole_signatory(entry.issuer)
     elif not available.filter(pk=chosen.pk).exists():
         raise ValidationError({"signatory": _unfit_signatory_message()})
     entry.signatory = chosen
 
 
+def _sole_signatory(issuer):
+    """الموقّع باسم المُصدِر إن كان واحداً لا غير، وإلا فالاختيار للمُعدّ."""
+    only = list(signatories(issuer)[:2])
+    return only[0] if len(only) == 1 else None
+
+
+def _engagement_problem(entry) -> str | None:
+    """كتاب البدء لمهمة بدأت وما زالت قائمة (§6.1). تُقرأ المهمة بعد قفلها."""
+    if entry.kind != Kind.START:
+        return None
+    engagement = entry.engagement
+    if engagement.is_deleted:
+        return _("حُذفت مهمة هذا الكتاب، فلا يُقدَّم ولا يُعتمد.")
+    if engagement.status == EngagementStatus.CANCELLED:
+        return _("أُلغيت مهمة هذا الكتاب، فلا يُقدَّم ولا يُعتمد.")
+    if engagement.started_at is None:
+        return _("لم تبدأ مهمة هذا الكتاب بعد، فلا يُقدَّم ولا يُعتمد.")
+    return None
+
+
 def _content_problem(entry):
-    """ما يمنع التقديم والاعتماد معاً: غياب الأصل، أو حقل فارغ أو رقم بطاقة في نص المحرَّر، أو موقّع لا يوقّع الآن باسم المُصدِر."""
+    """ما يمنع التقديم والاعتماد معاً: مهمة كتاب البدء، أو غياب الأصل، أو حقل فارغ أو رقم بطاقة في نص المحرَّر، أو موقّع لا يوقّع الآن باسم المُصدِر."""
+    if problem := _engagement_problem(entry):
+        return problem
     if entry.is_composed:
         if problems := _empty_text_errors(entry) or card_number_errors(entry, text_fields(entry)):
             return next(iter(problems.values()))

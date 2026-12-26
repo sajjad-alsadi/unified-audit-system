@@ -84,6 +84,41 @@ class DetailTabsJourneyTests(BrowserTestCase):
         overflow = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
         self.assertLessEqual(overflow, 0, f"فيض أفقي في الصفحة بسبب شريط التبويب: {overflow}px")
 
+    def test_letters_tab_with_a_draft_and_with_the_create_button(self):
+        with_letter = self.data.start_letter.engagement
+        without = type(with_letter).objects.filter(status="in_progress").exclude(pk=with_letter.pk).order_by("sequence").first()
+        type(without).objects.filter(pk=without.pk).update(started_at=timezone.now())
+        for self.engagement in (with_letter, without):
+            for width in (1400, 390):
+                with self.subTest(has_letter=self.engagement == with_letter, width=width):
+                    page = self.open(tab="letters", width=width)
+                    self.assertEqual(self.current(page), "letters")
+                    self.assertEqual(page.locator("#main table").count(), int(self.engagement == with_letter))
+                    self.assertEqual(page.locator("form[action$='/start/'] button").count(), int(self.engagement == without))
+                    counts = audit_counts(run_audit(page, mobile=width < 700, axe=True))
+                    self.assertEqual(
+                        [c for c in counts if c.startswith("axe:") or c in ("page_overflow_x", "clipped_text", "overlap", "touch_target_small")],
+                        [], counts,
+                    )
+        page.click("form[action$='/start/'] button")
+        page.wait_for_selector(".uas-stepper")
+        self.assertIn("كتاب بدء", page.inner_text("h1"))
+
+    def test_refill_asks_before_it_replaces_the_text(self):
+        page = self.open()
+        page.goto(f"{self.live_server_url}/correspondence/{self.data.start_letter.pk}/", wait_until="networkidle")
+        extra = "نرجو تسمية من يمثّل القسم أمام الفريق."
+        button = page.locator("form[action$='/refill/'] button")
+        button.click()
+        page.wait_for_selector("dialog[open]")
+        page.click("dialog[open] [data-confirm-cancel]")
+        self.assertIn(extra, page.inner_text("#main"))
+        button.click()
+        page.wait_for_selector("dialog[open]")
+        page.click("dialog[open] [data-confirm-ok]")
+        page.wait_for_function("text => !document.querySelector('#main').innerText.includes(text)", arg=extra)
+        self.assertEqual(button.count(), 0)
+
     def test_keyboard_focus_ring_is_visible_on_a_tab(self):
         page = self.open()
         page.focus(f"{TABS} a[href*='tab=program']")
