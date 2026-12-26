@@ -243,7 +243,7 @@ class ReadyForm(SectionedForm):
 
     def __init__(self, *args, user, entry=None, fingerprint="", file_ids=(), **kwargs):
         initial = {}
-        candidates = {issuer: list(outgoing.signatories(issuer)) for issuer in Issuer}
+        candidates = {issuer: list(outgoing.signatories(issuer)) for issuer in self.offered_issuers(entry)}
         if entry is not None:
             initial = {
                 "addressee": entry.addressee,
@@ -276,6 +276,10 @@ class ReadyForm(SectionedForm):
                 self.fields["pan_attestation"].help_text = _("إلزامي عند إرفاق ملف.")
         for name in removed & self.fields.keys():
             del self.fields[name]
+
+    def offered_issuers(self, entry):
+        """المُصدِرون الذين يُعرض موقّعوهم."""
+        return list(Issuer)
 
     @property
     def max_total_bytes(self):
@@ -311,21 +315,25 @@ class ReadyForm(SectionedForm):
         self.data["seen_files"] = ",".join(file_ids)
 
 
+class ArabicTextField(forms.CharField):
+    """نص الكتاب عربي مهما كانت لغة الواجهة. ويُعدّ السطر الجديد حرفاً كما يعدّه المتصفح، وإن أرسله حرفين."""
+
+    def __init__(self, *, rows, **kwargs):
+        super().__init__(widget=forms.Textarea(attrs={"rows": rows, "dir": "rtl", "lang": "ar"}), **kwargs)
+
+    def to_python(self, value):
+        return super().to_python(value).replace("\r\n", "\n")
+
+
 class LetterTextForm(SectionedForm):
     """حقول نص الكتاب، في الكتاب المحرَّر وفي قالبه."""
 
-    ARABIC = {"dir": "rtl", "lang": "ar"}  # نص الكتاب عربي مهما كانت لغة الواجهة
-
-    addressee = forms.CharField(
-        label=_("إلى"), max_length=text_length("addressee"), widget=forms.Textarea(attrs={"rows": 2, **ARABIC})
-    )
-    subject = forms.CharField(
-        label=_("الموضوع"), max_length=text_length("subject"), widget=forms.Textarea(attrs={"rows": 2, **ARABIC})
-    )
-    body = forms.CharField(
+    addressee = ArabicTextField(label=_("إلى"), max_length=text_length("addressee"), rows=2)
+    subject = ArabicTextField(label=_("الموضوع"), max_length=text_length("subject"), rows=2)
+    body = ArabicTextField(
         label=_("النص"),
         max_length=MAX_BODY_LENGTH,
-        widget=forms.Textarea(attrs={"rows": 12, **ARABIC}),
+        rows=12,
         help_text=_("كل سطر فقرة. «إلى/» و«م/» والتحية والخاتمة والتوقيع تطبعها الورقة، فلا تكتبها هنا."),
     )
 
@@ -354,8 +362,9 @@ class LetterForm(LetterTextForm, ReadyForm):
         self.initial["body"] = entry.body
         if entry.is_about_engagement:
             del self.fields["issuer"]
-            self.fields["signatory"].queryset = outgoing.signatories(entry.issuer)
-            self.fields["signatory"].empty_label = _("موقّع المُصدِر")
+
+    def offered_issuers(self, entry):
+        return [Issuer(entry.issuer)] if entry and entry.is_about_engagement else super().offered_issuers(entry)
 
 
 class TemplateForm(LetterTextForm):

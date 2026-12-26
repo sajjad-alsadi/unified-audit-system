@@ -18,7 +18,7 @@ from apps.accounts.models import Permission, User, UserPermission
 from apps.auditlog.models import AuditEvent
 from apps.correspondence import template_versions as versions
 from apps.correspondence.letters import LetterPdfError
-from apps.correspondence.models import LetterTemplate, TemplateEditor, TemplateKey, TemplateStatus, TemplateVersion
+from apps.correspondence.models import MAX_BODY_LENGTH, LetterTemplate, TemplateEditor, TemplateKey, TemplateStatus, TemplateVersion
 from apps.correspondence.templating import FIELDS, REQUIRED, SAMPLE_VALUES, available_fields, engagement_values, fill, problems
 from apps.planning.models import AnnualPlan, MandatoryReference, PlanItem
 from apps.universe.models import AuditableEntity, EntityType
@@ -607,6 +607,15 @@ class ScreenTests(PageMixin, TemplateTestCase):
         self.activated()
         self.draft()
         self.assertEqual(count(), before)
+
+    def test_line_breaks_count_as_the_browser_counts_them(self):
+        """المتصفح يعدّ السطر الجديد حرفاً ويرسله حرفين."""
+        draft = self.draft()
+        body = TEXTS["body"] + "\nسطر" * 50
+        body += "س" * (MAX_BODY_LENGTH - len(body))
+        data = {**TEXTS, "body": body.replace("\n", "\r\n"), "seen_fingerprint": self.seen(draft)}
+        self.assertEqual(self.post(self.director, "template_edit", draft.pk, data=data).status_code, 302)
+        self.assertEqual(self.fresh(draft).body, body)
 
     def test_full_cycle_from_the_screens(self):
         response = self.post(self.director, "template_clone", self.active.pk)

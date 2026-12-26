@@ -9341,6 +9341,9 @@ msgstr "Edit letter text"
 msgid "اكتب نص الكتاب."
 msgstr "Write the letter text."
 
+msgid "اكتب موضوع الكتاب."
+msgstr "Write the letter subject."
+
 msgid "ملف هذا الكتاب يولَّد من نصه عند اعتماده."
 msgstr "This letter's file is generated from its text when it is approved."
 

@@ -359,6 +359,31 @@ class ContentTests(ComposedTestCase):
                     self.assertIn("رقم بطاقة", str(self.assertRefused(self.approve, pending)))
         self.render.assert_not_called()
 
+    def test_text_that_prints_nothing_is_empty_at_every_step(self):
+        """محارف لا تُرى تعطي ورقة فارغة برقم رسمي."""
+        for field in ("addressee", "subject", "body"):
+            for text in ("\u200b", "\u2060 \u200f", "\u200b\n\u00ad"):
+                with self.subTest(field=field, text=ascii(text)):
+                    self.assertEqual(set(self.assertRefused(self.create, **{field: text}).error_dict), {field})
+                    draft = self.create()
+                    self.assertEqual(set(self.assertRefused(self.update, draft, **{field: text}).error_dict), {field})
+                    Entry.objects.filter(pk=draft.pk).update(**{field: text})
+                    self.assertRefused(self.call, "submit", draft)
+                    pending = self.pending()
+                    Entry.objects.filter(pk=pending.pk).update(**{field: text})
+                    self.assertRefused(self.approve, pending)
+        self.render.assert_not_called()
+        self.assertFalse(Entry.objects.filter(number__isnull=False).exists())
+
+    def test_invisible_marks_inside_text_are_kept(self):
+        body = "نص\u200f فيه\u200c علامات."
+        self.assertEqual(self.fresh(self.create(body=body)).body, body)
+
+    def test_ready_letter_text_is_checked_as_before(self):
+        entry = self.ready(subject="\u200b")
+        self.assertEqual(self.fresh(entry).subject, "\u200b")
+        self.assertEqual(self.call("submit", entry).status, Status.PENDING)
+
 
 class SeparationTests(ComposedTestCase):
     def test_director_needs_review_of_own_text(self):
@@ -731,10 +756,45 @@ class PageTests(ComposedPageTestCase):
         entry = self.system_letter()
         form = self.get(self.member_auditor, "letter_edit", entry.pk).context["form"]
         self.assertNotIn("issuer", form.fields)
-        self.assertEqual(set(form.fields["signatory"].queryset), {self.director})
         data = {**self.edit_data(entry, body="بعد التعديل."), "issuer": "6"}
         self.post(self.member_auditor, "letter_edit", entry.pk, data=data)
         self.assertEqual((self.fresh(entry).issuer, self.fresh(entry).body), (Issuer.DIRECTOR, "بعد التعديل."))
+
+    def offered_signatories(self, form):
+        """الحسابات في القائمة كما تصل إلى المتصفح."""
+        return set(re.findall(r'<option value="([^"]+)"', str(form["signatory"])))
+
+    def test_letters_about_an_engagement_offer_only_their_issuers_signatories(self):
+        start = self.system_letter()
+        others = {str(user.pk) for user in (self.deputy, self.division_head)}
+        for entry in (start, self.cancellation(start)):
+            with self.subTest(purpose=entry.purpose):
+                form = self.get(self.member_auditor, "letter_edit", entry.pk).context["form"]
+                self.assertEqual(self.offered_signatories(form), {str(self.director.pk)})
+                data = self.edit_data(entry, body="بعد التعديل.", signatory=str(self.deputy.pk))
+                response = self.post(self.member_auditor, "letter_edit", entry.pk, data=data)
+                self.assertEqual(set(response.context["form"].errors), {"signatory"})
+        general = self.create(self.member_auditor, engagement=self.engagement)
+        for form in (
+            self.get(self.member_auditor, "letter_edit", general.pk).context["form"],
+            self.get(self.member_auditor, "letter_create").context["form"],
+        ):
+            self.assertLessEqual({str(self.director.pk), *others}, self.offered_signatories(form))
+
+    def test_line_breaks_count_as_the_browser_counts_them(self):
+        """المتصفح يعدّ السطر الجديد حرفاً ويرسله حرفين."""
+        longest = "\n".join(["س" * 99] * 100)
+        longest += "س" * (MAX_BODY_LENGTH - len(longest))
+        entry = self.create()
+        for name, args, data in (
+            ("letter_create", (), self.text_data()), ("letter_edit", (entry.pk,), self.edit_data(entry)),
+        ):
+            with self.subTest(name):
+                response = self.post(self.preparer, name, *args, data={**data, "body": (longest + "س").replace("\n", "\r\n")})
+                self.assertEqual(set(response.context["form"].errors), {"body"})
+                response = self.post(self.preparer, name, *args, data={**data, "body": longest.replace("\n", "\r\n")})
+                self.assertEqual(response.status_code, 302)
+        self.assertEqual(set(Entry.objects.values_list("body", flat=True)), {longest})
 
     def test_stale_edit_keeps_the_text_and_shows_the_current_one(self):
         entry = self.create()

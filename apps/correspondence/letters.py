@@ -64,6 +64,13 @@ def _check_fonts():
                 font.reader[tag]  # القراءة تفحص مجموع الجدول
 
 
+def is_blank(text) -> bool:
+    """لا يُطبع منه شيء: فارغ، أو كله فراغات ومحارف لا تُرى."""
+    from apps.reports import pdf
+
+    return all(map(pdf.prints_nothing, text))
+
+
 def _render(content: LetterContent, draft: bool) -> bytes:
     from apps.reports import pdf  # هنا لا في الأعلى: وحدة التقارير تستورد `services` من البريد
 
@@ -76,7 +83,7 @@ def _render(content: LetterContent, draft: bool) -> bytes:
         {
             "addressee": pdf.printable_text(content.addressee, bold=True),
             "subject": pdf.printable_text(content.subject, bold=True),
-            "paragraphs": [line for line in lines if not all(map(pdf.prints_nothing, line))],
+            "paragraphs": [line for line in lines if not is_blank(line)],
             "signatory_name": pdf.printable_text(content.signatory_name, bold=True),
             "signatory_title": pdf.printable_text(content.signatory_title, bold=True),
             "reference": pdf.printable_text(content.reference),

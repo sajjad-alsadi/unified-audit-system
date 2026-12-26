@@ -35,7 +35,7 @@ from apps.correspondence.common import (
     validate_entry,
 )
 from apps.correspondence.entries import may_link, may_rearchive, may_reclassify, may_reopen
-from apps.correspondence.letters import LetterContent, LetterPdfError, render_letter_pdf
+from apps.correspondence.letters import LetterContent, LetterPdfError, is_blank, render_letter_pdf
 from apps.correspondence.models import (
     COMPOSED_KINDS,
     ISSUER_DIVISION,
@@ -576,15 +576,13 @@ def _apply(entry, data):
         setattr(entry, field, clean_text(data.get(field, getattr(entry, field))))
     entry.body = entry.body.replace("\r\n", "\n")  # أسطر المتصفح
     entry.issuer = data.get("issuer", entry.issuer)
-    errors = {}
+    errors = _empty_text_errors(entry) if entry.is_composed else {}
     if not entry.addressee:
-        errors["addressee"] = _("اكتب الجهة التي يُوجَّه إليها الكتاب.")
+        errors["addressee"] = _empty_addressee_message()
     if entry.issuer is None:
         errors["issuer"] = _("اختر المُصدِر.")
     elif entry.is_about_engagement and entry.issuer != Issuer.DIRECTOR:
         errors["issuer"] = _("كتاب بدء المهمة وكتاب إلغائها يصدران باسم مدير القسم.")
-    if entry.is_composed and not entry.body:
-        errors["body"] = _empty_body_message()
     validate_entry(entry, fields, errors, exclude=["signatory"])
     available = signatories(entry.issuer)
     chosen = data.get("signatory", entry.signatory)
@@ -597,11 +595,9 @@ def _apply(entry, data):
 
 
 def _content_problem(entry):
-    """ما يمنع التقديم والاعتماد معاً: غياب الأصل أو نص المحرَّر، أو رقم بطاقة فيه، أو موقّع لا يوقّع الآن باسم المُصدِر."""
+    """ما يمنع التقديم والاعتماد معاً: غياب الأصل، أو حقل فارغ أو رقم بطاقة في نص المحرَّر، أو موقّع لا يوقّع الآن باسم المُصدِر."""
     if entry.is_composed:
-        if not entry.body:
-            return _empty_body_message()
-        if problems := card_number_errors(entry, text_fields(entry)):
+        if problems := _empty_text_errors(entry) or card_number_errors(entry, text_fields(entry)):
             return next(iter(problems.values()))
     elif not files.active_files(entry, FileRole.ORIGINAL).exists():
         return _("لا ملف أصل لهذا الكتاب؛ ارفعه أولاً.")
@@ -758,8 +754,18 @@ def numbered_message():
     return _("اعتُمد هذا الكتاب وأخذ رقمه، فلا يتغير محتواه ولا ملفاته.")
 
 
-def _empty_body_message():
-    return _("اكتب نص الكتاب.")
+def _empty_addressee_message():
+    return _("اكتب الجهة التي يُوجَّه إليها الكتاب.")
+
+
+def _empty_text_errors(entry) -> dict:
+    """{الحقل: الرسالة} لكل حقل من نص المحرَّر لا يُطبع منه شيء، وإلا خرجت ورقة فارغة برقم رسمي."""
+    messages = {
+        "addressee": _empty_addressee_message(),
+        "subject": _("اكتب موضوع الكتاب."),
+        "body": _("اكتب نص الكتاب."),
+    }
+    return {field: message for field, message in messages.items() if is_blank(getattr(entry, field))}
 
 
 def _unfit_signatory_message():
