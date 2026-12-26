@@ -60,10 +60,10 @@ class LetterPdfError(Exception)   # يلفّ كل خطأ توليد، ويُسج
 
 الفقرات: كل سطر غير فارغ من `body` فقرة. `draft=True` يضع علامة «مسودة». العدد والتاريخ واسم القسم على كل صفحة.
 
-- [ ] اختبارات فاشلة: `test_text_and_number_on_the_page`، `test_draft_mark_only_in_drafts`، `test_second_page_repeats_paper_and_number`، `test_signature_keeps_two_lines_of_text` (نص طويل، وفقرة أخيرة أطول من صفحة)، `test_user_markup_is_escaped`، `test_arabic_under_english_interface`، `test_generation_error_is_wrapped`، `test_missing_or_damaged_paper_or_font_refused`، `test_no_template_shared_with_reports` في الاتجاهين، `test_paper_is_the_only_owner_asset`.
-- [ ] التنفيذ ثم الاختبارات خضراء.
-- [ ] مقارنة بصرية بالنموذج الذي قبله المالك؛ وأي فرق ظاهر يُعرض عليه قبل إغلاق المهمة.
-- [ ] commit: «أضف الورقة الرسمية وتوليد PDF الكتاب».
+- [x] اختبارات فاشلة: `test_text_and_number_on_the_page`، `test_draft_mark_only_in_drafts`، `test_second_page_repeats_paper_and_number`، `test_signature_keeps_two_lines_of_text` (نص طويل، وفقرة أخيرة أطول من صفحة)، `test_user_markup_is_escaped`، `test_arabic_under_english_interface`، `test_generation_error_is_wrapped`، `test_missing_or_damaged_paper_or_font_refused`، `test_no_template_shared_with_reports` في الاتجاهين، `test_paper_is_the_only_owner_asset`.
+- [x] التنفيذ ثم الاختبارات خضراء.
+- [x] مقارنة بصرية بالنموذج الذي قبله المالك؛ وأي فرق ظاهر يُعرض عليه قبل إغلاق المهمة.
+- [x] commit: «أضف الورقة الرسمية وتوليد PDF الكتاب».
 
 ## المهمة 14: القوالب ونسخها
 
