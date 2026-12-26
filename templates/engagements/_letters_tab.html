@@ -1,8 +1,13 @@
-{% load i18n %}
+{% load i18n ui %}
 {# تبويب «المراسلات»: ما يراه المستخدم من قيود المهمة. النص واحد لمن لا كتاب عنده ولمن حُجب عنه كتاب، فلا يُذكر عدد ولا محجوب #}
 <h2 id="letters">{% translate "المراسلات" %}</h2>
 {% if letters.has_leftover_start %}<div class="alert alert-warning"><p>{% translate "أُلغيت هذه المهمة وبقي كتاب بدئها بلا حذف. لا يمكن تقديمه ولا اعتماده." %}</p>
 {% if letters.can_retry %}<form method="post" action="{% url 'correspondence:cancellation_retry' engagement.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="outline">{% translate "أعد المحاولة" %}</button></form>{% endif %}</div>{% endif %}
 {% if letters.rows %}{% include "correspondence/_entry_table.html" with rows=letters.rows %}{% else %}<p>{% translate "لا كتب تظهر لك في هذه المهمة." %}</p>{% endif %}
+{% for item in letters.dismissals %}<div class="card"><header><h2>{% blocktranslate with letter=item.get_kind_display %}بند مغلق: {{ letter }}{% endblocktranslate %}</h2></header><section><dl class="uas-dl">
+  <dt>{% translate "سبب الإغلاق" %}</dt><dd>{{ item.reason|linebreaksbr }}</dd>
+  <dt>{% translate "أغلقه" %}</dt><dd>{{ item.by.full_name|default:item.by.username }}</dd>
+  <dt>{% translate "تاريخ الإغلاق" %}</dt><dd>{{ item.at|date:"Y/m/d H:i"|bdi }}</dd>
+</dl></section></div>{% endfor %}
 {% if letters.can_create_cancellation %}<form method="post" action="{% url 'correspondence:letter_request' engagement.pk 'cancellation' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="outline">{% translate "إنشاء كتاب إلغاء" %}</button></form>{% endif %}
 {% if letters.can_create_start %}<form method="post" action="{% url 'correspondence:letter_request' engagement.pk 'start' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="outline">{% translate "إنشاء مسودة كتاب البدء" %}</button></form>{% endif %}

@@ -280,7 +280,9 @@ class StartDraftTests(EngagementLetterTestCase):
         for field, reason in (("addressee", "اكتب الجهة"), ("subject", "اكتب موضوع الكتاب")):
             with self.subTest(field):
                 engagement = self.started(self.make_engagement(Division.IT_PAYMENT_SYSTEMS))
-                self.activate_new_version(**{"addressee": "{المخاطَب}", "subject": "بدء مهمة", field: "\u200b"})
+                # القالب نفسه يُرفض إن كان فارغاً؛ وحقله قد لا يُطبع منه شيء في مهمة بعينها
+                self.activate_new_version(**{"addressee": "{المخاطَب}", "subject": "بدء مهمة", field: "{عنوان_المهمة}"})
+                Engagement.objects.filter(pk=engagement.pk).update(title_ar="\u200b")
                 entry = self.draft(engagement=engagement)
                 self.assertContains(self.page(self.director, entry), reason)
                 self.assertRefused(self.call, "submit", entry, actor=self.director)
@@ -350,6 +352,17 @@ class StartPageTests(EngagementLetterTestCase):
                 with failure, self.assertLogs("apps.engagements.views", "ERROR"):
                     self.assertStartedWithWarning(self.start(self.division_head))
         self.assertButtonCreates()
+
+    def test_warning_names_the_button_only_for_who_has_it(self):
+        """المشرف الرئيسي من شعبة أخرى يبدأ المهمة وهي خارج نطاقه في السجل، فلا يُدل على زر لا يراه."""
+        for user, has_button in ((self.division_head, True), (self.other_head, False)):
+            for prefix, tab, other in (("", "من تبويب «المراسلات»", "أبلغ مسؤول الشعبة"), ("/en", "from the Correspondence tab", "Ask the division head")):
+                with self.subTest(user=user.username, prefix=prefix):
+                    engagement = self.make_engagement(Division.IT_PAYMENT_SYSTEMS, lead_supervisor=self.other_head)
+                    with mock.patch.object(outgoing, "engagement_values", return_value={}), self.assertLogs("apps.engagements.views", "ERROR"):
+                        text = self.messages(self.start(user, engagement, prefix))
+                    self.assertEqual((tab in text, other in text), (has_button, not has_button), text)
+                    self.assertEqual(self.request_url(engagement) in self.tab(user, engagement).content.decode(), has_button)
 
     @staticmethod
     def break_the_transaction(*args, **kwargs):
@@ -724,6 +737,91 @@ class CancellationTests(EngagementLetterTestCase):
         self.assertEqual((entry.status, entry.approved_by), (Status.APPROVED, self.director))
 
 
+class DeletedLetterNoticeTests(EngagementLetterTestCase):
+    """تنبيهات كتاب حُذف رابطها يعيد 404، فلا تبقى غير مقروءة."""
+
+    def unread(self, entry=None):
+        rows = Notification.objects.filter(target_type="correspondence", read_at=None)
+        return rows.filter(target_id=str(entry.pk)) if entry else rows
+
+    def test_cancelling_the_engagement_settles_the_notices_of_its_draft(self):
+        other = self.submitted(self.draft(engagement=self.started(self.make_engagement(Division.IT_PAYMENT_SYSTEMS))), self.division_head)
+        entry = self.submitted(self.draft(), self.member_auditor)
+        kept = self.unread(other).count()
+        self.assertTrue(kept)
+        self.assertTrue(self.unread(entry).exists())
+        with CaptureQueriesContext(connection) as captured:
+            self.cancel_engagement()
+        self.assertTrue(self.fresh(entry).is_deleted)
+        self.assertFalse(self.unread(entry).exists())
+        self.assertEqual(self.unread(other).count(), kept)
+        self.assertTrue(any(sql["sql"].startswith('UPDATE "notifications_notification"') for sql in captured.captured_queries))
+
+    def test_deleting_a_returned_draft_settles_its_notices(self):
+        entry = self.submitted(self.draft(self.division_head), self.member_auditor)
+        self.call("return_to_draft", entry, "ناقص", actor=self.director)
+        self.assertEqual({row.event_code for row in self.unread(entry)}, {"correspondence_pending", "correspondence_decided"})
+        with CaptureQueriesContext(connection) as captured:
+            self.call("delete_draft", entry, actor=self.director)
+        assert_rows_locked_before_first_event(self, captured)
+        self.assertFalse(self.unread(entry).exists())
+
+    def test_failed_deletion_leaves_them_unread(self):
+        entry = self.submitted(self.draft(), self.member_auditor)
+        self.mark_cancelled()
+        before = self.unread(entry).count()
+        with mock.patch("apps.correspondence.common.auditlog.record", side_effect=RuntimeError("audit down")):
+            self.assertRefused(self.handle, error=RuntimeError)
+        self.assertEqual(self.unread(entry).count(), before)
+
+
+class LetterFactsTests(EngagementLetterTestCase):
+    """في صفحة الكتاب: غرضه، والكتاب الذي يشير إليه، ونسخة قالبه (§5.4)."""
+
+    def detail(self, user, entry, prefix=""):
+        response = self.as_user(user).get(prefix + reverse("correspondence:entry_detail", args=[entry.pk]))
+        self.assertEqual(response.status_code, 200)
+        return response
+
+    def test_cancellation_letter_tells_its_purpose_and_links_the_letter_it_refers_to(self):
+        start, entry = self.cancelled_with_letter()
+        link = reverse("correspondence:entry_detail", args=[start.pk])
+        for prefix, purpose, label in (("", "إلغاء مهمة", "يشير إلى"), ("/en", "Engagement cancellation", "Refers to")):
+            page = self.detail(self.member_auditor, entry, prefix)
+            self.assertContains(page, f"<dd>{purpose}</dd>")
+            self.assertContains(page, f"<dt>{label}</dt>")
+            self.assertContains(page, f'href="{prefix + link}"')
+        self.assertNotContains(self.detail(self.member_auditor, start), "<dt>يشير إلى</dt>")
+        self.assertNotContains(self.detail(self.member_auditor, start), "<dt>الغرض</dt>")
+
+    def test_hidden_letter_it_refers_to_leaves_no_trace(self):
+        start, entry = self.cancelled_with_letter()
+        entry.participants.create(user=self.member_auditor)
+        Entry.objects.filter(pk=start.pk).update(classification=Classification.TOP_SECRET)
+        page = self.detail(self.member_auditor, entry)
+        self.assertNotContains(page, "<dt>يشير إلى</dt>")
+        self.assertNotContains(page, str(start.pk))
+        self.assertContains(self.detail(self.director, entry), str(start.pk))
+
+    def test_template_version_is_shown(self):
+        version = self.activate_new_version(subject="موضوع آخر.")
+        page = self.detail(self.member_auditor, self.draft())
+        self.assertContains(page, f"<dd>كتاب بدء مهمة غير مجدولة · النسخة {version.version_no}</dd>")
+        self.assertNotContains(self.detail(self.member_auditor, self.cancelled_with_letter(self.scheduled_member())[1]), "<dt>القالب</dt>")
+
+    def scheduled_member(self):
+        engagement = self.started(self.make_engagement(Division.IT_PAYMENT_SYSTEMS))
+        self.add_member(engagement, self.member_auditor)
+        return engagement
+
+    def test_letters_have_one_english_name(self):
+        start, entry = self.cancelled_with_letter()
+        self.assertContains(self.detail(self.director, start, "/en"), "Engagement start letter")
+        for page in (self.detail(self.director, start, "/en"), self.detail(self.director, entry, "/en")):
+            self.assertNotContains(page, "Task start")
+            self.assertNotContains(page, "Task cancelled")
+
+
 class CancellationFailureTests(EngagementLetterTestCase):
     """فشل الكتاب، أياً كان، لا يمنع إلغاء المهمة ولا يرجعه."""
 
@@ -992,7 +1090,22 @@ class CancellationGateTests(EngagementLetterTestCase):
     def test_cancellation_refused_when_start_letter_cancelled(self):
         start, entry = self.cancelled_with_letter()
         self.call("cancel", start, "لم يخرج", actor=self.director)
-        self.assertBlocked(entry, "أُلغي كتاب البدء الذي يشير إليه هذا الكتاب")
+        self.assertBlocked(entry, "الكتاب الذي يشير إليه هذا الكتاب لم يعد ساري العدد")
+
+    def test_way_out_after_the_start_letter_was_cancelled(self):
+        """الرسالة تدل على الإعادة ثم الحذف، ولا تذكر كتاب البدء ولا عدده لأن قارئها قد لا يراه."""
+        start, entry = self.cancelled_with_letter()
+        self.submitted(entry, self.director)
+        self.call("cancel", start, "لم يخرج", actor=self.director)
+        reason = self.assertRefused(self.approve, entry).messages[0]
+        for word in ("أعده إلى مسودة", "احذفه"):
+            self.assertIn(word, reason)
+        for word in ("البدء", start.reference):
+            self.assertNotIn(word, reason)
+        self.call("return_to_draft", entry, "كتاب البدء أُلغي", actor=self.director)
+        self.assertEqual(self.assertRefused(self.call, "submit", entry, actor=self.director).messages, [reason])
+        self.call("delete_draft", entry, actor=self.director)
+        self.assertTrue(self.fresh(entry).is_deleted)
 
     def test_cancellation_refused_while_the_engagement_runs(self):
         _start, entry = self.cancelled_with_letter()

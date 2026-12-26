@@ -56,9 +56,9 @@ from apps.correspondence.models import (
     TemplateVersion,
 )
 from apps.correspondence.numbering import grant_number, grant_problem, today
-from apps.correspondence.templating import engagement_values, fill, printed_engagement_number
+from apps.correspondence.templating import engagement_values, fill, printed_engagement_number, unfilled_field
 from apps.engagements.models import Engagement, EngagementStatus
-from apps.notifications.service import notify_correspondence_decided, notify_correspondence_pending
+from apps.notifications.service import correspondence_deleted, notify_correspondence_decided, notify_correspondence_pending
 
 LETTER_KINDS = [Kind.READY, *COMPOSED_KINDS]  # قائمة سماح: نوع يُضاف لاحقاً لا يمر بهذه الدورة حتى يُدرج هنا
 SIGNED_KINDS = [*LETTER_KINDS, Kind.REPORT]
@@ -133,8 +133,7 @@ def draft_cancellation_letter(engagement, start, *, actor, ip, by_system) -> Ent
 def discard_start_draft(entry, *, actor, ip) -> None:
     """يحذف كتاب بدء غير مرقّم، ولو كان قيد الاعتماد، لأن مهمته أُلغيت. المهمة والقيد مقفلان، والحالة فحصها المستدعي."""
     with transaction.atomic():
-        entry.is_deleted = True
-        entry.save()
+        _delete(entry)
         record("outgoing_draft_deleted", entry, actor, ip, reason="engagement_cancelled")
 
 
@@ -217,8 +216,7 @@ def delete_draft(entry_id, *, actor, ip) -> None:
         _require_preparer(actor, entry)
         if entry.status != Status.DRAFT:
             raise ValidationError(_("لا تُحذف إلا المسودة."))
-        entry.is_deleted = True
-        entry.save()
+        _delete(entry)
         record("outgoing_draft_deleted", entry, actor, ip)
 
 
@@ -667,6 +665,13 @@ def _standing_references(entry):
     return entry.referring_entries.filter(status__in=SIGNABLE_STATUSES)
 
 
+def _delete(entry):
+    """حذف منطقي لغير المرقّم، ومعه تنبيهاته لأن رابطها يعيد 404 بعده. قبل حدثه."""
+    entry.is_deleted = True
+    entry.save()
+    correspondence_deleted(entry)
+
+
 def _generate_original(entry, actor):
     content = render_letter_pdf(letter_content(entry), draft=False)
     return files.store_generated(entry, content, filename=f"{entry.safe_name}.pdf", actor=actor)
@@ -714,7 +719,7 @@ def _apply(entry, data):
         setattr(entry, field, clean_text(data.get(field, getattr(entry, field))))
     entry.body = entry.body.replace("\r\n", "\n")  # أسطر المتصفح
     entry.issuer = data.get("issuer", entry.issuer)
-    errors = _empty_text_errors(entry) if entry.is_composed else {}
+    errors = empty_text_errors(entry) if entry.is_composed else {}
     if not entry.addressee:
         errors["addressee"] = _empty_addressee_message()
     if entry.issuer is None:
@@ -751,7 +756,10 @@ def _engagement_problem(entry) -> str | None:
         if engagement.status != EngagementStatus.CANCELLED:
             return _("مهمة هذا الكتاب غير ملغاة، فلا يُقدَّم ولا يُعتمد.")
         if entry.refers_to.status not in SIGNABLE_STATUSES:
-            return _("أُلغي كتاب البدء الذي يشير إليه هذا الكتاب، فلا يُقدَّم ولا يُعتمد.")
+            # القارئ قد لا يرى كتاب البدء، فلا يُسمّى ولا يُذكر عدده
+            return _(
+                "الكتاب الذي يشير إليه هذا الكتاب لم يعد ساري العدد، فلا يُقدَّم هذا ولا يُعتمد. أعده إلى مسودة إن كان قيد الاعتماد، ثم احذفه."
+            )
         return None
     if engagement.status == EngagementStatus.CANCELLED:
         return _("أُلغيت مهمة هذا الكتاب، فلا يُقدَّم ولا يُعتمد.")
@@ -761,12 +769,14 @@ def _engagement_problem(entry) -> str | None:
 
 
 def _content_problem(entry):
-    """ما يمنع التقديم والاعتماد معاً: مهمة كتاب البدء أو الإلغاء، أو غياب الأصل، أو حقل فارغ أو رقم بطاقة في نص المحرَّر، أو موقّع لا يوقّع الآن باسم المُصدِر."""
+    """ما يمنع التقديم والاعتماد معاً: مهمة كتاب البدء أو الإلغاء، أو غياب الأصل، أو حقل فارغ أو رمز قالب لم يُملأ أو رقم بطاقة في نص المحرَّر، أو موقّع لا يوقّع الآن باسم المُصدِر."""
     if problem := _engagement_problem(entry):
         return problem
     if entry.is_composed:
-        if problems := _empty_text_errors(entry) or card_number_errors(entry, text_fields(entry)):
+        if problems := empty_text_errors(entry) or card_number_errors(entry, text_fields(entry)):
             return next(iter(problems.values()))
+        if name := unfilled_field(getattr(entry, field) for field in text_fields(entry)):
+            return _("بقي في الكتاب الحقل {%(name)s} بلا قيمة. عدّل الكتاب واكتب القيمة مكانه أو احذفه.") % {"name": name}
     elif not files.active_files(entry, FileRole.ORIGINAL).exists():
         return _("لا ملف أصل لهذا الكتاب؛ ارفعه أولاً.")
     available = signatories(entry.issuer)
@@ -926,8 +936,8 @@ def _empty_addressee_message():
     return _("اكتب الجهة التي يُوجَّه إليها الكتاب.")
 
 
-def _empty_text_errors(entry) -> dict:
-    """{الحقل: الرسالة} لكل حقل من نص المحرَّر لا يُطبع منه شيء، وإلا خرجت ورقة فارغة برقم رسمي."""
+def empty_text_errors(entry) -> dict:
+    """{الحقل: الرسالة} لكل حقل من نص المحرَّر أو نسخة القالب لا يُطبع منه شيء، وإلا خرجت ورقة فارغة برقم رسمي."""
     messages = {
         "addressee": _empty_addressee_message(),
         "subject": _("اكتب موضوع الكتاب."),

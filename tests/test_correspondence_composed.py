@@ -371,19 +371,38 @@ class ContentTests(ComposedTestCase):
 
     def test_text_that_prints_nothing_is_empty_at_every_step(self):
         """محارف لا تُرى تعطي ورقة فارغة برقم رسمي."""
-        for field in ("addressee", "subject", "body"):
+        for field, reason in (("addressee", "اكتب الجهة"), ("subject", "اكتب موضوع الكتاب"), ("body", "اكتب نص الكتاب")):
             for text in ("\u200b", "\u2060 \u200f", "\u200b\n\u00ad"):
                 with self.subTest(field=field, text=ascii(text)):
                     self.assertEqual(set(self.assertRefused(self.create, **{field: text}).error_dict), {field})
                     draft = self.create()
                     self.assertEqual(set(self.assertRefused(self.update, draft, **{field: text}).error_dict), {field})
                     Entry.objects.filter(pk=draft.pk).update(**{field: text})
-                    self.assertRefused(self.call, "submit", draft)
+                    self.assertIn(reason, self.assertRefused(self.call, "submit", draft).messages[0])
                     pending = self.pending()
                     Entry.objects.filter(pk=pending.pk).update(**{field: text})
-                    self.assertRefused(self.approve, pending)
+                    self.assertIn(reason, self.assertRefused(self.approve, pending).messages[0])
         self.render.assert_not_called()
         self.assertFalse(Entry.objects.filter(number__isnull=False).exists())
+
+    def test_unfilled_template_field_is_refused_and_named(self):
+        """رمز حقل بقي في كتاب رسمي قوسٌ فارغ برقم: يُحفظ في المسودة ويُرفض تقديمه واعتماده."""
+        for field in ("addressee", "subject", "body"):
+            for name in ("اسم_الجهة", "عدد_كتاب_البدء"):
+                with self.subTest(field=field, name=name):
+                    text = f"إشارة إلى ({{{name}}})"
+                    draft = self.create(**{field: text})
+                    self.assertIn(f"{{{name}}}", self.assertRefused(self.call, "submit", draft).messages[0])
+                    pending = self.pending()
+                    Entry.objects.filter(pk=pending.pk).update(**{field: text})
+                    self.assertIn(f"{{{name}}}", self.assertRefused(self.approve, pending).messages[0])
+        self.render.assert_not_called()
+
+    def test_other_braces_are_ordinary_text(self):
+        body = "البند {أ} و{ رقم_المهمة } و{رقم المهمة} و{ و} و{}"
+        entry = self.approve(self.pending(body=body))
+        self.assertEqual(self.printed()[0].body, body)
+        self.assertEqual(entry.status, Status.APPROVED)
 
     def test_invisible_marks_inside_text_are_kept(self):
         body = "نص\u200f فيه\u200c علامات."
@@ -728,6 +747,23 @@ class RealPdfTests(ComposedPageTestCase):
 
 
 class PageTests(ComposedPageTestCase):
+    def test_unfilled_field_is_shown_on_the_draft(self):
+        entry = self.create(self.member_auditor, body="المهمة ({رقم_المهمة}).")
+        for prefix, text in (("", "بقي في الكتاب الحقل {رقم_المهمة}"), ("/en", "still contains the field {رقم_المهمة}")):
+            page = self.as_user(self.member_auditor).get(prefix + reverse("correspondence:entry_detail", args=[entry.pk]))
+            self.assertContains(page, text)
+            self.assertFalse(page.context["can"]["submit"])
+
+    def test_creator_who_took_part_is_among_the_participants(self):
+        """مسودة النظام بلا مشاركين حتى يعدّلها أحد، ولو كان من أنشأها."""
+        entry = self.system_letter(created_by=self.director)
+        label = "شارك في إعداده"
+        self.assertNotContains(self.page(self.director, entry), label)
+        self.update(entry, self.director, body="نص آخر.")
+        page = self.page(self.director, entry)
+        self.assertEqual(page.context["participants"], [self.director])
+        self.assertContains(page, label)
+
     def test_create_opens_the_draft_with_its_text(self):
         response = self.post(self.member_auditor, "letter_create", data=self.text_data(engagement=str(self.engagement.pk)), follow=True)
         entry = Entry.objects.get()

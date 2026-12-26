@@ -79,9 +79,16 @@ def problems(key: str, texts: Mapping[str, str]) -> list[str]:
     for text in texts.values():
         used |= dict.fromkeys(_TOKEN.findall(text))
         stray |= dict.fromkeys(before or after for before, after in _STRAY_BRACE.findall(_TOKEN.sub(" ", text)))
-    found = [_("قوس الحقل «%(name)s» ناقص. اكتب الحقل بين قوسين على سطر واحد: {اسم_الحقل}.") % {"name": name} for name in stray]
+    found = [
+        _("قوس الحقل «%(name)s» ناقص. اكتب الحقل بين قوسين على سطر واحد: {اسم_الحقل}.") % {"name": name}
+        if name
+        else _("في النص قوس بلا اسم حقل. اكتب الحقل بين قوسين على سطر واحد: {اسم_الحقل}، أو احذف القوس.")
+        for name in stray
+    ]
     for name in used:
-        if name not in FIELDS:
+        if not name.strip():
+            found.append(_("في النص قوسان {} بلا اسم حقل. اكتب بينهما اسم حقل من القائمة أو احذفهما."))
+        elif name not in FIELDS:
             found.append(_("الحقل {%(name)s} غير معروف. استعمل حقلاً من القائمة.") % {"name": name})
         elif name in _WITHOUT_SOURCE[key]:
             found.append(_("الحقل {%(name)s} لا قيمة له في هذا القالب.") % {"name": name})
@@ -89,6 +96,11 @@ def problems(key: str, texts: Mapping[str, str]) -> list[str]:
         missing = (name for name in FIELDS if name in REQUIRED[key] and name not in used)
         found += [_("الحقل {%(name)s} إلزامي في هذا القالب.") % {"name": name} for name in missing]
     return found
+
+
+def unfilled_field(texts) -> str | None:
+    """اسم أول حقل معروف بقي رمزه في هذه النصوص. وما سواه من الأقواس نص عادي."""
+    return next((name for text in texts for name in _TOKEN.findall(text) if name in FIELDS), None)
 
 
 def fill(text: str, values: Mapping[str, str]) -> str:

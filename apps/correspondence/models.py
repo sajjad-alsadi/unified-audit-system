@@ -35,7 +35,7 @@ COMPOSED_KINDS = [Kind.START, Kind.GENERAL]  # يُكتب نصها في النظ
 class Purpose(models.TextChoices):
     """غرض الكتاب العام حين يخص مهمة بعينها؛ والفارغ كتاب بلا غرض خاص."""
 
-    CANCELLATION = "cancellation", _("إلغاء مهمة")
+    CANCELLATION = "cancellation", pgettext_lazy("letter_purpose", "إلغاء مهمة")
 
 
 # مهمة قيد التقرير وكتابي البدء والإلغاء لا تتغير؛ ومهمة غيرها تُربط وتُفك
@@ -478,21 +478,6 @@ class Entry(models.Model):
         raise ValidationError(_("لا حذف نهائي من سجل البريد."))
 
 
-class EntryParticipant(models.Model):
-    """من شارك في إعداد محتوى الكتاب (§5.2)."""
-
-    entry = models.ForeignKey(Entry, on_delete=models.PROTECT, related_name="participants")
-    user = user_key()
-
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(fields=["entry", "user"], name="uniq_correspondence_participant"),
-        ]
-
-    def __str__(self):
-        return f"{self.entry} — {self.user}"
-
-
 class AppendOnlyModel(models.Model):
     objects = AppendOnlyQuerySet.as_manager()
 
@@ -506,6 +491,21 @@ class AppendOnlyModel(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValidationError(_("لا حذف نهائي من سجل البريد."))
+
+
+class EntryParticipant(AppendOnlyModel):
+    """من شارك في إعداد محتوى الكتاب، فلا يعتمده (§5.2). لا يُمسح أحد منهم."""
+
+    entry = models.ForeignKey(Entry, on_delete=models.PROTECT, related_name="participants")
+    user = user_key()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["entry", "user"], name="uniq_correspondence_participant"),
+        ]
+
+    def __str__(self):
+        return f"{self.entry} — {self.user}"
 
 
 class EntryFile(AppendOnlyModel):
@@ -656,8 +656,8 @@ class TemplateVersion(models.Model):
         raise ValidationError(_("لا حذف نهائي من سجل البريد."))
 
 
-class TemplateEditor(models.Model):
-    """من أنشأ النسخة أو عدّلها، فلا يفعّلها (§7.4)."""
+class TemplateEditor(AppendOnlyModel):
+    """من أنشأ النسخة أو عدّلها، فلا يفعّلها (§7.4). لا يُمسح أحد منهم."""
 
     version = models.ForeignKey(TemplateVersion, on_delete=models.PROTECT, related_name="editors")
     user = user_key()
@@ -698,3 +698,8 @@ class GapDismissal(AppendOnlyModel):
 
     def __str__(self):
         return f"{self.engagement} — {self.get_kind_display()}"
+
+    def save(self, *args, **kwargs):
+        if self.by_id is None:
+            raise ValidationError(_("إغلاق البند يحتاج حساب من أغلقه."))
+        super().save(*args, **kwargs)

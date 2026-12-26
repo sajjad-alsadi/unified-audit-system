@@ -9190,16 +9190,16 @@ msgid "هذه النسخة لم تعد مسودة، فلا تتغير."
 msgstr "This version is no longer a draft, so it cannot change."
 
 msgid "كتاب بدء مهمة مجدولة"
-msgstr "Start letter, scheduled engagement"
+msgstr "Engagement start letter, scheduled"
 
 msgid "كتاب بدء مهمة غير مجدولة"
-msgstr "Start letter, unscheduled engagement"
+msgstr "Engagement start letter, unscheduled"
 
 msgid "كتاب انتهاء مهمة مجدولة"
-msgstr "End letter, scheduled engagement"
+msgstr "Engagement end letter, scheduled"
 
 msgid "كتاب انتهاء مهمة غير مجدولة"
-msgstr "End letter, unscheduled engagement"
+msgstr "Engagement end letter, unscheduled"
 
 msgctxt "template_version"
 msgid "مفعّلة"
@@ -9327,7 +9327,7 @@ msgid "إلزامي."
 msgstr "Required."
 
 msgid "كتاب بدء مهمة"
-msgstr "Task start letter"
+msgstr "Engagement start letter"
 
 msgid "كتاب عام"
 msgstr "General letter"
@@ -9357,10 +9357,10 @@ msgid "تعذر توليد ملف الكتاب، فلم يُعتمد ولم يُ
 msgstr "The letter file could not be generated, so the letter was not approved and no number was used. Try again; if it keeps failing, tell the system administrator."
 
 msgid "كتاب بدء المهمة وكتاب إلغائها يصدران باسم مدير القسم."
-msgstr "Task start and cancellation letters are issued in the department director's name."
+msgstr "Engagement start and cancellation letters are issued in the name of the Head of Department."
 
 msgid "مهمة كتاب البدء أو الإلغاء لا تتغير بعد إنشائه."
-msgstr "The task of a start or cancellation letter cannot change once the letter is created."
+msgstr "The engagement of a start or cancellation letter cannot change once the letter is created."
 
 #, python-format
 msgid "يشير إلى هذا الكتاب الكتاب المعتمد %(reference)s؛ ألغه أولاً."
@@ -9452,8 +9452,8 @@ msgstr "The engagement was cancelled, but its start letter could not be processe
 msgid "مهمة هذا الكتاب غير ملغاة، فلا يُقدَّم ولا يُعتمد."
 msgstr "The engagement of this letter is not cancelled, so the letter cannot be submitted or approved."
 
-msgid "أُلغي كتاب البدء الذي يشير إليه هذا الكتاب، فلا يُقدَّم ولا يُعتمد."
-msgstr "The start letter that this letter refers to was cancelled, so this letter cannot be submitted or approved."
+msgid "الكتاب الذي يشير إليه هذا الكتاب لم يعد ساري العدد، فلا يُقدَّم هذا ولا يُعتمد. أعده إلى مسودة إن كان قيد الاعتماد، ثم احذفه."
+msgstr "The number of the letter that this letter refers to is no longer valid, so this letter cannot be submitted or approved. Return it to draft if it is pending approval, then delete it."
 
 msgid "لا يقل تصنيف كتاب الإلغاء ولا نطاق تداوله عن كتاب البدء الذي يشير إليه."
 msgstr "The classification and circulation of a cancellation letter cannot be lower than those of the start letter it refers to."
@@ -9538,3 +9538,33 @@ msgstr "Close a missing-letter item"
 
 msgid "أغلق البند إن لم يعد كتابه لازماً، كأن تكون الجهة أُبلغت بكتاب ورقي سابق. يُحفظ السبب، ولا يمكن إنشاء الكتاب بعد الإغلاق ولا التراجع عنه."
 msgstr "Close the item if its letter is no longer needed, for example because the entity was already informed by a paper letter. The reason is kept. After closing, the letter cannot be created and the closing cannot be undone."
+
+msgctxt "letter_purpose"
+msgid "إلغاء مهمة"
+msgstr "Engagement cancellation"
+
+msgid "إغلاق البند يحتاج حساب من أغلقه."
+msgstr "Closing the item needs the account of the person who closed it."
+
+msgid "في النص قوس بلا اسم حقل. اكتب الحقل بين قوسين على سطر واحد: {اسم_الحقل}، أو احذف القوس."
+msgstr "The text has a brace without a field name. Write the field between braces on one line: {field_name}, or remove the brace."
+
+msgid "في النص قوسان {} بلا اسم حقل. اكتب بينهما اسم حقل من القائمة أو احذفهما."
+msgstr "The text has empty braces {}. Write a field name from the list between them, or remove them."
+
+msgid "من عدّل المسودة لا يفعّلها، ولا يوجد حساب فعّال غير حسابك يملك تفعيلها. يلزم حساب مدير آخر."
+msgstr "Whoever edited the draft cannot activate it, and no active account other than yours can activate it. Another manager account is needed."
+
+#, python-format
+msgid "بقي في الكتاب الحقل {%(name)s} بلا قيمة. عدّل الكتاب واكتب القيمة مكانه أو احذفه."
+msgstr "The letter still contains the field {%(name)s} without a value. Edit the letter and write the value in its place, or remove it."
+
+msgid "يشير إلى"
+msgstr "Refers to"
+
+#, python-format
+msgid "بند مغلق: %(letter)s"
+msgstr "Closed item: %(letter)s"
+
+msgid "بدأ تنفيذ المهمة، لكن تعذر إنشاء مسودة كتاب البدء. أبلغ مسؤول الشعبة أو مدير القسم لينشئها."
+msgstr "The engagement has started, but the start letter draft could not be created. Ask the division head or the Head of Department to create it."

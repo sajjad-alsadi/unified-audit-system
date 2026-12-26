@@ -606,7 +606,8 @@ class GapDismissalTriggerTests(SqlTestCase):
         """بند المستخدم واستثناء الترحيل سواء، وبدور المالك أيضاً."""
         for by in (self.director, None):
             engagement = self.make_engagement(Division.CONTROL)
-            row = GapDismissal.objects.create(engagement=engagement, kind="start", reason="سبب", by=by)
+            # كما يكتبها الترحيل: الحفظ العادي يرفض صفاً بلا فاعل
+            [row] = GapDismissal.objects.bulk_create([GapDismissal(engagement=engagement, kind="start", reason="سبب", by=by)])
             with self.subTest(by=by):
                 self.assertBlocked("append-only: UPDATE", self.sql, f"UPDATE {DISMISSAL} SET reason = 'x' WHERE id = %s", row.pk)
                 self.assertBlocked("append-only: DELETE", self.sql, f"DELETE FROM {DISMISSAL} WHERE id = %s", row.pk)

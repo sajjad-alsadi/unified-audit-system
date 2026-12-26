@@ -12,9 +12,10 @@ from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
+from apps.accounts.eligibility import register_scope
 from apps.correspondence.access import linkable_engagements, visible_entries
 from apps.correspondence.gaps import CANCELLATION, START, letter_needed
-from apps.correspondence.models import SIGNABLE_STATUSES, UNNUMBERED_STATUSES, Entry, Kind, Purpose, Status
+from apps.correspondence.models import SIGNABLE_STATUSES, UNNUMBERED_STATUSES, Entry, GapDismissal, Kind, Purpose, Status
 from apps.correspondence.outgoing import discard_start_draft, draft_cancellation_letter, draft_start_letter
 from apps.engagements.models import Engagement, EngagementStatus
 
@@ -34,6 +35,7 @@ class LettersTab:
     can_create_cancellation: bool
     has_leftover_start: bool  # أُلغيت المهمة وفشل حذف كتاب بدئها غير المرقّم
     can_retry: bool
+    dismissals: list  # بنود النقص المغلقة، لمن يرى السجل كله وحده
 
 
 def create_start_draft(engagement_id, *, actor, ip) -> Entry | None:
@@ -86,7 +88,7 @@ def engagement_letters(user, engagement) -> LettersTab | None:
         return None
     rows = visible_entries(user).filter(engagement=engagement).with_awaiting().select_related("party_entity")
     rows = list(rows.order_by("-created_at", "-pk"))
-    may_request = user.has_permission("correspondence.prepare") and linkable_engagements(user).filter(pk=engagement.pk).exists()
+    may_request = may_request_letters(user, engagement)
     has_leftover_start = engagement.status == EngagementStatus.CANCELLED and any(
         row.kind == Kind.START and row.status in UNNUMBERED_STATUSES for row in rows
     )
@@ -96,7 +98,20 @@ def engagement_letters(user, engagement) -> LettersTab | None:
         can_create_cancellation=may_request and letter_needed(user, engagement, CANCELLATION),
         has_leftover_start=has_leftover_start,
         can_retry=has_leftover_start and user.has_permission("correspondence.approve"),
+        dismissals=_dismissals(user, engagement),
     )
+
+
+def may_request_letters(user, engagement) -> bool:
+    """هل يملك المستخدم أزرار إنشاء كتب هذه المهمة متى لزمت؟"""
+    return user.has_permission("correspondence.prepare") and linkable_engagements(user).filter(pk=engagement.pk).exists()
+
+
+def _dismissals(user, engagement) -> list:
+    """بند الإلغاء المغلق يدل على كتاب بدء قد يكون محجوباً، فلا يراه من لا يرى السجل كله. وما استثناه الترحيل لم يغلقه أحد."""
+    if register_scope(user) != "all":
+        return []
+    return list(GapDismissal.objects.filter(engagement=engagement, by__isnull=False).select_related("by").order_by("at"))
 
 
 def cancellation_to_complete(user, engagement) -> Entry | None:

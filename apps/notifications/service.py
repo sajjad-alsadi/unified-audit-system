@@ -532,3 +532,9 @@ def notify_correspondence_decided(entry, *, actor, audit_event):
     return _correspondence_note(
         Event.CORRESPONDENCE_DECIDED, entry, [entry.created_by, *participants], actor=actor, audit_event=audit_event
     )
+
+
+def correspondence_deleted(entry):
+    """كتاب حُذف: تنبيهاته غير المقروءة تُعلَّم مقروءة، لأن رابطها يعيد 404. يُستدعى قبل أول حدث للمستدعي."""
+    notes = Notification.objects.filter(target_type="correspondence", target_id=str(entry.pk), read_at__isnull=True)
+    notes.update(read_at=timezone.now())

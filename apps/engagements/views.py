@@ -34,6 +34,7 @@ from apps.correspondence.services import (
     create_start_draft,
     engagement_cancelled,
     engagement_letters,
+    may_request_letters,
 )
 from apps.engagements.access import can_modify_engagement, is_working_member, role_code
 from apps.engagements.forms import (
@@ -662,7 +663,11 @@ def engagement_start(request, pk):
             letter = create_start_draft(engagement.pk, actor=request.user, ip=client_ip(request))
         except Exception as error:
             _log_letter_failure("start letter draft", engagement, error)
-            messages.warning(request, _("بدأ تنفيذ المهمة، لكن تعذر إنشاء مسودة كتاب البدء. أنشئها من تبويب «المراسلات»."))
+            if may_request_letters(request.user, engagement):
+                warning = _("بدأ تنفيذ المهمة، لكن تعذر إنشاء مسودة كتاب البدء. أنشئها من تبويب «المراسلات».")
+            else:
+                warning = _("بدأ تنفيذ المهمة، لكن تعذر إنشاء مسودة كتاب البدء. أبلغ مسؤول الشعبة أو مدير القسم لينشئها.")
+            messages.warning(request, warning)
             return redirect("engagements:engagement_detail", engagement.pk)
     success = _("بدأ تنفيذ المهمة بعد اكتمال الاعتماد والإقرارات.")
     if not problem and letter and request.user.has_permission("correspondence.view"):

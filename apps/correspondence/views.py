@@ -74,7 +74,7 @@ FIRST_YEAR = 2000  # ما قبلها ليس سنة سجل
 PREVIOUS_ROWS = 10  # أقدم من ذلك في صفحة المجموعة وحدها، كي لا تدفع سجل السنة الجارية إلى أسفل
 DETAIL_RELATIONS = (
     "party_entity", "engagement", "created_by", "closed_by", "signatory", "submitted_by", "review_requested_from",
-    "reviewed_by", "approved_by", "cancelled_by", "report",
+    "reviewed_by", "approved_by", "cancelled_by", "report", "template_version__template",
 )
 SORTS = {"number": "number", "date": "dated_on", "subject": "subject", "status": "status"}
 DEFAULT_ORDER = (F("dated_on").desc(nulls_first=True), "-number", "-created_at")
@@ -1020,8 +1020,9 @@ def _letter_context(user, entry, can):
         "review_in_more": can["review"] and can["approve"] and entry.review_requested_from_id != user.pk,
         "paper_marks": _paper_marks(entry) if entries.awaiting_signed_copy(entry) else [],
         "stages": _stages(entry) if is_letter else [],
-        # المنشئ مذكور في سطره
-        "participants": [row.user for row in entry.participants.exclude(user=entry.created_by_id).select_related("user").order_by("pk")],
+        # ومنهم المنشئ إن شارك: مسودة النظام ينشئها المدير ويعتمدها ما لم يعدّلها
+        "participants": [row.user for row in entry.participants.select_related("user").order_by("pk")],
+        "refers_to": visible_entries(user).filter(pk=entry.refers_to_id).first() if entry.refers_to_id else None,
         # السبب لمن ينتظر أن يملك الإجراء، لا لكل من يرى الكتاب
         "approval_problem": outgoing.approval_obstacle(entry, user)
         if is_letter and approver and entry.status == Status.PENDING

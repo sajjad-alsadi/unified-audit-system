@@ -126,6 +126,14 @@ class ProblemTests(SimpleTestCase):
             with self.subTest(name=name):
                 self.assertProblem(f"{{{name}}}", body=f"{{رقم_المهمة}} {{{name}}}")
 
+    def test_brace_without_a_name_says_what_is_wrong(self):
+        for text in ("{ ثم نص", "نص }", "{{رقم_المهمة}}"):
+            with self.subTest(text=text):
+                self.assertProblem("قوس بلا اسم حقل", body=f"{{رقم_المهمة}} {text}")
+        for text in ("{}", "{ }"):
+            with self.subTest(text=text):
+                self.assertProblem("قوسان {} بلا اسم حقل", body=f"{{رقم_المهمة}} {text}")
+
     def test_unclosed_brace_refused(self):
         for broken in ("({اسم_الجهة)، ثم", "(اسم_الجهة})، ثم", "{اسم_الجهة\n}"):
             with self.subTest(text=broken):
@@ -295,6 +303,8 @@ class DraftTests(TemplateTestCase):
             ({"subject": "  "}, "subject"),
             ({"addressee": ""}, "addressee"),
             ({"body": ""}, "body"),
+            ({"addressee": "\u200b"}, "addressee"),
+            ({"subject": "\u2060 \u200f"}, "subject"),
             ({"subject": "س" * 501}, "subject"),
             ({"body": "{رقم_المهمة}" + "س" * 10000}, "body"),
         ):
@@ -341,6 +351,21 @@ class ActivationTests(TemplateTestCase):
         for actor in (self.director, self.deputy):
             with self.subTest(actor=actor.username):
                 self.assertRefused("activate", draft, actor=actor)
+
+    def test_message_says_who_is_needed(self):
+        """مدير واحد لا ينفعه أن يهمل المسودة ويبدأ غيرها: يلزمه حساب آخر."""
+        draft = self.draft()
+        self.call("preview", draft)
+        self.assertIn("فيفعّلها غيرك", self.assertRefused("activate", draft).messages[0])
+        both = self.edit(draft, actor=self.deputy, subject="ثانٍ")
+        self.call("preview", both)
+        self.assertIn("أهملها وابدأ", self.assertRefused("activate", both).messages[0])
+        for change in ({"is_active": False}, {"is_active": True, "is_deleted": True}):
+            User.objects.filter(pk=self.deputy.pk).update(**change)
+            with self.subTest(change):
+                message = self.assertRefused("activate", both).messages[0]
+                self.assertIn("حساب مدير آخر", message)
+                self.assertNotIn("أهملها", message)
 
     def test_clone_counts_as_editing(self):
         draft = self.draft()
@@ -464,6 +489,20 @@ class ImmutabilityTests(TemplateTestCase):
                 TemplateVersion.objects.create(template=self.template, version_no=1, status=status, **TEXTS)
         with self.assertRaises(IntegrityError), transaction.atomic():
             TemplateEditor.objects.create(version=TemplateVersion.objects.get(status="draft"), user=self.director)
+
+
+    def test_editors_are_append_only(self):
+        """عليهم يقوم منع من عدّل النسخة من تفعيلها."""
+        draft = self.draft()
+        row = draft.editors.get()
+        row.user = self.deputy
+        for action in (
+            row.save, row.delete, draft.editors.all().delete, TemplateEditor.objects.all().delete,
+            lambda: draft.editors.update(user=self.deputy), lambda: TemplateEditor.objects.bulk_update([row], ["user"]),
+        ):
+            with self.assertRaises(ValidationError), transaction.atomic():
+                action()
+        self.assertEqual([editor.user for editor in draft.editors.all()], [self.director])
 
 
 class AuditTests(TemplateTestCase):

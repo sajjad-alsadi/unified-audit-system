@@ -168,7 +168,7 @@ class MissingLettersTests(GapTestCase):
 
     def test_auditor_has_no_list(self):
         self.started()
-        for user in (self.member_auditor, self.viewer, self.auditee):
+        for user in (self.member_auditor, self.viewer, self.sysadmin, self.auditee):
             with self.subTest(user=user.username):
                 self.assertFalse(has_gap_list(user))
                 self.assertEqual(self.found(user), {})
@@ -212,13 +212,19 @@ class MissingLettersTests(GapTestCase):
         for _ in range(3):
             add()
         self.assertEqual(queries(), (one, 12))
-        with CaptureQueriesContext(connection) as few:
-            self.list_page(self.director)
+        # عدد التبويب يُحسب في صفحات السجل كلها
+        def pages():
+            counts = {}
+            for name in ("gap_list", "entry_list", "archive"):
+                with CaptureQueriesContext(connection) as captured:
+                    self.assertContains(self.get(self.director, name), GAPS)
+                counts[name] = len(captured)
+            return counts
+
+        few = pages()
         for _ in range(3):
             add()
-        with CaptureQueriesContext(connection) as many:
-            self.list_page(self.director)
-        self.assertEqual(len(many), len(few))
+        self.assertEqual(pages(), few)
 
 
 class DismissTests(GapTestCase):
@@ -227,7 +233,7 @@ class DismissTests(GapTestCase):
         for reason in ("", "   ", None, "س" * 1001, f"بطاقة {TEST_CARD}"):
             with self.subTest(reason=reason):
                 self.assertNotDismissed(engagement, reason=reason)
-        for user in (self.division_head, self.member_auditor, self.viewer, self.auditee):
+        for user in (self.division_head, self.member_auditor, self.viewer, self.sysadmin, self.auditee):
             with self.subTest(user=user.username):
                 self.assertNotDismissed(engagement, error=PermissionDenied, actor=user)
                 self.assertEqual(self.as_user(user).get(self.dismiss_url(engagement)).status_code, 403)
@@ -324,7 +330,14 @@ class DismissTests(GapTestCase):
         cancelled = self.new()
         for fields in ({"kind": START, "engagement": row.engagement, "by": self.director}, {"kind": CANCELLATION, "engagement": cancelled}):
             with self.subTest(fields), self.assertRaises(IntegrityError), transaction.atomic():
-                GapDismissal.objects.create(reason=REASON, **fields)
+                GapDismissal.objects.bulk_create([GapDismissal(reason=REASON, **fields)])
+
+    def test_dismissal_is_never_saved_without_its_actor(self):
+        """الفارغ لما كتبه الترحيل وحده، وهو لا يمر بـ`save`."""
+        for engagement, kind in ((self.started(), START), (self.new(), CANCELLATION)):
+            with self.subTest(kind=kind), self.assertRaises(ValidationError):
+                GapDismissal.objects.create(engagement=engagement, kind=kind, reason=REASON)
+        self.assertFalse(GapDismissal.objects.exists())
 
     @skipUnlessDBFeature("has_select_for_update")
     def test_the_engagement_is_locked_before_the_check(self):
@@ -336,6 +349,45 @@ class DismissTests(GapTestCase):
         lock = next(i for i, sql in enumerate(queries) if " FOR UPDATE" in sql)
         self.assertIn('FROM "engagements_engagement"', queries[lock])
         self.assertLess(lock, next(i for i, sql in enumerate(queries) if 'correspondence_gapdismissal' in sql))
+
+
+class DismissalTabTests(GapTestCase):
+    """سبب إغلاق البند في تبويب «المراسلات» لمن يرى سجل البريد كله وحده."""
+
+    def test_reason_actor_and_time_are_for_who_sees_the_whole_register(self):
+        engagement = self.started()
+        plain = self.tab_html(self.division_head)
+        row = self.dismiss(engagement, actor=self.deputy)
+        for user in (self.director, self.deputy):
+            with self.subTest(user=user.username):
+                page = self.tab_html(user)
+                for text in (REASON, "بند مغلق: كتاب بدء المهمة", f"{timezone.localtime(row.at):%Y/%m/%d %H:%M}"):
+                    self.assertIn(text, page)
+                self.assertIn(self.deputy.full_name or self.deputy.username, page)
+        self.assertContains(self.tab(self.director, prefix="/en"), "Closed item: Engagement start letter")
+        button = f'<form method="post" action="{self.request_url(engagement)}">'
+        self.assertIn(button, plain)
+        after = self.tab_html(self.division_head)
+        self.assertNotIn(button, after)
+        for user in (self.division_head, self.member_auditor):
+            with self.subTest(user=user.username):
+                for text in (REASON, "بند مغلق"):
+                    self.assertNotIn(text, self.tab_html(user))
+                self.assertEqual(engagement_letters(User.objects.get(pk=user.pk), engagement).dismissals, [])
+
+    def test_dismissal_of_a_hidden_letter_leaves_no_trace(self):
+        engagement, bare = self.new(**SECRET), self.new(**SECRET)
+        self.approved_start(engagement)
+        self.mark_cancelled(engagement)
+        self.mark_cancelled(bare)
+        self.dismiss(engagement, CANCELLATION)
+        self.assertEqual(self.tab_html(self.division_head, engagement), self.tab_html(self.division_head, bare))
+        self.assertIn("بند مغلق: كتاب إلغاء المهمة", self.tab_html(self.director, engagement))
+
+    def test_upgrade_exception_is_not_an_item_someone_closed(self):
+        engagement = self.started()
+        GapDismissal.objects.bulk_create([GapDismissal(engagement=engagement, kind=START, reason="استثناء الترقية")])
+        self.assertNotIn("بند مغلق", self.tab_html(self.director))
 
 
 class GapPageTests(GapTestCase):

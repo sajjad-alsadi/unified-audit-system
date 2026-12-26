@@ -20,7 +20,7 @@ from apps.auditlog import service as auditlog
 from apps.correspondence.common import clean_text
 from apps.correspondence.letters import LetterContent, render_letter_pdf
 from apps.correspondence.models import Issuer, LetterTemplate, TemplateEditor, TemplateStatus, TemplateVersion
-from apps.correspondence.outgoing import STALE, printed_title
+from apps.correspondence.outgoing import STALE, empty_text_errors, printed_title
 from apps.correspondence.templating import SAMPLE_VALUES, fill, problems
 from apps.workpapers.evidence import contains_pan
 
@@ -131,6 +131,8 @@ def activation_problem(version, user) -> str | None:
     """لماذا لا يفعّل `user` هذه المسودة الآن."""
     if is_editor(version, user):
         managers = User.objects.filter(users_with_permission_q(PERMISSION), is_active=True, is_deleted=False)
+        if not managers.exclude(pk=user.pk).exists():
+            return _("من عدّل المسودة لا يفعّلها، ولا يوجد حساب فعّال غير حسابك يملك تفعيلها. يلزم حساب مدير آخر.")
         if not managers.exclude(pk__in=version.editors.values("user")).exists():
             return _("شارك في تعديل هذه المسودة كل من يستطيع تفعيلها، فلا يفعّلها أحد. أهملها وابدأ مسودة جديدة.")
         return _("شاركت في تعديل هذه المسودة، فيفعّلها غيرك.")
@@ -188,6 +190,7 @@ def _check_texts(version):
     errors = {
         field: _("النص يحتوي رقم بطاقة كاملاً؛ احذفه أو قنّعه.") for field, text in texts_of(version).items() if contains_pan(text)
     }
+    errors = empty_text_errors(version) | errors
     others = {field.name for field in version._meta.fields}.difference(TEXT_FIELDS)
     try:
         version.clean_fields(exclude=others.union(errors))

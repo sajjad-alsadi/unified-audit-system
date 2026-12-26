@@ -19,6 +19,7 @@ from apps.correspondence.engagement_letters import (  # noqa: F401 (تُستور
     create_start_draft,
     engagement_cancelled,
     engagement_letters,
+    may_request_letters,
     request_letter,
 )
 from apps.correspondence.models import Direction, Entry, EntryFile, EntryParticipant, FileRole, Issuer, Kind, Status

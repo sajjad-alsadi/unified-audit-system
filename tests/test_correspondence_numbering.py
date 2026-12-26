@@ -294,6 +294,19 @@ class EntryModelTests(RegisterTestCase):
         with self.assertRaises(IntegrityError), transaction.atomic():
             EntryParticipant.objects.create(entry=entry, user=self.director)
 
+    def test_participants_are_append_only(self):
+        """عليهم يقوم منع من أعدّ الكتاب من اعتماده."""
+        entry = self.outgoing()
+        row = EntryParticipant.objects.create(entry=entry, user=self.director)
+        row.user = make_user("another", "head")
+        for action in (
+            row.save, row.delete, entry.participants.all().delete, EntryParticipant.objects.all().delete,
+            lambda: entry.participants.update(user=row.user), lambda: EntryParticipant.objects.bulk_update([row], ["user"]),
+        ):
+            with self.assertRaises(ValidationError), transaction.atomic():
+                action()
+        self.assertEqual([participant.user for participant in entry.participants.all()], [self.director])
+
 
 class FrozenFieldsTests(SimpleTestCase):
     def test_every_column_is_declared_frozen_or_changeable(self):
