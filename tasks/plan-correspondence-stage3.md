@@ -146,7 +146,7 @@ files.store_generated(entry, content: bytes, *, filename, actor) -> EntryFile   
 - `link_engagement` يرفض كتابي البدء والإلغاء.
 - القائمة: «+ كتاب صادر» يفتح اختيار «كتاب عام» أو «صادر جاهز».
 
-- [ ] اختبارات فاشلة:
+- [x] اختبارات فاشلة:
   - `test_general_letter_full_cycle`: إنشاء، تعديل، تقديم، اعتماد، PDF بالرقم والتاريخ، نسخة موقّعة.
   - `test_approved_pdf_bytes_never_change`: بعد تعديل القالب وتفعيله وتبديل صورة الورقة (المعيار 3).
   - `test_preview_refused_after_approval`، ولو تغيّرت الورقة أو تلف الملف.
@@ -159,7 +159,7 @@ files.store_generated(entry, content: bytes, *, filename, actor) -> EntryFile   
   - `test_approves_after_upload_deadline`، `test_referred_letter_not_cancelled_first`.
   - `test_out_of_scope_404`: صفحة وتعديل ومعاينة (6). `test_top_secret_body_never_in_audit_detail`.
   - PostgreSQL: SQL مباشر و`QuerySet.update()` على الحقول الجديدة، وترقية ثم تراجع ببيانات 0.28.0 (يعود) وببيانات جديدة (يُرفض، ويبقى المخطط وسجل الهجرات والبيانات كما كانت)، واعتماد الكتاب نفسه مرتين يعطي رقماً واحداً.
-- [ ] التنفيذ ثم الاختبارات خضراء، ثم commit: «أضف الكتاب المحرَّر واعتماده بملف مجمّد».
+- [x] التنفيذ ثم الاختبارات خضراء، ثم commit: «أضف الكتاب المحرَّر واعتماده بملف مجمّد».
 
 ## المهمة 16: مسودة البدء وتبويب «المراسلات»
 
