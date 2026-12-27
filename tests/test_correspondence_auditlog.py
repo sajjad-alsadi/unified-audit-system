@@ -148,6 +148,26 @@ class UnresolvedEntryTests(AuditLogIsolationTestCase):
                 self.assertEqual(self.reveals(self.detail(self.director, event)), ["سبب حساس"])
 
 
+class RegisterExportTests(AuditLogIsolationTestCase):
+    def test_row_count_is_hidden_from_scoped_readers(self):
+        """عدد القيود يُقارن بكشف القارئ فيُعرف منه كم حُجب عنه، ولو كان هو من ولّد الكشف."""
+        fields = {"direction": "both", "date_from": "2026-01-01", "date_to": "2026-12-31", "rows": 7319}
+        events = [record("register_exported", actor=actor, object_type="Register", **fields) for actor in (self.director, self.reviewer)]
+        events[0].refresh_from_db()  # PostgreSQL يعيد ترتيب مفاتيح التفاصيل
+        for user, hidden in (
+            (self.sysadmin, True), (self.other_head, True), (self.reviewer, True), (self.director, False), (self.deputy, False),
+        ):
+            for lang, message in HIDDEN.items():
+                with self.subTest(user=user.username, lang=lang):
+                    for event in events:
+                        for dialog in (False, True):
+                            page = self.detail(user, event, lang, dialog)
+                            self.assertEqual((message in page, "7319" in page), (hidden, not hidden))
+                            self.assertIn("register_exported", page)
+                    texts = [row[DETAIL] for row in self.exported(user, lang) if row[4] == "Register"]
+                    self.assertEqual(texts, [message if hidden else json.dumps(events[0].detail, ensure_ascii=False)] * 2)
+
+
 class UnchangedTests(AuditLogIsolationTestCase):
     def test_events_of_other_modules_are_shown_to_everyone(self):
         events = [

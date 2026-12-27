@@ -741,17 +741,11 @@ def opening(request):
     return render_editor(request, "correspondence/opening_form.html", {"form": form, "year": today().year})
 
 
-@require_GET
+@require_http_methods(["GET", "POST"])
 @require_permission("correspondence.view")
 def register_form(request):
-    return _register_form(request, RegisterForm(auto_id="register_%s"))
-
-
-@require_POST
-@require_permission("correspondence.view")
-def register_export(request):
-    """كشف السجل PDF. لا يُحفظ، والحدث قبل إرساله: فشل تسجيله يمنع الملف."""
-    form = RegisterForm(request.POST, auto_id="register_%s")
+    """كشف السجل PDF: GET للنموذج، والتوليد بـPOST وحده. لا يُحفظ، والحدث قبل إرساله: فشل تسجيله يمنع الملف."""
+    form = RegisterForm(request.POST if request.method == "POST" else None, auto_id="register_%s")
     if not form.is_valid():
         return _register_form(request, form)
     data = form.cleaned_data
@@ -772,11 +766,7 @@ def register_export(request):
 
 
 def _register_form(request, form):
-    return render_editor(
-        request,
-        "correspondence/register_form.html",
-        {"form": form, "limit": MAX_ROWS, "form_action": reverse("correspondence:register_pdf")},
-    )
+    return render_editor(request, "correspondence/register_form.html", {"form": form, "limit": MAX_ROWS})
 
 
 @require_GET

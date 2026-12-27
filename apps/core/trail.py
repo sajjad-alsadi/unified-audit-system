@@ -121,7 +121,6 @@ PARENTS = {
     "correspondence:ready_create": lambda c: [MAIL],
     "correspondence:ready_edit": lambda c: _entry(c["entry"]),
     "correspondence:register_form": lambda c: [MAIL],
-    "correspondence:register_pdf": lambda c: [MAIL],
     "correspondence:template_detail": lambda c: [MAIL, MAIL_TEMPLATES],
     "correspondence:template_edit": lambda c: _template_version(c["version"]),
     "correspondence:template_list": lambda c: [MAIL],

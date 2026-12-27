@@ -9,7 +9,6 @@ urlpatterns = [
     path("archive/", views.archive, name="archive"),
     path("archive/<int:year>/", views.archive_year, name="archive_year"),
     path("register/", views.register_form, name="register_form"),
-    path("register/pdf/", views.register_export, name="register_pdf"),
     path("opening/", views.opening, name="opening"),
     path("templates/", views.template_list, name="template_list"),
     path("templates/<uuid:pk>/", views.template_detail, name="template_detail"),

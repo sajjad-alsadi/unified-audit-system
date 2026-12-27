@@ -66,14 +66,15 @@ def hidden_event_ids(user, events):
     وحدث أي كائن يذكر في `related_entry_id` قيداً آخر محجوب أيضاً ما لم يرَ القيدين معاً.
     في التفاصيل الموضوع القديم والجديد وأسماء الملفات والأسباب. ما حُذف قيده أو تعذّرت معرفته محجوب، إلا عمن يرى السجل كله.
     وإغلاق بند من النواقص محجوب عن كل من لا يرى السجل كله: بند الإلغاء يدل على كتاب بدء قد يكون محجوباً.
+    وتوليد كشف السجل كذلك: من قارن عدد قيوده بكشف نفسه عرف كم حُجب عنه.
     استعلام واحد لكل دفعة أحداث.
     """
     if _scope(user) == "all":
         return set()
-    dismissals = {event.pk for event in events if event.object_type == "GapDismissal"}
+    whole_register = {event.pk for event in events if event.object_type == "GapDismissal" or event.event_code == "register_exported"}
     entry_ids = {event.pk: _entry_ids_of(event) for event in events}
     visible = visible_ids(user, set().union(*entry_ids.values()))
-    return dismissals | {event_id for event_id, ids in entry_ids.items() if ids - visible}
+    return whole_register | {event_id for event_id, ids in entry_ids.items() if ids - visible}
 
 
 def linkable_engagements(user):

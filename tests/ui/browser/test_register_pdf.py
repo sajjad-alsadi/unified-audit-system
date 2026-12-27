@@ -52,6 +52,25 @@ class RegisterPdfJourneyTests(BrowserTestCase):
         self.assertEqual(AuditEvent.objects.filter(event_code="register_exported").count(), 1)
         self.assertEqual(self.errors, [])
 
+    def test_file_without_a_plain_name_is_still_downloaded(self):
+        """ترويسة باسم `filename*=` وحده: يُنزَّل الملف باسم افتراضي ولا تظهر رسالة فشل."""
+        page = self.page
+
+        def answer(route):
+            if route.request.method != "POST":
+                return route.continue_()
+            route.fulfill(status=200, body=b"%PDF-1.7", headers={
+                "Content-Type": "application/pdf", "Content-Disposition": "inline; filename*=utf-8''%D9%83%D8%B4%D9%81.pdf",
+            })
+
+        page.goto(self.live_server_url + reverse("correspondence:entry_list"), wait_until="networkidle")
+        page.route("**/correspondence/register/**", answer)
+        page.locator(f'a[href="{reverse("correspondence:register_form")}"]').click()
+        with page.expect_download(timeout=8000) as download:
+            page.locator('#uas-editor [type="submit"]').click()
+        self.assertEqual(download.value.suggested_filename, "document.pdf")
+        page.locator("#uas-editor").wait_for(state="hidden")
+
     def test_page_without_the_dialog_opens_the_file(self):
         """الرابط المباشر وغياب JavaScript: الصفحة ترسل إلى مسار التوليد نفسه."""
         page = self.page

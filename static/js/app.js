@@ -973,7 +973,8 @@
             // ملف ناتج عن النموذج: يُنزَّل باسمه وتُغلق النافذة، ولا شيء في الصفحة تغيّر
             var link = document.createElement("a");
             link.href = URL.createObjectURL(await response.blob());
-            link.download = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition"))[1];
+            // واسم غير لاتيني يصل بصيغة filename*= وحدها
+            link.download = (/filename="([^"]+)"/.exec(response.headers.get("Content-Disposition")) || [])[1] || "document.pdf";
             link.click();
             setTimeout(function () { URL.revokeObjectURL(link.href); }, 60000);
             close();

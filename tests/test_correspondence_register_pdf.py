@@ -7,6 +7,7 @@ import re
 from datetime import date, timedelta
 from html import unescape
 from unittest import mock, skipUnless
+from urllib.parse import parse_qs, urlsplit
 
 from django.core.exceptions import ValidationError
 from django.db import connection
@@ -73,7 +74,7 @@ class RegisterPdfTestCase(PageMixin, AccessTestCase):
 
     def export(self, user=None, client=None, **data):
         client = client or self.as_user(user or self.director)
-        return client.post(reverse("correspondence:register_pdf"), {**PERIOD, **data})
+        return client.post(reverse("correspondence:register_form"), {**PERIOD, **data})
 
     def faked(self, **options):
         return mock.patch(HTML_TO_PDF, **{"return_value": b"%PDF-1.7 fake", **options})
@@ -138,7 +139,7 @@ class RegisterScopeTests(RegisterPdfTestCase):
                     self.assertEqual(list(response.context["form"].errors), [wrong])
                     self.assertIn(message, " ".join(response.context["form"].errors[wrong]))
                     self.assertContains(response, f'id="register_{wrong}_error"')
-            english = self.as_user(self.director).post("/en/correspondence/register/pdf/", {**PERIOD, "date_from": "2026/04/01"})
+            english = self.as_user(self.director).post("/en/correspondence/register/", {**PERIOD, "date_from": "2026/04/01"})
             self.assertContains(english, "The period end is before its start.")
         render.assert_not_called()
         self.assertFalse(self.events().exists())
@@ -192,7 +193,7 @@ class RegisterScopeTests(RegisterPdfTestCase):
                 self.html(self.director)
             with self.faked() as render:
                 self.assertContains(self.export(), "ضيّق الفترة أو اختر اتجاهاً واحداً")
-                english = self.as_user(self.director).post("/en/correspondence/register/pdf/", PERIOD)
+                english = self.as_user(self.director).post("/en/correspondence/register/", PERIOD)
                 self.assertContains(english, "Shorten the period or choose one direction")
             render.assert_not_called()
         self.assertFalse(self.events().exists())
@@ -264,32 +265,56 @@ class RegisterRequestTests(RegisterPdfTestCase, MediaTestCase):
             self.export()
         self.assertEqual((Entry.objects.count(), EntryFile.objects.count(), self.stored()), before)
 
-    def test_get_refused_and_viewer_404(self):
-        """التوليد بـPOST وحده؛ ومن لا يفتح السجل يُرفض كما تُرفض شاشته (403)."""
+    def test_get_never_generates_and_others_are_refused(self):
+        """GET يفتح النموذج وحده ولو حمل حقوله؛ ومن لا يفتح السجل يُرفض كما تُرفض شاشته (403)."""
         with self.faked() as render:
-            url = reverse("correspondence:register_pdf")
-            self.assertEqual(self.as_user(self.director).get(url, PERIOD).status_code, 405)
-            self.assertEqual(self.get(self.director, "register_form", query=PERIOD).status_code, 200)
+            for prefix in ("", "/en"):
+                response = self.as_user(self.director).get(prefix + "/correspondence/register/", PERIOD)
+                self.assertEqual(response.status_code, 200)
+                self.assertTrue(response["Content-Type"].startswith("text/html"))
             for user in (self.viewer, self.sysadmin, self.auditee):
                 with self.subTest(user=user.username):
-                    listing = self.get(user, "entry_list").status_code
-                    self.assertEqual(listing, 403)
-                    self.assertEqual(self.export(user).status_code, listing)
-                    self.assertEqual(self.get(user, "register_form").status_code, listing)
+                    self.assertEqual(self.get(user, "entry_list").status_code, 403)
+                    self.assertEqual(self.export(user).status_code, 403)
+                    self.assertEqual(self.get(user, "register_form").status_code, 403)
         render.assert_not_called()
+        self.assertFalse(self.events().exists())
+
+    def test_address_after_an_error_opens_the_form(self):
+        """بعد خطأ خارج النافذة: فتح العنوان نفسه أو تبديل اللغة يفتح النموذج، لا صفحة فارغة."""
+        client = self.as_user(self.director)
+        for prefix, other in (("", "/en"), ("/en", "")):
+            url = prefix + "/correspondence/register/"
+            page = client.post(url, {**PERIOD, "date_to": ""})
+            self.assertContains(page, 'id="register_date_to_error"')
+            self.assertNotIn("/register/pdf/", page.content.decode())
+            switched = other + "/correspondence/register/"
+            self.assertContains(page, f'href="{switched}"')
+            for target in (url, switched):
+                with self.subTest(target=target):
+                    self.assertContains(client.get(target), 'id="register_date_to"')
+
+    def test_expired_session_returns_to_the_form(self):
+        """انتهت الجلسة عند الإرسال: عنوان العودة بعد الدخول يفتح النموذج."""
+        for prefix in ("", "/en"):
+            with self.subTest(prefix=prefix), self.faked() as render:
+                response = self.client_class().post(prefix + "/correspondence/register/", PERIOD)
+                self.assertEqual(response.status_code, 302)
+                back = parse_qs(urlsplit(response["Location"]).query)["next"][0]
+                self.assertEqual(back, prefix + "/correspondence/register/")
+                self.assertContains(self.as_user(self.director).get(back), 'id="register_date_to"')
+            render.assert_not_called()
         self.assertFalse(self.events().exists())
 
     def test_button_and_form(self):
         url = reverse("correspondence:register_form")
         for user in (self.director, self.division_head, self.member_auditor):
             self.assertContains(self.get(user, "entry_list"), f'href="{url}"')
-            self.assertContains(self.get(user, "register_form"), f'action="{reverse("correspondence:register_pdf")}"')
+            self.assertEqual(self.get(user, "register_form").status_code, 200)
         page = self.as_user(self.director, HTTP_X_UAS_EDITOR="1").get(url).content.decode()
-        self.assertIn(f'action="{reverse("correspondence:register_pdf")}"', page)
+        self.assertIn(f'action="{url}"', page)
         self.assertEqual(page.count(" action="), 1)
-        english = self.as_user(self.director).get("/en/correspondence/register/")
-        self.assertContains(english, 'action="/en/correspondence/register/pdf/"')
-        self.assertContains(english, "Register listing")
+        self.assertContains(self.as_user(self.director).get("/en/correspondence/register/"), "Register listing")
 
     def test_event_is_readable_in_the_audit_log(self):
         with self.faked():
