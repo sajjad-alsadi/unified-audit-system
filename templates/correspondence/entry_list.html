@@ -11,6 +11,7 @@
 <div><a data-editor="wide" data-go aria-haspopup="dialog" hx-boost="false" href="{% url 'correspondence:letter_create' %}">{% translate "كتاب عام" %}</a>{% if uploads_open %}<a data-editor="wide" data-go aria-haspopup="dialog" hx-boost="false" href="{% url 'correspondence:ready_create' %}">{% translate "صادر جاهز" %}</a>{% endif %}</div>
 </details>{% endif %}
 {% if show_opening %}<a class="btn" data-variant="outline" data-editor="small" data-go aria-haspopup="dialog" hx-boost="false" href="{% url 'correspondence:opening' %}">{% translate "رقم الافتتاح" %}</a>{% endif %}
+<a class="btn" data-variant="outline" data-editor="small" aria-haspopup="dialog" hx-boost="false" href="{% url 'correspondence:register_form' %}">{% translate "كشف PDF" %}</a>
 {% if can_manage_templates %}<a class="btn" data-variant="outline" href="{% url 'correspondence:template_list' %}">{% translate "قوالب الكتب" %}</a>{% endif %}
 </div>
 {% endblock %}

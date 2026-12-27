@@ -28,6 +28,7 @@ from apps.correspondence.models import (
 )
 from apps.correspondence.numbering import opening_state, today
 from apps.correspondence.referrals import assignable
+from apps.correspondence.register_pdf import BOTH
 from apps.universe.models import AuditableEntity
 from apps.workpapers.evidence import MAX_FILE_SIZE_BYTES
 
@@ -498,6 +499,20 @@ class OpeningForm(SectionedForm):
             for direction, value in self.cleaned_data.items()
             if value is not None and not self.fields[direction].disabled and value != self.fields[direction].initial
         }
+
+
+class RegisterForm(forms.Form):
+    """كشف السجل: من أول السنة إلى اليوم ما لم يُغيَّر."""
+
+    direction = forms.ChoiceField(label=_("الاتجاه"), choices=[(BOTH, _("الصادر والوارد")), *Direction.choices])
+    date_from = forms.DateField(label=_("من تاريخ"), widget=UasDateInput(), initial=lambda: today().replace(month=1, day=1))
+    date_to = forms.DateField(label=_("إلى تاريخ"), widget=UasDateInput(), initial=today)
+
+    def clean(self):
+        data = super().clean()
+        if not self.errors and data["date_to"] < data["date_from"]:
+            self.add_error("date_to", _("نهاية الفترة قبل بدايتها."))
+        return data
 
 
 class SubmitForm(forms.Form):

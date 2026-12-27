@@ -9,6 +9,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.base import ContentFile
+from django.db import transaction
 from django.db.models import Count, F, Prefetch, Q
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -22,6 +23,7 @@ from apps.accounts.middleware import client_ip
 from apps.accounts.permissions import require_permission
 from apps.auditlog.labels import event_label
 from apps.auditlog.models import AuditEvent
+from apps.auditlog.service import record
 from apps.core.editor import is_editor, rejected, render_editor, saved
 from apps.core.htmx import is_partial_request
 from apps.core.pagination import paginate
@@ -42,6 +44,7 @@ from apps.correspondence.forms import (
     ReasonForm,
     ReclassifyForm,
     ReferForm,
+    RegisterForm,
     ReopenForm,
     ReplyForm,
     SignedForm,
@@ -67,6 +70,7 @@ from apps.correspondence.models import (
     TemplateVersion,
 )
 from apps.correspondence.numbering import may_set_opening, opening_required, opening_state, set_opening_numbers, today
+from apps.correspondence.register_pdf import MAX_ROWS, render_register_pdf
 from apps.correspondence.templating import COMMISSION_REF, FIELDS, REGISTER_FIELDS, REQUIRED, available_fields, deferred_values
 from apps.engagements.tabs import tab_url
 from apps.workpapers.evidence import MAX_FILE_SIZE_BYTES
@@ -735,6 +739,44 @@ def opening(request):
             messages.success(request, _("حُفظ رقم الافتتاح."))
             return saved(request, redirect("correspondence:entry_list"))
     return render_editor(request, "correspondence/opening_form.html", {"form": form, "year": today().year})
+
+
+@require_GET
+@require_permission("correspondence.view")
+def register_form(request):
+    return _register_form(request, RegisterForm(auto_id="register_%s"))
+
+
+@require_POST
+@require_permission("correspondence.view")
+def register_export(request):
+    """كشف السجل PDF. لا يُحفظ، والحدث قبل إرساله: فشل تسجيله يمنع الملف."""
+    form = RegisterForm(request.POST, auto_id="register_%s")
+    if not form.is_valid():
+        return _register_form(request, form)
+    data = form.cleaned_data
+    try:
+        content, count = render_register_pdf(request.user, **data)
+    except LetterPdfError:
+        return rejected(request, _("تعذر توليد ملف الكشف. أبلغ مدير النظام."), redirect("correspondence:entry_list"))
+    except ValidationError as error:
+        form.add_error(None, error)
+        return _register_form(request, form)
+    period = {name: data[name].isoformat() for name in ("date_from", "date_to")}
+    with transaction.atomic():
+        record(
+            "register_exported", actor=request.user, ip=client_ip(request), object_type="Register",
+            direction=data["direction"], **period, rows=count,
+        )
+    return preview_response(ContentFile(content), "register-{date_from}-{date_to}.pdf".format(**period), None)
+
+
+def _register_form(request, form):
+    return render_editor(
+        request,
+        "correspondence/register_form.html",
+        {"form": form, "limit": MAX_ROWS, "form_action": reverse("correspondence:register_pdf")},
+    )
 
 
 @require_GET

@@ -18,6 +18,7 @@ from apps.correspondence import engagement_letters, entries, gaps, outgoing, tem
 from apps.correspondence.forms import LetterForm, ReclassifyForm
 from apps.correspondence.models import Classification, Entry, GapDismissal, GapKind, Issuer, Kind, Status, TemplateKey
 from apps.correspondence.numbering import today
+from apps.correspondence.register_pdf import BOTH, render_register_pdf
 from apps.engagements.models import Engagement, EngagementStatus
 from apps.reports.models import PeriodicReport, ReportState, ReportType
 from tests import test_correspondence_gaps, test_correspondence_postgres, test_correspondence_reports
@@ -26,6 +27,7 @@ from tests.test_correspondence_composed import PDF, RENDER
 from tests.test_correspondence_engagement_letters import REFUSAL, EngagementLetterTestCase, active_version
 from tests.test_correspondence_files import TEST_CARD
 from tests.test_correspondence_outgoing import IP, seen_now
+from tests.test_correspondence_register_pdf import HTML_TO_PDF, cells
 from tests.test_correspondence_reports import ReportTestCase, fake_pdf
 
 on_postgres = test_correspondence_postgres.on_postgres
@@ -785,7 +787,7 @@ class LevelTests(EndLetterTestCase):
         self.assertEqual(self.level(self.create_end(report)), ("restricted", "limited_distribution"))
 
     def test_raising_each_source(self):
-        """رفع أي منهما يرفعه، مسودةً ومعتمداً، فيزول أثره من التبويب والنقص والتنبيه."""
+        """رفع أي منهما يرفعه، مسودةً ومعتمداً، فيزول أثره من التبويب والنقص والتنبيه وكشف السجل."""
         for source in ("start", "report"):
             for approved in (False, True):
                 with self.subTest(source=source, approved=approved):
@@ -798,6 +800,7 @@ class LevelTests(EndLetterTestCase):
                     self.assertIn(entry, self.tab(self.division_head, engagement).context["letters"].rows)
                     self.assertEqual("end" in self.gap_kinds(self.division_head, engagement), not approved)
                     self.assertEqual(self.notice(self.division_head, engagement), not approved)
+                    self.assertEqual(self.in_register(self.division_head, entry), approved)
                     self.call("reclassify", raised, TOP, "limited_distribution", actor=self.director)
                     self.assertEqual(self.level(entry)[0], TOP)
                     detail = self.events("entry_reclassified").filter(object_id=str(entry.pk)).get().detail
@@ -805,7 +808,15 @@ class LevelTests(EndLetterTestCase):
                     self.assertNotIn(entry, self.tab(self.division_head, engagement).context["letters"].rows)
                     self.assertEqual(self.gap_kinds(self.division_head, engagement), [])
                     self.assertFalse(self.notice(self.division_head, engagement))
+                    self.assertFalse(self.in_register(self.division_head, entry))
+                    self.assertEqual(self.in_register(self.director, entry), approved)
                     self.assertEqual("end" in self.gap_kinds(self.director, engagement), not approved)
+
+    def in_register(self, user, entry):
+        """أهو في كشف السجل PDF الذي يولّده المستخدم اليوم؟ ولا مسودة فيه."""
+        with mock.patch(HTML_TO_PDF, side_effect=lambda html: html.encode()):
+            html, _count = render_register_pdf(User.objects.get(pk=user.pk), direction=BOTH, date_from=today(), date_to=today())
+        return self.fresh(entry).number is not None and self.fresh(entry).reference in [row[0] for row in cells(html.decode())]
 
     def notice(self, user, engagement=None):
         url = reverse("engagements:engagement_detail", args=[(engagement or self.engagement).pk])

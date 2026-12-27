@@ -1,4 +1,4 @@
-{# هيكل النموذج: رأس ← ملاحظة ← <form> (متن + شريط إجراءات ملصق). الفتحات: رأس + form_notice form_attrs form_body form_actions #}
+{# هيكل النموذج: رأس ← ملاحظة ← <form> (متن + شريط إجراءات ملصق). الفتحات: رأس + form_notice form_attrs form_body form_actions. و`form_action` من العرض وجهة الإرسال إن كانت غير الصفحة نفسها #}
 {% extends editor_base|default:"base.html" %}
 {% load i18n ui %}
 {% block content %}
@@ -6,7 +6,7 @@
 <div class="uas-head__actions">{% block page_actions %}{% endblock %}</div></div>
 {% block form_notice %}{% endblock %}
 {% if form.errors %}<div class="alert alert-error">{% translate "يرجى تصحيح الأخطاء أدناه." %}</div>{% endif %}
-<form method="post" class="uas-form" {% if editor_base %}action="{{ request.get_full_path }}" hx-boost="false" {% endif %}{% block form_attrs %}data-dirty-guard{% endblock %}>
+<form method="post" class="uas-form" {% if editor_base or form_action %}action="{{ form_action|default:request.get_full_path }}" {% endif %}{% if editor_base %}hx-boost="false" {% endif %}{% block form_attrs %}data-dirty-guard{% endblock %}>
 {% csrf_token %}
 {% block form_body %}{% endblock %}
 <div class="uas-formbar">{% block form_actions %}{% endblock %}</div>

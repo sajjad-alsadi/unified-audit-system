@@ -104,6 +104,7 @@ EVENT_LABELS = {
     "user_deactivated": _("تعطيل مستخدم"),
     "user_activated": _("تفعيل مستخدم"),
     "register_opening_set": _("ضبط رقم افتتاح سجل البريد"),
+    "register_exported": _("توليد كشف بسجل البريد"),
     "correspondence_file_uploaded": _("رفع ملف إلى سجل البريد"),
     "correspondence_file_withdrawn": _("سحب ملف من سجل البريد"),
     "correspondence_file_previewed": _("معاينة ملف من سجل البريد"),

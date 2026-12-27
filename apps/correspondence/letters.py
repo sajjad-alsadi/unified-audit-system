@@ -26,7 +26,7 @@ FONTS = (
 
 
 class LetterPdfError(Exception):
-    """تعذّر توليد الكتاب. أصل الخطأ في `__cause__` وفي سجل الخادم، ولا يُعرض للمستخدم."""
+    """تعذّر توليد الكتاب أو كشف السجل. أصل الخطأ في `__cause__` وفي سجل الخادم، ولا يُعرض للمستخدم."""
 
 
 @dataclass(frozen=True)
@@ -71,14 +71,24 @@ def is_blank(text) -> bool:
     return all(map(pdf.prints_nothing, text))
 
 
-def _render(content: LetterContent, draft: bool) -> bytes:
-    from apps.reports import pdf  # هنا لا في الأعلى: وحدة التقارير تستورد `services` من البريد
+def render_on_paper(template, context) -> bytes:
+    """PDF من قالب على الورقة الرسمية وبخطوطها."""
+    from apps.reports import pdf
 
     # المولّد يتجاهل المورد المفقود أو التالف بصمت، فتخرج ورقة بلا ترويسة أو بخط آخر
     paper = _checked_paper()
     _check_fonts()
-    lines = (pdf.printable_text(line) for line in content.body.splitlines())
     html = render_to_string(
+        template, {**context, "paper": base64.b64encode(paper).decode(), "font_dir": settings.PDF_FONTS_DIR.as_uri()}
+    )
+    return pdf.html_to_pdf(html)
+
+
+def _render(content: LetterContent, draft: bool) -> bytes:
+    from apps.reports import pdf  # هنا لا في الأعلى: وحدة التقارير تستورد `services` من البريد
+
+    lines = (pdf.printable_text(line) for line in content.body.splitlines())
+    return render_on_paper(
         TEMPLATE,
         {
             "addressee": pdf.printable_text(content.addressee, bold=True),
@@ -89,11 +99,8 @@ def _render(content: LetterContent, draft: bool) -> bytes:
             "reference": pdf.printable_text(content.reference),
             "dated_on": f"{content.dated_on:%Y/%m/%d}" if content.dated_on else "",
             "draft": draft,
-            "paper": base64.b64encode(paper).decode(),
-            "font_dir": settings.PDF_FONTS_DIR.as_uri(),
         },
     )
-    return pdf.html_to_pdf(html)
 
 
 def print_warning(content: LetterContent) -> str | None:

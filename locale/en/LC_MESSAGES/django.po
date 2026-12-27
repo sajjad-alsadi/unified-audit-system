@@ -10036,3 +10036,36 @@ msgstr "Another results report was issued earlier for this engagement, and the e
 
 msgid "يُملأ من سجل البريد، ولا يُقدَّم الكتاب إن حُذف من نصه. وقيمته الآن:"
 msgstr "Filled from the mail register. The letter cannot be submitted if this field is removed from its text. Current value:"
+
+msgid "كشف PDF"
+msgstr "PDF listing"
+
+msgid "كشف سجل البريد"
+msgstr "Register listing"
+
+msgid "ملف PDF بما يحق لك الاطلاع عليه من القيود المرقّمة في الفترة، ومنها المؤرشف والملغى. حده %(limit)s قيد، والكشف الطويل قد يستغرق نحو دقيقة."
+msgstr "A PDF file of the numbered entries you may view in the period, including archived and cancelled ones. The limit is %(limit)s entries, and a long listing can take about a minute."
+
+msgid "الاتجاه"
+msgstr "Direction"
+
+msgid "الصادر والوارد"
+msgstr "Outgoing and incoming"
+
+msgid "من تاريخ"
+msgstr "From date"
+
+msgid "إلى تاريخ"
+msgstr "To date"
+
+msgid "توليد الكشف"
+msgstr "Generate listing"
+
+msgid "في هذه الفترة أكثر من %(limit)s قيد، وهو حد الكشف الواحد. ضيّق الفترة أو اختر اتجاهاً واحداً."
+msgstr "This period has more than %(limit)s entries, which is the limit for one listing. Shorten the period or choose one direction."
+
+msgid "تعذر توليد ملف الكشف. أبلغ مدير النظام."
+msgstr "The listing file could not be generated. Contact the system administrator."
+
+msgid "توليد كشف بسجل البريد"
+msgstr "Mail register listing generated"

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+{# كشف السجل على الورقة الرسمية (docs/specs/correspondence.md §13). نصه عربي ثابت كالكتاب، فلا يمر بالترجمة. وخانتا العدد والتاريخ في الورقة فارغتان: ليس كتاباً. #}
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>كشف سجل البريد</title>
+<style>
+  @font-face { font-family: "Naskh"; src: url("{{ font_dir }}/NotoNaskhArabic-Regular.ttf"); }
+  @font-face { font-family: "Naskh"; font-weight: bold; src: url("{{ font_dir }}/NotoNaskhArabic-Bold.ttf"); }
+  /* الحروف اللاتينية وما ينقص خط النسخ من علامات الترقيم؛ والأرقام والفراغ له */
+  @font-face { font-family: "Latin"; src: url("{{ font_dir }}/tajawal-latin-400.woff2");
+    unicode-range: U+0022-002B, U+002D, U+002F, U+003B-007E, U+00A1-00AA, U+00AC, U+00AE-00BA, U+00BC-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2002-2122, U+2212; }
+  @font-face { font-family: "Latin"; font-weight: bold; src: url("{{ font_dir }}/tajawal-latin-700.woff2");
+    unicode-range: U+0022-002B, U+002D, U+002F, U+003B-007E, U+00A1-00AA, U+00AC, U+00AE-00BA, U+00BC-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2002-2122, U+2212; }
+  /* الأخير دائماً: الرموز وما ليس في الخطين قبله. ما لا يغطيه يُطبع رقمه (`printable_text`) */
+  @font-face { font-family: "Symbols"; src: url("{{ font_dir }}/DejaVuSans.ttf"); }
+  @font-face { font-family: "Symbols"; font-weight: bold; src: url("{{ font_dir }}/DejaVuSans-Bold.ttf"); }
+
+  @page {
+    size: A4; margin: 50mm 13mm 30mm;
+    @bottom-center { content: "صفحة " counter(page) " من " counter(pages); font: 10pt "Latin", "Naskh", "Symbols"; vertical-align: top; padding-top: 3mm; }
+  }
+  body { margin: 0; font: 10pt/1.6 "Latin", "Naskh", "Symbols"; color: #000; overflow-wrap: anywhere; }
+
+  /* يتكرر في كل صفحة، بمواضع ورقة الكتاب */
+  .f { position: fixed; white-space: nowrap; }
+  .paper { top: -50mm; right: -13mm; width: 210mm; height: 297mm; z-index: -1; }
+  .dep { top: -34.2mm; left: 45mm; width: 63mm; text-align: center; color: #0b7a80; font-size: 13.5pt; line-height: 10mm; }
+
+  h1 { margin: 0 0 2mm; font-size: 15pt; text-align: center; }
+  .facts { margin: 0 0 5mm; text-align: center; }
+  .facts span { margin: 0 3mm; }
+
+  /* عنوان الاتجاه في الترويسة، فيتكرر معها: العدد وحده لا يقول أي سجل هذا */
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 0 0 7mm; }
+  th, td { border: 0.3mm solid #7fb3b6; padding: 0.8mm 1.5mm; text-align: right; vertical-align: top; }
+  th { background: #e6f2f2; }
+  .register { font-size: 12pt; }
+  .number, .date, .engagement, .status { text-align: center; }
+  col.number { width: 21mm; } col.date { width: 23mm; } col.party { width: 42mm; } col.engagement { width: 24mm; } col.status { width: 19mm; }
+  tr { break-inside: avoid; }
+  thead { break-after: avoid; }
+</style>
+</head>
+<body>
+<img class="f paper" src="data:image/png;base64,{{ paper }}" alt="">
+<div class="f dep">قسم الرقابة والتدقيق الداخلي</div>
+<h1>كشف سجل البريد</h1>
+<div class="facts">
+  <div><span>الاتجاه: {% if direction == "both" %}الصادر والوارد{% elif direction == "incoming" %}الوارد{% else %}الصادر{% endif %}</span> <span>الفترة: من <bdi dir="ltr">{{ date_from|date:"Y/m/d" }}</bdi> إلى <bdi dir="ltr">{{ date_to|date:"Y/m/d" }}</bdi></span> <span>عدد القيود: {{ count }}</span></div>
+  <div><span>ولّده: {{ generated_by }}</span> <span>وقت التوليد: <bdi dir="ltr">{{ generated_at|date:"Y/m/d H:i" }}</bdi></span></div>
+  <div>يشمل ما يحق للمولِّد الاطلاع عليه</div>
+</div>
+{% for title, rows in registers %}<table>
+<colgroup><col class="number"><col class="date"><col class="party"><col><col class="engagement"><col class="status"></colgroup>
+<thead>
+<tr><th class="register" colspan="6">{{ title }}</th></tr>
+<tr><th class="number">العدد</th><th class="date">التاريخ</th><th>الجهة</th><th>الموضوع</th><th class="engagement">المهمة</th><th class="status">الحالة</th></tr>
+</thead>
+<tbody>
+{% for row in rows %}<tr class="entry"><td class="number"><bdi dir="ltr">{{ row.reference }}</bdi></td><td class="date"><bdi dir="ltr">{{ row.dated_on|date:"Y/m/d" }}</bdi></td><td>{{ row.party|default:"—" }}</td><td>{{ row.subject }}</td><td class="engagement"><bdi dir="ltr">{{ row.engagement|default:"—" }}</bdi></td><td class="status">{{ row.status }}</td></tr>
+{% empty %}<tr><td colspan="6">لا قيود في هذه الفترة</td></tr>
+{% endfor %}</tbody>
+</table>
+{% endfor %}</body>
+</html>

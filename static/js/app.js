@@ -924,14 +924,14 @@
       var first = form ? form.querySelector('[aria-invalid="true"], .field:has(.errorlist) :is(input,select,textarea)') ||
         form.querySelector("input:not([type=hidden]):not([disabled]),select,textarea") : cancel;
       if (first) first.focus({preventScroll: !form});
+      function close() {
+        dlg.close();
+        body.replaceChildren();
+        editorFocus(editorOrigin);
+      }
       function dismiss(event) {
         event.preventDefault();
         if (dlg.hasAttribute("aria-busy")) return;
-        function close() {
-          dlg.close();
-          body.replaceChildren();
-          editorFocus(editorOrigin);
-        }
         if (!UAS.hasUnsavedChanges(dlg)) return close();
         askConfirm({message: document.body.dataset.leaveMsg, okLabel: document.body.dataset.leaveGo,
           cancelLabel: document.body.dataset.leaveStay, onOk: close});
@@ -969,6 +969,14 @@
             form.dataset.dirtySubmitted = "1";
             if (trigger.hasAttribute("data-go")) { leaving = true; location.assign(result.saved); return; }
             await refreshEditorPage(dlg, trigger, result.saved, repeat);
+          } else if ((response.headers.get("Content-Type") || "").includes("application/pdf")) {
+            // ملف ناتج عن النموذج: يُنزَّل باسمه وتُغلق النافذة، ولا شيء في الصفحة تغيّر
+            var link = document.createElement("a");
+            link.href = URL.createObjectURL(await response.blob());
+            link.download = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition"))[1];
+            link.click();
+            setTimeout(function () { URL.revokeObjectURL(link.href); }, 60000);
+            close();
           } else {
             showEditor(dlg, trigger, parsePage(await response.text()).querySelector("[data-editor-content]"), true);
           }
