@@ -127,7 +127,7 @@
 
 **الأصول:** جالب الموارد يقبل مجلدين بعد `resolve()`: ‏`PDF_FONTS_DIR` و`deploy/pdf_assets`. اللاتينية من `Tajawal` ‏400 و700 (رخصة OFL، موجود في `static/fonts`)، ونسختاه في `deploy/fonts` بـ`unicode-range` للحروف اللاتينية والأرقام في التذييل. لا يظهر خط نظام في `pdffonts`.
 
-- [ ] اختبارات فاشلة:
+- [x] اختبارات فاشلة:
   - `test_v2_prints_every_section_of_the_form` من نص PDF.
   - `test_cause_and_risk_category_not_printed`.
   - `test_matrix_matches_compute_severity`: كل خلية مطبوعة تساوي ما يحسبه النظام.
@@ -150,13 +150,13 @@
   - `test_preview_of_incomplete_draft`، `test_preview_after_return_uses_current_team`: بيانات التقرير ثابتة وحدث `report_pdf_viewed` مسجَّل.
   - `test_v2_issue_refused_without_approval_snapshot`: ولا يُستهلك رقم.
   - `test_draft_watermark`: «مسودة» مع الشعار الخلفي وكلاهما مقروء.
-- [ ] التنفيذ من النموذج المعتمد، ثم الاختبارات خضراء.
+- [x] التنفيذ من النموذج المعتمد، ثم الاختبارات خضراء.
 - [x] **مقارنة بصرية تُعرض على المالك** (المعيار 8): PDF صادر، ومسودة، وتقرير بملاحظة طويلة وثمانية مُعدّين، وتقرير بلا ملاحظات، وتقرير اعتمده المعاون. تُفحص الصفحات صوراً لا نصاً فقط.
-- [ ] commit: «أصدر تقرير نتائج التدقيق بالقالب المطابق للنموذج».
+- [x] commit: «أصدر تقرير نتائج التدقيق بالقالب المطابق للنموذج».
 
 ## التسليم
 
-- [ ] صفوف §12.3 التي تخص القالب والفترة والاجتماع والرقم، كل صف اختبار.
-- [ ] الحزمة كاملة مع المتصفح وعلى PostgreSQL، و`check` و`makemigrations --check --dry-run` و`check --deploy` و`pip-audit`. وتوليد PDF داخل صورة Docker النهائية إن أتاحته البيئة، وإلا يُذكر أنه لم يُجرَّب ويُدرج في خطوات يوم التشغيل.
-- [ ] `tasks/todo-correspondence-stage5a.md`، والمساران `ar` و`en`.
-- [ ] 0.28.0 وCHANGELOG وتحديث §15، ثم مراجعة نهائية ودفع.
+- [x] صفوف §12.3 التي تخص القالب والفترة والاجتماع والرقم، كل صف اختبار.
+- [x] الحزمة كاملة مع المتصفح وعلى PostgreSQL، و`check` و`makemigrations --check --dry-run` و`check --deploy` و`pip-audit`. وتوليد PDF داخل صورة Docker النهائية إن أتاحته البيئة، وإلا يُذكر أنه لم يُجرَّب ويُدرج في خطوات يوم التشغيل.
+- [x] `tasks/todo-correspondence-stage5a.md`، والمساران `ar` و`en`.
+- [x] 0.28.0 وCHANGELOG وتحديث §15، ثم مراجعة نهائية ودفع.
