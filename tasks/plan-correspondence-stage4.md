@@ -129,10 +129,10 @@ def clear_reference(engagement, incoming) -> Cleared            # مشترك ب�
 
 قائمة التنبيهات وعدّادها يحذفان كل تنبيه بريد لا يرى صاحبه قيده الآن، باستعلام واحد للدفعة. ويظهر عدد القيد مع عنوان التنبيه، بلا موضوع ولا جهة.
 
-- [ ] اختبارات فاشلة: `test_reminder_and_overdue_once_each` (7)، `test_new_referral_same_date_notifies_again`، `test_missed_scan_day`، `test_closed_and_reassigned_not_notified`، `test_last_year_entry_overdue` (23)، `test_muted_and_ineligible_recipients` ومنه من تغيّر دوره وبقي في شعبته، `test_no_subject_in_notice`، `test_old_notice_disappears_after_reassignment` من القائمة والعدّاد (15). وعلى PostgreSQL باتصالين: المسح مع الإغلاق، ومع إعادة الإحالة.
-- [ ] التنفيذ ثم الاختبارات خضراء.
-- [ ] التسليم: PRD (سجل التعديلات)، المواصفة §15، دليل النشر، `CHANGELOG.md`، `APP_VERSION = 0.30.0`، اللقطات. ثم التحقق كالمهمة 18، ومنه ترقية من قاعدة 0.29.0.
-- [ ] commit: «نبّه إلى مهل الوارد وسلّم 0.30.0».
+- [x] اختبارات فاشلة: `test_reminder_and_overdue_once_each` (7)، `test_new_referral_same_date_notifies_again`، `test_missed_scan_day`، `test_closed_and_reassigned_not_notified`، `test_last_year_entry_overdue` (23)، `test_muted_and_ineligible_recipients` ومنه من تغيّر دوره وبقي في شعبته، `test_no_subject_in_notice`، `test_old_notice_disappears_after_reassignment` من القائمة والعدّاد (15). وعلى PostgreSQL باتصالين: المسح مع الإغلاق، ومع إعادة الإحالة.
+- [x] التنفيذ ثم الاختبارات خضراء.
+- [x] التسليم: PRD (سجل التعديلات)، المواصفة §15، دليل النشر، `CHANGELOG.md`، `APP_VERSION = 0.30.0`، اللقطات. ثم التحقق كالمهمة 18، ومنه ترقية من قاعدة 0.29.0.
+- [x] commit: «نبّه إلى مهل الوارد وسلّم 0.30.0».
 
 ## الأحداث
 
