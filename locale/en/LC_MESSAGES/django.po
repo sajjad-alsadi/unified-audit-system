@@ -9667,6 +9667,9 @@ msgstr "The entry’s links changed during this action. Try again."
 msgid "لا يقل تصنيف الرد عن الوارد الذي يرد عليه ما دام الوارد «سري للغاية»."
 msgstr "A reply cannot be classified lower than its incoming letter while that letter is top secret."
 
+msgid "طُبع في هذا الكتاب مرجع تكليف مقيَّد، فلا يقل تصنيفه الآن عن «سري للغاية»."
+msgstr "This letter prints a restricted directive reference, so its classification cannot be lower than top secret for now."
+
 msgid "اختر الوارد الذي يرد عليه الكتاب."
 msgstr "Select the incoming letter this letter replies to."
 

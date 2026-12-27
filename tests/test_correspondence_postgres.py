@@ -1491,6 +1491,24 @@ class ConcurrencyTests(TransactionTestCase):
                     self.assertEqual((letter.status, letter.commission_source), (Status.APPROVED, received))
                     self.assertEqual(letter.classification, "top_secret")
 
+    def test_raise_against_lowering_the_printed_letter(self):
+        for raise_first in (True, False):
+            received, engagement = self.commissioned()
+            letter = self.start_letter(engagement)
+            outgoing.submit(letter.pk, actor=self.director, ip=IP, **seen_now(letter))
+            with mock.patch(RENDER, return_value=PDF):
+                outgoing.approve(letter.pk, actor=self.director, ip=IP, **seen_now(letter))
+            self.assertEqual(self.now(letter).commission_source, received)
+
+            def lower():
+                entries.reclassify(letter.pk, "restricted", "limited_distribution", actor=self.director, ip=IP)
+
+            actions = [self.raising(received), lower]
+            with self.subTest(raise_first=raise_first):
+                results = self.in_order(*(actions if raise_first else reversed(actions)))
+                self.assertEqual(results, ["ok", "refused" if raise_first else "ok"])
+                self.assertEqual(self.now(letter).classification, "top_secret")
+
     def test_raise_against_unlinking(self):
         for raise_first in (True, False):
             received, engagement = self.commissioned()

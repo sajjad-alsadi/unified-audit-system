@@ -29,8 +29,9 @@ def reclassify(entry_id, classification, circulation_scope, *, actor, ip) -> Ent
     """الرفع لمن سجّل القيد أو أعدّه وللمدير ومعاونه، في أي حالة ولو أُغلق أو أُلغي أو أُرشف؛ والخفض للمدير ومعاونه، ولا يكون لمؤرشف.
 
     كتاب الإلغاء يحمل عدد كتاب البدء ومخاطَبه، فلا يقل عنه: رفع كتاب البدء يرفعه معه، وخفضه دونه مرفوض.
-    والرد كذلك مع وارد «سري للغاية»، في تصنيفه وحده. والوارد المكلِّف يصير «سري للغاية» فيزول مرجعه من مهمته ومسوداتها،
-    ويرتفع معه ما طُبع فيه (§8.3)؛ و`raised_letters` على القيد المعاد أعداد ما كان الفاعل يراه من هذه.
+    والرد كذلك مع وارد «سري للغاية»، وما طُبع فيه مرجع التكليف من وارد كهذا، في تصنيفهما وحده.
+    والوارد المكلِّف يصير «سري للغاية» فيزول مرجعه من مهمته ومسوداتها، ويرتفع معه ما طُبع فيه (§8.3)؛
+    و`raised_letters` على القيد المعاد أعداد ما كان الفاعل يراه من هذه.
     وتُقفل المهمة ثم الوارد ثم كتاب البدء قبل ما يتبعها.
     """
     if classification not in Classification.values or circulation_scope not in Circulation.values:
@@ -39,10 +40,12 @@ def reclassify(entry_id, classification, circulation_scope, *, actor, ip) -> Ent
     with transaction.atomic():
         found = get_object_or_404(visible_entries(actor), pk=entry_id)
         engagement = _locked_engagements(found.engagement_id).get(found.engagement_id) if found.is_commission else None
-        received = found.reply_to_id and locked_letters(pk=found.reply_to_id)[0]
+        # ما يرد عليه الكتاب وما طُبع مرجعه فيه قد يكونان واردين، فيُقفلان بترتيب إنشائهما
+        incomings = {row.pk: row for row in locked_letters(pk__in={found.reply_to_id, found.commission_source_id} - {None})}
+        received, source = incomings.get(found.reply_to_id), incomings.get(found.commission_source_id)
         start = found.purpose == Purpose.CANCELLATION and locked_letters(pk=found.refers_to_id)[0]
         entry = locked_entry(actor, entry_id)
-        if entry.reply_to_id != found.reply_to_id or _commissioned(entry) != _commissioned(found):
+        if _links(entry) != _links(found):
             raise ValidationError(changed_links_message())
         lowers = _is_lower(entry, classification, circulation_scope)
         if not may_reclassify(actor, entry) or (lowers and not actor.has_permission("correspondence.approve")):
@@ -53,6 +56,9 @@ def reclassify(entry_id, classification, circulation_scope, *, actor, ip) -> Ent
                 raise ValidationError(_("لا يقل تصنيف كتاب الإلغاء ولا نطاق تداوله عن كتاب البدء الذي يشير إليه."))
             if received and reply_level(received, entry, classification) != level[0]:
                 raise ValidationError(_("لا يقل تصنيف الرد عن الوارد الذي يرد عليه ما دام الوارد «سري للغاية»."))
+            if source and reply_level(source, entry, classification) != level[0]:
+                # لا يُذكر الوارد: قد لا يراه الفاعل
+                raise ValidationError(_("طُبع في هذا الكتاب مرجع تكليف مقيَّد، فلا يقل تصنيفه الآن عن «سري للغاية»."))
         entry.raised_letters = []
         if _level(entry) != level:
             hides = level[0] == Classification.TOP_SECRET != entry.classification
@@ -68,6 +74,11 @@ def reclassify(entry_id, classification, circulation_scope, *, actor, ip) -> Ent
             change_levels([(entry, level, detail), *followers], actor, ip)
             record_returned(cleared, entry, actor=actor, ip=ip)
     return entry
+
+
+def _links(entry):
+    """ما قُرئ من القيد بلا قفل لمعرفة ما يُقفل قبله."""
+    return entry.reply_to_id, entry.commission_source_id, _commissioned(entry)
 
 
 def _commissioned(entry):
@@ -87,7 +98,7 @@ def _visible_references(actor, letters) -> list:
 
 
 def reply_level(received, letter, classification=None):
-    """تصنيف الرد على هذا الوارد: لا يقل عنه إن كان «سري للغاية» (قرار خطة متابعة الوارد 5)، وإلا فتصنيفه."""
+    """تصنيف الرد على هذا الوارد، أو ما طُبع فيه مرجعه: لا يقل عنه إن كان «سري للغاية» (قرار خطة متابعة الوارد 5)، وإلا فتصنيفه."""
     if received.classification == Classification.TOP_SECRET:
         return Classification.TOP_SECRET
     return classification or letter.classification

@@ -541,6 +541,100 @@ class RaiseTests(CommissionTestCase):
         self.assertIs(entries._locked_followers, real)
 
 
+class LoweringTests(CommissionTestCase):
+    """خفض كتاب طُبع فيه مرجع وارد ما زال «سري للغاية»."""
+
+    def setUp(self):
+        super().setUp()
+        self.incoming, self.about = self.commissioned()
+
+    def set_level(self, entry, classification, scope="limited_distribution", actor=None):
+        return entries.reclassify(entry.pk, classification, scope, actor=actor or self.director, ip=IP)
+
+    def assertPinned(self, letter):
+        for level in ("public", "restricted", "secret"):
+            with self.subTest(level), self.assertRaisesMessage(ValidationError, "مرجع تكليف مقيَّد"):
+                self.set_level(letter, level)
+        self.assertEqual(self.fresh(letter).classification, "top_secret")
+
+    def test_not_below_top_secret_while_the_incoming_is(self):
+        letter = self.approved_start(self.about)
+        self.add_member(self.about, self.member_auditor)
+        self.raise_level(self.incoming)
+        before = self.events("entry_reclassified").count()
+        self.assertPinned(letter)
+        self.assertEqual(self.events("entry_reclassified").count(), before)
+        self.assertNotIn("member_auditor", self.who_sees(letter))
+        # وفك ربط الوارد بالمهمة لا يغيّر ما طُبع
+        self.link(self.incoming, None)
+        self.assertPinned(letter)
+
+    def test_page_opened_before_the_raise(self):
+        letter = self.approved_start(self.about)
+        self.raise_level(self.incoming)
+        stale = {"classification": "secret", "circulation_scope": "internal"}
+        for prefix, text in (("", "مرجع تكليف مقيَّد"), ("/en", "restricted directive reference")):
+            with self.subTest(prefix):
+                url = prefix + reverse("correspondence:entry_reclassify", args=[letter.pk])
+                response = self.as_user(self.director).post(url, stale, follow=True)
+                message = " ".join(str(message) for message in response.context["messages"])
+                self.assertIn(text, message)
+                self.assertNotIn(self.incoming.reference, message)
+                self.assertNoLeak(message)
+        after = self.fresh(letter)
+        self.assertEqual((after.classification, after.circulation_scope), ("top_secret", "limited_distribution"))
+
+    def test_circulation_alone_changes(self):
+        letter = self.approved_start(self.about)
+        self.raise_level(self.incoming)
+        for scope in ("internal", "limited_distribution"):
+            self.set_level(letter, "top_secret", scope)
+            after = self.fresh(letter)
+            self.assertEqual((after.classification, after.circulation_scope), ("top_secret", scope))
+
+    def test_allowed_once_the_incoming_is_lowered(self):
+        letter = self.approved_start(self.about)
+        self.raise_level(self.incoming)
+        self.set_level(self.incoming, "secret")
+        self.set_level(letter, "secret")
+        self.assertEqual(self.fresh(letter).classification, "secret")
+        self.raise_level(self.incoming)
+        self.assertEqual(self.fresh(letter).classification, "top_secret")
+        self.assertPinned(letter)
+
+    def test_reply_to_another_incoming_answers_to_both(self):
+        draft, other = self.draft(engagement=self.about), self.received()
+        self.reply(draft, other, actor=self.director)
+        letter = self.approve(self.submitted(draft, self.director))
+        self.raise_level(self.incoming)
+        self.assertPinned(letter)
+        self.raise_level(other)
+        self.set_level(self.incoming, "secret")
+        with self.assertRaisesMessage(ValidationError, "لا يقل تصنيف الرد"):
+            self.set_level(letter, "secret")
+        self.set_level(other, "secret")
+        self.set_level(letter, "secret")
+
+    def test_cancellation_letter_stays_with_its_start_letter(self):
+        start, cancellation = self.cancelled_with_letter(self.about)
+        self.raise_level(self.incoming)
+        self.assertPinned(start)
+        with self.assertRaises(ValidationError):
+            self.set_level(cancellation, "secret")
+        self.assertEqual(self.fresh(cancellation).classification, "top_secret")
+
+    def test_number_taken_during_the_action_is_refused(self):
+        """الكتاب أخذ مصدره بعد أن قُرئ بلا قفل: لا يُحكم عليه بوارد لم يُقفل."""
+        letter = self.approved_start(self.about)
+        self.raise_level(self.incoming)
+        stale = Entry.objects.get(pk=letter.pk)
+        stale.commission_source_id = None
+        with mock.patch.object(entries, "get_object_or_404", return_value=stale):
+            with self.assertRaisesMessage(ValidationError, "تغيّرت ارتباطات القيد"):
+                self.set_level(letter, "secret")
+        self.assertEqual(self.fresh(letter).classification, "top_secret")
+
+
 class UnlinkTests(CommissionTestCase):
     def test_unlink_clears_reference_too(self):
         for target in (None, self.engagement):
