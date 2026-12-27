@@ -62,8 +62,8 @@ EntryQuerySet.referred_to(user), .overdue(on)
 - `reopen`: يعود «محالاً» إن كانت له إحالة، وإلا «مسجّلاً».
 - تبويب «المحال إليّ» بعدد غير المغلق، ومرشّح «متأخر»، وسجل الإحالات في صفحة القيد.
 
-- [ ] اختبارات فاشلة: `test_refer_shows_entry_to_assignee_only`، `test_reassignment_drops_previous_access` (15) في القائمة والصفحة والتنزيل والتنبيه القديم، `test_previous_registrar_keeps_access`، `test_supervisor_refers_within_division_only`، `test_auditor_cannot_refer`، `test_ineligible_or_inactive_assignee_refused`، `test_past_due_date_refused` و`test_due_today_is_not_overdue`، `test_registrar_cannot_edit_after_referral`، `test_assignee_closes_with_reason`، `test_reopen_returns_to_referred`، `test_stale_referral_refused`، `test_referred_entry_of_last_year_stays_current` (23)، `test_top_secret_visible_to_assignee` (9)، `test_moved_assignee_loses_access` بالدور والصلاحية نفسيهما، و`test_moved_assignee_who_registered_cannot_close`، `test_instructions_not_in_audit_detail`. وعلى PostgreSQL: SQL مباشر، وإحالتان معاً، وإحالة مع إغلاق.
-- [ ] التنفيذ ثم الاختبارات خضراء، ثم commit: «أضف إحالة الوارد ومهلته».
+- [x] اختبارات فاشلة: `test_refer_shows_entry_to_assignee_only`، `test_reassignment_drops_previous_access` (15) في القائمة والصفحة والتنزيل والتنبيه القديم، `test_previous_registrar_keeps_access`، `test_supervisor_refers_within_division_only`، `test_auditor_cannot_refer`، `test_ineligible_or_inactive_assignee_refused`، `test_past_due_date_refused` و`test_due_today_is_not_overdue`، `test_registrar_cannot_edit_after_referral`، `test_assignee_closes_with_reason`، `test_reopen_returns_to_referred`، `test_stale_referral_refused`، `test_referred_entry_of_last_year_stays_current` (23)، `test_top_secret_visible_to_assignee` (9)، `test_moved_assignee_loses_access` بالدور والصلاحية نفسيهما، و`test_moved_assignee_who_registered_cannot_close`، `test_instructions_not_in_audit_detail`. وعلى PostgreSQL: SQL مباشر، وإحالتان معاً، وإحالة مع إغلاق.
+- [x] التنفيذ ثم الاختبارات خضراء، ثم commit: «أضف إحالة الوارد ومهلته».
 
 ## المهمة 20: الرد
 
