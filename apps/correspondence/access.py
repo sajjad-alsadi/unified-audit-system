@@ -57,6 +57,7 @@ def visible_files(user):
 def hidden_event_ids(user, events):
     """أحداث التدقيق التي تُحجب تفاصيلها عن المستخدم عند العرض: أحداث قيد أو ملفه لا يراه الآن (§10).
 
+    وحدث أي كائن يذكر في `related_entry_id` قيداً آخر محجوب أيضاً ما لم يرَ القيدين معاً.
     في التفاصيل الموضوع القديم والجديد وأسماء الملفات والأسباب. ما حُذف قيده أو تعذّرت معرفته محجوب، إلا عمن يرى السجل كله.
     وإغلاق بند من النواقص محجوب عن كل من لا يرى السجل كله: بند الإلغاء يدل على كتاب بدء قد يكون محجوباً.
     استعلام واحد لكل دفعة أحداث.
@@ -64,9 +65,10 @@ def hidden_event_ids(user, events):
     if _scope(user) == "all":
         return set()
     dismissals = {event.pk for event in events if event.object_type == "GapDismissal"}
-    entry_ids = {event.pk: _entry_id_of(event) for event in events if event.object_type in ("Entry", "EntryFile")}
-    visible = set(visible_entries(user).filter(pk__in=set(entry_ids.values()) - {None}).values_list("pk", flat=True))
-    return dismissals | {event_id for event_id, entry_id in entry_ids.items() if entry_id not in visible}
+    entry_ids = {event.pk: _entry_ids_of(event) for event in events}
+    named = set().union(*entry_ids.values()) - {None}
+    visible = set(visible_entries(user).filter(pk__in=named).values_list("pk", flat=True)) if named else set()
+    return dismissals | {event_id for event_id, ids in entry_ids.items() if ids - visible}
 
 
 def linkable_engagements(user):
@@ -90,8 +92,17 @@ def is_current_assignee(user, entry):
     return referral is not None and (referral.assignee_id, referral.division) == (user.pk, user.division)
 
 
-def _entry_id_of(event):
-    value = event.object_id if event.object_type == "Entry" else event.detail.get("entry_id")
+def _entry_ids_of(event):
+    """القيود التي يذكرها الحدث؛ وNone لمعرّف تعذّرت قراءته، فلا يُعدّ مرئياً."""
+    found = set()
+    if event.object_type in ("Entry", "EntryFile"):
+        found.add(_as_uuid(event.object_id if event.object_type == "Entry" else event.detail.get("entry_id")))
+    if "related_entry_id" in event.detail:
+        found.add(_as_uuid(event.detail["related_entry_id"]))
+    return found
+
+
+def _as_uuid(value):
     try:
         return uuid.UUID(str(value))
     except ValueError:

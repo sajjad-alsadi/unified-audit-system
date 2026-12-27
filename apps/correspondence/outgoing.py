@@ -2,9 +2,10 @@
 (docs/specs/correspondence.md §5 و§7 و§9 و§10). أصل الجاهز ملف مرفوع، وأصل المحرَّر يولَّد من نصه عند اعتماده.
 
 كل إجراء يبدأ من `visible_entries` فالقيد خارج النطاق 404، ويقفل صفوفه كلها قبل أول `record`
-بترتيب: المهمة، ثم القيد، ثم العدّاد. وتُفحص الصلاحية ثم الحالة على الصف المقفل.
+بترتيب: المهمة، ثم الوارد المردود عليه، ثم القيد، ثم العدّاد. وتُفحص الصلاحية ثم الحالة على الصف المقفل.
 وما يصدر عن صفحة عرضت المحتوى (تعديل، تقديم، مراجعة، اعتماد) يحمل `seen_fingerprint`، بصمة ما رآه المستخدم،
-ويُرفض إن غابت أو لم تطابق المحتوى الآن، فلا يُختم ولا يُستبدل ما لم يره.
+ويُرفض إن غابت أو لم تطابق المحتوى الآن، فلا يُختم ولا يُستبدل ما لم يره. والتقديم والمراجعة والاعتماد وتغيير الرد
+تحمل معها `seen_reply`، رمز الوارد المردود عليه وعلامة إغلاقه: ليسا من المحتوى، فلا تشملهما بصمته.
 قيد التقرير لا تخدمه هنا إلا `attach_signed`؛ ولبقية الدوال هو غير موجود.
 وما تعرضه الصفحة من إجراءات من `allowed_actions` وحدها، وشروطها هي شروط الخدمات نفسها.
 """
@@ -17,14 +18,16 @@ from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone, translation
+from django.utils.crypto import constant_time_compare, salted_hmac
 from django.utils.translation import gettext as _
 
 from apps.accounts.eligibility import DIVISION_HEAD_ROLES, eligible_roles
 from apps.accounts.models import HeadTitle, User, users_with_permission_q
-from apps.correspondence import files
+from apps.correspondence import files, incoming
 from apps.correspondence.access import visible_entries, visible_files
 from apps.correspondence.common import (
     card_number_errors,
+    changed_links_message,
     clean_reason,
     clean_text,
     field_changes,
@@ -35,7 +38,7 @@ from apps.correspondence.common import (
     refuse_archived,
     validate_entry,
 )
-from apps.correspondence.entries import may_link, may_rearchive, may_reclassify, may_reopen
+from apps.correspondence.entries import change_levels, may_link, may_rearchive, may_reclassify, may_reopen, reply_level
 from apps.correspondence.letters import LetterContent, LetterPdfError, is_blank, render_letter_pdf
 from apps.correspondence.models import (
     COMPOSED_KINDS,
@@ -83,6 +86,8 @@ def create_ready(data: dict, upload, *, actor, ip, pan_attestation) -> Entry:
         entry = _new_draft(Kind.READY, data, actor)
         _store_original(entry, upload, actor, ip, pan_attestation)
         _record_created(entry, actor, ip)
+        if entry.reply_to:
+            _record_reply(entry, actor, ip, entry.reply_to)
     return entry
 
 
@@ -94,6 +99,8 @@ def create_general(data: dict, *, actor, ip) -> Entry:
         _record_created(
             entry, actor, ip, kind=entry.kind, purpose=entry.purpose, template_version=_key(entry.template_version_id), by_system=False
         )
+        if entry.reply_to:
+            _record_reply(entry, actor, ip, entry.reply_to)
     return entry
 
 
@@ -220,14 +227,61 @@ def delete_draft(entry_id, *, actor, ip) -> None:
         record("outgoing_draft_deleted", entry, actor, ip)
 
 
-def submit(entry_id, *, seen_fingerprint, actor, ip, reviewer=None) -> Entry:
+def replyable(user, current_id=None):
+    """الوارد الذي يجوز أن يرد عليه كتاب من المستخدم: المرئي له غير المغلق (والمؤرشف مغلق)؛ والمرتبط من قبل يبقى ولو أُغلق."""
+    received = visible_entries(user).filter(direction=Direction.INCOMING)
+    return received.filter(~Q(status=Status.CLOSED) | Q(pk=current_id))
+
+
+def set_reply(entry_id, incoming_id, closes, *, seen_reply, actor, ip) -> Entry:
+    """يعيّن الوارد الذي يرد عليه الكتاب وهل يُغلقه، أو يفك الربط بـNone. ليس من المحتوى (§5.1): لا مشارك ولا مسح مراجعة.
+
+    ومن حُجب عنه الوارد الحالي لا يُقال له إن للكتاب وارداً: له أن يختار غيره، لا أن يفك ما لا يراه.
+    """
+    found = get_object_or_404(visible_entries(actor).filter(direction=Direction.OUTGOING, kind__in=LETTER_KINDS), pk=entry_id)
+    _require(actor, "correspondence.prepare")
+    with transaction.atomic():
+        received = _locked_received(actor, incoming_id, current_id=found.reply_to_id)
+        entry = _locked_letter(actor, entry_id)
+        if entry.reply_to_id != found.reply_to_id:
+            raise ValidationError(changed_links_message())
+        if entry.status not in EDITABLE_STATUSES:
+            raise ValidationError(numbered_message())
+        _require_seen_reply(entry, seen_reply)
+        removed = None
+        if received is None:
+            removed = visible_entries(actor).filter(pk=entry.reply_to_id).first() if entry.reply_to_id else None
+            if removed is None:
+                raise ValidationError({"reply_to": _("اختر الوارد الذي يرد عليه الكتاب.")})
+        closes = bool(closes) or received is None
+        if (entry.reply_to, entry.closes_transaction) == (received, closes):
+            return entry
+        entry.reply_to, entry.closes_transaction = received, closes
+        level = received and reply_level(received, entry)
+        if received and level != entry.classification:
+            related = {"follows_incoming": True, "related_entry_id": str(received.pk)}
+            change_levels([(entry, (level, entry.circulation_scope), related)], actor, ip)
+        else:
+            entry.save()
+        _record_reply(entry, actor, ip, received or removed, **({"removed": True} if removed else {}))
+    return entry
+
+
+def reply_token(entry) -> str:
+    """رمز ما يرد عليه الكتاب الآن وعلامته، لكل كتاب ولو بلا وارد. بمفتاح الخادم ومعرّف الكتاب، فلا يدل على الوارد من لا يراه."""
+    value = f"{entry.pk}:{entry.reply_to_id}:{entry.closes_transaction}"
+    return salted_hmac("correspondence.reply", value, algorithm="sha256").hexdigest()
+
+
+def submit(entry_id, *, seen_fingerprint, seen_reply, actor, ip, reviewer=None) -> Entry:
     """يقدّم المسودة للاعتماد؛ والمراجع إلزامي إن شارك المدير في إعدادها، ومرفوض إن لم يشارك."""
     with transaction.atomic():
-        entry = _locked_letter(actor, entry_id, lock_engagement=True)
+        entry = _locked_letter(actor, entry_id, lock_engagement=True, lock_received=True)
         _require(actor, "correspondence.prepare")
         if entry.status != Status.DRAFT:
             raise ValidationError(_("لا تُقدَّم للاعتماد إلا المسودة."))
         _require_seen(entry, seen_fingerprint)
+        _require_seen_reply(entry, seen_reply)
         _refuse(submit_problem(entry))
         if needs_reviewer(entry):
             if reviewer is None:
@@ -246,7 +300,7 @@ def submit(entry_id, *, seen_fingerprint, actor, ip, reviewer=None) -> Entry:
     return entry
 
 
-def review(entry_id, *, seen_fingerprint, actor, ip) -> Entry:
+def review(entry_id, *, seen_fingerprint, seen_reply, actor, ip) -> Entry:
     """يثبت مراجعة المحتوى الحالي ببصمته؛ وأي تغيير بعدها يمسحها."""
     with transaction.atomic():
         entry = _locked_letter(actor, entry_id)
@@ -257,6 +311,7 @@ def review(entry_id, *, seen_fingerprint, actor, ip) -> Entry:
         if entry.reviewed_by_id:
             raise ValidationError(_("رُوجع هذا الكتاب من قبل."))
         _require_seen(entry, seen_fingerprint)
+        _require_seen_reply(entry, seen_reply)
         entry.reviewed_by, entry.reviewed_at = actor, timezone.now()
         entry.review_fingerprint = content_fingerprint(entry)
         entry.save()
@@ -281,20 +336,21 @@ def return_to_draft(entry_id, reason, *, actor, ip) -> Entry:
     return entry
 
 
-def approve(entry_id, *, seen_fingerprint, actor, ip) -> Entry:
+def approve(entry_id, *, seen_fingerprint, seen_reply, actor, ip) -> Entry:
     """يعتمد الكتاب ويمنحه رقمه وتاريخه ويجمّد اسم الموقّع ومنصبه؛ أو لا يغيّر شيئاً. الجاهز بملفه كما هو، والمحرَّر بملف يولَّد الآن."""
     try:
-        return _approve(entry_id, seen_fingerprint, actor, ip)
+        return _approve(entry_id, seen_fingerprint, seen_reply, actor, ip)
     except LetterPdfError as error:
         raise ValidationError(_("تعذر توليد ملف الكتاب، فلم يُعتمد ولم يُستعمل رقم. أعد المحاولة، وإن تكرر فأبلغ مدير النظام.")) from error
 
 
-def _approve(entry_id, seen_fingerprint, actor, ip) -> Entry:
+def _approve(entry_id, seen_fingerprint, seen_reply, actor, ip) -> Entry:
     with files.discard_on_failure(), transaction.atomic():
-        entry = _locked_letter(actor, entry_id, lock_engagement=True)
+        entry = _locked_letter(actor, entry_id, lock_engagement=True, lock_received=True)
         _require(actor, "correspondence.approve")
         _refuse(approval_problem(entry, actor))
         _require_seen(entry, seen_fingerprint)
+        _require_seen_reply(entry, seen_reply)
         damaged = _damaged_file(entry)
         if damaged is None:
             _grant(entry, actor)
@@ -338,9 +394,12 @@ def cancel(entry_id, reason, *, actor, ip) -> Entry:
 
 
 def attach_signed(entry_id, upload, *, actor, ip, pan_attestation, match_attested, report_version_id=None) -> EntryFile:
-    """يرفع نسخة موقّعة لكتاب أو تقرير مرقّم؛ الأولى تجعله صادراً، والأحدث لا تمس ما قبلها، وتعيد ما أُعيد فتحه إلى الأرشيف."""
+    """يرفع نسخة موقّعة لكتاب أو تقرير مرقّم؛ الأولى تجعله صادراً، والأحدث لا تمس ما قبلها، وتعيد ما أُعيد فتحه إلى الأرشيف.
+
+    والأولى لرد نهائي تُغلق وارده إن لم يكن مغلقاً، ولو كان محجوباً عن رافعها (§8.2).
+    """
     with files.discard_on_failure(), transaction.atomic():
-        entry = _locked_letter(actor, entry_id, kinds=SIGNED_KINDS)
+        entry = _locked_letter(actor, entry_id, kinds=SIGNED_KINDS, lock_received=True)
         _require_preparer(actor, entry)
         refuse_archived(entry)
         if entry.status not in SIGNABLE_STATUSES:
@@ -355,9 +414,13 @@ def attach_signed(entry_id, upload, *, actor, ip, pan_attestation, match_atteste
             entry.reopened_at = None
         if first or returns:
             entry.save()
+        received = entry.reply_to if first and entry.closes_transaction else None
+        closes = received is not None and incoming.close_by_reply(received, entry, actor=actor)
         row = _store(entry, upload, FileRole.SIGNED, actor, ip, pan_attestation, match_attested=True, report_version=version)
         if first:
             record("outgoing_issued", entry, actor, ip, file_id=str(row.pk))
+        if closes:
+            record("incoming_closed", received, actor, ip, free_text={"reason": received.close_reason}, related_entry_id=str(entry.pk))
         if returns:
             record("entry_rearchived", entry, actor, ip, file_id=str(row.pk))
     return row
@@ -413,6 +476,7 @@ def allowed_actions(user, entry) -> dict:
         "rearchive": may_rearchive(user, entry),
         "reclassify": may_reclassify(user, entry),
         "link": may_link(user, entry),
+        "reply": edit,
     }
 
 
@@ -550,18 +614,43 @@ def unset_title_message():
     return _("صفة حسابك غير محددة (مدير القسم أو معاونه)؛ اطلب من مدير التطبيق ضبطها أولاً.")
 
 
-def _locked_letter(user, entry_id, *, kinds=LETTER_KINDS, lock_engagement=False):
-    """الكتاب المرئي مقفلاً. من يطلب المهمة تُقفل له قبل القيد، حفظاً لترتيب القفل."""
+def _locked_letter(user, entry_id, *, kinds=LETTER_KINDS, lock_engagement=False, lock_received=False):
+    """الكتاب المرئي مقفلاً. من يطلب المهمة أو الوارد المردود عليه يُقفلان له قبل القيد، حفظاً لترتيب القفل."""
     filters = {"direction": Direction.OUTGOING, "kind__in": kinds}
-    engagement_id = None
+    found = received = None
+    if lock_engagement or lock_received:
+        found = get_object_or_404(visible_entries(user).filter(**filters), pk=entry_id)
+    # بلا شرط نطاق: صاحب الإجراء يرى الكتاب، وقد يكون وارده محجوباً عنه أو مهمته محذوفة منطقياً
     if lock_engagement:
-        engagement_id = get_object_or_404(visible_entries(user).filter(**filters), pk=entry_id).engagement_id
-        # بلا شرط نطاق: صاحب الإجراء يرى الكتاب، ومهمته قد تكون محذوفة منطقياً
-        Engagement.objects.select_for_update(of=("self",)).filter(pk=engagement_id).first()
+        Engagement.objects.select_for_update(of=("self",)).filter(pk=found.engagement_id).first()
+    if lock_received and found.reply_to_id:
+        received = Entry.objects.select_for_update(of=("self",)).get(pk=found.reply_to_id)
     entry = locked_entry(user, entry_id, **filters)
-    if lock_engagement and entry.engagement_id != engagement_id:
+    if lock_engagement and entry.engagement_id != found.engagement_id:
         raise ValidationError(_("تغيّرت مهمة الكتاب أثناء الإجراء؛ أعد المحاولة."))
+    if lock_received:
+        if entry.reply_to_id != found.reply_to_id:
+            raise ValidationError(changed_links_message())
+        entry.reply_to = received  # الصف المقفل نفسه
     return entry
+
+
+def _locked_received(user, chosen, current_id=None):
+    """الوارد المختار مقفلاً، أو None. والرفض واحد للمحجوب والمغلق وما لا وجود له."""
+    if chosen is None:
+        return None
+    chosen_id = getattr(chosen, "pk", chosen)
+    try:
+        received = replyable(user, current_id).select_for_update(of=("self",)).filter(pk=chosen_id).first()
+    except ValidationError:  # معرّف ليس UUID
+        received = None
+    if received is None:
+        raise ValidationError({"reply_to": unknown_received_message()})
+    return received
+
+
+def unknown_received_message():
+    return _("الوارد غير موجود أو مغلق أو خارج نطاقك.")
 
 
 def _new_draft(kind, data, actor):
@@ -573,9 +662,13 @@ def _new_draft(kind, data, actor):
         issuer=Issuer.DIRECTOR,
         created_by=actor,
         engagement=locked_engagement(actor, data.get("engagement"), field="engagement"),
+        reply_to=_locked_received(actor, data.get("reply_to")),
         classification=data["classification"],
         circulation_scope=data["circulation_scope"],
     )
+    if entry.reply_to:
+        entry.closes_transaction = data.get("closes_transaction", True)
+        entry.classification = reply_level(entry.reply_to, entry)
     _apply(entry, data)
     entry.save()
     EntryParticipant.objects.create(entry=entry, user=actor)
@@ -657,6 +750,14 @@ def _record_created(entry, actor, ip, **detail):
         circulation_scope=entry.circulation_scope,
         engagement_id=_key(entry.engagement_id),
         **detail,
+    )
+
+
+def _record_reply(entry, actor, ip, related, **detail):
+    """حدث مستقل، ومنه عند الإنشاء، فلا تُحجب تفاصيل الإنشاء عمن يرى الكتاب دون وارده."""
+    record(
+        "outgoing_reply_set", entry, actor, ip,
+        related_entry_id=str(related.pk), closes_transaction=entry.closes_transaction, **detail,
     )
 
 
@@ -910,7 +1011,17 @@ def _require_editable(user, entry):
 
 def _require_seen(entry, seen_fingerprint):
     if seen_fingerprint != content_fingerprint(entry):
-        raise ValidationError(_("تغيّر الكتاب بعد فتح الصفحة؛ أعد فتحها واقرأه قبل المتابعة."), code=STALE)
+        raise ValidationError(_stale_message(), code=STALE)
+
+
+def _require_seen_reply(entry, seen_reply):
+    """رمز الخطأ ورسالته لتغيّر المحتوى نفسهما: من حُجب عنه الوارد لا يُقال له إن الذي تغيّر هو الرد."""
+    if not constant_time_compare(seen_reply or "", reply_token(entry)):
+        raise ValidationError(_stale_message(), code=STALE)
+
+
+def _stale_message():
+    return _("تغيّر الكتاب بعد فتح الصفحة؛ أعد فتحها واقرأه قبل المتابعة.")
 
 
 def _require_pending(entry):

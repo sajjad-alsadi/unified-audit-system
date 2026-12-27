@@ -40,6 +40,7 @@ from tests.test_correspondence_files import PNG, TEST_CARD, MediaTestCase, note,
 
 IP = "10.0.0.5"
 SEEN_CONTENT = ("update_draft", "submit", "review", "approve")
+SEEN_REPLY = ("submit", "review", "approve")
 STALE = "تغيّر الكتاب بعد فتح الصفحة"
 
 
@@ -61,6 +62,12 @@ def letter_data(**fields):
     }
 
 
+def seen_now(entry):
+    """ما تحمله صفحة الكتاب إلى التقديم والمراجعة والاعتماد لو فُتحت الآن."""
+    entry = Entry.objects.get(pk=entry.pk)
+    return {"seen_fingerprint": outgoing.content_fingerprint(entry), "seen_reply": outgoing.reply_token(entry)}
+
+
 class OutgoingTestCase(MediaTestCase):
     def setUp(self):
         super().setUp()
@@ -80,6 +87,8 @@ class OutgoingTestCase(MediaTestCase):
         actor = User.objects.get(pk=(actor or self.preparer).pk)
         if name in SEEN_CONTENT and "seen_fingerprint" not in kwargs:
             kwargs["seen_fingerprint"] = self.seen(target)  # صفحة فُتحت الآن
+        if name in SEEN_REPLY and "seen_reply" not in kwargs:
+            kwargs["seen_reply"] = outgoing.reply_token(self.fresh(target))
         module = entries if hasattr(entries, name) else outgoing
         return getattr(module, name)(target.pk, *args, actor=actor, ip=IP, **kwargs)
 
@@ -452,7 +461,7 @@ class ApprovalTests(OutgoingTestCase):
         for flags in ({"is_active": False}, {"head_title": ""}, {"role": self.preparer.role}):
             with self.subTest(**{key: str(value) for key, value in flags.items()}):
                 User.objects.filter(pk=self.deputy.pk).update(**flags)
-                self.assertRefused(outgoing.approve, entry.pk, actor=self.deputy, ip=IP, seen_fingerprint=self.seen(entry))
+                self.assertRefused(outgoing.approve, entry.pk, actor=self.deputy, ip=IP, **seen_now(entry))
                 User.objects.filter(pk=self.deputy.pk).update(is_active=True, head_title="deputy", role=self.director.role)
 
     def test_altered_file_blocks_approval(self):
@@ -1016,7 +1025,7 @@ class ConcurrencyTests(TransactionTestCase):
         self.entry = outgoing.create_ready(
             letter_data(), other_pdf(), actor=self.preparer, ip=IP, pan_attestation=True
         )
-        self.seen = {"seen_fingerprint": outgoing.content_fingerprint(self.entry)}
+        self.seen = seen_now(self.entry)
         outgoing.submit(self.entry.pk, actor=self.preparer, ip=IP, **self.seen)
 
     def approve_by(self, user):
@@ -1030,7 +1039,7 @@ class ConcurrencyTests(TransactionTestCase):
 
     def test_edit_racing_approval_never_changes_an_approved_letter(self):
         def edit():
-            outgoing.update_draft(self.entry.pk, {"subject": "موضوع آخر"}, actor=self.preparer, ip=IP, **self.seen)
+            outgoing.update_draft(self.entry.pk, {"subject": "موضوع آخر"}, actor=self.preparer, ip=IP, seen_fingerprint=self.seen["seen_fingerprint"])
 
         results = race(self.approve_by(self.director), edit)
         self.assertCountEqual(results, ["ok", "refused"])

@@ -43,7 +43,7 @@ from apps.reports.models import LEGACY_TEMPLATE, PeriodicReport, ReportState, Re
 from tests.base import REPORT_DETAILS, assert_rows_locked_before_first_event, make_role, make_user, open_register, race
 from tests.test_correspondence_archive import DECEMBER, JANUARY, LAST_MINUTE, MIDNIGHT, ArchivePageTestCase
 from tests.test_correspondence_files import TEST_CARD, pdf_bytes
-from tests.test_correspondence_outgoing import IP, letter_data, other_pdf
+from tests.test_correspondence_outgoing import IP, letter_data, other_pdf, seen_now
 
 UNSET_TITLE = "غير محددة (مدير القسم أو معاونه)"
 FORMER_HEAD = {
@@ -1009,7 +1009,7 @@ class ConcurrencyTests(TransactionTestCase):
         entry = outgoing.create_ready(
             letter_data(engagement=self.engagement), other_pdf(), actor=self.director, ip=IP, pan_attestation=True
         )
-        seen = {"seen_fingerprint": outgoing.content_fingerprint(entry)}
+        seen = seen_now(entry)
         outgoing.submit(entry.pk, actor=self.director, ip=IP, reviewer=self.reviewer, **seen)
         outgoing.review(entry.pk, actor=self.reviewer, ip=IP, **seen)
         return lambda: outgoing.approve(entry.pk, actor=self.director, ip=IP, **seen)

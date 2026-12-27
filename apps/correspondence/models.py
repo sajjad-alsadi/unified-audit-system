@@ -120,7 +120,7 @@ class FileRole(models.TextChoices):
     SIGNED = "signed", _("النسخة الموقّعة")
 
 
-# حكم كل عمود من القيد بعد أن يأخذ رقمه. ينسخه محفِّز القاعدة (هجرتا 0005 و0007)، فتغييره هنا يحتاج هجرة تحدّث المحفِّز؛
+# حكم كل عمود من القيد بعد أن يأخذ رقمه. ينسخه محفِّز القاعدة (هجرتا 0007 و0008)، فتغييره هنا يحتاج هجرة تحدّث المحفِّز؛
 # ويحرس الاتفاقَ وشمولَ كل عمود اختبارا test_correspondence_numbering وtest_correspondence_postgres.
 FROZEN_FIELDS = (
     "id",
@@ -150,6 +150,8 @@ FROZEN_FIELDS = (
     "template_version_id",
     "purpose",
     "refers_to_id",
+    "reply_to_id",
+    "closes_transaction",
 )
 CANCEL_FIELDS = ("cancelled_by_id", "cancelled_at", "cancelled_reason")
 # بيانات الوارد التي يعدّلها المُسجِّل، ثم المدير ومعاونه (§8.1)، وبيانات إغلاقه
@@ -168,6 +170,7 @@ INCOMING_FIELDS = (
     "closed_by_id",
     "closed_at",
     "close_reason",
+    "closed_by_reply_id",
 )
 FROZEN_OUTGOING_FIELDS = INCOMING_FIELDS
 FROZEN_INCOMING_FIELDS = CANCEL_FIELDS
@@ -225,6 +228,8 @@ class EntryQuerySet(NoDeleteQuerySet):
     def update(self, **kwargs):
         """لا يتجاوز `save()`: ما يتجمد بالترقيم والحالة والإحالة القائمة لا تُكتب هنا لقيد مرقّم."""
         columns = {self.model._meta.get_field(name).attname for name in kwargs}
+        if columns & {"reply_to_id", "closed_by_reply_id"}:  # `save()` يفحص القيد الآخر لكل صف
+            raise ValidationError(_("لا يُربط الرد بوارده بتعديل جماعي."))
         numbered = self.filter(number__isnull=False)
         for rows, frozen in (
             (numbered, (*FROZEN_FIELDS, "status", "current_referral_id")),
@@ -292,6 +297,9 @@ class Entry(models.Model):
     template_version = models.ForeignKey("TemplateVersion", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     purpose = models.CharField(max_length=16, choices=Purpose.choices, blank=True)
     refers_to = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="referring_entries")
+    # للصادر غير التقرير: الوارد الذي يرد عليه، وهل يُغلقه حين يصدر (§8.2). يضبطهما `outgoing.set_reply` ويتجمدان بالترقيم
+    reply_to = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="replies")
+    closes_transaction = models.BooleanField(default=True)
     signatory = user_key(null=True, blank=True)
     # الاسم والمنصب المطبوعان، يُجمَّدان عند الاعتماد (§5.3)
     signatory_name = models.CharField(max_length=200, blank=True)
@@ -326,6 +334,8 @@ class Entry(models.Model):
     closed_by = user_key(null=True, blank=True)
     closed_at = models.DateTimeField(null=True, blank=True)
     close_reason = models.TextField(blank=True)
+    # الرد النهائي الذي أغلقه؛ والإغلاق اليدوي يمسحه. يبقى بعد إعادة الفتح مع بيانات آخر إغلاق
+    closed_by_reply = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     # للوارد وحده: آخر إحالاته، ومنها رؤية المُحال إليه والمهلة. يضبطها `referrals.refer` وتبقى بعد الإغلاق
     current_referral = models.ForeignKey("Referral", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
 
@@ -421,6 +431,14 @@ class Entry(models.Model):
                 | Q(direction=Direction.INCOMING, status=Status.CLOSED),
                 name="chk_correspondence_referral_status",
             ),
+            models.CheckConstraint(
+                condition=Q(reply_to__isnull=True) | (Q(direction=Direction.OUTGOING) & ~Q(kind=Kind.REPORT)),
+                name="chk_correspondence_reply_kind",
+            ),
+            models.CheckConstraint(
+                condition=Q(closed_by_reply__isnull=True) | Q(direction=Direction.INCOMING),
+                name="chk_correspondence_closed_by_reply",
+            ),
         ]
 
     def __str__(self):
@@ -495,6 +513,7 @@ class Entry(models.Model):
         if not self._state.adding:
             self._refuse_change_after_number()
         self._refuse_foreign_referral()
+        self._refuse_foreign_reply()
         super().save(*args, **kwargs)
 
     def _refuse_foreign_referral(self):
@@ -505,6 +524,14 @@ class Entry(models.Model):
             forgotten = not Referral.objects.filter(pk=self.current_referral_id, entry_id=self.pk).exists()
         if forgotten:
             raise ValidationError(_("الإحالة القائمة لا تكون إلا من إحالات القيد نفسه، ولا تُمسح."))
+
+    def _refuse_foreign_reply(self):
+        """الرد إلى وارد، والوارد لا يُغلقه إلا رد نهائي عليه صدر؛ فيُحفظ الرد قبل إغلاق وارده."""
+        if self.reply_to_id and not Entry.objects.filter(pk=self.reply_to_id, direction=Direction.INCOMING).exists():
+            raise ValidationError(_("لا يكون الرد إلا على وارد."))
+        final = Entry.objects.filter(reply_to=self.pk, closes_transaction=True, status=Status.ISSUED)
+        if self.closed_by_reply_id and not final.filter(pk=self.closed_by_reply_id).exists():
+            raise ValidationError(_("لا يُغلق الوارد برد إلا بعد صدوره، وهو رد نهائي عليه."))
 
     def _refuse_change_after_number(self):
         old = type(self).objects.filter(pk=self.pk, number__isnull=False).values().first()

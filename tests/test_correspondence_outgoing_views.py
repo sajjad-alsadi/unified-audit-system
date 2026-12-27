@@ -26,15 +26,16 @@ from apps.correspondence.numbering import today
 from apps.notifications.models import EMAIL_EVENTS, Event, Notification
 from tests.base import assert_rows_locked_before_first_event, enable_mfa, make_user
 from tests.test_correspondence_files import PNG, TEST_CARD, note, upload
-from tests.test_correspondence_outgoing import OutgoingTestCase, other_pdf
+from tests.test_correspondence_outgoing import OutgoingTestCase, other_pdf, seen_now
 from tests.test_correspondence_views import PageMixin
 
 STALE = "تغيّر الكتاب بعد فتح الصفحة"
 READS = ("correspondence_file_previewed", "correspondence_file_downloaded")
-POST_ROUTES = ("draft_delete", "submit", "review", "return", "approve", "cancel", "signed_upload")
+POST_ROUTES = ("draft_delete", "submit", "review", "return", "approve", "cancel", "signed_upload", "entry_reply")
 # الإجراء في `can` ← مساره
 ROUTES = {
     "edit": "ready_edit",
+    "reply": "entry_reply",
     "preview": "letter_preview",
     "add_file": "file_upload",
     "delete": "draft_delete",
@@ -106,6 +107,10 @@ class ActionTests(OutgoingPageTestCase):
     never_offered = {"reopen", "rearchive", "preview", "refill"}
     state_count = 9
 
+    def setUp(self):
+        super().setUp()
+        self.received = self.incoming(engagement=self.engagement, created_by=self.reviewer)  # يراه كل من يعدّ كتاباً هنا
+
     def states(self):
         """قيد لكل حالة، لمُعدّ من الفريق ثم للمدير نفسه."""
         yield "draft", self.letter()
@@ -130,7 +135,7 @@ class ActionTests(OutgoingPageTestCase):
         return entry
 
     def payload(self, action, entry):
-        seen = {"seen_fingerprint": self.seen(entry)}
+        seen = seen_now(entry)
         needs_reviewer = entry.participants.filter(user=self.director).exists()
         return {
             "edit": lambda: self.edit_data(entry, subject="بعد التعديل"),
@@ -147,6 +152,7 @@ class ActionTests(OutgoingPageTestCase):
             "reclassify": lambda: {"classification": "top_secret", "circulation_scope": "limited_distribution"},
             "link": lambda: {"engagement": ""},
             "refill": lambda: seen,
+            "reply": lambda: {"reply_to": self.received.pk, "seen_reply": seen["seen_reply"]},
         }[action]()
 
     def accepted(self, user, action, entry):
@@ -216,10 +222,10 @@ class ActionTests(OutgoingPageTestCase):
     def test_posting_a_hidden_action_is_refused(self):
         pending = self.call("submit", self.letter(), actor=self.member_auditor)
         for user, name, data in (
-            (self.member_auditor, "approve", {"seen_fingerprint": self.seen(pending)}),
-            (self.member_auditor, "review", {"seen_fingerprint": self.seen(pending)}),
+            (self.member_auditor, "approve", seen_now(pending)),
+            (self.member_auditor, "review", seen_now(pending)),
             (self.member_auditor, "return", {"reason": "سبب"}),
-            (self.division_head, "approve", {"seen_fingerprint": self.seen(pending)}),
+            (self.division_head, "approve", seen_now(pending)),
             (self.member_auditor, "cancel", {"reason": "سبب"}),
             (self.division_head, "draft_delete", {}),
             (self.division_head, "signed_upload", {"file": other_pdf(), "pan_attestation": "on", "match_attested": "on"}),
@@ -246,7 +252,7 @@ class ActionTests(OutgoingPageTestCase):
                     continue
                 with self.subTest(kind=entry.kind, name=name):
                     data = {
-                        "reason": "سبب", "seen_fingerprint": self.seen(entry),
+                        "reason": "سبب", **seen_now(entry),
                         "file": other_pdf(), "pan_attestation": "on", "match_attested": "on",
                     }
                     self.assertEqual(self.post(self.director, name, entry.pk, data=data).status_code, 404)
@@ -284,7 +290,7 @@ class ApprovalReasonTests(OutgoingPageTestCase):
         response = self.page(self.director, entry)
         self.assertFalse(response.context["can"]["approve"])
         self.assertContains(response, "رقم افتتاح")
-        self.post(self.director, "approve", entry.pk, data={"seen_fingerprint": self.seen(entry)})
+        self.post(self.director, "approve", entry.pk, data=seen_now(entry))
         self.assertEqual(self.fresh(entry).status, Status.PENDING)
 
     def test_draft_that_cannot_be_submitted_says_why(self):
@@ -314,7 +320,7 @@ class StalePageTests(OutgoingPageTestCase):
             Entry.objects.filter(pk=entry.pk).update(subject="موضوع أحدث")
             for posted in (seen, "", None):
                 with self.subTest(name=name, posted=posted):
-                    data = {} if posted is None else {"seen_fingerprint": posted}
+                    data = {} if posted is None else {**seen_now(entry), "seen_fingerprint": posted}
                     events = AuditEvent.objects.count()
                     response = self.post(user, name, entry.pk, data=data, follow=True)
                     self.assertIn(STALE, self.messages(response))
@@ -322,7 +328,7 @@ class StalePageTests(OutgoingPageTestCase):
                     self.assertEqual((self.fresh(entry).status, AuditEvent.objects.count()), (before.status, events))
                     self.assertIsNone(self.fresh(entry).reviewed_by)
             with self.subTest(name=name, posted="current"):
-                self.post(user, name, entry.pk, data={"seen_fingerprint": self.fingerprint(user, entry)})
+                self.post(user, name, entry.pk, data={**seen_now(entry), "seen_fingerprint": self.fingerprint(user, entry)})
                 self.assertNotEqual((self.fresh(entry).status, self.fresh(entry).reviewed_by), (before.status, None))
 
     def test_file_replaced_while_the_page_is_built_is_not_approved_unseen(self):
@@ -344,7 +350,7 @@ class StalePageTests(OutgoingPageTestCase):
         with mock.patch("apps.correspondence.outgoing.content_fingerprint", side_effect=swap_after):
             response = self.page(self.director, entry)
         self.assertContains(response, "late.pdf")
-        response = self.post(self.director, "approve", entry.pk, data={"seen_fingerprint": response.context["fingerprint"]}, follow=True)
+        response = self.post(self.director, "approve", entry.pk, data={"seen_fingerprint": response.context["fingerprint"], "seen_reply": response.context["reply_seen"]}, follow=True)
         self.assertIn(STALE, self.messages(response))
 
     def test_stale_edit_keeps_the_text_and_shows_the_current_content(self):
@@ -542,7 +548,7 @@ class ReadyFormTests(OutgoingPageTestCase):
 
 class LetterCycleTests(OutgoingPageTestCase):
     def act(self, user, name, entry, follow=True, **data):
-        return self.post(user, name, entry.pk, data={"seen_fingerprint": self.fingerprint(user, entry), **data}, follow=follow)
+        return self.post(user, name, entry.pk, data={**seen_now(entry), "seen_fingerprint": self.fingerprint(user, entry), **data}, follow=follow)
 
     def test_full_cycle_through_the_pages(self):
         entry = self.create()
@@ -672,7 +678,7 @@ class LetterCycleTests(OutgoingPageTestCase):
         for name in POST_ROUTES:
             url = reverse(f"correspondence:{name}", args=[entry.pk])
             self.assertEqual(self.as_user(self.preparer).get(f"/en{url}").status_code, 405)
-        self.as_user(self.preparer).post(f"/en{reverse('correspondence:submit', args=[entry.pk])}", {"seen_fingerprint": self.seen(entry)})
+        self.as_user(self.preparer).post(f"/en{reverse('correspondence:submit', args=[entry.pk])}", seen_now(entry))
         self.assertEqual(self.fresh(entry).status, Status.PENDING)
 
 

@@ -40,6 +40,7 @@ from apps.correspondence.numbering import grant_number, today
 from apps.correspondence.referrals import can_refer
 from apps.universe.models import AuditableEntity
 
+REPLIED_REASON = "صدر رد نهائي"  # محايد: عدد الرد يُعرض لمن يراه وحده (§10)
 KEEPING_REASON = "للحفظ والعلم"  # سبب الإغلاق الجاهز (§8.2)؛ يُحفظ بالعربية كبقية بيانات القيد
 
 TEXT_FIELDS = ("party_unit", "their_number", "subject", "notes", "no_file_reason")
@@ -115,12 +116,24 @@ def close_incoming(entry_id, reason: str, *, actor, ip) -> Entry:
             raise PermissionDenied
         if entry.status == Status.CLOSED:
             raise ValidationError(_("هذا القيد مغلق."))
-        entry.status = Status.CLOSED
-        entry.closed_by, entry.closed_at, entry.close_reason = actor, timezone.now(), reason
-        entry.reopened_at = None
-        entry.save()
+        _close(entry, actor, reason)
         record("incoming_closed", entry, actor, ip, free_text={"reason": reason})
     return entry
+
+
+def close_by_reply(entry, reply, *, actor) -> bool:
+    """يُغلق وارداً مقفلاً برده النهائي الذي حُفظ صادراً، أو لا يمسه إن كان مغلقاً. والحدث على المستدعي بعد حفظ صفوفه كلها."""
+    if entry.status == Status.CLOSED:
+        return False
+    _close(entry, actor, REPLIED_REASON, reply)
+    return True
+
+
+def _close(entry, actor, reason, reply=None):
+    entry.status = Status.CLOSED
+    entry.closed_by, entry.closed_at, entry.close_reason, entry.closed_by_reply = actor, timezone.now(), reason, reply
+    entry.reopened_at = None
+    entry.save()
 
 
 def add_file(entry_id, upload, *, actor, ip, pan_attestation) -> EntryFile:
@@ -180,6 +193,7 @@ def allowed_actions(user, entry) -> dict:
         "add_file": edit and files.uploads_open(),
         "refer": can_refer(user, entry),
         "close": entry.status != Status.CLOSED and _may_close(user, entry),
+        "reply": entry.status != Status.CLOSED and user.has_permission("correspondence.prepare"),
         "reopen": may_reopen(user, entry),
         "reclassify": may_reclassify(user, entry),
         "link": may_link(user, entry),

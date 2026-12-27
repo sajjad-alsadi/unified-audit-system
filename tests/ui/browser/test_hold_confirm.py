@@ -13,7 +13,7 @@ from django.utils import timezone, translation
 from apps.correspondence import outgoing
 from apps.correspondence.models import Entry, TemplateVersion
 from apps.correspondence.numbering import set_opening_number
-from tests.test_correspondence_outgoing import letter_data, other_pdf
+from tests.test_correspondence_outgoing import letter_data, other_pdf, seen_now
 from tests.ui.browser.harness import BrowserTestCase
 from tests.ui.browser.sessions import session_cookie
 from tests.ui.browser.test_journey import FAST_HASHER
@@ -80,7 +80,7 @@ class HoldConfirmTests(BrowserTestCase):
         set_opening_number("outgoing", 39, actor=head, ip="127.0.0.1")
         pending, approved = self.letter(author), self.letter(author)
         outgoing.approve(
-            approved.pk, seen_fingerprint=outgoing.content_fingerprint(Entry.objects.get(pk=approved.pk)), actor=head, ip="127.0.0.1",
+            approved.pk, **seen_now(approved), actor=head, ip="127.0.0.1",
         )
         _user(data, "head2", "head", "وكيل المدير", head_title="deputy")
         template_draft = data.template_versions[0]  # كتبها head1، فيفعّلها غيره
@@ -110,7 +110,7 @@ class HoldConfirmTests(BrowserTestCase):
     def letter(self, author):
         who = {"actor": author, "ip": "127.0.0.1"}
         entry = outgoing.create_ready(letter_data(), other_pdf(), pan_attestation=True, **who)
-        outgoing.submit(entry.pk, seen_fingerprint=outgoing.content_fingerprint(entry), **who)
+        outgoing.submit(entry.pk, **seen_now(entry), **who)
         return entry
 
     def open(self, name, *, width=1280, locale="ar", fill=True, **options):

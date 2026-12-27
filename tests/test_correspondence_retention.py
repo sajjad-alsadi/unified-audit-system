@@ -11,7 +11,7 @@ from apps.retention import destruction
 from apps.retention.models import DestructionRequest
 from apps.workpapers.models import EvidenceFile, Workpaper
 from tests.test_correspondence_incoming import IncomingTestCase
-from tests.test_correspondence_outgoing import IP, letter_data, other_pdf
+from tests.test_correspondence_outgoing import IP, letter_data, other_pdf, seen_now
 from tests.test_correspondence_views import PageMixin
 from tests.test_retention_destruction import DestructionSetup
 
@@ -33,7 +33,7 @@ class RegisterRetentionTests(PageMixin, DestructionSetup):
         entry = outgoing.create_ready(
             letter_data(engagement=self.engagement), other_pdf(), actor=self.auditor, ip=IP, pan_attestation=True
         )
-        seen = {"seen_fingerprint": outgoing.content_fingerprint(entry)}
+        seen = seen_now(entry)
         outgoing.submit(entry.pk, actor=self.auditor, ip=IP, **seen)
         outgoing.approve(entry.pk, actor=self.head, ip=IP, **seen)
         return entry

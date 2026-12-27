@@ -44,7 +44,7 @@ from apps.universe.models import AuditableEntity
 from tests.base import assert_rows_locked_before_first_event, make_user, open_register, race, seed_letter_templates
 from tests.test_correspondence_composed import PDF, RENDER, ComposedPageTestCase
 from tests.test_correspondence_files import TEST_CARD
-from tests.test_correspondence_outgoing import IP, STALE
+from tests.test_correspondence_outgoing import IP, STALE, seen_now
 from tests.test_correspondence_views import PageMixin
 
 REFUSAL = "لا يلزم إنشاء كتاب لهذه المهمة الآن."
@@ -1216,7 +1216,9 @@ class CancelReasonOnPageTests(EngagementLetterTestCase):
             with self.subTest(user=user.username):
                 page = self.page(user, start)
                 self.assertNotContains(page, why)
-                self.assertNotContains(page, entry.reference)
+                # عدده في القيود المرتبطة وحدها، لأنه يراه
+                self.assertContains(page, entry.reference, count=1)
+                self.assertEqual(page.context["linked"], [entry])
         self.assertNotContains(self.page(self.director, entry), why)
         self.call("cancel", entry, "لم يخرج", actor=self.director)
         page = self.page(self.director, start)
@@ -1334,7 +1336,7 @@ class ConcurrencyTests(TransactionTestCase):
         return made
 
     def act(self, name, entry, actor=None):
-        seen = {} if name == "cancel" else {"seen_fingerprint": outgoing.content_fingerprint(entry)}
+        seen = {} if name == "cancel" else seen_now(entry)
         args = ("لم يخرج",) if name == "cancel" else ()
         return getattr(outgoing, name)(entry.pk, *args, actor=actor or self.director, ip=IP, **seen)
 

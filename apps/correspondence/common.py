@@ -44,6 +44,11 @@ def refuse_archived(entry):
         raise ValidationError(archived_message())
 
 
+def changed_links_message():
+    """ما قُرئ بلا قفل لمعرفة ما يُقفل قبل القيد تغيّر قبل قفله. ولا يُسمّى ما تغيّر: قد لا يراه الفاعل."""
+    return _("تغيّرت ارتباطات القيد أثناء الإجراء؛ أعد المحاولة.")
+
+
 def is_preparer(user, entry) -> bool:
     """من سجّل القيد أو أنشأه، أو شارك في إعداد محتواه؛ والوارد لا مشاركين له."""
     return entry.created_by_id == user.pk or entry.participants.filter(user=user).exists()

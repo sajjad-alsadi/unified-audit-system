@@ -29,7 +29,7 @@ from apps.core.parsing import clean_date_range, normalize_digits
 from apps.core.preview import preview_kind, preview_response
 from apps.core.sorting import apply_sort
 from apps.correspondence import entries, files, incoming, outgoing, referrals, template_versions
-from apps.correspondence.access import linkable_engagements, visible_entries
+from apps.correspondence.access import hidden_event_ids, linkable_engagements, visible_entries
 from apps.correspondence.common import archived_message
 from apps.correspondence.engagement_letters import CancelOutcome, engagement_cancelled, request_letter
 from apps.correspondence.forms import (
@@ -43,6 +43,7 @@ from apps.correspondence.forms import (
     ReclassifyForm,
     ReferForm,
     ReopenForm,
+    ReplyForm,
     SignedForm,
     SubmitForm,
     TemplateForm,
@@ -217,9 +218,10 @@ def entry_detail(request, pk):
     user = request.user
     entry = get_object_or_404(visible_entries(user).select_related(*DETAIL_RELATIONS), pk=pk)
     service = _service(entry)
+    linked = _linked_entries(user, entry)
     # قبل قراءة الملفات: ما تغيّر بعدها يُبطل البصمة، فلا يُختم ملف لم يُعرض
     can = service.allowed_actions(user, entry)
-    letter = _letter_context(user, entry, can) if service is outgoing else {}
+    letter = _letter_context(user, entry, can, linked) if service is outgoing else {}
     rows = incoming.visible_files(user).filter(entry=entry)
     rows = list(rows.select_related("report_version") if entry.report_id else rows)
     active = [row for row in rows if not _is_withdrawn(row)]
@@ -250,7 +252,9 @@ def entry_detail(request, pk):
             # صلاحية التقرير نفسها: القيد لا يفتح باباً إلى تقرير لا يراه المستخدم
             "report_in_scope": entry.report_id and user.has_permission("reports.view_all"),
             "referrals": entry.referrals.select_related("assignee", "referred_by") if entry.current_referral_id else [],
-            "timeline": _timeline(entry, rows),
+            "linked": linked,
+            "closed_by_reply": next((row for row in linked if row.pk == entry.closed_by_reply_id), None),
+            "timeline": _timeline(user, entry, rows),
             "close_form": CloseForm(auto_id="close_%s") if can.get("close") else None,
             "reopen_form": ReopenForm(auto_id="reopen_%s") if can.get("reopen") else None,
             # مؤرشف بأشد تصنيف لا يُرفع، فلا يُعرض نموذج بلا اختيار
@@ -258,7 +262,7 @@ def entry_detail(request, pk):
             "link_form": LinkForm(user=user, entry=entry, auto_id="link_%s") if can["link"] else None,
             "upload_form": UploadForm(auto_id="upload_%s") if can["add_file"] else None,
             **letter,
-            **(_letter_forms(entry, can) if letter else {}),
+            **(_letter_forms(user, entry, can, letter["reply_to"]) if letter else {}),
         },
     )
 
@@ -388,6 +392,15 @@ def entry_link(request, pk):
     return _act(request, pk, lambda who: entries.link_engagement(pk, engagement, **who), _("حُفظت مهمة القيد."))
 
 
+@require_POST
+@require_permission("correspondence.view")
+def entry_reply(request, pk):
+    """تغيير الوارد الذي يرد عليه الكتاب، من صفحته."""
+    chosen, closes = request.POST.get("reply_to") or None, "closes_transaction" in request.POST
+    seen = request.POST.get("seen_reply", "")
+    return _act(request, pk, lambda who: outgoing.set_reply(pk, chosen, closes, seen_reply=seen, **who), _("حُفظ الوارد الذي يرد عليه الكتاب."))
+
+
 @require_http_methods(["GET", "POST"])
 @require_permission("correspondence.prepare")
 def ready_create(request):
@@ -419,7 +432,7 @@ def ready_edit(request, pk):
 @require_http_methods(["GET", "POST"])
 @require_permission("correspondence.prepare")
 def letter_create(request):
-    form = LetterForm(request.POST or None, user=request.user, auto_id="letter_%s")
+    form = LetterForm(request.POST or None, user=request.user, reply_to=_received_to_answer(request), auto_id="letter_%s")
     if request.method == "POST" and form.is_valid():
         try:
             entry = outgoing.create_general(form.cleaned_data, actor=request.user, ip=client_ip(request))
@@ -429,6 +442,17 @@ def letter_create(request):
             messages.success(request, _("حُفظت مسودة الكتاب. راجعها ثم قدّمها للاعتماد."))
             return saved(request, redirect("correspondence:entry_detail", entry.pk))
     return render_editor(request, "correspondence/letter_form.html", {"form": form})
+
+
+def _received_to_answer(request):
+    """الوارد الذي فُتح النموذج من زر «رد» في صفحته. وعند الإرسال يفحص النموذج ما اختير فيه."""
+    received_id = request.GET.get("reply_to")
+    if request.method != "GET" or not received_id:
+        return None
+    try:
+        return get_object_or_404(outgoing.replyable(request.user), pk=received_id)
+    except ValidationError:  # معرّف ليس UUID
+        raise Http404
 
 
 @require_http_methods(["GET", "POST"])
@@ -546,13 +570,13 @@ def letter_submit(request, pk):
     form = SubmitForm(request.POST, entry=_letter_or_404(request, pk))
     form.is_valid()  # مراجع لا يصلح كأنه لم يُختر: الخدمة تقول من يلزم
     reviewer = form.cleaned_data.get("reviewer")
-    return _act(request, pk, lambda who: outgoing.submit(pk, reviewer=reviewer, **_seen(request), **who), _("قُدِّم الكتاب للاعتماد."))
+    return _act(request, pk, lambda who: outgoing.submit(pk, reviewer=reviewer, **_seen_with_reply(request), **who), _("قُدِّم الكتاب للاعتماد."))
 
 
 @require_POST
 @require_permission("correspondence.view")
 def letter_review(request, pk):
-    return _act(request, pk, lambda who: outgoing.review(pk, **_seen(request), **who), _("سُجّلت مراجعتك للكتاب."))
+    return _act(request, pk, lambda who: outgoing.review(pk, **_seen_with_reply(request), **who), _("سُجّلت مراجعتك للكتاب."))
 
 
 @require_POST
@@ -568,7 +592,7 @@ def letter_approve(request, pk):
     def success(entry):
         return _("اعتُمد الكتاب بالرقم %(number)s. دوّن الرقم والتاريخ على النسخة الورقية.") % {"number": entry.reference}
 
-    return _act(request, pk, lambda who: outgoing.approve(pk, **_seen(request), **who), success)
+    return _act(request, pk, lambda who: outgoing.approve(pk, **_seen_with_reply(request), **who), success)
 
 
 @require_POST
@@ -947,12 +971,39 @@ def _is_withdrawn(entry_file):
     return hasattr(entry_file, "withdrawal")
 
 
-def _timeline(entry, rows):
+def _linked_entries(user, entry):
+    """ما يتصل بالقيد من وارد وردوده وكتاب بدء وإلغائه، من الأقدم، ولكل صف صلته في `relation`.
+
+    السير خطوة خطوة عبر القيود المرئية وحدها: ما لا يُبلغ إلا من قيد محجوب لا يظهر، ولا الصلة به.
+    وثلاث خطوات تبلغ من كتاب الإلغاء بقية ردود الوارد؛ فعدد الاستعلامات لا يتبع عدد القيود.
+    """
+    found, frontier = {entry.pk: entry}, [entry]
+    for _step in range(3):
+        above = {pk for row in frontier for pk in (row.reply_to_id, row.refers_to_id) if pk}
+        pks = [row.pk for row in frontier]
+        near = Q(pk__in=above) | Q(reply_to__in=pks) | Q(refers_to__in=pks)
+        frontier = list(visible_entries(user).filter(near).exclude(pk__in=found))
+        if not frontier:
+            break
+        found.update((row.pk, row) for row in frontier)
+    del found[entry.pk]
+    for row in found.values():
+        if row.reply_to_id and (row.reply_to_id in found or row.reply_to_id == entry.pk):
+            row.relation = _("رد نهائي") if row.closes_transaction else _("رد جزئي")
+        else:
+            row.relation = _("الوارد") if row.direction == Direction.INCOMING else row.get_purpose_display()
+    return sorted(found.values(), key=lambda row: row.created_at)
+
+
+def _timeline(user, entry, rows):
     events = AuditEvent.objects.filter(
         Q(object_type="Entry", object_id=str(entry.pk))
         | Q(object_type="EntryFile", object_id__in=[str(row.pk) for row in rows])
     ).exclude(event_code__in=READ_EVENTS)
-    return [{"label": event_label(event.event_code), "event": event} for event in events.select_related("actor").order_by("-created_at")]
+    events = list(events.select_related("actor").order_by("-created_at"))
+    # تسمية الحدث وحدها تقول إن للكتاب وارداً، فلا تُعرض لمن لا يراه
+    hidden = hidden_event_ids(user, [event for event in events if event.event_code == "outgoing_reply_set"])
+    return [{"label": event_label(event.event_code), "event": event} for event in events if event.pk not in hidden]
 
 
 def _incoming_form(request, form, entry=None, duplicates=()):
@@ -977,6 +1028,8 @@ def _act(request, entry_pk, action, success, done=None):
     if not was_archived and before.is_archived:  # يُقرأ من القاعدة: اكتمل فغادر السجل الجاري
         message = _("%(message)s انتقل القيد إلى أرشيف سنة %(year)s.") % {"message": message, "year": before.year}
     messages.success(request, message)
+    if done is None and not visible_entries(request.user).filter(pk=entry_pk).exists():
+        return redirect("correspondence:entry_list")  # رفع التصنيف قد يُسقط رؤية من رفعه
     return done or detail
 
 
@@ -988,6 +1041,11 @@ def _service(entry):
 def _seen(request):
     """بصمة المحتوى كما أرسلتها الصفحة. لا تُحسب هنا: حسابها عند الإرسال يعتمد ما لم يره المستخدم."""
     return {"seen_fingerprint": request.POST.get("seen_fingerprint", "")}
+
+
+def _seen_with_reply(request):
+    """ومعها رمز الوارد المردود عليه وعلامته، لمن يقدّم الكتاب أو يراجعه أو يعتمده."""
+    return {**_seen(request), "seen_reply": request.POST.get("seen_reply", "")}
 
 
 def _file_ids(rows):
@@ -1057,13 +1115,16 @@ def _edit_letter(request, pk, kinds, form_class, template, auto_id):
     return render_editor(request, template, {"form": form, "entry": entry, "is_stale": bool(current), **current})
 
 
-def _letter_context(user, entry, can):
-    """ما تزيده صفحة الصادر على صفحة الوارد."""
+def _letter_context(user, entry, can, linked):
+    """ما تزيده صفحة الصادر على صفحة الوارد. والوارد وكتاب البدء من `linked`، فلا يُذكر محجوب."""
     is_letter = entry.kind in outgoing.LETTER_KINDS
     approver = user.has_permission("correspondence.approve")
     preparer = user.has_permission("correspondence.prepare")
+    shown = {row.pk: row for row in linked}
     return {
         "fingerprint": outgoing.content_fingerprint(entry),
+        "reply_seen": outgoing.reply_token(entry),
+        "reply_to": shown.get(entry.reply_to_id),
         "is_letter": is_letter,
         # من طُلبت منه المراجعة يبدأ بها؛ ومن يعتمد وحده تكون عنده خياراً في «المزيد»
         "review_in_more": can["review"] and can["approve"] and entry.review_requested_from_id != user.pk,
@@ -1071,7 +1132,7 @@ def _letter_context(user, entry, can):
         "stages": _stages(entry) if is_letter else [],
         # ومنهم المنشئ إن شارك: مسودة النظام ينشئها المدير ويعتمدها ما لم يعدّلها
         "participants": [row.user for row in entry.participants.select_related("user").order_by("pk")],
-        "refers_to": visible_entries(user).filter(pk=entry.refers_to_id).first() if entry.refers_to_id else None,
+        "refers_to": shown.get(entry.refers_to_id),
         # السبب لمن ينتظر أن يملك الإجراء، لا لكل من يرى الكتاب
         "approval_problem": outgoing.approval_obstacle(entry, user)
         if is_letter and approver and entry.status == Status.PENDING
@@ -1108,8 +1169,9 @@ def _stages(entry):
     return stages
 
 
-def _letter_forms(entry, can):
+def _letter_forms(user, entry, can, reply_to):
     return {
+        "reply_form": ReplyForm(user=user, entry=entry, current=reply_to, auto_id="reply_%s") if can["reply"] else None,
         "submit_form": SubmitForm(entry=entry, auto_id="submit_%s") if can["submit"] and outgoing.needs_reviewer(entry) else None,
         "return_form": ReasonForm(label=_("سبب الإعادة"), auto_id="return_%s") if can["return"] else None,
         "cancel_form": ReasonForm(label=_("سبب الإلغاء"), auto_id="cancel_%s") if can["cancel"] else None,

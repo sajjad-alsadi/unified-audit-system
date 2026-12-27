@@ -4,12 +4,21 @@
 """
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from apps.correspondence.access import visible_entries
-from apps.correspondence.common import clean_reason, is_preparer, locked_engagement, locked_entry, record, refuse_archived
+from apps.correspondence.common import (
+    changed_links_message,
+    clean_reason,
+    is_preparer,
+    locked_engagement,
+    locked_entry,
+    record,
+    refuse_archived,
+)
 from apps.correspondence.models import Circulation, Classification, Direction, Entry, Kind, Purpose, Status
 
 
@@ -17,43 +26,63 @@ def reclassify(entry_id, classification, circulation_scope, *, actor, ip) -> Ent
     """الرفع لمن سجّل القيد أو أعدّه وللمدير ومعاونه، في أي حالة ولو أُغلق أو أُلغي أو أُرشف؛ والخفض للمدير ومعاونه، ولا يكون لمؤرشف.
 
     كتاب الإلغاء يحمل عدد كتاب البدء ومخاطَبه، فلا يقل عنه: رفع كتاب البدء يرفعه معه، وخفضه دونه مرفوض.
-    ويُقفل كتاب البدء قبله في الحالتين.
+    والرد كذلك مع وارد «سري للغاية»، في تصنيفه وحده. ويُقفل الوارد ثم كتاب البدء قبل ما يتبعهما.
     """
     if classification not in Classification.values or circulation_scope not in Circulation.values:
         raise ValidationError(_("التصنيف أو نطاق التداول غير صحيح."))
     level = classification, circulation_scope
     with transaction.atomic():
-        start = _locked_start_letter_of(actor, entry_id)
+        found = get_object_or_404(visible_entries(actor), pk=entry_id)
+        received = found.reply_to_id and _locked(pk=found.reply_to_id)[0]
+        start = found.purpose == Purpose.CANCELLATION and _locked(pk=found.refers_to_id)[0]
         entry = locked_entry(actor, entry_id)
+        if entry.reply_to_id != found.reply_to_id:
+            raise ValidationError(changed_links_message())
         lowers = _is_lower(entry, classification, circulation_scope)
         if not may_reclassify(actor, entry) or (lowers and not actor.has_permission("correspondence.approve")):
             raise PermissionDenied
         if lowers:
             refuse_archived(entry)
-            if start is not None and _is_lower(start, *level):
+            if start and _is_lower(start, *level):
                 raise ValidationError(_("لا يقل تصنيف كتاب الإلغاء ولا نطاق تداوله عن كتاب البدء الذي يشير إليه."))
+            if received and reply_level(received, entry, classification) != level[0]:
+                raise ValidationError(_("لا يقل تصنيف الرد عن الوارد الذي يرد عليه ما دام الوارد «سري للغاية»."))
         if _level(entry) != level:
-            changes = [(entry, level, {})]
-            changes += [(row, _at_least(row, *level), {"follows_start_letter": True}) for row in _locked_cancellations_of(entry)]
-            _change_levels([change for change in changes if _level(change[0]) != change[1]], actor, ip)
+            changes = [(entry, level, {}), *_locked_followers(entry, level)]
+            change_levels([change for change in changes if _level(change[0]) != change[1]], actor, ip)
     return entry
 
 
-def _locked_start_letter_of(user, entry_id):
-    """كتاب البدء الذي يشير إليه كتاب الإلغاء هذا، مقفلاً؛ وNone لغيره."""
-    start_id = visible_entries(user).filter(pk=entry_id, purpose=Purpose.CANCELLATION).values_list("refers_to_id", flat=True).first()
-    return start_id and Entry.objects.select_for_update(of=("self",)).get(pk=start_id)
+def reply_level(received, letter, classification=None):
+    """تصنيف الرد على هذا الوارد: لا يقل عنه إن كان «سري للغاية» (قرار خطة متابعة الوارد 5)، وإلا فتصنيفه."""
+    if received.classification == Classification.TOP_SECRET:
+        return Classification.TOP_SECRET
+    return classification or letter.classification
 
 
-def _locked_cancellations_of(entry):
-    """كتب الإلغاء التي تشير إلى كتاب البدء هذا، ولو أُلغيت: رقمها ومحتواها باقيان في السجل."""
-    if entry.kind != Kind.START:
+def _locked_followers(entry, level):
+    """ما يرتفع مع القيد من كتب، مقفلاً: كتب الإلغاء مع كتاب البدء، والردود مع وارد صار «سري للغاية» ومعها كتب إلغائها.
+
+    ومنها ما أُلغي أو صدر: رقمه ومحتواه باقيان في السجل. وكتب البدء تُقفل قبل غيرها.
+    """
+    cancellations = Q(purpose=Purpose.CANCELLATION, refers_to__kind=Kind.START)
+    if entry.kind == Kind.START:
+        return [(row, _at_least(row, *level), {"follows_start_letter": True}) for row in _locked(cancellations, refers_to=entry)]
+    if entry.direction != Direction.INCOMING or level[0] != Classification.TOP_SECRET:
         return []
-    rows = Entry.objects.select_for_update(of=("self",)).filter(refers_to=entry, purpose=Purpose.CANCELLATION, is_deleted=False)
-    return list(rows.order_by("pk"))
+    starts = _locked(reply_to=entry, kind=Kind.START)
+    others = _locked(Q(reply_to=entry) & ~Q(kind=Kind.START) | cancellations & Q(refers_to__in=starts))
+    related = {"follows_incoming": True, "related_entry_id": str(entry.pk)}
+    return [(row, (level[0], row.circulation_scope), related) for row in (*starts, *others)]
 
 
-def _change_levels(changes, actor, ip):
+def _locked(*conditions, **filters):
+    """قيود غير محذوفة مقفلة بترتيب إنشائها."""
+    rows = Entry.objects.select_for_update(of=("self",)).filter(*conditions, is_deleted=False, **filters)
+    return list(rows.order_by("created_at", "pk"))
+
+
+def change_levels(changes, actor, ip):
     """(القيد المقفل، مستواه الجديد، ما يزاد على حدثه). تُحفظ كلها قبل أول حدث."""
     old = [_level(entry) for entry, _new, _detail in changes]
     with transaction.atomic():

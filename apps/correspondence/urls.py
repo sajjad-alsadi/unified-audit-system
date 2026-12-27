@@ -29,6 +29,7 @@ urlpatterns = [
     path("<uuid:pk>/rearchive/", views.entry_rearchive, name="entry_rearchive"),
     path("<uuid:pk>/classification/", views.entry_reclassify, name="entry_reclassify"),
     path("<uuid:pk>/engagement/", views.entry_link, name="entry_link"),
+    path("<uuid:pk>/reply/", views.entry_reply, name="entry_reply"),
     path("<uuid:pk>/letter/", views.ready_edit, name="ready_edit"),
     path("<uuid:pk>/text/", views.letter_edit, name="letter_edit"),
     path("<uuid:pk>/text/preview/", views.letter_preview, name="letter_preview"),

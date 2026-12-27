@@ -13,6 +13,7 @@ from apps.correspondence.models import Entry
 from apps.correspondence.numbering import set_opening_number
 from apps.correspondence.services import create_start_draft, engagement_cancelled
 from apps.engagements.models import EngagementMember
+from tests.test_correspondence_outgoing import seen_now
 from tests.ui.browser.audit import audit_counts, run_audit
 from tests.ui.browser.harness import BrowserTestCase
 from tests.ui.browser.sessions import session_cookie
@@ -130,7 +131,7 @@ class DetailTabsJourneyTests(BrowserTestCase):
         set_opening_number("outgoing", 39, **who)
         start = create_start_draft(other.pk, **who)
         for step in (outgoing.submit, outgoing.approve):
-            step(start.pk, seen_fingerprint=outgoing.content_fingerprint(Entry.objects.get(pk=start.pk)), **who)
+            step(start.pk, **seen_now(start), **who)
         engagements.filter(pk=other.pk).update(status="cancelled", cancelled_reason="سبب تجريبي")
         engagement_cancelled(other.pk, **who)
         for tab in ("", "letters"):

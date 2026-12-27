@@ -1,6 +1,8 @@
 """شاشات سجل البريد في المتصفح: حجم الملفات، والحقل التابع لنوع الجهة، ونموذج سحب الملف من صفه."""
 from django.urls import reverse
 
+from apps.correspondence import entries, referrals
+from apps.correspondence.models import Entry
 from tests.ui.browser.harness import BrowserTestCase
 from tests.ui.browser.sessions import session_cookie
 from tests.ui.browser.test_journey import FAST_HASHER
@@ -161,3 +163,63 @@ class ReferDialogTests(BrowserTestCase):
             self.assertTrue(page.get_by_text(f"محال إلى: {supervisor.full_name}").is_visible())
         with self.subTest("الرؤية سقطت"):  # من «إعادة الإحالة»
             self.assertRefers(supervisor, entry, auditor, register)
+
+
+@FAST_HASHER
+class ReplyDialogTests(BrowserTestCase):
+    """زر «رد» في صفحة الوارد، وتغيير الوارد المردود عليه من صفحة الكتاب."""
+
+    def setUp(self):
+        super().setUp()
+        self.data = build_demo_dataset()
+        self.head, self.supervisor = self.data.users["head1"], self.data.users["sup1"]
+
+    def open(self, user, entry):
+        page = self.new_page(cookies=[session_cookie(user, self.live_server_url)])
+        page.goto(self.live_server_url + self.detail(entry), wait_until="networkidle")
+        return page
+
+    def detail(self, entry):
+        return reverse("correspondence:entry_detail", args=[entry.pk])
+
+    def test_reply_dialog_lands_on_the_new_letter(self):
+        received = self.data.mail[0]
+        page = self.open(self.head, received)
+        page.get_by_role("link", name="رد", exact=True).click()
+        form = page.locator("#uas-editor[open] form")
+        self.assertEqual(form.locator("[name=reply_to]").input_value(), str(received.pk))
+        self.assertEqual(form.locator("[name=addressee]").input_value(), received.party_name)
+        self.assertTrue(form.locator("[name=closes_transaction]").is_checked())
+        form.locator("[name=addressee]").fill("جهة تجريبية")
+        form.locator("[name=body]").fill("نص الرد.")
+        form.locator("[name=subject]").fill(" ")
+        form.locator("button[type=submit]").first.click()  # يرفضه الخادم: يبقى النموذج بما كُتب وباختيار الوارد
+        form.locator("[name=subject][aria-invalid=true]").wait_for()
+        self.assertEqual(form.locator("[name=reply_to]").input_value(), str(received.pk))
+        form.locator("[name=subject]").fill("رد تجريبي")
+        form.locator("button[type=submit]").first.click()
+        page.locator("#uas-editor[open]").wait_for(state="detached")
+        page.wait_for_load_state("networkidle")
+        letter = Entry.objects.get(reply_to=received)
+        self.assertEqual(page.url, self.live_server_url + self.detail(letter))
+        self.assertTrue(page.locator("[data-toast]", has_text="حُفظت مسودة الكتاب").is_visible())
+        page.locator(".uas-cards a", has_text=f"وارد {received.reference}").click()
+        page.wait_for_url(self.live_server_url + self.detail(received))
+        self.assertTrue(page.get_by_role("heading", name="القيود المرتبطة").is_visible())
+
+    def test_actor_who_loses_the_letter_ends_in_the_register(self):
+        for name in ("sup1", "aud1"):
+            self.data.users[name].division = "it_payment_systems"
+            self.data.users[name].save()
+        received, letter, who = self.data.mail[0], self.data.letters[0], {"actor": self.head, "ip": "127.0.0.1"}
+        entries.reclassify(received.pk, "top_secret", received.circulation_scope, **who)
+        referrals.refer(received.pk, assignee=self.supervisor, instructions="", due_on=None, seen_referral_id=None, **who)
+        page = self.open(self.supervisor, letter)
+        page.locator(".uas-menu > summary", has_text="المزيد").click()
+        page.locator("summary", has_text="ربط بوارد يرد عليه").click()
+        form = page.locator(f"form[action='{reverse('correspondence:entry_reply', args=[letter.pk])}']")
+        form.locator("[name=reply_to]").select_option(str(received.pk))
+        form.locator("button[type=submit]").click()
+        page.wait_for_url(self.live_server_url + reverse("correspondence:entry_list"))
+        self.assertTrue(page.locator("[data-toast]", has_text="حُفظ الوارد الذي يرد عليه الكتاب.").is_visible())
+        self.assertEqual(Entry.objects.get(pk=letter.pk).classification, "top_secret")

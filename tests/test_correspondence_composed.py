@@ -50,7 +50,7 @@ from apps.reports.pdf import weasyprint_available
 from tests import test_correspondence_outgoing_views as outgoing_views
 from tests.base import assert_rows_locked_before_first_event, make_user, open_register, race
 from tests.test_correspondence_files import TEST_CARD, note
-from tests.test_correspondence_outgoing import IP, STALE, OutgoingTestCase, letter_data, other_pdf
+from tests.test_correspondence_outgoing import IP, STALE, OutgoingTestCase, letter_data, other_pdf, seen_now
 
 BODY = "نود إعلامكم بموعد الزيارة.\nنرجو تهيئة الكشوفات."
 PDF = b"%PDF-1.7 generated"
@@ -599,7 +599,7 @@ class CommitTests(TransactionTestCase):
         self.deputy = make_user("deputy", "head", head_title="deputy")
         preparer = make_user("preparer", "auditor")
         self.entry = outgoing.create_general({**letter_data(), "body": BODY}, actor=preparer, ip=IP)
-        self.seen = {"seen_fingerprint": outgoing.content_fingerprint(self.entry)}
+        self.seen = seen_now(self.entry)
         outgoing.submit(self.entry.pk, actor=preparer, ip=IP, **self.seen)
 
     def approve_by(self, user):
@@ -962,7 +962,7 @@ class PageTests(ComposedPageTestCase):
         entry = self.pending()
         self.render.side_effect = LetterPdfError("boom")
         seen = self.fingerprint(self.director, entry)
-        response = self.post(self.director, "approve", entry.pk, data={"seen_fingerprint": seen}, follow=True)
+        response = self.post(self.director, "approve", entry.pk, data={**seen_now(entry), "seen_fingerprint": seen}, follow=True)
         self.assertIn("تعذر توليد", self.messages(response))
         self.assertEqual(self.fresh(entry).status, Status.PENDING)
 

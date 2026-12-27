@@ -9654,3 +9654,99 @@ msgstr "If you choose someone else, the current assignee can no longer see the e
 msgctxt "مهلة وارد"
 msgid "متأخر"
 msgstr "Overdue"
+
+msgid "لا يُربط الرد بوارده بتعديل جماعي."
+msgstr "Bulk updates cannot link a reply to its incoming letter."
+
+msgid "لا يكون الرد إلا على وارد."
+msgstr "Only an incoming letter can be replied to."
+
+msgid "لا يُغلق الوارد برد إلا بعد صدوره، وهو رد نهائي عليه."
+msgstr "An incoming letter is closed by a reply only when that reply is final and has been issued."
+
+msgid "تغيّرت ارتباطات القيد أثناء الإجراء؛ أعد المحاولة."
+msgstr "The entry’s links changed during this action. Try again."
+
+msgid "لا يقل تصنيف الرد عن الوارد الذي يرد عليه ما دام الوارد «سري للغاية»."
+msgstr "A reply cannot be classified lower than its incoming letter while that letter is top secret."
+
+msgid "اختر الوارد الذي يرد عليه الكتاب."
+msgstr "Select the incoming letter this letter replies to."
+
+msgid "الوارد غير موجود أو مغلق أو خارج نطاقك."
+msgstr "The incoming letter does not exist, is closed, or is outside your scope."
+
+msgid "تحديد الوارد الذي يرد عليه كتاب صادر"
+msgstr "Set the incoming letter an outgoing letter replies to"
+
+msgid "رد نهائي يُغلق الوارد حين تُرفع نسخته الموقّعة"
+msgstr "Final reply: close the incoming letter when the signed copy is uploaded"
+
+msgid "أزل العلامة إن كان رداً جزئياً، فيبقى الوارد مفتوحاً."
+msgstr "Clear this for a partial reply, so the incoming letter stays open."
+
+msgid "الرد على وارد"
+msgstr "Reply to an incoming letter"
+
+msgid "الوارد الذي يرد عليه (اختياري)"
+msgstr "Incoming letter being answered (optional)"
+
+msgid "الرد على وارد «سري للغاية» يُحفظ بتصنيفه."
+msgstr "A reply to a top secret incoming letter is saved as top secret."
+
+msgid "الوارد الذي يرد عليه"
+msgstr "Incoming letter being answered"
+
+msgid "ليس رداً على وارد"
+msgstr "Not a reply"
+
+msgid "رد نهائي"
+msgstr "Final reply"
+
+msgid "رد جزئي"
+msgstr "Partial reply"
+
+msgid "حُفظ الوارد الذي يرد عليه الكتاب."
+msgstr "The incoming letter this letter answers was saved."
+
+msgid "تغيير الوارد المردود عليه"
+msgstr "Change the incoming letter answered"
+
+msgid "ربط بوارد يرد عليه"
+msgstr "Link to an incoming letter it answers"
+
+msgid "حفظ الوارد"
+msgstr "Save incoming letter"
+
+msgid "رد على"
+msgstr "Reply to"
+
+msgid "الوارد"
+msgstr "Incoming"
+
+msgid "الرد"
+msgstr "Reply"
+
+#, python-format
+msgid "هذا رد نهائي على الوارد %(number)s: يُغلق الوارد حين تُرفع النسخة الموقّعة."
+msgstr "This is a final reply to incoming letter %(number)s. Uploading the signed copy closes the incoming letter."
+
+#, python-format
+msgid "هذا رد جزئي على الوارد %(number)s: يبقى الوارد مفتوحاً بعد صدوره."
+msgstr "This is a partial reply to incoming letter %(number)s. The incoming letter stays open after this reply is issued."
+
+msgid "القيد"
+msgstr "Entry"
+
+msgid "الصلة"
+msgstr "Relationship"
+
+msgid "القيود المرتبطة"
+msgstr "Linked entries"
+
+msgid "القيود المرتبطة من الأقدم"
+msgstr "Linked entries, oldest first"
+
+msgctxt "على وارد"
+msgid "رد"
+msgstr "Reply"

@@ -1,0 +1,17 @@
+{% load i18n ui %}
+{# القيود المرتبطة المرئية وحدها، من الأقدم: linked #}
+{% translate "القيد" as h_entry %}{% translate "الموضوع" as h_subject %}{% translate "الصلة" as h_relation %}{% translate "التاريخ" as h_date %}{% translate "الحالة" as h_status %}
+<div class="card"><header><h2>{% translate "القيود المرتبطة" %}</h2></header><section class="uas-tablewrap">
+<table class="table uas-cards"><caption class="sr-only">{% translate "القيود المرتبطة من الأقدم" %}</caption>
+<thead><tr><th class="col-long" scope="col">{{ h_entry }}</th><th class="col-text" scope="col">{{ h_subject }}</th><th class="col-long" scope="col">{{ h_relation }}</th><th class="col-date" scope="col">{{ h_date }}</th><th class="col-status" scope="col">{{ h_status }}</th></tr></thead>
+<tbody>
+{% for row in linked %}
+<tr>
+<td class="col-long" data-label="{{ h_entry }}"><a href="{% url 'correspondence:entry_detail' row.pk %}">{{ row.get_kind_display }} {% if row.reference %}{{ row.reference|bdi }}{% else %}{% translate "بلا عدد" %}{% endif %}</a></td>
+<td class="col-text" data-label="{{ h_subject }}">{{ row.subject }}</td>
+<td class="col-long" data-label="{{ h_relation }}">{{ row.relation|default:"—" }}</td>
+<td class="col-date" data-label="{{ h_date }}">{{ row.dated_on|date:"Y/m/d"|default:"—"|bdi }}</td>
+<td class="col-status" data-label="{{ h_status }}">{% status_badge row.status row.get_status_display %}</td>
+</tr>
+{% endfor %}
+</tbody></table></section></div>

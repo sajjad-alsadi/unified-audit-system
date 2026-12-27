@@ -55,7 +55,7 @@ from tests.base import make_user, open_register, race, seed_letter_templates, wa
 from tests.test_correspondence_archive import DECEMBER, JANUARY, MIDNIGHT
 from tests.test_correspondence_files import note, upload
 from tests.test_correspondence_incoming import IncomingTestCase
-from tests.test_correspondence_outgoing import IP, letter_data, other_pdf
+from tests.test_correspondence_outgoing import IP, letter_data, other_pdf, seen_now
 from tests.test_correspondence_referrals import ReferralMixin
 from tests.test_correspondence_reports import ReportTestCase
 
@@ -67,6 +67,7 @@ DISMISSAL = "correspondence_gapdismissal"
 REFERRAL = "correspondence_referral"
 
 entry_migration = importlib.import_module("apps.correspondence.migrations.0003_register_protection")
+reply_migration = importlib.import_module("apps.correspondence.migrations.0008_replies")
 referral_migration = importlib.import_module("apps.correspondence.migrations.0007_referrals")
 gap_migration = importlib.import_module("apps.correspondence.migrations.0006_letter_gaps")
 composed_migration = importlib.import_module("apps.correspondence.migrations.0005_composed_letters")
@@ -81,8 +82,8 @@ FIXED_ENGAGEMENT = ("report", "start", "cancellation")
 
 class MigrationTests(SimpleTestCase):
     def test_trigger_freezes_exactly_what_the_model_freezes(self):
-        self.assertEqual(composed_migration.FROZEN, FROZEN_FIELDS)
-        self.assertEqual(entry_migration.FROZEN_OUTGOING, FROZEN_OUTGOING_FIELDS)
+        self.assertEqual(reply_migration.FROZEN, FROZEN_FIELDS)
+        self.assertEqual(reply_migration.FROZEN_OUTGOING, FROZEN_OUTGOING_FIELDS)
         self.assertEqual(entry_migration.FROZEN_INCOMING, FROZEN_INCOMING_FIELDS)
         self.assertEqual(
             referral_migration.TRANSITIONS,
@@ -111,6 +112,8 @@ class MigrationTests(SimpleTestCase):
                 referral_migration.create_triggers,
                 referral_migration.drop_triggers,
                 referral_migration.restrict_app_role,
+                reply_migration.protect_replies,
+                reply_migration.restore_previous_functions,
                 report_migration.create_trigger,
                 report_migration.drop_trigger,
                 report_migration.restrict_app_role,
@@ -151,6 +154,8 @@ class SqlTestCase(ReferralMixin, ReportTestCase):
             return DECEMBER + timedelta(days=400)
         if isinstance(field, models.DateField):
             return date(2020, 1, 1)
+        if isinstance(field, models.BooleanField):
+            return not current
         if isinstance(field, models.IntegerField):
             return (current or 0) + 7
         return uuid.uuid4() if isinstance(field, models.UUIDField) else "zz"
@@ -206,7 +211,7 @@ class EntryTriggerTests(SqlTestCase):
         for name, entry in self.numbered().items():
             entry = self.fresh(entry)
             own = FROZEN_OUTGOING_FIELDS if entry.direction == OUT else FROZEN_INCOMING_FIELDS
-            fixed = {*FROZEN_FIELDS, *own, "status", "is_deleted", "current_referral_id", *(["engagement_id"] if name in FIXED_ENGAGEMENT else [])}
+            fixed = {*FROZEN_FIELDS, *own, "status", "is_deleted", "current_referral_id", "closed_by_reply_id", *(["engagement_id"] if name in FIXED_ENGAGEMENT else [])}
             for column in [field.attname for field in Entry._meta.concrete_fields if field.attname not in fixed]:
                 with self.subTest(entry=name, column=column):
                     self.write(entry, **{column: self.other(entry, column)})
@@ -678,6 +683,77 @@ class ReferralTriggerTests(SqlTestCase):
 
 
 @on_postgres
+class ReplyTriggerTests(SqlTestCase):
+    def setUp(self):
+        super().setUp()
+        self.received, self.another = (self.register(actor=self.director) for _ in range(2))
+
+    def reply(self, status=Status.ISSUED, **fields):
+        numbered = {"year": 2026, "number": 900 + Entry.objects.count(), "dated_on": DECEMBER.date()} if status != Status.DRAFT else {}
+        return self.outgoing(kind=Kind.GENERAL, body="نص", addressee="جهة", status=status, **{"reply_to": self.received, **numbered, **fields})
+
+    def inserted(self, row, **values):
+        """نسخة من الصف بإدراج خام، بهذه القيم بدل قيمه."""
+        fields = [field.column for field in Entry._meta.concrete_fields]
+        values = {"id": uuid.uuid4(), "number": None if row.number is None else row.number + 50, **values}
+        chosen = ", ".join("%s" if column in values else column for column in fields)
+        params = [values[column] for column in fields if column in values]
+        self.sql(f"INSERT INTO {ENTRY} ({', '.join(fields)}) SELECT {chosen} FROM {ENTRY} WHERE id = %s", *params, row.pk)
+
+    def test_a_reply_answers_an_incoming_entry_only(self):
+        draft, message = self.reply(Status.DRAFT), "answers an incoming entry only"
+        for name, target in (("letter", self.reply().pk), ("draft", self.outgoing().pk), ("itself", draft.pk), ("missing", uuid.uuid4())):
+            with self.subTest(name):
+                self.assertBlocked(message, self.write, draft, reply_to_id=target)
+                self.assertBlocked(message, self.inserted, draft, reply_to_id=target)
+                self.assertBlocked(message, self.inserted, self.reply(), reply_to_id=target)
+        self.write(draft, reply_to_id=self.another.pk)
+        self.inserted(draft)
+
+    def test_only_letters_reply(self):
+        for entry in (self.received, self.entry_of(self.issued_report())):
+            with self.subTest(kind=entry.kind):
+                self.assertBlocked("chk_correspondence_reply_kind", self.inserted, entry, reply_to_id=self.another.pk)
+
+    def test_closed_only_by_an_issued_final_reply_to_the_same_entry(self):
+        right, message = self.reply(), "issued final reply"
+        wrong = {
+            "ليس رداً": self.reply(reply_to=None),
+            "رد على غيره": self.reply(reply_to=self.another),
+            "رد جزئي": self.reply(closes_transaction=False),
+            "معتمد لم يصدر": self.reply(Status.APPROVED),
+            "ملغى": self.reply(Status.CANCELLED),
+            "مسودة": self.reply(Status.DRAFT),
+            "وارد": self.another,
+        }
+        self.on_incoming("close_incoming", self.received, "انتهى")
+        for name, row in wrong.items():
+            with self.subTest(name):
+                self.assertBlocked(message, self.write, self.received, closed_by_reply_id=row.pk)
+                self.assertBlocked(message, self.inserted, self.received, closed_by_reply_id=row.pk)
+        self.assertBlocked(message, self.write, self.another, status="closed", closed_by_reply_id=right.pk)
+        self.write(self.received, closed_by_reply_id=right.pk)
+        self.write(self.received, closed_by_reply_id=None)
+
+    def test_the_reply_is_issued_before_its_incoming_is_closed(self):
+        reply = self.reply(Status.APPROVED)
+        closing = {"status": "closed", "closed_by_reply_id": reply.pk}
+        self.assertBlocked("issued final reply", self.write, self.received, **closing)
+        self.write(reply, status="issued")
+        self.write(self.received, **closing)
+
+    def test_an_outgoing_letter_is_never_closed_by_a_reply(self):
+        self.assertBlocked("immutable|issued final reply|chk_", self.write, self.reply(), closed_by_reply_id=self.reply().pk)
+
+
+REPLY_COLUMNS = {"reply_to_id", "closes_transaction", "closed_by_reply_id"}
+
+
+def without_replies(rows):
+    return [{column: value for column, value in row.items() if column not in REPLY_COLUMNS} for row in rows]
+
+
+@on_postgres
 class ReferralMigrationTests(TransactionTestCase):
     """رجوع 0007 وعودته ببيانات 0.29.0، ورفضه متى وُجدت إحالة."""
 
@@ -718,7 +794,7 @@ class ReferralMigrationTests(TransactionTestCase):
         before = self.rows()
         for _round in range(2):
             self.migrate("0006_letter_gaps")
-            self.assertEqual(self.rows(), [{k: v for k, v in row.items() if k != "current_referral_id"} for row in before])
+            self.assertEqual(self.rows(), [{k: v for k, v in row.items() if k != "current_referral_id"} for row in without_replies(before)])
             self.assertNotIn(REFERRAL, connection.introspection.table_names())
             self.assertNotIn("correspondence_entry_relations", self.functions())
             self.move("closed", "registered")
@@ -726,7 +802,7 @@ class ReferralMigrationTests(TransactionTestCase):
                 with self.assertRaisesRegex(DatabaseError, message):
                     self.sql(f"UPDATE {ENTRY} SET {statement}")
             self.migrate("0007_referrals")
-            self.assertEqual(self.rows(), before)
+            self.assertEqual(self.rows(), without_replies(before))
             with self.assertRaisesRegex(DatabaseError, "immutable"):
                 self.sql(f"UPDATE {ENTRY} SET number = 5")
 
@@ -739,6 +815,61 @@ class ReferralMigrationTests(TransactionTestCase):
             with self.subTest(target), self.assertRaisesRegex(RuntimeError, "0007"):
                 self.migrate(target)
             self.assertEqual((self.rows(), set(MigrationRecorder(connection).applied_migrations())), (rows, migrations))
+
+
+@on_postgres
+class ReplyMigrationTests(ReferralMigrationTests):
+    """رجوع 0008 وعودته ببيانات 0.29.0، ورفضه متى وُجد رد أو إحالة."""
+
+    test_goes_back_and_forth_before_the_first_referral = None
+
+    def sources(self):
+        return dict(self.sql(
+            "SELECT proname, prosrc FROM pg_proc WHERE proname IN ('correspondence_entry_numbered', 'correspondence_entry_relations')"
+        ))
+
+    def test_restores_the_functions_of_the_previous_migration(self):
+        before, latest = self.rows(), self.sources()
+        self.assertEqual(len(latest), 2)
+        for _round in range(2):
+            self.migrate("0007_referrals")
+            self.assertEqual(self.rows(), without_replies(before))
+            for name, sql in (
+                ("correspondence_entry_numbered", referral_migration.ENTRY_FUNCTION_SQL),
+                ("correspondence_entry_relations", referral_migration.RELATION_FUNCTION_SQL),
+            ):
+                self.assertIn(self.sources()[name].strip(), sql)
+                self.assertNotIn("reply", self.sources()[name])
+            with self.assertRaisesRegex(DatabaseError, "immutable"):
+                self.sql(f"UPDATE {ENTRY} SET number = 5")
+            self.move("closed", "registered")
+            self.migrate("0008_replies")
+            self.assertEqual((self.rows(), self.sources()), (before, latest))
+
+    def test_refused_once_replies_or_referrals_exist(self):
+        letter = Entry.objects.create(
+            direction=OUT, kind=Kind.GENERAL, status=Status.DRAFT, subject="رد", body="نص", addressee="جهة", issuer=1, created_by=self.director,
+        )
+        cases = {"reply": {"reply_to_id": self.entry.pk}, "partial": {"closes_transaction": False}}
+        for name, fields in cases.items():
+            self.sql(f"DELETE FROM {ENTRY} WHERE status = 'draft'")
+            Entry.objects.create(**{field.attname: getattr(letter, field.attname) for field in Entry._meta.concrete_fields} | fields)
+            self.assertRefusedUnchanged(name)
+        self.sql(f"DELETE FROM {ENTRY} WHERE status = 'draft'")
+        self.migrate("0007_referrals")  # بلا رد ولا إحالة يعود
+        self.migrate("0008_replies")
+        referrals.refer(
+            self.entry.pk, assignee=self.director, instructions="", due_on=None, seen_referral_id=None, actor=self.director, ip=IP
+        )
+        self.assertRefusedUnchanged("referral")
+
+    def assertRefusedUnchanged(self, name):
+        state = self.rows(), self.sources(), set(MigrationRecorder(connection).applied_migrations())
+        for target in ("0007_referrals", "0006_letter_gaps"):
+            with self.subTest(name, target=target):
+                with self.assertRaisesRegex(RuntimeError, "0008"):
+                    self.migrate(target)
+                self.assertEqual((self.rows(), self.sources(), set(MigrationRecorder(connection).applied_migrations())), state)
 
 
 @on_postgres
@@ -861,7 +992,7 @@ class ConcurrencyTests(TransactionTestCase):
 
     def approving(self, actor=None):
         entry = outgoing.create_ready(letter_data(), other_pdf(), actor=self.preparer, ip=IP, pan_attestation=True)
-        seen = {"seen_fingerprint": outgoing.content_fingerprint(entry)}
+        seen = seen_now(entry)
         outgoing.submit(entry.pk, actor=self.preparer, ip=IP, **seen)
         return lambda: outgoing.approve(entry.pk, actor=actor or self.director, ip=IP, **seen)
 
@@ -1022,6 +1153,100 @@ class ConcurrencyTests(TransactionTestCase):
 
         self.assertEqual(race(refer_slowly, close, refused=PermissionDenied), ["ok", "refused"])
         self.assertEqual(Entry.objects.get(pk=entry.pk).status, Status.REFERRED)
+
+    def in_order(self, first, second, **kwargs):
+        """الثاني يبدأ والأول ممسك أقفاله، فيتوقف عندها حتى يثبت الأول."""
+        done = Event()
+
+        def hold():
+            with transaction.atomic():
+                first()
+                done.set()
+                wait_until_blocked()
+
+        def follow():
+            self.assertTrue(done.wait(10))
+            second()
+
+        return race(hold, follow, **kwargs)
+
+    def replying(self, received, approve=True):
+        letter = outgoing.create_ready(
+            letter_data(reply_to=received), other_pdf(), actor=self.preparer, ip=IP, pan_attestation=True
+        )
+        if approve:
+            outgoing.submit(letter.pk, actor=self.preparer, ip=IP, **seen_now(letter))
+            outgoing.approve(letter.pk, actor=self.director, ip=IP, **seen_now(letter))
+        return letter
+
+    def signing(self, letter):
+        return lambda: outgoing.attach_signed(
+            letter.pk, other_pdf("signed.pdf"), actor=self.preparer, ip=IP, pan_attestation=True, match_attested=True
+        )
+
+    def raising(self, entry):
+        return lambda: entries.reclassify(entry.pk, "top_secret", "limited_distribution", actor=self.director, ip=IP)
+
+    def now(self, entry):
+        return Entry.objects.get(pk=entry.pk)
+
+    def test_reply_issued_against_manual_close(self):
+        for reply_first in (True, False):
+            received = self.received()
+            letter = self.replying(received)
+
+            def close():
+                incoming.close_incoming(received.pk, "انتهى", actor=self.deputy, ip=IP)
+
+            sign = self.signing(letter)
+            with self.subTest(reply_first=reply_first):
+                results = self.in_order(sign, close) if reply_first else self.in_order(close, sign)
+                self.assertEqual(results, ["ok", "refused" if reply_first else "ok"])
+                self.assertEqual(self.now(letter).status, Status.ISSUED)
+                entry = self.now(received)
+                expected = ("صدر رد نهائي", letter) if reply_first else ("انتهى", None)
+                self.assertEqual((entry.status, entry.close_reason, entry.closed_by_reply), (Status.CLOSED, *expected))
+                self.assertEqual(AuditEvent.objects.filter(event_code="incoming_closed", object_id=str(received.pk)).count(), 1)
+
+    def test_reply_issued_against_another_referral(self):
+        for reply_first in (True, False):
+            received = self.received()
+            first = self.referring(received, self.deputy)()
+            letter = self.replying(received)
+            sign, refer = self.signing(letter), self.referring(received, self.preparer, first.pk)
+            with self.subTest(reply_first=reply_first):
+                results = self.in_order(sign, refer) if reply_first else self.in_order(refer, sign)
+                self.assertEqual(results, ["ok", "refused" if reply_first else "ok"])
+                entry = self.now(received)
+                self.assertEqual((entry.status, entry.closed_by_reply), (Status.CLOSED, letter))
+                self.assertEqual(entry.current_referral.assignee, self.deputy if reply_first else self.preparer)
+
+    def test_reply_issued_against_raising_its_incoming(self):
+        for reply_first in (True, False):
+            received = self.received()
+            letter = self.replying(received)
+            actions = [self.signing(letter), self.raising(received)]
+            with self.subTest(reply_first=reply_first):
+                self.assertEqual(self.in_order(*(actions if reply_first else reversed(actions))), ["ok", "ok"])
+                self.assertEqual((self.now(letter).status, self.now(received).closed_by_reply), (Status.ISSUED, letter))
+                self.assertEqual({self.now(received).classification, self.now(letter).classification}, {"top_secret"})
+
+    def test_changing_the_incoming_against_raising_either(self):
+        """المرفوع هو القديم أو الجديد: الرد على وارد رُفع لا يبقى دونه أياً كان السابق."""
+        for raised, change_first in ((which, first) for which in ("old", "new") for first in (True, False)):
+            old, new = self.received(), self.received()
+            letter = self.replying(old, approve=False)
+            seen = seen_now(letter)["seen_reply"]
+
+            def change():
+                outgoing.set_reply(letter.pk, new.pk, True, seen_reply=seen, actor=self.preparer, ip=IP)
+
+            actions = [change, self.raising(old if raised == "old" else new)]
+            with self.subTest(raised=raised, change_first=change_first):
+                self.assertEqual(self.in_order(*(actions if change_first else reversed(actions))), ["ok", "ok"])
+                # تبع القديم إن رُفع وهو رد عليه، ولا يتبعه بعد أن تركه
+                expected = "secret" if raised == "old" and change_first else "top_secret"
+                self.assertEqual((self.now(letter).reply_to, self.now(letter).classification), (new, expected))
 
     def test_reopen_against_rearchive(self):
         self.approving()()

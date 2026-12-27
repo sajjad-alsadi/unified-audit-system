@@ -8,7 +8,7 @@ from apps.correspondence import outgoing
 from apps.correspondence.models import Entry, Status
 from apps.correspondence.numbering import set_opening_number
 from tests.test_correspondence_files import pdf_bytes
-from tests.test_correspondence_outgoing import letter_data, other_pdf
+from tests.test_correspondence_outgoing import letter_data, other_pdf, seen_now
 from tests.ui.browser.audit import audit_counts, run_audit
 from tests.ui.browser.harness import BrowserTestCase
 from tests.ui.browser.sessions import session_cookie
@@ -26,7 +26,7 @@ class LetterCycleTests(BrowserTestCase):
         set_opening_number("outgoing", 39, actor=self.head, ip="127.0.0.1")
         who = {"actor": author, "ip": "127.0.0.1"}
         self.entry = outgoing.create_ready(letter_data(), other_pdf(), pan_attestation=True, **who)
-        outgoing.submit(self.entry.pk, seen_fingerprint=outgoing.content_fingerprint(self.entry), **who)
+        outgoing.submit(self.entry.pk, **seen_now(self.entry), **who)
 
     def open(self, **options):
         page = self.new_page(cookies=[session_cookie(self.head, self.live_server_url)], **options)
@@ -100,8 +100,7 @@ class LetterCycleTests(BrowserTestCase):
                 self.assertEqual(form.locator("[name=subject]").input_value(), "ما كتبته")
 
     def test_cancel_consequence_stands_under_its_button(self):
-        seen = outgoing.content_fingerprint(Entry.objects.get(pk=self.entry.pk))
-        outgoing.approve(self.entry.pk, seen_fingerprint=seen, actor=self.head, ip="127.0.0.1")
+        outgoing.approve(self.entry.pk, **seen_now(self.entry), actor=self.head, ip="127.0.0.1")
         for width in (1280, 390):
             with self.subTest(width=width):
                 page = self.open(width=width)

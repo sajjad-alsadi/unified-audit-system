@@ -2,6 +2,7 @@
 import re
 
 from django import forms
+from django.utils.text import Truncator
 from django.utils.translation import gettext_lazy as _
 
 from apps.accounts.models import User
@@ -198,12 +199,35 @@ class SignatoryField(forms.ModelChoiceField):
         return user.full_name or user.username
 
 
+class ReceivedField(forms.ModelChoiceField):
+    """وارد من نطاق المستخدم، برقمه وموضوعه."""
+
+    def __init__(self, **kwargs):
+        # رفض واحد لما هو محجوب أو مغلق أو غير موجود
+        messages = {"invalid_choice": _("الوارد غير موجود أو مغلق أو خارج نطاقك.")}
+        super().__init__(queryset=None, required=False, error_messages=messages, **kwargs)
+
+    def label_from_instance(self, entry):
+        return f"{entry.reference} · {Truncator(entry.subject).chars(80)}"
+
+    def to_python(self, value):
+        try:
+            return super().to_python(value)
+        except forms.ValidationError:  # ومنه ما ليس معرّفاً أصلاً
+            raise forms.ValidationError(self.error_messages["invalid_choice"], code="invalid_choice")
+
+
+CLOSES_LABEL = _("رد نهائي يُغلق الوارد حين تُرفع نسخته الموقّعة")
+CLOSES_HINT = _("أزل العلامة إن كان رداً جزئياً، فيبقى الوارد مفتوحاً.")
+
+
 class ReadyForm(SectionedForm):
-    """كتاب صادر جاهز، وتعديله حين يُمرَّر `entry`: بلا تصنيف ولا مهمة، فلكل منهما إجراؤه."""
+    """كتاب صادر جاهز، وتعديله حين يُمرَّر `entry`: بلا تصنيف ولا مهمة ولا وارد، فلكل منها إجراؤه."""
 
     SECTIONS = (
         (_("الكتاب"), ("addressee", "subject")),
         (_("المُصدِر والموقّع"), ("issuer", "signatory")),
+        (_("الرد على وارد"), ("reply_to", "closes_transaction")),
         (_("الربط والتصنيف"), ("engagement", "classification", "circulation_scope")),
         (_("ملف الكتاب"), ("file", "pan_attestation")),
     )
@@ -224,6 +248,12 @@ class ReadyForm(SectionedForm):
         required=False,
         help_text=_("اتركه ليُؤخذ من المُصدِر، واختره إن كان له أكثر من موقّع."),
     )
+    reply_to = ReceivedField(
+        label=_("الوارد الذي يرد عليه (اختياري)"),
+        widget=forms.Select(attrs={"data-wide": True}),
+        help_text=_("الرد على وارد «سري للغاية» يُحفظ بتصنيفه."),
+    )
+    closes_transaction = forms.BooleanField(label=CLOSES_LABEL, required=False, initial=True, help_text=CLOSES_HINT)
     engagement = forms.ModelChoiceField(
         label=_("المهمة (اختياري)"),
         queryset=None,
@@ -243,8 +273,14 @@ class ReadyForm(SectionedForm):
     # أرقام الملفات التي كانت في الكتاب حين فُتحت الصفحة، لتمييز ما أُضيف أو سُحب بعدها
     seen_files = forms.CharField(required=False, widget=forms.HiddenInput)
 
-    def __init__(self, *args, user, entry=None, fingerprint="", file_ids=(), **kwargs):
+    def __init__(self, *args, user, entry=None, reply_to=None, fingerprint="", file_ids=(), **kwargs):
         initial = {}
+        if reply_to is not None:  # من زر «رد» في صفحة الوارد
+            initial = {"reply_to": reply_to.pk, "addressee": reply_to.party_name}
+            if linkable_engagements(user).filter(pk=reply_to.engagement_id).exists():
+                initial["engagement"] = reply_to.engagement_id
+            if reply_to.classification == Classification.TOP_SECRET:
+                initial["classification"] = Classification.TOP_SECRET
         candidates = {issuer: list(outgoing.signatories(issuer)) for issuer in self.offered_issuers(entry)}
         if entry is not None:
             initial = {
@@ -268,9 +304,10 @@ class ReadyForm(SectionedForm):
         removed = set() if uploads_open() else {"file", "pan_attestation"}
         if entry is None:
             self.fields["engagement"].queryset = linkable_engagements(user).order_by("-engagement_year", "-sequence")
+            self.fields["reply_to"].queryset = outgoing.replyable(user).order_by("-dated_on", "-number")
             removed |= {"seen_fingerprint", "seen_files"}
         else:
-            removed |= {"engagement", "classification", "circulation_scope"}
+            removed |= {"reply_to", "closes_transaction", "engagement", "classification", "circulation_scope"}
             if "file" in self.fields:
                 self.fields["file"].required = self.fields["pan_attestation"].required = False
                 self.fields["file"].label = _("ملف بديل (اختياري)")
@@ -351,7 +388,7 @@ class LetterForm(LetterTextForm, ReadyForm):
 
     SECTIONS = (
         (_("نص الكتاب"), ("addressee", "subject", "body")),
-        *ReadyForm.SECTIONS[1:3],
+        *ReadyForm.SECTIONS[1:4],
     )
 
     file = None
@@ -509,10 +546,12 @@ class ReclassifyForm(forms.Form):
         super().__init__(
             *args, initial={"classification": entry.classification, "circulation_scope": entry.circulation_scope}, **kwargs
         )
-        # كتاب الإلغاء لا ينزل عن كتاب البدء الذي يشير إليه
+        # كتاب الإلغاء لا ينزل عن كتاب البدء الذي يشير إليه، ولا الرد عن وارد «سري للغاية»
         floor = (entry.refers_to if entry.purpose else None) if can_lower else entry
         for name, enum in (("classification", Classification), ("circulation_scope", Circulation)):
             allowed = incoming.raisable(enum.values, getattr(floor, name)) if floor else enum.values
+            if name == "classification" and entry.reply_to and entry.reply_to.classification == Classification.TOP_SECRET:
+                allowed = [Classification.TOP_SECRET]
             self.fields[name].choices = [choice for choice in enum.choices if choice[0] in allowed]
 
     @property
@@ -529,6 +568,29 @@ class LinkForm(forms.Form):
         if entry.engagement_id is None:
             self.fields["engagement"].required = True
             self.fields["engagement"].empty_label = "---------"
+
+
+class ReplyForm(forms.Form):
+    """تغيير ما يرد عليه الكتاب. ومن حُجب عنه وارده الحالي يرى النموذج كأن الكتاب بلا وارد."""
+
+    reply_to = ReceivedField(
+        label=_("الوارد الذي يرد عليه"), empty_label=_("ليس رداً على وارد"), widget=forms.Select(attrs={"data-wide": True})
+    )
+    closes_transaction = forms.BooleanField(label=CLOSES_LABEL, required=False, help_text=CLOSES_HINT)
+    seen_reply = forms.CharField(widget=forms.HiddenInput)
+
+    def __init__(self, *args, user, entry, current, **kwargs):
+        initial = {
+            "reply_to": current and current.pk,
+            "closes_transaction": entry.closes_transaction if current else True,
+            "seen_reply": outgoing.reply_token(entry),
+        }
+        super().__init__(*args, initial=initial, **kwargs)
+        field = self.fields["reply_to"]
+        field.queryset = outgoing.replyable(user, current and current.pk).order_by("-dated_on", "-number")
+        if current is None:
+            field.required = True
+            field.empty_label = "---------"
 
 
 class UploadForm(forms.Form):

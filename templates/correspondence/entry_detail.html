@@ -14,17 +14,20 @@
   <div><form method="post" action="{% url 'correspondence:incoming_close' entry.pk %}">{% csrf_token %}{% for f in close_form %}{% field f %}{% endfor %}<button type="submit" class="btn" data-variant="primary">{% translate "تأكيد الإغلاق" %}</button></form></div>
 </details>{% endif %}
 {% if can.refer and entry.status == "referred" %}<a class="btn" data-variant="outline" data-editor="small" data-go aria-haspopup="dialog" hx-boost="false" href="{% url 'correspondence:incoming_refer' entry.pk %}">{% translate "إعادة الإحالة" %}</a>{% endif %}
+{% if can.reply and entry.direction == "incoming" %}<a class="btn" data-variant="outline" data-editor="wide" data-go aria-haspopup="dialog" hx-boost="false" href="{% url 'correspondence:letter_create' %}?reply_to={{ entry.pk }}">{% translate "رد" context "على وارد" %}</a>{% endif %}
 {% if reopen_form %}<details class="uas-menu">
   <summary class="btn" data-variant="primary">{% translate "إعادة الفتح" %}</summary>
   <div><form method="post" action="{% url 'correspondence:entry_reopen' entry.pk %}">{% csrf_token %}{% for f in reopen_form %}{% field f %}{% endfor %}<button type="submit" class="btn" data-variant="primary">{% translate "تأكيد إعادة الفتح" %}</button></form></div>
 </details>{% endif %}
 {% if can.rearchive %}<form method="post" action="{% url 'correspondence:entry_rearchive' entry.pk %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary">{% translate "إعادة إلى الأرشيف" %}</button></form>{% endif %}
 {% if can.edit and entry.direction == "incoming" %}<a class="btn" data-variant="outline" data-editor="wide" aria-haspopup="dialog" hx-boost="false" href="{% url 'correspondence:incoming_edit' entry.pk %}">{% translate "تعديل" %}</a>{% endif %}
-{% if link_form or reclassify_form or review_in_more %}<details class="uas-menu">
+{% if reply_form or link_form or reclassify_form or review_in_more %}<details class="uas-menu">
   <summary class="btn" data-variant="outline">{% translate "المزيد" %}{% include "components/icon.html" with name="chevron-down" %}</summary>
   <div>
   {% if can.review and review_in_more %}<details name="entry-more"><summary>{% translate "تسجيل المراجعة" %}{% include "components/icon.html" with name="chevron-down" %}</summary>
-  <form method="post" action="{% url 'correspondence:review' entry.pk %}">{% csrf_token %}<input type="hidden" name="seen_fingerprint" value="{{ fingerprint }}"><p>{% translate "يُسجَّل باسمك أنك راجعت الكتاب بمحتواه الحالي." %}</p><button type="submit" class="btn" data-variant="outline">{% translate "تأكيد المراجعة" %}</button></form></details>{% endif %}
+  <form method="post" action="{% url 'correspondence:review' entry.pk %}">{% csrf_token %}<input type="hidden" name="seen_fingerprint" value="{{ fingerprint }}"><input type="hidden" name="seen_reply" value="{{ reply_seen }}"><p>{% translate "يُسجَّل باسمك أنك راجعت الكتاب بمحتواه الحالي." %}</p><button type="submit" class="btn" data-variant="outline">{% translate "تأكيد المراجعة" %}</button></form></details>{% endif %}
+  {% if reply_form %}<details name="entry-more"><summary>{% if reply_to %}{% translate "تغيير الوارد المردود عليه" %}{% else %}{% translate "ربط بوارد يرد عليه" %}{% endif %}{% include "components/icon.html" with name="chevron-down" %}</summary>
+  <form method="post" action="{% url 'correspondence:entry_reply' entry.pk %}">{% csrf_token %}{{ reply_form.seen_reply }}<div class="uas-fields">{% for f in reply_form.visible_fields %}{% field f %}{% endfor %}</div><button type="submit" class="btn" data-variant="outline">{% translate "حفظ الوارد" %}</button></form></details>{% endif %}
   {% if link_form %}<details name="entry-more"><summary>{% if entry.engagement_id %}{% translate "تغيير المهمة" %}{% else %}{% translate "ربط بمهمة" %}{% endif %}{% include "components/icon.html" with name="chevron-down" %}</summary>
   <form method="post" action="{% url 'correspondence:entry_link' entry.pk %}">{% csrf_token %}{% for f in link_form %}{% field f %}{% endfor %}<button type="submit" class="btn" data-variant="outline">{% translate "حفظ المهمة" %}</button></form></details>{% endif %}
   {% if reclassify_form %}<details name="entry-more"><summary>{% translate "تغيير التصنيف" %}{% include "components/icon.html" with name="chevron-down" %}</summary>
@@ -72,6 +75,7 @@
 {% endif %}
 {% if entry.close_reason %}<div class="card"><header><h2>{% if entry.status == "closed" %}{% translate "الإغلاق" %}{% else %}{% translate "آخر إغلاق" %}{% endif %}</h2></header><section><dl class="uas-dl">
   <dt>{% translate "سبب الإغلاق" %}</dt><dd>{{ entry.close_reason|linebreaksbr }}</dd>
+  {% if closed_by_reply %}<dt>{% translate "الرد" %}</dt><dd><a href="{% url 'correspondence:entry_detail' closed_by_reply.pk %}">{{ closed_by_reply.reference|bdi }}</a></dd>{% endif %}
   <dt>{% translate "أغلقه" %}</dt><dd>{{ entry.closed_by.full_name|default:entry.closed_by.username }}</dd>
   <dt>{% translate "تاريخ الإغلاق" %}</dt><dd>{{ entry.closed_at|date:"Y/m/d H:i"|bdi }}</dd>
 </dl></section></div>{% endif %}
@@ -80,6 +84,7 @@
 </dl></section></div>{% endif %}
 </div>
 {% if referrals %}{% include "correspondence/_referrals.html" %}{% endif %}
+{% if linked %}{% include "correspondence/_linked.html" %}{% endif %}
 <div class="card uas-files"><header><h2>{% translate "الملفات" %}</h2></header>
 {% if entry.is_composed and not entry.number %}<section><p class="alert alert-info">{% translate "ملف هذا الكتاب يولَّد من نصه عند اعتماده." %}</p></section>
 {% elif not has_active_file %}<section><p class="alert alert-info">{% if entry.report_id %}{% translate "لا نسخة موقّعة في هذا القيد بعد. ملف التقرير الرسمي محفوظ في صفحة التقرير." %}{% else %}{% translate "لا ملف في هذا القيد." %}{% endif %}{% if entry.no_file_reason %} {{ entry.no_file_reason }}{% endif %}</p></section>{% endif %}
