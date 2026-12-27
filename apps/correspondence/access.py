@@ -54,6 +54,12 @@ def visible_files(user):
     return rows if user.has_permission("correspondence.approve") else rows.filter(withdrawal__isnull=True)
 
 
+def visible_ids(user, ids):
+    """ما يراه المستخدم من هذه المعرّفات، باستعلام واحد؛ وما ليس معرّفاً لا يُرى."""
+    known = {_as_uuid(value) for value in ids} - {None}
+    return set(visible_entries(user).filter(pk__in=known).values_list("pk", flat=True)) if known else set()
+
+
 def hidden_event_ids(user, events):
     """أحداث التدقيق التي تُحجب تفاصيلها عن المستخدم عند العرض: أحداث قيد أو ملفه لا يراه الآن (§10).
 
@@ -66,8 +72,7 @@ def hidden_event_ids(user, events):
         return set()
     dismissals = {event.pk for event in events if event.object_type == "GapDismissal"}
     entry_ids = {event.pk: _entry_ids_of(event) for event in events}
-    named = set().union(*entry_ids.values()) - {None}
-    visible = set(visible_entries(user).filter(pk__in=named).values_list("pk", flat=True)) if named else set()
+    visible = visible_ids(user, set().union(*entry_ids.values()))
     return dismissals | {event_id for event_id, ids in entry_ids.items() if ids - visible}
 
 

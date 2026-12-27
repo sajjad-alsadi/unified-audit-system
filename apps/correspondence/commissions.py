@@ -15,6 +15,7 @@ from apps.correspondence.access import visible_entries
 from apps.correspondence.common import locked_letters, record, reset_to_draft
 from apps.correspondence.models import Classification, Direction, Entry, Kind, Status
 from apps.correspondence.numbering import today
+from apps.notifications.service import notify_correspondence_decided
 
 # يُحفظان في المهمة والكتاب، فهما عربيان مهما كانت لغة الواجهة
 NEUTRAL_REFERENCE = "تكليف محفوظ في سجل البريد"
@@ -98,10 +99,11 @@ def clear_reference(engagement, incoming) -> Cleared:
 
 
 def record_returned(cleared, incoming, *, actor, ip) -> None:
-    """أحداث الكتب المعادة، بعد حفظ كل صفوف المعاملة."""
+    """أحداث الكتب المعادة وتنبيه مُعدّيها، بعد حفظ كل صفوف المعاملة."""
     with transaction.atomic():
         for letter in cleared.returned:
-            record("outgoing_returned", letter, actor, ip, related_entry_id=str(incoming.pk))
+            event = record("outgoing_returned", letter, actor, ip, related_entry_id=str(incoming.pk))
+            notify_correspondence_decided(letter, actor=actor, audit_event=event)
 
 
 def deferring(engagement):

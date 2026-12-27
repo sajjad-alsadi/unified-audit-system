@@ -8560,6 +8560,15 @@ msgstr "Letter changes saved."
 msgid "سبب الإعادة"
 msgstr "Reason for return"
 
+msgid "أُحيل إليك وارد"
+msgstr "Incoming letter referred to you"
+
+msgid "بقي يوم على مهلة وارد محال إليك"
+msgstr "One day left for an incoming letter referred to you"
+
+msgid "تجاوز مهلة وارد محال"
+msgstr "Referred incoming letter is overdue"
+
 msgid "كتاب صادر ينتظر مراجعتك أو اعتمادك"
 msgstr "Outgoing letter awaiting your review or approval"
 

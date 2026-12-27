@@ -52,6 +52,8 @@ from apps.correspondence.models import (
 )
 from apps.correspondence.numbering import grant_number, set_opening_number
 from apps.engagements.models import Engagement, EngagementStatus, next_sequence
+from apps.notifications.models import Notification
+from apps.notifications.scan import scan_correspondence_due
 from apps.reports.models import PeriodicReport, ReportPreparer, ReportState
 from apps.universe.models import AuditableEntity
 from tests.base import make_user, open_register, race, seed_letter_templates, wait_until_blocked
@@ -1020,6 +1022,41 @@ class CommissionMigrationTests(ReplyMigrationTests):
 
 
 @on_postgres
+class DeadlineEventsMigrationTests(CommissionMigrationTests):
+    """هجرة أنواع التنبيهات أول ما يُعكس من المرحلة، من أي تطبيق بدأ التراجع."""
+
+    test_restores_the_functions_of_the_previous_migration = None
+    test_refused_once_any_data_of_the_stage_exists = None
+
+    def applied(self):
+        return set(MigrationRecorder(connection).applied_migrations())
+
+    def test_goes_back_before_use_and_refuses_after_it(self):
+        latest = self.applied()
+        new = {("notifications", "0010_correspondence_deadline_events")}
+        stage = {("correspondence", name) for name in ("0007_referrals", "0008_replies", "0009_commissions")}
+        for target, gone in (
+            (("notifications", "0009_correspondence_events"), new),
+            (("correspondence", "0006_letter_gaps"), new | stage),
+        ):
+            with self.subTest(target):
+                MigrationExecutor(connection).migrate([target])
+                self.assertEqual(latest - self.applied(), gone)
+                MigrationExecutor(connection).migrate(MigrationExecutor(connection).loader.graph.leaf_nodes())
+                self.assertEqual(self.applied(), latest)
+        referrals.refer(
+            self.entry.pk, assignee=make_user("deputy", "head", head_title="deputy"), instructions="", due_on=None,
+            seen_referral_id=None, actor=self.director, ip=IP,
+        )
+        rows, notices = self.rows(), self.sql("SELECT * FROM notifications_notification")
+        self.assertEqual(len(notices), 1)
+        for target in (("notifications", "0009_correspondence_events"), ("correspondence", "0006_letter_gaps")):
+            with self.subTest(target), self.assertRaisesRegex(RuntimeError, "0007"):
+                MigrationExecutor(connection).migrate([target])
+            self.assertEqual((self.rows(), self.sql("SELECT * FROM notifications_notification"), self.applied()), (rows, notices, latest))
+
+
+@on_postgres
 class TemplateMigrationTests(TransactionTestCase):
     def migrate(self, name):
         executor = MigrationExecutor(connection)
@@ -1300,6 +1337,44 @@ class ConcurrencyTests(TransactionTestCase):
 
         self.assertEqual(race(refer_slowly, close, refused=PermissionDenied), ["ok", "refused"])
         self.assertEqual(Entry.objects.get(pk=entry.pk).status, Status.REFERRED)
+
+    def late(self):
+        """وارد محال إلى المُعدّ بمهلة اليوم، ودالة تمسحه غداً."""
+        entry = self.received()
+        referrals.refer(
+            entry.pk, assignee=self.preparer, instructions="", due_on=date(2026, 12, 20), seen_referral_id=None, actor=self.director, ip=IP
+        )
+        return self.now(entry), lambda: scan_correspondence_due(date(2026, 12, 21))
+
+    def overdue_notices(self, entry):
+        rows = Notification.objects.filter(event_code="correspondence_overdue", target_id=str(entry.pk))
+        return sorted(rows.values_list("recipient__username", flat=True))
+
+    def test_scan_against_closing(self):
+        for scan_first in (True, False):
+            entry, scan = self.late()
+
+            def close():
+                incoming.close_incoming(entry.pk, "انتهى", actor=self.preparer, ip=IP)
+
+            with self.subTest(scan_first=scan_first):
+                self.assertEqual(self.in_order(*((scan, close) if scan_first else (close, scan))), ["ok", "ok"])
+                self.assertEqual(self.now(entry).status, Status.CLOSED)
+                self.assertEqual(self.overdue_notices(entry), ["director", "preparer"] if scan_first else [])
+
+    def test_scan_against_another_referral(self):
+        for scan_first in (True, False):
+            entry, scan = self.late()
+            refer = self.referring(entry, self.deputy, entry.current_referral_id)
+            with self.subTest(scan_first=scan_first):
+                self.assertEqual(self.in_order(*((scan, refer) if scan_first else (refer, scan))), ["ok", "ok"])
+                self.assertEqual(self.now(entry).current_referral.assignee, self.deputy)
+                self.assertEqual(self.overdue_notices(entry), ["director", "preparer"] if scan_first else [])
+
+    def test_two_scans_together(self):
+        entry, scan = self.late()
+        self.assertEqual(self.in_order(scan, scan), ["ok", "ok"])
+        self.assertEqual(self.overdue_notices(entry), ["director", "preparer"])
 
     def in_order(self, first, second, **kwargs):
         """الثاني يبدأ والأول ممسك أقفاله، فيتوقف عندها حتى يثبت الأول."""

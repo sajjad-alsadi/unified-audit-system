@@ -12,6 +12,7 @@ from apps.accounts.models import User, users_with_permission_q
 from apps.correspondence.common import card_number_message, clean_text, locked_entry, record, refuse_archived
 from apps.correspondence.models import MAX_INSTRUCTIONS_LENGTH, Direction, Referral, Status
 from apps.correspondence.numbering import today
+from apps.notifications.service import notify_correspondence_referred
 from apps.workpapers.evidence import contains_pan
 
 REFERABLE_STATUSES = (Status.REGISTERED, Status.REFERRED)
@@ -67,6 +68,7 @@ def refer(entry_id, *, assignee, instructions, due_on, seen_referral_id, actor, 
             due_on=due_on.isoformat() if due_on else None,
             previous_assignee_id=str(previous.assignee_id) if previous else None,
         )
+        notify_correspondence_referred(entry, actor=actor)
     return referral
 
 

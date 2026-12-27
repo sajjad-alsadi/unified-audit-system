@@ -738,10 +738,10 @@ class NotificationTests(OutgoingPageTestCase):
         self.assertContains(response, url)
         self.assertEqual(self.as_user(self.reviewer).get(url).status_code, 200)
 
-    def test_link_to_an_entry_that_left_the_scope_is_404(self):
+    def test_notice_of_an_entry_that_left_the_scope_disappears(self):
         entry = self.pending(self.director, self.reviewer)
         self.call("return_to_draft", entry, "سبب", actor=self.director)
-        self.assertContains(self.as_user(self.reviewer).get(reverse("notifications:list")), str(entry.pk))
+        self.assertNotContains(self.as_user(self.reviewer).get(reverse("notifications:list")), str(entry.pk))
         self.assertEqual(self.get(self.reviewer, "entry_detail", entry.pk).status_code, 404)
 
     def test_notification_carries_no_subject_or_party(self):

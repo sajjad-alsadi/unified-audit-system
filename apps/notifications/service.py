@@ -5,6 +5,7 @@ import uuid
 from django.conf import settings
 from django.core.mail import get_connection, send_mail
 from django.db import transaction
+from django.db.models import Q
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -499,7 +500,7 @@ def retry_pending_emails(limit=200):
     return sum(1 for notification in pending if notification.emailed_at is not None)
 
 
-def _correspondence_note(event_code, entry, recipients, *, actor, audit_event):
+def _correspondence_note(event_code, entry, recipients, *, actor=None, occurrence_key, due_date=None):
     """تنبيه عن قيد لمن يراه الآن وحده، فلا يصل رابط يعيد 404؛ وبلا موضوع ولا جهة. لا يقفل صفاً، فهو بعد أول حدث."""
     from apps.correspondence.access import visible_entries
 
@@ -510,8 +511,9 @@ def _correspondence_note(event_code, entry, recipients, *, actor, audit_event):
         ],
         target_type="correspondence",
         target_id=entry.pk,
+        due_date=due_date,
         reference=entry.reference,
-        occurrence_key=audit_event.pk,
+        occurrence_key=occurrence_key,
     )
 
 
@@ -523,15 +525,62 @@ def notify_correspondence_pending(entry, *, actor, audit_event):
         recipients = [entry.review_requested_from]
     else:
         recipients = [user for user in _users_with_permission("correspondence.approve") if approval_problem(entry, user) is None]
-    return _correspondence_note(Event.CORRESPONDENCE_PENDING, entry, recipients, actor=actor, audit_event=audit_event)
+    return _correspondence_note(Event.CORRESPONDENCE_PENDING, entry, recipients, actor=actor, occurrence_key=audit_event.pk)
 
 
 def notify_correspondence_decided(entry, *, actor, audit_event):
     """كتاب أُعيد إلى مسودة أو اعتُمد: ينبَّه من أنشأه وكل من شارك في إعداده."""
     participants = [row.user for row in entry.participants.select_related("user")]
     return _correspondence_note(
-        Event.CORRESPONDENCE_DECIDED, entry, [entry.created_by, *participants], actor=actor, audit_event=audit_event
+        Event.CORRESPONDENCE_DECIDED, entry, [entry.created_by, *participants], actor=actor, occurrence_key=audit_event.pk
     )
+
+
+def notify_correspondence_referred(entry, *, actor):
+    """وارد أُحيل: ينبَّه المُحال إليه، لا من أحال إلى نفسه."""
+    return _referral_note(Event.CORRESPONDENCE_REFERRED, entry, _current_assignee(entry), actor=actor)
+
+
+def notify_correspondence_due(entry):
+    """مهلة الإحالة القائمة غداً: ينبَّه المُحال إليه."""
+    return _referral_note(Event.CORRESPONDENCE_DUE, entry, _current_assignee(entry))
+
+
+def notify_correspondence_overdue(entry):
+    """مضت مهلة الإحالة القائمة: ينبَّه المُحال إليه ومن أحاله، ومن أحال إلى نفسه مرة واحدة."""
+    return _referral_note(Event.CORRESPONDENCE_OVERDUE, entry, [*_current_assignee(entry), entry.current_referral.referred_by])
+
+
+def _referral_note(event_code, entry, recipients, *, actor=None):
+    """مفتاحه معرّف الإحالة ومهلتها جزء ثابت منها، فكل إحالة تنبّه من جديد ولو بالموظف والتاريخ نفسيهما."""
+    referral = entry.current_referral
+    return _correspondence_note(
+        event_code, entry, recipients, actor=actor, occurrence_key=referral.pk, due_date=referral.due_on
+    )
+
+
+def _current_assignee(entry):
+    """المُحال إليه إن بقي في الشعبة التي أُحيل إليه فيها، ولو رأى القيد بصفة أخرى."""
+    from apps.correspondence.access import is_current_assignee
+
+    assignee = entry.current_referral.assignee
+    return [assignee] if is_current_assignee(assignee, entry) else []
+
+
+def own_notifications(user):
+    """تنبيهات المستخدم كما تظهر له الآن: بلا تنبيه عن قيد بريد لم يعد يراه (§10 و§14 من correspondence.md).
+
+    للقائمة والعدّاد والتعليم كمقروء معاً، فلا يدل أي منها على ما حُجب. وقيود الدفعة كلها باستعلام رؤية واحد.
+    """
+    from apps.correspondence.access import visible_ids
+
+    notifications = Notification.objects.filter(recipient=user, is_deleted=False)
+    mail = notifications.filter(target_type="correspondence")
+    targets = set(mail.order_by().values_list("target_id", flat=True).distinct())
+    if not targets:
+        return notifications
+    visible = [str(pk) for pk in visible_ids(user, targets)]
+    return notifications.exclude(~Q(target_id__in=visible), target_type="correspondence")
 
 
 def correspondence_deleted(entry):
