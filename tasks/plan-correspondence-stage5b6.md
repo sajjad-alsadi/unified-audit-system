@@ -111,9 +111,9 @@ def approver_problem(report, submitter_id, user) -> str | None
 - تُقرأ الصفوف مرة واحدة بحد 2001، ومنها العدد المطبوع والمسجَّل.
 - إشارة إلى مهمة لا يراها المستخدم تُترك «—».
 
-- [ ] اختبارات فاشلة: `test_only_visible_entries` لمدقق خارج النطاق (6) ولـ«سري للغاية» (9)، `test_period_is_inclusive_and_validated`، `test_direction_filter_and_order`، `test_archived_and_cancelled_included_drafts_not`، `test_empty_period`, `test_too_many_refused`، `test_audit_failure_gives_no_file`، `test_nothing_stored`، `test_get_refused_and_viewer_404`، `test_long_register_repeats_header`، `test_query_count_is_constant`، `test_hostile_subject_is_escaped`.
-- [ ] التنفيذ ثم الاختبارات خضراء، ومقارنة بصرية للكشف.
-- [ ] الوثائق والإصدار والتحقق كالمهمة 18. commit: «أضف كشف السجل وسلّم 0.32.0».
+- [x] اختبارات فاشلة: `test_only_visible_entries` لمدقق خارج النطاق (6) ولـ«سري للغاية» (9)، `test_period_is_inclusive_and_validated`، `test_direction_filter_and_order`، `test_archived_and_cancelled_included_drafts_not`، `test_empty_period`, `test_too_many_refused`، `test_audit_failure_gives_no_file`، `test_nothing_stored`، `test_get_refused_and_viewer_404`، `test_long_register_repeats_header`، `test_query_count_is_constant`، `test_hostile_subject_is_escaped`.
+- [x] التنفيذ ثم الاختبارات خضراء، ومقارنة بصرية للكشف.
+- [x] الوثائق والإصدار والتحقق كالمهمة 18. commit: «أضف كشف السجل وسلّم 0.32.0».
 
 ## الأحداث
 
