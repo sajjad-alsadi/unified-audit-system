@@ -29,7 +29,7 @@ def reclassify(entry_id, classification, circulation_scope, *, actor, ip) -> Ent
     """الرفع لمن سجّل القيد أو أعدّه وللمدير ومعاونه، في أي حالة ولو أُغلق أو أُلغي أو أُرشف؛ والخفض للمدير ومعاونه، ولا يكون لمؤرشف.
 
     كتاب الإلغاء يحمل عدد كتاب البدء ومخاطَبه، فلا يقل عنه: رفع كتاب البدء يرفعه معه، وخفضه دونه مرفوض.
-    والرد كذلك مع وارد «سري للغاية»، وما طُبع فيه مرجع التكليف من وارد كهذا، في تصنيفهما وحده.
+    والرد كذلك مع وارد «سري للغاية». وما طُبع فيه مرجع التكليف من وارد كهذا لا ينزل تصنيفه، ويتغير تداوله.
     والوارد المكلِّف يصير «سري للغاية» فيزول مرجعه من مهمته ومسوداتها، ويرتفع معه ما طُبع فيه (§8.3)؛
     و`raised_letters` على القيد المعاد أعداد ما كان الفاعل يراه من هذه.
     وتُقفل المهمة ثم الوارد ثم كتاب البدء قبل ما يتبعها.
@@ -56,9 +56,11 @@ def reclassify(entry_id, classification, circulation_scope, *, actor, ip) -> Ent
                 raise ValidationError(_("لا يقل تصنيف كتاب الإلغاء ولا نطاق تداوله عن كتاب البدء الذي يشير إليه."))
             if received and reply_level(received, entry, classification) != level[0]:
                 raise ValidationError(_("لا يقل تصنيف الرد عن الوارد الذي يرد عليه ما دام الوارد «سري للغاية»."))
-            if source and reply_level(source, entry, classification) != level[0]:
+            # التداول وحده يتغيّر: كتاب كُتب مرجعه باليد يبقى «سري» تحت وارد «سري للغاية»
+            declassifies = _is_lower(entry, classification, entry.circulation_scope)
+            if source and declassifies and reply_level(source, entry, classification) != level[0]:
                 # لا يُذكر الوارد: قد لا يراه الفاعل
-                raise ValidationError(_("طُبع في هذا الكتاب مرجع تكليف مقيَّد، فلا يقل تصنيفه الآن عن «سري للغاية»."))
+                raise ValidationError(_("طُبع في هذا الكتاب مرجع تكليف مقيَّد، فلا يُخفض تصنيفه الآن."))
         entry.raised_letters = []
         if _level(entry) != level:
             hides = level[0] == Classification.TOP_SECRET != entry.classification
@@ -157,7 +159,8 @@ def change_levels(changes, actor, ip):
 def link_engagement(entry_id, engagement_id, *, actor, ip) -> Entry:
     """يربط القيد بمهمة في نطاق المستخدم، أو يفك الربط بـNone. وما بعد الربط الأول المفتوح (`may_link`) للمدير ومعاونه.
 
-    ونقل الوارد المكلِّف أو فكه يزيل مرجعه من مهمته كما يزيله رفع تصنيفه (§8.3)، ولا يعود به تكليفاً لغيرها.
+    ونقل الوارد المكلِّف أو فكه يزيل مرجعه من مهمته كما يزيله رفع تصنيفه (§8.3)، ولا يعود به تكليفاً لغيرها؛
+    و`reference_removed` على القيد المعاد: هل أُزيل الآن؟
     """
     # 404 قبل أي رسالة عن المهمة؛ يُعاد بعد القفل
     found = get_object_or_404(visible_entries(actor), pk=entry_id)
@@ -175,12 +178,12 @@ def link_engagement(entry_id, engagement_id, *, actor, ip) -> Entry:
         refuse_archived(entry)
         if not may_link(actor, entry):
             raise PermissionDenied
-        old_id = entry.engagement_id
+        old_id, entry.reference_removed = entry.engagement_id, False
         if engagement != entry.engagement:
             cleared, detail = Cleared(), {}
             if entry.is_commission:
                 cleared = clear_reference(old, entry)
-                entry.is_commission, detail = False, cleared.detail
+                entry.is_commission, entry.reference_removed, detail = False, cleared.replaced, cleared.detail
             entry.engagement = engagement
             entry.save()
             record(

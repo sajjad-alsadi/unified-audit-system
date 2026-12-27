@@ -804,6 +804,25 @@ class LetterFactsTests(EngagementLetterTestCase):
         self.assertNotContains(page, str(start.pk))
         self.assertContains(self.detail(self.director, entry), str(start.pk))
 
+    def test_hidden_cancellation_letter_leaves_no_trace_on_its_start_letter(self):
+        """صفحة كتاب البدء لمن لا يرى كتاب إلغائه كما هي لو لم يكن له كتاب إلغاء."""
+        start, entry = self.cancelled_with_letter()
+        self.assertContains(self.detail(self.member_auditor, start), str(entry.pk))
+        Entry.objects.filter(pk=entry.pk).update(classification=Classification.TOP_SECRET)
+        self.assertContains(self.detail(self.director, start), str(entry.pk))
+
+        def pages():
+            return [
+                re.sub(r'(?<=")\w{64}(?=")', "", self.detail(user, start, prefix).content.decode())
+                for user in (self.member_auditor, self.division_head) for prefix in ("", "/en")
+            ]
+
+        hidden = pages()
+        for html in hidden:
+            self.assertNotIn(str(entry.pk), html)
+        Entry.objects.filter(pk=entry.pk).update(is_deleted=True)
+        self.assertEqual(hidden, pages())
+
     def test_template_version_is_shown(self):
         version = self.activate_new_version(subject="موضوع آخر.")
         page = self.detail(self.member_auditor, self.draft())
@@ -1092,6 +1111,15 @@ class CancellationGateTests(EngagementLetterTestCase):
         start, entry = self.cancelled_with_letter()
         self.call("cancel", start, "لم يخرج", actor=self.director)
         self.assertBlocked(entry, "الكتاب الذي يشير إليه هذا الكتاب لم يعد ساري العدد")
+
+    def test_who_may_not_delete_is_told_whom_to_ask(self):
+        """عضو الفريق يقدّم مسودة المدير ولا يحذفها."""
+        start, entry = self.cancelled_with_letter()
+        self.call("cancel", start, "لم يخرج", actor=self.director)
+        for prefix, text in (("", "أو اطلب من المدير حذفه"), ("/en", "or ask the Head of Department to delete it")):
+            page = self.as_user(self.member_auditor).get(prefix + reverse("correspondence:entry_detail", args=[entry.pk]))
+            self.assertFalse(page.context["can"]["delete"])
+            self.assertContains(page, text)
 
     def test_way_out_after_the_start_letter_was_cancelled(self):
         """الرسالة تدل على الإعادة ثم الحذف، ولا تذكر كتاب البدء ولا عدده لأن قارئها قد لا يراه."""

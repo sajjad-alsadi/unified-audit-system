@@ -402,6 +402,26 @@ class ClassificationTests(ReplyTestCase):
         self.raise_level(letter, Classification.SECRET)
         self.assertEqual(self.levels(letter), ["secret"])
 
+    def test_only_who_may_reclassify_raises_a_letter_by_its_reply(self):
+        member = self.member_auditor
+        letter = self.create(self.director, engagement=self.engagement)
+        top, plain = (self.received(self.director, classification=level) for level in (Classification.TOP_SECRET, Classification.SECRET))
+        hidden = self.received(self.director, classification=Classification.TOP_SECRET)
+        self.refer(top, member), self.refer(plain, member)
+        refusal = self.assertRefused(self.reply, letter, top, actor=member)
+        unseen = self.assertRefused(self.reply, letter, hidden, actor=member)
+        self.assertNotEqual(refusal.messages, unseen.messages)
+        missing = self.assertRefused(
+            outgoing.set_reply, letter.pk, uuid.uuid4(), True, seen_reply=outgoing.reply_token(letter), actor=member, ip=IP
+        )
+        self.assertEqual(unseen.message_dict, missing.message_dict)
+        self.reply(letter, plain, actor=member)  # لا يتغير التصنيف
+        self.assertEqual(self.levels(letter), ["secret"])
+        self.reply(letter, top, actor=self.deputy)
+        own = self.create(member)
+        self.reply(own, top, actor=member)
+        self.assertEqual(self.levels(letter, own), ["top_secret"] * 2)
+
     def test_raising_the_incoming_raises_its_replies(self):
         received = self.received()
         draft, pending = self.create(reply_to=received), self.pending(reply_to=received)
@@ -651,15 +671,25 @@ class PageTests(ReplyTestCase):
                 self.assertEqual((self.fresh(letter).reply_to, self.fresh(letter).closes_transaction), (choice, closes))
         self.assertIsNone(self.page(self.preparer, self.approved()).context["reply_form"])
 
-    def test_actor_who_no_longer_sees_the_letter_goes_to_the_register(self):
-        """ربط كتاب المهمة بوارد «سري للغاية» محال إليه يرفعه، فلا يعود إلى صفحة 404."""
+    def test_colleague_does_not_raise_a_letter_through_the_page(self):
+        """عضو الفريق يرى كتاب المدير ووارداً «سري للغاية» محالاً إليه، ولا يرفع الكتاب بربطه به."""
         letter = self.create(self.director, engagement=self.engagement)
         received = self.received(self.director, classification=Classification.TOP_SECRET)
         self.refer(received, self.member_auditor)
         data = {"reply_to": str(received.pk), "closes_transaction": "on", "seen_reply": outgoing.reply_token(letter)}
-        response = self.post(self.member_auditor, "entry_reply", letter.pk, data=data)
-        self.assertEqual(self.fresh(letter).reply_to, received)
-        self.assertRedirects(response, reverse("correspondence:entry_list"), fetch_redirect_response=False)
+        for prefix, text in (("", "اطلب من مُعدّه أو من مدير القسم"), ("/en", "Ask the person who prepared it or the Head of Department")):
+            with self.subTest(prefix=prefix):
+                url = prefix + reverse("correspondence:entry_reply", args=[letter.pk])
+                response = self.as_user(self.member_auditor).post(url, data, follow=True)
+                self.assertRedirects(response, prefix + reverse("correspondence:entry_detail", args=[letter.pk]))
+                self.assertContains(response, text)
+        after = self.fresh(letter)
+        self.assertEqual((after.reply_to, after.classification), (None, "secret"))
+        # ولا يُعرض له ما سيُرفض، ويُعرض للمدير وفي كتابه هو
+        offered = lambda user, entry: received in self.page(user, entry).context["reply_form"].fields["reply_to"].queryset
+        self.assertFalse(offered(self.member_auditor, letter))
+        self.assertTrue(offered(self.director, letter))
+        self.assertTrue(offered(self.member_auditor, self.create(self.member_auditor, engagement=self.engagement)))
 
     def test_query_counts_do_not_grow_with_replies(self):
         member, shared = self.member_auditor, {"engagement": self.engagement}
@@ -722,6 +752,31 @@ class RelatedEventTests(ReplyMixin, ReferralMixin, AuditLogIsolationTestCase):
             with self.subTest(name):
                 self.assertDetail(self.division_head, event, hidden)
                 self.assertDetail(self.director, event, False)
+
+    def test_a_replaced_link_leaves_a_mark_without_its_id(self):
+        """مسؤول الشعبة يستبدل وارداً لا يراه: في الحدث أن ارتباطاً سابقاً زال، بلا معرّفه."""
+        hidden, letter = self.received(self.director), self.letter(**self.shared)
+        first, second = (self.received(self.director, **self.shared) for _ in range(2))
+        steps = (
+            ("أول ربط", hidden, True, self.director, False), ("استبدال محجوب", first, True, self.division_head, True),
+            ("العلامة وحدها", first, False, self.division_head, False), ("استبدال ظاهر", second, True, self.division_head, True),
+            ("فك", None, True, self.division_head, False),
+        )
+        for name, received, closes, actor, replaced in steps:
+            before = self.fresh(letter).reply_to_id
+            self.reply(letter, received, closes, actor=actor)
+            event = self.events("outgoing_reply_set").last()
+            with self.subTest(name):
+                self.assertEqual(event.detail.get("previous_replaced", False), replaced)
+                if replaced:
+                    self.assertNotIn(str(before), json.dumps(event.detail))
+                for lang, label in (("ar", "حلّ محل وارد سابق"), ("en", "Replaced an earlier incoming letter")):
+                    self.assertEqual(label in self.detail(self.director, event, lang), replaced)
+        self.reply(letter, hidden, actor=self.director)
+        self.reply(letter, self.received(self.director), actor=self.director)
+        event = self.events("outgoing_reply_set").last()
+        self.assertDetail(self.division_head, event, True)
+        self.assertNotIn("حلّ محل وارد سابق", self.detail(self.division_head, event, "ar"))
 
     def test_raising_either_entry_hides_the_event_from_now_on(self):
         received, letter = self.received(self.director, **self.shared), self.letter(**self.shared)

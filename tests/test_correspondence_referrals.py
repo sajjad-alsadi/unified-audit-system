@@ -20,7 +20,7 @@ from apps.correspondence.models import Classification, Direction, Entry, Referra
 from apps.correspondence.numbering import today
 from apps.correspondence.referrals import assignable, refer
 from tests.base import assert_rows_locked_before_first_event, make_user
-from tests.test_correspondence_archive import JANUARY, ArchivePageTestCase
+from tests.test_correspondence_archive import DECEMBER, JANUARY, ArchivePageTestCase
 from tests.test_correspondence_files import PNG, TEST_CARD, upload
 from tests.test_correspondence_incoming import IP
 from tests.test_correspondence_views import ViewTestCase
@@ -534,12 +534,10 @@ class ReferralPageTests(ReferralTestCase):
             self.refer(self.register(actor=self.director), due_on=today())
 
         add()
-        for name in ("entry_list", "archive"):
-            with self.subTest(name):
-                queries(name)
-                before = queries(name)
-                add(), add()
-                self.assertEqual(queries(name), before)
+        queries("entry_list")
+        before = queries("entry_list")
+        add(), add()
+        self.assertEqual(queries("entry_list"), before)
 
 
 class ReferralInJanuaryTests(ReferralMixin, ArchivePageTestCase):
@@ -565,6 +563,47 @@ class ReferralInJanuaryTests(ReferralMixin, ArchivePageTestCase):
         self.assertEmptyTab(entry, False)
         self.refer(entry, self.preparer)
         self.assertEmptyTab(entry, True)
+
+    def test_query_count_does_not_grow_with_closed_referrals(self):
+        """الأرشيف وسنته وتبويب «المراسلات»، بواردات أُحيلت ثم أُغلقت."""
+        urls = {
+            "archive": reverse("correspondence:archive"),
+            "year": reverse("correspondence:archive_year", args=[2026]),
+            "year_en": "/en" + reverse("correspondence:archive_year", args=[2026]),  # يعرض اسم الجهة الإنكليزي من صفها
+            "tab": reverse("engagements:engagement_detail", args=[self.engagement.pk]) + "?tab=letters",
+        }
+
+        def add():
+            self.at(DECEMBER)
+            entry = self.register(
+                actor=self.director, engagement=self.engagement, party_type="internal", party_entity=self.entity
+            )
+            self.refer(entry, due_on=today())
+            self.on_incoming("close_incoming", entry, "انتهى")
+            self.refer(self.register(actor=self.director, engagement=self.engagement), due_on=today())  # وقائمة في التبويب
+            self.at(JANUARY)
+            self.assertTrue(self.now(entry).is_archived)
+            return entry
+
+        def queries(name):
+            client = self.as_user(self.director)
+            with CaptureQueriesContext(connection) as captured:
+                response = client.get(urls[name])
+            self.assertEqual(response.status_code, 200)
+            return len(captured), response
+
+        first = add()
+        for name in urls:
+            queries(name)
+        before = {name: queries(name)[0] for name in urls}
+        entries_ = [first, add(), add()]
+        for name in urls:
+            with self.subTest(name):
+                count, response = queries(name)
+                self.assertEqual(count, before[name])
+                if name != "archive":  # صفحة السنوات بلا قيود
+                    for entry in entries_:
+                        self.assertContains(response, reverse("correspondence:entry_detail", args=[entry.pk]))
 
     def assertEmptyTab(self, entry, empty):
         for prefix, text in (("", "لا وارد محال إليك الآن."), ("/en", "Nothing is referred to you now.")):

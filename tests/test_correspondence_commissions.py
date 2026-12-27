@@ -592,6 +592,23 @@ class LoweringTests(CommissionTestCase):
             after = self.fresh(letter)
             self.assertEqual((after.classification, after.circulation_scope), ("top_secret", scope))
 
+    def test_circulation_of_a_letter_with_a_typed_reference(self):
+        """كُتب المرجع باليد فوق وارد «سري للغاية»: الكتاب «سري»، فتداوله وحده يتغيّر، وتصنيفه لا ينزل."""
+        received = self.commission(classification="top_secret")
+        engagement = self.started(self.created(received, commission_ref="نص بيدي"))
+        letter = self.approved_start(engagement)
+        self.assertEqual((letter.classification, letter.commission_source), ("secret", received))
+        for scope in ("internal", "limited_distribution"):
+            self.set_level(letter, "secret", scope)
+            after = self.fresh(letter)
+            self.assertEqual((after.classification, after.circulation_scope), ("secret", scope))
+        for level in ("restricted", "public"):
+            with self.subTest(level), self.assertRaisesMessage(ValidationError, "مرجع تكليف مقيَّد") as caught:
+                self.set_level(letter, level)
+            self.assertNotIn("سري للغاية", caught.exception.messages[0])  # ليس كذلك أصلاً
+        self.set_level(letter, "top_secret")
+        self.assertPinned(letter)
+
     def test_allowed_once_the_incoming_is_lowered(self):
         letter = self.approved_start(self.about)
         self.raise_level(self.incoming)
@@ -682,6 +699,72 @@ class UnlinkTests(CommissionTestCase):
         self.link(received, None)
         self.assertEqual(self.reference(self.engagement), "تكليف")
         self.assertNotIn("reference_replaced", self.events("entry_linked").last().detail)
+
+
+class WarningTests(CommissionTestCase):
+    """زوال المرجع بلا رجعة يُذكر قبل الفك والرفع وبعد الفك."""
+
+    BADGE = {"": ">وارد مكلِّف</span>", "/en": ">Directive letter</span>"}
+    WARNING = {"": "يزيل مرجع التكليف من المهمة", "/en": "removes the directive reference from the engagement"}
+    REMOVED = {"": "أُزيل مرجع التكليف", "/en": "The directive reference was removed"}
+
+    def forms(self, entry, prefix="", user=None):
+        """(الصفحة، نص نموذج الربط، نص نموذج التصنيف)."""
+        page = self.as_user(user or self.director).get(prefix + reverse("correspondence:entry_detail", args=[entry.pk]))
+        html = page.content.decode()
+        parts = [html.split(reverse(f"correspondence:{name}", args=[entry.pk]))[1:] for name in ("entry_link", "entry_reclassify")]
+        return page, *(part[0].split("</form>")[0] if part else "" for part in parts)
+
+    def test_page_tells_what_the_commission_loses(self):
+        received, _engagement = self.commissioned()
+        plain = self.commission()
+        self.link(plain, self.engagement)
+        for prefix in PREFIXES:
+            with self.subTest(prefix=prefix):
+                page, link, reclassify = self.forms(received, prefix)
+                self.assertContains(page, self.BADGE[prefix], count=1)
+                self.assertIn(self.WARNING[prefix], link)
+                self.assertIn(self.WARNING[prefix], reclassify)
+                self.assertIn('aria-describedby="link_engagement_helptext"', link)
+                page, link, reclassify = self.forms(plain, prefix)
+                self.assertNotContains(page, self.BADGE[prefix])
+                self.assertNotIn(self.WARNING[prefix], link + reclassify)
+
+    def test_no_warning_where_nothing_is_lost(self):
+        """المرجع محايد من قبل، أو القيد «سري للغاية» فلا يُرفع."""
+        neutral, _engagement = self.commissioned(classification="top_secret")
+        page, link, reclassify = self.forms(neutral)
+        self.assertContains(page, self.BADGE[""], count=1)
+        self.assertNotIn(self.WARNING[""], link + reclassify)
+        typed = self.commission(classification="top_secret")
+        self.created(typed, commission_ref="نص بيدي")
+        _page, link, reclassify = self.forms(typed)
+        self.assertIn(self.WARNING[""], link)
+        self.assertNotIn(self.WARNING[""], reclassify)
+
+    def test_registrar_is_warned_before_raising(self):
+        received, _engagement = self.commissioned()
+        _page, link, reclassify = self.forms(received, user=self.preparer)
+        self.assertEqual(link, "")  # تغيير الربط للمدير ومعاونه
+        self.assertIn(self.WARNING[""], reclassify)
+
+    def test_unlink_message_says_the_reference_is_gone(self):
+        for prefix in PREFIXES:
+            for target in (None, self.engagement):
+                with self.subTest(prefix=prefix, target=target):
+                    received, _engagement = self.commissioned()
+                    self.assertIn(self.REMOVED[prefix], self.linked_message(received, target, prefix))
+                    self.assertNotIn(self.REMOVED[prefix], self.linked_message(received, None, prefix))
+        neutral, _engagement = self.commissioned(classification="top_secret")
+        self.assertNotIn(self.REMOVED[""], self.linked_message(neutral, None))
+
+    def linked_message(self, entry, engagement, prefix=""):
+        url = prefix + reverse("correspondence:entry_link", args=[entry.pk])
+        response = self.as_user(self.director).post(url, {"engagement": engagement.pk if engagement else ""}, follow=True)
+        text = " ".join(str(message) for message in response.context["messages"])
+        self.assertTrue(text)
+        self.assertNoLeak(text)
+        return text
 
 
 class ModelTests(CommissionTestCase):

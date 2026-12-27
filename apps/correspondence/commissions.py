@@ -98,6 +98,11 @@ def clear_reference(engagement, incoming) -> Cleared:
     return Cleared(True, len(letters), returned)
 
 
+def holds_reference(entry) -> bool:
+    """هل يزول مرجع من المهمة إن فُك هذا القيد عنها الآن؟"""
+    return entry.is_commission and entry.engagement.commission_ref != NEUTRAL_REFERENCE
+
+
 def record_returned(cleared, incoming, *, actor, ip) -> None:
     """أحداث الكتب المعادة وتنبيه مُعدّيها، بعد حفظ كل صفوف المعاملة."""
     with transaction.atomic():

@@ -9,7 +9,9 @@ from apps.core.parsing import normalize_digits
 from apps.core.widgets import UasDateInput
 from apps.correspondence import incoming, outgoing
 from apps.correspondence.access import linkable_engagements
+from apps.correspondence.commissions import holds_reference
 from apps.correspondence.common import MAX_REASON_LENGTH, entry_label
+from apps.correspondence.entries import may_reclassify
 from apps.correspondence.files import PDF_EXTENSIONS, SCAN_EXTENSIONS, active_files, uploads_open
 from apps.correspondence.models import (
     MAX_BODY_LENGTH,
@@ -552,6 +554,10 @@ class ReclassifyForm(forms.Form):
             if name == "classification" and entry.reply_to and entry.reply_to.classification == Classification.TOP_SECRET:
                 allowed = [Classification.TOP_SECRET]
             self.fields[name].choices = [choice for choice in enum.choices if choice[0] in allowed]
+        if entry.classification != Classification.TOP_SECRET and holds_reference(entry):
+            self.fields["classification"].help_text = _(
+                "رفع هذا الوارد إلى «سري للغاية» يزيل مرجع التكليف من المهمة ومسودات كتبها، ولا يعود بخفضه. ويعود ما قُدّم منها للاعتماد إلى مسودة."
+            )
 
     @property
     def has_choice(self):
@@ -567,6 +573,10 @@ class LinkForm(forms.Form):
         if entry.engagement_id is None:
             self.fields["engagement"].required = True
             self.fields["engagement"].empty_label = "---------"
+        elif holds_reference(entry):
+            self.fields["engagement"].help_text = _(
+                "نقل هذا الوارد أو فكه يزيل مرجع التكليف من المهمة ومسودات كتبها، ولا يعود بإعادة الربط. ويعود ما قُدّم منها للاعتماد إلى مسودة."
+            )
 
 
 class ReplyForm(forms.Form):
@@ -587,6 +597,8 @@ class ReplyForm(forms.Form):
         super().__init__(*args, initial=initial, **kwargs)
         field = self.fields["reply_to"]
         field.queryset = outgoing.replyable(user, current and current.pk).order_by("-dated_on", "-number")
+        if entry.classification != Classification.TOP_SECRET and not may_reclassify(user, entry):
+            field.queryset = field.queryset.exclude(classification=Classification.TOP_SECRET)  # يرفع الكتاب، فترفضه الخدمة
         if current is None:
             field.required = True
             field.empty_label = "---------"

@@ -6,6 +6,7 @@ from unittest import mock
 
 from django.apps import apps as django_apps
 from django.core import mail
+from django.core.management import call_command
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
@@ -16,10 +17,12 @@ from apps.correspondence import entries
 from apps.correspondence.access import is_current_assignee, visible_entries
 from apps.correspondence.models import Classification, Entry, Referral, Status
 from apps.correspondence.numbering import today
+from apps.notifications import scan as scan_module
 from apps.notifications.models import EMAIL_EVENTS, Event, Notification, NotificationPreference
 from apps.notifications.scan import run_scan, scan_correspondence_due
 from apps.notifications.service import retry_pending_emails
-from tests.base import make_role
+from apps.ops.models import OpsStatus
+from tests.base import make_role, make_user
 from tests.test_correspondence_archive import JANUARY, ArchivePageTestCase
 from tests.test_correspondence_commissions import THEIRS, CommissionTestCase
 from tests.test_correspondence_incoming import IP
@@ -199,6 +202,76 @@ class ScanTests(NoticeTestCase):
         self.assertFalse(visible_entries(self.division_head).filter(pk=entry.pk).exists())
         self.assertEqual(self.scan(due_on + timedelta(days=1)), [(OVERDUE, "member_auditor")])
 
+    def unreachable(self, **options):
+        """وارد مضت مهلته ولا يصل تجاوزه إلى المُحال إليه (نُقل) ولا إلى من أحاله (سقطت رؤيته)."""
+        entry, due_on = self.referred(assignee=self.division_head, **options)
+        self.refer(entry, self.member_auditor, due_on=due_on, actor=self.division_head)
+        self.move(self.member_auditor)
+        return entry, due_on + timedelta(days=1)
+
+    def test_overdue_that_reaches_nobody_goes_to_the_directors_once(self):
+        gone = make_user("gone_head", "head")
+        User.objects.filter(pk=gone.pk).update(is_active=False)
+        _entry, late = self.unreachable()
+        self.assertEqual(self.scan(late - timedelta(days=2)), [])  # التذكير لصاحبه وحده
+        self.assertEqual(self.scan(late), [(OVERDUE, "deputy"), (OVERDUE, "director")])
+        make_user("later_head", "head")
+        self.assertEqual(self.scan(late + timedelta(days=9)), [])
+
+    def test_fallback_follows_visibility_and_muting(self):
+        NotificationPreference.objects.create(user=self.deputy, disabled_events=[OVERDUE])
+        _entry, late = self.unreachable()
+        self.assertEqual(self.scan(late), [(OVERDUE, "director")])
+
+    def test_muting_alone_is_not_an_empty_list(self):
+        for user in (self.member_auditor, self.director):
+            NotificationPreference.objects.create(user=user, disabled_events=[OVERDUE])
+        _entry, due_on = self.referred()
+        self.assertEqual(self.scan(due_on + timedelta(days=1)), [])
+        self.assertEqual(self.notified(OVERDUE), [])
+
+    def test_who_was_told_before_is_enough(self):
+        """وصل التجاوز إلى صاحبه ثم نُقل هو ومن أحاله: لا يُعاد تنبيه الإحالة نفسها إلى المدير."""
+        entry, due_on = self.referred(assignee=self.division_head)
+        self.refer(entry, self.member_auditor, due_on=due_on, actor=self.division_head)
+        self.assertEqual(self.scan(due_on + timedelta(days=1)), [(OVERDUE, "member_auditor")])
+        self.move(self.member_auditor)
+        self.assertEqual(self.scan(due_on + timedelta(days=2)), [])
+
+    def test_one_failure_does_not_stop_the_scan(self):
+        entries_, due_on = [], None
+        for _ in range(3):
+            entry, due_on = self.referred()
+            entries_.append(entry)
+        broken = sorted(entries_, key=lambda entry: entry.pk)[0]
+        real = scan_module.notify_correspondence_overdue
+
+        def fail(entry):
+            if entry.pk == broken.pk:
+                real(entry)
+                raise RuntimeError("موضوع حساس")
+            return real(entry)
+
+        late = due_on + timedelta(days=1)
+        with (
+            mock.patch.object(scan_module, "notify_correspondence_overdue", side_effect=fail),
+            mock.patch.object(scan_module, "scan_storage_capacity", return_value=[]) as storage,
+            mock.patch.object(scan_module, "retry_emails", return_value=0) as emails,
+            mock.patch.object(scan_module.timezone, "localdate", return_value=late),
+            self.assertLogs("apps.notifications.scan", "ERROR") as logs,
+            self.assertRaises(RuntimeError) as caught,
+        ):
+            call_command("notifications_scan")
+        self.assertEqual((storage.call_count, emails.call_count), (1, 1))
+        for entry in entries_:  # وما كتبته الفاشلة تراجع معها
+            self.assertEqual(self.notified(OVERDUE, entry), [] if entry == broken else ["director", "member_auditor"])
+        row = OpsStatus.objects.get(component="notifications_scan")
+        self.assertEqual(row.status, "failed")
+        text = " ".join([*logs.output, str(caught.exception), row.detail])
+        self.assertIn(str(self.now(broken).current_referral_id), text)
+        self.assertNotIn("حساس", text)
+        self.assertEqual(self.scan(late), [(OVERDUE, "director"), (OVERDUE, "member_auditor")])  # تعوّضها في المسح التالي
+
     def test_scan_writes_no_event_and_changes_no_entry(self):
         entry, due_on = self.referred()
         before = Entry.objects.filter(pk=entry.pk).values().get(), AuditEvent.objects.count()
@@ -325,6 +398,58 @@ class OldNoticeTests(NoticeTestCase):
         for _ in range(6):
             self.refer(self.register(actor=self.director))
         self.assertEqual((count(), register_queries()), (before, counter))
+
+
+class UnreadCounterTests(NoticeTestCase):
+    def test_read_notices_are_not_looked_up(self):
+        """العدّاد و«تعليم الكل» لا يفحصان رؤية ما قُرئ."""
+        def looked_up(method, url):
+            client = self.as_user(self.member_auditor)
+            with CaptureQueriesContext(connection) as captured:
+                getattr(client, method)(url)
+            return sum('FROM "correspondence_entry"' in query["sql"] for query in captured)
+
+        profile, read_all = reverse("accounts:profile"), reverse("notifications:read_all")
+        self.refer(self.register(actor=self.director))
+        self.assertEqual(looked_up("get", profile), 1)
+        self.as_user(self.member_auditor).post(read_all)
+        self.assertEqual(looked_up("get", profile), 0)
+        self.assertEqual(looked_up("post", read_all), 0)
+        self.assertEqual(self.shown(self.member_auditor, show="all"), ([REFERRED], 0))
+
+
+class ReopenMessageTests(NoticeTestCase):
+    def reopened(self, entry, prefix="", user=None):
+        url = prefix + reverse("correspondence:entry_reopen", args=[entry.pk])
+        response = self.as_user(user or self.director).post(url, {"reason": "ورد ملحق"}, follow=True)
+        return " ".join(str(message) for message in response.context["messages"])
+
+    def test_message_names_the_assignee_and_nobody_is_told(self):
+        User.objects.filter(pk=self.member_auditor.pk).update(full_name="موظف أول")
+        entry = self.register(actor=self.director)
+        self.refer(entry)
+        before = Notification.objects.count()
+        for prefix, texts in (
+            ("", ("أُعيد فتح القيد", "عاد محالاً إلى موظف أول", "لتنبيهه أحِل الوارد إليه من جديد")),
+            ("/en", ("referred to موظف أول again", "To notify them, refer the letter to them again")),
+        ):
+            self.close(entry)
+            message = self.reopened(entry, prefix)
+            for text in texts:
+                with self.subTest(prefix=prefix, text=text):
+                    self.assertIn(text, message)
+        self.assertEqual(Notification.objects.count(), before)
+        self.refer(entry)
+        self.assertEqual(Notification.objects.count(), before + 1)
+
+    def test_other_reopenings_keep_the_plain_message(self):
+        plain = self.register(actor=self.director)
+        self.close(plain)
+        self.assertEqual(self.reopened(plain), "أُعيد فتح القيد.")
+        mine = self.register(actor=self.director)
+        self.refer(mine, self.director)
+        self.close(mine)
+        self.assertEqual(self.reopened(mine), "أُعيد فتح القيد.")  # المُحال إليه هو من أعاد فتحه
 
 
 class ReturnedLetterTests(NoticeMixin, CommissionTestCase):

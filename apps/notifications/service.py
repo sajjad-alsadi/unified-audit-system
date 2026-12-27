@@ -500,15 +500,17 @@ def retry_pending_emails(limit=200):
     return sum(1 for notification in pending if notification.emailed_at is not None)
 
 
-def _correspondence_note(event_code, entry, recipients, *, actor=None, occurrence_key, due_date=None):
-    """تنبيه عن قيد لمن يراه الآن وحده، فلا يصل رابط يعيد 404؛ وبلا موضوع ولا جهة. لا يقفل صفاً، فهو بعد أول حدث."""
+def _who_see(entry, users, *, actor=None):
     from apps.correspondence.access import visible_entries
 
+    return [user for user in _eligible(users, actor=actor) if visible_entries(user).filter(pk=entry.pk).exists()]
+
+
+def _correspondence_note(event_code, entry, recipients, *, actor=None, occurrence_key, due_date=None):
+    """تنبيه عن قيد لمن يراه الآن وحده، فلا يصل رابط يعيد 404؛ وبلا موضوع ولا جهة. لا يقفل صفاً، فهو بعد أول حدث."""
     return notify(
         event_code,
-        recipients=[
-            user for user in _eligible(recipients, actor=actor) if visible_entries(user).filter(pk=entry.pk).exists()
-        ],
+        recipients=_who_see(entry, recipients, actor=actor),
         target_type="correspondence",
         target_id=entry.pk,
         due_date=due_date,
@@ -547,8 +549,21 @@ def notify_correspondence_due(entry):
 
 
 def notify_correspondence_overdue(entry):
-    """مضت مهلة الإحالة القائمة: ينبَّه المُحال إليه ومن أحاله، ومن أحال إلى نفسه مرة واحدة."""
-    return _referral_note(Event.CORRESPONDENCE_OVERDUE, entry, [*_current_assignee(entry), entry.current_referral.referred_by])
+    """مضت مهلة الإحالة القائمة: ينبَّه المُحال إليه ومن أحاله، ومن أحال إلى نفسه مرة واحدة.
+
+    فإن لم يبق منهما من يصله التنبيه فالمدير ومعاونه، ما لم تكن الإحالة نفسها قد نبّهت أحداً. ومن أسكته وصله باختياره.
+    """
+    recipients = _who_see(entry, [*_current_assignee(entry), entry.current_referral.referred_by])
+    if not recipients and not _overdue_told(entry):
+        recipients = _users_with_permission("correspondence.approve")
+    return _referral_note(Event.CORRESPONDENCE_OVERDUE, entry, recipients)
+
+
+def _overdue_told(entry) -> bool:
+    """هل نبّه تجاوز هذه الإحالة أحداً في مسح سابق؟"""
+    return Notification.objects.filter(
+        event_code=Event.CORRESPONDENCE_OVERDUE, target_id=str(entry.pk), occurrence_key=str(entry.current_referral_id)
+    ).exists()
 
 
 def _referral_note(event_code, entry, recipients, *, actor=None):
@@ -567,14 +582,17 @@ def _current_assignee(entry):
     return [assignee] if is_current_assignee(assignee, entry) else []
 
 
-def own_notifications(user):
+def own_notifications(user, *, unread=False):
     """تنبيهات المستخدم كما تظهر له الآن: بلا تنبيه عن قيد بريد لم يعد يراه (§10 و§14 من correspondence.md).
 
-    للقائمة والعدّاد والتعليم كمقروء معاً، فلا يدل أي منها على ما حُجب. وقيود الدفعة كلها باستعلام رؤية واحد.
+    للقائمة والعدّاد والتعليم كمقروء معاً، فلا يدل أي منها على ما حُجب. وقيود الدفعة كلها باستعلام رؤية واحد؛
+    و`unread` يحصر الدفعة في غير المقروء، فلا تكبر مع ما تراكم من مقروء.
     """
     from apps.correspondence.access import visible_ids
 
     notifications = Notification.objects.filter(recipient=user, is_deleted=False)
+    if unread:
+        notifications = notifications.filter(read_at__isnull=True)
     mail = notifications.filter(target_type="correspondence")
     targets = set(mail.order_by().values_list("target_id", flat=True).distinct())
     if not targets:

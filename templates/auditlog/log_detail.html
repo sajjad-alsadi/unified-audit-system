@@ -19,10 +19,10 @@
 <h2>{% translate "التفاصيل" %}</h2>
 {% if hidden_text %}
 <p>{{ hidden_text }}</p>
-{% elif event.detail %}
+{% elif rows %}
 <div class="card"><section>
 <dl class="uas-dl">
-  {% for key, value in event.detail.items %}<dt>{{ key|bdi }}</dt><dd>{{ value|bdi }}</dd>{% endfor %}
+  {% for key, value in rows %}<dt>{{ key|bdi }}</dt><dd>{{ value|bdi }}</dd>{% endfor %}
 </dl>
 </section></div>
 {% else %}

@@ -9458,8 +9458,8 @@ msgstr "The engagement was cancelled, but its start letter could not be processe
 msgid "مهمة هذا الكتاب غير ملغاة، فلا يُقدَّم ولا يُعتمد."
 msgstr "The engagement of this letter is not cancelled, so the letter cannot be submitted or approved."
 
-msgid "الكتاب الذي يشير إليه هذا الكتاب لم يعد ساري العدد، فلا يُقدَّم هذا ولا يُعتمد. أعده إلى مسودة إن كان قيد الاعتماد، ثم احذفه."
-msgstr "The number of the letter that this letter refers to is no longer valid, so this letter cannot be submitted or approved. Return it to draft if it is pending approval, then delete it."
+msgid "الكتاب الذي يشير إليه هذا الكتاب لم يعد ساري العدد، فلا يُقدَّم هذا ولا يُعتمد. أعده إلى مسودة إن كان قيد الاعتماد، ثم احذفه أو اطلب من المدير حذفه."
+msgstr "The number of the letter that this letter refers to is no longer valid, so this letter cannot be submitted or approved. Return it to draft if it is pending approval, then delete it or ask the Head of Department to delete it."
 
 msgid "لا يقل تصنيف كتاب الإلغاء ولا نطاق تداوله عن كتاب البدء الذي يشير إليه."
 msgstr "The classification and circulation of a cancellation letter cannot be lower than those of the start letter it refers to."
@@ -9676,8 +9676,8 @@ msgstr "The entry’s links changed during this action. Try again."
 msgid "لا يقل تصنيف الرد عن الوارد الذي يرد عليه ما دام الوارد «سري للغاية»."
 msgstr "A reply cannot be classified lower than its incoming letter while that letter is top secret."
 
-msgid "طُبع في هذا الكتاب مرجع تكليف مقيَّد، فلا يقل تصنيفه الآن عن «سري للغاية»."
-msgstr "This letter prints a restricted directive reference, so its classification cannot be lower than top secret for now."
+msgid "طُبع في هذا الكتاب مرجع تكليف مقيَّد، فلا يُخفض تصنيفه الآن."
+msgstr "This letter prints a restricted directive reference, so its classification cannot be lowered for now."
 
 msgid "اختر الوارد الذي يرد عليه الكتاب."
 msgstr "Select the incoming letter this letter replies to."
@@ -9801,3 +9801,25 @@ msgstr "A doubled brace is printed as a single brace."
 
 msgid "ربط الوارد المكلِّف بمهمته"
 msgstr "Directive letter linked to its engagement"
+
+msgid "وارد مكلِّف"
+msgstr "Directive letter"
+
+msgid "رفع هذا الوارد إلى «سري للغاية» يزيل مرجع التكليف من المهمة ومسودات كتبها، ولا يعود بخفضه. ويعود ما قُدّم منها للاعتماد إلى مسودة."
+msgstr "Raising this letter to top secret removes the directive reference from the engagement and its draft letters, and lowering it does not bring the reference back. Letters submitted for approval return to draft."
+
+msgid "نقل هذا الوارد أو فكه يزيل مرجع التكليف من المهمة ومسودات كتبها، ولا يعود بإعادة الربط. ويعود ما قُدّم منها للاعتماد إلى مسودة."
+msgstr "Moving or unlinking this letter removes the directive reference from the engagement and its draft letters, and linking it again does not bring the reference back. Letters submitted for approval return to draft."
+
+msgid "أُزيل مرجع التكليف من مهمته السابقة ومسودات كتبها."
+msgstr "The directive reference was removed from its previous engagement and that engagement's draft letters."
+
+msgid "الوارد المختار «سري للغاية»، والرد عليه يرفع تصنيف هذا الكتاب. اطلب من مُعدّه أو من مدير القسم أن يربطه."
+msgstr "The incoming letter you chose is top secret, and replying to it raises the classification of this letter. Ask the person who prepared it or the Head of Department to link it."
+
+#, python-format
+msgid "عاد محالاً إلى %(name)s ولم يُرسل إليه تنبيه؛ لتنبيهه أحِل الوارد إليه من جديد."
+msgstr "It is referred to %(name)s again, and no notification was sent. To notify them, refer the letter to them again."
+
+msgid "حلّ محل وارد سابق"
+msgstr "Replaced an earlier incoming letter"

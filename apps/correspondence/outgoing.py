@@ -247,6 +247,7 @@ def replyable(user, current_id=None):
 def set_reply(entry_id, incoming_id, closes, *, seen_reply, actor, ip) -> Entry:
     """يعيّن الوارد الذي يرد عليه الكتاب وهل يُغلقه، أو يفك الربط بـNone. ليس من المحتوى (§5.1): لا مشارك ولا مسح مراجعة.
 
+    والربط بوارد «سري للغاية» يرفع الكتاب، فهو لمن يغيّر تصنيفه وحده.
     ومن حُجب عنه الوارد الحالي لا يُقال له إن للكتاب وارداً: له أن يختار غيره، لا أن يفك ما لا يراه.
     """
     found = get_object_or_404(visible_entries(actor).filter(direction=Direction.OUTGOING, kind__in=LETTER_KINDS), pk=entry_id)
@@ -267,14 +268,20 @@ def set_reply(entry_id, incoming_id, closes, *, seen_reply, actor, ip) -> Entry:
         closes = bool(closes) or received is None
         if (entry.reply_to, entry.closes_transaction) == (received, closes):
             return entry
-        entry.reply_to, entry.closes_transaction = received, closes
         level = received and reply_level(received, entry)
+        if received and level != entry.classification and not may_reclassify(actor, entry):
+            raise ValidationError(
+                {"reply_to": _("الوارد المختار «سري للغاية»، والرد عليه يرفع تصنيف هذا الكتاب. اطلب من مُعدّه أو من مدير القسم أن يربطه.")}
+            )
+        # الارتباط السابق قد يكون محجوباً عن الفاعل: يُسجَّل أنه استُبدل، ظاهراً كان أو محجوباً، بلا معرّفه
+        marks = {"removed": True} if removed else {"previous_replaced": True} if entry.reply_to_id not in (None, received.pk) else {}
+        entry.reply_to, entry.closes_transaction = received, closes
         if received and level != entry.classification:
             related = {"follows_incoming": True, "related_entry_id": str(received.pk)}
             change_levels([(entry, (level, entry.circulation_scope), related)], actor, ip)
         else:
             entry.save()
-        _record_reply(entry, actor, ip, received or removed, **({"removed": True} if removed else {}))
+        _record_reply(entry, actor, ip, received or removed, **marks)
     return entry
 
 
@@ -888,7 +895,7 @@ def _engagement_problem(entry) -> str | None:
         if entry.refers_to.status not in SIGNABLE_STATUSES:
             # القارئ قد لا يرى كتاب البدء، فلا يُسمّى ولا يُذكر عدده
             return _(
-                "الكتاب الذي يشير إليه هذا الكتاب لم يعد ساري العدد، فلا يُقدَّم هذا ولا يُعتمد. أعده إلى مسودة إن كان قيد الاعتماد، ثم احذفه."
+                "الكتاب الذي يشير إليه هذا الكتاب لم يعد ساري العدد، فلا يُقدَّم هذا ولا يُعتمد. أعده إلى مسودة إن كان قيد الاعتماد، ثم احذفه أو اطلب من المدير حذفه."
             )
         return None
     if engagement.status == EngagementStatus.CANCELLED:

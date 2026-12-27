@@ -220,3 +220,14 @@ EVENT_LABELS = {
 
 def event_label(code):
     return EVENT_LABELS.get(code, code)
+
+
+# تسمية ما لا يُفهم من مفتاحه في تفاصيل الحدث؛ وغيرها يُعرض بمفتاحه وقيمته كما سُجّلا
+DETAIL_LABELS = {"previous_replaced": _("حلّ محل وارد سابق")}
+
+
+def detail_rows(detail) -> list:
+    """(المفتاح أو تسميته، القيمة) لعرض التفاصيل."""
+    return [
+        (DETAIL_LABELS[key], _("نعم") if value else _("لا")) if key in DETAIL_LABELS else (key, value) for key, value in detail.items()
+    ]

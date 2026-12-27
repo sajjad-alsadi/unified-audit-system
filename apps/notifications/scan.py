@@ -1,3 +1,4 @@
+import logging
 import shutil
 from datetime import timedelta
 from decimal import Decimal
@@ -10,6 +11,8 @@ from django.utils import timezone
 
 from apps.notifications.models import Event, StorageCapacityState
 from apps.notifications.service import notify, notify_correspondence_due, notify_correspondence_overdue
+
+logger = logging.getLogger(__name__)
 
 CLOSURE_OVERDUE_MILESTONES = (30, 60, 90)
 AUDIT_DUE_THRESHOLD_DAYS = 30
@@ -164,26 +167,37 @@ def scan_audit_due(today):
     return created
 
 
+class CorrespondenceScanError(RuntimeError):
+    """فشل تنبيه إحالة أو أكثر، ونصه بلا شيء من القيد لأنه يُحفظ في حالة التشغيل."""
+
+
 def scan_correspondence_due(today):
     """تذكير بمهلة وارد محال تنتهي غداً، وتنبيه بما تجاوزها (docs/specs/correspondence.md §14).
 
     المفتاح معرّف الإحالة، فالتنبيه مرة لكل إحالة ولو فات المسح أيامها. ويُقفل القيد ويُعاد فحصه قبل تنبيهه،
     فلا ينبَّه عن إحالة أُغلق قيدها أو أُحيل إلى غير صاحبها أثناء المسح.
+    وفشل إحالة لا يوقف غيرها: تُسجَّل بمعرّفها ونوع الخطأ وحدهما، ثم يُرفع `CorrespondenceScanError` بعد آخرها.
     """
     from apps.correspondence.models import Entry, Status
 
     referred = Entry.objects.filter(status=Status.REFERRED)
-    created = []
+    created, failed = [], 0
     for entries, notify_deadline in (
         (referred.filter(current_referral__due_on=today + timedelta(days=1)), notify_correspondence_due),
         (referred.overdue(today), notify_correspondence_overdue),
     ):
         for pk, referral_id in entries.order_by("pk").values_list("pk", "current_referral_id"):
-            with transaction.atomic():
-                rows = Entry.objects.select_for_update().filter(pk=pk, status=Status.REFERRED, current_referral=referral_id)
-                entry = rows.first()
-                if entry is not None:
-                    created += notify_deadline(entry)
+            try:
+                with transaction.atomic():
+                    rows = Entry.objects.select_for_update().filter(pk=pk, status=Status.REFERRED, current_referral=referral_id)
+                    entry = rows.first()
+                    if entry is not None:
+                        created += notify_deadline(entry)
+            except Exception as error:  # نص الخطأ قد يحمل بيانات القيد، فلا يُسجَّل
+                failed += 1
+                logger.error("correspondence scan: referral %s failed (%s)", referral_id, type(error).__name__)
+    if failed:
+        raise CorrespondenceScanError(f"correspondence_due: failed_referrals={failed}")
     return created
 
 
@@ -299,9 +313,15 @@ def run_scan(today=None):
     created += scan_closure_overdue(today)
     created += scan_task_overdue(today)
     created += scan_audit_due(today)
-    created += scan_correspondence_due(today)
+    failure = None
+    try:
+        created += scan_correspondence_due(today)
+    except CorrespondenceScanError as error:
+        failure = error  # يُرفع بعد بقية المسح، فيبقى فاشلاً ولا يوقفها
     created += scan_storage_capacity()
     retried = retry_emails()
+    if failure:
+        raise failure
     return created, retried
 
 

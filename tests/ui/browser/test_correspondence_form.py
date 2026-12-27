@@ -207,19 +207,22 @@ class ReplyDialogTests(BrowserTestCase):
         page.wait_for_url(self.live_server_url + self.detail(received))
         self.assertTrue(page.get_by_role("heading", name="القيود المرتبطة").is_visible())
 
-    def test_actor_who_loses_the_letter_ends_in_the_register(self):
+    def test_top_secret_incoming_is_offered_to_who_may_raise_the_letter(self):
+        """من ليس مُعدّ الكتاب ولا مديراً لا يُعرض عليه وارد يرفعه؛ والمدير يربطه فيرتفع."""
         for name in ("sup1", "aud1"):
             self.data.users[name].division = "it_payment_systems"
             self.data.users[name].save()
         received, letter, who = self.data.mail[0], self.data.letters[0], {"actor": self.head, "ip": "127.0.0.1"}
         entries.reclassify(received.pk, "top_secret", received.circulation_scope, **who)
         referrals.refer(received.pk, assignee=self.supervisor, instructions="", due_on=None, seen_referral_id=None, **who)
-        page = self.open(self.supervisor, letter)
-        page.locator(".uas-menu > summary", has_text="المزيد").click()
-        page.locator("summary", has_text="ربط بوارد يرد عليه").click()
-        form = page.locator(f"form[action='{reverse('correspondence:entry_reply', args=[letter.pk])}']")
+        for user, offered in ((self.supervisor, 0), (self.head, 1)):
+            page = self.open(user, letter)
+            page.locator(".uas-menu > summary", has_text="المزيد").click()
+            page.locator("summary", has_text="ربط بوارد يرد عليه").click()
+            form = page.locator(f"form[action='{reverse('correspondence:entry_reply', args=[letter.pk])}']")
+            self.assertTrue(form.locator("[name=reply_to]").is_visible())
+            self.assertEqual(form.locator(f"[name=reply_to] option[value='{received.pk}']").count(), offered, user.username)
         form.locator("[name=reply_to]").select_option(str(received.pk))
         form.locator("button[type=submit]").click()
-        page.wait_for_url(self.live_server_url + reverse("correspondence:entry_list"))
-        self.assertTrue(page.locator("[data-toast]", has_text="حُفظ الوارد الذي يرد عليه الكتاب.").is_visible())
+        page.locator("[data-toast]", has_text="حُفظ الوارد الذي يرد عليه الكتاب.").wait_for()
         self.assertEqual(Entry.objects.get(pk=letter.pk).classification, "top_secret")

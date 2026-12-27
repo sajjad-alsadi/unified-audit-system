@@ -9,7 +9,7 @@ from django.utils.translation import gettext as _
 
 from apps.core.htmx import is_partial_request
 from apps.accounts.permissions import require_permission
-from apps.auditlog.labels import event_label
+from apps.auditlog.labels import detail_rows, event_label
 from apps.auditlog.models import AuditEvent
 from apps.core.editor import render_editor
 from apps.core.export import xlsx_response
@@ -108,7 +108,9 @@ def log_detail(request, pk):
     event.label = event_label(event.event_code)
     hidden = bool(hidden_event_ids(request.user, [event]))
     return render_editor(
-        request, "auditlog/log_detail.html", {"event": event, "hidden_text": _hidden_detail_text() if hidden else ""}
+        request,
+        "auditlog/log_detail.html",
+        {"event": event, "rows": detail_rows(event.detail or {}), "hidden_text": _hidden_detail_text() if hidden else ""},
     )
 
 

@@ -867,6 +867,8 @@ body:has(.uas-editor[open]){overflow:hidden}
 .uas-editor .uas-formsec>:is(legend,.uas-fields){padding-inline:0}
 .uas-editor:not([data-size="wide"]) .uas-fields{grid-template-columns:minmax(0,1fr)}
 @media(max-width:900px){.uas-fields{grid-template-columns:minmax(0,1fr)}}
+/* خانات اختيار كثيرة في عمودين: هدف اللمس يفصل بينها، فلا تزيده فجوة الحقول */
+.field>.uas-fields:has(>label){row-gap:var(--space-1)}
 /* بنود «المزيد» التي تفتح نموذجها في مكانها */
 .uas-menu details>summary{display:flex;justify-content:space-between;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-3);border-radius:var(--radius-sm);font-size:.9rem;cursor:pointer}
 .uas-menu details>summary:is(:hover,:focus-visible){background:var(--color-tint)}

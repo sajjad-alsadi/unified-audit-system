@@ -18,6 +18,7 @@ from django.core.management import call_command
 from django.db import DatabaseError, ProgrammingError, connection, models, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.db.migrations.recorder import MigrationRecorder
+from django.http import Http404
 from django.test import RequestFactory, SimpleTestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 
@@ -1170,9 +1171,9 @@ class ConcurrencyTests(TransactionTestCase):
         open_register()
         seed_letter_templates()
 
-    def registering(self, files=1):
+    def registering(self, files=1, actor=None):
         uploads = [other_pdf(f"letter{number}.pdf") for number in range(files)]
-        return lambda: incoming.register_incoming(self.data(), uploads, actor=self.preparer, ip=IP, pan_attestation=True)
+        return lambda: incoming.register_incoming(self.data(), uploads, actor=actor or self.preparer, ip=IP, pan_attestation=True)
 
     def approving(self, actor=None):
         entry = outgoing.create_ready(letter_data(), other_pdf(), actor=self.preparer, ip=IP, pan_attestation=True)
@@ -1283,8 +1284,8 @@ class ConcurrencyTests(TransactionTestCase):
         self.assertEqual(entry.files.get(), original)
         self.assertFalse(FileWithdrawal.objects.exists())
 
-    def received(self):
-        self.registering()()
+    def received(self, actor=None):
+        self.registering(actor=actor)()
         return Entry.objects.filter(direction=IN).order_by("-number").first()
 
     def referring(self, entry, assignee, seen=None):
@@ -1304,39 +1305,34 @@ class ConcurrencyTests(TransactionTestCase):
             self.assertEqual(entry.current_referral.assignee, assignee)
 
     def test_referral_against_closing(self):
-        """أياً كان السابق ينتهي القيد مغلقاً: الإغلاق بعد الإحالة يتم، والإحالة بعد الإغلاق تُرفض."""
-        for _ in range(4):
+        """بالترتيبين ينتهي القيد مغلقاً: الإغلاق بعد الإحالة يتم، والإحالة بعد الإغلاق تُرفض."""
+        for refer_first in (True, False):
             entry = self.received()
+            refer = self.referring(entry, self.preparer)
 
             def close():
                 incoming.close_incoming(entry.pk, "انتهى", actor=self.deputy, ip=IP)
 
-            referred, closed = race(self.referring(entry, self.preparer), close)
-            self.assertEqual(closed, "ok")
-            entry = Entry.objects.get(pk=entry.pk)
-            self.assertEqual(entry.status, Status.CLOSED)
-            self.assertEqual(entry.current_referral is not None, referred == "ok")
+            with self.subTest(refer_first=refer_first):
+                outcome = self.in_order(*((refer, close) if refer_first else (close, refer)))
+                self.assertEqual(outcome, ["ok", "ok" if refer_first else "refused"])
+                entry = self.now(entry)
+                self.assertEqual(entry.status, Status.CLOSED)
+                self.assertEqual(entry.current_referral is not None, refer_first)
 
     def test_assignee_closing_while_it_is_referred_to_another(self):
-        """من سقطت إحالته أثناء انتظاره القفل لا يغلق بها."""
-        entry = self.received()
-        first = self.referring(entry, self.preparer)()
-        User.objects.filter(pk=self.preparer.pk).update(division=Division.CONTROL)
-        moved = Event()
-        second = self.referring(entry, self.deputy, first.pk)
+        """من سقطت إحالته أثناء انتظاره القفل لا يغلق بها: من سجّله ما زال يراه فيُمنع، ومن لا صلة له غيرها 404."""
+        for registrar, refusal in ((self.preparer, PermissionDenied), (self.director, Http404)):
+            entry = self.received(actor=registrar)
+            first = self.referring(entry, self.preparer)()
+            refer = self.referring(entry, self.deputy, first.pk)
 
-        def refer_slowly():
-            with transaction.atomic():
-                second()
-                moved.set()
-                wait_until_blocked()
+            def close():
+                incoming.close_incoming(entry.pk, "انتهى", actor=self.preparer, ip=IP)
 
-        def close():
-            self.assertTrue(moved.wait(10))
-            incoming.close_incoming(entry.pk, "انتهى", actor=self.preparer, ip=IP)
-
-        self.assertEqual(race(refer_slowly, close, refused=PermissionDenied), ["ok", "refused"])
-        self.assertEqual(Entry.objects.get(pk=entry.pk).status, Status.REFERRED)
+            with self.subTest(registrar=registrar.username):
+                self.assertEqual(self.in_order(refer, close, refused=refusal), ["ok", "refused"])
+                self.assertEqual(self.now(entry).status, Status.REFERRED)
 
     def late(self):
         """وارد محال إلى المُعدّ بمهلة اليوم، ودالة تمسحه غداً."""

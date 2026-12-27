@@ -37,9 +37,7 @@ def _resolve_rows(user, rows):
 @login_required
 def notification_list(request):
     show = request.GET.get("show", "unread")
-    notifications = own_notifications(request.user)
-    if show == "unread":
-        notifications = notifications.filter(read_at__isnull=True)
+    notifications = own_notifications(request.user, unread=show == "unread")
     notifications = notifications.select_related("recipient")
     notifications = apply_sort(
         request,
@@ -90,7 +88,7 @@ def notification_read(request, pk):
 @require_POST
 def notification_read_all(request):
     with transaction.atomic():
-        count = own_notifications(request.user).filter(read_at__isnull=True).update(read_at=timezone.now())
+        count = own_notifications(request.user, unread=True).update(read_at=timezone.now())
         if count:
             record(
                 "notifications_all_read",

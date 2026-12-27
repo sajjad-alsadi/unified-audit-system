@@ -369,7 +369,15 @@ def incoming_close(request, pk):
 @require_POST
 @require_permission("correspondence.view")
 def entry_reopen(request, pk):
-    return _act(request, pk, lambda who: entries.reopen(pk, request.POST.get("reason"), **who), _("أُعيد فتح القيد."))
+    def message(entry):
+        done, referral = _("أُعيد فتح القيد."), entry.current_referral
+        if entry.status != Status.REFERRED or referral.assignee_id == request.user.pk:
+            return done
+        name = referral.assignee.full_name or referral.assignee.username
+        again = _("عاد محالاً إلى %(name)s ولم يُرسل إليه تنبيه؛ لتنبيهه أحِل الوارد إليه من جديد.") % {"name": name}
+        return f"{done} {again}"
+
+    return _act(request, pk, lambda who: entries.reopen(pk, request.POST.get("reason"), **who), message)
 
 
 @require_POST
@@ -398,7 +406,14 @@ def _reclassified_message(entry):
 @require_permission("correspondence.view")
 def entry_link(request, pk):
     engagement = request.POST.get("engagement") or None
-    return _act(request, pk, lambda who: entries.link_engagement(pk, engagement, **who), _("حُفظت مهمة القيد."))
+    return _act(request, pk, lambda who: entries.link_engagement(pk, engagement, **who), _linked_message)
+
+
+def _linked_message(entry):
+    message = _("حُفظت مهمة القيد.")
+    if not entry.reference_removed:
+        return message
+    return f"{message} {_('أُزيل مرجع التكليف من مهمته السابقة ومسودات كتبها.')}"
 
 
 @require_POST
