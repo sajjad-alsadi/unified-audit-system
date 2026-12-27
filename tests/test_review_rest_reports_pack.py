@@ -2,6 +2,7 @@
 from unittest import mock
 
 from django.urls import reverse
+from django.utils import translation
 
 from apps.auditlog.models import AuditEvent
 from apps.reports import management_pack
@@ -39,6 +40,16 @@ class PackRaceTests(pack_tests.ManagementPackBase):
             ):
                 management_pack.generate_and_distribute(report, self.head, "2026-12-01", "تسليم يدوي")
         self.assertTrue(spy.called)
+
+
+class PackLanguageTests(pack_tests.ManagementPackBase):
+    def test_printed_in_arabic_whatever_the_interface_language(self):
+        printed = {}
+        for lang in ("ar", "en"):
+            with translation.override(lang), mock.patch("apps.reports.pdf.html_to_pdf", side_effect=lambda html: html):
+                printed[lang] = management_pack.render_management_pack_pdf_bytes(2026, version_no=1)
+                self.assertEqual(translation.get_language(), lang)
+        self.assertEqual(printed["en"], printed["ar"])
 
 
 class PackAuditContextTests(pack_tests.ManagementPackBase):

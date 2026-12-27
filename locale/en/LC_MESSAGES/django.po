@@ -9844,8 +9844,8 @@ msgstr "This correction has already been decided. See the correction history on 
 msgid "لهذا التقرير تصحيح ينتظر القرار؛ يُقدَّم غيره بعد اعتماده أو رفضه أو سحبه."
 msgstr "This report has a correction awaiting a decision. You can submit another once it is approved, rejected or withdrawn."
 
-msgid "لا يوجد من يعتمد التصحيح إن قدّمته، فلا يُقدَّم. يلزم مدير القسم أو معاونه، بصفة محددة وحساب فعّال، من غير مقدّمه ومن غير مُعدّي التقرير. اطلب من مدير التطبيق توفيره."
-msgstr "You cannot submit a correction because no one could approve it. It needs the Head of Department or a deputy with a set title and an active account, who neither submits it nor prepared the report. Ask the application administrator to arrange this."
+msgid "لا يوجد من يعتمد التصحيح إن قدّمته، فلا يُقدَّم. يلزم مدير القسم أو معاونه، بصفة محددة وحساب فعّال يعتمد التقارير ويراها، من غير مقدّمه ومن غير مُعدّي التقرير. اطلب من مدير التطبيق توفيره."
+msgstr "You cannot submit a correction because no one could approve it. It needs the Head of Department or a deputy with a set title and an active account that can approve and view reports, who neither submits it nor prepared the report. Ask the application administrator to arrange this."
 
 msgid "لا يسحب التصحيح إلا مقدّمه."
 msgstr "Only the person who submitted a correction can withdraw it."

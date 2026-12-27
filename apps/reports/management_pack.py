@@ -14,7 +14,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, models, transaction
 from django.template.loader import render_to_string
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
 from apps.findings.models import Finding, Status
@@ -187,10 +187,11 @@ def build_pack_context(year, watermarked=False, version_no=None):
 def render_management_pack_pdf_bytes(year, watermarked=False, version_no=None):
     from apps.reports.pdf import html_to_pdf
 
-    html = render_to_string(
-        "reports/management_pack_pdf.html",
-        build_pack_context(year, watermarked=watermarked, version_no=version_no),
-    )
+    with translation.override("ar"):  # وثيقة مطبوعة عربية مهما كانت لغة الواجهة
+        html = render_to_string(
+            "reports/management_pack_pdf.html",
+            build_pack_context(year, watermarked=watermarked, version_no=version_no),
+        )
     return html_to_pdf(html)
 
 

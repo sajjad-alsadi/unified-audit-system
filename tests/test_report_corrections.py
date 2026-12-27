@@ -5,6 +5,7 @@
 import importlib
 import re
 import tempfile
+from html import unescape
 from types import SimpleNamespace
 from unittest import mock, skipUnless
 
@@ -16,10 +17,11 @@ from django.test import SimpleTestCase, TransactionTestCase, override_settings, 
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from apps.accounts.models import Permission, User, UserPermission
+from apps.accounts.models import Permission, Role, RolePermission, User, UserPermission
 from apps.auditlog.models import AuditEvent
 from apps.findings.models import Finding
 from apps.notifications.models import Event, Notification
+from apps.planning.models import AnnualPlan, PlanStatus
 from apps.reports import corrections
 from apps.reports import pdf as pdf_service
 from apps.reports import views as report_views
@@ -33,6 +35,7 @@ from apps.reports.models import (
     ReportState,
     ReportType,
 )
+from apps.settings_i18n.models import SystemSettings
 from tests.base import assert_rows_locked_before_first_event, enable_mfa, make_user, open_register
 from tests.test_correspondence_archive import DECEMBER, JANUARY
 from tests.test_correspondence_outgoing import IP
@@ -81,6 +84,12 @@ class CorrectionTestCase(FormTestCase):
         )])
         self.go("report_issue", report)
         return self.now(report)
+
+    def make_blind(self, user):
+        """دور يعتمد التقارير ولا يراها."""
+        role = Role.objects.create(code="blind", name_ar="معتمد لا يرى")
+        RolePermission.objects.create(role=role, permission=Permission.objects.get(code="report.approve"))
+        User.objects.filter(pk=user.pk).update(role=role)
 
     def three_templates(self):
         return {"v2": self.issued_report(), "legacy": self.old_issued(), "annual": self.annual_issued()}
@@ -140,6 +149,14 @@ class SubmissionTests(CorrectionTestCase):
                 self.assertFalse(report.corrections.exists())
         self.propose(report, reason="س" * 500)
 
+    def test_blank_reason_is_refused_by_the_service(self):
+        report = self.issued_report()
+        for reason in ("", " \n\t "):
+            with self.subTest(reason=reason):
+                with self.assertRaisesMessage(ValidationError, "سبب التصحيح مطلوب."):
+                    corrections.submit(report.pk, reason, actor=self.director, ip=IP)
+                self.assertFalse(report.corrections.exists())
+
     def test_one_pending(self):
         report = self.issued_report()
         correction = self.propose(report)
@@ -167,6 +184,10 @@ class SubmissionTests(CorrectionTestCase):
                 User.objects.filter(pk=self.deputy.pk).update(**change)
                 refused()
                 transaction.set_rollback(True)
+        with self.subTest("المعاون لا يرى التقارير"), transaction.atomic():
+            self.make_blind(self.deputy)
+            refused()
+            transaction.set_rollback(True)
         with self.subTest("المعاون أعدّه سابقاً"), transaction.atomic():
             ReportPreparer.objects.create(report=report, user=self.deputy)
             refused()
@@ -261,6 +282,10 @@ class DecisionTests(CorrectionTestCase):
         self.assertIsNone(by(self.deputy))
         for user in (self.director, self.member_auditor, self.division_head, self.viewer):
             self.assertIsNotNone(by(user), user.username)
+        with self.subTest("يعتمد التقارير ولا يراها"), transaction.atomic():
+            self.make_blind(self.deputy)
+            self.assertIsNotNone(by(self.deputy))
+            transaction.set_rollback(True)
         for change in ({"is_active": False}, {"is_deleted": True}, {"head_title": ""}):
             with self.subTest(change), transaction.atomic():
                 User.objects.filter(pk=self.deputy.pk).update(**change)
@@ -453,6 +478,63 @@ class PrintedTests(CorrectionTestCase):
             self.look(correction)
             with self.subTest(name):
                 self.assertIn("مسودة", lay_out(self.rendered[-1], fixed=True)[0].text)
+
+    def test_printed_and_stored_arabic_whatever_the_interface_language(self):
+        """كل خطوة من `/en/` تطابق ما تعطيه العربية: اللقطة المحفوظة والمعاينة والملف الصادر، وتبقى رسالتها بلغة المستخدم."""
+        self.finding()
+        SystemSettings.objects.all().delete()  # النصوص الافتراضية مترجمة، والمحفوظة لا
+        AnnualPlan.objects.bulk_create([AnnualPlan(year=2027, title_ar="خطة", status=PlanStatus.EFFECTIVE)])
+        annual = {"report_type": ReportType.ANNUAL_INTERNAL_AUDIT, "engagement": None}
+        reports = {
+            "v2": self.make_report(), "legacy": self.make_report(ReportState.APPROVED), "annual": self.make_report(**annual),
+            "annual without a snapshot": self.make_report(ReportState.APPROVED, **annual),
+        }
+        AnnualAuditOpinion.objects.bulk_create([
+            AnnualAuditOpinion(
+                report=report, body="رأي مهني", prepared_by=self.member_auditor, last_edited_by=self.member_auditor,
+                approved_by=self.director, approved_at=DECEMBER,
+            )
+            for name, report in reports.items() if name.startswith("annual")
+        ])
+        for name, report in reports.items():
+            with self.subTest(name):
+                (arabic, messages_ar), (english, messages_en) = (self.whole_path(report, lang) for lang in ("ar", "en"))
+                for step, printed in arabic.items():
+                    self.assertEqual(english[step], printed, step)
+                self.assertIn("صدر التقرير", messages_ar)
+                self.assertNotIn("صدر التقرير", messages_en)
+                for message in ("Report issued.", "Correction approved and issued as a new numbered version."):
+                    self.assertIn(message, messages_en)
+
+    def whole_path(self, report, lang):
+        """من المعاينة إلى صدور التصحيح بلغة واجهة واحدة، ثم يُلغى كله ليُعاد بالأخرى."""
+        found, pages = {}, []
+
+        def act(step, name, pk, user, method="post", **data):
+            before = len(self.rendered)
+            response = getattr(self.as_user(user), method)(url_in(lang, f"reports:{name}", pk), data, follow=True)
+            self.assertEqual(response.status_code, 200)
+            if method == "post":
+                pages.append(unescape(response.content.decode()))
+            if len(self.rendered) > before:
+                found[step] = self.rendered[-1]
+
+        with transaction.atomic():
+            act("معاينة", "report_pdf", report.pk, self.viewer, "get")
+            if report.state == ReportState.UNDER_REVIEW:
+                act("اعتماد", "report_approve", report.pk, self.director)
+                found["لقطة الاعتماد"] = self.now(report).approved_content
+            act("إصدار", "report_issue", report.pk, self.director)
+            act("معاينة الصادر", "report_pdf", report.pk, self.viewer, "get")
+            act("تقديم", "report_correct", report.pk, self.director, reason=REASON)
+            correction = report.corrections.get()
+            found["لقطة التصحيح"] = correction.content
+            act("معاينة التصحيح", "correction_preview", correction.pk, self.deputy, "get")
+            act("إصدار التصحيح", "correction_approve", correction.pk, self.deputy)
+            self.assertEqual(self.now(correction).status, "approved")
+            transaction.set_rollback(True)
+        self.assertLessEqual({"معاينة", "إصدار", "لقطة التصحيح", "معاينة التصحيح", "إصدار التصحيح"}, set(found))
+        return found, "\n".join(pages)
 
     def test_annual_correction(self):
         report = self.annual_issued()

@@ -4,7 +4,6 @@ import logging
 import re
 import textwrap
 import unicodedata
-from contextlib import nullcontext
 from functools import cache
 from io import BytesIO
 
@@ -335,7 +334,9 @@ def _uses_form(report):
 
 
 def build_snapshot(report):
-    return rendering_for(report)[1](report)
+    """لقطة المحتوى الحالي، بالعربية أياً كانت لغة الواجهة: وثيقة رسمية تُحفظ وتُطبع."""
+    with translation.override("ar"):
+        return rendering_for(report)[1](report)
 
 
 def approved_snapshot(report):
@@ -378,10 +379,13 @@ def submitted_correction_content(correction):
 
 
 def issued_correction_snapshot(content, approver):
-    """ما يصدر: محتوى التصحيح كما قُدّم ومعه من اعتمده ومنصبه الآن. لا يُقرأ معه شيء آخر من البيانات."""
+    """ما يصدر: محتوى التصحيح كما قُدّم ومعه من اعتمده ومنصبه الآن.
+
+    لا يُقرأ من البيانات غيرهما، إلا اسم القسم في منصبه للقالبين السابق والسنوي: لقطتهما لا تحمله.
+    """
     is_form = content["schema"] == FORM_SCHEMA
-    department = content["header"]["department"] if is_form else SystemSettings.load().division_name
     with translation.override("ar"):
+        department = content["header"]["department"] if is_form else SystemSettings.load().division_name
         title = report_approver_title(report_issuer_for(approver), department)
     return {**content, "approver" if is_form else "correction_approver": {"name": _person(approver), "title": title}}
 
@@ -731,19 +735,18 @@ def _form_context(report, snapshot, watermarked, version_no):
 
 
 def render_report_pdf_bytes(report, watermarked=True, version_no=None, snapshot=None, force_watermark=False):
-    """يُعرض PDF دائماً من لقطة: المخزَّنة عند تمريرها، وإلا لقطة حية للمعاينة.
+    """يُعرض PDF دائماً من لقطة: المخزَّنة عند تمريرها، وإلا لقطة حية للمعاينة. وبالعربية أياً كانت لغة الواجهة.
 
     تسقط العلامة عن كل تقرير صادر؛ و`force_watermark` يبقيها على ما لم يُعتمد من محتواه، وهو تصحيح ينتظر القرار.
     """
-    template_name, build = rendering_for(report)
+    template_name = rendering_for(report)[0]
     if template_name is None:
         raise NoPdfTemplateError(report.report_type)
     if snapshot is None:
-        snapshot = build(report)
-    is_form = _uses_form(report)
-    context = _form_context if is_form else _context_from_snapshot
+        snapshot = build_snapshot(report)
+    context = _form_context if _uses_form(report) else _context_from_snapshot
     watermarked = force_watermark or (watermarked and not report.is_issued)
-    with translation.override("ar") if is_form else nullcontext():
+    with translation.override("ar"):
         html = render_to_string(template_name, context(report, snapshot, watermarked, version_no))
     return html_to_pdf(html)
 

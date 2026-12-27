@@ -82,16 +82,12 @@ OLD_ANNUAL = {
     "annual_opinion": {"body": "رأي", "prepared_by": "أول", "approved_by": "ثانٍ", "approved_at": "2026-12-20T10:00:00+00:00"},
     "next_year_plan": {"title_ar": "خطة", "year": 2027, "get_status_display": "فعّالة", "external_decision_ref": "2026-7-12"},
 }
-# بصمة HTML الذي كان 0.27.0 يولّده من المدخلات أعلاه، ومجلد الخطوط فيه «FONTS»
+# بصمة HTML الذي كان 0.27.0 يولّده بالعربية من المدخلات أعلاه، ومجلد الخطوط فيه «FONTS»
 OLD_HTML = {
-    "annual ar 2": "1f7c9df96a5ad1078b92fbaf27b06058a7ffb2b8b908ce90771541b9a2a6e7e5",
-    "annual ar None": "09b4cf22469210242ba82554a02da07c45bddf676daf3f12c75b737542235e18",
-    "annual en 2": "fdc11bcfcfc7df89104c73788d60f4ad2de526ec50e34dffbaaa5250b751752a",
-    "annual en None": "a4f610ea20e178b53e8c4858ca1a9b2898d474e29368b93dcbe5d9eac2653df6",
-    "results ar 2": "dc8a7e53fbd2e758d601cdff591c490fca78b62bb8a9806386730a3642af8810",
-    "results ar None": "7e3f1347454de5500a8e8822e397971590404908927d32fd4863f9b43dce12e3",
-    "results en 2": "0691786626b15c2dead5b637a058d981f8c1135316151d7d7bc4c0f3ffc32d10",
-    "results en None": "b37e7350c30ff4296f06d7d502b439b0ad427d8c50cab03d590b6ae3aa7f61cd",
+    "annual 2": "1f7c9df96a5ad1078b92fbaf27b06058a7ffb2b8b908ce90771541b9a2a6e7e5",
+    "annual None": "09b4cf22469210242ba82554a02da07c45bddf676daf3f12c75b737542235e18",
+    "results 2": "dc8a7e53fbd2e758d601cdff591c490fca78b62bb8a9806386730a3642af8810",
+    "results None": "7e3f1347454de5500a8e8822e397971590404908927d32fd4863f9b43dce12e3",
 }
 
 
@@ -105,7 +101,8 @@ class UnchangedTemplatesTests(SimpleTestCase):
         return html.replace(settings.PDF_FONTS_DIR.as_uri(), "FONTS")
 
     def test_legacy_and_annual_html_unchanged(self):
-        found = {}
+        """وبالعربية من الواجهتين: كانت نسخة `/en/` تُطبع بعناوين إنكليزية."""
+        found = {"ar": {}, "en": {}}
         for name, report_type, snapshot in (
             ("results", ReportType.ENGAGEMENT_RESULTS, OLD_SNAPSHOT), ("annual", ReportType.ANNUAL_INTERNAL_AUDIT, OLD_ANNUAL),
         ):
@@ -113,8 +110,8 @@ class UnchangedTemplatesTests(SimpleTestCase):
                 for version_no in (None, 2):
                     with translation.override(lang):
                         html = self.html(report_type, snapshot, version_no)
-                    found[f"{name} {lang} {version_no}"] = hashlib.sha256(html.encode()).hexdigest()
-        self.assertEqual(found, OLD_HTML)
+                    found[lang][f"{name} {version_no}"] = hashlib.sha256(html.encode()).hexdigest()
+        self.assertEqual(found, {"ar": OLD_HTML, "en": OLD_HTML})
 
 
 FORM_MARK, OLD_MARK = '<div class="frame">', "signature-line"

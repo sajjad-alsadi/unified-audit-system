@@ -680,6 +680,8 @@ class ReportCorrection(models.Model):
         return self.status == CorrectionStatus.PENDING
 
     def _check_submission(self):
+        if not self.reason.strip():
+            raise ValidationError(_("سبب التصحيح مطلوب."))
         decided = self.decided_by_id or self.decided_at or self.rejection_reason or self.version_id
         if not self.is_pending or decided or self.base_version_no != latest_version_no(self.report_id):
             raise ValidationError(_("يبدأ طلب التصحيح معلّقاً بلا قرار، وعلى آخر نسخة من التقرير."))
