@@ -2,6 +2,9 @@
 
 الاستبدال نصي ومن قائمة مغلقة، لا بمحرك قوالب Django، فلا ينفَّذ نص المستخدم. وهو مرور واحد:
 قيمة فيها `{` تُطبع كما هي ولا تُستبدل ثانية. والتهريب عند العرض وعند توليد PDF.
+
+ومسودة الكتاب تحفظ {مرجع_التكليف} حقلاً لا قيمة (`fill_deferring`)، فيتبع مرجع المهمة متى تغيّر. وأقواس بقية القيم
+تُضعَّف في المحفوظ، ويعيدها `render` بمرور واحد من اليسار، فلا تلتبس قيمة بالحقل.
 """
 import re
 from collections.abc import Mapping
@@ -63,6 +66,8 @@ SAMPLE_VALUES = {
     "عدد_التقرير": "4/1/52",
     "تاريخ_التقرير": "2026/12/15",
 }
+COMMISSION_REF = "مرجع_التكليف"
+_DEFERRED = re.compile(r"\{\{|\}\}|\{" + COMMISSION_REF + r"\}")
 _TOKEN = re.compile(r"\{([^{}\r\n]*)\}")
 # الاسم الملاصق للقوس المنفرد؛ والحركات ليست من \w
 _STRAY_BRACE = re.compile(r"\{([\w\u064b-\u0652]*)|([\w\u064b-\u0652]*)\}")
@@ -108,6 +113,49 @@ def fill(text: str, values: Mapping[str, str]) -> str:
     return _TOKEN.sub(lambda match: values[match[1]], text)
 
 
+def fill_deferring(text: str, values: Mapping[str, str]) -> str:
+    """كـ`fill`، ويبقى {مرجع_التكليف} في موضعه وتُضعَّف الأقواس كلها عداه. يُقرأ بـ`render` وحدها."""
+    parts = _TOKEN.split(text)  # نص، اسم حقل، نص، ...
+    parts[::2] = map(escape, parts[::2])
+    parts[1::2] = [_stored(name, values[name]) for name in parts[1::2]]
+    return "".join(parts)
+
+
+def _stored(name, value):
+    return f"{{{name}}}" if name == COMMISSION_REF else escape(value)
+
+
+def escape(text: str) -> str:
+    return text.replace("{", "{{").replace("}", "}}")
+
+
+def render(text: str, reference: str | None) -> str:
+    """نص المسودة المحفوظ كما يُطبع. وبلا مرجع (None) يبقى رمز الحقل ظاهراً."""
+    return _DEFERRED.sub(lambda match: _resolved(match[0], reference), text)
+
+
+def carries_reference(text: str) -> bool:
+    """هل في المحفوظ حقل المرجع نفسه، لا قيمة تشبهه؟"""
+    return any(found.startswith("{") and len(found) > 2 for found in _DEFERRED.findall(text))
+
+
+def unfilled_deferring(texts, reference: str | None) -> str | None:
+    """كـ`unfilled_field` لنص محفوظ بالتأجيل: القوس المضعّف نص عادي، والمرجع مملوء ما دام للمهمة مرجع."""
+
+    def left(match):
+        if len(match[0]) == 2:
+            return ""
+        return match[0] if reference is None else " "
+
+    return unfilled_field(_DEFERRED.sub(left, text) for text in texts)
+
+
+def _resolved(found, reference):
+    if len(found) == 2:
+        return found[0]
+    return found if reference is None else reference
+
+
 def printed_engagement_number(engagement) -> str:
     """التسلسل/الفصل/آخر رقمين من السنة."""
     return f"{engagement.sequence}/{engagement.quarter_number}/{engagement.engagement_year % 100:02d}"
@@ -127,7 +175,7 @@ def engagement_values(engagement) -> dict[str, str]:
         "عنوان_المهمة": engagement.title_ar,
     }
     if engagement.is_unscheduled:
-        values["مرجع_التكليف"] = engagement.commission_ref
+        values[COMMISSION_REF] = engagement.commission_ref
     else:
         values["سنة_الخطة"] = str(engagement.plan_item.annual_plan.year)
     return values

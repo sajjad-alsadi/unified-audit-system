@@ -116,6 +116,7 @@ EVENT_LABELS = {
     "entry_report_issued": _("إدراج تقرير في سجل الصادر"),
     "entry_report_corrected": _("تصحيح تقرير له قيد في سجل الصادر"),
     "entry_linked": _("تغيير مهمة قيد في سجل البريد"),
+    "entry_commission_linked": _("ربط الوارد المكلِّف بمهمته"),
     "outgoing_created": _("إنشاء مسودة كتاب صادر"),
     "outgoing_reply_set": _("تحديد الوارد الذي يرد عليه كتاب صادر"),
     "outgoing_updated": _("تعديل محتوى كتاب صادر"),

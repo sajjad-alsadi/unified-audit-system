@@ -2,7 +2,6 @@
 import re
 
 from django import forms
-from django.utils.text import Truncator
 from django.utils.translation import gettext_lazy as _
 
 from apps.accounts.models import User
@@ -10,7 +9,7 @@ from apps.core.parsing import normalize_digits
 from apps.core.widgets import UasDateInput
 from apps.correspondence import incoming, outgoing
 from apps.correspondence.access import linkable_engagements
-from apps.correspondence.common import MAX_REASON_LENGTH
+from apps.correspondence.common import MAX_REASON_LENGTH, entry_label
 from apps.correspondence.files import PDF_EXTENSIONS, SCAN_EXTENSIONS, active_files, uploads_open
 from apps.correspondence.models import (
     MAX_BODY_LENGTH,
@@ -208,7 +207,7 @@ class ReceivedField(forms.ModelChoiceField):
         super().__init__(queryset=None, required=False, error_messages=messages, **kwargs)
 
     def label_from_instance(self, entry):
-        return f"{entry.reference} · {Truncator(entry.subject).chars(80)}"
+        return entry_label(entry)
 
     def to_python(self, value):
         try:

@@ -25,6 +25,7 @@ from apps.accounts.eligibility import DIVISION_HEAD_ROLES, eligible_roles
 from apps.accounts.models import HeadTitle, User, users_with_permission_q
 from apps.correspondence import files, incoming
 from apps.correspondence.access import visible_entries, visible_files
+from apps.correspondence.commissions import printed_source
 from apps.correspondence.common import (
     card_number_errors,
     changed_links_message,
@@ -36,6 +37,7 @@ from apps.correspondence.common import (
     locked_entry,
     record,
     refuse_archived,
+    reset_to_draft,
     validate_entry,
 )
 from apps.correspondence.entries import change_levels, may_link, may_rearchive, may_reclassify, may_reopen, reply_level
@@ -43,6 +45,7 @@ from apps.correspondence.letters import LetterContent, LetterPdfError, is_blank,
 from apps.correspondence.models import (
     COMPOSED_KINDS,
     ISSUER_DIVISION,
+    MAX_BODY_LENGTH,
     SIGNABLE_STATUSES,
     Direction,
     Entry,
@@ -59,7 +62,14 @@ from apps.correspondence.models import (
     TemplateVersion,
 )
 from apps.correspondence.numbering import grant_number, grant_problem, today
-from apps.correspondence.templating import engagement_values, fill, printed_engagement_number, unfilled_field
+from apps.correspondence.templating import (
+    engagement_values,
+    escape,
+    fill_deferring,
+    printed_engagement_number,
+    unfilled_deferring,
+    unfilled_field,
+)
 from apps.engagements.models import Engagement, EngagementStatus
 from apps.notifications.service import correspondence_deleted, notify_correspondence_decided, notify_correspondence_pending
 
@@ -129,11 +139,12 @@ def draft_cancellation_letter(engagement, start, *, actor, ip, by_system) -> Ent
         kind=Kind.GENERAL,
         purpose=Purpose.CANCELLATION,
         refers_to=start,
-        addressee=start.addressee,
+        addressee=escape(start.addressee),
         subject=CANCELLATION_SUBJECT,
-        body=fill(CANCELLATION_BODY, values),
+        body=fill_deferring(CANCELLATION_BODY, values),
+        defers_commission_ref=True,
     )
-    validate_entry(entry, text_fields(entry), {}, exclude=["signatory"])
+    _validate_text(entry)
     return _save_engagement_letter(entry, actor, ip, by_system)
 
 
@@ -174,9 +185,9 @@ def letter_content(entry) -> LetterContent:
     """ما يُطبع من الكتاب المحرَّر: اسم الموقّع ومنصبه المجمَّدان بعد منح الرقم، وقبله ما هما عليه الآن."""
     signatory = entry.signatory.full_name if entry.signatory_id else ""
     return LetterContent(
-        addressee=entry.addressee,
-        subject=entry.subject,
-        body=entry.body,
+        addressee=entry.printed_addressee,
+        subject=entry.printed_subject,
+        body=entry.printed_body,
         signatory_name=entry.signatory_name or signatory,
         signatory_title=entry.signatory_title or printed_title(entry.issuer),
         reference=entry.reference,
@@ -328,7 +339,7 @@ def return_to_draft(entry_id, reason, *, actor, ip) -> Entry:
         if not _may_return(actor, entry):
             raise PermissionDenied
         _require_pending(entry)
-        _reset_to_draft(entry)
+        reset_to_draft(entry)
         entry.return_reason = reason
         entry.save()
         event = record("outgoing_returned", entry, actor, ip, free_text={"reason": reason})
@@ -354,6 +365,8 @@ def _approve(entry_id, seen_fingerprint, seen_reply, actor, ip) -> Entry:
         damaged = _damaged_file(entry)
         if damaged is None:
             _grant(entry, actor)
+            entry.commission_source = printed_source(entry)
+            _freeze_text(entry)
             # قبل حفظ الرقم: القاعدة ترفض أصلاً لكتاب مرقّم. والتوليد بطيء، فيسبق أول حدث لأن الحدث يقفل سلسلة التدقيق
             generated = _generate_original(entry, actor) if entry.is_composed else None
             entry.save()
@@ -506,18 +519,18 @@ def content_fields(entry) -> tuple:
 def content_fingerprint(entry) -> str:
     """بصمة محتوى الكتاب (§5.1) من غير الملفات المسحوبة؛ والأصل مستقل عن المرفقات، فتبديلهما يغيّرها.
 
-    للمحرَّر نصه ونسخة قالبه بدل الأصل. ومفاتيح الجاهز لا تتغير، وإلا بطلت مراجعات قائمة.
+    للمحرَّر نصه كما يُعرض (فتغيّر مرجع التكليف يغيّرها) ونسخة قالبه بدل الأصل. ومفاتيح الجاهز لا تتغير، وإلا بطلت مراجعات قائمة.
     """
     rows = list(files.active_files(entry).values_list("role", "sha256"))
     content = {
-        "addressee": entry.addressee,
-        "subject": entry.subject,
+        "addressee": entry.printed_addressee,
+        "subject": entry.printed_subject,
         "issuer": entry.issuer,
         "signatory_id": _key(entry.signatory_id),
         "attachments": sorted(sha256 for role, sha256 in rows if role == FileRole.ATTACHMENT),
     }
     if entry.is_composed:
-        content |= {"body": entry.body, "template_version": _key(entry.template_version_id)}
+        content |= {"body": entry.printed_body, "template_version": _key(entry.template_version_id)}
     else:
         content["original"] = next((sha256 for role, sha256 in rows if role == FileRole.ORIGINAL), None)
     return hashlib.sha256(json.dumps(content, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
@@ -700,7 +713,7 @@ def _save_engagement_letter(entry, actor, ip, by_system):
 
 
 def _fill_from_template(entry):
-    """يضع على كتاب البدء نص القالب المفعّل بقيم مهمته. كل علّة في القالب أو القيم `ValidationError` تُقرأ، لا خطأ خادم.
+    """يضع على كتاب البدء نص القالب المفعّل بقيم مهمته، ومرجع التكليف حقلاً يتبعها حتى الترقيم (§7.3). كل علّة في القالب أو القيم `ValidationError` تُقرأ، لا خطأ خادم.
 
     والحقل الذي لا يُطبع منه شيء يُقبل هنا: تظهر علّته في صفحة المسودة ويُرفض تقديمها.
     """
@@ -711,11 +724,11 @@ def _fill_from_template(entry):
     values = engagement_values(entry.engagement)
     try:
         for field in text_fields(entry):
-            setattr(entry, field, clean_text(fill(getattr(version, field), values)))
+            setattr(entry, field, clean_text(fill_deferring(getattr(version, field), values)))
     except KeyError as error:
         raise ValidationError(_("تعذر ملء القالب: لا قيمة للحقل {%(name)s} في هذه المهمة.") % {"name": error.args[0]}) from error
-    entry.template_version = version
-    validate_entry(entry, text_fields(entry), {}, exclude=["signatory"])
+    entry.template_version, entry.defers_commission_ref = version, True
+    _validate_text(entry)
 
 
 def _refill_changes(entry) -> dict:
@@ -723,9 +736,11 @@ def _refill_changes(entry) -> dict:
     if entry.status != Status.DRAFT:
         raise ValidationError(_("لا يُعاد ملء إلا المسودة."))
     _refuse(_engagement_problem(entry))
-    old = {field: getattr(entry, field) for field in content_fields(entry)}
+    old, shown = {field: getattr(entry, field) for field in content_fields(entry)}, _printed_copy(entry)
     _fill_from_template(entry)
-    return field_changes(entry, old)
+    # مسودة أقدم من التأجيل قد يطابق محفوظها محفوظ القالب ويختلف ما يُطبع منه
+    printed = field_changes(_printed_copy(entry), {field: getattr(shown, field) for field in text_fields(entry)})
+    return printed | field_changes(entry, old)
 
 
 def _may_refill(entry) -> bool:
@@ -802,15 +817,29 @@ def _content_changed(entry, actor) -> bool:
     """
     was_pending = entry.status == Status.PENDING
     EntryParticipant.objects.get_or_create(entry=entry, user=actor)
-    _reset_to_draft(entry)
+    reset_to_draft(entry)
     entry.save()
     return was_pending
 
 
-def _reset_to_draft(entry):
-    entry.status = Status.DRAFT
-    entry.review_requested_from = entry.reviewed_by = entry.reviewed_at = None
-    entry.review_fingerprint = ""
+def _freeze_text(entry):
+    """يثبّت في الصف ما يُعرض منه الآن: مرجع التكليف وأقواس القيم. وبعده يُقرأ النص كما هو."""
+    entry.addressee, entry.subject, entry.body = entry.printed_addressee, entry.printed_subject, entry.printed_body
+    entry.defers_commission_ref = False
+
+
+def _printed_copy(entry):
+    """نسخة من القيد نصها ما يُطبع، لفحصه دون مس الصف."""
+    printed = copy(entry)
+    _freeze_text(printed)
+    return printed
+
+
+def _validate_text(entry, errors=None):
+    """يرفض ما لا يقبله العمود، ورقم بطاقة في المحفوظ أو فيما يُطبع منه."""
+    fields = text_fields(entry)
+    errors = {**card_number_errors(_printed_copy(entry), fields), **(errors or {})}
+    validate_entry(entry, fields, errors, exclude=["signatory"])
 
 
 def _apply(entry, data):
@@ -820,14 +849,14 @@ def _apply(entry, data):
         setattr(entry, field, clean_text(data.get(field, getattr(entry, field))))
     entry.body = entry.body.replace("\r\n", "\n")  # أسطر المتصفح
     entry.issuer = data.get("issuer", entry.issuer)
-    errors = empty_text_errors(entry) if entry.is_composed else {}
+    errors = empty_text_errors(_printed_copy(entry)) if entry.is_composed else {}
     if not entry.addressee:
         errors["addressee"] = _empty_addressee_message()
     if entry.issuer is None:
         errors["issuer"] = _("اختر المُصدِر.")
     elif entry.is_about_engagement and entry.issuer != Issuer.DIRECTOR:
         errors["issuer"] = _("كتاب بدء المهمة وكتاب إلغائها يصدران باسم مدير القسم.")
-    validate_entry(entry, fields, errors, exclude=["signatory"])
+    _validate_text(entry, errors)
     available = signatories(entry.issuer)
     chosen = data.get("signatory", entry.signatory)
     if chosen is None:
@@ -874,9 +903,12 @@ def _content_problem(entry):
     if problem := _engagement_problem(entry):
         return problem
     if entry.is_composed:
-        if problems := empty_text_errors(entry) or card_number_errors(entry, text_fields(entry)):
+        printed = _printed_copy(entry)
+        if problems := empty_text_errors(printed) or card_number_errors(printed, text_fields(entry)) or _long_text_errors(printed):
             return next(iter(problems.values()))
-        if name := unfilled_field(getattr(entry, field) for field in text_fields(entry)):
+        texts = [getattr(entry, field) for field in text_fields(entry)]
+        name = unfilled_deferring(texts, entry.deferred_reference) if entry.defers_commission_ref else unfilled_field(texts)
+        if name:
             return _("بقي في الكتاب الحقل {%(name)s} بلا قيمة. عدّل الكتاب واكتب القيمة مكانه أو احذفه.") % {"name": name}
     elif not files.active_files(entry, FileRole.ORIGINAL).exists():
         return _("لا ملف أصل لهذا الكتاب؛ ارفعه أولاً.")
@@ -1055,6 +1087,13 @@ def empty_text_errors(entry) -> dict:
         "body": _("اكتب نص الكتاب."),
     }
     return {field: message for field, message in messages.items() if is_blank(getattr(entry, field))}
+
+
+def _long_text_errors(printed) -> dict:
+    """ما طال بقيمة مرجع التكليف عن عموده، فلا يتسع له عند الترقيم."""
+    limits = {field: Entry._meta.get_field(field).max_length for field in TEXT_FIELDS} | {"body": MAX_BODY_LENGTH}
+    message = _("صار نص في الكتاب أطول من حده بعد وضع مرجع التكليف فيه. اختصر النص أو مرجع المهمة.")
+    return {field: message for field, limit in limits.items() if len(getattr(printed, field)) > limit}
 
 
 def _unfit_signatory_message():

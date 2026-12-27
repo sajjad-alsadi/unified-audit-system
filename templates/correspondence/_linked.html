@@ -8,7 +8,7 @@
 {% for row in linked %}
 <tr>
 <td class="col-long" data-label="{{ h_entry }}"><a href="{% url 'correspondence:entry_detail' row.pk %}">{{ row.get_kind_display }} {% if row.reference %}{{ row.reference|bdi }}{% else %}{% translate "بلا عدد" %}{% endif %}</a></td>
-<td class="col-text" data-label="{{ h_subject }}">{{ row.subject }}</td>
+<td class="col-text" data-label="{{ h_subject }}">{{ row.printed_subject }}</td>
 <td class="col-long" data-label="{{ h_relation }}">{{ row.relation|default:"—" }}</td>
 <td class="col-date" data-label="{{ h_date }}">{{ row.dated_on|date:"Y/m/d"|default:"—"|bdi }}</td>
 <td class="col-status" data-label="{{ h_status }}">{% status_badge row.status row.get_status_display %}</td>

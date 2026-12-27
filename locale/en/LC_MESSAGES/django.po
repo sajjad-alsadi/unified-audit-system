@@ -1735,9 +1735,6 @@ msgstr "High"
 msgid "مرجع التكليف"
 msgstr "Directive reference"
 
-msgid "مرجع التكليف (إلزامي)"
-msgstr "Directive reference (required)"
-
 msgid "مرجع التكليف إلزامي للمهمة غير المجدولة."
 msgstr "A directive reference is required for an unscheduled engagement."
 
@@ -9750,3 +9747,45 @@ msgstr "Linked entries, oldest first"
 msgctxt "على وارد"
 msgid "رد"
 msgstr "Reply"
+
+msgid "الوارد المكلِّف (اختياري)"
+msgstr "Incoming letter with the directive (optional)"
+
+msgid "بلا وارد في السجل"
+msgstr "No incoming letter in the register"
+
+msgid "يُربط الوارد بالمهمة، ويُؤخذ منه مرجع التكليف إن تركته فارغاً."
+msgstr "The letter is linked to the engagement, and the directive reference is taken from it if you leave that field empty."
+
+msgid "إلزامي إن لم تختر وارداً. ويراه كل من يرى المهمة ويُطبع في كتبها، فلا تكتب فيه رقم كتاب «سري للغاية»."
+msgstr "Required if you choose no incoming letter. Everyone who can see the engagement sees it, and it is printed in its letters, so do not enter the number of a top secret letter."
+
+msgid "الوارد غير موجود أو مربوط بمهمة أو خارج نطاقك."
+msgstr "The incoming letter does not exist, is linked to an engagement, or is outside your scope."
+
+msgid "لا يُغيَّر ربط الوارد المكلِّف بمهمته بتعديل جماعي."
+msgstr "The link between a directive letter and its engagement cannot be changed by a bulk update."
+
+msgid "لا يكون التكليف إلا وارداً مربوطاً بمهمة غير مجدولة."
+msgstr "A directive must be an incoming letter linked to an unscheduled engagement."
+
+msgid "لا يكون مصدر مرجع التكليف إلا وارداً."
+msgstr "The source of a directive reference must be an incoming letter."
+
+msgid "صار نص في الكتاب أطول من حده بعد وضع مرجع التكليف فيه. اختصر النص أو مرجع المهمة."
+msgstr "A text in the letter is over its limit once the directive reference is filled in. Shorten the text or the engagement's reference."
+
+msgid "ورُفع إلى «سري للغاية» ما طُبع فيه مرجع التكليف من كتب: %(letters)s."
+msgstr "These letters print the directive reference and were raised to top secret with it: %(letters)s."
+
+msgid "الأقواس في نص الكتاب"
+msgstr "Braces in the letter text"
+
+msgid "يُملأ من المهمة، ويثبت في الكتاب عند اعتماده. وقيمته الآن:"
+msgstr "This is filled in from the engagement and is fixed in the letter on approval. Its value now:"
+
+msgid "القوس المضعّف يُطبع قوساً واحداً."
+msgstr "A doubled brace is printed as a single brace."
+
+msgid "ربط الوارد المكلِّف بمهمته"
+msgstr "Directive letter linked to its engagement"

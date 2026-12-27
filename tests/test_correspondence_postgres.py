@@ -12,6 +12,7 @@ from threading import Event
 from types import SimpleNamespace
 from unittest import mock, skipUnless
 
+from django.apps import apps as django_apps
 from django.core.exceptions import PermissionDenied
 from django.core.management import call_command
 from django.db import DatabaseError, ProgrammingError, connection, models, transaction
@@ -24,7 +25,8 @@ from apps.accounts.models import Division, User
 from apps.accounts.views import admin_user_head_title
 from apps.auditlog.models import AuditEvent
 from apps.auditlog.service import record
-from apps.correspondence import entries, incoming, numbering, outgoing, referrals, template_versions
+from apps.correspondence import commissions, entries, incoming, numbering, outgoing, referrals, template_versions
+from apps.correspondence.engagement_letters import create_start_draft
 from apps.correspondence.gaps import dismiss_gap, missing_letters
 from apps.correspondence.models import (
     FROZEN_FIELDS,
@@ -49,10 +51,12 @@ from apps.correspondence.models import (
     TemplateVersion,
 )
 from apps.correspondence.numbering import grant_number, set_opening_number
-from apps.engagements.models import Engagement
+from apps.engagements.models import Engagement, EngagementStatus, next_sequence
 from apps.reports.models import PeriodicReport, ReportPreparer, ReportState
+from apps.universe.models import AuditableEntity
 from tests.base import make_user, open_register, race, seed_letter_templates, wait_until_blocked
 from tests.test_correspondence_archive import DECEMBER, JANUARY, MIDNIGHT
+from tests.test_correspondence_composed import PDF, RENDER
 from tests.test_correspondence_files import note, upload
 from tests.test_correspondence_incoming import IncomingTestCase
 from tests.test_correspondence_outgoing import IP, letter_data, other_pdf, seen_now
@@ -67,6 +71,7 @@ DISMISSAL = "correspondence_gapdismissal"
 REFERRAL = "correspondence_referral"
 
 entry_migration = importlib.import_module("apps.correspondence.migrations.0003_register_protection")
+commission_migration = importlib.import_module("apps.correspondence.migrations.0009_commissions")
 reply_migration = importlib.import_module("apps.correspondence.migrations.0008_replies")
 referral_migration = importlib.import_module("apps.correspondence.migrations.0007_referrals")
 gap_migration = importlib.import_module("apps.correspondence.migrations.0006_letter_gaps")
@@ -82,8 +87,8 @@ FIXED_ENGAGEMENT = ("report", "start", "cancellation")
 
 class MigrationTests(SimpleTestCase):
     def test_trigger_freezes_exactly_what_the_model_freezes(self):
-        self.assertEqual(reply_migration.FROZEN, FROZEN_FIELDS)
-        self.assertEqual(reply_migration.FROZEN_OUTGOING, FROZEN_OUTGOING_FIELDS)
+        self.assertEqual(commission_migration.FROZEN, FROZEN_FIELDS)
+        self.assertEqual(commission_migration.FROZEN_OUTGOING, FROZEN_OUTGOING_FIELDS)
         self.assertEqual(entry_migration.FROZEN_INCOMING, FROZEN_INCOMING_FIELDS)
         self.assertEqual(
             referral_migration.TRANSITIONS,
@@ -114,6 +119,8 @@ class MigrationTests(SimpleTestCase):
                 referral_migration.restrict_app_role,
                 reply_migration.protect_replies,
                 reply_migration.restore_previous_functions,
+                commission_migration.protect_commissions,
+                commission_migration.restore_previous_functions,
                 report_migration.create_trigger,
                 report_migration.drop_trigger,
                 report_migration.restrict_app_role,
@@ -211,7 +218,7 @@ class EntryTriggerTests(SqlTestCase):
         for name, entry in self.numbered().items():
             entry = self.fresh(entry)
             own = FROZEN_OUTGOING_FIELDS if entry.direction == OUT else FROZEN_INCOMING_FIELDS
-            fixed = {*FROZEN_FIELDS, *own, "status", "is_deleted", "current_referral_id", "closed_by_reply_id", *(["engagement_id"] if name in FIXED_ENGAGEMENT else [])}
+            fixed = {*FROZEN_FIELDS, *own, "status", "is_deleted", "current_referral_id", "closed_by_reply_id", "is_commission", *(["engagement_id"] if name in FIXED_ENGAGEMENT else [])}
             for column in [field.attname for field in Entry._meta.concrete_fields if field.attname not in fixed]:
                 with self.subTest(entry=name, column=column):
                     self.write(entry, **{column: self.other(entry, column)})
@@ -746,11 +753,79 @@ class ReplyTriggerTests(SqlTestCase):
         self.assertBlocked("immutable|issued final reply|chk_", self.write, self.reply(), closed_by_reply_id=self.reply().pk)
 
 
-REPLY_COLUMNS = {"reply_to_id", "closes_transaction", "closed_by_reply_id"}
+@on_postgres
+class CommissionTriggerTests(ReplyTriggerTests):
+    """ما يرفضه المحفِّز نفسه، بتعديل خام وبإدراج، لمرقّم ولغير مرقّم."""
+
+    test_a_reply_answers_an_incoming_entry_only = None
+    test_only_letters_reply = None
+    test_closed_only_by_an_issued_final_reply_to_the_same_entry = None
+    test_the_reply_is_issued_before_its_incoming_is_closed = None
+    test_an_outgoing_letter_is_never_closed_by_a_reply = None
+
+    def setUp(self):
+        super().setUp()
+        self.planned = self.make_engagement(Division.CONTROL)
+        # الجدول يشترط بند خطة للمجدولة، والمحفِّز لا يقرأ إلا علامتها
+        self.sql("SET CONSTRAINTS ALL IMMEDIATE")
+        self.sql("ALTER TABLE engagements_engagement DROP CONSTRAINT chk_engagement_scheduled_requires_plan_item")
+        self.sql("UPDATE engagements_engagement SET is_unscheduled = false WHERE id = %s", self.planned.pk)
+
+    def test_a_commission_is_an_incoming_of_an_unscheduled_engagement(self):
+        message = "a commission is an incoming entry"
+        draft, letter = self.outgoing(), self.reply(reply_to=None)
+        for name, entry, engagement in (
+            ("scheduled", self.received, self.planned.pk),
+            ("none", self.received, None),
+            ("draft", draft, self.engagement.pk),
+            ("letter", letter, self.engagement.pk),
+        ):
+            values = {"is_commission": True, "engagement_id": engagement}
+            with self.subTest(name):
+                self.assertBlocked(message, self.write, entry, **values)
+                self.assertBlocked(message, self.inserted, entry, **values)
+        self.write(self.received, is_commission=True, engagement_id=self.engagement.pk)
+        self.assertBlocked(message, self.write, self.received, engagement_id=self.planned.pk)
+        self.assertBlocked(message, self.write, self.received, engagement_id=None)
+        self.write(self.received, is_commission=False, engagement_id=None)
+
+    def test_one_commission_for_an_engagement(self):
+        values = {"is_commission": True, "engagement_id": self.engagement.pk}
+        self.write(self.received, **values)
+        self.assertBlocked("uniq_correspondence_commission", self.write, self.another, **values)
+        self.assertBlocked("uniq_correspondence_commission", self.inserted, self.received, **values)
+
+    def test_the_printed_source_is_an_incoming_and_never_changes(self):
+        draft, letter = self.reply(Status.DRAFT, reply_to=None), self.reply(reply_to=None)
+        for name, target in (("letter", self.reply().pk), ("draft", draft.pk), ("missing", uuid.uuid4())):
+            with self.subTest(name):
+                self.assertBlocked("source of a commission reference", self.write, draft, commission_source_id=target)
+                self.assertBlocked("source of a commission reference", self.inserted, letter, commission_source_id=target)
+        numbered = {"status": "approved", "number": 777, "year": 2026, "dated_on": DECEMBER.date()}
+        self.assertBlocked("chk_correspondence_commission_source", self.write, draft, commission_source_id=self.received.pk)
+        self.write(draft, commission_source_id=self.received.pk, **numbered)
+        for value in (None, self.another.pk):
+            self.assertBlocked("immutable", self.write, draft, commission_source_id=value)
+        self.assertBlocked("immutable", self.write, letter, commission_source_id=self.received.pk)
+
+    def test_the_reference_is_deferred_until_the_number_only(self):
+        draft = self.outgoing(kind=Kind.START, body="نص", engagement=self.engagement)
+        self.write(draft, defers_commission_ref=True)
+        numbered = {"status": "approved", "number": 778, "year": 2026, "dated_on": DECEMBER.date()}
+        self.assertBlocked("chk_correspondence_deferred_reference", self.write, draft, **numbered)
+        self.write(draft, defers_commission_ref=False, **numbered)
+        self.assertBlocked("immutable", self.write, draft, defers_commission_ref=True)
+        self.assertBlocked("chk_correspondence_deferred_reference", self.write, self.outgoing(), defers_commission_ref=True)
+
+
+# أعمدة 0008 و0009
+LATER_COLUMNS = {
+    "reply_to_id", "closes_transaction", "closed_by_reply_id", "is_commission", "commission_source_id", "defers_commission_ref",
+}
 
 
 def without_replies(rows):
-    return [{column: value for column, value in row.items() if column not in REPLY_COLUMNS} for row in rows]
+    return [{column: value for column, value in row.items() if column not in LATER_COLUMNS} for row in rows]
 
 
 @on_postgres
@@ -829,6 +904,7 @@ class ReplyMigrationTests(ReferralMigrationTests):
         ))
 
     def test_restores_the_functions_of_the_previous_migration(self):
+        self.migrate("0008_replies")
         before, latest = self.rows(), self.sources()
         self.assertEqual(len(latest), 2)
         for _round in range(2):
@@ -857,7 +933,7 @@ class ReplyMigrationTests(ReferralMigrationTests):
             self.assertRefusedUnchanged(name)
         self.sql(f"DELETE FROM {ENTRY} WHERE status = 'draft'")
         self.migrate("0007_referrals")  # بلا رد ولا إحالة يعود
-        self.migrate("0008_replies")
+        self.migrate("0009_commissions")
         referrals.refer(
             self.entry.pk, assignee=self.director, instructions="", due_on=None, seen_referral_id=None, actor=self.director, ip=IP
         )
@@ -870,6 +946,77 @@ class ReplyMigrationTests(ReferralMigrationTests):
                 with self.assertRaisesRegex(RuntimeError, "0008"):
                     self.migrate(target)
                 self.assertEqual((self.rows(), self.sources(), set(MigrationRecorder(connection).applied_migrations())), state)
+
+
+@on_postgres
+class CommissionMigrationTests(ReplyMigrationTests):
+    """رجوع 0009 وعودته ببيانات 0008، ورفضه قبل أي تغيير متى وُجد شيء من بيانات المرحلة (0007–0009)."""
+
+    test_refused_once_an_entry_was_referred = None
+    test_refused_once_replies_or_referrals_exist = None
+
+    def test_restores_the_functions_of_the_previous_migration(self):
+        added = {"is_commission", "commission_source_id", "defers_commission_ref"}
+        before, latest = self.rows(), self.sources()
+        for _round in range(2):
+            self.migrate("0008_replies")
+            self.assertEqual(self.rows(), [{k: v for k, v in row.items() if k not in added} for row in before])
+            for name, sql in (
+                ("correspondence_entry_numbered", reply_migration.ENTRY_FUNCTION_SQL),
+                ("correspondence_entry_relations", reply_migration.RELATION_FUNCTION_SQL),
+            ):
+                self.assertIn(self.sources()[name].strip(), sql)
+                self.assertNotIn("commission", self.sources()[name])
+            with self.assertRaisesRegex(DatabaseError, "immutable"):
+                self.sql(f"UPDATE {ENTRY} SET number = 5")
+            self.move("closed", "registered")
+            self.migrate("0009_commissions")
+            self.assertEqual((self.rows(), self.sources()), (before, latest))
+        self.assertIn("commission_source_id", latest["correspondence_entry_numbered"])
+
+    def test_refused_once_any_data_of_the_stage_exists(self):
+        entity = AuditableEntity.objects.create(name_ar="جهة", entity_type="department", created_by=self.director)
+        engagement = Engagement.objects.create(
+            engagement_year=2026, sequence=1, quarter="q4", is_unscheduled=True, commission_ref="تكليف", division="financial_audit",
+            title_ar="مهمة", linked_entity=entity, engagement_type="operational", audit_method="desk",
+            created_by=self.director, updated_by=self.director, lead_supervisor=self.director,
+        )
+        letter = {
+            "direction": OUT, "kind": Kind.START, "status": Status.DRAFT, "subject": "بدء", "body": "نص", "addressee": "جهة",
+            "issuer": 1, "engagement": engagement, "created_by": self.director,
+        }
+        plain = {**letter, "kind": Kind.GENERAL, "engagement": None}
+        numbered = {"status": Status.APPROVED, "number": 5, "year": 2026, "dated_on": DECEMBER.date()}
+        for name, fields in (
+            ("deferred", {**letter, "defers_commission_ref": True}),
+            ("reply", {**plain, "reply_to": self.entry}),
+            ("partial", {**plain, "closes_transaction": False}),
+            ("source", {**plain, **numbered, "commission_source": self.entry}),
+        ):
+            with transaction.atomic():
+                Entry.objects.create(**fields)
+                self.assertRefused(name)
+                transaction.set_rollback(True)
+        with transaction.atomic():
+            commissions.link_commission(engagement, self.entry.pk, actor=self.director)
+            self.assertRefused("commission")
+            transaction.set_rollback(True)
+        self.migrate("0008_replies")  # بلا شيء منها يعود
+        self.migrate("0009_commissions")
+        referrals.refer(
+            self.entry.pk, assignee=self.director, instructions="", due_on=None, seen_referral_id=None, actor=self.director, ip=IP
+        )
+        state = self.rows(), self.sources()
+        with self.assertRaisesRegex(RuntimeError, "0009"):
+            self.migrate("0008_replies")
+        self.assertEqual((self.rows(), self.sources()), state)
+
+    def assertRefused(self, name):
+        """آخر عملية في الهجرة هي أول ما يُنفَّذ عند التراجع، فلا يسبق رفضها تغيير."""
+        guard = commission_migration.Migration.operations[-1]
+        self.assertIs(guard.reverse_code, commission_migration.refuse_if_used)
+        with self.subTest(name), self.assertRaisesRegex(RuntimeError, "0009"):
+            guard.reverse_code(django_apps, None)
 
 
 @on_postgres
@@ -1247,6 +1394,120 @@ class ConcurrencyTests(TransactionTestCase):
                 # تبع القديم إن رُفع وهو رد عليه، ولا يتبعه بعد أن تركه
                 expected = "secret" if raised == "old" and change_first else "top_secret"
                 self.assertEqual((self.now(letter).reply_to, self.now(letter).classification), (new, expected))
+
+    def engagement(self, reference="تكليف", **fields):
+        entity, _new = AuditableEntity.objects.get_or_create(name_ar="جهة", entity_type="department", created_by=self.director)
+        return Engagement.objects.create(
+            engagement_year=2026, sequence=next_sequence(2026), quarter="q4", is_unscheduled=True, commission_ref=reference,
+            division="financial_audit", title_ar="مهمة", linked_entity=entity, engagement_type="operational", audit_method="desk",
+            created_by=self.director, updated_by=self.director, lead_supervisor=self.director, **fields,
+        )
+
+    def commissioning(self, received):
+        """خطوات إنشاء المهمة من وارد كما في صفحتها، على مهمة محفوظة."""
+        engagement = self.engagement(commissions.NEUTRAL_REFERENCE)
+
+        def create():
+            with transaction.atomic():
+                entry = commissions.link_commission(engagement, received.pk, actor=self.director)
+                engagement.commission_ref = commissions.commission_text(entry)
+                engagement.save()
+                commissions.record_commission(entry, actor=self.director, ip=IP)
+
+        return engagement, create
+
+    def commissioned(self):
+        received = incoming.register_incoming(
+            self.data(their_number="9/1/245"), [other_pdf()], actor=self.preparer, ip=IP, pan_attestation=True
+        )
+        engagement, create = self.commissioning(received)
+        create()
+        Engagement.objects.filter(pk=engagement.pk).update(status=EngagementStatus.IN_PROGRESS, started_at=DECEMBER)
+        engagement.refresh_from_db()
+        self.assertNotEqual(engagement.commission_ref, commissions.NEUTRAL_REFERENCE)
+        return received, engagement
+
+    def start_letter(self, engagement):
+        return create_start_draft(engagement.pk, actor=self.director, ip=IP)
+
+    def assertNeutral(self, engagement):
+        self.assertEqual(Engagement.objects.get(pk=engagement.pk).commission_ref, commissions.NEUTRAL_REFERENCE)
+
+    def test_two_engagements_for_one_incoming(self):
+        received = self.received()
+        (first, create_first), (second, create_second) = self.commissioning(received), self.commissioning(received)
+        self.assertEqual(self.in_order(create_first, create_second), ["ok", "refused"])
+        self.assertEqual((self.now(received).engagement, self.now(received).is_commission), (first, True))
+        self.assertNeutral(second)
+        self.assertEqual(AuditEvent.objects.filter(event_code="entry_commission_linked").count(), 1)
+
+    def test_raise_against_creating_the_engagement(self):
+        for raise_first in (True, False):
+            received = self.received()
+            engagement, create = self.commissioning(received)
+            actions = [self.raising(received), create]
+            with self.subTest(raise_first=raise_first):
+                results = self.in_order(*(actions if raise_first else reversed(actions)))
+                # من رفع ولم يرَ الربط يعيد المحاولة، فلا يُترك مرجع في مهمة لم تُقفل
+                self.assertEqual(results, ["ok", "ok" if raise_first else "refused"])
+                self.assertEqual(self.now(received).classification, "top_secret" if raise_first else "secret")
+                if not raise_first:
+                    self.raising(received)()
+                self.assertNeutral(engagement)
+
+    def test_raise_against_creating_the_start_letter(self):
+        for raise_first in (True, False):
+            received, engagement = self.commissioned()
+            actions = [self.raising(received), lambda: self.start_letter(engagement)]
+            with self.subTest(raise_first=raise_first):
+                self.assertEqual(self.in_order(*(actions if raise_first else reversed(actions))), ["ok", "ok"])
+                self.assertNeutral(engagement)
+                letter = Entry.objects.get(kind=Kind.START, engagement=engagement)
+                self.assertIn(commissions.NEUTRAL_REFERENCE, letter.printed_body)
+                self.assertNotIn(received.their_number, letter.printed_body)
+
+    def test_raise_against_approving_the_start_letter(self):
+        for raise_first in (True, False):
+            received, engagement = self.commissioned()
+            letter = self.start_letter(engagement)
+            seen = seen_now(letter)
+            outgoing.submit(letter.pk, actor=self.director, ip=IP, **seen)
+
+            def approve():
+                with mock.patch(RENDER, return_value=PDF):
+                    outgoing.approve(letter.pk, actor=self.director, ip=IP, **seen)
+
+            actions, numbers = [self.raising(received), approve], self.numbers(OUT)
+            with self.subTest(raise_first=raise_first):
+                results = self.in_order(*(actions if raise_first else reversed(actions)))
+                self.assertEqual(results, ["ok", "refused" if raise_first else "ok"])
+                self.assertNeutral(engagement)
+                letter = self.now(letter)
+                if raise_first:
+                    self.assertEqual((letter.status, letter.commission_source), (Status.DRAFT, None))
+                    self.assertEqual(self.numbers(OUT), numbers)
+                    self.assertNotIn(received.their_number, letter.printed_body)
+                else:
+                    self.assertEqual((letter.status, letter.commission_source), (Status.APPROVED, received))
+                    self.assertEqual(letter.classification, "top_secret")
+
+    def test_raise_against_unlinking(self):
+        for raise_first in (True, False):
+            received, engagement = self.commissioned()
+            letter = self.start_letter(engagement)
+            outgoing.submit(letter.pk, actor=self.director, ip=IP, **seen_now(letter))
+
+            def unlink():
+                entries.link_engagement(received.pk, None, actor=self.director, ip=IP)
+
+            actions = [self.raising(received), unlink]
+            with self.subTest(raise_first=raise_first):
+                results = self.in_order(*(actions if raise_first else reversed(actions)))
+                self.assertEqual(results, ["ok", "ok" if raise_first else "refused"])
+                self.assertNeutral(engagement)
+                self.assertEqual(self.now(letter).status, Status.DRAFT)
+                returned = AuditEvent.objects.filter(event_code="outgoing_returned", object_id=str(letter.pk))
+                self.assertEqual(returned.count(), 1)
 
     def test_reopen_against_rearchive(self):
         self.approving()()

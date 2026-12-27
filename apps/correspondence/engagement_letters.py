@@ -86,7 +86,7 @@ def engagement_letters(user, engagement) -> LettersTab | None:
     """تبويب «المراسلات» كما يراه المستخدم، أو None لمن لا يرى سجل البريد."""
     if not user.has_permission("correspondence.view"):
         return None
-    rows = visible_entries(user).filter(engagement=engagement).with_awaiting().select_related("party_entity", "current_referral")
+    rows = visible_entries(user).filter(engagement=engagement).with_awaiting().select_related("party_entity", "current_referral", "engagement")
     rows = list(rows.order_by("-created_at", "-pk"))
     may_request = may_request_letters(user, engagement)
     has_leftover_start = engagement.status == EngagementStatus.CANCELLED and any(

@@ -2,12 +2,13 @@
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.shortcuts import get_object_or_404
+from django.utils.text import Truncator
 from django.utils.translation import gettext as _
 
 from apps.auditlog import service as auditlog
 from apps.core.parsing import normalize_digits
 from apps.correspondence.access import linkable_engagements, visible_entries
-from apps.correspondence.models import Classification
+from apps.correspondence.models import Classification, Entry, Status
 from apps.workpapers.evidence import contains_pan
 
 MAX_REASON_LENGTH = 1000
@@ -34,6 +35,12 @@ def locked_entry(user, entry_id, **filters):
     return get_object_or_404(visible_entries(user).filter(**filters).select_for_update(of=("self",)), pk=entry_id)
 
 
+def locked_letters(*conditions, **filters):
+    """قيود غير محذوفة مقفلة بترتيب إنشائها."""
+    rows = Entry.objects.select_for_update(of=("self",)).filter(*conditions, is_deleted=False, **filters)
+    return list(rows.order_by("created_at", "pk"))
+
+
 def archived_message():
     return _("هذا القيد مؤرشف، فهو للقراءة فقط. يعيد فتحه مدير القسم أو معاونه بسبب.")
 
@@ -52,6 +59,18 @@ def changed_links_message():
 def is_preparer(user, entry) -> bool:
     """من سجّل القيد أو أنشأه، أو شارك في إعداد محتواه؛ والوارد لا مشاركين له."""
     return entry.created_by_id == user.pk or entry.participants.filter(user=user).exists()
+
+
+def reset_to_draft(entry):
+    """يعيد الكتاب المقفل إلى مسودة ويمسح مراجعته في الذاكرة؛ يحفظه المستدعي."""
+    entry.status = Status.DRAFT
+    entry.review_requested_from = entry.reviewed_by = entry.reviewed_at = None
+    entry.review_fingerprint = ""
+
+
+def entry_label(entry) -> str:
+    """القيد في قائمة اختيار: رقمه وموضوعه."""
+    return f"{entry.reference} · {Truncator(entry.printed_subject).chars(80)}"
 
 
 def card_number_message():

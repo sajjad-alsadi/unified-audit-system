@@ -52,10 +52,10 @@
 {% if entry.direction == "outgoing" %}{% include "correspondence/_letter_state.html" %}{% endif %}
 <div class="uas-facts uas-facts--entry">
 <div class="card"><header><h2>{% if entry.report_id %}{{ entry.get_kind_display }}{% else %}{% translate "الكتاب" %}{% endif %}</h2></header><section><dl class="uas-dl">
-  <dt>{% translate "الموضوع" %}</dt><dd>{{ entry.subject }}</dd>
+  <dt>{% translate "الموضوع" %}</dt><dd>{{ entry.printed_subject }}</dd>
   {% if entry.direction == "incoming" %}<dt>{% translate "ملاحظات" %}</dt><dd>{{ entry.notes|linebreaksbr|default:"—" }}</dd>
   {% else %}<dt>{% translate "الجهة المرسل إليها" %}</dt><dd>{{ entry.party_display|default:"—" }}</dd>{% endif %}
-  {% if entry.body %}<dt>{% translate "النص" %}</dt><dd lang="ar" dir="rtl">{{ entry.body|linebreaks }}</dd>{% endif %}
+  {% if entry.body %}<dt>{% translate "النص" %}</dt><dd lang="ar" dir="rtl">{{ entry.printed_body|linebreaks }}</dd>{% endif %}
   {% if report_in_scope %}<dt>{% translate "رقم التقرير" %}</dt><dd><a class="linklike" href="{% url 'reports:report_detail' entry.report_id %}">{{ entry.reference|bdi }}</a></dd>{% endif %}
 </dl></section></div>
 {% if entry.direction == "outgoing" %}{% include "correspondence/_letter_facts.html" %}{% else %}

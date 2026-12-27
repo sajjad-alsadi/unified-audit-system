@@ -180,7 +180,7 @@ class StartDraftTests(EngagementLetterTestCase):
         version = active_version(key)
         self.assertEqual(entry.template_version, version)
         for field in ("addressee", "subject", "body"):
-            self.assertEqual(getattr(entry, field), templating.fill(getattr(version, field), values), field)
+            self.assertEqual(getattr(entry, f"printed_{field}"), templating.fill(getattr(version, field), values), field)
 
     def test_scheduled_and_unscheduled_text(self):
         scheduled, unscheduled = self.started(self.scheduled()), self.started()
@@ -190,9 +190,9 @@ class StartDraftTests(EngagementLetterTestCase):
         self.assertIn(f"({scheduled.sequence}/4/26)", first.body)
         self.assertIn("2025", first.body)
         self.assertIn(f"({unscheduled.sequence}/4/26)", second.body)
-        self.assertIn("(تكليف)", second.body)
+        self.assertIn("(تكليف)", second.printed_body)
         for entry in (first, second):
-            self.assertNotIn("{", entry.addressee + entry.subject + entry.body)
+            self.assertNotIn("{", entry.printed_addressee + entry.printed_subject + entry.printed_body)
             self.assertEqual(
                 (entry.kind, entry.status, entry.issuer, entry.signatory, entry.created_by, entry.purpose),
                 (Kind.START, Status.DRAFT, Issuer.DIRECTOR, self.director, self.director, ""),
@@ -208,8 +208,8 @@ class StartDraftTests(EngagementLetterTestCase):
         """قيمة فيها `{` أو `<` أو رقم لاتيني تُطبع كما هي ولا تُستبدل ثانية."""
         AuditableEntity.objects.filter(pk=self.entity.pk).update(name_ar="قسم {رقم_المهمة} <b>7</b>")
         entry = self.draft(engagement=self.started(commission_ref="{اسم_الجهة} A-12"))
-        self.assertIn("قسم {رقم_المهمة} <b>7</b>", entry.addressee)
-        self.assertIn("({اسم_الجهة} A-12)", entry.body)
+        self.assertIn("قسم {رقم_المهمة} <b>7</b>", entry.printed_addressee)
+        self.assertIn("({اسم_الجهة} A-12)", entry.printed_body)
         page = self.page(self.director, entry)
         self.assertContains(page, "&lt;b&gt;7&lt;/b&gt;")
         self.assertNotContains(page, "<b>7</b>")
@@ -508,7 +508,7 @@ class RefillTests(EngagementLetterTestCase):
         self.assertEqual(detail["changed_fields"], ["body"])
         self.assertNotIn("نص كتبه", json.dumps(detail, ensure_ascii=False))
         self.assertNotIn("تكليف", json.dumps(detail, ensure_ascii=False))
-        self.assertIn("(تكليف)", self.fresh(entry).body)
+        self.assertIn("(تكليف)", self.fresh(entry).printed_body)
 
     def test_refused_where_the_button_is_hidden(self):
         entry = self.draft()
@@ -676,8 +676,9 @@ class CancellationTests(EngagementLetterTestCase):
         """مخاطَب فيه `{` أو `<` يُنقل كما هو."""
         AuditableEntity.objects.filter(pk=self.entity.pk).update(name_ar="قسم {عدد} <b>7</b>")
         start, entry = self.cancelled_with_letter()
-        self.assertEqual(entry.addressee, start.addressee)
-        self.assertIn("{عدد} <b>7</b>", entry.addressee)
+        self.assertEqual(entry.printed_addressee, start.addressee)
+        self.assertIn("{عدد} <b>7</b>", entry.printed_addressee)
+        self.assertIsNone(outgoing.submit_problem(entry))
 
     def test_never_started_does_nothing(self):
         response = self.cancel_engagement()

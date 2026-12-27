@@ -120,7 +120,7 @@ class FileRole(models.TextChoices):
     SIGNED = "signed", _("النسخة الموقّعة")
 
 
-# حكم كل عمود من القيد بعد أن يأخذ رقمه. ينسخه محفِّز القاعدة (هجرتا 0007 و0008)، فتغييره هنا يحتاج هجرة تحدّث المحفِّز؛
+# حكم كل عمود من القيد بعد أن يأخذ رقمه. ينسخه محفِّز القاعدة (هجرات 0007–0009)، فتغييره هنا يحتاج هجرة تحدّث المحفِّز؛
 # ويحرس الاتفاقَ وشمولَ كل عمود اختبارا test_correspondence_numbering وtest_correspondence_postgres.
 FROZEN_FIELDS = (
     "id",
@@ -152,6 +152,8 @@ FROZEN_FIELDS = (
     "refers_to_id",
     "reply_to_id",
     "closes_transaction",
+    "commission_source_id",
+    "defers_commission_ref",
 )
 CANCEL_FIELDS = ("cancelled_by_id", "cancelled_at", "cancelled_reason")
 # بيانات الوارد التي يعدّلها المُسجِّل، ثم المدير ومعاونه (§8.1)، وبيانات إغلاقه
@@ -175,8 +177,8 @@ INCOMING_FIELDS = (
 FROZEN_OUTGOING_FIELDS = INCOMING_FIELDS
 FROZEN_INCOMING_FIELDS = CANCEL_FIELDS
 # للحالة مسارها (`NUMBERED_TRANSITIONS`)، والحذف المنطقي يمنعه قيد القاعدة، ولمهمته حكم `has_fixed_engagement`،
-# وللإحالة القائمة حكم `_refuse_foreign_referral`
-RULED_FIELDS = ("status", "is_deleted", "engagement_id", "current_referral_id")
+# وللإحالة القائمة حكم `_refuse_foreign_referral`، وللتكليف حكم `_refuse_foreign_commission`
+RULED_FIELDS = ("status", "is_deleted", "engagement_id", "current_referral_id", "is_commission")
 _ALWAYS_CHANGEABLE = ("classification", "circulation_scope", "reopened_at", "reopen_reason", "updated_at")
 CHANGEABLE_FIELDS = {
     Direction.OUTGOING: (*CANCEL_FIELDS, *_ALWAYS_CHANGEABLE),
@@ -230,6 +232,11 @@ class EntryQuerySet(NoDeleteQuerySet):
         columns = {self.model._meta.get_field(name).attname for name in kwargs}
         if columns & {"reply_to_id", "closed_by_reply_id"}:  # `save()` يفحص القيد الآخر لكل صف
             raise ValidationError(_("لا يُربط الرد بوارده بتعديل جماعي."))
+        # لمرجع التكليف في المهمة وكتبها أثر يتبع فك الربط، فلا يُفك هنا (`commissions.clear_reference`)
+        if columns & {"is_commission", "commission_source_id"} or (
+            "engagement_id" in columns and self.filter(is_commission=True).exists()
+        ):
+            raise ValidationError(_("لا يُغيَّر ربط الوارد المكلِّف بمهمته بتعديل جماعي."))
         numbered = self.filter(number__isnull=False)
         for rows, frozen in (
             (numbered, (*FROZEN_FIELDS, "status", "current_referral_id")),
@@ -300,6 +307,10 @@ class Entry(models.Model):
     # للصادر غير التقرير: الوارد الذي يرد عليه، وهل يُغلقه حين يصدر (§8.2). يضبطهما `outgoing.set_reply` ويتجمدان بالترقيم
     reply_to = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="replies")
     closes_transaction = models.BooleanField(default=True)
+    # للكتاب المحرَّر: نصه المحفوظ يحمل {مرجع_التكليف} حقلاً وأقواس قيمه مضعّفة، ويُقرأ بـ`printed_*` (§7.3). يثبت النص بالترقيم
+    defers_commission_ref = models.BooleanField(default=False)
+    # للكتاب المرقّم الذي طُبع فيه المرجع: الوارد المكلِّف وقتها، فيتبعه تصنيفه ولو تغيّر ربط أي منهما بعده (§8.3)
+    commission_source = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     signatory = user_key(null=True, blank=True)
     # الاسم والمنصب المطبوعان، يُجمَّدان عند الاعتماد (§5.3)
     signatory_name = models.CharField(max_length=200, blank=True)
@@ -346,6 +357,8 @@ class Entry(models.Model):
         on_delete=models.PROTECT,
         related_name="correspondence_entries",
     )
+    # للوارد: هو تكليف مهمته غير المجدولة، ومنه مرجعها (§8.3). يضبطه `commissions.link_commission`
+    is_commission = models.BooleanField(default=False)
     report = models.ForeignKey(
         "reports.PeriodicReport",
         null=True,
@@ -439,6 +452,22 @@ class Entry(models.Model):
                 condition=Q(closed_by_reply__isnull=True) | Q(direction=Direction.INCOMING),
                 name="chk_correspondence_closed_by_reply",
             ),
+            models.CheckConstraint(
+                condition=Q(is_commission=False) | Q(direction=Direction.INCOMING, engagement__isnull=False),
+                name="chk_correspondence_commission",
+            ),
+            models.UniqueConstraint(
+                fields=["engagement"], condition=Q(is_commission=True), name="uniq_correspondence_commission"
+            ),
+            models.CheckConstraint(
+                condition=Q(commission_source__isnull=True) | Q(kind__in=COMPOSED_KINDS, number__isnull=False),
+                name="chk_correspondence_commission_source",
+            ),
+            models.CheckConstraint(
+                condition=Q(defers_commission_ref=False)
+                | Q(kind__in=COMPOSED_KINDS, engagement__isnull=False, number__isnull=True),
+                name="chk_correspondence_deferred_reference",
+            ),
         ]
 
     def __str__(self):
@@ -496,12 +525,35 @@ class Entry(models.Model):
     def party_display(self) -> str:
         """الجهة كما قُيّدت؛ والواجهة الإنكليزية تعرض مقابلها إن وُجد."""
         if self.direction == Direction.OUTGOING:
-            return self.addressee
+            return self.printed_addressee
         if self.party_type in (PartyType.SHRINE, PartyType.CENTRAL_BANK):
             return self.get_party_type_display()
         if self.party_entity_id and get_language() == "en":
             return self.party_entity.name_en or self.party_name
         return self.party_name
+
+    @property
+    def printed_addressee(self) -> str:
+        return self._printed(self.addressee)
+
+    @property
+    def printed_subject(self) -> str:
+        return self._printed(self.subject)
+
+    @property
+    def printed_body(self) -> str:
+        return self._printed(self.body)
+
+    def _printed(self, text) -> str:
+        """النص كما يُعرض ويُطبع: المرجع من المهمة الآن، والأقواس كما وردت. وما لا يؤجّل المرجع نصه هو نفسه."""
+        from apps.correspondence.templating import render
+
+        return render(text, self.deferred_reference) if self.defers_commission_ref else text
+
+    @property
+    def deferred_reference(self) -> str | None:
+        """مرجع تكليف المهمة الآن، أو None للمجدولة: لا مرجع لها، فالحقل في كتابها بلا قيمة."""
+        return self.engagement.commission_ref if self.engagement.is_unscheduled else None
 
     @property
     def safe_name(self) -> str:
@@ -514,6 +566,7 @@ class Entry(models.Model):
             self._refuse_change_after_number()
         self._refuse_foreign_referral()
         self._refuse_foreign_reply()
+        self._refuse_foreign_commission()
         super().save(*args, **kwargs)
 
     def _refuse_foreign_referral(self):
@@ -532,6 +585,16 @@ class Entry(models.Model):
         final = Entry.objects.filter(reply_to=self.pk, closes_transaction=True, status=Status.ISSUED)
         if self.closed_by_reply_id and not final.filter(pk=self.closed_by_reply_id).exists():
             raise ValidationError(_("لا يُغلق الوارد برد إلا بعد صدوره، وهو رد نهائي عليه."))
+
+    def _refuse_foreign_commission(self):
+        """التكليف وارد له مهمة غير مجدولة، ومصدر المرجع المطبوع وارد."""
+        if self.is_commission and not (
+            self.direction == Direction.INCOMING and self.engagement_id and self.engagement.is_unscheduled
+        ):
+            raise ValidationError(_("لا يكون التكليف إلا وارداً مربوطاً بمهمة غير مجدولة."))
+        source = Entry.objects.filter(pk=self.commission_source_id, direction=Direction.INCOMING)
+        if self.commission_source_id and not source.exists():
+            raise ValidationError(_("لا يكون مصدر مرجع التكليف إلا وارداً."))
 
     def _refuse_change_after_number(self):
         old = type(self).objects.filter(pk=self.pk, number__isnull=False).values().first()

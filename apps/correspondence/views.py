@@ -67,7 +67,7 @@ from apps.correspondence.models import (
     TemplateVersion,
 )
 from apps.correspondence.numbering import may_set_opening, opening_required, opening_state, set_opening_numbers, today
-from apps.correspondence.templating import FIELDS, REQUIRED, available_fields
+from apps.correspondence.templating import COMMISSION_REF, FIELDS, REQUIRED, available_fields
 from apps.engagements.tabs import tab_url
 from apps.workpapers.evidence import MAX_FILE_SIZE_BYTES
 
@@ -382,7 +382,16 @@ def entry_rearchive(request, pk):
 @require_permission("correspondence.view")
 def entry_reclassify(request, pk):
     values = request.POST.get("classification"), request.POST.get("circulation_scope")
-    return _act(request, pk, lambda who: entries.reclassify(pk, *values, **who), _("حُفظ تصنيف القيد."))
+    return _act(request, pk, lambda who: entries.reclassify(pk, *values, **who), _reclassified_message)
+
+
+def _reclassified_message(entry):
+    """ومعها أعداد ما ارتفع معه لأن مرجع تكليفه مطبوع فيه، مما كان الفاعل يراه وحده."""
+    message = _("حُفظ تصنيف القيد.")
+    if not entry.raised_letters:
+        return message
+    raised = _("ورُفع إلى «سري للغاية» ما طُبع فيه مرجع التكليف من كتب: %(letters)s.")
+    return f"{message} {raised % {'letters': '، '.join(entry.raised_letters)}}"
 
 
 @require_POST
@@ -869,7 +878,7 @@ def _narrowed(entries, direction, query):
         entries = entries.filter(direction=direction)
     if query:
         entries = entries.filter(_search(query))
-    return entries.select_related("party_entity", "current_referral").with_awaiting()
+    return entries.select_related("party_entity", "current_referral", "engagement").with_awaiting()
 
 
 def _referred_now(entries, user):
@@ -982,7 +991,7 @@ def _linked_entries(user, entry):
         above = {pk for row in frontier for pk in (row.reply_to_id, row.refers_to_id) if pk}
         pks = [row.pk for row in frontier]
         near = Q(pk__in=above) | Q(reply_to__in=pks) | Q(refers_to__in=pks)
-        frontier = list(visible_entries(user).filter(near).exclude(pk__in=found))
+        frontier = list(visible_entries(user).filter(near).exclude(pk__in=found).select_related("engagement"))
         if not frontier:
             break
         found.update((row.pk, row) for row in frontier)
@@ -1112,7 +1121,10 @@ def _edit_letter(request, pk, kinds, form_class, template, auto_id):
         else:
             messages.success(request, _("حُفظت تعديلات الكتاب."))
             return saved(request, redirect("correspondence:entry_detail", pk))
-    return render_editor(request, template, {"form": form, "entry": entry, "is_stale": bool(current), **current})
+    deferred = {}
+    if entry.defers_commission_ref:
+        deferred = {"commission_field": COMMISSION_REF, "commission_reference": entry.deferred_reference}
+    return render_editor(request, template, {"form": form, "entry": entry, "is_stale": bool(current), **deferred, **current})
 
 
 def _letter_context(user, entry, can, linked):

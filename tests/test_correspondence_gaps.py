@@ -550,7 +550,8 @@ class MigrationTests(UpgradedTestCase):
         running = self.engagement("in_progress")
 
         def composed():
-            create_start_draft(running.pk, actor=self.director, ip=IP)
+            entry = create_start_draft(running.pk, actor=self.director, ip=IP)
+            Entry.objects.filter(pk=entry.pk).update(defers_commission_ref=False)  # مسودة سبقت 0009، وإلا رفضت هي أولاً
 
         def template():
             template_versions.start_draft(LetterTemplate.objects.first().pk, actor=self.director, ip=IP)

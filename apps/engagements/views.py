@@ -31,10 +31,13 @@ from apps.core.templatetags.ui import STATUS_VARIANTS
 from apps.correspondence.services import (
     CancelOutcome,
     cancellation_to_complete,
+    commission_text,
     create_start_draft,
     engagement_cancelled,
     engagement_letters,
+    link_commission,
     may_request_letters,
+    record_commission,
 )
 from apps.engagements.access import can_modify_engagement, is_working_member, role_code
 from apps.engagements.forms import (
@@ -374,10 +377,11 @@ def engagement_create(request):
         messages.error(request, _("المهمة غير المجدولة ينشئها مدير القسم وحده بمرجع تكليف."))
         return redirect("engagements:engagement_list")
     form_class = EngagementUnscheduledForm if is_unscheduled else EngagementScheduledForm
-    form = form_class(request.POST or None)
+    form = form_class(request.POST or None, **({"user": request.user} if is_unscheduled else {}))
     if request.method == "POST" and form.is_valid():
         engagement = form.save(commit=False)
         engagement.is_unscheduled = is_unscheduled
+        chosen = form.cleaned_data.get("commission")
         if is_unscheduled:
             engagement.engagement_year = form.cleaned_data["engagement_year"]
         else:
@@ -395,6 +399,23 @@ def engagement_create(request):
             with transaction.atomic():
                 engagement.sequence = next_sequence(engagement.engagement_year)
                 engagement.save()
+                commission = None
+                if chosen:
+                    commission = link_commission(engagement, chosen.pk, actor=request.user)
+                    if form.derives_reference:
+                        engagement.commission_ref = commission_text(commission)
+                        engagement.save(update_fields=["commission_ref"])
+                # م-20: المشرف الرئيسي عضو في الفريق تلقائياً فتشمله بوابة إقرار الاستقلالية قبل البدء.
+                lead_member = EngagementMember.objects.create(
+                    engagement=engagement,
+                    user=request.user,
+                    role_in_team=EngagementMember.TeamRole.LEAD_SUPERVISOR,
+                    assigned_by=request.user,
+                )
+                # نص المرجع لا يُكتب مع الارتباط ولو كُتب يدوياً: الحدث لا يتغير إن رُفع تصنيف الوارد بعده (سجل البريد §8.3)
+                reference = (
+                    {"related_entry_id": str(commission.pk)} if commission else {"commission_ref": engagement.commission_ref}
+                )
                 record(
                     "engagement_created",
                     actor=request.user,
@@ -405,17 +426,12 @@ def engagement_create(request):
                     year=engagement.engagement_year,
                     quarter=engagement.quarter,
                     is_unscheduled=engagement.is_unscheduled,
-                    commission_ref=engagement.commission_ref,
+                    **reference,
                     plan_item_id=str(engagement.plan_item_id or ""),
                     division=engagement.division,
                 )
-                # م-20: المشرف الرئيسي عضو في الفريق تلقائياً فتشمله بوابة إقرار الاستقلالية قبل البدء.
-                lead_member = EngagementMember.objects.create(
-                    engagement=engagement,
-                    user=request.user,
-                    role_in_team=EngagementMember.TeamRole.LEAD_SUPERVISOR,
-                    assigned_by=request.user,
-                )
+                if commission:
+                    record_commission(commission, actor=request.user, ip=client_ip(request))
                 record(
                     "engagement_member_assigned",
                     actor=request.user,
