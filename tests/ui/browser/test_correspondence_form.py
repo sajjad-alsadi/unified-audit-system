@@ -128,3 +128,36 @@ class WithdrawFromRowTests(BrowserTestCase):
         panel.wait_for(state="hidden")  # حدث toggle غير متزامن
         self.assertTrue(button.evaluate("b => b === document.activeElement"))
         self.assertEqual(button.get_attribute("aria-expanded"), "false")
+
+
+@FAST_HASHER
+class ReferDialogTests(BrowserTestCase):
+    """بعد الإحالة من النافذة: صفحة القيد لمن بقيت رؤيته، والسجل لمن كان يراه بالإحالة إليه وحدها."""
+
+    def assertRefers(self, actor, entry, assignee, ends_at):
+        page = self.new_page(cookies=[session_cookie(actor, self.live_server_url)])
+        page.goto(self.live_server_url + reverse("correspondence:entry_detail", args=[entry.pk]), wait_until="networkidle")
+        page.locator(f"a[data-editor][href='{reverse('correspondence:incoming_refer', args=[entry.pk])}']").click()
+        form = page.locator("#uas-editor[open] form")
+        form.locator("[name=assignee]").select_option(str(assignee.pk))
+        form.locator("button[type=submit]").first.click()
+        page.locator("#uas-editor[open]").wait_for(state="detached")
+        page.wait_for_load_state("networkidle")
+        self.assertEqual((page.url, page.locator("h1").inner_text()), (self.live_server_url + ends_at[0], ends_at[1]))
+        self.assertTrue(page.locator("[data-toast]", has_text=f"أُحيل الوارد إلى {assignee.full_name}.").is_visible())
+        return page
+
+    def test_ends_where_the_actor_can_still_look(self):
+        data = build_demo_dataset()
+        supervisor, auditor = data.users["sup1"], data.users["aud1"]
+        for user in (supervisor, auditor):
+            user.division = "it_payment_systems"
+            user.save()
+        entry = data.mail[0]
+        detail = reverse("correspondence:entry_detail", args=[entry.pk]), f"وارد {entry.reference}"
+        register = reverse("correspondence:entry_list"), "سجل البريد"
+        with self.subTest("الرؤية باقية"):  # من «إحالة»
+            page = self.assertRefers(data.users["head1"], entry, supervisor, detail)
+            self.assertTrue(page.get_by_text(f"محال إلى: {supervisor.full_name}").is_visible())
+        with self.subTest("الرؤية سقطت"):  # من «إعادة الإحالة»
+            self.assertRefers(supervisor, entry, auditor, register)

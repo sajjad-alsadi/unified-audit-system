@@ -7,13 +7,13 @@
 {% block page_actions %}
 {% if is_letter %}{% include "correspondence/_letter_actions.html" %}{% endif %}
 {% if entry.report_id and signed_form and paper_marks %}<a class="btn" data-variant="primary" hx-boost="false" data-discloses href="#upload-signed">{% translate "رفع النسخة الموقّعة" %}</a>{% endif %}
-{# الأنسب للحالة هو الرئيسي: المسجّل يُحال، والمحال يُغلق #}
-{% if can.refer and entry.status == "registered" %}<a class="btn" data-variant="primary" data-editor="small" aria-haspopup="dialog" hx-boost="false" href="{% url 'correspondence:incoming_refer' entry.pk %}">{% translate "إحالة" %}</a>{% endif %}
+{# الأنسب للحالة هو الرئيسي: المسجّل يُحال، والمحال يُغلق؛ وdata-go لأن الإحالة قد تُسقط رؤية من أحال #}
+{% if can.refer and entry.status == "registered" %}<a class="btn" data-variant="primary" data-editor="small" data-go aria-haspopup="dialog" hx-boost="false" href="{% url 'correspondence:incoming_refer' entry.pk %}">{% translate "إحالة" %}</a>{% endif %}
 {% if close_form %}<details class="uas-menu">
   <summary class="btn" data-variant="{% if can.refer and entry.status == 'registered' %}outline{% else %}primary{% endif %}">{% translate "إغلاق الوارد" %}</summary>
   <div><form method="post" action="{% url 'correspondence:incoming_close' entry.pk %}">{% csrf_token %}{% for f in close_form %}{% field f %}{% endfor %}<button type="submit" class="btn" data-variant="primary">{% translate "تأكيد الإغلاق" %}</button></form></div>
 </details>{% endif %}
-{% if can.refer and entry.status == "referred" %}<a class="btn" data-variant="outline" data-editor="small" aria-haspopup="dialog" hx-boost="false" href="{% url 'correspondence:incoming_refer' entry.pk %}">{% translate "إعادة الإحالة" %}</a>{% endif %}
+{% if can.refer and entry.status == "referred" %}<a class="btn" data-variant="outline" data-editor="small" data-go aria-haspopup="dialog" hx-boost="false" href="{% url 'correspondence:incoming_refer' entry.pk %}">{% translate "إعادة الإحالة" %}</a>{% endif %}
 {% if reopen_form %}<details class="uas-menu">
   <summary class="btn" data-variant="primary">{% translate "إعادة الفتح" %}</summary>
   <div><form method="post" action="{% url 'correspondence:entry_reopen' entry.pk %}">{% csrf_token %}{% for f in reopen_form %}{% field f %}{% endfor %}<button type="submit" class="btn" data-variant="primary">{% translate "تأكيد إعادة الفتح" %}</button></form></div>
