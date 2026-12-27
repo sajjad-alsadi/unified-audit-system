@@ -80,8 +80,8 @@ EntryQuerySet.referred_to(user), .overdue(on)
 - اعتماد الرد ورفع تصنيفه يتبعان القرار 5. ربط رد بوارد «سري للغاية» يرفع المسودة، وخفضها دونه مرفوض.
 - السلسلة المترابطة في صفحة القيد (وارد، ردوده، كتاب البدء وإلغاؤه): كل حلقة من `visible_entries`، ولا أثر للمحجوبة.
 
-- [ ] اختبارات فاشلة: `test_final_reply_closes_on_signed_copy` و`test_partial_reply_keeps_open` (7)، `test_approval_alone_does_not_close`، `test_second_signed_copy_does_nothing`، `test_manually_closed_stays_as_closed`، `test_hidden_incoming_cannot_be_replied`، `test_reply_inherits_top_secret` ورفع الوارد بعد اعتماد رده (البصمة ثابتة)، `test_chain_hides_invisible_entries`، `test_close_reason_hides_top_secret_reply` ومنه رفع الرد بعد الإغلاق، `test_reply_changed_since_page_opened_refused`، `test_hidden_incoming_absent_from_html_and_htmx`، `test_manual_close_after_reopen_clears_reply`، `test_setting_reply_keeps_review`. وعلى PostgreSQL باتصالين: رد يصدر مع إغلاق يدوي، ومع إعادة إحالة، ومع رفع التصنيف، وتغيير الوارد المردود عليه مع رفع تصنيفه.
-- [ ] التنفيذ ثم الاختبارات خضراء، ثم commit: «اربط الرد بوارده وأغلقه عند صدوره».
+- [x] اختبارات فاشلة: `test_final_reply_closes_on_signed_copy` و`test_partial_reply_keeps_open` (7)، `test_approval_alone_does_not_close`، `test_second_signed_copy_does_nothing`، `test_manually_closed_stays_as_closed`، `test_hidden_incoming_cannot_be_replied`، `test_reply_inherits_top_secret` ورفع الوارد بعد اعتماد رده (البصمة ثابتة)، `test_chain_hides_invisible_entries`، `test_close_reason_hides_top_secret_reply` ومنه رفع الرد بعد الإغلاق، `test_reply_changed_since_page_opened_refused`، `test_hidden_incoming_absent_from_html_and_htmx`، `test_manual_close_after_reopen_clears_reply`، `test_setting_reply_keeps_review`. وعلى PostgreSQL باتصالين: رد يصدر مع إغلاق يدوي، ومع إعادة إحالة، ومع رفع التصنيف، وتغيير الوارد المردود عليه مع رفع تصنيفه.
+- [x] التنفيذ ثم الاختبارات خضراء، ثم commit: «اربط الرد بوارده وأغلقه عند صدوره».
 
 ## المهمة 21: الربط بالتكليف
 
