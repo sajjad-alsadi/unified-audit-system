@@ -1,0 +1,23 @@
+{% load i18n ui %}
+{# التصحيح المعلّق وما يقبله الخادم من المشاهد فيه؛ يبقى الأصل نافذاً حتى القرار. #}
+{% if decision_problem %}<p class="alert alert-info">{{ decision_problem }}</p>{% endif %}
+<div class="card" id="correction"><header><h2>{% translate "تصحيح ينتظر الاعتماد" %}</h2></header>
+<p>{% translate "التقرير الصادر نافذ حتى يُعتمد التصحيح." %}</p>
+<section>
+<dl class="uas-dl">
+  <dt>{% translate "الحالة" %}</dt><dd>{% status_badge correction.status correction.get_status_display %}</dd>
+  <dt>{% translate "سبب التصحيح" %}</dt><dd>{{ correction.reason|linebreaksbr }}</dd>
+  <dt>{% translate "قدّمه" %}</dt><dd>{{ correction.submitted_by|bdi }}</dd>
+  <dt>{% translate "وقت التقديم" %}</dt><dd>{{ correction.submitted_at|date:"Y/m/d H:i"|bdi }}</dd>
+</dl>
+</section>
+{% if decide.approve or decide.reject or decide.withdraw or decide.preview %}<div class="uas-disclose">
+  {% if decide.approve %}<form method="post" action="{% url 'reports:correction_approve' correction.pk %}" data-loading data-hold-confirm="{% translate 'اعتماد التصحيح يصدره نسخةً جديدة باسمك، ويُسجَّل في سجل التدقيق ولا يمكن التراجع عنه.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary" data-loading-label="{% translate 'جارٍ توليد ملف PDF…' %}"><span data-btn-text>{% translate "اعتماد التصحيح وإصداره" %}</span></button></form>{% endif %}
+  {% if decide.preview %}<a class="btn" data-variant="outline" hx-boost="false" href="{% url 'reports:correction_preview' correction.pk %}">{% translate "معاينة التصحيح" %}</a>{% endif %}
+  {% if decide.reject %}<details>
+    <summary class="btn" data-variant="destructive">{% translate "رفض التصحيح" %}</summary>
+    <form method="post" action="{% url 'reports:correction_reject' correction.pk %}">{% csrf_token %}{% field rejection_form.reason %}<button type="submit" class="btn" data-variant="destructive">{% translate "تأكيد الرفض" %}</button></form>
+  </details>{% endif %}
+  {% if decide.withdraw %}<form method="post" action="{% url 'reports:correction_withdraw' correction.pk %}" data-confirm="{% translate 'هل تريد سحب هذا التصحيح؟' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="destructive">{% translate "سحب التصحيح" %}</button></form>{% endif %}
+</div>{% endif %}
+</div>

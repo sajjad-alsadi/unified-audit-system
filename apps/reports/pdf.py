@@ -15,7 +15,7 @@ from django.utils import translation
 from django.utils.translation import gettext as _
 
 from apps.core.stored_files import StoredFileGuard
-from apps.correspondence.services import report_approver_title
+from apps.correspondence.services import report_approver_title, report_issuer_for
 from apps.findings.models import Impact, Likelihood, Severity, compute_severity
 from apps.reports.bidi import isolate_words
 from apps.reports.models import (
@@ -272,7 +272,7 @@ def _person(user):
 def _approver(report, department):
     if report.approved_by_id is None:
         return {"name": "", "title": ""}
-    return {"name": _person(report.approved_by), "title": report_approver_title(report, department)}
+    return {"name": _person(report.approved_by), "title": report_approver_title(report.approved_issuer, department)}
 
 
 def build_form_snapshot(report):
@@ -345,19 +345,45 @@ def approved_snapshot(report):
         if _uses_form(report):
             raise FrozenContentError("approved_content_missing")
         return None
-    if snapshot_sha256(content) != report.approved_content_sha256:
-        raise FrozenContentError("approved_content_mismatch")
+    return _checked(report, content, report.approved_content_sha256, "approved_content")
+
+
+def _checked(report, content, sha256, name):
+    """المحتوى المحفوظ بعد فحص بصمته ومخطط قالب تقريره. `name` ما يُسجَّل في سبب الرفض."""
+    if snapshot_sha256(content) != sha256:
+        raise FrozenContentError(f"{name}_mismatch")
     if content.get("schema") != (FORM_SCHEMA if _uses_form(report) else OLD_SCHEMA):
-        raise FrozenContentError("approved_content_schema_mismatch")
+        raise FrozenContentError(f"{name}_schema_mismatch")
     return content
 
 
 def correction_snapshot(report):
-    """محتوى النسخة المصحَّحة: الحالي، وفي القالب الجديد يبقى المُعدّون والمعتمد والفترة كما اعتُمدت."""
+    """محتوى التصحيح عند تقديمه: الحالي، وفي القالب الجديد يبقى المُعدّون والفترة كما اعتُمدا، وخانة المعتمد فارغة حتى يُعتمد."""
     if not _uses_form(report):
         return build_snapshot(report)
     approved = approved_snapshot(report)
-    return {**build_snapshot(report), **{key: approved[key] for key in ("preparers", "approver", "period")}}
+    return {
+        **build_snapshot(report),
+        "preparers": approved["preparers"],
+        "period": approved["period"],
+        "approver": {"name": "", "title": ""},
+    }
+
+
+def submitted_correction_content(correction):
+    """محتوى التصحيح كما قُدّم بعد فحص بصمته، وبصمة لقطة الأصل في القالب الجديد."""
+    if _uses_form(correction.report):
+        approved_snapshot(correction.report)
+    return _checked(correction.report, correction.content, correction.content_sha256, "correction_content")
+
+
+def issued_correction_snapshot(content, approver):
+    """ما يصدر: محتوى التصحيح كما قُدّم ومعه من اعتمده ومنصبه الآن. لا يُقرأ معه شيء آخر من البيانات."""
+    is_form = content["schema"] == FORM_SCHEMA
+    department = content["header"]["department"] if is_form else SystemSettings.load().division_name
+    with translation.override("ar"):
+        title = report_approver_title(report_issuer_for(approver), department)
+    return {**content, "approver" if is_form else "correction_approver": {"name": _person(approver), "title": title}}
 
 
 def preview_snapshot(report):
@@ -510,7 +536,7 @@ def _context_from_snapshot(report, snapshot, watermarked, version_no):
         context["annual_opinion"] = {**opinion, "approved_at": parse_datetime(opinion["approved_at"])}
     context.update(
         {
-            "watermarked": watermarked and not report.is_issued,
+            "watermarked": watermarked,
             "version_no": version_no,
             # الرقم بجانب اللقطة لا فيها: يُمنح بعد تجميدها، فلا تتغير بصمتها
             "display_number": report.display_number,
@@ -698,14 +724,17 @@ def _form_context(report, snapshot, watermarked, version_no):
         "scope_below": _lines((snapshot["engagement"] or {}).get("scope", ""), SCOPE_WIDTH) > SCOPE_LINES,
         "official_reference": report.official_reference,
         "correction_no": version_no if version_no and version_no > 1 else None,
-        "watermarked": watermarked and not report.is_issued,
+        "watermarked": watermarked,
         "font_dir": settings.PDF_FONTS_DIR.as_uri(),
         "assets_dir": settings.PDF_ASSETS_DIR.as_uri(),
     }
 
 
-def render_report_pdf_bytes(report, watermarked=True, version_no=None, snapshot=None):
-    """يُعرض PDF دائماً من لقطة: المخزَّنة عند تمريرها، وإلا لقطة حية للمعاينة."""
+def render_report_pdf_bytes(report, watermarked=True, version_no=None, snapshot=None, force_watermark=False):
+    """يُعرض PDF دائماً من لقطة: المخزَّنة عند تمريرها، وإلا لقطة حية للمعاينة.
+
+    تسقط العلامة عن كل تقرير صادر؛ و`force_watermark` يبقيها على ما لم يُعتمد من محتواه، وهو تصحيح ينتظر القرار.
+    """
     template_name, build = rendering_for(report)
     if template_name is None:
         raise NoPdfTemplateError(report.report_type)
@@ -713,6 +742,7 @@ def render_report_pdf_bytes(report, watermarked=True, version_no=None, snapshot=
         snapshot = build(report)
     is_form = _uses_form(report)
     context = _form_context if is_form else _context_from_snapshot
+    watermarked = force_watermark or (watermarked and not report.is_issued)
     with translation.override("ar") if is_form else nullcontext():
         html = render_to_string(template_name, context(report, snapshot, watermarked, version_no))
     return html_to_pdf(html)

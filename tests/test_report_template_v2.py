@@ -28,7 +28,6 @@ from pypdf import PdfReader
 from pypdf.generic import ContentStream
 
 from apps.accounts.models import User
-from apps.auditlog.models import AuditEvent
 from apps.correspondence.models import Entry
 from apps.engagements.models import Engagement, EngagementStatus
 from apps.findings.models import (
@@ -44,17 +43,15 @@ from apps.findings.models import (
     compute_severity,
 )
 from apps.reports import pdf as pdf_service
-from apps.reports import views as report_views
 from apps.reports.bidi import UNIT_LENGTH, isolate_words
 from apps.reports.models import PeriodicReport, ReportPreparer, ReportState, ReportTextVersion, ReportType, ReportVersion
 from apps.reports.pdf import html_to_pdf
 from apps.settings_i18n.models import SystemSettings
-from tests.base import REPORT_DETAILS, make_user, open_register, race
+from tests.base import REPORT_DETAILS, enable_mfa, make_user
 from tests.test_correspondence_archive import DECEMBER
 from tests.test_correspondence_reports import text_of
 from tests.test_report_actions import url_in
 from tests.test_report_period_meeting import NO_MEETING, NO_PERIOD, DetailsTestCase
-from tests.test_report_preparers import SerializedReportTestCase
 
 on_postgres = skipUnless(connection.vendor == "postgresql", "المحفِّزات والأقفال في PostgreSQL وحدها")
 with_weasyprint = skipUnless(pdf_service.weasyprint_available(), "WeasyPrint (pango) unavailable")
@@ -871,7 +868,9 @@ class UnprintableTextTests(FormTestCase):
         self.assertEqual(report.state, ReportState.ISSUED)
         self.assertEqual(report.versions.get().content_sha256, report.approved_content_sha256)
         report = self.corrected(report)
-        self.assertEqual(report.versions.get(version_no=2).content_sha256, report.approved_content_sha256)
+        # لم يتغيّر إلا المعتمد: معتمد التصحيح بدل معتمد الأصل
+        content = {**report.approved_content, "approver": {"name": "deputy", "title": f"معاون مدير {SystemSettings.load().division_name}"}}
+        self.assertEqual(report.versions.get(version_no=2).content_sha256, pdf_service.snapshot_sha256(content))
         for html in self.rendered[-2:]:
             printed = text_of(html).translate(UNSEEN)
             self.assertEqual(printed.count("• بند أول [U+2705] منجز"), 2)
@@ -1147,7 +1146,7 @@ class RenderingChoiceTests(FormTestCase):
 
 
 class SignatureTests(FormTestCase):
-    def test_correction_keeps_signatures(self):
+    def test_correction_keeps_the_preparers_and_the_period_under_its_own_approver(self):
         self.finding()
         self.join(self.preparer, 1)
         report = self.submit(self.draft())
@@ -1157,14 +1156,17 @@ class SignatureTests(FormTestCase):
         first = self.rendered[-1]
         signature = first[first.index('<div class="sg">'):]
         self.assertIn(">preparer<", signature)
+        self.assertIn(">deputy<", signature)
         User.objects.filter(pk=self.deputy.pk).update(full_name="اسم جديد", head_title="director", is_active=False)
+        approver = make_user("another", "head", head_title="deputy")
+        enable_mfa(approver)
         User.objects.filter(pk=self.preparer.pk).update(full_name="مدقق تغيّر اسمه")
         self.leave(self.preparer)
         self.join(self.other_auditor)
         Finding.objects.update(title_ar="عنوان مصوَّب")
-        self.corrected(self.now(report))
+        self.corrected(self.now(report), approver=approver)
         second = self.rendered[-1]
-        self.assertEqual(second[second.index('<div class="sg">'):], signature)
+        self.assertEqual(second[second.index('<div class="sg">'):], signature.replace(">deputy<", ">another<"))
         self.assertIn("عنوان مصوَّب", second)
         self.assertIn("2026/10/01", second)
 
@@ -1318,21 +1320,3 @@ class FamilyMigrationTests(TransactionTestCase):
         lines = [line.strip() for line in migration.FUNCTION_SQL.splitlines()]
         for line in older.FUNCTION_SQL.splitlines():
             self.assertIn(line.strip(), lines)
-
-
-@on_postgres
-class ConcurrentCorrectionTests(SerializedReportTestCase):
-    def test_two_corrections_get_distinct_versions(self):
-        open_register()
-        report = self.make_report(1)
-        with tempfile.TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media), mock.patch(
-            "apps.reports.pdf.html_to_pdf", side_effect=lambda html: b"%PDF" + html.encode()
-        ):
-            self.submitting(report)()
-            self.call(report_views.report_review, self.supervisor, report.pk)
-            self.call(report_views.report_approve, self.director, report.pk)
-            self.call(report_views.report_issue, self.director, report.pk)
-            correct = lambda: self.call(report_views.report_correct, self.director, report.pk, reason="تصويب")  # noqa: E731
-            self.assertEqual(race(correct, correct), ["ok", "ok"])
-        self.assertEqual(sorted(report.versions.values_list("version_no", flat=True)), [1, 2, 3])
-        self.assertEqual(AuditEvent.objects.filter(event_code="report_corrected").count(), 2)

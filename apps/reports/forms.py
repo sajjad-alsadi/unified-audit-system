@@ -13,6 +13,21 @@ class AttendeesField(forms.CharField):
         return super().to_python(value).replace("\r\n", "\n")
 
 
+class CorrectionReasonForm(forms.Form):
+    reason = forms.CharField(
+        label=_("سبب التصحيح (إلزامي)"), max_length=500, error_messages={"required": _("سبب التصحيح مطلوب.")}
+    )
+
+
+class RejectionReasonForm(forms.Form):
+    reason = forms.CharField(
+        label=_("سبب الرفض"),
+        max_length=500,
+        widget=forms.Textarea(attrs={"rows": 2}),
+        error_messages={"required": _("سبب الرفض إلزامي.")},
+    )
+
+
 class ReportDetailsForm(forms.Form):
     """فترة التقرير واجتماع مناقشة ملاحظاته. المسودة تُحفظ ناقصة، والفترة لازمة أثناء المراجعة، ولما اعتُمد قبل الترقية الاجتماع وحده."""
 

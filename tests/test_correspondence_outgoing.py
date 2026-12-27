@@ -182,12 +182,13 @@ class OutgoingTestCase(MediaTestCase):
         number = {} if status == Status.PENDING else {"year": today().year, "number": 900, "dated_on": today()}
         return self.outgoing(kind=Kind.REPORT, status=status, report=report, addressee="جهة", **number, **fields)
 
-    def version(self, report, number, is_watermarked=False):
+    def version(self, report, number, is_watermarked=False, correction_reason=""):
         return ReportVersion.objects.create(
             report=report,
             version_no=number,
             file=ContentFile(b"%PDF-1.4 " + str(number).encode(), name="v.pdf"),
             is_watermarked=is_watermarked,
+            correction_reason=correction_reason,
             created_by=self.director,
         )
 

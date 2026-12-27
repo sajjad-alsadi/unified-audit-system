@@ -49,9 +49,9 @@ def report_issuer_for(user) -> int:
     return issuer
 
 
-def report_approver_title(report, department) -> str:
-    """منصب المعتمد كما يُطبع في التقرير، من الصفة التي اعتمد بها فيتفق مع رمز المُصدِر في رقمه."""
-    title = _("معاون مدير %(department)s") if report.approved_issuer == Issuer.DEPUTY else _("مدير %(department)s")
+def report_approver_title(issuer, department) -> str:
+    """منصب المعتمد كما يُطبع في التقرير، من رمز الصفة التي اعتمد بها: للأصل رمز رقمه، وللتصحيح صفة معتمده."""
+    title = _("معاون مدير %(department)s") if issuer == Issuer.DEPUTY else _("مدير %(department)s")
     return title % {"department": department}
 
 

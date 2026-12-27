@@ -10,14 +10,15 @@
 from typing import NamedTuple
 
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext as _
 
 from apps.accounts.models import User, users_with_permission_q
 from apps.correspondence.services import report_approval_problem, report_issue_problem
 from apps.engagements.access import NON_TERMINAL_STATUSES
-from apps.engagements.models import EngagementMember
+from apps.engagements.models import Engagement, EngagementMember
 from apps.reports import pdf as pdf_service
-from apps.reports.models import DETAILS_STATES, ReportState, ReportType
+from apps.reports.models import DETAILS_STATES, CorrectionStatus, PeriodicReport, ReportState, ReportType
 
 STATES = {
     "submit": {ReportState.DRAFT},
@@ -32,6 +33,22 @@ STATES = {
 
 def no_template_message():
     return _("لا يتوفر قالب PDF رسمي معتمد لهذا النوع من التقارير بعد؛ لا يمكن إصداره أو معاينته.")
+
+
+def locked_with_engagement(pk):
+    """المهمة ثم التقرير: ترتيب القفل المشترك مع تعديل الفريق وسجل البريد، لما يقرأ المهمة أو يصل إلى السجل."""
+    engagement_id = get_object_or_404(PeriodicReport.objects.only("engagement_id"), pk=pk).engagement_id
+    if engagement_id is not None:
+        Engagement.objects.select_for_update(of=("self",)).get(pk=engagement_id)
+    report = locked_report(pk)
+    if report.engagement_id != engagement_id:
+        raise ValidationError(_("تغيّرت مهمة التقرير الآن؛ أعد المحاولة."))
+    return report
+
+
+def locked_report(pk):
+    """يُقرأ التقرير مقفلاً داخل المعاملة الجارية؛ فحص الحالة يجري على الصف المقفل (ع-01)."""
+    return get_object_or_404(PeriodicReport.objects.select_for_update(), pk=pk)
 
 
 class Refusal(NamedTuple):
@@ -69,10 +86,69 @@ def refusal(action, user, report) -> Refusal | None:
             return Refusal(problem, shown=True)
     if action in ("issue", "correct") and not pdf_service.has_pdf_template(report.report_type):
         return Refusal(no_template_message())
+    if action == "correct":
+        if report.corrections.filter(status=CorrectionStatus.PENDING).exists():
+            return Refusal(_("لهذا التقرير تصحيح ينتظر القرار؛ يُقدَّم غيره بعد اعتماده أو رفضه أو سحبه."))
+        if not correction_approvers(report, user.pk):
+            return Refusal(
+                _(
+                    "لا يوجد من يعتمد التصحيح إن قدّمته، فلا يُقدَّم. يلزم مدير القسم أو معاونه، بصفة محددة وحساب فعّال، "
+                    "من غير مقدّمه ومن غير مُعدّي التقرير. اطلب من مدير التطبيق توفيره."
+                ),
+                shown=True,
+            )
     # رقم الافتتاح أولاً: رابط ضبطه يُعرض مع رسالته
     if action == "issue" and (problem := report_issue_problem(report) or report.meeting_missing()):
         return Refusal(problem, shown=True)
     return None
+
+
+def _correction_duty_problem(report, submitter_id, user) -> str | None:
+    """ما يمنعه من البتّ في التصحيح غير صفته. ومن لا يرى التقرير لا يعاين ما يعتمده."""
+    may = user.has_permission("report.approve") and user.has_permission("reports.view_all")
+    if not user.is_active or user.is_deleted or not may:
+        return _("لا يملك هذا الحساب اعتماد تصحيح التقرير.")
+    if user.pk == submitter_id:
+        return _("من يعتمد التصحيح أو يرفضه يجب أن يختلف عن مقدّمه (فصل المهام).")
+    if user.pk in report.preparer_ids():
+        return _("من يعتمد التصحيح أو يرفضه لا يكون من مُعدّي التقرير (فصل المهام).")
+    return None
+
+
+def correction_approver_problem(report, submitter_id, user) -> str | None:
+    """لماذا لا يعتمد هذا الحساب تصحيحاً قدّمه `submitter_id` ولا يرفضه، أو None.
+
+    قاعدة التصحيح وحده: من راجع الأصل أو اعتمده يجوز له، بخلاف `PeriodicReport.approver_problem`.
+    """
+    return _correction_duty_problem(report, submitter_id, user) or report_approval_problem(user)
+
+
+def correction_approvers(report, submitter_id) -> list:
+    """من يجوز لهم اعتماد تصحيح يقدّمه `submitter_id` الآن."""
+    candidates = _qualified("report.approve", {submitter_id})
+    return [user for user in candidates if correction_approver_problem(report, submitter_id, user) is None]
+
+
+def correction_decided(correction) -> str | None:
+    return None if correction.is_pending else _("قُرِّر في هذا التصحيح من قبل؛ راجع سجل التصحيحات في صفحة التقرير.")
+
+
+def correction_refusal(action, user, correction) -> Refusal | None:
+    """ما يمنع هذا المستخدم من اعتماد التصحيح (approve) أو رفضه (reject) أو سحبه (withdraw)، أو None."""
+    if problem := correction_decided(correction):
+        return Refusal(problem)
+    if action == "withdraw":
+        return None if user.pk == correction.submitted_by_id else Refusal(_("لا يسحب التصحيح إلا مقدّمه."))
+    if problem := _correction_duty_problem(correction.report, correction.submitted_by_id, user):
+        return Refusal(problem)
+    problem = report_approval_problem(user)
+    return Refusal(problem, shown=True) if problem else None
+
+
+def may_preview_correction(user, correction) -> bool:
+    """المعلّق وحده، لمن يرى التقرير ويقدّم التصحيحات أو يعتمدها."""
+    sees = user.has_permission("reports.view_all")
+    return correction.is_pending and sees and (user.has_permission("report.issue") or user.has_permission("report.approve"))
 
 
 def _is_current_preparer(user, report):

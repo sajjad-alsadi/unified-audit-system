@@ -209,6 +209,7 @@ class VerifyDbPrivilegesBehaviourTests(SimpleTestCase):
             "correspondence.migrations.0007_referrals",
             "reports.migrations.0009_official_reference_trigger",
             "reports.migrations.0013_report_preparers_protection",
+            "reports.migrations.0015_report_corrections",
         ):
             revoked |= importlib.import_module(f"apps.{name}").REVOKED
         self.assertEqual(listed, [f"{table}:{','.join(privileges)}" for table, privileges in revoked.items()])

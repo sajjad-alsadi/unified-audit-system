@@ -37,10 +37,11 @@ from apps.correspondence.models import (
 )
 from apps.notifications.models import Event, Notification
 from apps.notifications.service import reference_for
+from apps.reports import corrections
 from apps.reports import pdf as pdf_service
 from apps.reports import views as report_views
-from apps.reports.models import LEGACY_TEMPLATE, PeriodicReport, ReportState, ReportType, ReportVersion
-from tests.base import REPORT_DETAILS, assert_rows_locked_before_first_event, make_role, make_user, open_register, race
+from apps.reports.models import LEGACY_TEMPLATE, PeriodicReport, ReportCorrection, ReportState, ReportType, ReportVersion
+from tests.base import REPORT_DETAILS, assert_rows_locked_before_first_event, enable_mfa, make_role, make_user, open_register, race
 from tests.test_correspondence_archive import DECEMBER, JANUARY, LAST_MINUTE, MIDNIGHT, ArchivePageTestCase
 from tests.test_correspondence_files import TEST_CARD, pdf_bytes
 from tests.test_correspondence_outgoing import IP, letter_data, other_pdf, seen_now
@@ -129,8 +130,11 @@ class ReportTestCase(ArchivePageTestCase):
         self.assertEqual(report.state, ReportState.ISSUED)
         return report
 
-    def corrected(self, report, reason="تصويب جدول"):
+    def corrected(self, report, reason="تصويب جدول", approver=None):
+        """يقدّمه المدير ويعتمده غيره، فيصدر (docs/specs/reporting.md §2.8)."""
         self.go("report_correct", report, reason=reason)
+        correction = ReportCorrection.objects.get(report=report, status="pending")
+        self.as_user(approver or self.deputy).post(reverse("reports:correction_approve", args=[correction.pk]))
         report = self.now(report)
         self.assertEqual(report.state, ReportState.CORRECTED)
         return report
@@ -303,7 +307,9 @@ class IssueTests(ReportTestCase):
         self.change_role(self.deputy, "supervisor", admins)
         former = self.now(self.deputy)
         self.assertEqual((former.head_title, former.division), ("", division))
-        self.corrected(report)
+        another = make_user("another", "head", head_title="deputy")
+        enable_mfa(another)
+        self.corrected(report, approver=another)
 
     def test_missing_opening_blocks_issue(self):
         report = self.approved_report()
@@ -405,10 +411,12 @@ class RollbackTests(ReportTestCase):
         report = self.issued_report()
         self.sign_version(report, 1)
         self.at(JANUARY)
+        self.go("report_correct", report, reason="تصويب")
+        approve = reverse("reports:correction_approve", args=[report.corrections.get().pk])
         before, files = Entry.objects.values().get(), self.stored()
-        for target in ("apps.reports.views.record", "apps.correspondence.common.auditlog.record"):
+        for target in ("apps.reports.corrections.record", "apps.correspondence.common.auditlog.record"):
             with self.subTest(target), mock.patch(target, side_effect=Boom), self.assertRaises(Boom):
-                self.go("report_correct", report, reason="تصويب")
+                self.as_user(self.deputy).post(approve)
             self.assertEqual((Entry.objects.values().get(), self.stored()), (before, files))
             self.assertEqual((self.now(report).state, report.versions.count()), (ReportState.ISSUED, 1))
 
@@ -425,7 +433,8 @@ class RollbackTests(ReportTestCase):
         with CaptureQueriesContext(connection) as captured:
             client.post(reverse("reports:report_correct", args=[report.pk]), {"reason": "تصويب"})
         assert_rows_locked_before_first_event(self, captured)
-        self.assertEqual(self.locked_tables(captured), ["engagements_engagement", "reports_periodicreport", "correspondence_entry"])
+        # التقديم لا يمس السجل؛ وترتيب الاعتماد في tests/test_report_corrections.py
+        self.assertEqual(self.locked_tables(captured), ["engagements_engagement", "reports_periodicreport"])
         with CaptureQueriesContext(connection) as captured:
             client.post(reverse("reports:report_approve", args=[self.make_report().pk]))
         assert_rows_locked_before_first_event(self, captured)
@@ -441,7 +450,7 @@ class CorrectionTests(ReportTestCase):
         report = self.issued_report()
         first = self.sign_version(report, 1)
         self.assertFalse(self.is_awaiting(report))
-        self.set_title(self.director, "")  # لا يعيد التصحيح قراءة الصفة
+        self.set_title(self.director, "")  # لا يعيد التصحيح قراءة صفة معتمد الأصل
         report = self.corrected(report)
         self.assertEqual((report.official_reference, report.approved_issuer), ("4/1/40", Issuer.DIRECTOR))
         self.assertTrue(self.is_awaiting(report))
@@ -1059,5 +1068,7 @@ class ConcurrencyTests(TransactionTestCase):
                 report_version_id=version.pk,
             )
 
-        self.assertEqual(race(sign, self.issuing(report, report_views.report_correct, reason="تصويب")), ["ok", "ok"])
+        correction = corrections.submit(report.pk, "تصويب", actor=self.director, ip=IP)
+        self.assertEqual(race(sign, lambda: corrections.approve(correction.pk, actor=self.deputy, ip=IP)), ["ok", "ok"])
+        self.assertEqual(report.versions.count(), 2)
         self.assertTrue(entries.awaiting_signed_copy(entry))

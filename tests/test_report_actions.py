@@ -27,7 +27,7 @@ FORMS = {
     "return": ("report_return_draft", {}, "report_returned_draft"),
     "approve": ("report_approve", {}, "report_approved"),
     "issue": ("report_issue", {}, "report_issued"),
-    "correct": ("report_correct", {"reason": "تصويب"}, "report_corrected"),
+    "correct": ("report_correct", {"reason": "تصويب"}, "report_correction_submitted"),
     "distribute": (
         "report_distribute",
         {"recipient_entity": "compliance", "channel": "تسليم مباشر", "distributed_on": "2026/12/20"},
@@ -79,6 +79,8 @@ class ReportActionsTests(ReportTestCase):
         approved_opinion = {"approved_by": self.director, "approved_at": DECEMBER}
         distributed = self.issued_report()
         self.go("report_distribute", distributed, **FORMS["distribute"][1])
+        pending = self.issued_report()
+        self.go("report_correct", pending, reason="تصويب")
         return {
             "مسودة": self.make_report(ReportState.DRAFT),
             "بانتظار المراجعة": unreviewed,
@@ -92,6 +94,7 @@ class ReportActionsTests(ReportTestCase):
             "اعتمده من لا صفة له": self.make_report(ReportState.APPROVED, approved_by=self.untitled),
             "صادر": self.issued_report(),
             "موزّع": distributed,
+            "له تصحيح معلّق": pending,
             "مصحّح": self.corrected(self.issued_report()),
             "صدر سابقاً بلا نسخة": self.make_report(ReportState.ISSUED),
             "صدر سابقاً بلا قالب": self.make_report(ReportState.ISSUED, report_type=ReportType.QUARTERLY, engagement=None),

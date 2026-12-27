@@ -283,6 +283,7 @@ REVOKE UPDATE, DELETE, TRUNCATE, TRIGGER ON auditlog_auditevent, correspondence_
 REVOKE DELETE, TRUNCATE, TRIGGER ON correspondence_entry, correspondence_registercounter FROM :"app_user";
 REVOKE TRUNCATE, TRIGGER ON reports_periodicreport FROM :"app_user";
 REVOKE DELETE, TRUNCATE, TRIGGER ON reports_reportpreparer FROM :"app_user";
+REVOKE DELETE, TRUNCATE, TRIGGER ON reports_reportcorrection FROM :"app_user";
 REVOKE DELETE, TRUNCATE, TRIGGER ON correspondence_lettertemplate, correspondence_templateversion FROM :"app_user";
 REVOKE UPDATE, DELETE, TRUNCATE, TRIGGER ON correspondence_templateeditor, correspondence_gapdismissal FROM :"app_user";
 REVOKE UPDATE, DELETE, TRUNCATE, TRIGGER ON correspondence_referral FROM :"app_user";
@@ -290,7 +291,7 @@ COMMIT;
 SQL
 ```
 
-   وإن بقيت على إصدار أقدم من 0.30.0 فاحذف سطر `correspondence_referral` قبل التنفيذ، وإن بقيت على أقدم من 0.29.0 فاحذف معه سطري `correspondence_lettertemplate` و`correspondence_templateeditor`، وإن بقيت على 0.27.0 نفسه فاحذف معهما سطر `reports_reportpreparer`: جداولها أُضيفت في 0.30.0 و0.29.0 و0.28.0، وتسمية جدول غير موجود تُفشل الأمر كله.
+   وإن بقيت على إصدار أقدم من 0.31.0 فاحذف سطر `reports_reportcorrection` قبل التنفيذ، وإن بقيت على أقدم من 0.30.0 فاحذف معه سطر `correspondence_referral`، وإن بقيت على أقدم من 0.29.0 فاحذف معهما سطري `correspondence_lettertemplate` و`correspondence_templateeditor`، وإن بقيت على 0.27.0 نفسه فاحذف معها سطر `reports_reportpreparer`: جداولها أُضيفت في 0.31.0 و0.30.0 و0.29.0 و0.28.0، وتسمية جدول غير موجود تُفشل الأمر كله.
 
    **التراجع إلى إصدار أقدم من 0.27.0.** سجل التدقيق وحده، وبلا ترحيل:
 
@@ -321,7 +322,7 @@ docker compose exec web python manage.py verify_media_integrity
 2. **فصل حساب التطبيق عن حساب الإدارة:** خدمة `web` (وقت التشغيل) تعمل بـ**دور التطبيق** `POSTGRES_APP_USER` المحدود: بلا SUPERUSER، بلا ملكية جداول (المالك هو حساب الإدارة الذي يشغّل الترحيلات فقط)، وبلا `CREATE` على المخطط. يُنشئه `deploy/postgres/init/01-create-app-role.sh` عند أول تهيئة، ويُسحب منه `UPDATE`/`DELETE` على جدول سجل التدقيق آلياً بواسطة ترحيل `apps/auditlog/migrations/0007_enforce_app_role_restrictions.py` (يقرأ `POSTGRES_APP_USER` من البيئة وقت الترحيل). وبهذا لا يعتمد المنع على المُحفِِّز وحده: حتى لو أسقط مالك الجدول المُحفِِّز يبقى دور التطبيق عاجزاً عن التعديل والحذف.
 3. **فحص نشر آلي:** `docker compose exec web python manage.py check --deploy` يفحص فعلياً على PostgreSQL أن حساب التطبيق ليس Superuser (`auditlog.E001`)، وليس مالك جدول سجل التدقيق (`auditlog.E002`)، ولا يملك صلاحية UPDATE/DELETE عليه (`auditlog.E003`)، ويفشل النشر إن انتُهك أي شرط.
 
-**سجل البريد وإحالاته وقوالب الكتب ونواقصها المغلقة ورقم التقرير الرسمي ومُعدّو التقرير** محميون بالطريقة نفسها: محفِّزات `apps/correspondence/migrations/0003_register_protection.py` و`apps/correspondence/migrations/0004_letter_templates.py` و`apps/correspondence/migrations/0006_letter_gaps.py` و`apps/correspondence/migrations/0007_referrals.py` و`apps/correspondence/migrations/0008_replies.py` و`apps/correspondence/migrations/0009_commissions.py` و`apps/reports/migrations/0009_official_reference_trigger.py` و`apps/reports/migrations/0013_report_preparers_protection.py` ترفض تغيير القيد المرقّم وملفاته وسحوبها وإضافة محتوى إلى كتاب مرقّم وتغيير نسخة قالب بعد تفعيلها أو إهمالها وتغيير بند نواقص مغلق وتغيير إحالة أو نسبتها إلى قيد غيرها وربط رد بغير وارد وإغلاق وارد برد لم يصدر وتكليف مهمة بغير وارد أو تكليف مهمة مجدولة وتغيير مصدر المرجع المطبوع في كتاب ورجوع العدّاد وتغيير رقم التقرير ووقت اعتماده وحذف مُعِدّ أو استبداله، ويُسحب من دور التطبيق `TRUNCATE` و`TRIGGER` على هذه الجداول وما لا يفعله التطبيق عليها من `UPDATE` و`DELETE`. يلزم ضبط `POSTGRES_APP_USER` وقت الترحيل، وتقف الهجرة في الإنتاج دونه.
+**سجل البريد وإحالاته وقوالب الكتب ونواقصها المغلقة ورقم التقرير الرسمي ومُعدّو التقرير وتصحيحاته** محميون بالطريقة نفسها: محفِّزات `apps/correspondence/migrations/0003_register_protection.py` و`apps/correspondence/migrations/0004_letter_templates.py` و`apps/correspondence/migrations/0006_letter_gaps.py` و`apps/correspondence/migrations/0007_referrals.py` و`apps/correspondence/migrations/0008_replies.py` و`apps/correspondence/migrations/0009_commissions.py` و`apps/reports/migrations/0009_official_reference_trigger.py` و`apps/reports/migrations/0013_report_preparers_protection.py` و`apps/reports/migrations/0015_report_corrections.py` ترفض تغيير القيد المرقّم وملفاته وسحوبها وإضافة محتوى إلى كتاب مرقّم وتغيير نسخة قالب بعد تفعيلها أو إهمالها وتغيير بند نواقص مغلق وتغيير إحالة أو نسبتها إلى قيد غيرها وربط رد بغير وارد وإغلاق وارد برد لم يصدر وتكليف مهمة بغير وارد أو تكليف مهمة مجدولة وتغيير مصدر المرجع المطبوع في كتاب ورجوع العدّاد وتغيير رقم التقرير ووقت اعتماده وحذف مُعِدّ أو استبداله وتغيير ما قُدّم في تصحيح تقرير أو قُرّر فيه وحذفه واعتماده بغير نسخته، ويُسحب من دور التطبيق `TRUNCATE` و`TRIGGER` على هذه الجداول وما لا يفعله التطبيق عليها من `UPDATE` و`DELETE`. يلزم ضبط `POSTGRES_APP_USER` وقت الترحيل، وتقف الهجرة في الإنتاج دونه.
 
 **الإثبات الفعلي (إلزامي بعد كل نشر وكل استعادة):**
 

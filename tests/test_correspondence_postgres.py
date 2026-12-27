@@ -69,6 +69,7 @@ from tests.test_correspondence_reports import ReportTestCase
 OUT, IN = Direction.OUTGOING, Direction.INCOMING
 ENTRY, FILE, WITHDRAWAL = "correspondence_entry", "correspondence_entryfile", "correspondence_filewithdrawal"
 COUNTER, REPORT, PREPARER = "correspondence_registercounter", "reports_periodicreport", "reports_reportpreparer"
+CORRECTION = "reports_reportcorrection"
 VERSION, EDITOR = "correspondence_templateversion", "correspondence_templateeditor"
 DISMISSAL = "correspondence_gapdismissal"
 REFERRAL = "correspondence_referral"
@@ -82,6 +83,7 @@ composed_migration = importlib.import_module("apps.correspondence.migrations.000
 template_migration = importlib.import_module("apps.correspondence.migrations.0004_letter_templates")
 report_migration = importlib.import_module("apps.reports.migrations.0009_official_reference_trigger")
 preparer_migration = importlib.import_module("apps.reports.migrations.0013_report_preparers_protection")
+correction_migration = importlib.import_module("apps.reports.migrations.0015_report_corrections")
 on_postgres = skipUnless(connection.vendor == "postgresql", "المحفِّزات والأقفال في PostgreSQL وحدها")
 
 
@@ -130,6 +132,9 @@ class MigrationTests(SimpleTestCase):
                 preparer_migration.create_trigger,
                 preparer_migration.drop_trigger,
                 preparer_migration.restrict_app_role,
+                correction_migration.create_trigger,
+                correction_migration.drop_trigger,
+                correction_migration.restrict_app_role,
             ):
                 step(None, editor)
 
@@ -474,6 +479,7 @@ class AppRoleTests(SqlTestCase):
             referral_migration.restrict_app_role(None, SimpleNamespace(connection=connection))
             report_migration.restrict_app_role(None, SimpleNamespace(connection=connection))
             preparer_migration.restrict_app_role(None, SimpleNamespace(connection=connection))
+            correction_migration.restrict_app_role(None, SimpleNamespace(connection=connection))
 
     def become_app(self):
         with connection.cursor() as cursor:
@@ -483,7 +489,7 @@ class AppRoleTests(SqlTestCase):
 
     def test_app_role_cannot_truncate(self):
         self.become_app()
-        for table in (*entry_migration.REVOKED, *template_migration.REVOKED, *gap_migration.REVOKED, *referral_migration.REVOKED, REPORT, PREPARER):
+        for table in (*entry_migration.REVOKED, *template_migration.REVOKED, *gap_migration.REVOKED, *referral_migration.REVOKED, REPORT, PREPARER, CORRECTION):
             with self.subTest(table=table):
                 self.assertBlocked("permission denied", self.sql, f"TRUNCATE {table} CASCADE")
 
@@ -535,6 +541,8 @@ class AppRoleTests(SqlTestCase):
             f"DROP TRIGGER correspondence_entry_relations_trg ON {ENTRY}",
             f"UPDATE {PREPARER} SET user_id = '{self.auditee.pk}'",
             f"DROP TRIGGER reports_preparers_kept_trg ON {PREPARER}",
+            f"UPDATE {CORRECTION} SET reason = 'x'",
+            f"DROP TRIGGER {correction_migration.TRIGGER} ON {CORRECTION}",
             f"ALTER TABLE {ENTRY} DISABLE TRIGGER ALL",
             f"DROP TRIGGER correspondence_entry_numbered_trg ON {ENTRY}",
             f"DROP FUNCTION correspondence_entry_numbered() CASCADE",
@@ -575,9 +583,16 @@ class AppRoleTests(SqlTestCase):
         self.assertBlocked("permission denied", self.sql, f"DELETE FROM {PREPARER} WHERE false")
         self.sql(f"UPDATE {PREPARER} SET position = position WHERE false")
 
+    def test_app_role_cannot_delete_a_correction(self):
+        self.become_app()
+        self.assertBlocked("permission denied", self.sql, f"DELETE FROM {CORRECTION} WHERE false")
+        self.sql(f"UPDATE {CORRECTION} SET status = status WHERE false")
+
     def test_production_refuses_to_migrate_without_the_role(self):
         for name in ("", "bad-name", "no_such_role_here", connection.settings_dict["USER"]):
-            for migration in (entry_migration, template_migration, gap_migration, referral_migration, report_migration, preparer_migration):
+            for migration in (
+                entry_migration, template_migration, gap_migration, referral_migration, report_migration, preparer_migration, correction_migration,
+            ):
                 editor = SimpleNamespace(connection=connection)
                 with self.subTest(role=name, migration=migration.__name__):
                     with mock.patch.dict(os.environ, {"POSTGRES_APP_USER": name, "DEBUG": "1"}):
@@ -836,9 +851,12 @@ class ReferralMigrationTests(TransactionTestCase):
     """رجوع 0007 وعودته ببيانات 0.29.0، ورفضه متى وُجدت إحالة."""
 
     data = IncomingTestCase.data
+    # آخر هجرات المرحلة: ما بعدها (notifications/0011) يُعكس قبلها دائماً، وله اختباره
+    STAGE_END = [("notifications", "0010_correspondence_deadline_events"), ("correspondence", "0009_commissions")]
 
     def setUp(self):
         self.addCleanup(lambda: MigrationExecutor(connection).migrate(MigrationExecutor(connection).loader.graph.leaf_nodes()))
+        MigrationExecutor(connection).migrate(self.STAGE_END)
         call_command("seed_roles")
         seed_letter_templates()
         self.director = make_user("director", "head")
@@ -1043,7 +1061,7 @@ class DeadlineEventsMigrationTests(CommissionMigrationTests):
             with self.subTest(target):
                 MigrationExecutor(connection).migrate([target])
                 self.assertEqual(latest - self.applied(), gone)
-                MigrationExecutor(connection).migrate(MigrationExecutor(connection).loader.graph.leaf_nodes())
+                MigrationExecutor(connection).migrate(self.STAGE_END)
                 self.assertEqual(self.applied(), latest)
         referrals.refer(
             self.entry.pk, assignee=make_user("deputy", "head", head_title="deputy"), instructions="", due_on=None,

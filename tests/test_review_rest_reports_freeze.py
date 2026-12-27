@@ -9,7 +9,7 @@ from apps.auditlog.models import AuditEvent
 from apps.findings.models import Finding, Status
 from apps.reports import pdf as pdf_service
 from apps.reports.models import LEGACY_TEMPLATE, PeriodicReport, ReportState, ReportType
-from tests.base import REPORT_DETAILS
+from tests.base import REPORT_DETAILS, make_user
 from tests.test_review_fix_reports import ReportFixBase, _login_client
 
 MINIMAL_PDF = b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"
@@ -18,6 +18,7 @@ MINIMAL_PDF = b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</
 class FrozenContentTests(ReportFixBase):
     def setUp(self):
         super().setUp()
+        make_user("rep_deputy", "head", head_title="deputy")
         self.finding = self._make_finding(finding_number=1, status=Status.APPROVED, title_ar="عنوان وقت الاعتماد")
         self.report = PeriodicReport.objects.create(
             report_type=ReportType.ENGAGEMENT_RESULTS,
@@ -44,6 +45,13 @@ class FrozenContentTests(ReportFixBase):
         _login_client(self.client, "rep_head")
         self.client.post(reverse("reports:report_approve", args=[self.report.pk]))
         self.report.refresh_from_db()
+
+    def _correct(self, reason):
+        """يقدّمه المدير ويعتمده معاونه (docs/specs/reporting.md §2.8)."""
+        _login_client(self.client, "rep_head")
+        self.client.post(reverse("reports:report_correct", args=[self.report.pk]), {"reason": reason})
+        _login_client(self.client, "rep_deputy")
+        self.client.post(reverse("reports:correction_approve", args=[self.report.corrections.get(status="pending").pk]))
 
     def test_approval_stores_snapshot_and_fingerprint(self):
         self._approve()
@@ -99,7 +107,7 @@ class FrozenContentTests(ReportFixBase):
         self.assertEqual(self.report.versions.count(), 1)
 
         Finding.objects.filter(pk=self.finding.pk).update(title_ar="عنوان مصحَّح")
-        self.client.post(reverse("reports:report_correct", args=[self.report.pk]), {"reason": "تصويب خطأ في العنوان"})
+        self._correct("تصويب خطأ في العنوان")
         self.report.refresh_from_db()
         self.assertEqual(self.report.state, ReportState.CORRECTED)
         v2 = self.report.versions.get(version_no=2)
@@ -108,14 +116,14 @@ class FrozenContentTests(ReportFixBase):
         event = AuditEvent.objects.get(event_code="report_corrected", object_id=str(self.report.pk))
         self.assertEqual(event.detail["reason"], "تصويب خطأ في العنوان")
 
-        self.client.post(reverse("reports:report_correct", args=[self.report.pk]), {"reason": "تصويب ثانٍ"})
+        self._correct("تصويب ثانٍ")
         self.report.refresh_from_db()
         self.assertEqual(self.report.versions.count(), 3)
 
     def test_correction_reason_is_immutable_on_version(self):
         self._approve()
         self.client.post(reverse("reports:report_issue", args=[self.report.pk]))
-        self.client.post(reverse("reports:report_correct", args=[self.report.pk]), {"reason": "سبب"})
+        self._correct("سبب")
         version = self.report.versions.get(version_no=2)
         version.correction_reason = "سبب آخر"
         with self.assertRaises(ValidationError):

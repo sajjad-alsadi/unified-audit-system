@@ -3500,10 +3500,6 @@ msgstr "Report approved."
 msgid "صدر التقرير."
 msgstr "Report issued."
 
-msgid "صُحِّح التقرير بنسخة جديدة مرقّمة مع بقاء الأصل."
-msgstr ""
-"Report corrected with a new numbered version while the original remains."
-
 msgid "الجهة المستلمة وقناة التوزيع مطلوبتان."
 msgstr "Recipient entity and distribution channel are required."
 
@@ -3612,9 +3608,6 @@ msgstr "Approve report"
 
 msgid "إصدار التقرير"
 msgstr "Issue report"
-
-msgid "تصحيح بنسخة جديدة"
-msgstr "Correct with new version"
 
 msgid "معاينة PDF"
 msgstr "PDF preview"
@@ -7513,9 +7506,6 @@ msgstr "The approved report content is frozen and cannot be changed after approv
 msgid "المحتوى المحفوظ عند اعتماد التقرير مفقود أو غير سليم؛ أُوقف الإصدار."
 msgstr "The content saved when the report was approved is missing or damaged. Issuing was stopped."
 
-msgid "المحتوى المحفوظ عند اعتماد التقرير مفقود أو غير سليم؛ أُوقف التصحيح."
-msgstr "The content saved when the report was approved is missing or damaged. The correction was stopped."
-
 msgid "المحتوى المحفوظ عند اعتماد التقرير مفقود أو غير سليم؛ لا يمكن عرضه."
 msgstr "The content saved when the report was approved is missing or damaged. It cannot be displayed."
 
@@ -9823,3 +9813,114 @@ msgstr "It is referred to %(name)s again, and no notification was sent. To notif
 
 msgid "حلّ محل وارد سابق"
 msgstr "Replaced an earlier incoming letter"
+
+msgid "تقديم تصحيح تقرير للاعتماد"
+msgstr "Report correction submitted for approval"
+
+msgid "رفض تصحيح تقرير"
+msgstr "Report correction rejected"
+
+msgid "سحب تصحيح تقرير"
+msgstr "Report correction withdrawn"
+
+msgid "تصحيح تقرير ينتظر اعتمادك"
+msgstr "Report correction awaiting your approval"
+
+msgid "اعتماد تصحيح قدّمته لتقرير أو رفضه"
+msgstr "A report correction you submitted was approved or rejected"
+
+msgid "لا يملك هذا الحساب اعتماد تصحيح التقرير."
+msgstr "This account cannot approve report corrections."
+
+msgid "من يعتمد التصحيح أو يرفضه يجب أن يختلف عن مقدّمه (فصل المهام)."
+msgstr "The person who approves or rejects a correction must be different from the person who submitted it (separation of duties)."
+
+msgid "من يعتمد التصحيح أو يرفضه لا يكون من مُعدّي التقرير (فصل المهام)."
+msgstr "The person who approves or rejects a correction cannot be one of the report's preparers (separation of duties)."
+
+msgid "قُرِّر في هذا التصحيح من قبل؛ راجع سجل التصحيحات في صفحة التقرير."
+msgstr "This correction has already been decided. See the correction history on the report page."
+
+msgid "لهذا التقرير تصحيح ينتظر القرار؛ يُقدَّم غيره بعد اعتماده أو رفضه أو سحبه."
+msgstr "This report has a correction awaiting a decision. You can submit another once it is approved, rejected or withdrawn."
+
+msgid "لا يوجد من يعتمد التصحيح إن قدّمته، فلا يُقدَّم. يلزم مدير القسم أو معاونه، بصفة محددة وحساب فعّال، من غير مقدّمه ومن غير مُعدّي التقرير. اطلب من مدير التطبيق توفيره."
+msgstr "You cannot submit a correction because no one could approve it. It needs the Head of Department or a deputy with a set title and an active account, who neither submits it nor prepared the report. Ask the application administrator to arrange this."
+
+msgid "لا يسحب التصحيح إلا مقدّمه."
+msgstr "Only the person who submitted a correction can withdraw it."
+
+msgid "ينتظر الاعتماد"
+msgstr "Awaiting approval"
+
+msgid "طلبات تصحيح التقارير لا تُحذف."
+msgstr "Report correction requests are not deleted."
+
+msgid "ما قُدّم في طلب التصحيح وما قُرّر فيه لا يتغيران."
+msgstr "What was submitted in a correction request, and its decision, do not change."
+
+msgid "يبدأ طلب التصحيح معلّقاً بلا قرار، وعلى آخر نسخة من التقرير."
+msgstr "A correction request starts pending, without a decision, on the latest version of the report."
+
+msgid "يعتمد التصحيح أو يرفضه غير مقدّمه، ولا يسحبه إلا مقدّمه (فصل المهام)."
+msgstr "A correction is approved or rejected by someone other than its submitter, and withdrawn only by its submitter (separation of duties)."
+
+msgid "يُعتمد التصحيح بنسخته التي صدرت الآن وحدها."
+msgstr "A correction is approved only with the version it has just issued."
+
+msgid "المحتوى المحفوظ عند اعتماد التقرير أو عند تقديم تصحيحه مفقود أو غير سليم؛ أُوقف التصحيح."
+msgstr "The content saved when the report was approved, or when its correction was submitted, is missing or damaged. The correction was stopped."
+
+msgid "قُدّم التصحيح للاعتماد، ويبقى التقرير الصادر نافذاً حتى يُعتمد."
+msgstr "Correction submitted for approval. The issued report stays in effect until it is approved."
+
+msgid "اعتُمد التصحيح وصدر بنسخة جديدة مرقّمة مع بقاء الأصل."
+msgstr "Correction approved and issued as a new numbered version. The original remains."
+
+msgid "رُفض التصحيح، ويبقى التقرير الصادر كما هو."
+msgstr "Correction rejected. The issued report is unchanged."
+
+msgid "سُحب التصحيح، ويبقى التقرير الصادر كما هو."
+msgstr "Correction withdrawn. The issued report is unchanged."
+
+msgid "المحتوى المحفوظ للتصحيح مفقود أو غير سليم؛ لا يمكن عرضه."
+msgstr "The content saved for this correction is missing or damaged. It cannot be displayed."
+
+msgid "تصحيح ينتظر الاعتماد"
+msgstr "Correction awaiting approval"
+
+msgid "وقت التقديم"
+msgstr "Submitted at"
+
+msgid "التقرير الصادر نافذ حتى يُعتمد التصحيح."
+msgstr "The issued report stays in effect until the correction is approved."
+
+msgid "اعتماد التصحيح يصدره نسخةً جديدة باسمك، ويُسجَّل في سجل التدقيق ولا يمكن التراجع عنه."
+msgstr "Approving the correction issues it as a new version in your name. It is recorded in the audit log and cannot be undone."
+
+msgid "اعتماد التصحيح وإصداره"
+msgstr "Approve and issue correction"
+
+msgid "معاينة التصحيح"
+msgstr "Preview correction"
+
+msgid "رفض التصحيح"
+msgstr "Reject correction"
+
+msgid "تأكيد الرفض"
+msgstr "Confirm rejection"
+
+msgid "هل تريد سحب هذا التصحيح؟"
+msgstr "Withdraw this correction?"
+
+msgid "سحب التصحيح"
+msgstr "Withdraw correction"
+
+msgid "سجل التصحيحات"
+msgstr "Correction history"
+
+msgid "صاحب القرار"
+msgstr "Decided by"
+
+msgid "تقديم التصحيح للاعتماد"
+msgstr "Submit correction for approval"

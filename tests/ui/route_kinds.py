@@ -104,6 +104,7 @@ ROUTE_KINDS = {
     "rcm:version_detail": "page",
     # reports
     "reports:annual_opinion_write": "page",
+    "reports:correction_preview": "download",
     "reports:distribution_download": "download",
     "reports:distribution_password": "page",
     "reports:import_batch": "page",

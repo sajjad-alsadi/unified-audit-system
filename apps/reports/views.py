@@ -26,7 +26,6 @@ from apps.core.sorting import apply_sort
 from apps.correspondence.services import (
     awaits_opening_by,
     issue_report_entry,
-    report_corrected,
     report_entry_for,
     report_issuer_for,
 )
@@ -35,12 +34,12 @@ from apps.findings.models import Status
 from apps.notifications import service as notification_service
 from apps.planning.models import AnnualPlan, PlanStatus, Quarter
 from apps.planning.views import plan_detail
-from apps.reports import actions
+from apps.reports import actions, corrections
 from apps.reports import distribution as distribution_service
 from apps.reports import importer as importer_service
 from apps.reports import pdf as pdf_service
 from apps.reports.catalog import CATALOG
-from apps.reports.forms import ReportDetailsForm
+from apps.reports.forms import CorrectionReasonForm, RejectionReasonForm, ReportDetailsForm
 from apps.reports.labels import (
     PERFORMANCE_LABELS,
     REGULATORY_HINTS,
@@ -50,8 +49,10 @@ from apps.reports.models import (
     FORM_TEMPLATE,
     PERIOD_FIELDS,
     AnnualAuditOpinion,
+    CorrectionStatus,
     PeriodicReport,
     RecipientEntity,
+    ReportCorrection,
     ReportDistribution,
     ReportImportBatch,
     ReportState,
@@ -537,6 +538,8 @@ def report_detail(request, pk):
     opinion = None
     if report.report_type == ReportType.ANNUAL_INTERNAL_AUDIT:
         opinion = AnnualAuditOpinion.objects.filter(report=report).select_related("prepared_by", "approved_by").first()
+    requests = list(report.corrections.select_related("submitted_by", "decided_by", "version"))
+    pending = next((correction for correction in requests if correction.is_pending), None)
     return render(
         request,
         "reports/report_detail.html",
@@ -547,6 +550,9 @@ def report_detail(request, pk):
             "sees_attendees": actions.may_see_attendees(request.user, report),
             "register_entry": report_entry_for(request.user, report),
             **_offered_actions(request.user, report, opinion),
+            "correction": pending,
+            "decided_corrections": [correction for correction in requests if correction != pending],
+            **(_offered_decisions(request.user, pending) if pending else {}),
             "versions": versions,
             "distributions": distributions,
             "recipient_entity_choices": RecipientEntity.choices,
@@ -597,24 +603,24 @@ def _offered_actions(user, report, opinion):
         "submit_problem": problems.get("submit") or problems.get("review"),
         "approve_problem": problems.get("approve"),
         "issue_problem": problems.get("issue"),
+        "correct_problem": problems.get("correct"),
+        "correction_form": CorrectionReasonForm(auto_id="correction-%s"),
         "can_open_register": "issue" in problems and awaits_opening_by(user),
     }
 
 
-def _locked_with_engagement(pk):
-    """المهمة ثم التقرير: ترتيب القفل المشترك مع تعديل الفريق وسجل البريد، لما يقرأ المهمة أو يصل إلى السجل."""
-    engagement_id = get_object_or_404(PeriodicReport.objects.only("engagement_id"), pk=pk).engagement_id
-    if engagement_id is not None:
-        Engagement.objects.select_for_update(of=("self",)).get(pk=engagement_id)
-    report = _locked_report(pk)
-    if report.engagement_id != engagement_id:
-        raise ValidationError(_("تغيّرت مهمة التقرير الآن؛ أعد المحاولة."))
-    return report
-
-
-def _locked_report(pk):
-    """يُقرأ التقرير مقفلاً داخل المعاملة الجارية؛ فحص الحالة يجري على الصف المقفل (ع-01)."""
-    return get_object_or_404(PeriodicReport.objects.select_for_update(), pk=pk)
+def _offered_decisions(user, correction):
+    """`decide`: ما يقبله الخادم من هذا المستخدم في التصحيح المعلّق الآن."""
+    views = {"approve": correction_approve, "reject": correction_reject, "withdraw": correction_withdraw}
+    refusals = {action: actions.correction_refusal(action, user, correction) for action, view in views.items() if permits(user, view)}
+    return {
+        "decide": {
+            **{action: refusal is None for action, refusal in refusals.items()},
+            "preview": actions.may_preview_correction(user, correction),
+        },
+        "decision_problem": next((refusal.message for refusal in refusals.values() if refusal and refusal.shown), None),
+        "rejection_form": RejectionReasonForm(auto_id="rejection-%s"),
+    }
 
 
 @login_required
@@ -625,7 +631,7 @@ def report_details_edit(request, pk):
     try:
         if request.method == "POST":
             with transaction.atomic():
-                report = _locked_with_engagement(pk)
+                report = actions.locked_with_engagement(pk)
                 actions.require("edit_details", request.user, report)
                 form = ReportDetailsForm(request.POST, report=report)
                 is_valid = form.is_valid()
@@ -681,7 +687,7 @@ def report_submit_review(request, pk):
     """المُعِدّ (حامل report.create) يقدّم المسودة للمراجعة؛ لا يُضبط المراجع هنا (ن-11)."""
     try:
         with transaction.atomic():
-            report = _locked_with_engagement(pk)
+            report = actions.locked_with_engagement(pk)
             actions.require("submit", request.user, report)
             report.state, report.submitted_by = ReportState.UNDER_REVIEW, request.user
             report.save()
@@ -709,7 +715,7 @@ def report_review(request, pk):
     """خطوة مراجعة الشعبة الصريحة (ن-11): يُسجَّل المراجع عند إتمام المراجعة، وهو غير المُعِدّ وغير المُرسِل (PRD 9.3)."""
     try:
         with transaction.atomic():
-            report = _locked_report(pk)
+            report = actions.locked_report(pk)
             actions.require("review", request.user, report)
             report.reviewed_by = request.user
             report.save()
@@ -732,7 +738,7 @@ def report_review(request, pk):
 @require_permission("report.review")
 def report_return_draft(request, pk):
     with transaction.atomic():
-        report = _locked_report(pk)
+        report = actions.locked_report(pk)
         actions.require("return_draft", request.user, report)
         previous_reviewer_id = report.reviewed_by_id
         report.state = ReportState.DRAFT
@@ -758,7 +764,7 @@ def report_return_draft(request, pk):
 def report_approve(request, pk):
     try:
         with transaction.atomic():
-            report = _locked_with_engagement(pk)
+            report = actions.locked_with_engagement(pk)
             actions.require("approve", request.user, report)
             # رمز المُصدِر من صفة المعتمد الآن: لا يغيّره تغيّر صفته أو تعطيل حسابه قبل الإصدار (D5).
             report.approved_issuer = report_issuer_for(request.user)
@@ -789,7 +795,7 @@ def report_approve(request, pk):
     return redirect("reports:report_detail", pk=report.pk)
 
 
-def _refuse_frozen_content(request, pk, exc, message):
+def _refuse_frozen_content(request, pk, exc, message, **detail):
     """رفض مغلق: لا نسخة ولا رقم ولا تغيير حالة، ويبقى أثر للمحاولة في السجل."""
     with transaction.atomic():
         record(
@@ -799,6 +805,7 @@ def _refuse_frozen_content(request, pk, exc, message):
             object_type="reports.PeriodicReport",
             object_id=pk,
             reason=exc.reason,
+            **detail,
         )
     messages.error(request, message)
     return redirect("reports:report_detail", pk=pk)
@@ -808,7 +815,7 @@ def _issue_with_version(request, pk):
     """الرقم والحالة والملف والأحداث معاً أو لا شيء، فلا يُستهلك رقم لإصدار لم يتم (س4.4، D5)."""
     ip = client_ip(request)
     with pdf_service.discard_on_failure(), transaction.atomic():
-        report = _locked_with_engagement(pk)
+        report = actions.locked_with_engagement(pk)
         if not actions.is_open("issue", report):
             raise PermissionDenied()
         snapshot, frozen_at = pdf_service.approved_snapshot(report), "approval"
@@ -862,44 +869,108 @@ def report_issue(request, pk):
 @require_POST
 @require_permission("report.issue")
 def report_correct(request, pk):
-    """تصحيح بنسخة جديدة مرقّمة بسبب إلزامي؛ يتكرر ما دام التقرير صادراً، ويبقى الأصل (م-36)."""
-    reason = (request.POST.get("reason") or "").strip()
-    if not reason:
-        messages.error(request, _("سبب التصحيح مطلوب."))
+    """يقدّم التصحيح للاعتماد ولا يصدره؛ يتكرر ما دام التقرير صادراً (م-36)."""
+    form = CorrectionReasonForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, form.errors["reason"][0])
         return redirect("reports:report_detail", pk=pk)
     try:
-        with pdf_service.discard_on_failure(), transaction.atomic():
-            report = _locked_with_engagement(pk)
-            actions.require("correct", request.user, report)
-            snapshot = pdf_service.correction_snapshot(report)
-            report.state = ReportState.CORRECTED
-            report.save()
-            version = pdf_service.generate_report_version(
-                report, request.user, watermarked=False, snapshot=snapshot, correction_reason=reason
-            )
-            # يبقى الرقم، ويعود قيده المؤرشف إلى المفتوح حتى النسخة الموقّعة لهذه النسخة
-            report_corrected(report, version, actor=request.user, ip=client_ip(request))
-            event = record(
-                "report_corrected",
-                actor=request.user,
-                ip=client_ip(request),
-                object_type="reports.PeriodicReport",
-                object_id=report.pk,
-                version_no=version.version_no,
-                sha256=version.sha256,
-                content_sha256=version.content_sha256,
-                reason=reason,
-            )
-            notification_service.notify_report_issued(report, actor=request.user, audit_event=event)
+        corrections.submit(pk, form.cleaned_data["reason"], actor=request.user, ip=client_ip(request))
     except ValidationError as exc:
         messages.error(request, exc.messages[0])
-        return redirect("reports:report_detail", pk=pk)
     except pdf_service.FrozenContentError as exc:
-        return _refuse_frozen_content(
-            request, pk, exc, _("المحتوى المحفوظ عند اعتماد التقرير مفقود أو غير سليم؛ أُوقف التصحيح.")
+        return _refuse_frozen_content(request, pk, exc, _correction_stopped())
+    else:
+        messages.success(request, _("قُدّم التصحيح للاعتماد، ويبقى التقرير الصادر نافذاً حتى يُعتمد."))
+    return redirect("reports:report_detail", pk=pk)
+
+
+def _correction_stopped():
+    return _("المحتوى المحفوظ عند اعتماد التقرير أو عند تقديم تصحيحه مفقود أو غير سليم؛ أُوقف التصحيح.")
+
+
+@login_required
+@require_POST
+@require_permission("report.approve")
+def correction_approve(request, pk):
+    correction = get_object_or_404(ReportCorrection.objects.only("report_id"), pk=pk)
+    try:
+        corrections.approve(pk, actor=request.user, ip=client_ip(request))
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
+    except pdf_service.FrozenContentError as exc:
+        return _refuse_frozen_content(request, correction.report_id, exc, _correction_stopped(), correction_id=str(pk))
+    else:
+        messages.success(request, _("اعتُمد التصحيح وصدر بنسخة جديدة مرقّمة مع بقاء الأصل."))
+    return redirect("reports:report_detail", pk=correction.report_id)
+
+
+@login_required
+@require_POST
+@require_permission("report.approve")
+def correction_reject(request, pk):
+    correction = get_object_or_404(ReportCorrection.objects.only("report_id"), pk=pk)
+    form = RejectionReasonForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, form.errors["reason"][0])
+        return redirect("reports:report_detail", pk=correction.report_id)
+    try:
+        corrections.reject(pk, form.cleaned_data["reason"], actor=request.user, ip=client_ip(request))
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
+    else:
+        messages.success(request, _("رُفض التصحيح، ويبقى التقرير الصادر كما هو."))
+    return redirect("reports:report_detail", pk=correction.report_id)
+
+
+@login_required
+@require_POST
+@require_permission("report.issue")
+def correction_withdraw(request, pk):
+    correction = get_object_or_404(ReportCorrection.objects.only("report_id"), pk=pk)
+    try:
+        corrections.withdraw(pk, actor=request.user, ip=client_ip(request))
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
+    else:
+        messages.success(request, _("سُحب التصحيح، ويبقى التقرير الصادر كما هو."))
+    return redirect("reports:report_detail", pk=correction.report_id)
+
+
+@login_required
+@require_permission("reports.view_all")
+def correction_preview(request, pk):
+    """ما سيصدر إن اعتُمد التصحيح، من محتواه المحفوظ وبعلامة «مسودة». يُسجَّل العرض ببصمة المحتوى قبل إرسال الملف."""
+    if not (request.user.has_permission("report.issue") or request.user.has_permission("report.approve")):
+        raise PermissionDenied
+    correction = get_object_or_404(ReportCorrection.objects.select_related("report"), pk=pk, status=CorrectionStatus.PENDING)
+    report = correction.report
+    try:
+        content = pdf_service.submitted_correction_content(correction)
+    except pdf_service.FrozenContentError:
+        messages.error(request, _("المحتوى المحفوظ للتصحيح مفقود أو غير سليم؛ لا يمكن عرضه."))
+        return redirect("reports:report_detail", pk=report.pk)
+    version_no = correction.base_version_no + 1
+    pdf = pdf_service.render_report_pdf_bytes(report, version_no=version_no, snapshot=content, force_watermark=True)
+    with transaction.atomic():
+        record(
+            "report_pdf_viewed",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="reports.PeriodicReport",
+            object_id=report.pk,
+            report_number=report.report_number,
+            period_year=report.period_year,
+            official_reference=report.official_reference,
+            state=report.state,
+            source="correction_preview",
+            correction_id=str(correction.pk),
+            content_sha256=correction.content_sha256,
         )
-    messages.success(request, _("صُحِّح التقرير بنسخة جديدة مرقّمة مع بقاء الأصل."))
-    return redirect("reports:report_detail", pk=report.pk)
+    response = HttpResponse(pdf, content_type="application/pdf")
+    response["Content-Disposition"] = f'inline; filename="report_{report.period_year}_{report.report_number}_correction_preview.pdf"'
+    response["Cache-Control"] = "no-store, private"
+    return response
 
 
 class VersionIntegrityError(Exception):
@@ -988,28 +1059,29 @@ def report_pdf(request, pk):
 @require_POST
 @require_permission("report.distribute")
 def report_distribute(request, pk):
-    report = get_object_or_404(PeriodicReport, pk=pk)
-    version = actions.distributable_version(report)
-    if version is None:
-        raise PermissionDenied()
     recipient_entity = request.POST.get("recipient_entity")
     channel = (request.POST.get("channel") or "").strip()
     distributed_on_raw = request.POST.get("distributed_on") or timezone.localdate().isoformat()
     distributed_on = parse_ui_date(distributed_on_raw)
-    if distributed_on is None:
-        messages.error(request, _("تاريخ التوزيع غير صالح؛ استخدم صيغة yyyy/mm/dd."))
-        return redirect("reports:report_detail", pk=report.pk)
-    if recipient_entity not in RecipientEntity.values or not channel:
-        messages.error(request, _("الجهة المستلمة وقناة التوزيع مطلوبتان."))
-        return redirect("reports:report_detail", pk=report.pk)
-    try:
-        # لا يُوزَّع ملف تغيّر بعد إصداره (م-38).
-        _read_verified_version(version)
-    except (OSError, VersionIntegrityError) as exc:
-        _record_version_integrity_failure(request, report, version, exc, action="distribute")
-        messages.error(request, _("ملف نسخة التقرير المخزَّن تالف أو لا يطابق بصمته المسجَّلة؛ لا يمكن عرضه أو توزيعه."))
-        return redirect("reports:report_detail", pk=report.pk)
     with transaction.atomic():
+        # آخر نسخة والتقرير مقفل: اعتماد تصحيح جارٍ يُنتظر، فلا تُوزَّع نسخة استُبدلت لتوّها
+        report = actions.locked_report(pk)
+        version = actions.distributable_version(report)
+        if version is None:
+            raise PermissionDenied()
+        if distributed_on is None:
+            messages.error(request, _("تاريخ التوزيع غير صالح؛ استخدم صيغة yyyy/mm/dd."))
+            return redirect("reports:report_detail", pk=report.pk)
+        if recipient_entity not in RecipientEntity.values or not channel:
+            messages.error(request, _("الجهة المستلمة وقناة التوزيع مطلوبتان."))
+            return redirect("reports:report_detail", pk=report.pk)
+        try:
+            # لا يُوزَّع ملف تغيّر بعد إصداره (م-38).
+            _read_verified_version(version)
+        except (OSError, VersionIntegrityError) as exc:
+            _record_version_integrity_failure(request, report, version, exc, action="distribute")
+            messages.error(request, _("ملف نسخة التقرير المخزَّن تالف أو لا يطابق بصمته المسجَّلة؛ لا يمكن عرضه أو توزيعه."))
+            return redirect("reports:report_detail", pk=report.pk)
         distribution, _password = distribution_service.create_distribution(
             version=version,
             recipient_entity=recipient_entity,

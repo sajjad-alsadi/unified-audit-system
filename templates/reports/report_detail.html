@@ -23,7 +23,7 @@
     <form method="post" action="{% url 'reports:report_issue' report.pk %}" data-loading data-hold-confirm="{% translate 'إصدار التقرير يرسله للمدير المفوض ويُسجَّل في سجل التدقيق ولا يمكن التراجع عنه.' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="primary" data-loading-label="{% translate 'جارٍ توليد ملف PDF…' %}"><span data-btn-text>{% translate "إصدار التقرير" %}</span></button></form>
     {% endif %}
     {% if can.correct %}
-    <form method="post" action="{% url 'reports:report_correct' report.pk %}">{% csrf_token %}<div class="uas-command-form"><div class="field"><label class="label" for="report-correct-reason">{% translate "سبب التصحيح (إلزامي)" %}</label><input type="text" id="report-correct-reason" name="reason" required maxlength="500"></div></div><button type="submit" class="btn" data-variant="outline">{% translate "تصحيح بنسخة جديدة" %}</button>
+    <form method="post" action="{% url 'reports:report_correct' report.pk %}">{% csrf_token %}<div class="uas-command-form">{% field correction_form.reason %}</div><button type="submit" class="btn" data-variant="outline">{% translate "تقديم التصحيح للاعتماد" %}</button>
     {# داخل صف النموذج ليستوي الزران على خط الحقل #}
     {% if can.preview %}<a class="btn" hx-boost="false" data-variant="outline" href="{% url 'reports:report_pdf' report.pk %}">{% translate "معاينة PDF" %}</a>{% endif %}
     </form>
@@ -40,6 +40,8 @@
 {% if submit_problem %}<p class="alert alert-info">{{ submit_problem }}</p>{% endif %}
 {% if approve_problem %}<p class="alert alert-info">{{ approve_problem }}</p>{% endif %}
 {% if issue_problem %}<p class="alert alert-info">{{ issue_problem }}{% if can_open_register %} <a class="linklike" href="{% url 'correspondence:opening' %}">{% translate "ضبط رقم الافتتاح" %}</a>{% endif %}</p>{% endif %}
+{% if correct_problem %}<p class="alert alert-info">{{ correct_problem }}</p>{% endif %}
+{% if correction %}{% include "reports/_correction.html" %}{% endif %}
 <div class="card">
 <section class="uas-tablewrap">
 <table class="table">
@@ -128,6 +130,7 @@
 {% else %}
 <p>{% translate "لا إصدارات بعد." %}</p>
 {% endif %}
+{% if decided_corrections %}{% include "reports/_correction_history.html" %}{% endif %}
 <h2>{% translate "سجل التوزيع" %}</h2>
 {% if distributions %}
 <div class="card">

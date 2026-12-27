@@ -27,6 +27,8 @@ class Event(models.TextChoices):
     REPORT_APPROVED = "report_approved", _("اعتماد تقرير")
     REPORT_ISSUED = "report_issued", _("إصدار أو تصحيح تقرير")
     REPORT_DISTRIBUTED = "report_distributed", _("توزيع تقرير")
+    REPORT_CORRECTION_SUBMITTED = "report_correction_submitted", _("تصحيح تقرير ينتظر اعتمادك")
+    REPORT_CORRECTION_DECIDED = "report_correction_decided", _("اعتماد تصحيح قدّمته لتقرير أو رفضه")
     PLAN_APPROVED = "plan_approved", _("اعتماد الخطة السنوية")
     PLAN_CHANGED = "plan_changed", _("تعديل الملحق التشغيلي للخطة")
     MFA_RESET = "mfa_reset", _("أُعيد ضبط المصادقة الثنائية لحسابك")

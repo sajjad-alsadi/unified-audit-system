@@ -607,6 +607,120 @@ class ReportVersion(models.Model):
         )
 
 
+class CorrectionStatus(models.TextChoices):
+    PENDING = "pending", _("ينتظر الاعتماد")
+    APPROVED = "approved", _("معتمد")
+    REJECTED = "rejected", _("مرفوض")
+    WITHDRAWN = "withdrawn", _("مسحوب")
+
+
+class CorrectionQuerySet(models.QuerySet):
+    def delete(self):
+        raise ValidationError(_("طلبات تصحيح التقارير لا تُحذف."))
+
+    def update(self, **values):
+        raise ValidationError(_("ما قُدّم في طلب التصحيح وما قُرّر فيه لا يتغيران."))
+
+
+class ReportCorrection(models.Model):
+    """طلب تصحيح تقرير صادر: يبقى الأصل نافذاً حتى يعتمد التصحيحَ غيرُ مقدّمه (PRD 9.3، docs/specs/reporting.md §2.8).
+
+    يُحفظ معلّقاً بمحتواه، ثم يُكتب قراره مرة واحدة. يعيد محفِّز الهجرة 0015 الفحوص نفسها على SQL المباشر.
+    """
+
+    SUBMITTED_FIELDS = ("report_id", "reason", "submitted_by_id", "submitted_at", "content", "content_sha256", "base_version_no")
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    report = models.ForeignKey(PeriodicReport, on_delete=models.PROTECT, related_name="corrections")
+    reason = models.TextField()
+    submitted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    # ما يعاينه المعتمد بعينه، وبصمته: لا يدخله تغيّر لاحق في البيانات
+    content = models.JSONField()
+    content_sha256 = models.CharField(max_length=64)
+    # آخر نسخة عند التقديم: نسخة الاعتماد بعدها
+    base_version_no = models.PositiveIntegerField()
+    status = models.CharField(max_length=16, choices=CorrectionStatus.choices, default=CorrectionStatus.PENDING)
+    decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    decided_at = models.DateTimeField(null=True, blank=True)
+    rejection_reason = models.TextField(blank=True)
+    version = models.OneToOneField(ReportVersion, null=True, blank=True, on_delete=models.PROTECT, related_name="correction")
+
+    objects = CorrectionQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-submitted_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["report"], condition=models.Q(status="pending"), name="uniq_pending_report_correction"),
+            models.CheckConstraint(condition=~models.Q(reason=""), name="chk_report_correction_reason"),
+            models.CheckConstraint(
+                name="chk_report_correction_decision",
+                condition=(
+                    models.Q(status="pending", decided_by=None, decided_at=None, rejection_reason="", version=None)
+                    | (
+                        models.Q(decided_by__isnull=False, decided_at__isnull=False)
+                        & (
+                            models.Q(status="approved", rejection_reason="", version__isnull=False)
+                            & ~models.Q(decided_by=models.F("submitted_by"))
+                            | models.Q(status="rejected", version=None)
+                            & ~models.Q(rejection_reason="")
+                            & ~models.Q(decided_by=models.F("submitted_by"))
+                            | models.Q(status="withdrawn", rejection_reason="", version=None, decided_by=models.F("submitted_by"))
+                        )
+                    )
+                ),
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.report_id} — {self.get_status_display()}"
+
+    @property
+    def is_pending(self):
+        return self.status == CorrectionStatus.PENDING
+
+    def _check_submission(self):
+        decided = self.decided_by_id or self.decided_at or self.rejection_reason or self.version_id
+        if not self.is_pending or decided or self.base_version_no != latest_version_no(self.report_id):
+            raise ValidationError(_("يبدأ طلب التصحيح معلّقاً بلا قرار، وعلى آخر نسخة من التقرير."))
+
+    def _check_decision(self, old):
+        changed = any(getattr(self, name) != old[name] for name in self.SUBMITTED_FIELDS)
+        if old["status"] != CorrectionStatus.PENDING or self.is_pending or changed:
+            raise ValidationError(_("ما قُدّم في طلب التصحيح وما قُرّر فيه لا يتغيران."))
+        if (self.decided_by_id == self.submitted_by_id) != (self.status == CorrectionStatus.WITHDRAWN):
+            raise ValidationError(_("يعتمد التصحيح أو يرفضه غير مقدّمه، ولا يسحبه إلا مقدّمه (فصل المهام)."))
+        if (self.status == CorrectionStatus.REJECTED) != bool(self.rejection_reason.strip()):
+            raise ValidationError(_("سبب الرفض إلزامي."))
+        if not (self._is_carried_by_version() if self.status == CorrectionStatus.APPROVED else self.version_id is None):
+            raise ValidationError(_("يُعتمد التصحيح بنسخته التي صدرت الآن وحدها."))
+
+    def _is_carried_by_version(self):
+        """هل نسخته لهذا التقرير، بسببه، بلا علامة مائية، وصدرت بعد تقديمه، وهي الأحدث؟"""
+        version = self.version
+        return version is not None and (
+            version.report_id == self.report_id
+            and version.correction_reason == self.reason
+            and not version.is_watermarked
+            and self.base_version_no < version.version_no == latest_version_no(self.report_id)
+        )
+
+    def save(self, *args, **kwargs):
+        if self._state.adding:
+            self._check_submission()
+        else:
+            self._check_decision(type(self).objects.filter(pk=self.pk).values("status", *self.SUBMITTED_FIELDS).get())
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError(_("طلبات تصحيح التقارير لا تُحذف."))
+
+
+def latest_version_no(report_id) -> int:
+    """رقم آخر نسخة للتقرير، أو 0."""
+    return ReportVersion.objects.filter(report_id=report_id).aggregate(last=models.Max("version_no"))["last"] or 0
+
+
 class DistributionQuerySet(models.QuerySet):
     def delete(self):
         raise ValidationError(_("سجل توزيع التقارير append-only — لا حذف."))

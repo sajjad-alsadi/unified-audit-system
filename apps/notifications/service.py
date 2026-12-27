@@ -314,6 +314,18 @@ def notify_report_distributed(report, *, actor, audit_event):
     return _report_note(Event.REPORT_DISTRIBUTED, report, _users_with_roles("head"), actor=actor, audit_event=audit_event)
 
 
+def notify_report_correction_submitted(report, approvers, *, actor, audit_event):
+    """تصحيح قُدّم: ينبَّه من يجوز لهم اعتماده الآن."""
+    return _report_note(Event.REPORT_CORRECTION_SUBMITTED, report, approvers, actor=actor, audit_event=audit_event)
+
+
+def notify_report_correction_decided(correction, *, actor, audit_event):
+    """اعتُمد التصحيح أو رُفض: ينبَّه مقدّمه ما دام يرى التقرير."""
+    submitter = correction.submitted_by
+    recipients = [submitter] if submitter.has_permission("reports.view_all") else []
+    return _report_note(Event.REPORT_CORRECTION_DECIDED, correction.report, recipients, actor=actor, audit_event=audit_event)
+
+
 def _plan_note(event_code, plan, recipients, *, actor, audit_event):
     return notify(
         event_code,

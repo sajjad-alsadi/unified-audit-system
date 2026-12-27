@@ -52,7 +52,7 @@ class HoldConfirmTests(BrowserTestCase):
     def setUp(self):
         super().setUp()
         from apps.rcm.models import RcmTemplateVersion
-        from apps.reports.models import AnnualAuditOpinion, PeriodicReport
+        from apps.reports.models import AnnualAuditOpinion, PeriodicReport, ReportCorrection
         from apps.txn_analysis.models import SuggestedExemption, TxnBatch, TxnRecord, TxnRule
         from apps.workpapers.models import EvidenceFile
 
@@ -83,6 +83,11 @@ class HoldConfirmTests(BrowserTestCase):
             approved.pk, **seen_now(approved), actor=head, ip="127.0.0.1",
         )
         _user(data, "head2", "head", "وكيل المدير", head_title="deputy")
+        corrected = PeriodicReport.objects.get(report_type="department_monthly")
+        PeriodicReport.objects.filter(pk=corrected.pk).update(state="issued", created_by=author, reviewed_by=users["sup1"], approved_by=head)
+        ReportCorrection.objects.create(
+            report=corrected, reason="تجريبي", submitted_by=users["head2"], content={}, content_sha256="0" * 64, base_version_no=0
+        )
         template_draft = data.template_versions[0]  # كتبها head1، فيفعّلها غيره
         TemplateVersion.objects.filter(pk=template_draft.pk).update(previewed_at=timezone.now())
         report, users_page = "reports:report_detail", ("accounts:admin_users", None)
@@ -99,6 +104,7 @@ class HoldConfirmTests(BrowserTestCase):
             "rcm:version_approve": (head, "rcm:version_detail", version.pk),
             "reports:report_approve": (head, report, approving.pk),
             "reports:report_issue": (head, report, issuing.pk),
+            "reports:correction_approve": (head, report, corrected.pk),
             "reports:annual_opinion_approve": (head, report, annual.pk),
             "txn_analysis:exemption_convert": (head, "txn_analysis:batch_detail", batch.pk),
             "txn_analysis:rule_approve": (head, "txn_analysis:rule_list", None),

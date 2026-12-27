@@ -229,7 +229,7 @@
     <div class="signature-line">{% translate "مسؤول الشعبة المشرف" %}</div>
   </div>
   <div class="signature-box">
-    <div class="signature-line">{% translate "مدير القسم ومعاونه" %}</div>
+    <div class="signature-line">{% if correction_approver %}{% translate "اعتماد" %}: <bdi>{{ correction_approver.name }}</bdi><br>{{ correction_approver.title }}{% else %}{% translate "مدير القسم ومعاونه" %}{% endif %}</div>
   </div>
 </div>
 </body>
