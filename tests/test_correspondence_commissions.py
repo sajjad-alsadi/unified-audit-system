@@ -815,14 +815,15 @@ class ModelTests(CommissionTestCase):
 
     def test_templating_is_lossless(self):
         reference = "م{ر}{{ج}}ع"
+        now = {templating.COMMISSION_REF: reference}
         for value in ("", "{", "}", "{{", "}}", "{}", "}{", "{{{", "{مرجع_التكليف}", "{{مرجع_التكليف}}", "أ{مرجع_التكليف", "مرجع_التكليف}"):
             for text in ("{عنوان_المهمة}", "{عنوان_المهمة}{مرجع_التكليف}", "{مرجع_التكليف}{عنوان_المهمة}", "{عنوان_المهمة}{مرجع_التكليف}{عنوان_المهمة}", "{{عنوان_المهمة}}", "}{{مرجع_التكليف}}{"):
                 values = {"عنوان_المهمة": value, "مرجع_التكليف": reference}
                 with self.subTest(value=value, text=text):
                     stored = templating.fill_deferring(text, values)
-                    self.assertEqual(templating.render(stored, reference), templating.fill(text, values))
+                    self.assertEqual(templating.render(stored, now), templating.fill(text, values))
                     self.assertEqual(templating.carries_reference(stored), "{مرجع_التكليف}" in text)
-                    self.assertIsNone(templating.unfilled_deferring([stored], reference))
+                    self.assertIsNone(templating.unfilled_deferring([stored], now))
 
 
 class AuditLogTests(AuditLogIsolationTestCase):

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Exists, OuterRef, Subquery
+from django.db.models import Exists, OuterRef, Q, Subquery
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext as _
@@ -27,8 +27,9 @@ from apps.correspondence.models import (
     Status,
 )
 from apps.engagements.models import Engagement, EngagementStatus
+from apps.reports.models import PeriodicReport
 
-START, CANCELLATION = GapKind.START.value, GapKind.CANCELLATION.value
+START, END, CANCELLATION = GapKind.START.value, GapKind.END.value, GapKind.CANCELLATION.value
 
 
 @dataclass(frozen=True)
@@ -49,7 +50,16 @@ def has_gap_list(user) -> bool:
 
 def missing_letters(user) -> list[MissingLetter]:
     """النواقص كما يراها المستخدم. عدد الاستعلامات ثابت مهما كثرت المهام."""
-    rows = [(kind, engagement) for kind in GapKind.values for engagement in _open_gaps(user, _listed(user), kind)]
+    return _missing(user, _listed(user), GapKind.values)
+
+
+def needed_letter(user, engagements, kind) -> MissingLetter | None:
+    """بند هذا الكتاب في مهمة واحدة كما في القائمة، أو None."""
+    return next(iter(_missing(user, engagements, [kind])), None)
+
+
+def _missing(user, engagements, kinds) -> list[MissingLetter]:
+    rows = [(kind, engagement) for kind in kinds for engagement in _open_gaps(user, engagements, kind)]
     letter_ids = {engagement.letter_id for _kind, engagement in rows} - {None}
     drafts = visible_entries(user).filter(pk__in=letter_ids, status__in=UNNUMBERED_STATUSES).in_bulk()
     return [
@@ -62,9 +72,19 @@ def missing_letters(user) -> list[MissingLetter]:
 def letter_needed(user, engagement, kind) -> bool:
     """هل يلزم المهمةَ إنشاء هذا الكتاب الآن؟ شرط الإنشاء والزر معاً؛ ويُعاد فحصه بعد قفل المهمة.
 
-    كتاب الإلغاء يحمل عدد كتاب البدء ومخاطَبه، فلا يلزم من لا يرى كتاب البدء نفسه.
+    كتاب الإلغاء يحمل عدد كتاب البدء ومخاطَبه، فلا يلزم من لا يرى كتاب البدء نفسه. وكتاب الانتهاء كذلك مع مصدريه.
     """
     return _open_gaps(user, Engagement.objects.filter(pk=engagement.pk), kind).filter(letter_id=None).exists()
+
+
+def first_results_report(engagement) -> PeriodicReport | None:
+    """التقرير الذي عنه كتاب الانتهاء: أول تقرير نتائج صدر للمهمة. لا يتغير بعد إصداره، فما يصدر بعده متأخر عنه."""
+    return PeriodicReport.objects.issued_results().filter(engagement=engagement).by_issue().first()
+
+
+def sees_end_sources(user, engagement) -> bool:
+    """هل يرى المستخدم تقرير المهمة، وقيده وكتاب بدئها المرقّم إن وُجدا؟ من حُجب عنه أحدهما لا تُنشأ له مسودة ولا يُعاد ملؤها."""
+    return _with_visible_sources(user, Engagement.objects.filter(pk=engagement.pk)).exists()
 
 
 def dismissal_problem(user, engagement, kind) -> str | None:
@@ -124,6 +144,9 @@ def _open_gaps(user, engagements, kind):
     if kind == START:
         engagements = engagements.filter(started_at__isnull=False).exclude(status=EngagementStatus.CANCELLED)
         letters = letters.filter(kind=Kind.START)
+    elif kind == END:
+        engagements = _with_visible_sources(user, engagements)
+        letters = letters.filter(kind=Kind.END)
     else:
         start = visible_entries(user).filter(engagement=OuterRef("pk"), kind=Kind.START, status__in=SIGNABLE_STATUSES)
         engagements = engagements.filter(Exists(start), status=EngagementStatus.CANCELLED)
@@ -132,3 +155,18 @@ def _open_gaps(user, engagements, kind):
     return engagements.filter(
         ~Exists(dismissed), ~Exists(letters.filter(status__in=SIGNABLE_STATUSES)), is_deleted=False
     ).annotate(letter_id=Subquery(letters.values("pk")[:1]))
+
+
+def _with_visible_sources(user, engagements):
+    """المهام التي صدر لها تقرير نتائج، ويرى المستخدم مصادر كتاب انتهائها كلها. وتقرير صدر قبل السجل بلا قيد لا يمنع."""
+    if not user.has_permission("reports.view_all"):  # صلاحية التقرير نفسها
+        return engagements.none()
+    first = PeriodicReport.objects.issued_results().filter(engagement=OuterRef("pk")).by_issue()
+    engagements = engagements.annotate(first_report=Subquery(first.values("pk")[:1])).filter(first_report__isnull=False)
+    sources = (
+        Q(engagement=OuterRef("pk"), kind=Kind.START, status__in=SIGNABLE_STATUSES),
+        Q(report=OuterRef("first_report"), kind=Kind.REPORT),
+    )
+    for source in sources:  # لكل منهما قيد واحد على الأكثر
+        engagements = engagements.filter(~Exists(Entry.objects.filter(source)) | Exists(visible_entries(user).filter(source)))
+    return engagements

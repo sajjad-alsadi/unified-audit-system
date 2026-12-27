@@ -25,7 +25,7 @@ from apps.accounts.eligibility import DIVISION_HEAD_ROLES, eligible_roles
 from apps.accounts.models import HeadTitle, User, users_with_permission_q
 from apps.correspondence import files, incoming
 from apps.correspondence.access import visible_entries, visible_files
-from apps.correspondence.commissions import printed_source
+from apps.correspondence.commissions import locked_starts_first, printed_source
 from apps.correspondence.common import (
     card_number_errors,
     changed_links_message,
@@ -40,7 +40,16 @@ from apps.correspondence.common import (
     reset_to_draft,
     validate_entry,
 )
-from apps.correspondence.entries import change_levels, may_link, may_rearchive, may_reclassify, may_reopen, reply_level
+from apps.correspondence.entries import (
+    change_levels,
+    may_link,
+    may_rearchive,
+    may_reclassify,
+    may_reopen,
+    reply_level,
+    strictest,
+)
+from apps.correspondence.gaps import sees_end_sources
 from apps.correspondence.letters import LetterContent, LetterPdfError, is_blank, render_letter_pdf
 from apps.correspondence.models import (
     COMPOSED_KINDS,
@@ -63,6 +72,9 @@ from apps.correspondence.models import (
 )
 from apps.correspondence.numbering import grant_number, grant_problem, today
 from apps.correspondence.templating import (
+    REGISTER_FIELDS,
+    deferred_names,
+    deferred_values,
     engagement_values,
     escape,
     fill_deferring,
@@ -78,6 +90,7 @@ SIGNED_KINDS = [*LETTER_KINDS, Kind.REPORT]
 EDITABLE_STATUSES = [Status.DRAFT, Status.PENDING]
 STALE = "stale"  # رمز خطأ `_require_seen`، ليميّزه العرض فيُبقي ما كتبه المستخدم
 TEXT_FIELDS = ("addressee", "subject")
+MANUAL_FIELDS = ("manual_reference", "manual_reference_on")  # مرجع كتاب بدء صدر خارج النظام، لكتاب الانتهاء وحده
 ISSUER_TITLE = {Issuer.DIRECTOR: HeadTitle.DIRECTOR, Issuer.DEPUTY: HeadTitle.DEPUTY}
 REPLACED_REASON = "استُبدل بملف أحدث"  # يُحفظ بالعربية كبقية بيانات القيد
 # نص كتاب الإلغاء ثابت بلا قالب، ويعدّله المُعدّ قبل التقديم (§6.3)
@@ -119,7 +132,7 @@ def draft_start_letter(engagement, *, actor, ip, by_system) -> Entry:
 
     حاجة المهمة إليها يفحصها المستدعي بعد القفل.
     """
-    entry = _engagement_letter(engagement, engagement, actor, kind=Kind.START)
+    entry = _engagement_letter(engagement, [engagement], actor, kind=Kind.START)
     _fill_from_template(entry)
     return _save_engagement_letter(entry, actor, ip, by_system)
 
@@ -134,7 +147,7 @@ def draft_cancellation_letter(engagement, start, *, actor, ip, by_system) -> Ent
     }
     entry = _engagement_letter(
         engagement,
-        start,
+        [start],
         actor,
         kind=Kind.GENERAL,
         purpose=Purpose.CANCELLATION,
@@ -148,6 +161,25 @@ def draft_cancellation_letter(engagement, start, *, actor, ip, by_system) -> Ent
     return _save_engagement_letter(entry, actor, ip, by_system)
 
 
+def end_sources(engagement, report):
+    """شرط مصدري كتاب الانتهاء: كتاب بدء المهمة المرقّم القائم، وقيد التقرير الذي عنه الكتاب. وقد لا يوجد أيهما."""
+    start = Q(kind=Kind.START, engagement=engagement, status__in=SIGNABLE_STATUSES)
+    return start | Q(kind=Kind.REPORT, report=report) if report else start
+
+
+def draft_end_letter(engagement, report, sources, *, actor, ip, by_system) -> Entry:
+    """مسودة كتاب انتهاء لمهمة مقفلة عن أول تقرير نتائج صدر لها. `sources` ما وُجد من `end_sources` مقفلاً، ومنه التصنيف والتداول.
+
+    بلا مشاركين كمسودة البدء. وحاجة المهمة إليها ورؤية المصدرين يفحصهما المستدعي بعد القفل.
+    """
+    start = next((row for row in sources if row.kind == Kind.START), None)
+    entry = _engagement_letter(
+        engagement, sources or [engagement], actor, kind=Kind.END, about_report=report, refers_to=start
+    )
+    _fill_from_template(entry)
+    return _save_engagement_letter(entry, actor, ip, by_system)
+
+
 def discard_start_draft(entry, *, actor, ip) -> None:
     """يحذف كتاب بدء غير مرقّم، ولو كان قيد الاعتماد، لأن مهمته أُلغيت. المهمة والقيد مقفلان، والحالة فحصها المستدعي."""
     with transaction.atomic():
@@ -156,16 +188,21 @@ def discard_start_draft(entry, *, actor, ip) -> None:
 
 
 def refill(entry_id, *, seen_fingerprint, actor, ip) -> Entry:
-    """يعيد ملء مسودة كتاب البدء من القالب المفعّل الآن، فيستبدل نصها كله. تغيير محتوى، فصاحبه مشارك في الإعداد."""
+    """يعيد ملء مسودة كتاب البدء أو الانتهاء من القالب المفعّل الآن، فيستبدل نصها كله. تغيير محتوى، فصاحبه مشارك في الإعداد.
+
+    وكتاب الانتهاء يأخذ معه كتاب البدء المرقّم الآن مكان المرجع اليدوي أو كتاب أُلغي، ولا يقل عنه تصنيفه.
+    """
     with transaction.atomic():
-        entry = _locked_letter(actor, entry_id, kinds=[Kind.START], lock_engagement=True)
+        entry = _locked_letter(actor, entry_id, kinds=[Kind.START, Kind.END], lock_engagement=True, lock_sources=True)
         _require(actor, "correspondence.prepare")
         _require_seen(entry, seen_fingerprint)
-        changes = _refill_changes(entry)
+        changes = _refill_changes(entry, actor)
         if not changes:
             raise ValidationError(_("نص الكتاب مطابق للقالب الحالي، فلا شيء يُعاد ملؤه."))
         was_pending = _content_changed(entry, actor)
-        fields = ["template_version" if field == "template_version_id" else field for field in changes]
+        if entry.refers_to and (level := strictest([entry, entry.refers_to])) != (entry.classification, entry.circulation_scope):
+            change_levels([(entry, level, {"follows_start_letter": True})], actor, ip)
+        fields = [field.removesuffix("_id") for field in changes]
         _record_update(entry, actor, ip, was_pending, fields)
     return entry
 
@@ -204,6 +241,8 @@ def update_draft(entry_id, data: dict, *, seen_fingerprint, actor, ip, upload=No
         if upload and entry.is_composed:
             raise ValidationError(_("ملف هذا الكتاب يولّده النظام من نصه عند اعتماده، فلا يُرفع له أصل."))
         old = {field: getattr(entry, field) for field in content_fields(entry)}
+        if entry.kind == Kind.END:
+            _apply_manual_reference(entry, data, actor)
         _apply(entry, data)
         changes = field_changes(entry, old)
         if not changes and not upload:
@@ -300,7 +339,7 @@ def submit(entry_id, *, seen_fingerprint, seen_reply, actor, ip, reviewer=None) 
             raise ValidationError(_("لا تُقدَّم للاعتماد إلا المسودة."))
         _require_seen(entry, seen_fingerprint)
         _require_seen_reply(entry, seen_reply)
-        _refuse(submit_problem(entry))
+        _refuse(submit_problem(entry, actor))
         if needs_reviewer(entry):
             if reviewer is None:
                 raise ValidationError({"reviewer": _("شارك مدير القسم في إعداد هذا الكتاب؛ اختر من يراجعه.")})
@@ -476,10 +515,10 @@ def allowed_actions(user, entry) -> dict:
     return {
         "edit": edit,
         "preview": entry.is_composed and (is_draft or is_pending),
-        "refill": prepare and is_draft and _may_refill(entry),
+        "refill": prepare and is_draft and _may_refill(entry, user),
         "add_file": edit and files.uploads_open(),
         "delete": is_draft and _prepares(user, entry),
-        "submit": is_draft and prepare and submit_problem(entry) is None,
+        "submit": is_draft and prepare and submit_problem(entry, user) is None,
         "review": is_pending
         and user.has_permission("correspondence.review")
         and entry.reviewed_by_id is None
@@ -520,13 +559,15 @@ def text_fields(entry) -> tuple:
 def content_fields(entry) -> tuple:
     """أعمدة المحتوى التي يعيد تغييرها الكتاب إلى مسودة ويمسح مراجعته."""
     composed = ("template_version_id",) if entry.is_composed else ()
-    return (*text_fields(entry), "issuer", "signatory_id", *composed)
+    sources = (*MANUAL_FIELDS, "refers_to_id") if entry.kind == Kind.END else ()
+    return (*text_fields(entry), "issuer", "signatory_id", *composed, *sources)
 
 
 def content_fingerprint(entry) -> str:
     """بصمة محتوى الكتاب (§5.1) من غير الملفات المسحوبة؛ والأصل مستقل عن المرفقات، فتبديلهما يغيّرها.
 
-    للمحرَّر نصه كما يُعرض (فتغيّر مرجع التكليف يغيّرها) ونسخة قالبه بدل الأصل. ومفاتيح الجاهز لا تتغير، وإلا بطلت مراجعات قائمة.
+    للمحرَّر نصه كما يُعرض (فتغيّر قيمة حقل بنيوي يغيّرها) ونسخة قالبه بدل الأصل، ولكتاب الانتهاء مرجعه اليدوي.
+    ومفاتيح غيره لا تتغير، وإلا بطلت مراجعات قائمة.
     """
     rows = list(files.active_files(entry).values_list("role", "sha256"))
     content = {
@@ -540,6 +581,8 @@ def content_fingerprint(entry) -> str:
         content |= {"body": entry.printed_body, "template_version": _key(entry.template_version_id)}
     else:
         content["original"] = next((sha256 for role, sha256 in rows if role == FileRole.ORIGINAL), None)
+    if entry.kind == Kind.END:
+        content |= {field: _key(getattr(entry, field)) for field in MANUAL_FIELDS}
     return hashlib.sha256(json.dumps(content, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
@@ -569,9 +612,9 @@ def needs_reviewer(entry) -> bool:
     return signatories(Issuer.DIRECTOR).filter(pk__in=_participant_ids(entry)).exists()
 
 
-def submit_problem(entry) -> str | None:
-    """ما يمنع تقديم المسودة أياً كان مقدّمها، أو None."""
-    if problem := _content_problem(entry):
+def submit_problem(entry, user=None) -> str | None:
+    """ما يمنع تقديم المسودة أياً كان مقدّمها، أو None. و`user` لصياغة السبب وحدها: ما حُجب عنه لا يُذكر له."""
+    if problem := _content_problem(entry, user):
         return problem
     if needs_reviewer(entry) and not eligible_reviewers(entry).exists():
         return _("شارك مدير القسم في إعداد هذا الكتاب، ولا يوجد من يراجعه: معاون المدير أو مسؤول شعبة، بحساب فعّال ولم يشارك في إعداده.")
@@ -599,7 +642,7 @@ def approval_problem(entry, user) -> str | None:
             return _("شاركت في إعداد هذا الكتاب، فلا تعتمده قبل أن يراجعه غيرك.")
     if entry.reviewed_by_id and entry.review_fingerprint != content_fingerprint(entry):
         return _("تغيّر محتوى الكتاب بعد مراجعته؛ أعده إلى مسودة ليُراجع من جديد.")
-    return _content_problem(entry)
+    return _content_problem(entry, user)
 
 
 def cancel_problem(entry, user) -> str | None:
@@ -634,8 +677,8 @@ def unset_title_message():
     return _("صفة حسابك غير محددة (مدير القسم أو معاونه)؛ اطلب من مدير التطبيق ضبطها أولاً.")
 
 
-def _locked_letter(user, entry_id, *, kinds=LETTER_KINDS, lock_engagement=False, lock_received=False):
-    """الكتاب المرئي مقفلاً. من يطلب المهمة أو الوارد المردود عليه يُقفلان له قبل القيد، حفظاً لترتيب القفل."""
+def _locked_letter(user, entry_id, *, kinds=LETTER_KINDS, lock_engagement=False, lock_received=False, lock_sources=False):
+    """الكتاب المرئي مقفلاً. من يطلب المهمة أو الوارد المردود عليه أو مصدري كتاب الانتهاء تُقفل له قبل القيد، حفظاً لترتيب القفل."""
     filters = {"direction": Direction.OUTGOING, "kind__in": kinds}
     found = received = None
     if lock_engagement or lock_received:
@@ -645,6 +688,8 @@ def _locked_letter(user, entry_id, *, kinds=LETTER_KINDS, lock_engagement=False,
         Engagement.objects.select_for_update(of=("self",)).filter(pk=found.engagement_id).first()
     if lock_received and found.reply_to_id:
         received = Entry.objects.select_for_update(of=("self",)).get(pk=found.reply_to_id)
+    if lock_sources and found.kind == Kind.END:
+        locked_starts_first(end_sources(found.engagement_id, found.about_report_id))
     entry = locked_entry(user, entry_id, **filters)
     if lock_engagement and entry.engagement_id != found.engagement_id:
         raise ValidationError(_("تغيّرت مهمة الكتاب أثناء الإجراء؛ أعد المحاولة."))
@@ -696,7 +741,8 @@ def _new_draft(kind, data, actor):
 
 
 def _engagement_letter(engagement, classified_as, actor, **fields):
-    """كتاب ينشئه النظام لمهمة، غير محفوظ: باسم مدير القسم، وتصنيفه وتداوله من `classified_as`."""
+    """كتاب ينشئه النظام لمهمة، غير محفوظ: باسم مدير القسم، وتصنيفه وتداوله الأشد مما في `classified_as`."""
+    classification, circulation_scope = strictest(classified_as)
     return Entry(
         direction=Direction.OUTGOING,
         status=Status.DRAFT,
@@ -704,8 +750,8 @@ def _engagement_letter(engagement, classified_as, actor, **fields):
         signatory=_sole_signatory(Issuer.DIRECTOR),
         created_by=actor,
         engagement=engagement,
-        classification=classified_as.classification,
-        circulation_scope=classified_as.circulation_scope,
+        classification=classification,
+        circulation_scope=circulation_scope,
         **fields,
     )
 
@@ -720,15 +766,21 @@ def _save_engagement_letter(entry, actor, ip, by_system):
 
 
 def _fill_from_template(entry):
-    """يضع على كتاب البدء نص القالب المفعّل بقيم مهمته، ومرجع التكليف حقلاً يتبعها حتى الترقيم (§7.3). كل علّة في القالب أو القيم `ValidationError` تُقرأ، لا خطأ خادم.
+    """يضع على كتاب البدء أو الانتهاء نص القالب المفعّل بقيم مهمته، والحقول البنيوية رموزاً تتبع مصادرها حتى الترقيم (§7.3). كل علّة في القالب أو القيم `ValidationError` تُقرأ، لا خطأ خادم.
 
     والحقل الذي لا يُطبع منه شيء يُقبل هنا: تظهر علّته في صفحة المسودة ويُرفض تقديمها.
     """
-    key = TemplateKey.START_UNSCHEDULED if entry.engagement.is_unscheduled else TemplateKey.START_SCHEDULED
+    if entry.kind == Kind.END:
+        scheduled, unscheduled = TemplateKey.END_SCHEDULED, TemplateKey.END_UNSCHEDULED
+        missing = _("لا نسخة مفعّلة من قالب كتاب الانتهاء؛ راجع مدير القسم.")
+    else:
+        scheduled, unscheduled = TemplateKey.START_SCHEDULED, TemplateKey.START_UNSCHEDULED
+        missing = _("لا نسخة مفعّلة من قالب كتاب البدء؛ راجع مدير القسم.")
+    key = unscheduled if entry.engagement.is_unscheduled else scheduled
     version = TemplateVersion.objects.filter(template__key=key, status=TemplateStatus.ACTIVE).first()
     if version is None:
-        raise ValidationError(_("لا نسخة مفعّلة من قالب كتاب البدء؛ راجع مدير القسم."))
-    values = engagement_values(entry.engagement)
+        raise ValidationError(missing)
+    values = deferred_values(entry) | engagement_values(entry.engagement)
     try:
         for field in text_fields(entry):
             setattr(entry, field, clean_text(fill_deferring(getattr(version, field), values)))
@@ -738,24 +790,81 @@ def _fill_from_template(entry):
     _validate_text(entry)
 
 
-def _refill_changes(entry) -> dict:
+def _refill_changes(entry, user) -> dict:
     """يعيد ملء الصف في الذاكرة ويعيد ما تغيّر من محتواه، أو يرفض بالسبب."""
     if entry.status != Status.DRAFT:
         raise ValidationError(_("لا يُعاد ملء إلا المسودة."))
-    _refuse(_engagement_problem(entry))
     old, shown = {field: getattr(entry, field) for field in content_fields(entry)}, _printed_copy(entry)
+    if entry.kind == Kind.END:
+        _refresh_start_letter(entry, user)
+    _refuse(_engagement_problem(entry, user))
     _fill_from_template(entry)
     # مسودة أقدم من التأجيل قد يطابق محفوظها محفوظ القالب ويختلف ما يُطبع منه
     printed = field_changes(_printed_copy(entry), {field: getattr(shown, field) for field in text_fields(entry)})
     return printed | field_changes(entry, old)
 
 
-def _may_refill(entry) -> bool:
+def _refresh_start_letter(entry, user):
+    """كتاب البدء المرقّم الآن مصدراً لكتاب الانتهاء مكان مرجعه اليدوي؛ وإن لم يوجد بقي اليدوي، وزال ما أُلغي فظهر مكانه فراغاً."""
+    if not sees_end_sources(user, entry.engagement):
+        raise ValidationError(general_refusal_message())
+    entry.refers_to = _numbered_start(entry)
+    if entry.refers_to:
+        entry.manual_reference, entry.manual_reference_on = "", None
+
+
+def _numbered_start(entry) -> Entry | None:
+    """كتاب بدء مهمة هذا الكتاب المعتمد أو الصادر، من الواقع لا مما يراه المستخدم."""
+    return Entry.objects.filter(engagement=entry.engagement_id, kind=Kind.START, status__in=SIGNABLE_STATUSES).first()
+
+
+def _apply_manual_reference(entry, data, user):
+    """العدد والتاريخ معاً أو لا شيء، وما دامت المهمة بلا كتاب بدء مرقّم في السجل (§6.2)."""
+    number = clean_text(data.get("manual_reference", entry.manual_reference), digits=True)
+    on = data.get("manual_reference_on", entry.manual_reference_on)
+    if (number, on) == (entry.manual_reference, entry.manual_reference_on):
+        return
+    if start := _numbered_start(entry):
+        raise ValidationError(_other_start_message(start, user))
+    if entry.refers_to_id:  # أُلغي، والملء يفك الإشارة إليه أولاً
+        raise ValidationError(_lost_start_message())
+    entry.manual_reference, entry.manual_reference_on = number, on
+    errors = card_number_errors(entry, ["manual_reference"])
+    if number and is_blank(number) or bool(number) != bool(on):
+        errors["manual_reference_on" if number and not is_blank(number) else "manual_reference"] = _(
+            "اكتب عدد كتاب البدء وتاريخه معاً، أو اتركهما فارغين."
+        )
+    if on and on > today():
+        errors["manual_reference_on"] = _("تاريخ كتاب البدء لا يكون في المستقبل.")
+    if errors:
+        raise ValidationError(errors)
+
+
+def _other_start_message(start, user):
+    """للمهمة كتاب بدء مرقّم لا يأخذ منه كتاب الانتهاء عدده. ومن حُجب عنه لا يُقال له إنه موجود."""
+    if not visible_entries(user).filter(pk=start.pk).exists():
+        return general_refusal_message()
+    return _("لهذه المهمة كتاب بدء معتمد في السجل، فمنه عدده وتاريخه لا من مرجع يدوي ولا من كتاب سابق. اضغط «أعد الملء من القالب الحالي» في صفحة هذا الكتاب.")
+
+
+def _lost_start_message():
+    """أُلغي كتاب البدء الذي يشير إليه كتاب الانتهاء. القارئ قد لا يراه، فلا يُسمّى ولا يُذكر عدده."""
+    return _(
+        "الكتاب الذي يشير إليه هذا الكتاب لم يعد ساري العدد، فلا يُقدَّم هذا ولا يُعتمد. أعده إلى مسودة إن كان قيد الاعتماد، ثم اضغط «أعد الملء من القالب الحالي»."
+    )
+
+
+def general_refusal_message():
+    """رفض واحد لما لا يلزم ولما حُجب سببه عن المستخدم، فلا يُستدل به على كتاب."""
+    return _("لا يلزم إنشاء كتاب لهذه المهمة الآن.")
+
+
+def _may_refill(entry, user) -> bool:
     """هل يغيّر الملء شيئاً الآن؟ على نسخة من الصف، فلا يمس ما تعرضه الصفحة."""
-    if entry.kind != Kind.START:
+    if entry.kind not in (Kind.START, Kind.END):
         return False
     try:
-        return bool(_refill_changes(copy(entry)))
+        return bool(_refill_changes(copy(entry), user))
     except ValidationError:
         return False
 
@@ -830,7 +939,7 @@ def _content_changed(entry, actor) -> bool:
 
 
 def _freeze_text(entry):
-    """يثبّت في الصف ما يُعرض منه الآن: مرجع التكليف وأقواس القيم. وبعده يُقرأ النص كما هو."""
+    """يثبّت في الصف ما يُعرض منه الآن: الحقول البنيوية وأقواس القيم. وبعده يُقرأ النص كما هو."""
     entry.addressee, entry.subject, entry.body = entry.printed_addressee, entry.printed_subject, entry.printed_body
     entry.defers_commission_ref = False
 
@@ -862,7 +971,7 @@ def _apply(entry, data):
     if entry.issuer is None:
         errors["issuer"] = _("اختر المُصدِر.")
     elif entry.is_about_engagement and entry.issuer != Issuer.DIRECTOR:
-        errors["issuer"] = _("كتاب بدء المهمة وكتاب إلغائها يصدران باسم مدير القسم.")
+        errors["issuer"] = _("كتب بدء المهمة وانتهائها وإلغائها تصدر باسم مدير القسم.")
     _validate_text(entry, errors)
     available = signatories(entry.issuer)
     chosen = data.get("signatory", entry.signatory)
@@ -879,8 +988,9 @@ def _sole_signatory(issuer):
     return only[0] if len(only) == 1 else None
 
 
-def _engagement_problem(entry) -> str | None:
-    """كتاب البدء لمهمة بدأت وما زالت قائمة (§6.1)، وكتاب الإلغاء لمهمة ملغاة كتاب بدئها قائم (§6.3).
+def _engagement_problem(entry, user) -> str | None:
+    """كتاب البدء لمهمة بدأت وما زالت قائمة (§6.1)، وكتاب الإلغاء لمهمة ملغاة كتاب بدئها قائم (§6.3)، وكتاب الانتهاء
+    يشير إلى كتاب البدء القائم في السجل إن وُجد (§6.2).
 
     يُستدعى بعد قفل المهمة، وإلغاء كتاب البدء يقفلها أيضاً، فلا يتغير أحدهما بعد الفحص.
     """
@@ -889,6 +999,11 @@ def _engagement_problem(entry) -> str | None:
     engagement = entry.engagement
     if engagement.is_deleted:
         return _("حُذفت مهمة هذا الكتاب، فلا يُقدَّم ولا يُعتمد.")
+    if entry.kind == Kind.END:
+        start = _numbered_start(entry)
+        if start and start.pk != entry.refers_to_id:
+            return _other_start_message(start, user)
+        return _lost_start_message() if entry.refers_to_id and start is None else None
     if entry.purpose == Purpose.CANCELLATION:
         if engagement.status != EngagementStatus.CANCELLED:
             return _("مهمة هذا الكتاب غير ملغاة، فلا يُقدَّم ولا يُعتمد.")
@@ -905,16 +1020,24 @@ def _engagement_problem(entry) -> str | None:
     return None
 
 
-def _content_problem(entry):
-    """ما يمنع التقديم والاعتماد معاً: مهمة كتاب البدء أو الإلغاء، أو غياب الأصل، أو حقل فارغ أو رمز قالب لم يُملأ أو رقم بطاقة في نص المحرَّر، أو موقّع لا يوقّع الآن باسم المُصدِر."""
-    if problem := _engagement_problem(entry):
+def _content_problem(entry, user=None):
+    """ما يمنع التقديم والاعتماد معاً: مهمة كتاب البدء أو الانتهاء أو الإلغاء، أو غياب الأصل، أو حقل فارغ أو رمز قالب لم يُملأ أو رقم بطاقة في نص المحرَّر، أو موقّع لا يوقّع الآن باسم المُصدِر."""
+    if problem := _engagement_problem(entry, user):
         return problem
     if entry.is_composed:
         printed = _printed_copy(entry)
         if problems := empty_text_errors(printed) or card_number_errors(printed, text_fields(entry)) or _long_text_errors(printed):
             return next(iter(problems.values()))
         texts = [getattr(entry, field) for field in text_fields(entry)]
-        name = unfilled_deferring(texts, entry.deferred_reference) if entry.defers_commission_ref else unfilled_field(texts)
+        if entry.kind == Kind.END and (removed := _removed_field(texts)):
+            return _("حُذف من نص الكتاب الحقل {%(name)s} أو كُتب مكانه نص آخر. أعده إلى موضعه بقوسيه، أو اضغط «أعد الملء من القالب الحالي».") % {
+                "name": removed
+            }
+        name = unfilled_deferring(texts, deferred_values(entry)) if entry.defers_commission_ref else unfilled_field(texts)
+        if entry.kind == Kind.END and name in REGISTER_FIELDS[:2]:
+            return _("لا كتاب بدء معتمداً في السجل لهذه المهمة، فبقي الحقل {%(name)s} بلا قيمة. عدّل الكتاب واكتب عدد كتاب البدء وتاريخه في «كتاب بدء خارج النظام».") % {
+                "name": name
+            }
         if name:
             return _("بقي في الكتاب الحقل {%(name)s} بلا قيمة. عدّل الكتاب واكتب القيمة مكانه أو احذفه.") % {"name": name}
     elif not files.active_files(entry, FileRole.ORIGINAL).exists():
@@ -925,6 +1048,12 @@ def _content_problem(entry):
     if not available.exists():
         return _("لا يوجد حساب فعّال يوقّع باسم هذا المُصدِر؛ راجع مدير التطبيق أو غيّر المُصدِر.")
     return _unfit_signatory_message() if entry.signatory_id else _("لم يُختر موقّع؛ عدّل الكتاب واختره.")
+
+
+def _removed_field(texts) -> str | None:
+    """أول ما غاب من نص كتاب الانتهاء من عددي كتاب البدء والتقرير وتاريخيهما: قيمها من السجل، فلا تُكتب باليد في النص."""
+    kept = set().union(*map(deferred_names, texts))
+    return next((name for name in REGISTER_FIELDS if name not in kept), None)
 
 
 def _kinds_withdrawing(role):
@@ -1097,7 +1226,7 @@ def empty_text_errors(entry) -> dict:
 
 
 def _long_text_errors(printed) -> dict:
-    """ما طال بقيمة مرجع التكليف عن عموده، فلا يتسع له عند الترقيم."""
+    """ما طال بقيمة حقل بنيوي عن عموده، فلا يتسع له عند الترقيم."""
     limits = {field: Entry._meta.get_field(field).max_length for field in TEXT_FIELDS} | {"body": MAX_BODY_LENGTH}
     message = _("صار نص في الكتاب أطول من حده بعد وضع مرجع التكليف فيه. اختصر النص أو مرجع المهمة.")
     return {field: message for field, limit in limits.items() if len(getattr(printed, field)) > limit}

@@ -41,7 +41,7 @@ from apps.reports import corrections
 from apps.reports import pdf as pdf_service
 from apps.reports import views as report_views
 from apps.reports.models import LEGACY_TEMPLATE, PeriodicReport, ReportCorrection, ReportState, ReportType, ReportVersion
-from tests.base import REPORT_DETAILS, assert_rows_locked_before_first_event, enable_mfa, make_role, make_user, open_register, race
+from tests.base import REPORT_DETAILS, assert_rows_locked_before_first_event, enable_mfa, make_role, make_user, open_register, race, seed_letter_templates
 from tests.test_correspondence_archive import DECEMBER, JANUARY, LAST_MINUTE, MIDNIGHT, ArchivePageTestCase
 from tests.test_correspondence_files import TEST_CARD, pdf_bytes
 from tests.test_correspondence_outgoing import IP, letter_data, other_pdf, seen_now
@@ -413,18 +413,19 @@ class RollbackTests(ReportTestCase):
         self.at(JANUARY)
         self.go("report_correct", report, reason="تصويب")
         approve = reverse("reports:correction_approve", args=[report.corrections.get().pk])
-        before, files = Entry.objects.values().get(), self.stored()
+        before, files = Entry.objects.values().get(kind=Kind.REPORT), self.stored()
         for target in ("apps.reports.corrections.record", "apps.correspondence.common.auditlog.record"):
             with self.subTest(target), mock.patch(target, side_effect=Boom), self.assertRaises(Boom):
                 self.as_user(self.deputy).post(approve)
-            self.assertEqual((Entry.objects.values().get(), self.stored()), (before, files))
+            self.assertEqual((Entry.objects.values().get(kind=Kind.REPORT), self.stored()), (before, files))
             self.assertEqual((self.now(report).state, report.versions.count()), (ReportState.ISSUED, 1))
 
     @skipUnlessDBFeature("has_select_for_update")
     def test_rows_are_locked_in_order_before_the_first_event(self):
         report = self.approved_report()
         client = self.as_user(self.director)
-        with CaptureQueriesContext(connection) as captured:
+        # وكتاب الانتهاء بمعاملة تليه: ترتيبها في tests/test_correspondence_end_letters.py
+        with CaptureQueriesContext(connection) as captured, mock.patch("apps.reports.views.create_end_draft", return_value=None):
             client.post(reverse("reports:report_issue", args=[report.pk]))
         assert_rows_locked_before_first_event(self, captured)
         self.assertEqual(self.locked_tables(captured), [
@@ -454,7 +455,7 @@ class CorrectionTests(ReportTestCase):
         report = self.corrected(report)
         self.assertEqual((report.official_reference, report.approved_issuer), ("4/1/40", Issuer.DIRECTOR))
         self.assertTrue(self.is_awaiting(report))
-        self.assertEqual((Entry.objects.count(), self.last_number()), (1, 40))
+        self.assertEqual((Entry.objects.filter(kind=Kind.REPORT).count(), self.last_number()), (1, 40))
         self.assertIn("4/1/40", text_of(self.rendered[-1]))
         self.set_title(self.director, "director")
         page = text_of(self.get(self.director, "entry_detail", self.entry_of(report).pk).content.decode())
@@ -484,17 +485,17 @@ class CorrectionTests(ReportTestCase):
         self.sign_version(report, 1)
         self.at(JANUARY)
         entry = self.entry_of(report)
-        self.assertEqual(self.groups(), {entry.pk: "archived"})
+        self.assertEqual(self.groups()[entry.pk], "archived")
         report = self.corrected(report)
         entry = self.entry_of(report)
-        self.assertEqual(self.groups(), {entry.pk: "open_from_previous"})
+        self.assertEqual(self.groups()[entry.pk], "open_from_previous")
         self.assertEqual((entry.reference, entry.year, entry.reopened_at), ("4/1/40", 2026, JANUARY))
         self.assertIn("2", entry.reopen_reason)
         self.assertNotIn("تصويب جدول", entry.reopen_reason)
         self.sign_version(report, 1)
-        self.assertEqual(self.groups(), {entry.pk: "open_from_previous"})
+        self.assertEqual(self.groups()[entry.pk], "open_from_previous")
         self.sign_version(report, 2)
-        self.assertEqual(self.groups(), {entry.pk: "archived"})
+        self.assertEqual(self.groups()[entry.pk], "archived")
         self.assertIsNone(self.entry_of(report).reopened_at)
 
     def test_corrected_report_cannot_be_rearchived_before_its_signed_copy(self):
@@ -1049,12 +1050,17 @@ class ConcurrencyTests(TransactionTestCase):
         self.assertEqual((self.numbers(), report.versions.count()), ([1], 1))
 
     def test_two_reports_issued_together_take_consecutive_numbers(self):
+        seed_letter_templates()
         for first in (1, 3, 5):
             reports = [self.report(first), self.report(first + 1)]
             self.assertEqual(race(*map(self.issuing, reports)), ["ok", "ok"])
             for report in reports:
                 report.refresh_from_db()
                 self.assertEqual(report.official_reference, Entry.objects.get(report=report).reference)
+            if first == 1:  # وكتاب انتهاء واحد، عن أحد أول تقريرين مهما أُصدر بعدهما
+                letter = Entry.objects.get(kind=Kind.END)
+                self.assertIn(letter.about_report, reports)
+            self.assertEqual(Entry.objects.get(kind=Kind.END), letter)
         self.assertEqual(self.numbers(), list(range(1, 7)))
 
     def test_signed_copy_racing_a_correction_never_completes_the_old_version(self):

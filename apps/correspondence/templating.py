@@ -3,16 +3,18 @@
 الاستبدال نصي ومن قائمة مغلقة، لا بمحرك قوالب Django، فلا ينفَّذ نص المستخدم. وهو مرور واحد:
 قيمة فيها `{` تُطبع كما هي ولا تُستبدل ثانية. والتهريب عند العرض وعند توليد PDF.
 
-ومسودة الكتاب تحفظ {مرجع_التكليف} حقلاً لا قيمة (`fill_deferring`)، فيتبع مرجع المهمة متى تغيّر. وأقواس بقية القيم
-تُضعَّف في المحفوظ، ويعيدها `render` بمرور واحد من اليسار، فلا تلتبس قيمة بالحقل.
+ومسودة الكتاب تحفظ حقولها البنيوية `DEFERRED` رموزاً لا قيماً (`fill_deferring`)، فتتبع مصدرها متى تغيّر: مرجع التكليف من
+المهمة، وأعداد كتاب البدء والتقرير وتواريخهما من سجل البريد (`deferred_values`). وأقواس بقية القيم تُضعَّف في المحفوظ،
+ويعيدها `render` بمرور واحد من اليسار، فلا تلتبس قيمة بالحقل.
 """
 import re
 from collections.abc import Mapping
 
+from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
-from apps.correspondence.models import TemplateKey
+from apps.correspondence.models import Kind, TemplateKey
 from apps.universe.models import EntityType
 
 FIELDS = {
@@ -29,7 +31,8 @@ FIELDS = {
     "عدد_التقرير": gettext_lazy("عدد التقرير النهائي في سجل البريد."),
     "تاريخ_التقرير": gettext_lazy("تاريخ التقرير النهائي في سجل البريد."),
 }
-_REGISTER = frozenset({"عدد_كتاب_البدء", "تاريخ_كتاب_البدء", "عدد_التقرير", "تاريخ_التقرير"})
+REGISTER_FIELDS = ("عدد_كتاب_البدء", "تاريخ_كتاب_البدء", "عدد_التقرير", "تاريخ_التقرير")
+_REGISTER = frozenset(REGISTER_FIELDS)
 _START = frozenset({"رقم_المهمة"})
 _END = _REGISTER | {"اسم_الجهة"}
 REQUIRED = {
@@ -67,7 +70,8 @@ SAMPLE_VALUES = {
     "تاريخ_التقرير": "2026/12/15",
 }
 COMMISSION_REF = "مرجع_التكليف"
-_DEFERRED = re.compile(r"\{\{|\}\}|\{" + COMMISSION_REF + r"\}")
+DEFERRED = (COMMISSION_REF, *REGISTER_FIELDS)
+_DEFERRED = re.compile(r"\{\{|\}\}|\{(" + "|".join(DEFERRED) + r")\}")
 _TOKEN = re.compile(r"\{([^{}\r\n]*)\}")
 # الاسم الملاصق للقوس المنفرد؛ والحركات ليست من \w
 _STRAY_BRACE = re.compile(r"\{([\w\u064b-\u0652]*)|([\w\u064b-\u0652]*)\}")
@@ -113,8 +117,8 @@ def fill(text: str, values: Mapping[str, str]) -> str:
     return _TOKEN.sub(lambda match: values[match[1]], text)
 
 
-def fill_deferring(text: str, values: Mapping[str, str]) -> str:
-    """كـ`fill`، ويبقى {مرجع_التكليف} في موضعه وتُضعَّف الأقواس كلها عداه. يُقرأ بـ`render` وحدها."""
+def fill_deferring(text: str, values: Mapping[str, str | None]) -> str:
+    """كـ`fill`، وتبقى الحقول البنيوية في مواضعها وتُضعَّف الأقواس كلها عداها. يُقرأ بـ`render` وحدها."""
     parts = _TOKEN.split(text)  # نص، اسم حقل، نص، ...
     parts[::2] = map(escape, parts[::2])
     parts[1::2] = [_stored(name, values[name]) for name in parts[1::2]]
@@ -122,38 +126,57 @@ def fill_deferring(text: str, values: Mapping[str, str]) -> str:
 
 
 def _stored(name, value):
-    return f"{{{name}}}" if name == COMMISSION_REF else escape(value)
+    return f"{{{name}}}" if name in DEFERRED else escape(value)
 
 
 def escape(text: str) -> str:
     return text.replace("{", "{{").replace("}", "}}")
 
 
-def render(text: str, reference: str | None) -> str:
-    """نص المسودة المحفوظ كما يُطبع. وبلا مرجع (None) يبقى رمز الحقل ظاهراً."""
-    return _DEFERRED.sub(lambda match: _resolved(match[0], reference), text)
+def deferred_values(letter) -> dict[str, str | None]:
+    """قيم الحقول البنيوية للكتاب الآن، وNone لما لا قيمة له: المجدولة بلا مرجع، وعدد كتاب البدء حتى يُعرف."""
+    values = {COMMISSION_REF: letter.deferred_reference}
+    if letter.kind == Kind.END:
+        report = letter.about_report
+        # ما صدر قبل السجل برقمه القديم وتاريخ إصداره
+        issued_on = report.official_dated_on or report.issued_at and timezone.localdate(report.issued_at)
+        report_reference = report.display_number, issued_on
+        numbers = [part for number, on in (letter.start_reference, report_reference) for part in (number, on and f"{on:%Y/%m/%d}")]
+        values |= zip(REGISTER_FIELDS, numbers, strict=True)
+    return values
+
+
+def render(text: str, values: Mapping[str, str | None]) -> str:
+    """نص المسودة المحفوظ كما يُطبع. وما لا قيمة له يبقى رمزه ظاهراً."""
+    return _DEFERRED.sub(lambda match: _resolved(match, values), text)
+
+
+def _resolved(match, values):
+    if match[1] is None:
+        return match[0][0]
+    value = values.get(match[1])
+    return match[0] if value is None else value
+
+
+def deferred_names(text: str) -> set[str]:
+    """الحقول البنيوية التي في المحفوظ نفسه، لا قيم تشبهها."""
+    return {match[1] for match in _DEFERRED.finditer(text)} - {None}
 
 
 def carries_reference(text: str) -> bool:
-    """هل في المحفوظ حقل المرجع نفسه، لا قيمة تشبهه؟"""
-    return any(found.startswith("{") and len(found) > 2 for found in _DEFERRED.findall(text))
+    """هل في المحفوظ حقل مرجع التكليف نفسه، لا قيمة تشبهه؟"""
+    return COMMISSION_REF in deferred_names(text)
 
 
-def unfilled_deferring(texts, reference: str | None) -> str | None:
-    """كـ`unfilled_field` لنص محفوظ بالتأجيل: القوس المضعّف نص عادي، والمرجع مملوء ما دام للمهمة مرجع."""
+def unfilled_deferring(texts, values: Mapping[str, str | None]) -> str | None:
+    """كـ`unfilled_field` لنص محفوظ بالتأجيل: القوس المضعّف نص عادي، والحقل البنيوي مملوء ما دامت له قيمة."""
 
     def left(match):
-        if len(match[0]) == 2:
+        if match[1] is None:
             return ""
-        return match[0] if reference is None else " "
+        return match[0] if values.get(match[1]) is None else " "
 
     return unfilled_field(_DEFERRED.sub(left, text) for text in texts)
-
-
-def _resolved(found, reference):
-    if len(found) == 2:
-        return found[0]
-    return found if reference is None else reference
 
 
 def printed_engagement_number(engagement) -> str:
@@ -162,7 +185,7 @@ def printed_engagement_number(engagement) -> str:
 
 
 def engagement_values(engagement) -> dict[str, str]:
-    """ما تعطيه المهمة وخطتها. وأعداد الكتب والتقارير من السجل، فليست هنا."""
+    """ما تعطيه المهمة وخطتها. وأعداد الكتب والتقارير من السجل (`deferred_values`)، فليست هنا."""
     entity = engagement.linked_entity
     words, honoured = _ENTITY_WORDS.get(entity.entity_type, _OTHER_ENTITY_WORDS)
     is_department = entity.entity_type == EntityType.DEPARTMENT

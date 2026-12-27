@@ -11,6 +11,8 @@
   {% if entry.purpose %}<dt>{% translate "الغرض" %}</dt><dd>{{ entry.get_purpose_display }}</dd>{% endif %}
   {% if reply_to %}<dt>{% translate "رد على" %}</dt><dd><a href="{% url 'correspondence:entry_detail' reply_to.pk %}">{% translate "الوارد" %} {{ reply_to.reference|bdi }}</a> · {% if entry.closes_transaction %}{% translate "رد نهائي" %}{% else %}{% translate "رد جزئي" %}{% endif %}</dd>{% endif %}
   {% if refers_to %}<dt>{% translate "يشير إلى" %}</dt><dd><a href="{% url 'correspondence:entry_detail' refers_to.pk %}">{{ refers_to.reference|bdi }}</a> · {{ refers_to.dated_on|date:"Y/m/d"|bdi }}</dd>{% endif %}
+  {% if entry.manual_reference %}<dt>{% translate "كتاب البدء" %}</dt><dd>{{ entry.manual_reference|bdi }} · {{ entry.manual_reference_on|date:"Y/m/d"|bdi }} <span class="badge">{% translate "مرجع يدوي" %}</span></dd>{% endif %}
+  {% if about %}<dt>{{ about.get_kind_display }}</dt><dd><a href="{% url 'correspondence:entry_detail' about.pk %}">{{ about.reference|bdi }}</a> · {{ about.dated_on|date:"Y/m/d"|bdi }}</dd>{% endif %}
   {% if entry.template_version %}<dt>{% translate "القالب" %}</dt><dd>{{ entry.template_version.template }} · {% blocktranslate with number=entry.template_version.version_no %}النسخة {{ number }}{% endblocktranslate %}</dd>{% endif %}
   {% include "correspondence/_engagement_fact.html" %}
 </dl></section></div>

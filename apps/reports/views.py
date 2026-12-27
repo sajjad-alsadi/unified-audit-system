@@ -11,7 +11,9 @@ from django.db.models import Case, F, IntegerField, When
 from django.db.models.functions import Cast, ExtractYear, Substr
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import format_html
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
@@ -25,7 +27,11 @@ from apps.core.parsing import parse_ui_date
 from apps.core.sorting import apply_sort
 from apps.correspondence.services import (
     awaits_opening_by,
+    create_end_draft,
+    first_results_report,
     issue_report_entry,
+    log_letter_failure,
+    may_request_letters,
     report_entry_for,
     report_issuer_for,
 )
@@ -861,8 +867,38 @@ def report_issue(request, pk):
         return _refuse_frozen_content(
             request, pk, exc, _("المحتوى المحفوظ عند اعتماد التقرير مفقود أو غير سليم؛ أُوقف الإصدار.")
         )
-    messages.success(request, _("صدر التقرير."))
+    if report.report_type == ReportType.ENGAGEMENT_RESULTS:
+        _draft_end_letter(request, report)
+    else:
+        messages.success(request, _("صدر التقرير."))
     return redirect("reports:report_detail", pk=report.pk)
+
+
+def _draft_end_letter(request, report):
+    """كتاب انتهاء المهمة بعد تثبيت الإصدار وبمعاملة مستقلة: فشله، أياً كان، يُسجَّل ويُحذَّر منه والتقرير صادر (المواصفة §6.2)."""
+    engagement, success = report.engagement, _("صدر التقرير.")
+    try:
+        letter = create_end_draft(report.pk, actor=request.user, ip=client_ip(request))
+    except Exception as error:
+        log_letter_failure(logger, "end letter draft", engagement, error)
+        if may_request_letters(request.user, engagement):
+            warning = _("صدر التقرير، لكن تعذر إنشاء مسودة كتاب الانتهاء. أنشئها من تبويب «المراسلات» في صفحة المهمة.")
+        else:
+            warning = _("صدر التقرير، لكن تعذر إنشاء مسودة كتاب الانتهاء. أبلغ مسؤول الشعبة أو مدير القسم لينشئها.")
+        messages.warning(request, warning)
+    else:
+        if letter and request.user.has_permission("correspondence.view"):
+            success = _with_link(success, reverse("correspondence:entry_detail", args=[letter.pk]), _("افتح مسودة كتاب الانتهاء"))
+        messages.success(request, success)
+    if first_results_report(engagement) != report:
+        notice = _("هذا التقرير سبقه تقرير نتائج آخر لهذه المهمة، وكتاب الانتهاء عن الأول وحده. لإبلاغ الجهة بهذا التقرير أنشئ كتاباً عاماً.")
+        if request.user.has_permission("correspondence.prepare"):
+            notice = _with_link(notice, reverse("correspondence:letter_create"), _("إنشاء كتاب عام"))
+        messages.warning(request, notice)
+
+
+def _with_link(text, url, label):
+    return format_html('<span>{} <a class="linklike" href="{}">{}</a></span>', text, url, label)
 
 
 @login_required

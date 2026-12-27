@@ -3,7 +3,6 @@ import csv
 import logging
 import os
 import tempfile
-import traceback
 import zipfile
 from collections import Counter
 from io import StringIO
@@ -36,7 +35,9 @@ from apps.correspondence.services import (
     engagement_cancelled,
     engagement_letters,
     link_commission,
+    log_letter_failure,
     may_request_letters,
+    missing_end_letter,
     record_commission,
 )
 from apps.engagements.access import can_modify_engagement, is_working_member, role_code
@@ -297,6 +298,7 @@ def engagement_detail(request, pk):
         "tasks": engagement.tasks.select_related("assignee") if active_tab == "tasks" else [],
         "letters": engagement_letters(user, engagement) if active_tab == "letters" else None,
         "cancellation_letter": cancellation_to_complete(user, engagement),
+        "missing_end": missing_end_letter(user, engagement),
         "active_tab": active_tab,
         "tabs": [
             {"key": key, "label": label, "url": tab_url(engagement.pk, key), "active": key == active_tab}
@@ -662,12 +664,6 @@ def _start_guard(engagement):
     return None
 
 
-def _log_letter_failure(step, engagement, error):
-    """الصنف والموضع بلا الرسالة: خطأ القاعدة قد يحمل صف الكتاب كله، ونصه لا يدخل سجل الخادم."""
-    frames = "".join(traceback.format_tb(error.__traceback__))
-    logger.error("%s failed for engagement %s: %s\n%s", step, engagement.pk, type(error).__name__, frames)
-
-
 @require_POST
 @require_permission("engagement.create")
 def engagement_start(request, pk):
@@ -678,7 +674,7 @@ def engagement_start(request, pk):
         try:
             letter = create_start_draft(engagement.pk, actor=request.user, ip=client_ip(request))
         except Exception as error:
-            _log_letter_failure("start letter draft", engagement, error)
+            log_letter_failure(logger, "start letter draft", engagement, error)
             if may_request_letters(request.user, engagement):
                 warning = _("بدأ تنفيذ المهمة، لكن تعذر إنشاء مسودة كتاب البدء. أنشئها من تبويب «المراسلات».")
             else:
@@ -806,7 +802,7 @@ def engagement_cancel(request, pk):
         try:
             outcome = engagement_cancelled(engagement.pk, actor=request.user, ip=client_ip(request))
         except Exception as error:
-            _log_letter_failure("letters of the cancellation", engagement, error)
+            log_letter_failure(logger, "letters of the cancellation", engagement, error)
             messages.warning(request, _("أُلغيت المهمة، لكن تعذرت معالجة كتاب بدئها. أكمل ذلك من تبويب «المراسلات»."))
             return redirect("engagements:engagement_detail", engagement.pk)
         if outcome != CancelOutcome.NOTHING:

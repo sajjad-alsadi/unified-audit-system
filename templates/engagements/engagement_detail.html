@@ -49,6 +49,7 @@
 {% block detail_tabs %}{% translate "أقسام المهمة" as tabs_label %}{% include "components/tabs.html" with tabs=tabs label=tabs_label %}{% endblock %}
 {% block detail_main %}
 {% if cancellation_letter %}<p class="alert alert-warning"><span>{% translate "لم يُعتمد كتاب إلغاء هذه المهمة بعد." %} <a class="linklike" href="{% url 'correspondence:entry_detail' cancellation_letter.pk %}">{% translate "افتح الكتاب لإكماله" %}</a></span></p>{% endif %}
+{% if missing_end %}<p class="alert alert-warning"><span>{% translate "اكتملت هذه المهمة ولم يُعتمد كتاب انتهائها بعد." %}{% if missing_end.draft %} <a class="linklike" href="{% url 'correspondence:entry_detail' missing_end.draft.pk %}">{% translate "افتح الكتاب لإكماله" %}</a>{% elif active_tab != 'letters' %} <a class="linklike" href="{% url 'engagements:engagement_detail' engagement.pk %}?tab=letters">{% translate "افتح تبويب «المراسلات»" %}</a>{% endif %}</span></p>{% endif %}
 {% if active_tab == 'overview' %}
 <dl class="uas-dl">
   <dt>{% translate "الشعبة المنفِذة" %}</dt><dd>{{ engagement.get_division_display }}</dd>

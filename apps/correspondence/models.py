@@ -25,12 +25,13 @@ class Direction(models.TextChoices):
 class Kind(models.TextChoices):
     READY = "ready", _("صادر جاهز")
     START = "start", _("كتاب بدء مهمة")
+    END = "end", _("كتاب انتهاء مهمة")
     GENERAL = "general", _("كتاب عام")
     REPORT = "report", _("تقرير")
     INCOMING = "incoming", _("وارد")
 
 
-COMPOSED_KINDS = [Kind.START, Kind.GENERAL]  # يُكتب نصها في النظام، ويولَّد ملفها عند اعتمادها
+COMPOSED_KINDS = [Kind.START, Kind.END, Kind.GENERAL]  # يُكتب نصها في النظام، ويولَّد ملفها عند اعتمادها
 
 
 class Purpose(models.TextChoices):
@@ -39,8 +40,8 @@ class Purpose(models.TextChoices):
     CANCELLATION = "cancellation", pgettext_lazy("letter_purpose", "إلغاء مهمة")
 
 
-# مهمة قيد التقرير وكتابي البدء والإلغاء لا تتغير؛ ومهمة غيرها تُربط وتُفك
-_FIXED_ENGAGEMENT = Q(kind__in=[Kind.REPORT, Kind.START]) | ~Q(purpose="")
+# مهمة قيد التقرير وكتب البدء والانتهاء والإلغاء لا تتغير؛ ومهمة غيرها تُربط وتُفك
+_FIXED_ENGAGEMENT = Q(kind__in=[Kind.REPORT, Kind.START, Kind.END]) | ~Q(purpose="")
 
 
 class Status(models.TextChoices):
@@ -120,7 +121,7 @@ class FileRole(models.TextChoices):
     SIGNED = "signed", _("النسخة الموقّعة")
 
 
-# حكم كل عمود من القيد بعد أن يأخذ رقمه. ينسخه محفِّز القاعدة (هجرات 0007–0009)، فتغييره هنا يحتاج هجرة تحدّث المحفِّز؛
+# حكم كل عمود من القيد بعد أن يأخذ رقمه. ينسخه محفِّز القاعدة (هجرات 0007–0010)، فتغييره هنا يحتاج هجرة تحدّث المحفِّز؛
 # ويحرس الاتفاقَ وشمولَ كل عمود اختبارا test_correspondence_numbering وtest_correspondence_postgres.
 FROZEN_FIELDS = (
     "id",
@@ -154,6 +155,9 @@ FROZEN_FIELDS = (
     "closes_transaction",
     "commission_source_id",
     "defers_commission_ref",
+    "about_report_id",
+    "manual_reference",
+    "manual_reference_on",
 )
 CANCEL_FIELDS = ("cancelled_by_id", "cancelled_at", "cancelled_reason")
 # بيانات الوارد التي يعدّلها المُسجِّل، ثم المدير ومعاونه (§8.1)، وبيانات إغلاقه
@@ -237,6 +241,9 @@ class EntryQuerySet(NoDeleteQuerySet):
             "engagement_id" in columns and self.filter(is_commission=True).exists()
         ):
             raise ValidationError(_("لا يُغيَّر ربط الوارد المكلِّف بمهمته بتعديل جماعي."))
+        # كذلك: مصدرا كتاب الانتهاء من مهمته نفسها
+        if "about_report_id" in columns or (columns & {"engagement_id", "refers_to_id"} and self.filter(kind=Kind.END).exists()):
+            raise ValidationError(_("لا يُغيَّر تقرير كتاب الانتهاء ولا كتاب بدئه ولا مهمته بتعديل جماعي."))
         numbered = self.filter(number__isnull=False)
         for rows, frozen in (
             (numbered, (*FROZEN_FIELDS, "status", "current_referral_id")),
@@ -304,10 +311,17 @@ class Entry(models.Model):
     template_version = models.ForeignKey("TemplateVersion", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     purpose = models.CharField(max_length=16, choices=Purpose.choices, blank=True)
     refers_to = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="referring_entries")
+    # لكتاب الانتهاء: أول تقرير نتائج صدر لمهمته، وكتاب بدئها في `refers_to`، أو عدده وتاريخه يدوياً إن كان خارج النظام (§6.2)
+    about_report = models.ForeignKey(
+        "reports.PeriodicReport", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    manual_reference = models.CharField(max_length=100, blank=True)
+    manual_reference_on = models.DateField(null=True, blank=True)
     # للصادر غير التقرير: الوارد الذي يرد عليه، وهل يُغلقه حين يصدر (§8.2). يضبطهما `outgoing.set_reply` ويتجمدان بالترقيم
     reply_to = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="replies")
     closes_transaction = models.BooleanField(default=True)
-    # للكتاب المحرَّر: نصه المحفوظ يحمل {مرجع_التكليف} حقلاً وأقواس قيمه مضعّفة، ويُقرأ بـ`printed_*` (§7.3). يثبت النص بالترقيم
+    # للكتاب المحرَّر: نصه المحفوظ يحمل حقوله البنيوية (`templating.DEFERRED`) رموزاً وأقواس قيمه مضعّفة، ويُقرأ بـ`printed_*` (§7.3).
+    # يثبت النص بالترقيم
     defers_commission_ref = models.BooleanField(default=False)
     # للكتاب المرقّم الذي طُبع فيه المرجع: الوارد المكلِّف وقتها، فيتبعه تصنيفه ولو تغيّر ربط أي منهما بعده (§8.3)
     commission_source = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
@@ -436,6 +450,28 @@ class Entry(models.Model):
                 condition=Q(purpose=Purpose.CANCELLATION, is_deleted=False) & ~Q(status=Status.CANCELLED),
                 name="uniq_correspondence_active_cancellation",
             ),
+            # مدير القسم وحده يوقّع كتاب الانتهاء (§5.3)
+            models.CheckConstraint(
+                condition=Q(
+                    kind=Kind.END,
+                    engagement__isnull=False,
+                    about_report__isnull=False,
+                    issuer__isnull=False,
+                    issuer=Issuer.DIRECTOR,
+                )
+                | (~Q(kind=Kind.END) & Q(about_report__isnull=True, manual_reference="", manual_reference_on__isnull=True)),
+                name="chk_correspondence_end_letter",
+            ),
+            models.CheckConstraint(
+                condition=Q(manual_reference="", manual_reference_on__isnull=True)
+                | (~Q(manual_reference="") & Q(manual_reference_on__isnull=False, refers_to__isnull=True)),
+                name="chk_correspondence_manual_reference",
+            ),
+            models.UniqueConstraint(
+                fields=["engagement"],
+                condition=Q(kind=Kind.END, is_deleted=False) & ~Q(status=Status.CANCELLED),
+                name="uniq_correspondence_active_end",
+            ),
             # مسجّل: لم يُحَل قط. محال: له إحالة. والمغلق بأيهما
             models.CheckConstraint(
                 condition=Q(direction=Direction.OUTGOING, current_referral__isnull=True)
@@ -488,8 +524,8 @@ class Entry(models.Model):
 
     @property
     def is_about_engagement(self) -> bool:
-        """كتاب بدء مهمة أو إلغائها: مُصدِره مدير القسم، ومهمته ثابتة."""
-        return self.kind == Kind.START or self.purpose != ""
+        """كتاب بدء مهمة أو انتهائها أو إلغائها: مُصدِره مدير القسم، ومهمته ثابتة."""
+        return self.kind in (Kind.START, Kind.END) or self.purpose != ""
 
     @property
     def has_fixed_engagement(self) -> bool:
@@ -545,15 +581,24 @@ class Entry(models.Model):
         return self._printed(self.body)
 
     def _printed(self, text) -> str:
-        """النص كما يُعرض ويُطبع: المرجع من المهمة الآن، والأقواس كما وردت. وما لا يؤجّل المرجع نصه هو نفسه."""
-        from apps.correspondence.templating import render
+        """النص كما يُعرض ويُطبع: الحقول البنيوية بقيمها الآن، والأقواس كما وردت. وما لا يؤجّلها نصه هو نفسه."""
+        from apps.correspondence.templating import deferred_names, deferred_values, render
 
-        return render(text, self.deferred_reference) if self.defers_commission_ref else text
+        if not self.defers_commission_ref:
+            return text
+        return render(text, deferred_values(self) if deferred_names(text) else {})  # نص بلا حقول لا يقرأ مصادرها
 
     @property
     def deferred_reference(self) -> str | None:
         """مرجع تكليف المهمة الآن، أو None للمجدولة: لا مرجع لها، فالحقل في كتابها بلا قيمة."""
         return self.engagement.commission_ref if self.engagement.is_unscheduled else None
+
+    @property
+    def start_reference(self) -> tuple:
+        """(العدد، التاريخ) لكتاب البدء في كتاب الانتهاء: من السجل، أو من المرجع اليدوي، أو (None, None)."""
+        if self.refers_to_id:
+            return self.refers_to.reference, self.refers_to.dated_on
+        return self.manual_reference or None, self.manual_reference_on
 
     @property
     def safe_name(self) -> str:
@@ -567,6 +612,7 @@ class Entry(models.Model):
         self._refuse_foreign_referral()
         self._refuse_foreign_reply()
         self._refuse_foreign_commission()
+        self._refuse_foreign_sources()
         super().save(*args, **kwargs)
 
     def _refuse_foreign_referral(self):
@@ -596,13 +642,24 @@ class Entry(models.Model):
         if self.commission_source_id and not source.exists():
             raise ValidationError(_("لا يكون مصدر مرجع التكليف إلا وارداً."))
 
+    def _refuse_foreign_sources(self):
+        """كتاب الانتهاء عن تقرير نتائج صادر لمهمته، ويشير إلى كتاب بدئها هي."""
+        if self.kind != Kind.END:
+            return
+        from apps.reports.models import PeriodicReport
+
+        report = PeriodicReport.objects.issued_results().filter(pk=self.about_report_id, engagement=self.engagement_id)
+        start = Entry.objects.filter(pk=self.refers_to_id, kind=Kind.START, engagement=self.engagement_id)
+        if not report.exists() or (self.refers_to_id and not start.exists()):
+            raise ValidationError(_("كتاب الانتهاء عن تقرير نتائج صادر لمهمته نفسها، وعن كتاب بدئها."))
+
     def _refuse_change_after_number(self):
         old = type(self).objects.filter(pk=self.pk, number__isnull=False).values().first()
         if old is None:
             return
         frozen = FROZEN_FIELDS
         frozen += FROZEN_OUTGOING_FIELDS if old["direction"] == Direction.OUTGOING else FROZEN_INCOMING_FIELDS
-        if old["kind"] in (Kind.REPORT, Kind.START) or old["purpose"]:
+        if old["kind"] in (Kind.REPORT, Kind.START, Kind.END) or old["purpose"]:
             frozen += ("engagement_id",)
         if any(old[field] != getattr(self, field) for field in frozen):
             raise ValidationError(_("القيد المرقّم لا يتغير رقمه ولا تاريخه ولا محتوى كتابه."))
@@ -834,6 +891,7 @@ class GapKind(models.TextChoices):
     """الكتب التي تُحسب نواقصها (§6.4)."""
 
     START = "start", _("كتاب بدء المهمة")
+    END = "end", _("كتاب انتهاء المهمة")
     CANCELLATION = "cancellation", _("كتاب إلغاء المهمة")
 
 
@@ -843,7 +901,7 @@ class GapDismissal(AppendOnlyModel):
     engagement = models.ForeignKey("engagements.Engagement", on_delete=models.PROTECT, related_name="+")
     kind = models.CharField(max_length=16, choices=GapKind.choices)
     reason = models.TextField()
-    # فارغ لما استثناه ترحيل 0006 وحده: مهمة اكتملت قبل تشغيل كتب المهام
+    # فارغ لما استثناه الترحيل وحده: مهمة انتهت قبل تشغيل كتاب بدئها (0006) أو انتهائها (0010)
     by = user_key(null=True, blank=True)
     at = models.DateTimeField(auto_now_add=True)
 
@@ -851,7 +909,8 @@ class GapDismissal(AppendOnlyModel):
         constraints = [
             models.UniqueConstraint(fields=["engagement", "kind"], name="uniq_correspondence_gap_dismissal"),
             models.CheckConstraint(
-                condition=Q(by__isnull=False) | Q(kind=GapKind.START), name="chk_correspondence_gap_dismissal_actor"
+                condition=Q(by__isnull=False) | Q(kind__in=[GapKind.START, GapKind.END]),
+                name="chk_correspondence_gap_dismissal_actor",
             ),
         ]
 

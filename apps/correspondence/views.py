@@ -67,7 +67,7 @@ from apps.correspondence.models import (
     TemplateVersion,
 )
 from apps.correspondence.numbering import may_set_opening, opening_required, opening_state, set_opening_numbers, today
-from apps.correspondence.templating import COMMISSION_REF, FIELDS, REQUIRED, available_fields
+from apps.correspondence.templating import COMMISSION_REF, FIELDS, REQUIRED, available_fields, deferred_values
 from apps.engagements.tabs import tab_url
 from apps.workpapers.evidence import MAX_FILE_SIZE_BYTES
 
@@ -518,6 +518,8 @@ def letter_request(request, pk, kind):
         return redirect(tab_url(pk, "letters"))
     if entry.kind == Kind.START:
         messages.success(request, _("أُنشئت مسودة كتاب البدء. راجعها ثم قدّمها للاعتماد."))
+    elif entry.kind == Kind.END:
+        messages.success(request, _("أُنشئت مسودة كتاب الانتهاء. راجعها ثم قدّمها للاعتماد."))
     else:
         messages.success(request, _("أُنشئت مسودة كتاب الإلغاء. راجعها ثم قدّمها للاعتماد."))
     return redirect("correspondence:entry_detail", entry.pk)
@@ -996,7 +998,7 @@ def _is_withdrawn(entry_file):
 
 
 def _linked_entries(user, entry):
-    """ما يتصل بالقيد من وارد وردوده وكتاب بدء وإلغائه، من الأقدم، ولكل صف صلته في `relation`.
+    """ما يتصل بالقيد من وارد وردوده وكتاب بدء وإلغائه وانتهائه وقيد تقريره، من الأقدم، ولكل صف صلته في `relation`.
 
     السير خطوة خطوة عبر القيود المرئية وحدها: ما لا يُبلغ إلا من قيد محجوب لا يظهر، ولا الصلة به.
     وثلاث خطوات تبلغ من كتاب الإلغاء بقية ردود الوارد؛ فعدد الاستعلامات لا يتبع عدد القيود.
@@ -1006,6 +1008,8 @@ def _linked_entries(user, entry):
         above = {pk for row in frontier for pk in (row.reply_to_id, row.refers_to_id) if pk}
         pks = [row.pk for row in frontier]
         near = Q(pk__in=above) | Q(reply_to__in=pks) | Q(refers_to__in=pks)
+        near |= Q(report__in={row.about_report_id for row in frontier} - {None})
+        near |= Q(about_report__in={row.report_id for row in frontier} - {None})
         frontier = list(visible_entries(user).filter(near).exclude(pk__in=found).select_related("engagement"))
         if not frontier:
             break
@@ -1015,8 +1019,14 @@ def _linked_entries(user, entry):
         if row.reply_to_id and (row.reply_to_id in found or row.reply_to_id == entry.pk):
             row.relation = _("رد نهائي") if row.closes_transaction else _("رد جزئي")
         else:
-            row.relation = _("الوارد") if row.direction == Direction.INCOMING else row.get_purpose_display()
+            row.relation = _linked_relation(row)
     return sorted(found.values(), key=lambda row: row.created_at)
+
+
+def _linked_relation(row):
+    if row.direction == Direction.INCOMING:
+        return _("الوارد")
+    return row.get_kind_display() if row.kind in (Kind.END, Kind.REPORT) else row.get_purpose_display()
 
 
 def _timeline(user, entry, rows):
@@ -1138,8 +1148,11 @@ def _edit_letter(request, pk, kinds, form_class, template, auto_id):
             return saved(request, redirect("correspondence:entry_detail", pk))
     deferred = {}
     if entry.defers_commission_ref:
-        deferred = {"commission_field": COMMISSION_REF, "commission_reference": entry.deferred_reference}
-    return render_editor(request, template, {"form": form, "entry": entry, "is_stale": bool(current), **deferred, **current})
+        deferred = deferred_values(entry)
+    if deferred.get(COMMISSION_REF, "") is None:  # المجدولة بلا تكليف
+        del deferred[COMMISSION_REF]
+    context = {"form": form, "entry": entry, "is_stale": bool(current), "deferred": deferred, "commission_field": COMMISSION_REF}
+    return render_editor(request, template, {**context, **current})
 
 
 def _letter_context(user, entry, can, linked):
@@ -1160,6 +1173,7 @@ def _letter_context(user, entry, can, linked):
         # ومنهم المنشئ إن شارك: مسودة النظام ينشئها المدير ويعتمدها ما لم يعدّلها
         "participants": [row.user for row in entry.participants.select_related("user").order_by("pk")],
         "refers_to": shown.get(entry.refers_to_id),
+        "about": next((row for row in linked if row.report_id and row.report_id == entry.about_report_id), None),
         # السبب لمن ينتظر أن يملك الإجراء، لا لكل من يرى الكتاب
         "approval_problem": outgoing.approval_obstacle(entry, user)
         if is_letter and approver and entry.status == Status.PENDING
@@ -1171,7 +1185,7 @@ def _letter_context(user, entry, can, linked):
         "print_warning": print_warning(outgoing.letter_content(entry))
         if entry.is_composed and (can["submit"] or can["approve"])
         else None,
-        "submit_problem": outgoing.submit_problem(entry) if is_letter and preparer and entry.status == Status.DRAFT else None,
+        "submit_problem": outgoing.submit_problem(entry, user) if is_letter and preparer and entry.status == Status.DRAFT else None,
     }
 
 

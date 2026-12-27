@@ -9352,11 +9352,11 @@ msgstr "This letter is approved. Open its approved file from the entry's files."
 msgid "تعذر توليد ملف الكتاب، فلم يُعتمد ولم يُستعمل رقم. أعد المحاولة، وإن تكرر فأبلغ مدير النظام."
 msgstr "The letter file could not be generated, so the letter was not approved and no number was used. Try again; if it keeps failing, tell the system administrator."
 
-msgid "كتاب بدء المهمة وكتاب إلغائها يصدران باسم مدير القسم."
-msgstr "Engagement start and cancellation letters are issued in the name of the Head of Department."
+msgid "كتب بدء المهمة وانتهائها وإلغائها تصدر باسم مدير القسم."
+msgstr "Engagement start, end and cancellation letters are issued in the name of the Head of Department."
 
-msgid "مهمة كتاب البدء أو الإلغاء لا تتغير بعد إنشائه."
-msgstr "The engagement of a start or cancellation letter cannot change once the letter is created."
+msgid "مهمة كتاب البدء أو الانتهاء أو الإلغاء لا تتغير بعد إنشائه."
+msgstr "The engagement of a start, end or cancellation letter cannot change once the letter is created."
 
 #, python-format
 msgid "يشير إلى هذا الكتاب الكتاب المعتمد %(reference)s؛ ألغه أولاً."
@@ -9924,3 +9924,92 @@ msgstr "Decided by"
 
 msgid "تقديم التصحيح للاعتماد"
 msgstr "Submit correction for approval"
+
+msgid "أُنشئت مسودة كتاب الانتهاء. راجعها ثم قدّمها للاعتماد."
+msgstr "The end letter draft was created. Review it, then submit it for approval."
+
+msgid "إنشاء كتاب عام"
+msgstr "Create a general letter"
+
+msgid "إنشاء مسودة كتاب الانتهاء"
+msgstr "Create end letter draft"
+
+msgid "افتح تبويب «المراسلات»"
+msgstr "Open the Correspondence tab"
+
+msgid "افتح مسودة كتاب الانتهاء"
+msgstr "Open the end letter draft"
+
+msgid "اكتب عدد كتاب البدء وتاريخه معاً، أو اتركهما فارغين."
+msgstr "Enter both the start letter number and its date, or leave both empty."
+
+msgid "اكتملت هذه المهمة ولم يُعتمد كتاب انتهائها بعد."
+msgstr "This engagement is completed, but its end letter has not been approved yet."
+
+msgid "الكتاب الذي يشير إليه هذا الكتاب لم يعد ساري العدد، فلا يُقدَّم هذا ولا يُعتمد. أعده إلى مسودة إن كان قيد الاعتماد، ثم اضغط «أعد الملء من القالب الحالي»."
+msgstr "The letter this one refers to is no longer in force, so this one can be neither submitted nor approved. Return it to draft if it is pending approval, then select “Refill from the current template”."
+
+msgid "بلا قيمة"
+msgstr "No value"
+
+msgid "تاريخ كتاب البدء"
+msgstr "Start letter date"
+
+msgid "تاريخ كتاب البدء لا يكون في المستقبل."
+msgstr "The start letter date cannot be in the future."
+
+#, python-format
+msgid "حُذف من نص الكتاب الحقل {%(name)s} أو كُتب مكانه نص آخر. أعده إلى موضعه بقوسيه، أو اضغط «أعد الملء من القالب الحالي»."
+msgstr "The field {%(name)s} was removed from the letter text or replaced with other text. Put it back with its braces, or select “Refill from the current template”."
+
+msgid "صدر التقرير، لكن تعذر إنشاء مسودة كتاب الانتهاء. أبلغ مسؤول الشعبة أو مدير القسم لينشئها."
+msgstr "The report was issued, but the end letter draft could not be created. Ask the division head or the Head of Department to create it."
+
+msgid "صدر التقرير، لكن تعذر إنشاء مسودة كتاب الانتهاء. أنشئها من تبويب «المراسلات» في صفحة المهمة."
+msgstr "The report was issued, but the end letter draft could not be created. Create it from the Correspondence tab of the engagement."
+
+msgid "عدد كتاب البدء"
+msgstr "Start letter number"
+
+msgid "كتاب الانتهاء عن تقرير نتائج صادر لمهمته نفسها، وعن كتاب بدئها."
+msgstr "An end letter is about an issued results report of its own engagement and that engagement's start letter."
+
+msgid "كتاب البدء"
+msgstr "Start letter"
+
+msgid "كتاب انتهاء المهمة"
+msgstr "Engagement end letter"
+
+msgid "كتاب انتهاء مهمة"
+msgstr "Engagement end letter"
+
+msgid "كتاب بدء خارج النظام"
+msgstr "Start letter issued outside the system"
+
+#, python-format
+msgid "لا كتاب بدء معتمداً في السجل لهذه المهمة، فبقي الحقل {%(name)s} بلا قيمة. عدّل الكتاب واكتب عدد كتاب البدء وتاريخه في «كتاب بدء خارج النظام»."
+msgstr "The register has no approved start letter for this engagement, so the field {%(name)s} has no value. Edit the letter and enter the start letter number and date under “Start letter issued outside the system”."
+
+msgid "لا نسخة مفعّلة من قالب كتاب الانتهاء؛ راجع مدير القسم."
+msgstr "The end letter template has no active version. Contact the Head of Department."
+
+msgid "لا يقل تصنيف كتاب الانتهاء ولا نطاق تداوله عن كتاب البدء ولا عن قيد التقرير."
+msgstr "An end letter cannot have a lower classification or a wider circulation than the start letter or the report entry."
+
+msgid "لا يُغيَّر تقرير كتاب الانتهاء ولا كتاب بدئه ولا مهمته بتعديل جماعي."
+msgstr "The report, start letter and engagement of a end letter cannot be changed in bulk."
+
+msgid "لكتاب بدء لم يُسجَّل في سجل البريد. اكتب عدده وتاريخه معاً، ويظهران في صفحة القيد بوسم «مرجع يدوي»."
+msgstr "For a start letter that is not in the mail register. Enter both its number and its date. The entry page marks them as “Manual reference”."
+
+msgid "لهذه المهمة كتاب بدء معتمد في السجل، فمنه عدده وتاريخه لا من مرجع يدوي ولا من كتاب سابق. اضغط «أعد الملء من القالب الحالي» في صفحة هذا الكتاب."
+msgstr "This engagement has an approved start letter in the register. Its number and date must come from that letter, not from a manual reference or an earlier letter. Select “Refill from the current template” on this letter's page."
+
+msgid "مرجع يدوي"
+msgstr "Manual reference"
+
+msgid "هذا التقرير سبقه تقرير نتائج آخر لهذه المهمة، وكتاب الانتهاء عن الأول وحده. لإبلاغ الجهة بهذا التقرير أنشئ كتاباً عاماً."
+msgstr "Another results report was issued earlier for this engagement, and the end letter covers only the first one. To inform the entity about this report, create a general letter."
+
+msgid "يُملأ من سجل البريد، ولا يُقدَّم الكتاب إن حُذف من نصه. وقيمته الآن:"
+msgstr "Filled from the mail register. The letter cannot be submitted if this field is removed from its text. Current value:"

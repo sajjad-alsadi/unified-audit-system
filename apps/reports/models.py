@@ -127,6 +127,14 @@ class PeriodicReportQuerySet(models.QuerySet):
             )
         return self.none()
 
+    def issued_results(self):
+        """تقارير نتائج التدقيق الصادرة، ومنها المصحَّح."""
+        return self.filter(report_type=ReportType.ENGAGEMENT_RESULTS, state__in=[ReportState.ISSUED, ReportState.CORRECTED])
+
+    def by_issue(self):
+        """من الأسبق إصداراً، وترتيب المتزامنين ثابت."""
+        return self.order_by(models.F("issued_at").asc(nulls_last=True), "pk")
+
 
 class PeriodicReport(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

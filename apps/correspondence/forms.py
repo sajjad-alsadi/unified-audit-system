@@ -2,16 +2,17 @@
 import re
 
 from django import forms
+from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
 from apps.accounts.models import User
 from apps.core.parsing import normalize_digits
 from apps.core.widgets import UasDateInput
 from apps.correspondence import incoming, outgoing
-from apps.correspondence.access import linkable_engagements
+from apps.correspondence.access import linkable_engagements, visible_entries
 from apps.correspondence.commissions import holds_reference
 from apps.correspondence.common import MAX_REASON_LENGTH, entry_label
-from apps.correspondence.entries import may_reclassify
+from apps.correspondence.entries import level_sources, may_reclassify, strictest
 from apps.correspondence.files import PDF_EXTENSIONS, SCAN_EXTENSIONS, active_files, uploads_open
 from apps.correspondence.models import (
     MAX_BODY_LENGTH,
@@ -385,18 +386,36 @@ class LetterTextForm(SectionedForm):
 
 
 class LetterForm(LetterTextForm, ReadyForm):
-    """كتاب محرَّر، وتعديله حين يُمرَّر `entry`: نصه بدل الملف. وكتاب بدء المهمة أو إلغائها مُصدِره ثابت فلا يُعرض."""
+    """كتاب محرَّر، وتعديله حين يُمرَّر `entry`: نصه بدل الملف. وكتاب المهمة مُصدِره ثابت فلا يُعرض.
+
+    والمرجع اليدوي لكتاب الانتهاء ما دام بلا كتاب بدء يراه المستخدم مرقّماً في السجل.
+    """
 
     SECTIONS = (
         (_("نص الكتاب"), ("addressee", "subject", "body")),
+        (_("كتاب بدء خارج النظام"), outgoing.MANUAL_FIELDS),
         *ReadyForm.SECTIONS[1:4],
     )
 
     file = None
     pan_attestation = None
+    manual_reference = forms.CharField(
+        label=_("عدد كتاب البدء"),
+        required=False,
+        max_length=Entry._meta.get_field("manual_reference").max_length,
+        widget=forms.TextInput(attrs={"dir": "ltr"}),
+        help_text=_("لكتاب بدء لم يُسجَّل في سجل البريد. اكتب عدده وتاريخه معاً، ويظهران في صفحة القيد بوسم «مرجع يدوي»."),
+    )
+    manual_reference_on = forms.DateField(label=_("تاريخ كتاب البدء"), required=False, widget=UasDateInput())
 
-    def __init__(self, *args, entry=None, **kwargs):
-        super().__init__(*args, entry=entry, **kwargs)
+    def __init__(self, *args, user, entry=None, **kwargs):
+        super().__init__(*args, user=user, entry=entry, **kwargs)
+        numbered = Q(engagement=entry and entry.engagement_id, kind=Kind.START, status__in=outgoing.SIGNABLE_STATUSES)
+        if entry and entry.kind == Kind.END and not entry.refers_to_id and not visible_entries(user).filter(numbered).exists():
+            self.initial |= {name: getattr(entry, name) for name in outgoing.MANUAL_FIELDS}
+        else:
+            for name in outgoing.MANUAL_FIELDS:
+                del self.fields[name]
         if entry is None:
             return
         self.initial["body"] = entry.body
@@ -547,10 +566,11 @@ class ReclassifyForm(forms.Form):
         super().__init__(
             *args, initial={"classification": entry.classification, "circulation_scope": entry.circulation_scope}, **kwargs
         )
-        # كتاب الإلغاء لا ينزل عن كتاب البدء الذي يشير إليه، ولا الرد عن وارد «سري للغاية»
-        floor = (entry.refers_to if entry.purpose else None) if can_lower else entry
-        for name, enum in (("classification", Classification), ("circulation_scope", Circulation)):
-            allowed = incoming.raisable(enum.values, getattr(floor, name)) if floor else enum.values
+        # الكتاب لا ينزل عن كتاب البدء الذي يشير إليه ولا عن قيد تقريره، ولا الرد عن وارد «سري للغاية»
+        floors = Entry.objects.filter(level_sources(entry)) if can_lower else [entry]
+        level = strictest(floors) if floors else (None, None)
+        for (name, enum), lowest in zip((("classification", Classification), ("circulation_scope", Circulation)), level, strict=True):
+            allowed = incoming.raisable(enum.values, lowest) if lowest else enum.values
             if name == "classification" and entry.reply_to and entry.reply_to.classification == Classification.TOP_SECRET:
                 allowed = [Classification.TOP_SECRET]
             self.fields[name].choices = [choice for choice in enum.choices if choice[0] in allowed]

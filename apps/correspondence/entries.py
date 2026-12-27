@@ -21,7 +21,7 @@ from apps.correspondence.common import (
     record,
     refuse_archived,
 )
-from apps.correspondence.models import Circulation, Classification, Direction, Entry, Kind, Purpose, Status
+from apps.correspondence.models import Circulation, Classification, Direction, Entry, Kind, Status
 from apps.engagements.models import Engagement
 
 
@@ -29,10 +29,11 @@ def reclassify(entry_id, classification, circulation_scope, *, actor, ip) -> Ent
     """الرفع لمن سجّل القيد أو أعدّه وللمدير ومعاونه، في أي حالة ولو أُغلق أو أُلغي أو أُرشف؛ والخفض للمدير ومعاونه، ولا يكون لمؤرشف.
 
     كتاب الإلغاء يحمل عدد كتاب البدء ومخاطَبه، فلا يقل عنه: رفع كتاب البدء يرفعه معه، وخفضه دونه مرفوض.
+    وكتاب الانتهاء كذلك مع مصدريه: كتاب البدء وقيد التقرير.
     والرد كذلك مع وارد «سري للغاية». وما طُبع فيه مرجع التكليف من وارد كهذا لا ينزل تصنيفه، ويتغير تداوله.
     والوارد المكلِّف يصير «سري للغاية» فيزول مرجعه من مهمته ومسوداتها، ويرتفع معه ما طُبع فيه (§8.3)؛
     و`raised_letters` على القيد المعاد أعداد ما كان الفاعل يراه من هذه.
-    وتُقفل المهمة ثم الوارد ثم كتاب البدء قبل ما يتبعها.
+    وتُقفل المهمة ثم الوارد ثم مصادر الكتاب (كتاب البدء أولاً) قبل ما يتبعها.
     """
     if classification not in Classification.values or circulation_scope not in Circulation.values:
         raise ValidationError(_("التصنيف أو نطاق التداول غير صحيح."))
@@ -43,7 +44,8 @@ def reclassify(entry_id, classification, circulation_scope, *, actor, ip) -> Ent
         # ما يرد عليه الكتاب وما طُبع مرجعه فيه قد يكونان واردين، فيُقفلان بترتيب إنشائهما
         incomings = {row.pk: row for row in locked_letters(pk__in={found.reply_to_id, found.commission_source_id} - {None})}
         received, source = incomings.get(found.reply_to_id), incomings.get(found.commission_source_id)
-        start = found.purpose == Purpose.CANCELLATION and locked_letters(pk=found.refers_to_id)[0]
+        lock = locked_starts_first if found.kind == Kind.END else locked_letters  # ولغيره مصدر واحد
+        sources = lock(level_sources(found))
         entry = locked_entry(actor, entry_id)
         if _links(entry) != _links(found):
             raise ValidationError(changed_links_message())
@@ -52,7 +54,9 @@ def reclassify(entry_id, classification, circulation_scope, *, actor, ip) -> Ent
             raise PermissionDenied
         if lowers:
             refuse_archived(entry)
-            if start and _is_lower(start, *level):
+            if any(_is_lower(source, *level) for source in sources):
+                if entry.kind == Kind.END:
+                    raise ValidationError(_("لا يقل تصنيف كتاب الانتهاء ولا نطاق تداوله عن كتاب البدء ولا عن قيد التقرير."))
                 raise ValidationError(_("لا يقل تصنيف كتاب الإلغاء ولا نطاق تداوله عن كتاب البدء الذي يشير إليه."))
             if received and reply_level(received, entry, classification) != level[0]:
                 raise ValidationError(_("لا يقل تصنيف الرد عن الوارد الذي يرد عليه ما دام الوارد «سري للغاية»."))
@@ -80,7 +84,7 @@ def reclassify(entry_id, classification, circulation_scope, *, actor, ip) -> Ent
 
 def _links(entry):
     """ما قُرئ من القيد بلا قفل لمعرفة ما يُقفل قبله."""
-    return entry.reply_to_id, entry.commission_source_id, _commissioned(entry)
+    return entry.reply_to_id, entry.commission_source_id, entry.refers_to_id, _commissioned(entry)
 
 
 def _commissioned(entry):
@@ -106,25 +110,40 @@ def reply_level(received, letter, classification=None):
     return classification or letter.classification
 
 
+def level_sources(letter):
+    """شرط ما لا يقل الكتاب عنه تصنيفاً ولا تداولاً: ما يشير إليه، وقيد التقرير الذي عنه كتاب الانتهاء. وفارغ لغيرهما."""
+    return Q(pk__in={letter.refers_to_id} - {None}) | Q(kind=Kind.REPORT, report__in={letter.about_report_id} - {None})
+
+
+def strictest(rows) -> tuple:
+    """(التصنيف، التداول) الأشد من مستويات هذه الصفوف، كل منهما على حدة."""
+    first, *others = rows
+    level = _level(first)
+    for row in others:
+        level = _at_least(row, *level)
+    return level
+
+
 def _locked_followers(entry, level, engagement=None):
-    """ما يرتفع مع القيد من كتب، مقفلاً: كتب الإلغاء مع كتاب البدء، والردود مع وارد صار «سري للغاية» ومعها كتب إلغائها.
+    """ما يرتفع مع القيد من كتب، مقفلاً: كتابا الإلغاء والانتهاء مع كتاب البدء، وكتاب الانتهاء مع قيد تقريره، والردود مع وارد
+    صار «سري للغاية» ومعها ما يشير إليها من هذه.
 
     ومعها ما طُبع فيه مرجع التكليف منه. ومنها ما أُلغي أو صدر: رقمه ومحتواه باقيان في السجل. وتُقفل كلها بترتيب واحد:
     كتب البدء ثم غيرها. و`engagement` المهمة التي سيزول مرجعها، فتُقفل كتبها معها وإن لم ترتفع.
     """
-    cancellations = Q(purpose=Purpose.CANCELLATION, refers_to__kind=Kind.START)
-    if entry.kind == Kind.START:
-        rows = locked_letters(cancellations, refers_to=entry)
-        return [(row, _at_least(row, *level), {"follows_start_letter": True}) for row in rows]
+    if entry.kind in (Kind.START, Kind.REPORT):
+        follows = Q(refers_to=entry) if entry.kind == Kind.START else Q(kind=Kind.END, about_report=entry.report_id)
+        detail = {"follows_start_letter" if entry.kind == Kind.START else "follows_report": True}
+        return [(row, _at_least(row, *level), detail) for row in locked_letters(follows)]
     if entry.direction != Direction.INCOMING or level[0] != Classification.TOP_SECRET:
         return []
     carries = Q(reply_to=entry) | Q(commission_source=entry)
-    of_starts = cancellations & (Q(refers_to__reply_to=entry) | Q(refers_to__commission_source=entry))
+    of_starts = Q(refers_to__kind=Kind.START) & (Q(refers_to__reply_to=entry) | Q(refers_to__commission_source=entry))
     rows = locked_starts_first(carries | of_starts | deferring(engagement) if engagement else carries | of_starts)
     by_id = {row.pk: row for row in rows}
     followers = []
     for row in rows:
-        origin = by_id.get(row.refers_to_id) if row.purpose == Purpose.CANCELLATION else None
+        origin = by_id.get(row.refers_to_id)
         causes = {
             "follows_incoming": any(letter.reply_to_id == entry.pk for letter in (row, origin) if letter),
             "follows_commission": any(letter.commission_source_id == entry.pk for letter in (row, origin) if letter),
@@ -167,7 +186,7 @@ def link_engagement(entry_id, engagement_id, *, actor, ip) -> Entry:
     if found.kind == Kind.REPORT:
         raise ValidationError(_("مهمة قيد التقرير تتبع التقرير نفسه، فلا تتغير هنا."))
     if found.has_fixed_engagement:
-        raise ValidationError(_("مهمة كتاب البدء أو الإلغاء لا تتغير بعد إنشائه."))
+        raise ValidationError(_("مهمة كتاب البدء أو الانتهاء أو الإلغاء لا تتغير بعد إنشائه."))
     with transaction.atomic():
         if found.is_commission:  # مهمتان: تُقفلان بترتيب واحد أياً كان اتجاه النقل
             old = _locked_engagements(found.engagement_id, engagement_id)[found.engagement_id]

@@ -278,7 +278,7 @@ class DismissTests(GapTestCase):
         self.assertNotDismissed(planned)
         engagement = self.started()
         self.assertNotDismissed(engagement, CANCELLATION)
-        self.assertNotDismissed(engagement, "end", error=Http404)
+        self.assertNotDismissed(engagement, "report", error=Http404)
         draft = self.draft(engagement=engagement)
         self.assertIn("مسودة", self.assertNotDismissed(engagement).messages[0])
         self.submitted(draft, self.director)
@@ -449,7 +449,7 @@ class GapPageTests(GapTestCase):
             response = method(self.dismiss_url(engagement), {"reason": REASON}, follow=True)
             self.assertRedirects(response, self.list_url())
             self.assertIn("مسودة", self.messages(response))
-        self.assertEqual(client.get(self.dismiss_url(engagement, "end")).status_code, 404)
+        self.assertEqual(client.get(self.dismiss_url(engagement, "report")).status_code, 404)
         self.assertFalse(GapDismissal.objects.exists())
 
     def test_list_is_paged(self):
@@ -522,8 +522,8 @@ class MigrationTests(UpgradedTestCase):
         running, reporting = self.engagement("in_progress"), self.engagement("reporting")
         completed, cancelled = self.engagement("completed"), self.engagement("cancelled")
         self.migrate_to_latest()
-        row = GapDismissal.objects.get()
-        self.assertEqual((row.engagement_id, row.kind, row.by), (completed.pk, START, None))
+        row = GapDismissal.objects.get(kind=START)  # وما يستثنيه 0010 في tests/test_correspondence_end_letters.py
+        self.assertEqual((row.engagement_id, row.by), (completed.pk, None))
         self.assertTrue(row.reason)
         self.assertEqual(self.found(), {(running.pk, START), (reporting.pk, START)})
         for refused in (completed, cancelled, planned):
@@ -546,7 +546,7 @@ class MigrationTests(UpgradedTestCase):
         self.assertEqual(GapDismissal.objects.get().engagement_id, completed.pk)
 
     def test_reverse_checks_every_blocker_before_changing_anything(self):
-        """0006 أول ما يُرجع، فيفحص ما يمنع رجوع 0005 و0004 أيضاً، وإلا وقف الرجوع في منتصفه."""
+        """0006 أول ما يُرجع من مرحلته، فيفحص ما يمنع رجوع 0005 و0004 أيضاً، وإلا وقف الرجوع في منتصفه."""
         running = self.engagement("in_progress")
 
         def composed():

@@ -11,3 +11,4 @@
 </dl></section></div>{% endfor %}
 {% if letters.can_create_cancellation %}<form method="post" action="{% url 'correspondence:letter_request' engagement.pk 'cancellation' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="outline">{% translate "إنشاء كتاب إلغاء" %}</button></form>{% endif %}
 {% if letters.can_create_start %}<form method="post" action="{% url 'correspondence:letter_request' engagement.pk 'start' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="outline">{% translate "إنشاء مسودة كتاب البدء" %}</button></form>{% endif %}
+{% if letters.can_create_end %}<form method="post" action="{% url 'correspondence:letter_request' engagement.pk 'end' %}">{% csrf_token %}<button type="submit" class="btn" data-variant="outline">{% translate "إنشاء مسودة كتاب الانتهاء" %}</button></form>{% endif %}
