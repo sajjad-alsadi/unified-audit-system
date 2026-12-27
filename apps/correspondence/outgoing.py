@@ -515,7 +515,7 @@ def allowed_actions(user, entry) -> dict:
     return {
         "edit": edit,
         "preview": entry.is_composed and (is_draft or is_pending),
-        "refill": prepare and is_draft and _may_refill(entry, user),
+        "refill": _may_refill(entry, user),
         "add_file": edit and files.uploads_open(),
         "delete": is_draft and _prepares(user, entry),
         "submit": is_draft and prepare and submit_problem(entry, user) is None,
@@ -824,10 +824,7 @@ def _apply_manual_reference(entry, data, user):
     on = data.get("manual_reference_on", entry.manual_reference_on)
     if (number, on) == (entry.manual_reference, entry.manual_reference_on):
         return
-    if start := _numbered_start(entry):
-        raise ValidationError(_other_start_message(start, user))
-    if entry.refers_to_id:  # أُلغي، والملء يفك الإشارة إليه أولاً
-        raise ValidationError(_lost_start_message())
+    _refuse(manual_reference_problem(entry, user))
     entry.manual_reference, entry.manual_reference_on = number, on
     errors = card_number_errors(entry, ["manual_reference"])
     if number and is_blank(number) or bool(number) != bool(on):
@@ -840,18 +837,34 @@ def _apply_manual_reference(entry, data, user):
         raise ValidationError(errors)
 
 
-def _other_start_message(start, user):
-    """للمهمة كتاب بدء مرقّم لا يأخذ منه كتاب الانتهاء عدده. ومن حُجب عنه لا يُقال له إنه موجود."""
+def manual_reference_problem(entry, user) -> str | None:
+    """ما يمنع تغيير المرجع اليدوي لكتاب الانتهاء الآن، أو None. والملء يفك الإشارة إلى كتاب بدء أُلغي أولاً."""
+    if start := _numbered_start(entry):
+        return _other_start_message(entry, start, user)
+    return _lost_start_message(entry, user) if entry.refers_to_id else None
+
+
+def _other_start_message(entry, start, user):
+    """للمهمة كتاب بدء مرقّم، فمنه عدده لا من مرجع يدوي. ومن حُجب عنه لا يُقال له إنه موجود."""
     if not visible_entries(user).filter(pk=start.pk).exists():
         return general_refusal_message()
-    return _("لهذه المهمة كتاب بدء معتمد في السجل، فمنه عدده وتاريخه لا من مرجع يدوي ولا من كتاب سابق. اضغط «أعد الملء من القالب الحالي» في صفحة هذا الكتاب.")
+    reason = _("لهذه المهمة كتاب بدء معتمد في السجل، فمنه عدده وتاريخه لا من مرجع يدوي ولا من كتاب سابق.")
+    return reason if start.pk == entry.refers_to_id else f"{reason} {_refill_advice(entry, user)}"
 
 
-def _lost_start_message():
+def _lost_start_message(entry, user):
     """أُلغي كتاب البدء الذي يشير إليه كتاب الانتهاء. القارئ قد لا يراه، فلا يُسمّى ولا يُذكر عدده."""
-    return _(
-        "الكتاب الذي يشير إليه هذا الكتاب لم يعد ساري العدد، فلا يُقدَّم هذا ولا يُعتمد. أعده إلى مسودة إن كان قيد الاعتماد، ثم اضغط «أعد الملء من القالب الحالي»."
-    )
+    reason = _("الكتاب الذي يشير إليه هذا الكتاب لم يعد ساري العدد، فلا يُقدَّم هذا ولا يُعتمد.")
+    return f"{reason} {_refill_advice(entry, user)}"
+
+
+def _refill_advice(entry, user):
+    """الزر يُسمّى حيث يظهر وحده. ومن لا يظهر له لا يُقال له لماذا: قد يكون السبب قيداً محجوباً عنه أو علّة في القالب."""
+    if entry.status == Status.PENDING:
+        return _("يلزم أن يعود هذا الكتاب إلى مسودة، ثم أن يُعاد ملؤه من القالب الحالي.")
+    if _may_refill(entry, user):
+        return _("اضغط «أعد الملء من القالب الحالي» في صفحة هذا الكتاب.")
+    return _("يلزم أن يُعاد ملؤه من القالب الحالي؛ راجع مدير القسم.")
 
 
 def general_refusal_message():
@@ -860,8 +873,8 @@ def general_refusal_message():
 
 
 def _may_refill(entry, user) -> bool:
-    """هل يغيّر الملء شيئاً الآن؟ على نسخة من الصف، فلا يمس ما تعرضه الصفحة."""
-    if entry.kind not in (Kind.START, Kind.END):
+    """هل يظهر زر الملء للمستخدم: له أن يعدّ الكتب، والملء يغيّر شيئاً الآن؟ على نسخة من الصف، فلا يمس ما تعرضه الصفحة."""
+    if entry.kind not in (Kind.START, Kind.END) or not user.has_permission("correspondence.prepare"):
         return False
     try:
         return bool(_refill_changes(copy(entry), user))
@@ -1002,8 +1015,8 @@ def _engagement_problem(entry, user) -> str | None:
     if entry.kind == Kind.END:
         start = _numbered_start(entry)
         if start and start.pk != entry.refers_to_id:
-            return _other_start_message(start, user)
-        return _lost_start_message() if entry.refers_to_id and start is None else None
+            return _other_start_message(entry, start, user)
+        return _lost_start_message(entry, user) if entry.refers_to_id and start is None else None
     if entry.purpose == Purpose.CANCELLATION:
         if engagement.status != EngagementStatus.CANCELLED:
             return _("مهمة هذا الكتاب غير ملغاة، فلا يُقدَّم ولا يُعتمد.")
@@ -1030,6 +1043,8 @@ def _content_problem(entry, user=None):
             return next(iter(problems.values()))
         texts = [getattr(entry, field) for field in text_fields(entry)]
         if entry.kind == Kind.END and (removed := _removed_field(texts)):
+            if not _may_refill(entry, user):
+                return _("حُذف من نص الكتاب الحقل {%(name)s} أو كُتب مكانه نص آخر. أعده إلى موضعه بقوسيه.") % {"name": removed}
             return _("حُذف من نص الكتاب الحقل {%(name)s} أو كُتب مكانه نص آخر. أعده إلى موضعه بقوسيه، أو اضغط «أعد الملء من القالب الحالي».") % {
                 "name": removed
             }
@@ -1228,7 +1243,7 @@ def empty_text_errors(entry) -> dict:
 def _long_text_errors(printed) -> dict:
     """ما طال بقيمة حقل بنيوي عن عموده، فلا يتسع له عند الترقيم."""
     limits = {field: Entry._meta.get_field(field).max_length for field in TEXT_FIELDS} | {"body": MAX_BODY_LENGTH}
-    message = _("صار نص في الكتاب أطول من حده بعد وضع مرجع التكليف فيه. اختصر النص أو مرجع المهمة.")
+    message = _("صار نص في الكتاب أطول من حده بعد ملء حقوله. اختصر النص أو القيمة التي تملأ الحقل.")
     return {field: message for field, limit in limits.items() if len(getattr(printed, field)) > limit}
 
 

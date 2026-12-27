@@ -39,6 +39,7 @@ WITHOUT_LETTER = "اكتملت هذه المهمة ولم يُعتمد كتاب 
 MANUAL = {"manual_reference": "77/س/2024", "manual_reference_on": today() - timedelta(days=90)}
 MANUAL_MARK = "مرجع يدوي"
 REFILL = "أعد الملء"
+NEEDS_REFILL = "يُعاد ملؤه من القالب الحالي"
 TOP = Classification.TOP_SECRET
 
 
@@ -167,6 +168,21 @@ class CreationTests(EndLetterTestCase):
             for label, source in ((refers, start), (report, self.entry_of(entry.about_report))):
                 with self.subTest(prefix=prefix, label=label):
                     self.assertContains(page, f'<dt>{label}</dt><dd><a href="{prefix}{reverse("correspondence:entry_detail", args=[source.pk])}">')
+
+    def test_start_letter_relation_is_its_kind(self):
+        start, entry = self.with_start()
+        for prefix, label in (("", "كتاب بدء مهمة"), ("/en", "Engagement start letter")):
+            with self.subTest(prefix=prefix):
+                page = self.as_user(self.director).get(prefix + reverse("correspondence:entry_detail", args=[entry.pk]))
+                self.assertEqual([str(row.relation) for row in page.context["linked"] if row == start], [label])
+
+    def test_results_report_without_engagement_is_issued(self):
+        """تقرير قديم بلا مهمة: يصدر برسالته العادية، ولا كتاب له ولا تنبيه."""
+        report = self.approved_report(engagement=None)
+        response = self.go("report_issue", report)
+        self.assertEqual(self.messages(response), "صدر التقرير.")
+        self.assertEqual(self.now(report).state, ReportState.ISSUED)
+        self.assertFalse(Entry.objects.filter(kind=Kind.END).exists())
 
     def test_only_results_reports_create_it(self):
         self.started()
@@ -461,6 +477,14 @@ class StructuralFieldTests(EndLetterTestCase):
         self.assertNotContains(self.page(self.director, entry), "<b>5</b>")
         self.assertIn("({عدد_التقرير} <b>5</b>)", self.approved_end(entry).body)
 
+    def test_text_over_its_limit_names_no_single_field(self):
+        """طال بعدد كتاب البدء لا بمرجع التكليف."""
+        entry = self.without_start()
+        self.update(entry, self.division_head, **{**MANUAL, "manual_reference": "س" * 90}, subject="س" * 450 + "{عدد_كتاب_البدء}")
+        problem = outgoing.submit_problem(self.fresh(entry), self.director)
+        self.assertIn("أطول من حده", problem)
+        self.assertNotIn("مرجع التكليف", problem)
+
     def test_other_kinds_take_no_manual_reference(self):
         entry = self.draft()
         self.update(entry, self.division_head, **MANUAL)
@@ -498,6 +522,151 @@ class StructuralFieldTests(EndLetterTestCase):
 class StartLetterTests(EndLetterTestCase):
     """كتاب البدء يُعتمد أو يُلغى أو يُحجب وكتاب الانتهاء قائم."""
 
+    def assertPendingAdvice(self, entry, reason):
+        """لا زر في صفحة كتاب معلّق: يُقال إنه يعود إلى مسودة أولاً، للمعتمد ولمن يعدّل المرجع اليدوي سواء."""
+        page = self.page(self.director, entry)
+        self.assertFalse(page.context["can"]["refill"])
+        refused = self.assertRefused(self.approve, entry).messages[0]
+        self.assertEqual(page.context["approval_problem"], refused)
+        for message in (refused, self.assertRefused(self.update, entry, self.division_head, manual_reference="79").messages[0]):
+            self.assertIn(reason, message)
+            self.assertIn("إلى مسودة", message)
+            self.assertNotIn(REFILL, message)
+
+    def test_refill_button_is_named_only_where_it_shows(self):
+        """من حُجب عنه قيد التقرير لا زر له، ورسالته رسالة من تعذّر ملء كتابه لعلّة في القالب، فلا يُستدل بها على محجوب."""
+        head = self.second_head()
+        for name in ("other start", "lost start", "removed field"):
+            with self.subTest(name):
+                engagement = self.started(self.make_engagement(Division.IT_PAYMENT_SYSTEMS))
+                if name == "other start":
+                    start = self.draft(engagement=engagement)
+                    entry = self.without_start(engagement)
+                    self.approve(self.submitted(start, self.director))
+                else:
+                    start, entry = self.with_start(engagement)
+                    if name == "lost start":
+                        self.call("cancel", start, "لم يخرج", actor=self.director)
+                body = "نص بلا حقول." if name == "removed field" else entry.body
+                self.update(entry, head, subject="انتهاء المهمة", body=body)
+
+                def shown():
+                    page = self.page(head, entry)
+                    problem = page.context["submit_problem"]
+                    self.assertEqual(page.context["can"]["refill"], f"اضغط «{REFILL}" in problem)
+                    return page.context["can"]["refill"], problem
+
+                self.assertTrue(shown()[0])
+                with mock.patch.object(outgoing, "_fill_from_template", side_effect=ValidationError("علّة في القالب")):
+                    broken = shown()
+                Entry.objects.filter(report=entry.about_report).update(classification=TOP)
+                self.assertEqual(shown(), broken)
+                self.assertFalse(broken[0])
+                self.assertNotIn(REFILL, broken[1])
+
+    def edit_with_manual(self, entry, change, user=None, prefix="", **typed):
+        """تُفتح صفحة التعديل، ثم يقع `change`، ثم تُرسل الصفحة كما كانت ومعها `typed`."""
+        client, url = self.as_user(user or self.division_head), prefix + reverse("correspondence:letter_edit", args=[entry.pk])
+        form = client.get(url).context["form"]
+        self.assertLessEqual(set(MANUAL), set(form.fields))
+        data = {name: "" if form[name].value() is None else form[name].value() for name in form.fields}
+        if data["manual_reference_on"]:
+            data["manual_reference_on"] = f"{data['manual_reference_on']:%Y/%m/%d}"
+        change()
+        data |= typed
+        return client.post(url, data), {name: value for name, value in data.items() if name not in MANUAL}, url
+
+    def test_typed_manual_reference_is_never_dropped_silently(self):
+        """اعتُمد كتاب البدء والصفحة مفتوحة، فزال الحقلان من النموذج: يُرفض الحفظ ويُذكر ما كُتب، ثم يُحفظ النص بلا مرجع."""
+        typed = {"manual_reference": "77/س/2024", "manual_reference_on": "2026/01/05", "subject": "موضوع كتبته"}
+        for prefix, reason in (("", "كتاب بدء معتمد في السجل"), ("/en", "has an approved start letter")):
+            with self.subTest(prefix=prefix):
+                engagement = self.started(self.make_engagement(Division.IT_PAYMENT_SYSTEMS))
+                start = self.draft(engagement=engagement)
+                entry = self.without_start(engagement)
+                before = self.seen(entry)
+                response, rest, url = self.edit_with_manual(
+                    entry, lambda: self.approve(self.submitted(start, self.director)), prefix=prefix, **typed
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, reason)
+                for value in typed.values():
+                    self.assertContains(response, value)
+                self.assertEqual((self.seen(entry), self.fresh(entry).manual_reference), (before, ""))
+                self.assertFalse(self.participants(entry))
+                again = self.as_user(self.division_head).post(url, rest)
+                self.assertRedirects(again, prefix + reverse("correspondence:entry_detail", args=[entry.pk]))
+                self.assertEqual((self.fresh(entry).subject, self.fresh(entry).manual_reference), ("موضوع كتبته", ""))
+
+    def test_manual_reference_after_another_refilled(self):
+        """أعاد غيره الملء والصفحة مفتوحة: المرجع المكتوب يُذكر، ولا يُطلب ملء تم."""
+        start = self.draft()
+        entry = self.without_start(self.engagement)
+
+        def refilled():
+            self.approve(self.submitted(start, self.director))
+            self.refill(entry, self.director)
+
+        response, _rest, _url = self.edit_with_manual(entry, refilled, manual_reference="77", manual_reference_on="2026/01/05")
+        self.assertContains(response, "كتاب بدء معتمد في السجل")
+        self.assertContains(response, "2026/01/05")
+        self.assertNotIn(REFILL, str(response.context["form"].non_field_errors()))
+        self.assertNotIn(NEEDS_REFILL, str(response.context["form"].non_field_errors()))
+
+    def test_untouched_manual_reference_does_not_stop_the_text(self):
+        """المرجع المحفوظ من قبل لم يتغير، فلا شيء يسقط: تعديل النص وحده يُحفظ."""
+        start = self.draft()
+        entry = self.without_start(self.engagement)
+        self.update(entry, self.division_head, **MANUAL)
+        response, _rest, _url = self.edit_with_manual(
+            entry, lambda: self.approve(self.submitted(start, self.director)), subject="موضوع كتبته"
+        )
+        self.assertEqual(response.status_code, 302)
+        entry = self.fresh(entry)
+        self.assertEqual((entry.subject, entry.manual_reference), ("موضوع كتبته", MANUAL["manual_reference"]))
+
+    def test_hidden_start_letter_gives_the_general_refusal_on_the_page(self):
+        """قبل الملء وبعده: الرفض العام وحده، بلا ذكر كتاب البدء."""
+        head = self.second_head()
+        for refills in (False, True):
+            with self.subTest(refills=refills):
+                engagement = self.started(self.make_engagement(Division.IT_PAYMENT_SYSTEMS))
+                start = self.draft(engagement=engagement)
+                entry = self.without_start(engagement)
+                self.update(entry, head, subject="انتهاء المهمة")  # مشارك، فيبقى يراه
+
+                def hidden(start=start, entry=entry, refills=refills):
+                    self.approve(self.submitted(start, self.director))
+                    self.call("reclassify", start, TOP, "limited_distribution", actor=self.director)
+                    if refills:
+                        self.refill(entry, self.director)
+
+                response, _rest, _url = self.edit_with_manual(
+                    entry, hidden, user=head, manual_reference="77", manual_reference_on="2026/01/05"
+                )
+                self.assertEqual(response.context["form"].non_field_errors()[0], REFUSAL)
+                self.assertNotContains(response, "كتاب بدء معتمد في السجل")
+                self.assertNotIn(self.fresh(start).reference, str(response.context["form"].non_field_errors()))
+                self.assertContains(response, "2026/01/05")
+                self.assertEqual(self.fresh(entry).manual_reference, "")
+
+    def test_edit_page_says_where_the_start_number_comes_from(self):
+        """اليدوي لا يُوصف بأنه من سجل البريد، وعدد التقرير يبقى منه."""
+        start = self.draft()
+        entry = self.without_start(self.engagement)
+
+        def sources():
+            page = self.get(self.division_head, "letter_edit", entry.pk).content.decode()
+            return page.count("يُملأ من سجل البريد"), page.count("يُملأ من «كتاب بدء خارج النظام» أدناه"), page.count("متى أُعيد ملء الكتاب")
+
+        self.assertEqual(sources(), (2, 2, 0))
+        self.update(entry, self.division_head, **MANUAL)
+        self.assertEqual(sources(), (2, 2, 0))
+        self.approve(self.submitted(start, self.director))
+        self.assertEqual(sources(), (2, 0, 2))
+        self.refill(entry, self.division_head)
+        self.assertEqual(sources(), (4, 0, 0))
+
     def test_start_draft_allows_manual_reference_until_approved(self):
         start = self.draft()
         entry = self.without_start(self.engagement)
@@ -512,7 +681,7 @@ class StartLetterTests(EndLetterTestCase):
             with self.subTest(name):
                 self.assertIn(REFILL, self.assertRefused(action).messages[0])
         Entry.objects.filter(pk=entry.pk).update(status=Status.PENDING)
-        self.assertIn(REFILL, self.assertRefused(self.approve, entry).messages[0])
+        self.assertPendingAdvice(entry, "كتاب بدء معتمد في السجل")
         Entry.objects.filter(pk=entry.pk).update(status=Status.DRAFT)
         # تعديل النص وحده يبقى جائزاً
         self.update(entry, self.division_head, subject="انتهاء المهمة")
@@ -541,7 +710,7 @@ class StartLetterTests(EndLetterTestCase):
         self.assertFalse(page.context["can"]["submit"])
         self.assertIn("لم يعد ساري العدد", page.context["submit_problem"])
         Entry.objects.filter(pk=entry.pk).update(status=Status.PENDING)
-        self.assertRefused(self.approve, entry)
+        self.assertPendingAdvice(entry, "لم يعد ساري العدد")
         Entry.objects.filter(pk=entry.pk).update(status=Status.DRAFT)
         refused = self.assertRefused(self.update, entry, self.division_head, **MANUAL)
         self.assertIn("لم يعد ساري العدد", refused.messages[0])

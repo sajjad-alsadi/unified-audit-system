@@ -9774,8 +9774,8 @@ msgstr "A directive must be an incoming letter linked to an unscheduled engageme
 msgid "لا يكون مصدر مرجع التكليف إلا وارداً."
 msgstr "The source of a directive reference must be an incoming letter."
 
-msgid "صار نص في الكتاب أطول من حده بعد وضع مرجع التكليف فيه. اختصر النص أو مرجع المهمة."
-msgstr "A text in the letter is over its limit once the directive reference is filled in. Shorten the text or the engagement's reference."
+msgid "صار نص في الكتاب أطول من حده بعد ملء حقوله. اختصر النص أو القيمة التي تملأ الحقل."
+msgstr "A text in the letter is over its limit once its fields are filled in. Shorten the text or the value that fills the field."
 
 msgid "ورُفع إلى «سري للغاية» ما طُبع فيه مرجع التكليف من كتب: %(letters)s."
 msgstr "These letters print the directive reference and were raised to top secret with it: %(letters)s."
@@ -9946,8 +9946,31 @@ msgstr "Enter both the start letter number and its date, or leave both empty."
 msgid "اكتملت هذه المهمة ولم يُعتمد كتاب انتهائها بعد."
 msgstr "This engagement is completed, but its end letter has not been approved yet."
 
-msgid "الكتاب الذي يشير إليه هذا الكتاب لم يعد ساري العدد، فلا يُقدَّم هذا ولا يُعتمد. أعده إلى مسودة إن كان قيد الاعتماد، ثم اضغط «أعد الملء من القالب الحالي»."
-msgstr "The letter this one refers to is no longer in force, so this one can be neither submitted nor approved. Return it to draft if it is pending approval, then select “Refill from the current template”."
+msgid "الكتاب الذي يشير إليه هذا الكتاب لم يعد ساري العدد، فلا يُقدَّم هذا ولا يُعتمد."
+msgstr "The letter this one refers to is no longer in force, so this one can be neither submitted nor approved."
+
+msgid "يلزم أن يعود هذا الكتاب إلى مسودة، ثم أن يُعاد ملؤه من القالب الحالي."
+msgstr "This letter must go back to draft and then be refilled from the current template."
+
+msgid "اضغط «أعد الملء من القالب الحالي» في صفحة هذا الكتاب."
+msgstr "Select “Refill from the current template” on this letter's page."
+
+msgid "يلزم أن يُعاد ملؤه من القالب الحالي؛ راجع مدير القسم."
+msgstr "It must be refilled from the current template. Contact the Head of Department."
+
+#, python-format
+msgid "حُذف من نص الكتاب الحقل {%(name)s} أو كُتب مكانه نص آخر. أعده إلى موضعه بقوسيه."
+msgstr "The field {%(name)s} was removed from the letter text or replaced with other text. Put it back with its braces."
+
+#, python-format
+msgid "لم يُحفظ شيء. ما كتبته باقٍ في النموذج أدناه، عدا المرجع اليدوي: %(values)s."
+msgstr "Nothing was saved. What you typed is still in the form below, except the manual reference: %(values)s."
+
+msgid "يُملأ من «كتاب بدء خارج النظام» أدناه، ولا يُقدَّم الكتاب إن حُذف من نصه. وقيمته الآن:"
+msgstr "Filled from “Start letter issued outside the system” below. The letter cannot be submitted if this field is removed from its text. Current value:"
+
+msgid "يؤخذ من كتاب البدء المعتمد في السجل متى أُعيد ملء الكتاب من القالب الحالي، ولا يُقدَّم الكتاب إن حُذف من نصه. وقيمته الآن:"
+msgstr "Taken from the approved start letter in the register once this letter is refilled from the current template. The letter cannot be submitted if this field is removed from its text. Current value:"
 
 msgid "بلا قيمة"
 msgstr "No value"
@@ -9997,13 +10020,13 @@ msgid "لا يقل تصنيف كتاب الانتهاء ولا نطاق تداو
 msgstr "An end letter cannot have a lower classification or a wider circulation than the start letter or the report entry."
 
 msgid "لا يُغيَّر تقرير كتاب الانتهاء ولا كتاب بدئه ولا مهمته بتعديل جماعي."
-msgstr "The report, start letter and engagement of a end letter cannot be changed in bulk."
+msgstr "The report, start letter and engagement of an end letter cannot be changed in bulk."
 
 msgid "لكتاب بدء لم يُسجَّل في سجل البريد. اكتب عدده وتاريخه معاً، ويظهران في صفحة القيد بوسم «مرجع يدوي»."
 msgstr "For a start letter that is not in the mail register. Enter both its number and its date. The entry page marks them as “Manual reference”."
 
-msgid "لهذه المهمة كتاب بدء معتمد في السجل، فمنه عدده وتاريخه لا من مرجع يدوي ولا من كتاب سابق. اضغط «أعد الملء من القالب الحالي» في صفحة هذا الكتاب."
-msgstr "This engagement has an approved start letter in the register. Its number and date must come from that letter, not from a manual reference or an earlier letter. Select “Refill from the current template” on this letter's page."
+msgid "لهذه المهمة كتاب بدء معتمد في السجل، فمنه عدده وتاريخه لا من مرجع يدوي ولا من كتاب سابق."
+msgstr "This engagement has an approved start letter in the register. Its number and date must come from that letter, not from a manual reference or an earlier letter."
 
 msgid "مرجع يدوي"
 msgstr "Manual reference"

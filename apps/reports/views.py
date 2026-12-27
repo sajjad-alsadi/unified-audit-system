@@ -867,7 +867,7 @@ def report_issue(request, pk):
         return _refuse_frozen_content(
             request, pk, exc, _("المحتوى المحفوظ عند اعتماد التقرير مفقود أو غير سليم؛ أُوقف الإصدار.")
         )
-    if report.report_type == ReportType.ENGAGEMENT_RESULTS:
+    if report.report_type == ReportType.ENGAGEMENT_RESULTS and report.engagement_id:  # وتقرير قديم قد يكون بلا مهمة
         _draft_end_letter(request, report)
     else:
         messages.success(request, _("صدر التقرير."))

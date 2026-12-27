@@ -67,7 +67,7 @@ from apps.correspondence.models import (
     TemplateVersion,
 )
 from apps.correspondence.numbering import may_set_opening, opening_required, opening_state, set_opening_numbers, today
-from apps.correspondence.templating import COMMISSION_REF, FIELDS, REQUIRED, available_fields, deferred_values
+from apps.correspondence.templating import COMMISSION_REF, FIELDS, REGISTER_FIELDS, REQUIRED, available_fields, deferred_values
 from apps.engagements.tabs import tab_url
 from apps.workpapers.evidence import MAX_FILE_SIZE_BYTES
 
@@ -1026,7 +1026,7 @@ def _linked_entries(user, entry):
 def _linked_relation(row):
     if row.direction == Direction.INCOMING:
         return _("الوارد")
-    return row.get_kind_display() if row.kind in (Kind.END, Kind.REPORT) else row.get_purpose_display()
+    return row.get_kind_display() if row.kind in (Kind.START, Kind.END, Kind.REPORT) else row.get_purpose_display()
 
 
 def _timeline(user, entry, rows):
@@ -1152,6 +1152,8 @@ def _edit_letter(request, pk, kinds, form_class, template, auto_id):
     if deferred.get(COMMISSION_REF, "") is None:  # المجدولة بلا تكليف
         del deferred[COMMISSION_REF]
     context = {"form": form, "entry": entry, "is_stale": bool(current), "deferred": deferred, "commission_field": COMMISSION_REF}
+    if entry.kind == Kind.END and not entry.refers_to_id:
+        context["unregistered_fields"] = REGISTER_FIELDS[:2]  # قيمتاهما من المرجع اليدوي لا من السجل
     return render_editor(request, template, {**context, **current})
 
 

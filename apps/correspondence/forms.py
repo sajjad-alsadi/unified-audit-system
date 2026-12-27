@@ -410,17 +410,32 @@ class LetterForm(LetterTextForm, ReadyForm):
 
     def __init__(self, *args, user, entry=None, **kwargs):
         super().__init__(*args, user=user, entry=entry, **kwargs)
+        self.withdrawn = {}
         numbered = Q(engagement=entry and entry.engagement_id, kind=Kind.START, status__in=outgoing.SIGNABLE_STATUSES)
         if entry and entry.kind == Kind.END and not entry.refers_to_id and not visible_entries(user).filter(numbered).exists():
             self.initial |= {name: getattr(entry, name) for name in outgoing.MANUAL_FIELDS}
         else:
-            for name in outgoing.MANUAL_FIELDS:
-                del self.fields[name]
+            self.withdrawn = {name: self.fields.pop(name) for name in outgoing.MANUAL_FIELDS}
+        self.entry, self.user = entry, user
         if entry is None:
             return
         self.initial["body"] = entry.body
         if entry.is_about_engagement:
             del self.fields["issuer"]
+
+    def clean(self):
+        """ما كُتب في حقلي المرجع اليدوي ثم زالا من النموذج والصفحة مفتوحة لا يسقط صامتاً: يُرفض الحفظ بسببه ويُذكر ما كُتب."""
+        data = super().clean()
+        if self.entry is None or self.entry.kind != Kind.END or self.entry.status not in outgoing.EDITABLE_STATUSES:
+            return data  # والمرقّم ترفضه الخدمة بسببه
+        sent = {name: self.data[name] for name in self.withdrawn if name in self.data}
+        if any(self.withdrawn[name].has_changed(getattr(self.entry, name), value) for name, value in sent.items()):
+            problems = [outgoing.manual_reference_problem(self.entry, self.user)]
+            if typed := " · ".join(f"\u2068{value}\u2069" for value in sent.values() if value.strip()):
+                kept = _("لم يُحفظ شيء. ما كتبته باقٍ في النموذج أدناه، عدا المرجع اليدوي: %(values)s.")
+                problems.append(kept % {"values": typed})
+            self.add_error(None, [problem for problem in problems if problem])
+        return data
 
     def offered_issuers(self, entry):
         return [Issuer(entry.issuer)] if entry and entry.is_about_engagement else super().offered_issuers(entry)
