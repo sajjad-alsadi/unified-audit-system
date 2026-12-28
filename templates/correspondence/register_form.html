@@ -1,0 +1,11 @@
+{% extends "layouts/form.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "كشف سجل البريد" %}{% endblock %}
+{% block page_title %}{% translate "كشف سجل البريد" %}{% endblock %}
+{% block page_crumb %}{% translate "سجل البريد" %}{% endblock %}
+{% block form_notice %}<p class="alert alert-info">{% blocktranslate %}ملف PDF بما يحق لك الاطلاع عليه من القيود المرقّمة في الفترة، ومنها المؤرشف والملغى. حده {{ limit }} قيد، والكشف الطويل قد يستغرق نحو دقيقة.{% endblocktranslate %}</p>{% endblock %}
+{% block form_body %}{{ form.non_field_errors }}<div class="uas-fields">{% field form.direction %}{% field form.date_from %}{% field form.date_to %}</div>{% endblock %}
+{% block form_actions %}
+{% translate "توليد الكشف" as submit_label %}{% url 'correspondence:entry_list' as cancel_url %}{% translate "إلغاء" as cancel_label %}
+{% include "components/form_actions.html" with submit_label=submit_label cancel_url=cancel_url cancel_label=cancel_label %}
+{% endblock %}

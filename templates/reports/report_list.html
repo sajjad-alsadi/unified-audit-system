@@ -4,11 +4,11 @@
 {% block page_title %}{% translate "التقارير الدورية" %}{% endblock %}
 {% block page_crumb %}{% translate "المتابعة" %}{% endblock %}
 {% block page_actions %}
-  <a data-editor="medium" aria-haspopup="dialog" hx-boost="false" data-go class="btn" data-variant="primary" href="{% url 'reports:report_create' %}">{% translate "إنشاء تقرير" %}</a>
-  <a class="btn" data-variant="outline" href="{% url 'reports:kpi_dashboard' %}">{% translate "لوحة المؤشرات" %}</a>
-  <a class="btn" data-variant="outline" href="{% url 'reports:role_exchange' %}">{% translate "تقرير تبادل الأدوار" %}</a>
-  <a class="btn" data-variant="outline" href="{% url 'reports:text_list' %}">{% translate "النصوص الثابتة" %}</a>
-  <a class="btn" data-variant="outline" href="{% url 'reports:import_dashboard' %}">{% translate "ترحيل Excel" %}</a>
+  {% if can.create %}<a data-editor="medium" aria-haspopup="dialog" hx-boost="false" data-go class="btn" data-variant="primary" href="{% url 'reports:report_create' %}">{% translate "إنشاء تقرير" %}</a>{% endif %}
+  {% if can.view_kpis %}<a class="btn" data-variant="outline" href="{% url 'reports:kpi_dashboard' %}">{% translate "لوحة المؤشرات" %}</a>{% endif %}
+  {% if can.view_role_exchange %}<a class="btn" data-variant="outline" href="{% url 'reports:role_exchange' %}">{% translate "تقرير تبادل الأدوار" %}</a>{% endif %}
+  {% if can.manage_texts %}<a class="btn" data-variant="outline" href="{% url 'reports:text_list' %}">{% translate "النصوص الثابتة" %}</a>{% endif %}
+  {% if can.import %}<a class="btn" data-variant="outline" href="{% url 'reports:import_dashboard' %}">{% translate "ترحيل Excel" %}</a>{% endif %}
 {% endblock %}
 {% block results %}
 {% translate "الرقم" as h_number %}{% translate "النوع" as h_type %}{% translate "السنة" as h_year %}
@@ -60,12 +60,12 @@
   <tbody>
     {% for report in page_obj.object_list %}
     <tr>
-      <td class="col-id" data-label="{% translate 'الرقم' %}"><a href="{% url 'reports:report_detail' report.pk %}">{{ report.report_number }}</a></td>
+      <td class="col-id" data-label="{% translate 'الرقم' %}"><a href="{% url 'reports:report_detail' report.pk %}">{% include "reports/_number.html" %}</a></td>
       <td class="col-text" data-label="{% translate 'النوع' %}">{{ report.get_report_type_display }}</td>
       <td class="col-text" data-label="{% translate 'السنة' %}">{{ report.period_year }}</td>
       <td class="col-text" data-label="{% translate 'الفصل' %}">{{ report.get_period_quarter_display|default:"—" }}</td>
       <td class="col-date" data-label="{% translate 'الشهر' %}">{{ report.period_month|default:"—" }}</td>
-      <td class="col-text" data-label="{% translate 'المهمة' %}">{{ report.engagement_ref }}</td>
+      <td class="col-text" data-label="{% translate 'المهمة' %}">{{ report.engagement_ref|bdi }}</td>
       <td class="col-status" data-label="{% translate 'الحالة' %}">{% status_badge report.state report.get_state_display %}</td>
     </tr>
     {% endfor %}

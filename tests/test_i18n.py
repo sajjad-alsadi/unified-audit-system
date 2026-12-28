@@ -87,6 +87,15 @@ class CatalogCoverageTests(TestCase):
         empty = [entry.msgid for entry in polib.pofile(str(CATALOG_PATH)) if not entry.msgstr.strip()]
         self.assertEqual(empty, [])
 
+    def test_catalog_has_no_template_variables(self):
+        """المتغير في الكتالوج %(x)s؛ و{{ x }} يظهر للمستخدم حرفياً."""
+        broken = [
+            entry.msgid
+            for entry in polib.pofile(str(CATALOG_PATH))
+            if any("{{" in text for text in (entry.msgid, entry.msgid_plural, entry.msgstr, *entry.msgstr_plural.values()))
+        ]
+        self.assertEqual(broken, [])
+
 
 class PercentSignTemplateStringsTests(TestCase):
     """نصوص القوالب الحاوية «%» تُترجَم فعلاً على صفحات الإنكليزية (tasks/plan-remaining-work.md S2).

@@ -72,6 +72,9 @@ EVENT_LABELS = {
     "recovery_codes_used": _("استخدام رمز استرداد"),
     "report_approved": _("اعتماد تقرير"),
     "report_corrected": _("تصحيح تقرير"),
+    "report_correction_submitted": _("تقديم تصحيح تقرير للاعتماد"),
+    "report_correction_rejected": _("رفض تصحيح تقرير"),
+    "report_correction_withdrawn": _("سحب تصحيح تقرير"),
     "report_created": _("إنشاء تقرير"),
     "report_distributed": _("توزيع تقرير"),
     "distribution_download_failed": _("تعذّر تنزيل نسخة توزيع"),
@@ -100,6 +103,43 @@ EVENT_LABELS = {
     "user_created": _("إنشاء مستخدم"),
     "user_deactivated": _("تعطيل مستخدم"),
     "user_activated": _("تفعيل مستخدم"),
+    "register_opening_set": _("ضبط رقم افتتاح سجل البريد"),
+    "register_exported": _("توليد كشف بسجل البريد"),
+    "correspondence_file_uploaded": _("رفع ملف إلى سجل البريد"),
+    "correspondence_file_withdrawn": _("سحب ملف من سجل البريد"),
+    "correspondence_file_previewed": _("معاينة ملف من سجل البريد"),
+    "correspondence_file_downloaded": _("تنزيل ملف من سجل البريد"),
+    "correspondence_file_integrity_failed": _("تعذر التحقق من سلامة ملف في سجل البريد"),
+    "incoming_registered": _("تسجيل بريد وارد"),
+    "incoming_updated": _("تعديل بيانات بريد وارد"),
+    "incoming_referred": _("إحالة بريد وارد"),
+    "incoming_closed": _("إغلاق بريد وارد"),
+    "entry_reopened": _("إعادة فتح قيد في سجل البريد"),
+    "entry_rearchived": _("إعادة قيد إلى أرشيف سجل البريد"),
+    "entry_reclassified": _("تغيير تصنيف قيد في سجل البريد"),
+    "entry_report_issued": _("إدراج تقرير في سجل الصادر"),
+    "entry_report_corrected": _("تصحيح تقرير له قيد في سجل الصادر"),
+    "entry_linked": _("تغيير مهمة قيد في سجل البريد"),
+    "entry_commission_linked": _("ربط الوارد المكلِّف بمهمته"),
+    "outgoing_created": _("إنشاء مسودة كتاب صادر"),
+    "outgoing_reply_set": _("تحديد الوارد الذي يرد عليه كتاب صادر"),
+    "outgoing_updated": _("تعديل محتوى كتاب صادر"),
+    "outgoing_draft_deleted": _("حذف مسودة كتاب صادر"),
+    "outgoing_submitted": _("تقديم كتاب صادر للاعتماد"),
+    "outgoing_reviewed": _("مراجعة كتاب صادر"),
+    "outgoing_returned": _("إعادة كتاب صادر إلى مسودة"),
+    "outgoing_approved": _("اعتماد كتاب صادر وترقيمه"),
+    "outgoing_issued": _("إصدار كتاب برفع نسخته الموقّعة"),
+    "outgoing_cancelled": _("إلغاء كتاب صادر معتمد"),
+    "letter_previewed": _("معاينة كتاب محرَّر"),
+    "letter_file_generated": _("توليد ملف كتاب معتمد"),
+    "letter_template_created": _("إنشاء مسودة نسخة من قالب كتاب"),
+    "letter_template_edited": _("تعديل مسودة قالب كتاب"),
+    "letter_template_previewed": _("معاينة نسخة من قالب كتاب"),
+    "letter_template_activated": _("تفعيل نسخة من قالب كتاب"),
+    "letter_template_discarded": _("إهمال مسودة قالب كتاب"),
+    "letter_gap_dismissed": _("إغلاق بند من نواقص الكتب"),
+    "user_head_title_changed": _("تغيير صفة مدير القسم أو معاونه"),
     "user_restored": _("استعادة مستخدم متأثر بخلل التعطيل"),
     "work_program_approved": _("اعتماد برنامج عمل"),
     "work_program_procedure_changed": _("تغيير إجراء في برنامج عمل"),
@@ -117,6 +157,7 @@ EVENT_LABELS = {
     "finding_returned": _("إرجاع ملاحظة للتعديل"),
     "finding_closed": _("إغلاق ملاحظة بعد التحقق من المعالجة"),
     "finding_sent_to_auditee": _("إرسال ملاحظة إلى عميل التدقيق"),
+    "finding_severity_corrected": _("تصحيح درجة خطر ملاحظة"),
     "management_pack_generated": _("توليد حزمة الإدارة"),
     "notification_preferences_updated": _("تحديث تفضيلات التنبيهات"),
     "ops_status_recorded": _("تسجيل الحالة التشغيلية"),
@@ -168,8 +209,9 @@ EVENT_LABELS = {
     "my_tasks_exported": _("تصدير مهامي"),
     "entity_exported": _("تصدير عالم التدقيق"),
     "followup_exported": _("تصدير متابعة الملاحظات"),
+    "report_details_updated": _("تعديل فترة تقرير أو اجتماع مناقشته"),
     "report_reviewed": _("مراجعة الشعبة لتقرير دوري"),
-    "report_issue_blocked": _("إيقاف إصدار تقرير لعدم مطابقة محتواه المعتمد"),
+    "report_issue_blocked": _("إيقاف إصدار تقرير أو تصحيحه لخلل في محتواه"),
     "report_version_integrity_failed": _("فشل التحقق من بصمة نسخة تقرير مخزّنة"),
     "distribution_password_viewed": _("عرض كلمة مرور نسخة التوزيع"),
     "kpi_exported": _("تصدير لوحة المؤشرات"),
@@ -182,3 +224,14 @@ EVENT_LABELS = {
 
 def event_label(code):
     return EVENT_LABELS.get(code, code)
+
+
+# تسمية ما لا يُفهم من مفتاحه في تفاصيل الحدث؛ وغيرها يُعرض بمفتاحه وقيمته كما سُجّلا
+DETAIL_LABELS = {"previous_replaced": _("حلّ محل وارد سابق")}
+
+
+def detail_rows(detail) -> list:
+    """(المفتاح أو تسميته، القيمة) لعرض التفاصيل."""
+    return [
+        (DETAIL_LABELS[key], _("نعم") if value else _("لا")) if key in DETAIL_LABELS else (key, value) for key, value in detail.items()
+    ]

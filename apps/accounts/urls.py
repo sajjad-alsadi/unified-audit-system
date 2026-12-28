@@ -23,6 +23,7 @@ urlpatterns = [
     path("admin/users/<uuid:user_id>/unlock/", views.admin_user_unlock, name="admin_user_unlock"),
     path("admin/users/<uuid:user_id>/mfa-reset/", views.admin_user_mfa_reset, name="admin_user_mfa_reset"),
     path("admin/users/<uuid:user_id>/force-password-change/", views.admin_user_force_password_change, name="admin_user_force_password_change"),
+    path("admin/users/<uuid:user_id>/head-title/", views.admin_user_head_title, name="admin_user_head_title"),
     path("admin/users/<uuid:user_id>/deactivate/", views.admin_user_deactivate, name="admin_user_deactivate"),
     path("admin/users/<uuid:user_id>/activate/", views.admin_user_activate, name="admin_user_activate"),
     path("admin/roles/", views.admin_roles, name="admin_roles"),

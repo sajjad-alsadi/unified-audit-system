@@ -1,0 +1,3 @@
+{% load ui %}
+{# مجموعة حقول معنونة داخل نموذج. المعاملات: title، fields (حقول مرتبطة، غير فارغة). #}
+<fieldset class="card uas-formsec"><legend>{{ title }}</legend><div class="uas-fields">{% for f in fields %}{% field f %}{% endfor %}</div></fieldset>

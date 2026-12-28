@@ -21,6 +21,7 @@ class AnnualReportBase(ReportsBase):
             report_number=number,
             state=state,
             created_by=self.auditor,
+            submitted_by=self.auditor if state == ReportState.UNDER_REVIEW else None,
         )
         report.refresh_from_db()
         return report
@@ -144,7 +145,7 @@ class AnnualOpinionWorkflowTests(AnnualReportBase):
         opinion.approved_by = self.head
         opinion.approved_at = timezone.now()
         opinion.save()
-        report.state = ReportState.UNDER_REVIEW
+        report.state, report.submitted_by = ReportState.UNDER_REVIEW, self.auditor
         report.reviewed_by = self.supervisor  # ن-11: الاعتماد يلي مراجعة الشعبة.
         report.save()
         _login_client(self.client, "rep_head")
@@ -161,6 +162,7 @@ class AnnualOpinionWorkflowTests(AnnualReportBase):
             report_number=1,
             state=ReportState.UNDER_REVIEW,
             created_by=self.auditor,
+            submitted_by=self.auditor,
             reviewed_by=self.supervisor,  # ن-11: الاعتماد يلي مراجعة الشعبة.
         )
         report.state = ReportState.APPROVED
