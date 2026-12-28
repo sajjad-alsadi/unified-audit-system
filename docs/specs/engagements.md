@@ -45,7 +45,7 @@
 | `quarter` | قائمة مرجعية | `q1..q4` — الربع المستهدف (س4.4: الفصل = ربع الخطة) |
 | `is_unscheduled` | boolean | افتراضياً False؛ True تُنشأ من `head` حصراً وبتكليف |
 | `plan_item_id` | FK ← `plan_items`، اختياري | إلزامي إذا `is_unscheduled=False`؛ **PROTECT**؛ لا مهمة من بند خطة غير فعّالة 🔶 (س9.2) |
-| `commission_ref` | varchar(200) | مرجع التكليف (الإدارة العليا/البنك المركزي/ظرف طارئ) — **إلزامي إذا `is_unscheduled=True`** (PRD 4.4) |
+| `commission_ref` | varchar(200) | مرجع التكليف (الإدارة العليا/البنك المركزي/ظرف طارئ) — **إلزامي إذا `is_unscheduled=True`** (PRD 4.4). يُكتب يدوياً أو يُؤخذ من وارد في سجل البريد ([`correspondence.md`](correspondence.md) §8.3) |
 | `division` | قائمة مرجعية | الشعبة المنفِّذة — إلزامي، من الشعب الأربع (D12) |
 | `title_ar` / `title_en` | varchar(300)/varchar(300) | عنوان المهمة؛ العربي إلزامي (D2) |
 | `linked_entity_id` | FK ← `auditable_entities` | الجهة الرئيسة الخاضعة للتدقيق — PROTECT |
@@ -153,7 +153,7 @@ cancelled (من planned أو in_progress فقط)
 
 | الحدث | التفاصيل المسجلة |
 |---|---|
-| `engagement_created` | الرقم، السنة، الربع، مجدولة/غير مجدولة، مرجع التكليف إن وجد، بند الخطة، الشعبة |
+| `engagement_created` | الرقم، السنة، الربع، مجدولة/غير مجدولة، مرجع التكليف إن وجد (أو معرّف الوارد المكلِّف وحده إن رُبطت به)، بند الخطة، الشعبة |
 | `engagement_updated` | الحقول المتغيرة (نمط `changed_fields`) |
 | `engagement_member_assigned` / `_unassigned` | العضو، من أسند، الوقت |
 | `independence_declared` | المهمة، العضو، الوقت |

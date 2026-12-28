@@ -1,4 +1,6 @@
+import re
 from io import StringIO
+from pathlib import Path
 
 from django.core.management import call_command
 from django.core.management.base import CommandError
@@ -71,6 +73,34 @@ class SeedTests(BaseUserTestCase):
         expected = {(role, "advance." + action) for role in ("head", "supervisor")
                     for action in ("view", "approve_note", "send_note", "approve_closure")}
         self.assertEqual(actual, expected | {("auditor", "advance.view")})
+
+    def test_correspondence_permissions_match_approved_spec_matrix(self):
+        call_command("seed_roles", stdout=StringIO())
+        actual = set(RolePermission.objects.filter(permission__code__startswith="correspondence.").values_list(
+            "role__code", "permission__code"))
+        actions = {
+            "head": ("view", "register", "refer", "prepare", "review", "approve", "templates_manage"),
+            "supervisor": ("view", "register", "refer", "prepare", "review"),
+            "auditor": ("view", "register", "prepare"),
+        }
+        self.assertEqual(actual, {(role, "correspondence." + a) for role, granted in actions.items() for a in granted})
+
+    def test_prd_9_2_has_a_correct_row_for_every_correspondence_permission(self):
+        call_command("seed_roles", stdout=StringIO())
+        prd = (Path(__file__).resolve().parents[1] / "docs/PRD-unified-audit-system-v0.7.md").read_text(encoding="utf-8")
+        matrix = prd.split("### 9.2 ", 1)[1].split("### 9.3 ", 1)[0]
+        roles = ("head", "supervisor", "auditor", "viewer", "sysadmin")
+        rows = {}
+        for line in matrix.splitlines():
+            if found := re.search(r"`(correspondence\.\w+)`", line):
+                cells = [cell.strip() for cell in line.strip("| ").split("|")][1:]
+                rows[found[1]] = {role for role, cell in zip(roles, cells, strict=True) if cell != "❌"}
+        granted = {}
+        for role, code in RolePermission.objects.filter(permission__code__startswith="correspondence.").values_list(
+            "role__code", "permission__code"
+        ):
+            granted.setdefault(code, set()).add(role)
+        self.assertEqual(rows, granted)
 
     def test_bundle_permissions_match_prd_9_2_matrix(self):
         call_command("seed_roles", stdout=StringIO())
@@ -237,6 +267,8 @@ class SeedTests(BaseUserTestCase):
             "task.assign", "task.execute", "periodic_review.write", "retention.review",
             "rcm.author", "rcm.review", "sampling.execute",
             "advance.view", "advance.approve_note", "advance.send_note", "advance.approve_closure",
+            "correspondence.view", "correspondence.register", "correspondence.refer", "correspondence.prepare",
+            "correspondence.review",
         ]))
 
     def test_report_permissions_match_approved_spec_matrix(self):

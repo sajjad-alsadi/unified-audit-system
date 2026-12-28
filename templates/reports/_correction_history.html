@@ -1,0 +1,28 @@
+{% load i18n ui %}
+<h2>{% translate "سجل التصحيحات" %}</h2>
+<div class="card">
+<section class="uas-tablewrap">
+<table class="table uas-cards"><caption class="sr-only">{% translate "سجل التصحيحات" %}</caption>
+  <thead>
+    <tr>
+      <th class="col-text" scope="col">{% translate "الحالة" %}</th>
+      <th class="col-text" scope="col">{% translate "سبب التصحيح" %}</th>
+      <th class="col-text" scope="col">{% translate "قدّمه" %}</th>
+      <th class="col-text" scope="col">{% translate "صاحب القرار" %}</th>
+      <th class="col-num" scope="col">{% translate "الإصدار" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for item in decided_corrections %}
+    <tr>
+      <td class="col-text" data-label="{% translate 'الحالة' %}">{% status_badge item.status item.get_status_display %}</td>
+      <td class="col-text" data-label="{% translate 'سبب التصحيح' %}">{{ item.reason }}{% if item.rejection_reason %}<br><small>{% translate "سبب الرفض" %}: {{ item.rejection_reason }}</small>{% endif %}</td>
+      <td class="col-text" data-label="{% translate 'قدّمه' %}">{{ item.submitted_by|bdi }}<br><small>{{ item.submitted_at|date:"Y/m/d H:i"|bdi }}</small></td>
+      <td class="col-text" data-label="{% translate 'صاحب القرار' %}">{{ item.decided_by|bdi }}<br><small>{{ item.decided_at|date:"Y/m/d H:i"|bdi }}</small></td>
+      <td class="col-num" data-label="{% translate 'الإصدار' %}">{{ item.version.version_no|default:"—"|bdi }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</section>
+</div>

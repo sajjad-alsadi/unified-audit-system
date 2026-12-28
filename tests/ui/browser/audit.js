@@ -103,12 +103,12 @@
   }
 
   // 7ب) حقل ممتد بعرض الصفحة: الحد من رموز عرض الحقول (--field-w 32rem، --field-w-sm 12rem، --field-w-wide 48rem) مع هامش
-  // (خارج الفلاتر والخلايا وOTP والحوارات)
+  // (خارج الفلاتر والخلايا وOTP والحوارات). حقل السطر الكامل في FormSection يملأ بطاقته فحدّه حدّ textarea
   for (const e of els.filter((x) => x.matches('select, textarea, input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=image])'))) {
     if (e.closest('.uas-filters, td, th, .uas-otp, dialog')) continue;
     const w = e.getBoundingClientRect().width;
     const short = ['number', 'date', 'time', 'datetime-local'].includes(e.type);
-    const limit = e.tagName === 'TEXTAREA' ? 776 : short ? 220 : 520;
+    const limit = e.tagName === 'TEXTAREA' || e.matches('.uas-formsec :is([data-wide],[type=file])') ? 776 : short ? 220 : 520;
     if (w > limit) add('field_too_wide', `${desc(e)} w=${Math.round(w)}>${limit}`);
   }
 

@@ -1,0 +1,4 @@
+{% load i18n ui %}
+{# الإحالة القائمة: referral #}
+<p>{% translate "محال إلى" %}: {{ referral.assignee.full_name|default:referral.assignee.username }}</p>
+{% if referral.due_on %}<p>{% translate "المهلة" %}: {{ referral.due_on|date:"Y/m/d"|bdi }}</p>{% endif %}

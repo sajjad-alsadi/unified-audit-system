@@ -41,6 +41,15 @@ PROGRAM_LINK = "فتح برنامج العمل"
 
 
 class EngagementDetailTabsTests(BaseUserTestCase):
+    def test_commission_reference_is_isolated(self):
+        """بلا عزل يُعرض 4/1/12-A في الصفحة العربية A-4/1/12."""
+        Engagement.objects.filter(pk=self.engagement.pk).update(is_unscheduled=True, plan_item=None, commission_ref="4/1/12-A")
+        self._login("chief")
+        for prefix, label in (("", "مرجع التكليف"), ("/en", "Directive reference")):
+            with self.subTest(prefix=prefix):
+                page = self.client.get(prefix + reverse("engagements:engagement_detail", args=[self.engagement.pk]))
+                self.assertContains(page, f"{label}: <bdi>4/1/12-A</bdi>")
+
     def setUp(self):
         super().setUp()
         SeedRoles().handle()
@@ -111,7 +120,7 @@ class EngagementDetailTabsTests(BaseUserTestCase):
             self.assertNotContains(response, text)
         keys, active = self._links(response)
         self.assertEqual(active, ["overview"])
-        self.assertEqual(keys, ["overview", "tasks", "program", "workpapers", "evidence", "findings", "report"])  # + الأدلة والتقرير (PRD س5.2 بند 3)
+        self.assertEqual(keys, ["overview", "tasks", "program", "workpapers", "evidence", "findings", "report", "letters"])  # + الأدلة والتقرير (PRD س5.2 بند 3)
 
     def test_each_tab_shows_only_its_own_content(self):
         marks = {"tasks": TASK, "program": PROGRAM_LINK, "workpapers": PAPER, "findings": FINDING}

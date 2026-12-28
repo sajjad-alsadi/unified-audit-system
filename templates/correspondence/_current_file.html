@@ -1,0 +1,6 @@
+{% load i18n ui %}
+{# ملف في بطاقة «المحتوى الحالي»: رافعه ووقته ومعاينته تميّزه عن سابق بالاسم نفسه. التنزيل في تبويب مستقل كي لا يغادر النموذج. #}
+<div class="uas-file">{{ file.get_role_display }}: {{ file.original_filename|file_name }}{% if file.is_new %} <span class="badge" data-variant="outline">{% translate "أُضيف بعد فتح الصفحة" %}</span>{% endif %}
+<p>{{ file.uploaded_by.full_name|default:file.uploaded_by.username }} · {{ file.uploaded_at|date:"Y/m/d H:i"|bdi }}</p>
+<div class="uas-actions">{% url 'correspondence:file_download' file.pk as download_url %}{% with kind=file.original_filename|preview_kind:file.size_bytes %}{% if kind %}{% url 'correspondence:file_preview' file.pk as preview_url %}{% include "components/preview_button.html" with url=preview_url download_url=download_url name=file.original_filename kind=kind %}{% endif %}{% endwith %}
+<a class="btn" data-variant="outline" data-size="sm" hx-boost="false" target="_blank" rel="noopener" href="{{ download_url }}">{% translate "تنزيل" %}</a></div></div>

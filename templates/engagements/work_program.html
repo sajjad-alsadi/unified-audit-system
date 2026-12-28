@@ -1,7 +1,7 @@
 {% extends "layouts/detail.html" %}
 {% load i18n ui %}
 {% block title %}{{ engagement.engagement_number|bdi }} — {% translate "برنامج العمل" %}{% endblock %}
-{% block page_title %}{% translate "برنامج العمل" %} — {{ engagement.engagement_number }}{% endblock %}
+{% block page_title %}{% translate "برنامج العمل" %} — {{ engagement.engagement_number|bdi }}{% endblock %}
 {% block page_crumb %}{% translate "التدقيق" %}{% endblock %}
 {% block page_actions %}
 {% if not program and can_manage %}

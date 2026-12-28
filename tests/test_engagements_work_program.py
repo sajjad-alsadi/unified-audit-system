@@ -35,6 +35,15 @@ def _login(client, username):
 
 
 class WorkProgramViewTests(BaseUserTestCase):
+    def test_engagement_number_in_the_heading_is_isolated(self):
+        """بلا عزل يُعرض 3-3-2026 في العنوان العربي معكوساً 2026-3-3."""
+        _login(self.client, "chief")
+        url = reverse("engagements:work_program", args=[self.engagement.pk])
+        for prefix, heading in (("", "برنامج العمل"), ("/en", "Work program")):
+            with self.subTest(prefix=prefix):
+                page = self.client.get(prefix + url)
+                self.assertContains(page, f"<h1>{heading} — <bdi>{self.engagement.engagement_number}</bdi></h1>")
+
     def setUp(self):
         super().setUp()
         SeedRoles().handle()

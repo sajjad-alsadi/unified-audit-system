@@ -90,7 +90,7 @@
   <tbody>
     {% for hold in holds %}
     <tr>
-      <td class="col-text" data-label="{{ h_engagement }}"><span class="badge" data-variant="warning">{% translate "محجوز رقابيًا" %}</span> {{ hold.engagement_number }} — {{ hold.engagement_title }}</td>
+      <td class="col-text" data-label="{{ h_engagement }}"><span class="badge" data-variant="warning">{% translate "محجوز رقابيًا" %}</span> {{ hold.engagement_number|bdi }} — {{ hold.engagement_title }}</td>
       <td class="col-date" data-label="{{ h_eligible }}">{{ hold.eligible_at }}</td>
     </tr>
     {% empty %}

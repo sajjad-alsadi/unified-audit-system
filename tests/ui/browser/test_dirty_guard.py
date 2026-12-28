@@ -18,6 +18,7 @@ from tests.ui.matrix import ROLE_ORDER, landed_on_requested, matrix_plan
 FORM_ROUTES = [
     "accounts:admin_user_create", "accounts:password_change", "findings:recommendation_edit",
     "periodic_review:create", "periodic_review:edit", "reports:annual_opinion_write", "reports:report_create",
+    "reports:report_details_edit",
     "universe:assessment_create", "universe:entity_create", "universe:entity_edit", "workpapers:workpaper_create",
     "workpapers:workpaper_edit", "sampling:run_create", "txn_analysis:import_create",
     "engagements:engagement_create", "planning:item_create", "planning:plan_create", "tasks:task_create",

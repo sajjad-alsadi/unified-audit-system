@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+{# الورقة الرسمية للكتب (docs/specs/correspondence.md §7.1)، بالشكل الذي اعتمده المالك. نصها عربي ثابت لا يتبع لغة الواجهة، فلا يمر بالترجمة. #}
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>كتاب رسمي</title>
+<style>
+  @font-face { font-family: "Naskh"; src: url("{{ font_dir }}/NotoNaskhArabic-Regular.ttf"); }
+  @font-face { font-family: "Naskh"; font-weight: bold; src: url("{{ font_dir }}/NotoNaskhArabic-Bold.ttf"); }
+  /* الحروف اللاتينية وما ينقص خط النسخ من علامات الترقيم؛ والأرقام والفراغ له */
+  @font-face { font-family: "Latin"; src: url("{{ font_dir }}/tajawal-latin-400.woff2");
+    unicode-range: U+0022-002B, U+002D, U+002F, U+003B-007E, U+00A1-00AA, U+00AC, U+00AE-00BA, U+00BC-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2002-2122, U+2212; }
+  @font-face { font-family: "Latin"; font-weight: bold; src: url("{{ font_dir }}/tajawal-latin-700.woff2");
+    unicode-range: U+0022-002B, U+002D, U+002F, U+003B-007E, U+00A1-00AA, U+00AC, U+00AE-00BA, U+00BC-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2002-2122, U+2212; }
+  /* الأخير دائماً: الرموز وما ليس في الخطين قبله. ما لا يغطيه يُطبع رقمه (`printable_text`) */
+  @font-face { font-family: "Symbols"; src: url("{{ font_dir }}/DejaVuSans.ttf"); }
+  @font-face { font-family: "Symbols"; font-weight: bold; src: url("{{ font_dir }}/DejaVuSans-Bold.ttf"); }
+
+  @page { size: A4; margin: 50mm 22mm 27mm; }
+  body { margin: 0; font: 14pt/1.75 "Latin", "Naskh", "Symbols"; color: #000; overflow-wrap: anywhere; }
+  p { margin: 0 0 3.5mm; }
+
+  /* يتكرر في كل صفحة */
+  .f { position: fixed; white-space: nowrap; }
+  .paper { top: -50mm; right: -22mm; width: 210mm; height: 297mm; z-index: -1; }
+  .dep { top: -34.2mm; left: 36mm; width: 63mm; text-align: center; color: #0b7a80; font-size: 13.5pt; line-height: 10mm; }
+  .no, .dt { right: 4mm; font-size: 12pt; line-height: 6mm; }
+  .no { top: -15.6mm; }
+  .dt { top: -9.9mm; }
+  .wm { top: 75mm; left: 0; right: 0; text-align: center; font-size: 110pt; line-height: 1; color: rgba(0, 0, 0, 0.08); transform: rotate(-35deg); }
+
+  .to { font-weight: bold; font-size: 15pt; margin-bottom: 2mm; }
+  .su { font-weight: bold; font-size: 15pt; text-align: center; text-decoration: underline; margin: 3mm 0 4mm; }
+  .hi { font-weight: bold; }
+  .to, .su, .hi { break-after: avoid; }
+  /* لا ينفصل التوقيع وحده: يتبعه سطران على الأقل من النص، من الفقرة الأخيرة ومما قبلها إن كانت سطراً واحداً */
+  .text { text-align: justify; orphans: 2; widows: 2; }
+  .text:last-of-type { break-before: avoid; }
+  .end { break-before: avoid; break-inside: avoid; text-align: center; font-weight: bold; font-size: 15pt; }
+  .thx { margin-top: 12mm; }
+  .sig { margin: 46mm 88mm 0 0; width: 78mm; line-height: 1.6; }
+</style>
+</head>
+<body>
+<img class="f paper" src="data:image/png;base64,{{ paper }}" alt="">
+{% if draft %}<div class="f wm">مسودة</div>{% endif %}
+<div class="f dep">قسم الرقابة والتدقيق الداخلي</div>
+<div class="f no"><bdi dir="ltr">{{ reference }}</bdi></div>
+<div class="f dt"><bdi dir="ltr">{{ dated_on }}</bdi></div>
+<p class="to">إلى/ {{ addressee }}</p>
+<p class="su">م/ {{ subject }}</p>
+<p class="hi">تحية طيبة..</p>
+{% for paragraph in paragraphs %}<p class="text">{{ paragraph }}</p>
+{% endfor %}<div class="end">
+  <div class="thx">مـــــــــــــع التقديـــــــــــــر..</div>
+  <div class="sig"><div>{{ signatory_name }}</div><div>{{ signatory_title }}</div></div>
+</div>
+</body>
+</html>

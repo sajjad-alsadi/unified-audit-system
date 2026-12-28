@@ -50,7 +50,7 @@
     {% for row in rows %}
     <tr>
       <td class="col-text" data-label="{% translate 'الحدث' %}">
-        {% if row.url %}<a href="{{ row.url }}">{{ row.notification.title }}</a>{% else %}{{ row.notification.title }}{% endif %}
+        <span>{% if row.url %}<a href="{{ row.url }}">{{ row.notification.title }}</a>{% else %}{{ row.notification.title }}{% endif %}{% if row.reference %} · {{ row.reference|bdi }}{% endif %}</span>
       </td>
       <td class="col-text" data-label="{% translate 'وقت التوليد' %}">{{ row.notification.created_at|date:"Y/m/d H:i"|bdi }}</td>
       <td class="col-text" data-label="{% translate 'حالة القراءة' %}">{% if row.notification.is_read %}{% translate "مقروء" %}{% else %}{% translate "غير مقروء" %}{% endif %}</td>
