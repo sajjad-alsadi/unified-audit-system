@@ -16,7 +16,7 @@ from apps.notifications.models import Event, Notification
 from apps.planning.models import AnnualPlan, MandatoryReference, PlanItem
 from apps.reports.models import PeriodicReport, ReportState, ReportType, ReportVersion
 from apps.universe.models import AuditableEntity
-from tests.base import BaseUserTestCase, make_user
+from tests.base import BaseUserTestCase, make_user, open_register
 from tests.test_tasks_views import _login
 from tests.test_planning_changes import _item_post_data
 
@@ -25,6 +25,7 @@ class ReportNotificationTests(BaseUserTestCase):
     def setUp(self):
         super().setUp()
         SeedRoles().handle()
+        open_register()
         self.head = make_user("chief", "head")
         self.head2 = make_user("chief2", "head")
         self.supervisor = make_user("planner", "supervisor")
@@ -43,6 +44,8 @@ class ReportNotificationTests(BaseUserTestCase):
         # الاعتماد يتطلب مراجعة شعبة سابقة من غير المُعِدّ (ع-02، ن-11).
         reviewed_by = self.supervisor if state != ReportState.DRAFT else None
         PeriodicReport.objects.filter(pk=self.report.pk).update(state=state, reviewed_by=reviewed_by)
+        if state == ReportState.APPROVED:  # الإصدار يأخذ رمز المُصدِر من صفة المعتمد
+            PeriodicReport.objects.filter(pk=self.report.pk).update(approved_by=self.head)
 
     def test_submit_for_review_notifies_the_approvers_not_the_actor(self):
         # المُعِدّ يقدّم تقريره للمراجعة (ن-11): التقديم بصلاحية الإنشاء لا المراجعة.
@@ -72,14 +75,22 @@ class ReportNotificationTests(BaseUserTestCase):
     def test_issue_and_correct_notify_the_whole_audit_team_but_not_auditee_or_sysadmin(self):
         self._state(ReportState.APPROVED)
         _login(self.client, "chief")
-        # يُفترض وجود قالب PDF للنوع (م-43 يمنع إصدار نوع بلا قالب)، والنسخة نفسها مُحاكاة.
+
+        def version(report, user, watermarked, snapshot, correction_reason=""):
+            number = report.versions.count() + 1
+            row = ReportVersion(report=report, version_no=number, is_watermarked=watermarked, created_by=user, correction_reason=correction_reason)
+            return ReportVersion.objects.bulk_create([row])[0]
+
+        # يُفترض وجود قالب PDF للنوع (م-43 يمنع إصدار نوع بلا قالب)، والنسخة نفسها بلا ملف.
         with mock.patch("apps.reports.views.pdf_service.has_pdf_template", return_value=True), mock.patch(
-            "apps.reports.views.pdf_service.generate_report_version",
-            return_value=mock.Mock(version_no=1, sha256="x", content_sha256="y"),
+            "apps.reports.views.pdf_service.generate_report_version", side_effect=version
         ):
             self.client.post(reverse("reports:report_issue", args=[self.report.pk]))
             self.assertEqual(self._recipients(Event.REPORT_ISSUED), ["auditor1", "chief2", "planner", "watcher"])
             self.client.post(reverse("reports:report_correct", args=[self.report.pk]), {"reason": "تصحيح رقم في الجدول"})
+            self.assertEqual(Notification.objects.filter(event_code=Event.REPORT_ISSUED).count(), 4, "التقديم ليس إصداراً")
+            _login(self.client, "chief2")
+            self.client.post(reverse("reports:correction_approve", args=[self.report.corrections.get().pk]))
         self.assertEqual(Notification.objects.filter(event_code=Event.REPORT_ISSUED).count(), 8, "التصحيح تنبيه مميَّز")
 
     def test_distribution_notifies_other_heads_only(self):

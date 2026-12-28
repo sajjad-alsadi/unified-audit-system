@@ -397,6 +397,19 @@ class RetentionViewTests(RetentionSetup):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, engagement.engagement_number)
 
+    def test_held_engagement_number_is_isolated_and_page_date_is_shown(self):
+        engagement = self.make_engagement()
+        items = self.populate(engagement)
+        Finding.objects.filter(pk=items["finding"].pk).update(regulatory_hold=True)
+        self.complete(engagement, timezone.now() - TEN_YEARS - timedelta(days=30))
+        _login(self.client, self.head)
+        for prefix, updated in (("", "آخر تحديث: "), ("/en", "Last updated: ")):
+            with self.subTest(prefix=prefix):
+                response = self.client.get(prefix + reverse("retention:register"))
+                self.assertContains(response, f"<bdi>{engagement.engagement_number}</bdi> — {engagement.title_ar}")
+                self.assertRegex(response.content.decode(), rf"{updated}[^<{{]*\d{{4}}")
+                self.assertNotContains(response, "{{")
+
     def test_nav_link_visible_for_head(self):
         _login(self.client, self.head)
         response = self.client.get(reverse("core:dashboard"))

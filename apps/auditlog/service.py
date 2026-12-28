@@ -111,7 +111,7 @@ def record(event_code, *, actor=None, username="", ip=None, object_type="", obje
             created_at=timezone.now(),
         )
         event.entry_hash = compute_entry_hash(event)
-        event.save()
+        event.save(force_insert=True)  # بلا محاولة UPDATE: دور التطبيق لا يملكه على هذا الجدول
     return event
 
 

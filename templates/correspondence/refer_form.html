@@ -1,0 +1,12 @@
+{% extends "layouts/form.html" %}
+{% load i18n ui %}
+{% block title %}{% if entry.current_referral %}{% translate "إعادة إحالة وارد" %}{% else %}{% translate "إحالة وارد" %}{% endif %}{% endblock %}
+{% block page_title %}{% if entry.current_referral %}{% translate "إعادة إحالة وارد" %}{% else %}{% translate "إحالة وارد" %}{% endif %}{% endblock %}
+{% block page_crumb %}{% translate "سجل البريد" %}{% endblock %}
+{% block page_subtitle %}{{ entry.get_kind_display }} {{ entry.reference|bdi }}{% endblock %}
+{% block form_notice %}{% if entry.current_referral %}<div class="alert alert-info">{% include "correspondence/_current_referral.html" with referral=entry.current_referral %}<p>{% translate "تسقط رؤية المُحال إليه الحالي إن اخترت غيره، ما لم تكن له صفة أخرى في القيد. وتبقى الإحالة السابقة في صفحة القيد." %}</p></div>{% endif %}{% endblock %}
+{% block form_body %}{{ form.non_field_errors }}{{ form.seen_referral_id }}<div class="uas-fields">{% field form.assignee %}{% field form.due_on %}{% field form.instructions %}</div>{% endblock %}
+{% block form_actions %}
+{% translate "إحالة" as submit_label %}{% url 'correspondence:entry_detail' entry.pk as cancel_url %}{% translate "إلغاء" as cancel_label %}
+{% include "components/form_actions.html" with submit_label=submit_label cancel_url=cancel_url cancel_label=cancel_label %}
+{% endblock %}

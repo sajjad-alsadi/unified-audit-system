@@ -27,6 +27,8 @@ class Event(models.TextChoices):
     REPORT_APPROVED = "report_approved", _("اعتماد تقرير")
     REPORT_ISSUED = "report_issued", _("إصدار أو تصحيح تقرير")
     REPORT_DISTRIBUTED = "report_distributed", _("توزيع تقرير")
+    REPORT_CORRECTION_SUBMITTED = "report_correction_submitted", _("تصحيح تقرير ينتظر اعتمادك")
+    REPORT_CORRECTION_DECIDED = "report_correction_decided", _("اعتماد تصحيح قدّمته لتقرير أو رفضه")
     PLAN_APPROVED = "plan_approved", _("اعتماد الخطة السنوية")
     PLAN_CHANGED = "plan_changed", _("تعديل الملحق التشغيلي للخطة")
     MFA_RESET = "mfa_reset", _("أُعيد ضبط المصادقة الثنائية لحسابك")
@@ -37,6 +39,11 @@ class Event(models.TextChoices):
     FINDING_DECISION = "finding_decision", _("قرار اعتماد ملاحظة أو إرجاعها")
     RESPONSE_DECISION = "response_decision", _("قرار مراجعة رد الإدارة")
     DESTRUCTION_STEP = "destruction_step", _("خطوة في طلب إتلاف")
+    CORRESPONDENCE_PENDING = "correspondence_pending", _("كتاب صادر ينتظر مراجعتك أو اعتمادك")
+    CORRESPONDENCE_DECIDED = "correspondence_decided", _("اعتماد كتاب صادر أو إعادته إلى مسودة")
+    CORRESPONDENCE_REFERRED = "correspondence_referred", _("أُحيل إليك وارد")
+    CORRESPONDENCE_DUE = "correspondence_due", _("بقي يوم على مهلة وارد محال إليك")
+    CORRESPONDENCE_OVERDUE = "correspondence_overdue", _("تجاوز مهلة وارد محال")
 
 
 EMAIL_EVENTS = frozenset(

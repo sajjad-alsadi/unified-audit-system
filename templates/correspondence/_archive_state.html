@@ -1,0 +1,7 @@
+{% load i18n %}
+{# أعلى متن القيد: مؤرشف للقراءة فقط وما بيد القارئ، أو معاد فتحه وكيف يعود #}
+{% if archived %}<p class="alert alert-info"><b>{% blocktranslate with year=entry.year %}هذا القيد في أرشيف سنة {{ year }}، وهو للقراءة فقط.{% endblocktranslate %}</b>
+{% if can.reopen %}{% translate "لتغييره أعد فتحه بسبب يُحفظ في القيد، وتُسجَّل إعادة الفتح في سجل التدقيق." %}{% else %}{% translate "يعيد فتحه مدير القسم أو معاونه." %}{% endif %}
+{% if reclassify_form %}{% translate "ويمكنك رفع تصنيفه دون إعادة فتحه." %}{% endif %}</p>
+{% elif entry.reopened_at and entry.is_from_previous_year %}<p class="alert alert-warning"><b>{% blocktranslate with year=entry.year %}أُعيد فتح هذا القيد من سجل سنة {{ year }}.{% endblocktranslate %}</b>
+{% if entry.direction == "incoming" %}{% translate "يعود إلى الأرشيف بإغلاقه." %}{% elif entry.status == "cancelled" %}{% translate "يبقى ملغى برقمه، وتتغير مهمته وتصنيفه فقط، ثم يُعاد إلى الأرشيف." %}{% elif entry.kind == "report" %}{% translate "يتغير تصنيفه، ومهمته تتبع التقرير. ويعيده إلى الأرشيف رفع نسخة موقّعة لآخر إصدار من التقرير." %}{% else %}{% translate "تتغير مهمته وتصنيفه، وتُرفع نسخة موقّعة أحدث. ورفعها يعيده إلى الأرشيف." %}{% endif %}</p>{% endif %}

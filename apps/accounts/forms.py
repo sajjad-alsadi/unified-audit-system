@@ -1,8 +1,11 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
-from apps.accounts.models import EMAIL_DOMAIN, AccessRequest, Permission, Role
+from apps.accounts.models import EMAIL_DOMAIN, AccessRequest, HeadTitle, Permission, Role
 from apps.universe.models import AuditableEntity
+
+
+INELIGIBLE_ROLE_MSG = _("دور المستخدم المستهدف غير مؤهل لهذه الصلاحية؛ لا تُمنح له.")
 
 
 class LoginForm(forms.Form):
@@ -97,6 +100,16 @@ class UserCreateForm(forms.Form):
     )
 
 
+class HeadTitleForm(forms.Form):
+    head_title = forms.ChoiceField(label=_("الصفة"), choices=HeadTitle.choices, required=False)
+
+    def clean_head_title(self):
+        # «غير محدد» قيمة صريحة؛ غياب الحقل من الطلب لا يمسح صفة قائمة
+        if "head_title" not in self.data:
+            raise forms.ValidationError(_("اختر الصفة من القائمة."))
+        return self.cleaned_data["head_title"]
+
+
 class AccessRequestForm(forms.ModelForm):
     class Meta:
         model = AccessRequest
@@ -157,6 +170,12 @@ class AccessRequestForm(forms.ModelForm):
         elif request_type == AccessRequest.TYPE_GRANT_PERMISSION:
             if target_permission is None:
                 raise forms.ValidationError(_("يجب تحديد الصلاحية المطلوبة عند طلب منح صلاحية."))
+            from apps.accounts.models import User
+
+            username = (cleaned.get("target_username") or "").strip()
+            target = User.objects.select_related("role").filter(username=username, is_deleted=False).first()
+            if target is not None and not target.is_eligible_for(target_permission.code):
+                raise forms.ValidationError(INELIGIBLE_ROLE_MSG)
             cleaned["target_role"] = None
         elif request_type == AccessRequest.TYPE_REVOKE_PERMISSION:
             from apps.accounts.models import UserPermission

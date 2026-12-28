@@ -1,0 +1,19 @@
+{% extends "layouts/form.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "تعديل مسودة القالب" %}{% endblock %}
+{% block page_title %}{% translate "تعديل مسودة القالب" %}{% endblock %}
+{% block page_crumb %}{% translate "قوالب الكتب" %}{% endblock %}
+{% block page_subtitle %}{{ version.template }} — {% blocktranslate with number=version.version_no %}النسخة {{ number }}{% endblocktranslate %}{% endblock %}
+{% block form_notice %}
+{% if is_stale %}<div class="alert alert-warning" role="alert"><p>{% translate "تغيّرت المسودة بعد فتح الصفحة، فلم تُحفظ تعديلاتك. ما كتبته باقٍ في النموذج أدناه؛ قارنه بالنص الحالي ثم احفظ ليحل محله." %}</p></div>{% endif %}
+{% if edited_by_other %}<p class="alert alert-warning">{% translate "عدّل هذه المسودة غيرك، ومن عدّل نسخة لا يفعّلها. إن حفظت تعديلك فلن يستطيع أي منكما تفعيلها." %}</p>{% endif %}
+{% endblock %}
+{% block form_body %}{{ form.non_field_errors }}{{ form.seen_fingerprint }}{% if is_stale %}<div class="card"><header><h2>{% translate "النص الحالي" %}</h2></header><section>{% include "correspondence/_template_text.html" %}</section></div>{% endif %}{% for section in form.sections %}{% include "components/form_section.html" with title=section.title fields=section.fields only %}{% endfor %}
+<div class="card"><header><h2>{% translate "حقول هذا القالب" %}</h2></header><section>
+<p class="uas-hint">{% translate "اكتب الحقل بقوسيه في أي جزء من النص، فتحل قيمته محله عند إعداد الكتاب." %}</p>
+<dl class="uas-dl">{% for field in fields %}<dt lang="ar" dir="rtl">{{ "{" }}{{ field.name }}{{ "}" }}</dt><dd>{{ field.label }}{% if field.is_required %} <b>{% translate "إلزامي." %}</b>{% endif %}</dd>{% endfor %}</dl>
+</section></div>{% endblock %}
+{% block form_actions %}
+{% translate "حفظ المسودة" as submit_label %}{% url 'correspondence:template_detail' version.pk as cancel_url %}{% translate "إلغاء" as cancel_label %}
+{% include "components/form_actions.html" with submit_label=submit_label cancel_url=cancel_url cancel_label=cancel_label %}
+{% endblock %}

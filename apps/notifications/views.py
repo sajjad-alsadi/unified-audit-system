@@ -10,19 +10,25 @@ from apps.accounts.middleware import client_ip
 from apps.auditlog.service import record
 from apps.core.pagination import paginate
 from apps.core.sorting import apply_sort
-from apps.notifications.models import Event, Notification, NotificationPreference, StorageCapacityState
-from apps.notifications.service import target_url
+from apps.notifications.models import Event, NotificationPreference, StorageCapacityState
+from apps.notifications.service import own_notifications, target_url
 
 PAGE_SIZE = 20
 
 
-def _resolve_rows(rows):
+def _resolve_rows(user, rows):
+    """الصفوف بروابطها؛ ولتنبيه البريد عدد القيد، بلا موضوع ولا جهة."""
+    from apps.correspondence.access import visible_entries
+
+    targets = [row.target_id for row in rows if row.target_type == "correspondence"]
+    references = {str(entry.pk): entry.reference for entry in visible_entries(user).filter(pk__in=targets)} if targets else {}
     resolved = []
     for notification in rows:
         resolved.append(
             {
                 "notification": notification,
                 "url": target_url(notification),
+                "reference": references.get(notification.target_id, ""),
             }
         )
     return resolved
@@ -31,9 +37,7 @@ def _resolve_rows(rows):
 @login_required
 def notification_list(request):
     show = request.GET.get("show", "unread")
-    notifications = Notification.objects.filter(recipient=request.user, is_deleted=False)
-    if show == "unread":
-        notifications = notifications.filter(read_at__isnull=True)
+    notifications = own_notifications(request.user, unread=show == "unread")
     notifications = notifications.select_related("recipient")
     notifications = apply_sort(
         request,
@@ -45,7 +49,7 @@ def notification_list(request):
     context = {
         "show": show,
         "page_obj": page,
-        "rows": _resolve_rows(page.object_list),
+        "rows": _resolve_rows(request.user, page.object_list),
         "querystring": querystring,
     }
     if getattr(request.user, "role", None) is not None and request.user.role.code == "sysadmin":
@@ -65,12 +69,7 @@ def notification_list(request):
 @login_required
 @require_POST
 def notification_read(request, pk):
-    notification = get_object_or_404(
-        Notification,
-        pk=pk,
-        recipient=request.user,
-        is_deleted=False,
-    )
+    notification = get_object_or_404(own_notifications(request.user), pk=pk)
     with transaction.atomic():
         if notification.mark_read(request.user):
             record(
@@ -89,11 +88,7 @@ def notification_read(request, pk):
 @require_POST
 def notification_read_all(request):
     with transaction.atomic():
-        count = Notification.objects.filter(
-            recipient=request.user,
-            is_deleted=False,
-            read_at__isnull=True,
-        ).update(read_at=timezone.now())
+        count = own_notifications(request.user, unread=True).update(read_at=timezone.now())
         if count:
             record(
                 "notifications_all_read",
