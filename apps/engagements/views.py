@@ -1,5 +1,6 @@
 import contextlib
 import csv
+import logging
 import os
 import tempfile
 import zipfile
@@ -12,7 +13,9 @@ from django.db import IntegrityError, transaction
 from django.db.models import Count, ProtectedError, Q
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import format_html
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy as _lazy
 from django.views.decorators.http import require_POST
@@ -24,6 +27,19 @@ from apps.core.editor import render_editor, saved
 from apps.core.pagination import paginate
 from apps.core.sorting import apply_sort
 from apps.core.templatetags.ui import STATUS_VARIANTS
+from apps.correspondence.services import (
+    CancelOutcome,
+    cancellation_to_complete,
+    commission_text,
+    create_start_draft,
+    engagement_cancelled,
+    engagement_letters,
+    link_commission,
+    log_letter_failure,
+    may_request_letters,
+    missing_end_letter,
+    record_commission,
+)
 from apps.engagements.access import can_modify_engagement, is_working_member, role_code
 from apps.engagements.forms import (
     CancelEngagementForm,
@@ -57,7 +73,7 @@ from apps.tasks.forms import (
     TaskReopenForm,
 )
 from apps.workpapers.forms import WorkpaperReturnForm, WorkpaperReviewForm
-from apps.reports.models import PeriodicReport
+from apps.reports.models import PeriodicReport, printed_preparers_of
 from apps.responses.models import ResponseAttachment
 from apps.workpapers.models import (
     NON_TERMINAL_ENGAGEMENT_STATUSES,
@@ -66,6 +82,8 @@ from apps.workpapers.models import (
 )
 from apps.workpapers.models import Status as WorkpaperStatus
 from apps.workpapers.views import engagement_workpapers, visible_workpapers
+
+logger = logging.getLogger(__name__)
 
 DECLARATION_TEXT = _(
     "أقر بأنني لا أملك أي مصلحة مباشرة أو غير مباشرة تتعارض مع أداء واجباتي في هذه المهمة، "
@@ -112,9 +130,11 @@ def _evidence_tab(request, user, engagement, *, can_view_workpapers, can_view_fi
 
 def _report_tab(request, engagement):
     """تبويب «التقرير»: تقارير هذه المهمة بصلاحية `reports.view_all` نفسها لـ`report_list` وبكل الحالات (قرار المالك)."""
-    reports = PeriodicReport.objects.filter(engagement=engagement).order_by("-period_year", "-report_number")
+    reports = PeriodicReport.objects.filter(engagement=engagement).select_related("created_by").order_by("-period_year", "-report_number")
     page, querystring = paginate(request, reports)
-    return {"report_page": page, "report_qs": querystring}
+    names = printed_preparers_of(page.object_list)
+    rows = [{"report": report, "preparers": names[report.pk]} for report in page.object_list]
+    return {"report_page": page, "report_rows": rows, "report_qs": querystring}
 
 
 def _status_changed(engagement, old_status, *, actor, ip, reason=""):
@@ -175,6 +195,7 @@ def engagement_detail(request, pk):
             ("evidence", can_view_evidence),
             ("findings", can_view_findings),
             ("report", can_view_reports),
+            ("letters", user.has_permission("correspondence.view")),
         )
         if allowed
     ]
@@ -275,6 +296,9 @@ def engagement_detail(request, pk):
         "wp_return_form": WorkpaperReturnForm(),
         "can_sign": is_member and not signed and engagement.status in {EngagementStatus.PLANNED, EngagementStatus.IN_PROGRESS},
         "tasks": engagement.tasks.select_related("assignee") if active_tab == "tasks" else [],
+        "letters": engagement_letters(user, engagement) if active_tab == "letters" else None,
+        "cancellation_letter": cancellation_to_complete(user, engagement),
+        "missing_end": missing_end_letter(user, engagement),
         "active_tab": active_tab,
         "tabs": [
             {"key": key, "label": label, "url": tab_url(engagement.pk, key), "active": key == active_tab}
@@ -286,6 +310,7 @@ def engagement_detail(request, pk):
                 ("evidence", _("الأدلة")),
                 ("findings", _("الملاحظات")),
                 ("report", _("التقرير")),
+                ("letters", _("المراسلات")),
             )
             if key in visible_tabs
         ],
@@ -354,10 +379,11 @@ def engagement_create(request):
         messages.error(request, _("المهمة غير المجدولة ينشئها مدير القسم وحده بمرجع تكليف."))
         return redirect("engagements:engagement_list")
     form_class = EngagementUnscheduledForm if is_unscheduled else EngagementScheduledForm
-    form = form_class(request.POST or None)
+    form = form_class(request.POST or None, **({"user": request.user} if is_unscheduled else {}))
     if request.method == "POST" and form.is_valid():
         engagement = form.save(commit=False)
         engagement.is_unscheduled = is_unscheduled
+        chosen = form.cleaned_data.get("commission")
         if is_unscheduled:
             engagement.engagement_year = form.cleaned_data["engagement_year"]
         else:
@@ -375,6 +401,23 @@ def engagement_create(request):
             with transaction.atomic():
                 engagement.sequence = next_sequence(engagement.engagement_year)
                 engagement.save()
+                commission = None
+                if chosen:
+                    commission = link_commission(engagement, chosen.pk, actor=request.user)
+                    if form.derives_reference:
+                        engagement.commission_ref = commission_text(commission)
+                        engagement.save(update_fields=["commission_ref"])
+                # م-20: المشرف الرئيسي عضو في الفريق تلقائياً فتشمله بوابة إقرار الاستقلالية قبل البدء.
+                lead_member = EngagementMember.objects.create(
+                    engagement=engagement,
+                    user=request.user,
+                    role_in_team=EngagementMember.TeamRole.LEAD_SUPERVISOR,
+                    assigned_by=request.user,
+                )
+                # نص المرجع لا يُكتب مع الارتباط ولو كُتب يدوياً: الحدث لا يتغير إن رُفع تصنيف الوارد بعده (سجل البريد §8.3)
+                reference = (
+                    {"related_entry_id": str(commission.pk)} if commission else {"commission_ref": engagement.commission_ref}
+                )
                 record(
                     "engagement_created",
                     actor=request.user,
@@ -385,17 +428,12 @@ def engagement_create(request):
                     year=engagement.engagement_year,
                     quarter=engagement.quarter,
                     is_unscheduled=engagement.is_unscheduled,
-                    commission_ref=engagement.commission_ref,
+                    **reference,
                     plan_item_id=str(engagement.plan_item_id or ""),
                     division=engagement.division,
                 )
-                # م-20: المشرف الرئيسي عضو في الفريق تلقائياً فتشمله بوابة إقرار الاستقلالية قبل البدء.
-                lead_member = EngagementMember.objects.create(
-                    engagement=engagement,
-                    user=request.user,
-                    role_in_team=EngagementMember.TeamRole.LEAD_SUPERVISOR,
-                    assigned_by=request.user,
-                )
+                if commission:
+                    record_commission(commission, actor=request.user, ip=client_ip(request))
                 record(
                     "engagement_member_assigned",
                     actor=request.user,
@@ -631,7 +669,23 @@ def _start_guard(engagement):
 def engagement_start(request, pk):
     engagement = _modifiable_engagement(request, pk)
     engagement, problem = _transition(request, engagement.pk, EngagementStatus.IN_PROGRESS, guard=_start_guard)
-    return _transition_response(request, engagement, problem, _("بدأ تنفيذ المهمة بعد اكتمال الاعتماد والإقرارات."))
+    if not problem:
+        # بعد تثبيت البدء وبمعاملة مستقلة: فشل الكتاب، أياً كان، لا يعيد المهمة إلى «مخططة» (المواصفة §6.1)
+        try:
+            letter = create_start_draft(engagement.pk, actor=request.user, ip=client_ip(request))
+        except Exception as error:
+            log_letter_failure(logger, "start letter draft", engagement, error)
+            if may_request_letters(request.user, engagement):
+                warning = _("بدأ تنفيذ المهمة، لكن تعذر إنشاء مسودة كتاب البدء. أنشئها من تبويب «المراسلات».")
+            else:
+                warning = _("بدأ تنفيذ المهمة، لكن تعذر إنشاء مسودة كتاب البدء. أبلغ مسؤول الشعبة أو مدير القسم لينشئها.")
+            messages.warning(request, warning)
+            return redirect("engagements:engagement_detail", engagement.pk)
+    success = _("بدأ تنفيذ المهمة بعد اكتمال الاعتماد والإقرارات.")
+    if not problem and letter and request.user.has_permission("correspondence.view"):
+        link = reverse("correspondence:entry_detail", args=[letter.pk])
+        success = format_html('<span>{} <a class="linklike" href="{}">{}</a></span>', success, link, _("افتح مسودة كتاب البدء"))
+    return _transition_response(request, engagement, problem, success)
 
 
 @require_POST
@@ -742,7 +796,18 @@ def engagement_cancel(request, pk):
         locked.cancelled_reason = reason
 
     engagement, problem = _transition(request, engagement.pk, EngagementStatus.CANCELLED, reason=reason, before_save=_set_reason)
-    return _transition_response(request, engagement, problem, _("أُلغيت المهمة بتسجيل السبب."))
+    success = _("أُلغيت المهمة بتسجيل السبب.")
+    if not problem:
+        # بعد تثبيت الإلغاء وبمعاملة مستقلة: فشل الكتاب، أياً كان، لا يرجع الإلغاء (المواصفة §6.3)
+        try:
+            outcome = engagement_cancelled(engagement.pk, actor=request.user, ip=client_ip(request))
+        except Exception as error:
+            log_letter_failure(logger, "letters of the cancellation", engagement, error)
+            messages.warning(request, _("أُلغيت المهمة، لكن تعذرت معالجة كتاب بدئها. أكمل ذلك من تبويب «المراسلات»."))
+            return redirect("engagements:engagement_detail", engagement.pk)
+        if outcome != CancelOutcome.NOTHING:
+            success = f"{success} {outcome.label}"
+    return _transition_response(request, engagement, problem, success)
 
 
 @require_permission("engagement.view_all")

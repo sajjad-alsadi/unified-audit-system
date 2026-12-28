@@ -1,0 +1,19 @@
+{% load i18n %}
+{% if searching %}{% include "correspondence/_entry_results.html" %}{% else %}
+{% include "components/spinner.html" with htmx=1 %}
+{% include "components/skeleton.html" with htmx=1 variant="table" rows="12345" %}
+{% if years %}
+{% translate "السنة" as h_year %}{% translate "البريد الصادر" as h_outgoing %}{% translate "البريد الوارد" as h_incoming %}
+<div class="card"><section class="uas-tablewrap">
+<table class="table uas-cards"><caption class="sr-only">{% translate "سنوات الأرشيف وعدد قيود كل سجل" %}</caption>
+<thead><tr><th class="col-text" scope="col">{{ h_year }}</th><th class="col-num" scope="col">{{ h_outgoing }}</th><th class="col-num" scope="col">{{ h_incoming }}</th></tr></thead>
+<tbody>
+{% for row in years %}{% url 'correspondence:archive_year' row.year as year_url %}
+<tr>
+<td class="col-text" data-label="{{ h_year }}"><a href="{{ year_url }}">{% blocktranslate with year=row.year %}أرشيف سنة {{ year }}{% endblocktranslate %}</a></td>
+<td class="col-num" data-label="{{ h_outgoing }}">{% if row.outgoing %}<a href="{{ year_url }}?direction=outgoing">{{ row.outgoing }}</a>{% else %}0{% endif %}</td>
+<td class="col-num" data-label="{{ h_incoming }}">{% if row.incoming %}<a href="{{ year_url }}?direction=incoming">{{ row.incoming }}</a>{% else %}0{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody></table></section></div>
+{% else %}{% translate "لا قيود مؤرشفة بعد. تنتقل القيود المكتملة إلى هنا تلقائياً مع بداية كل سنة." as empty_text %}{% include "components/empty_state.html" with text=empty_text %}{% endif %}{% endif %}

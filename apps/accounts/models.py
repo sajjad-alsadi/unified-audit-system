@@ -12,6 +12,7 @@ from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from apps.accounts.eligibility import eligible_roles, role_is_eligible
 from apps.accounts.managers import UserManager
 
 
@@ -20,6 +21,14 @@ class Division(models.TextChoices):
     CONTROL = "control", _("شعبة الرقابة")
     SETTLEMENTS_RECONCILIATION = "settlements_reconciliation", _("شعبة تدقيق ومطابقة التسويات والمصارف")
     IT_PAYMENT_SYSTEMS = "it_payment_systems", _("شعبة تدقيق تقنية المعلومات وأنظمة الدفع الإلكتروني")
+
+
+class HeadTitle(models.TextChoices):
+    """صفة صاحب دور head: يميّز بها النظام المدير من معاونه (docs/specs/correspondence.md §5.2)."""
+
+    UNSET = "", _("غير محدد")
+    DIRECTOR = "director", _("مدير القسم")
+    DEPUTY = "deputy", _("معاون المدير")
 
 
 EMAIL_DOMAIN = "alsaqi.iq"
@@ -79,6 +88,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     )
     full_name = models.CharField(max_length=200)
     role = models.ForeignKey(Role, null=True, blank=True, on_delete=models.PROTECT, related_name="users")
+    head_title = models.CharField(max_length=16, choices=HeadTitle.choices, blank=True, default=HeadTitle.UNSET)
     division = models.CharField(max_length=32, choices=Division.choices, blank=True)
     entity = models.ForeignKey(
         "universe.AuditableEntity",
@@ -147,7 +157,17 @@ class User(AbstractBaseUser, PermissionsMixin):
             return True
         return (timezone.now() - self.password_changed_at).days >= settings.PASSWORD_EXPIRY_DAYS
 
+    @property
+    def may_hold_head_title(self) -> bool:
+        return self.role_id is not None and self.role.code == "head"
+
+    def is_eligible_for(self, code: str) -> bool:
+        # الدور لا يُقرأ من القاعدة لصلاحية بلا قيد أهلية
+        return eligible_roles(code) is None or role_is_eligible(self.role.code if self.role_id else None, code)
+
     def has_permission(self, code: str) -> bool:
+        if not self.is_eligible_for(code):
+            return False
         if self.is_superuser:
             return True
         if self.role_id is None:
@@ -163,13 +183,16 @@ class User(AbstractBaseUser, PermissionsMixin):
         if cached is None or cached[0] != self.role_id:
             # الصلاحيات الممنوحة للمستخدم بعينه عبر طلب وصول منفَّذ تُضاف إلى صلاحيات دوره ولا تمس غيره؛
             # استعلام واحد بشرطين فرعيين حتى يبقى الفحص المتكرر استعلاماً واحداً لكل طلب (ن-47)
-            codes = frozenset(
+            # رمز الدور في الاستعلام نفسه، فتُسقَط صلاحية غير المؤهل بلا استعلام ثانٍ
+            rows = (
                 Permission.objects.filter(
                     models.Q(id__in=RolePermission.objects.filter(role_id=self.role_id).values("permission_id"))
                     | models.Q(id__in=UserPermission.objects.filter(user_id=self.pk).values("permission_id"))
-                ).values_list("code", flat=True)
+                )
+                .annotate(role_code=models.Subquery(Role.objects.filter(pk=self.role_id).values("code")))
+                .values_list("code", "role_code")
             )
-            cached = (self.role_id, codes)
+            cached = (self.role_id, frozenset(code for code, role_code in rows if role_is_eligible(role_code, code)))
             self._permission_cache = cached
         return cached[1]
 
@@ -181,6 +204,8 @@ class User(AbstractBaseUser, PermissionsMixin):
         super().clean()
         if self.role and self.role.code == "auditee" and self.division:
             raise ValidationError({"division": _("لا تُحدَّد الشعبة لعميل التدقيق.")})
+        if self.head_title and not self.may_hold_head_title:
+            raise ValidationError({"head_title": _("لا تُضبط الصفة إلا لحساب بدور مدير القسم ومعاونه.")})
         if self.entity_id and (not self.role or self.role.code != "auditee"):
             raise ValidationError({"entity": _("لا يُربط الكيان إلا بحساب عميل التدقيق.")})
         if self.role and self.role.code == "auditee" and not self.entity_id:
@@ -363,5 +388,7 @@ class UserPermission(models.Model):
 
 
 def users_with_permission_q(code):
-    """شرط المستخدمين الذين يملكون صلاحية عبر دورهم أو بمنح مباشر لهم."""
-    return models.Q(role__role_permissions__permission__code=code) | models.Q(direct_permissions__permission__code=code)
+    """شرط المستخدمين الذين يملكون صلاحية عبر دورهم أو بمنح مباشر لهم، ودورهم مؤهل لها."""
+    granted = models.Q(role__role_permissions__permission__code=code) | models.Q(direct_permissions__permission__code=code)
+    roles = eligible_roles(code)
+    return granted if roles is None else granted & models.Q(role__code__in=roles)

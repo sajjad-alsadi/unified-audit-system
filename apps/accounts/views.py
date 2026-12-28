@@ -19,9 +19,12 @@ from django.views.decorators.http import require_POST
 
 from apps.core.editor import is_editor, render_editor, saved
 from apps.accounts import totp as totp_service
+from apps.accounts.eligibility import inert_reason
 from apps.accounts.forms import (
+    INELIGIBLE_ROLE_MSG,
     AccessRequestForm,
     ForgotPasswordForm,
+    HeadTitleForm,
     LoginForm,
     PasswordChangeForm,
     RecoveryCodeForm,
@@ -32,6 +35,7 @@ from apps.accounts.forms import (
 from apps.accounts.middleware import client_ip, safe_next_url
 from apps.accounts.models import (
     AccessRequest,
+    HeadTitle,
     PasswordHistory,
     PasswordResetToken,
     Permission,
@@ -702,7 +706,7 @@ USER_SORTS = {"username": "username", "name": "full_name"}
 def admin_users(request):
     users = User.objects.filter(is_deleted=False).select_related("role")
     users = apply_sort(request, users, USER_SORTS, ("username",))
-    return render(request, "accounts/admin_users.html", {"users": users})
+    return render(request, "accounts/admin_users.html", {"users": users, "head_titles": HeadTitle.choices})
 
 
 def _send_account_activation_email(user_id, email, link, ip):
@@ -923,6 +927,44 @@ def admin_user_force_password_change(request, user_id):
 
 @require_POST
 @require_permission("users.manage")
+def admin_user_head_title(request, user_id):
+    """يضبط صفة صاحب دور head: مدير القسم أو معاونه (docs/specs/correspondence.md §5.2)."""
+    target = get_object_or_404(User, id=user_id, is_deleted=False)
+    form = HeadTitleForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, _("اختر الصفة من القائمة."))
+        return redirect("accounts:admin_users")
+    new_title = form.cleaned_data["head_title"]
+    with transaction.atomic():
+        # الدور يُقرأ تحت القفل: تغييره المتزامن يُسقط الصفة فلا تُكتب بعده لدور آخر.
+        # `no_key`: لا يمنع فحص المفتاح الأجنبي، وإلا تجمّد مع من سجّل حدثاً باسم هذا الحساب ولم تُثبَّت معاملته
+        locked = User.objects.select_for_update(no_key=True).get(pk=target.pk)
+        if not locked.may_hold_head_title:
+            messages.error(request, _("لا تُضبط الصفة إلا لحساب بدور مدير القسم ومعاونه."))
+            return redirect("accounts:admin_users")
+        old_title = locked.head_title
+        if new_title == old_title:
+            messages.info(request, _("الصفة المختارة هي الصفة الحالية؛ لم يتغير شيء."))
+            return redirect("accounts:admin_users")
+        locked.head_title = new_title
+        locked.save(update_fields=["head_title", "updated_at"])
+        record(
+            "user_head_title_changed",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="User",
+            object_id=locked.id,
+            target=locked.username,
+            old_title=old_title,
+            new_title=new_title,
+        )
+    _notify_account_security(locked, detail="user_head_title_changed")
+    messages.success(request, _("ضُبطت صفة المستخدم."))
+    return redirect("accounts:admin_users")
+
+
+@require_POST
+@require_permission("users.manage")
 def admin_user_deactivate(request, user_id):
     target = get_object_or_404(User, id=user_id, is_deleted=False)
     if target.id == request.user.id:
@@ -979,7 +1021,11 @@ def admin_roles(request):
         {
             "permission": permission,
             "cells": [
-                {"role": role, "granted": (role.code, permission.code) in granted}
+                {
+                    "role": role,
+                    "granted": (is_granted := (role.code, permission.code) in granted),
+                    "inert": inert_reason(role.code, permission.code) if is_granted else None,
+                }
                 for role in roles
             ],
         }
@@ -988,6 +1034,8 @@ def admin_roles(request):
     direct_grants = UserPermission.objects.select_related(
         "user", "user__role", "permission", "granted_by", "access_request"
     ).order_by("user__username", "permission__code")
+    for grant in direct_grants:
+        grant.inert = inert_reason(grant.user.role.code if grant.user.role_id else None, grant.permission.code)
     return render(request, "accounts/admin_roles.html", {"roles": roles, "rows": rows, "direct_grants": direct_grants})
 
 
@@ -1118,7 +1166,10 @@ def _execute_access_request(row, executor):
         if row.target_role.code == "auditee" and target.entity_id is None:
             raise ValueError(_("لا يمكن إسناد دور عميل التدقيق لحساب غير مرتبط بكيان."))
         old_role = target.role
+        old_head_title = target.head_title
         target.role = row.target_role
+        if not target.may_hold_head_title:
+            target.head_title = HeadTitle.UNSET
         # تطبيع الحقول التابعة للدور ثم تحقق النموذج كاملاً (ن-05): لا شعبة لعميل التدقيق ولا كيان لغيره
         if row.target_role.code == "auditee":
             target.division = ""
@@ -1128,7 +1179,7 @@ def _execute_access_request(row, executor):
             target.full_clean()
         except ValidationError as exc:
             raise ValueError(" ".join(exc.messages)) from exc
-        target.save(update_fields=["role", "division", "entity", "updated_at"])
+        target.save(update_fields=["role", "head_title", "division", "entity", "updated_at"])
         # المنح المباشر قُدِّر للدور السابق؛ يسقط عند تغيير الدور ويُطلب من جديد إن لزم (أقل الصلاحيات)
         direct = UserPermission.objects.filter(user=target)
         revoked = sorted(direct.values_list("permission__code", flat=True))
@@ -1140,6 +1191,9 @@ def _execute_access_request(row, executor):
         }
         if revoked:
             change["revoked_direct_permissions"] = revoked
+        if old_head_title != target.head_title:
+            change["cleared_head_title"] = old_head_title
+            change["target_user_id"] = str(target.id)
         return change
     if row.request_type == AccessRequest.TYPE_GRANT_PERMISSION:
         if row.target_permission_id is None:
@@ -1148,6 +1202,8 @@ def _execute_access_request(row, executor):
             raise ValueError(_("المستخدم المستهدف بلا دور؛ لا يمكن منح صلاحية مباشرة."))
         if _breaks_admin_content_separation(target.role.code, row.target_permission.code):
             raise ValueError(_("هذه الصلاحية تخالف فصل إدارة النظام عن محتوى التدقيق؛ لا تُمنح لهذا الدور."))
+        if not target.is_eligible_for(row.target_permission.code):
+            raise ValueError(INELIGIBLE_ROLE_MSG)
         if target.has_permission(row.target_permission.code):
             raise ValueError(_("الصلاحية متاحة أصلاً للمستخدم المستهدف."))
         # المنح للمستخدم المستهدف وحده لا لدوره كله، فلا يكتسبها بقية أعضاء الدور (قرار المالك، مبدأ أقل الصلاحيات)
@@ -1204,6 +1260,18 @@ def _run_approved_request(request, row):
             object_type="User",
             object_id=change["reactivated_user_id"],
             target=row.target_username,
+            access_request=str(row.id),
+        )
+    if change and "cleared_head_title" in change:
+        record(
+            "user_head_title_changed",
+            actor=request.user,
+            ip=client_ip(request),
+            object_type="User",
+            object_id=change["target_user_id"],
+            target=row.target_username,
+            old_title=change["cleared_head_title"],
+            new_title="",
             access_request=str(row.id),
         )
     return None

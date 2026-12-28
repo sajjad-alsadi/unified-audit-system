@@ -1,0 +1,17 @@
+{% load i18n ui %}
+{# سجل الإحالات من الأحدث: referrals #}
+{% translate "أُحيل إلى" as h_assignee %}{% translate "المهلة" as h_due %}{% translate "التوجيه" as h_instructions %}{% translate "أحاله" as h_by %}{% translate "تاريخ الإحالة" as h_date %}
+<div class="card"><header><h2>{% translate "الإحالات" %}</h2></header><section class="uas-tablewrap">
+<table class="table uas-cards"><caption class="sr-only">{% translate "الإحالات من الأحدث" %}</caption>
+<thead><tr><th class="col-long" scope="col">{{ h_assignee }}</th><th class="col-date" scope="col">{{ h_due }}</th><th class="col-text" scope="col">{{ h_instructions }}</th><th class="col-long" scope="col">{{ h_by }}</th><th class="col-date" scope="col">{{ h_date }}</th></tr></thead>
+<tbody>
+{% for referral in referrals %}
+<tr>
+<td class="col-long" data-label="{{ h_assignee }}">{{ referral.assignee.full_name|default:referral.assignee.username }}</td>
+<td class="col-date" data-label="{{ h_due }}">{{ referral.due_on|date:"Y/m/d"|default:"—"|bdi }}</td>
+<td class="col-text" data-label="{{ h_instructions }}">{{ referral.instructions|linebreaksbr|default:"—" }}</td>
+<td class="col-long" data-label="{{ h_by }}">{{ referral.referred_by.full_name|default:referral.referred_by.username }}</td>
+<td class="col-date" data-label="{{ h_date }}">{{ referral.referred_at|date:"Y/m/d"|bdi }}</td>
+</tr>
+{% endfor %}
+</tbody></table></section></div>

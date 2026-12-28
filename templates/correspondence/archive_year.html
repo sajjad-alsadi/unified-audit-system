@@ -1,0 +1,10 @@
+{% extends "layouts/list.html" %}
+{% load i18n ui %}
+{% block title %}{% blocktranslate with year=archive_year %}أرشيف سنة {{ year }}{% endblocktranslate %}{% endblock %}
+{% block page_title %}{% blocktranslate with year=archive_year %}أرشيف سنة {{ year }}{% endblocktranslate %}{% endblock %}
+{% block page_subtitle %}{% translate "قيود اكتملت، للقراءة فقط." %}{% endblock %}
+{% block toolbar %}
+{% include "correspondence/_tabs.html" %}
+{% include "correspondence/_filters.html" with list_url=clear_url %}
+{% endblock %}
+{% block results %}<div id="entry-results">{% include "correspondence/_entry_results.html" %}</div>{% endblock %}

@@ -6,12 +6,12 @@
 import hashlib
 import random
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import date, timedelta
 
 from django.conf import settings
 from django.utils import timezone
 
-from tests.base import TEST_PASSWORD, enable_mfa, make_user
+from tests.base import REPORT_DETAILS, TEST_PASSWORD, enable_mfa, make_user, seed_letter_templates
 
 DEMO_PASSWORD = TEST_PASSWORD
 
@@ -68,6 +68,12 @@ class DemoDataset:
     engagements: list = field(default_factory=list)
     findings: list = field(default_factory=list)
     auditee_entity_findings: list = field(default_factory=list)
+    mail: list = field(default_factory=list)  # سجّلها head1؛ أولها مفتوح للتعديل
+    past_mail: list = field(default_factory=list)  # من السنة الماضية: مغلق في الأرشيف ثم مفتوح محال متأخر
+    letters: list = field(default_factory=list)  # كتب صادرة أعدّها aud1: مسودة مُعادة ثم كتاب قيد الاعتماد
+    composed: object = None  # مسودة كتاب عام نصه في النظام، أعدّها aud1
+    start_letter: object = None  # مسودة كتاب بدء عُدّل نصها، فتعرض «أعد الملء»
+    template_versions: list = field(default_factory=list)  # من قالب واحد: مسودة ثم المفعّلة
 
 
 def _user(d, username, role, full_name, **extra):
@@ -239,7 +245,125 @@ def build_demo_dataset(seed=7, scale=1):
             result=rng.choice(["accepted", "accepted", "returned_for_completion", "violation"]), notes="ملاحظات المراجعة الدورية.", created_by=rng.choice(auditors),
         )
     _extra_modules(d, rng, head, auditors[0], now)
+    _mail(d, head)
     return d
+
+
+def _mail(d, head):
+    """سجل البريد: وارد بملف مسجّل (صفه وحده، بلا ملف في التخزين)، ووارد مغلق بلا ملف."""
+    from apps.correspondence import incoming
+    from apps.correspondence.models import EntryFile
+    from apps.correspondence.numbering import set_opening_number, today
+
+    who = {"actor": head, "ip": "127.0.0.1"}
+    set_opening_number("incoming", 17, **who)
+    common = {
+        "party_entity": None, "received_on": today(), "received_via": "paper", "classification": "secret",
+        "circulation_scope": "limited_distribution", "no_file_reason": "الأصل الورقي محفوظ في إضبارة الوارد.",
+    }
+    letters = [
+        {"party_type": "central_bank", "their_number": "9/1/245", "their_date": today(), "subject": "طلب كشوفات الربع الثاني مع نسخ من محاضر المطابقة الشهرية"},
+        {"party_type": "external", "party_name": "شركة الأمثلة للتدقيق", "subject": "إشعار بموعد زيارة ميدانية"},
+    ]
+    d.mail = [incoming.register_incoming({**common, **letter}, [], pan_attestation=False, **who) for letter in letters]
+    EntryFile.objects.create(
+        entry=d.mail[0], role="original", original_filename="scan-sample.pdf", file="correspondence/demo/scan-sample.pdf",
+        sha256=hashlib.sha256(b"mail").hexdigest(), size_bytes=482_113, content_type="application/pdf", uploaded_by=head,
+    )
+    incoming.close_incoming(d.mail[1].pk, "للحفظ والعلم", **who)
+    _past_mail(d, head)
+    _letters(d, head)
+    _templates(d, who)
+
+
+def _templates(d, who):
+    from apps.correspondence import template_versions
+    from apps.correspondence.models import LetterTemplate
+
+    seed_letter_templates()
+    template = LetterTemplate.objects.get(key="start_scheduled")
+    d.template_versions = [template_versions.start_draft(template.pk, **who), template.versions.get(version_no=1)]
+    _start_letter(d, who)
+
+
+def _start_letter(d, who):
+    from django.utils import timezone
+
+    from apps.correspondence.models import Entry
+    from apps.correspondence.services import create_start_draft
+    from apps.engagements.models import Engagement
+
+    engagement = Engagement.objects.filter(status="in_progress").order_by("sequence").first()
+    Engagement.objects.filter(pk=engagement.pk).update(started_at=timezone.now())
+    d.start_letter = create_start_draft(engagement.pk, **who)
+    Entry.objects.filter(pk=d.start_letter.pk).update(body=f"{d.start_letter.body}\nنرجو تسمية من يمثّل القسم أمام الفريق.")
+    d.start_letter.refresh_from_db()
+    # ومهمة ينقصها كتاب بدئها بلا مسودة
+    d.missing_letter = Engagement.objects.filter(status="reporting").order_by("sequence").first()
+    Engagement.objects.filter(pk=d.missing_letter.pk).update(started_at=timezone.now())
+
+
+def _past_mail(d, head):
+    """واردان من السنة الماضية صفّين وحدهما، بلا أحداث: الأرقام لا تُمنح لسنة انتهت."""
+    from django.utils import timezone
+
+    from apps.correspondence.models import Entry
+    from apps.correspondence.numbering import today
+
+    past = date(today().year - 1, 12, 28)
+    common = {
+        "direction": "incoming", "kind": "incoming", "year": past.year, "dated_on": past, "received_on": past, "received_via": "paper",
+        "party_type": "external", "party_name": "شركة الأمثلة للتدقيق", "no_file_reason": "الأصل الورقي محفوظ.", "created_by": head,
+    }
+    closing = {"status": "closed", "close_reason": "للحفظ والعلم", "closed_by": head, "closed_at": timezone.now()}
+    d.past_mail = [
+        Entry.objects.create(**common, **closing, number=211, subject="كشوفات الربع الرابع"),
+        Entry.objects.create(**common, status="registered", number=212, subject="استفسار عن أرصدة نهاية السنة"),
+    ]
+    _referred(d.past_mail[1], [d.users["aud1"], head], head)
+
+
+def _referred(entry, assignees, head):
+    """إحالات بمهل انقضت، آخرها القائمة؛ والخدمة لا تقبل مهلة في الماضي."""
+    from apps.correspondence.models import Referral
+    from apps.correspondence.numbering import today
+
+    for days, assignee in zip((9, 2), assignees):
+        entry.current_referral = Referral.objects.create(
+            entry=entry, assignee=assignee, division=assignee.division, referred_by=head, due_on=today() - timedelta(days=days),
+            instructions="راجع أرصدة نهاية السنة وأعدّ مسودة الرد.",
+        )
+    entry.status = "referred"
+    entry.save()
+
+
+def _letters(d, head):
+    """ثلاثة كتب صادرة صفوفاً وحدها، بلا أحداث ولا تنبيهات. لا كتاب معتمد: رقمه يقفل صفحة رقم الافتتاح."""
+    from django.utils import timezone
+
+    from apps.correspondence.models import Entry, EntryFile
+
+    author = d.users["aud1"]
+    common = {
+        "direction": "outgoing", "kind": "ready", "issuer": 1, "addressee": "فروع الشركة كافة", "signatory": head, "created_by": author,
+    }
+    d.letters = [
+        Entry.objects.create(**common, status="draft", subject="طلب كشوفات الصناديق الفرعية", return_reason="صحّح اسم الجهة المرسل إليها."),
+        Entry.objects.create(
+            **common, status="pending", subject="إشعار ببدء مهمة تدقيق ميدانية", submitted_by=author, submitted_at=timezone.now(),
+        ),
+    ]
+    for index, letter in enumerate(d.letters):
+        letter.participants.create(user=author)
+        EntryFile.objects.create(
+            entry=letter, role="original", original_filename=f"letter-sample-{index}.pdf", file=f"correspondence/demo/letter-{index}.pdf",
+            sha256=hashlib.sha256(f"letter{index}".encode()).hexdigest(), size_bytes=182_113, content_type="application/pdf", uploaded_by=author,
+        )
+    d.composed = Entry.objects.create(**{
+        **common, "kind": "general", "status": "draft", "addressee": "السيد مدير القسم المالي المحترم", "subject": "تهيئة كشوفات الجرد.",
+        "body": "نود إعلامكم بأن فريق التدقيق سيزور قسمكم خلال الأسبوع القادم.\nنرجو تهيئة كشوفات الجرد وتسمية من يمثّل القسم.",
+    })
+    d.composed.participants.create(user=author)
 
 
 def _extra_modules(d, rng, head, auditor, now):
@@ -257,7 +381,8 @@ def _extra_modules(d, rng, head, auditor, now):
             for c in range(1, 3):
                 rcm.add_control(head, risk, c, f"ضابط {c}: مراجعة دورية للصلاحيات من مالك النظام وتوثيقها")
     for i, report_type in enumerate(["department_monthly", "quarterly", "compliance_semiannual", "engagement_results", "external_event", "ops_progress", "annual_internal_audit"], 1):
-        PeriodicReport.objects.create(report_type=report_type, period_year=2026, report_number=i, created_by=head)
+        details = REPORT_DETAILS if report_type == "engagement_results" else {}
+        PeriodicReport.objects.create(report_type=report_type, period_year=2026, report_number=i, created_by=head, **details)
     done = next((e for e in d.engagements if e.status == "completed"), None)
     if done:
         DestructionRequest.objects.create(engagement=done, engagement_number=done.engagement_number, requested_by=auditor)

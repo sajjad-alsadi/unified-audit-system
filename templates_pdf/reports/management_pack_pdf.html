@@ -242,12 +242,13 @@
     </tr>
   </thead>
   <tbody>
+    {# المرجع نص حر، فاتجاهه من أول حرف فيه؛ ولا يفعل ذلك <bdi> في مولّد الملف #}
     <tr>
       <td>{{ year }}</td>
       {% if current_plan %}
       <td>{{ current_plan.title_ar }}</td>
       <td>{{ current_plan.get_status_display }}</td>
-      <td>{{ current_plan.external_decision_ref|default:"—" }}</td>
+      <td>&#x2068;{{ current_plan.external_decision_ref|default:"—" }}&#x2069;</td>
       {% else %}
       <td colspan="3">{% translate "غير مرتبطة — لا خطة فعّالة لهذه السنة." %}</td>
       {% endif %}
@@ -257,7 +258,7 @@
       {% if next_plan %}
       <td>{{ next_plan.title_ar }}</td>
       <td>{{ next_plan.get_status_display }}</td>
-      <td>{{ next_plan.external_decision_ref|default:"—" }}</td>
+      <td>&#x2068;{{ next_plan.external_decision_ref|default:"—" }}&#x2069;</td>
       {% else %}
       <td colspan="3">{% translate "غير مرتبطة — لا خطة فعّالة لسنة" %} {{ year|add:1 }}.</td>
       {% endif %}

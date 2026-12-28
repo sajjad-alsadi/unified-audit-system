@@ -1,0 +1,8 @@
+{% extends "correspondence/ready_form.html" %}
+{% load i18n ui %}
+{# الكتاب المحرَّر: نموذج الصادر الجاهز بنصه بدل ملفه #}
+{% block title %}{% if entry %}{% translate "تعديل نص الكتاب" %}{% else %}{% translate "كتاب عام" %}{% endif %}{% endblock %}
+{% block letter_fields %}{% if entry.defers_commission_ref %}<div class="card"><header><h2>{% translate "الأقواس في نص الكتاب" %}</h2></header><section>
+<dl class="uas-dl">{% for name, value in deferred.items %}<dt lang="ar" dir="rtl">{{ "{" }}{{ name }}{{ "}" }}</dt><dd>{% if name == commission_field %}{% translate "يُملأ من المهمة، ويثبت في الكتاب عند اعتماده. وقيمته الآن:" %}{% elif name in unregistered_fields and form.manual_reference %}{% translate "يُملأ من «كتاب بدء خارج النظام» أدناه، ولا يُقدَّم الكتاب إن حُذف من نصه. وقيمته الآن:" %}{% elif name in unregistered_fields %}{% translate "يؤخذ من كتاب البدء المعتمد في السجل متى أُعيد ملء الكتاب من القالب الحالي، ولا يُقدَّم الكتاب إن حُذف من نصه. وقيمته الآن:" %}{% else %}{% translate "يُملأ من سجل البريد، ولا يُقدَّم الكتاب إن حُذف من نصه. وقيمته الآن:" %}{% endif %} {% if value is None %}{% translate "بلا قيمة" %}{% else %}{{ value|bdi }}{% endif %}</dd>
+{% endfor %}<dt dir="ltr">{% templatetag openvariable %} {% templatetag closevariable %}</dt><dd>{% translate "القوس المضعّف يُطبع قوساً واحداً." %}</dd></dl></section></div>{% endif %}{% endblock %}
+{% block page_title %}{% if entry %}{% translate "تعديل نص الكتاب" %}{% else %}{% translate "كتاب عام" %}{% endif %}{% endblock %}

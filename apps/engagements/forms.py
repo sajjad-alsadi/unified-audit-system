@@ -3,6 +3,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from apps.accounts.models import User
+from apps.correspondence.services import NEUTRAL_REFERENCE, commission_choices, entry_label, unknown_commission_message
 from apps.engagements.models import (
     TEAM_ROLES,
     Engagement,
@@ -41,12 +42,34 @@ class EngagementScheduledForm(forms.ModelForm):
         return item
 
 
+class CommissionField(forms.ModelChoiceField):
+    """الوارد المكلِّف من نطاق المستخدم، برقمه وموضوعه. ورفض واحد لما هو محجوب أو مربوط أو غير موجود."""
+
+    def label_from_instance(self, entry):
+        return entry_label(entry)
+
+    def to_python(self, value):
+        try:
+            return super().to_python(value)
+        except forms.ValidationError:  # ومنه ما ليس معرّفاً أصلاً
+            raise forms.ValidationError(unknown_commission_message())
+
+
 class EngagementUnscheduledForm(forms.ModelForm):
+    commission = CommissionField(
+        label=_("الوارد المكلِّف (اختياري)"),
+        queryset=None,
+        required=False,
+        empty_label=_("بلا وارد في السجل"),
+        help_text=_("يُربط الوارد بالمهمة، ويُؤخذ منه مرجع التكليف إن تركته فارغاً."),
+    )
+
     class Meta:
         model = Engagement
         fields = [
             "engagement_year",
             "quarter",
+            "commission",
             "commission_ref",
             "division",
             "linked_entity",
@@ -61,7 +84,7 @@ class EngagementUnscheduledForm(forms.ModelForm):
         labels = {
             "engagement_year": _("سنة المهمة"),
             "quarter": _("الربع المستهدف"),
-            "commission_ref": _("مرجع التكليف (إلزامي)"),
+            "commission_ref": _("مرجع التكليف"),
             "division": _("الشعبة المنفِّذة"),
             "linked_entity": _("الجهة الخاضعة للتدقيق"),
             "title_ar": _("عنوان المهمة بالعربية"),
@@ -72,12 +95,16 @@ class EngagementUnscheduledForm(forms.ModelForm):
             "objective": _("الهدف العام"),
             "scope": _("النطاق"),
         }
+        help_texts = {
+            "commission_ref": _("إلزامي إن لم تختر وارداً. ويراه كل من يرى المهمة ويُطبع في كتبها، فلا تكتب فيه رقم كتاب «سري للغاية»."),
+        }
         widgets = {
             "planned_hours": forms.NumberInput(attrs={"min": 1}),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["commission"].queryset = commission_choices(user).order_by("-dated_on", "-number")
         # ن-34: لا تُربط مهمة جديدة بكيان معطَّل أو محذوف من عالم التدقيق.
         self.fields["linked_entity"].queryset = AuditableEntity.objects.filter(is_active=True, is_deleted=False)
 
@@ -92,6 +119,10 @@ class EngagementUnscheduledForm(forms.ModelForm):
     def clean(self):
         cleaned = super().clean()
         self.instance.is_unscheduled = True
+        # المهمة تُحفظ قبل قفل الوارد واشتقاق مرجعها منه، والمرجع إلزامي في النموذج والقاعدة
+        self.derives_reference = not cleaned.get("commission_ref") and bool(cleaned.get("commission") or "commission" in self.errors)
+        if self.derives_reference:
+            cleaned["commission_ref"] = NEUTRAL_REFERENCE
         return cleaned
 
 

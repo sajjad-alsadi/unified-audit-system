@@ -1,0 +1,16 @@
+{% extends "layouts/list.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "أرشيف سجل البريد" %}{% endblock %}
+{% block page_title %}{% translate "سجل البريد" %}{% endblock %}
+{% block page_crumb %}{% translate "العمليات" %}{% endblock %}
+{% block page_subtitle %}{% translate "سجلات السنوات المنتهية، للقراءة فقط." %}{% endblock %}
+{% block toolbar %}
+{% include "correspondence/_tabs.html" %}
+{% url 'correspondence:archive' as list_url %}
+{% filters action_url=list_url hx_get=list_url hx_target="#entry-results" %}
+<label>{% translate "بحث في كل السنوات" %} <input type="search" name="q" value="{{ request.GET.q }}" placeholder="{% translate 'الرقم أو الموضوع أو الجهة' %}"></label>
+<label>{% translate "السجل" %} <select name="direction"><option value="">{% translate "الكل" %}</option>{% for value, label in directions %}<option value="{{ value }}"{% if request.GET.direction == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<div class="uas-actions"><button type="submit" class="btn" data-variant="outline">{% translate "تطبيق" %}</button><a class="btn" data-variant="outline" href="{{ list_url }}">{% translate "تصفير" %}</a></div>
+{% endfilters %}
+{% endblock %}
+{% block results %}<div id="entry-results">{% include "correspondence/_archive_results.html" %}</div>{% endblock %}

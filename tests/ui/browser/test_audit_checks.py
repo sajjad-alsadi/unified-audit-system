@@ -97,6 +97,12 @@ class AuditCheckProofs(BrowserTestCase):
         self.assertFlags("field_too_wide", "<input type='date' style='width:400px'>")
         self.assertClean("field_too_wide", "<input type='text' style='width:500px'><textarea style='width:770px'></textarea><input type='date' style='width:200px'>")
 
+    def test_full_row_field_of_a_form_section_may_fill_its_card(self):
+        section = "<fieldset class='uas-formsec'><div class='uas-fields'><div class='field'><input type='text' {}></div></div></fieldset>"
+        self.assertClean("field_too_wide", section.format("data-wide style='width:728px;max-width:none'"))
+        self.assertFlags("field_too_wide", section.format("style='width:728px;max-width:none'"))
+        self.assertFlags("field_too_wide", section.format("data-wide style='width:900px;max-width:none'"))
+
     def test_field_too_wide_ignores_filters_cells_and_otp(self):
         wide = "style='width:900px'"
         for wrapper in ("<div class='uas-filters'>{}</div>", "<table><tr><td>{}</td></tr></table>", "<div class='uas-otp'>{}</div>"):

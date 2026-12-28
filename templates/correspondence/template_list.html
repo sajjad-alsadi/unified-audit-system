@@ -1,0 +1,33 @@
+{% extends "layouts/list.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "قوالب الكتب" %}{% endblock %}
+{% block page_title %}{% translate "قوالب الكتب" %}{% endblock %}
+{% block page_crumb %}{% translate "سجل البريد" %}{% endblock %}
+{% block page_subtitle %}{% translate "نصوص كتب بدء المهام وانتهائها. تُعدّ الكتب من النسخة المفعّلة، ويفعّل النسخة من لم يعدّلها." %}{% endblock %}
+{% block results %}
+<div class="card">
+<section class="uas-tablewrap">
+<table class="table uas-cards">
+<caption class="sr-only">{% translate "قوالب الكتب" %}</caption>
+  <thead>
+    <tr>
+      <th class="col-text" scope="col">{% translate "القالب" %}</th>
+      <th class="col-text" scope="col">{% translate "النسخة المفعّلة" %}</th>
+      <th class="col-date" scope="col">{% translate "تاريخ التفعيل" %}</th>
+      <th class="col-text" scope="col">{% translate "المسودة" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td class="col-text" data-label="{% translate 'القالب' %}">{{ row.template }}</td>
+      <td class="col-text" data-label="{% translate 'النسخة المفعّلة' %}"><a href="{% url 'correspondence:template_detail' row.active.pk %}">{% blocktranslate with number=row.active.version_no %}النسخة {{ number }}{% endblocktranslate %}</a></td>
+      <td class="col-date" data-label="{% translate 'تاريخ التفعيل' %}">{{ row.active.activated_at|date:"Y/m/d"|bdi }}</td>
+      <td class="col-text" data-label="{% translate 'المسودة' %}">{% if row.draft %}<a href="{% url 'correspondence:template_detail' row.draft.pk %}">{% blocktranslate with number=row.draft.version_no %}النسخة {{ number }}{% endblocktranslate %}</a>{% else %}—{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</section>
+</div>
+{% endblock %}

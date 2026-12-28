@@ -23,19 +23,23 @@
 </table>
 </section></div>
 <div class="card" id="notifications"><section>
-  <h2>{% translate "تفضيلات التنبيهات" %}</h2>
-  <p>{% translate "أزل العلامة عن أي نوع من التنبيهات تريد إسكاتَه داخل النظام." %}</p>
+  <h2 id="notifications-title">{% translate "تفضيلات التنبيهات" %}</h2>
+  <p id="notifications-hint">{% translate "أزل العلامة عن أي نوع من التنبيهات تريد إسكاتَه داخل النظام." %}</p>
   <form method="post" action="{% url 'notifications:preferences' %}">
     {% csrf_token %}
+    <div class="field" role="group" aria-labelledby="notifications-title" aria-describedby="notifications-hint"><div class="uas-fields">
     {% for value, label in notification_events %}
     {% if value == 'security_alert' %}
-    <label class="uas-check"><input type="checkbox" checked disabled> {{ label }} — {% translate "لا تُسكَت التنبيهات الأمنية." %}</label>
+    <label><input type="checkbox" checked disabled> {{ label }} — {% translate "لا تُسكَت التنبيهات الأمنية." %}</label>
     {% else %}
-    <label class="uas-check"><input type="checkbox" name="events" value="{{ value }}" {% if value not in disabled_events %}checked{% endif %}> {{ label }}</label>
+    <label><input type="checkbox" name="events" value="{{ value }}" {% if value not in disabled_events %}checked{% endif %}> {{ label }}</label>
     {% endif %}
     {% endfor %}
+    </div></div>
     <button type="submit" class="btn" data-variant="primary">{% translate "حفظ التفضيلات" %}</button>
   </form>
-  <label class="uas-check"><input type="checkbox" id="particles-toggle" checked> {% translate "إظهار تأثير الجسيمات عند لحظات الإنجاز (يُحفظ محلياً في هذا المتصفح)." %}</label>
+</section></div>
+<div class="card"><section>
+  <div class="uas-fields"><div class="field"><div><label><input type="checkbox" id="particles-toggle" checked> {% translate "إظهار تأثير الجسيمات عند لحظات الإنجاز (يُحفظ محلياً في هذا المتصفح)." %}</label></div></div></div>
 </section></div>
 {% endblock %}
